@@ -27,11 +27,13 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.IntValue DRY_DOCK_SECONDS;
+    public static final ModConfigSpec.IntValue EMERALDS_A_DAY;
     public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
     public static final ModConfigSpec.BooleanValue COLONY_FULL_STAKES;
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
+    public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -76,6 +78,8 @@ public final class PrimordiaConfig {
                 .defineInRange("openPlanets", 6, 1, 64);
         DRY_DOCK_SECONDS = b.comment("Seconds the dry dock takes to put one module on a ship or take one off. 0 builds a ship at once.")
                 .defineInRange("dryDockSeconds", 2, 0, 60);
+        EMERALDS_A_DAY = b.comment("Emeralds each player may change into money at a Trade Post in one game day. 0 turns it off.")
+                .defineInRange("emeraldsADay", dev.primordia.core.money.MoneyRules.EMERALDS_A_DAY, 0, 100000);
         SPACE_FLIGHT = b.comment("Ships fly in space: climb out of a planet's sky into the Deep, fly between its star's planets and warp to other stars.",
                 "Off: the galaxy map opens above the clouds and ships jump straight to a planet.").define("spaceFlight", true);
         COLONY_FULL_STAKES = b.comment("Colonies on planets play for full stakes: raids and blights come even while the whole team is offline,",
@@ -83,6 +87,9 @@ public final class PrimordiaConfig {
                 .define("colonyFullStakes", false);
         SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
                 .define("shipWeaponsBreakBlocks", false);
+        SHIP_FAR_LAND = b.comment("Show the land beyond the loaded chunks from inside a ship, worked out from the world's terrain function on another thread.",
+                        "Turn it off if a mod or data pack's world generation can't be asked from there: then there is haze past the loaded land.")
+                .define("shipFarLand", true);
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);

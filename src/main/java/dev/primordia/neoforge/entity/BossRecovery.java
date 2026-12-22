@@ -100,16 +100,22 @@ public final class BossRecovery {
      */
     private void blow(Entity other, float dealt, @javax.annotation.Nullable DamageSource source) {
         if (!applies()) return;
-        // A ship or vehicle fights for whoever is driving it.
-        LivingEntity fighter = other != null && other.getControllingPassenger() instanceof Player driver ? driver
-                : other instanceof LivingEntity le ? le : null;
-        if (fighter == null || !playersSide(fighter)) return;
+        LivingEntity fighter = fighter(other);
+        if (fighter == null || boss.bossUnstick().ring().outside(fighter)) return;
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
         if (boss.isCalm()) return;
         boss.threat().blow(fighter, dealt);
         if (source != null) boss.brain().struck(source, fighter);
+    }
+
+    /** Who on a player's side a blow counts for, or null: a ship or vehicle fights for whoever is driving it. */
+    @javax.annotation.Nullable
+    static LivingEntity fighter(@javax.annotation.Nullable Entity by) {
+        LivingEntity fighter = by != null && by.getControllingPassenger() instanceof Player driver ? driver
+                : by instanceof LivingEntity le ? le : null;
+        return fighter != null && playersSide(fighter) ? fighter : null;
     }
 
     /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
@@ -151,6 +157,7 @@ public final class BossRecovery {
         if (lastBlow < 0) lastBlow = now;
         // A player who respawns is a new entity, so the one who died stays dead here.
         boolean died = fighters.keySet().removeIf(LivingEntity::isDeadOrDying);
+        fighters.keySet().removeIf(boss.bossUnstick().ring()::outside); // walked out on it
         fighters.values().removeIf(at -> now - at >= RecoveryRules.FIGHT_OVER_TICKS);
         if (boss.getHealth() >= boss.getMaxHealth()) {
             end();

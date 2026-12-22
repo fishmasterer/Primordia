@@ -11,6 +11,15 @@
     "primordia:ship_bay",
     "primordia:ship_core",
     "primordia:ship_ladder",
-    "primordia:ship_hatch"
+    "primordia:ship_hatch",
+    "primordia:ship_wall_low",
+    "primordia:ship_wall_high",
+    "primordia:ship_deck",
+    "primordia:ship_deck_cockpit",
+    "primordia:ship_deck_cabin",
+    "primordia:ship_deck_hold",
+    "primordia:ship_deck_engine",
+    "primordia:ship_dash",
+    "primordia:ship_seat"
   ]
 }

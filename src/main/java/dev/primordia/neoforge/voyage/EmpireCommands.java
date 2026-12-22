@@ -168,7 +168,7 @@ final class EmpireCommands {
                                         for (Spice s : Spice.values()) b.append(' ').append(s.id).append(' ').append(Empires.pays(p.server, t.get().id(), o.getKey(), s));
                                         ok(c.getSource(), b.toString());
                                     }
-                                    return ok(c.getSource(), "Emeralds for a lot of " + SpiceRules.LOT + ", day " + WorldClock.day(p.server) + ".");
+                                    return ok(c.getSource(), "What a lot pays, in lots of " + SpiceRules.LOT + ", day " + WorldClock.day(p.server) + ".");
                                 })))));
     }
 

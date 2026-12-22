@@ -30,9 +30,11 @@ public final class TownRoles {
         BUILD(Rank.STEWARD),
         /** Hold festivals and the Games, invite guests of honour. */
         FESTIVAL(Rank.STEWARD),
+        /** Spend the town's fund ({@code core.money.TownFund}) on something that belongs to the town. */
+        FUND(Rank.STEWARD),
         /** Plant a War Banner. */
         WAR_BANNER(Rank.STEWARD),
-        /** Rename the town, name stewards, and (later) declare alliance, rivalry, war or peace. */
+        /** Rename the town, name stewards, pay a member from the town's fund, and (later) declare alliance, rivalry, war or peace. */
         LEAD(Rank.LEADER);
 
         /** The lowest rank allowed. */

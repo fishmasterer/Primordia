@@ -1028,9 +1028,9 @@ public final class DevShots {
 
     private static final String ONLY = System.getenv("SHOT_VIEWS");
     private static final java.util.List<View> VIEWS = java.util.List.of(
-            new View("deep", false, true, 0, 0, 0, 0), new View("deep-turned", false, true, 0, 60, 0, 0), new View("deep-cabin", true, true, 0, 0, 0, 0), new View("warp", false, true, 0, 0, 0.8, 0),
+            new View("dash", false, false, 3000, 30, 0, 0, 30, 1), new View("deep", false, true, 0, 0, 0, 0), new View("deep-turned", false, true, 0, 60, 0, 0), new View("deep-cabin", true, true, 0, 0, 0, 0), new View("warp", false, true, 0, 0, 0.8, 0),
             new View("day", false, false, 100, -90, 0, 0), new View("day-turned", false, false, 100, -30, 0, 0), new View("day-cabin", true, false, 1500, 180, 0, 0),
-            new View("land", false, false, 3000, 0, 0, 0, 30, 0), new View("land-turned", false, false, 3000, 120, 0, 0, 30, 0), new View("land-high", true, false, 9000, 60, 0, 0, 170, 0),
+            new View("land", false, false, 3000, 0, 0, 0, 30, 0), new View("land-turned", false, false, 3000, 120, 0, 0, 30, 0), new View("land-banking", false, false, 3000, 20, 0, 0, 60, 0), new View("land-high", true, false, 9000, 60, 0, 0, 170, 0),
             new View("land-evening", false, false, 13200, 90, 0, 0, 45, 0), new View("landed", false, false, 6000, 0, 0, 0, 0, 1), new View("docked", true, true, 0, 0, 0, 0, 0, 2),
             new View("rain", false, false, 6000, 0, 0, 1), new View("night", false, false, 17000, -90, 0, 0), new View("night-turned", false, false, 17000, 0, 0, 0));
     /** Where the ship is over land in these pictures: by a coast with hills, on the ground. */
@@ -1093,11 +1093,12 @@ public final class DevShots {
             return;
         }
         var hatched = ship.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 0, 1, 4, 2, false));
-        boolean overLand = v.name.startsWith("land");
+        boolean overLand = v.name.startsWith("land") || v.name.equals("dash");
         var at = v.deep ? shotAt : overLand ? landAt.add(0, v.up, 0) : new net.minecraft.world.phys.Vec3(0, 150, 0);
         RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
-                (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, v.rain, 0, v.time,
+                (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, 0.72f, 0.45f, v.deep ? "Tau Mirel" : "", v.rain, 0, v.time,
                 net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
+        RideClient.devLean(v.name.endsWith("banking") ? dev.primordia.core.voyage.ship.RideRules.lean(6, 0.3, 0.8) : null, 0.9);
         DeepClient.devWarp(v.warp > 0 ? new double[]{0, 0, 1} : null, v.warp, "");
         if (t % 30 == 0) {
             RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(1, (v.others == 2 ? hatched : ship).encode(), 0x368CA0));
@@ -1117,11 +1118,12 @@ public final class DevShots {
             }
             RideOutside.ships(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipsSeen(1, v.others == 2 ? 4 : 0, seen));
             if (overLand) landSeen.forEach(RideOutside::land);
-            look.accept(v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
+            look.accept(v.name.equals("dash") ? new int[]{2, 1, 6} : v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.name.equals("dash") ? new double[]{3, 1.3, 2.75, 0, 40} : v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
             var posts = dev.primordia.core.voyage.ship.Rooms.of(ship).posts();
             var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
             var p = posts.helm();
-            RideCrew.seen(new dev.primordia.neoforge.voyage.VoyagePayloads.Crew(java.util.List.of(new dev.primordia.neoforge.voyage.VoyagePayloads.Mate(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Friend",
+            if (v.name.equals("dash")) RideCrew.clear();
+            else RideCrew.seen(new dev.primordia.neoforge.voyage.VoyagePayloads.Crew(java.util.List.of(new dev.primordia.neoforge.voyage.VoyagePayloads.Mate(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Friend",
                     k.x() + p.x(), k.y() + p.y(), k.z() + p.z(), p.yaw(), 0.8f, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars"))))));
         }
         if (t % 30 == 25) shot(mc, "view-" + (n + 1) + "-" + v.name);
@@ -1278,8 +1280,12 @@ public final class DevShots {
             case 530 -> shot(mc, "empires-5-hail-relations");
             case 532 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike"), null));
             case 545 -> shot(mc, "empires-6-hail-warlike");
-            case 550 -> mc.setScreen(new TitleScreen());
-            case 565 -> mc.stop();
+            case 550 -> mc.setScreen(new MoneyScreen(MoneyScreen.devScreen(), null, false));
+            case 560 -> shot(mc, "money-1-purse");
+            case 562 -> mc.setScreen(new MoneyScreen(MoneyScreen.devScreen(), null, true));
+            case 572 -> shot(mc, "money-2-town-fund");
+            case 575 -> mc.setScreen(new TitleScreen());
+            case 590 -> mc.stop();
             default -> {}
         }
     }

@@ -39,7 +39,7 @@ public final class BossBrainGameTests {
     private BossBrainGameTests() {}
 
     /** A boss that stands where it is put (it turns and fights, but can't walk), with these parts on a plain body and health to spare. */
-    private static CreatureEntity boss(BossStuckGameTests.Arena a, Rank rank, String... parts) {
+    static CreatureEntity boss(BossStuckGameTests.Arena a, Rank rank, String... parts) {
         CreatureEntity c = Primordia.CREATURE.get().create(a.level());
         var g = Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID());
         var all = new ArrayList<>(g.parts());
@@ -56,7 +56,7 @@ public final class BossBrainGameTests {
     }
 
     /** A pack creature that stands still and lasts. */
-    private static CreatureEntity ally(BossStuckGameTests.Arena a, ServerPlayer owner, double x, double z) {
+    static CreatureEntity ally(BossStuckGameTests.Arena a, ServerPlayer owner, double x, double z) {
         CreatureEntity c = a.prey(owner);
         c.setInvulnerable(false);
         c.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -75,7 +75,7 @@ public final class BossBrainGameTests {
     }
 
     /** {@code by} takes {@code amount} or so off it; what it really took. */
-    private static double hit(CreatureEntity boss, LivingEntity by, float amount) {
+    static double hit(CreatureEntity boss, LivingEntity by, float amount) {
         float before = boss.getHealth();
         boss.invulnerableTime = 0;
         var from = boss.damageSources();
@@ -209,7 +209,7 @@ public final class BossBrainGameTests {
     @GameTest(template = "floor", batch = "brainShooter", timeoutTicks = 300)
     public static void aBossAnswersAShooterThenReturns(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = boss(a, Rank.GIANT);
+        CreatureEntity boss = boss(a, Rank.APEX); // shots bounce off a giant, and it pays them no mind
         ServerPlayer p = a.player(0, 0, 20);
         CreatureEntity tank = ally(a, p, 0, -2), archer = ally(a, p, 14, 0);
         hit(boss, tank, 90);

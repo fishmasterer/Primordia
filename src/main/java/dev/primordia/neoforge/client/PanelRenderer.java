@@ -1,0 +1,176 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import dev.primordia.core.voyage.ship.RideRules;
+import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.VoyagePayloads;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+
+/**
+ * What the dashboards in a ship's rooms show, from what this client knows of the ship's flight ({@link RideClient}): its
+ * speed, height, heading, hull and energy at the helm; beside it a map of the land and the ships round it; and at the engine
+ * station how hard the engines push. The screen is where {@code tools/art/make_ship_rooms.py} has it in the model.
+ */
+final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEntity> {
+    /** The size of a screen, 128 of these to a block. */
+    private static final int WIDE = 120, HIGH = 72;
+    private static final int TEXT = 0xFFE8F4F0, FAINT = 0xFF7F97A0, TEAL = 0xFF6AE8D8, ORANGE = 0xFFE8A23C, RED = 0xFFE0503C, LINE = 0xFF2C4650, DARK = 0xFF11161C;
+    /** Squares of the map to a side, their size on the screen, and the blocks each one stands for. */
+    private static final int MAP = 21, DOT = 3, BLOCKS = 12;
+
+    private final Font font;
+
+    PanelRenderer(BlockEntityRendererProvider.Context c) {
+        font = c.getFont();
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 16;
+    }
+
+    @Override
+    public void render(Interiors.PanelBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        VoyagePayloads.Ride r = RideClient.now();
+        RideRules.Place at = r == null ? null : RideClient.place(partial);
+        if (at == null) return;
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(Interiors.PanelBlock.FACING).toYRot()));
+        pose.translate(0, 11 / 16f, -2 / 16f);
+        pose.mulPose(Axis.XP.rotationDegrees(-22.5f));
+        pose.translate(0, 9 / 16f, 0.003f);
+        pose.scale(1 / 128f, -1 / 128f, 1 / 128f);
+        pose.translate(-WIDE / 2f, 0, 0);
+        Screen s = new Screen(pose, buffers);
+        if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at);
+        else if (be.getBlockState().is(Interiors.DASH.get())) map(s, r, at);
+        else engines(s, r);
+        pose.popPose();
+    }
+
+    private void helm(Screen s, VoyagePayloads.Ride r, RideRules.Place at) {
+        // The compass: a strip that runs past a mark in the middle.
+        int heading = Math.floorMod(Math.round(at.yaw()) + 180, 360);
+        for (int d = -45; d <= 45; d++) {
+            int a = Math.floorMod(heading + d, 360);
+            if (a % 15 != 0) continue;
+            int x = WIDE / 2 + d;
+            s.box(x, a % 90 == 0 ? 11 : 13, x + 1, 16, a % 90 == 0 ? TEAL : FAINT);
+            if (a % 90 == 0) s.text(ui("way." + a / 90), x, 3, TEAL, 0.5f, 1);
+        }
+        s.box(WIDE / 2 - 1, 16, WIDE / 2 + 2, 18, ORANGE);
+        s.box(6, 18, WIDE - 6, 19, LINE);
+        s.text(ui("speed"), 8, 24, FAINT, 0, 0.75f);
+        s.text(Component.literal(String.valueOf(Math.round(RideClient.speed()))), 8, 32, TEXT, 0, 1.6f);
+        boolean deep = r.is(VoyagePayloads.Ride.SPACE);
+        s.text(ui(deep ? "place" : "height"), WIDE - 8, 24, FAINT, 1, 0.75f);
+        if (deep) s.fit(place(r), WIDE - 8, 34, TEXT, 1, 60);
+        else s.text(Component.literal(String.valueOf(Math.round(at.y()))), WIDE - 8, 32, TEXT, 1, 1.6f);
+        bar(s, "hull", r.hull(), 51, r.hull() < 0.3 ? RED : TEAL);
+        bar(s, "energy", r.tank(), 60, ORANGE);
+    }
+
+    private void bar(Screen s, String name, double share, int y, int colour) {
+        s.text(ui(name), 8, y, FAINT, 0, 0.75f);
+        s.box(44, y + 1, WIDE - 8, y + 5, LINE);
+        s.box(44, y + 1, 44 + (float) (Mth.clamp(share, 0, 1) * (WIDE - 52)), y + 5, colour);
+    }
+
+    /** What is round the ship, with its nose up: land where there is any known, and the ships near it. */
+    private void map(Screen s, VoyagePayloads.Ride r, RideRules.Place at) {
+        double yaw = at.yaw() * Mth.DEG_TO_RAD, ax = -Math.sin(yaw), az = Math.cos(yaw); // ahead; to its right is (-az, ax)
+        int left = 4, top = 4, size = MAP * DOT;
+        boolean deep = r.is(VoyagePayloads.Ride.SPACE);
+        for (int k = 0; k < MAP; k++) for (int i = 0; i < MAP; i++) {
+            int side = (i - MAP / 2) * BLOCKS, on = (MAP / 2 - k) * BLOCKS;
+            int rgb = deep ? -1 : RideOutside.groundAt(at.x() + ax * on - az * side, at.z() + az * on + ax * side);
+            s.box(left + i * DOT, top + k * DOT, left + (i + 1) * DOT, top + (k + 1) * DOT, rgb < 0 ? (i + k) % 2 == 0 ? DARK : 0xFF141B22 : 0xFF000000 | rgb >> 1 & 0x7F7F7F | (rgb >> 2 & 0x3F3F3F));
+        }
+        float mx = left + size / 2f, my = top + size / 2f;
+        for (RideRules.Place o : RideOutside.near()) {
+            double dx = o.x() - at.x(), dz = o.z() - at.z(), on = (dx * ax + dz * az) / BLOCKS * DOT, side = (-dx * az + dz * ax) / BLOCKS * DOT;
+            if (Math.max(Math.abs(on), Math.abs(side)) > size / 2f - 3) continue;
+            s.over(mx + (float) side - 1.5f, my - (float) on - 1.5f, mx + (float) side + 1.5f, my - (float) on + 1.5f, ORANGE);
+        }
+        s.over(mx - 1, my - 4, mx + 1, my + 3, TEXT);
+        s.over(mx - 3, my, mx + 3, my + 1.5f, TEXT);
+        int x = left + size + 6;
+        s.text(ui("place"), x, 6, FAINT, 0, 0.75f);
+        s.fit(place(r), x, 14, TEXT, 0, WIDE - x - 4);
+        s.text(ui("ships"), x, 30, FAINT, 0, 0.75f);
+        s.text(Component.literal(String.valueOf(RideOutside.near().size())), x, 38, TEXT, 0, 1);
+        if (r.is(VoyagePayloads.Ride.DOCKED)) s.fit(ui("docked"), x, 56, TEAL, 0, WIDE - x - 4);
+        else if (r.is(VoyagePayloads.Ride.GROUND)) s.fit(ui("landed"), x, 56, TEAL, 0, WIDE - x - 4);
+    }
+
+    private void engines(Screen s, VoyagePayloads.Ride r) {
+        s.text(ui("engines"), 8, 6, TEXT, 0, 1);
+        s.box(6, 17, WIDE - 6, 18, LINE);
+        bar(s, "thrust", RideClient.thrust(), 24, r.is(VoyagePayloads.Ride.BOOST) ? ORANGE : TEAL);
+        bar(s, "warp", r.warping(), 36, TEAL);
+        bar(s, "hull", r.hull(), 48, r.hull() < 0.3 ? RED : TEAL);
+        bar(s, "energy", r.tank(), 60, ORANGE);
+    }
+
+    private static Component place(VoyagePayloads.Ride r) {
+        return !r.at().isEmpty() ? Component.literal(r.at()) : ui(r.is(VoyagePayloads.Ride.SPACE) ? "deep" : "home");
+    }
+
+    private static Component ui(String key) {
+        return Component.translatable("primordia.ui.voyage.panel." + key);
+    }
+
+    /** Draws on a screen, whose top left corner is 0, 0. */
+    private final class Screen {
+        private final PoseStack pose;
+        private final MultiBufferSource buffers;
+
+        Screen(PoseStack pose, MultiBufferSource buffers) {
+            this.pose = pose;
+            this.buffers = buffers;
+        }
+
+        void box(float x0, float y0, float x1, float y1, int colour) {
+            box(x0, y0, x1, y1, 0, colour);
+        }
+
+        /** A box over the others. */
+        void over(float x0, float y0, float x1, float y1, int colour) {
+            box(x0, y0, x1, y1, 0.3f, colour);
+        }
+
+        private void box(float x0, float y0, float x1, float y1, float z, int colour) {
+            VertexConsumer b = buffers.getBuffer(RenderType.textBackground());
+            Matrix4f m = pose.last().pose();
+            b.addVertex(m, x0, y0, z).setColor(colour).setLight(LightTexture.FULL_BRIGHT);
+            b.addVertex(m, x0, y1, z).setColor(colour).setLight(LightTexture.FULL_BRIGHT);
+            b.addVertex(m, x1, y1, z).setColor(colour).setLight(LightTexture.FULL_BRIGHT);
+            b.addVertex(m, x1, y0, z).setColor(colour).setLight(LightTexture.FULL_BRIGHT);
+        }
+
+        /** @param right 0 to begin at x, 1 to end there, and 0.5 for its middle */
+        void text(Component t, float x, float y, int colour, float right, float size) {
+            pose.pushPose();
+            pose.translate(x - font.width(t) * size * right, y, 0.3f);
+            pose.scale(size, size, 1);
+            font.drawInBatch(t, 0, 0, colour, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            pose.popPose();
+        }
+
+        /** The same, made smaller where it would be wider than this. */
+        void fit(Component t, float x, float y, int colour, float right, float wide) {
+            text(t, x, y, colour, right, Math.min(1, wide / Math.max(1, font.width(t))));
+        }
+    }
+}

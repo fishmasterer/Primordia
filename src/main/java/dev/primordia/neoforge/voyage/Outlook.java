@@ -2,7 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.RideRules;
-import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
@@ -86,7 +86,7 @@ public final class Outlook {
     private static final class Plot {
         final int[] high = new int[Land.ALL], rgb = new int[Land.ALL];
         @Nullable byte[] sent;
-        int version, read = -KEPT, used;
+        int version, read = -KEPT, used, askedAt;
         /** Some of it no chunk can tell; the terrain function was asked for that, and hasn't answered yet. */
         boolean lacks, asked, waits;
 
@@ -195,9 +195,11 @@ public final class Outlook {
             if (n % 5 == 0 && b.getFluidState().isEmpty() && c != MapColor.NONE) s.ground.computeIfAbsent(biome, k -> new HashMap<>()).merge(c, 1, Integer::sum);
         }
         t.lacks = !missing.isEmpty();
-        if (t.lacks && !t.asked) {
+        // One that failed is asked again, but not soon.
+        if (t.lacks && (!t.asked || now - t.askedAt > KEPT) && PrimordiaConfig.get(PrimordiaConfig.SHIP_FAR_LAND)) {
             if (s.waiting >= QUEUE) return; // looked at again when there is room
             t.asked = t.waits = true;
+            t.askedAt = now;
             s.waiting++;
             guess(in, at, t, missing, s, s.guesses::tell, in.getServer());
             return;
@@ -251,7 +253,7 @@ public final class Outlook {
                 y = generator.getSeaLevel();
                 fluid = sea.getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
             }
-        } else if ((y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random)) <= generator.getSeaLevel() && y <= generator.getSeaLevel() && y > heights.getMinBuildHeight()) {
+        } else if ((y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random)) <= generator.getSeaLevel() && y > heights.getMinBuildHeight()) {
             BlockState top = generator.getBaseColumn(x, z, heights, random).getBlock(y - 1);
             if (!top.getFluidState().isEmpty()) fluid = top.getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
         }

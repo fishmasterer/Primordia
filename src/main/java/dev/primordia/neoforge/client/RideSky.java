@@ -99,9 +99,10 @@ final class RideSky extends DimensionSpecialEffects {
         return false;
     }
 
-    /** From the ship's own way of pointing to the world's. */
+    /** From the ship's own way of pointing, and of leaning, to the world's. */
     private static Matrix4f turned(Matrix4f view, RideRules.Place at) {
-        return new Matrix4f(view).rotateY(at.yaw() * Mth.DEG_TO_RAD);
+        RideRules.Lean lean = RideClient.lean();
+        return new Matrix4f(view).rotateZ((float) -lean.bank() * Mth.DEG_TO_RAD).rotateX((float) lean.nose() * Mth.DEG_TO_RAD).rotateY(at.yaw() * Mth.DEG_TO_RAD);
     }
 
     @Override
