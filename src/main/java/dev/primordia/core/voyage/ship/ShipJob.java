@@ -56,7 +56,7 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
     }
 
     private static ShipLayout bare(ShipLayout l) {
-        return ShipLayout.empty(l.name()).withPaint(l.hullPaint(), l.trimPaint());
+        return ShipLayout.empty(l.name()).withPaint(l.hullPaint(), l.trimPaint(), l.glowPaint());
     }
 
     private static final Comparator<Placed> ORDER = Comparator.comparingInt(Placed::y).thenComparingInt(Placed::z)
@@ -155,6 +155,6 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
             } else if (s.on()) belt.add(s.tool());
             else belt.remove(s.tool());
         }
-        return new ShipLayout(to.name(), modules, belt, from.hullPaint(), from.trimPaint());
+        return new ShipLayout(to.name(), modules, belt, from.hullPaint(), from.trimPaint(), from.glowPaint(), from.coats());
     }
 }

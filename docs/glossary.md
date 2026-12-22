@@ -137,6 +137,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
 | First ship | The guide in the Shipyard that teaches it, one thing to do at a time | tutorial, onboarding |
 | What do you want? | The Shipyard's row of goals: Faster, Tougher, More cargo, Farther, More crew, Fight | upgrades tab, presets |
+| Overview | The Shipyard's screen, looking at the whole ship from outside | editor view, build menu |
+| Walk mode | Building the ship on the pad in first person, hovering round it | first-person mode, build mode, fly mode |
+| The plan | What the Shipyard or Walk mode would change on a ship, before Build. One for each ship, shared by all who may rebuild it. Not a Ship Plan | draft, blueprint, pending changes |
+| Dark yard | The dark backdrop with a grid that Walk mode draws round the ship, on the builder's game only | void, studio, hangar view |
+| Section | Modules of a ship painted their own way | zone, region |
 | Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
 | Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |
