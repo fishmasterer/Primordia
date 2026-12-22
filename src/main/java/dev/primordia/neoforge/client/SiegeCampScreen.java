@@ -18,7 +18,7 @@ import java.util.Map;
 
 /** The siege camp at a War Banner, by day: the war party's three places, the city's engines, and blueprints to assemble. */
 public class SiegeCampScreen extends Screen {
-    private static final Theme T = Theme.CAMP;
+    private static final Theme T = Theme.TRIBE;
     private static final int W = 330, H = 212, ROW = 28, ROWS = 4;
     private SiegeCamp.Open msg;
     private List<VehicleDesign> book = List.of();
@@ -144,7 +144,7 @@ public class SiegeCampScreen extends Screen {
             VehicleDesign d = book.get(top + i);
             int y = listY() + i * ROW;
             g.drawString(font, Tidepool.fit(font, d.name(), w - 100), x + 4, y + 4, T.cardText(), false);
-            g.drawString(font, Tidepool.fit(font, cost(d), w - 100), x + 4, y + 14, affords(d) ? T.cardMuted() : 0xFFB04A3A, false);
+            g.drawString(font, Tidepool.fit(font, cost(d), w - 100), x + 4, y + 14, affords(d) ? T.cardMuted() : 0xFFE5646B, false);
             if (mx >= x && mx < f.right() - 100 && my >= y && my < y + ROW - 2)
                 T.tooltip(g, font, List.of(d.name(), cost(d)), mx, my, width, height);
         }
