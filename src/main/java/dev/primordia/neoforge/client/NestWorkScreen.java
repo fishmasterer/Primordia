@@ -9,7 +9,6 @@ import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.client.ui.WorkPips;
-import dev.primordia.neoforge.job.Jobs;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.NestWorkPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
@@ -88,7 +87,7 @@ public class NestWorkScreen extends Screen {
     }
 
     private Map<String, NestRoles.Rating> ratings(Row r) {
-        return rated.computeIfAbsent(r.id(), id -> r.genome().map(Jobs::rate).orElse(Map.of()));
+        return rated.computeIfAbsent(r.id(), id -> r.ratings());
     }
 
     private int pips(Row r) {
@@ -230,8 +229,7 @@ public class NestWorkScreen extends Screen {
         g.drawString(font, WorkPips.name(role), r.x() + 25, r.y() + 7, open ? T.text() : 0xFF6F878C, false);
         int x = r.x() + 72;
         if (!open) {
-            boolean later = !NestWork.WORKING.contains(role) && NestRoles.opensAt(role) <= view.shell().level();
-            g.drawString(font, later ? Tidepool.tr("nest.work.later") : Tidepool.tr("nest.work.locked", NestRoles.opensAt(role)), x, r.y() + 7, NestFrame.FAINT, false);
+            g.drawString(font, Tidepool.tr("nest.work.locked", NestRoles.opensAt(role)), x, r.y() + 7, NestFrame.FAINT, false);
             Tidepool.icon(g, "lock", r.right() - 16, r.y() + 6);
             return;
         }
