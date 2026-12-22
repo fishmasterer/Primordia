@@ -6,6 +6,9 @@ import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.FirstShip;
+import dev.primordia.core.voyage.ship.ShipGoals;
+import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.Modules;
@@ -335,6 +338,98 @@ public final class ShipyardGameTests {
             y.cleanUp();
         }
         helper.succeed();
+    }
+
+    /** The First ship guide played to its end with what the Shipyard offers at each step, left and taken up again, then the build. */
+    @GameTest(template = "floor", batch = "shipyard_first", timeoutTicks = 100, skyAccess = true)
+    public static void theFirstShipGuideEndsInAShip(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        try {
+            var found = Voyage.found(y.p);
+            ShipLayout was = y.ship.design(), now = was;
+            helper.assertTrue(Voyage.forTestsLearnt(y.p).getList("Steps", 8).isEmpty() && Voyage.forTestsLearnt(y.p).getList("New", 8).isEmpty(), "Nothing done, and nothing new the first time");
+            Voyage.forTestsLearn(y.p, "nonsense");
+            for (FirstShip.Step step : FirstShip.Step.values()) {
+                helper.assertTrue(FirstShip.next(steps(y.p)).orElseThrow() == step, "Next is " + step + ": " + steps(y.p));
+                switch (step) {
+                    case SNAP -> {
+                        ShipGoals.Help best = ShipGoals.of(ShipGoals.Goal.FASTER, now).stream().filter(h -> h.needs().isEmpty() && h.swaps().isEmpty()
+                                && FlightCheck.available(Modules.get(h.id()).orElseThrow(), found)).findFirst().orElseThrow();
+                        now = now.place(Snap.points(now, best.id(), 0, false).get(0));
+                        helper.assertTrue(ShipStats.of(now).speed() > ShipStats.of(was).speed(), "Faster with the " + best.id());
+                    }
+                    case BREAK -> {
+                        now = now.remove(now.of(ModuleKind.GEAR).get(0));
+                        helper.assertTrue(!FlightCheck.flies(now, found), "The flight check objects");
+                    }
+                    case FIX -> {
+                        var issue = FlightCheck.error(FlightCheck.of(now, found)).orElseThrow();
+                        String add = dev.primordia.core.voyage.ship.ShipFixes.of(issue, now, found, was).orElseThrow().module();
+                        now = now.place(Snap.points(now, add, 0, false).get(0));
+                        helper.assertTrue(FlightCheck.flies(now, found), "Put right: " + FlightCheck.of(now, found));
+                    }
+                    case PAINT -> now = now.withPaint(0x3A5AA8, now.trimPaint());
+                    case BUILD -> {
+                        y.pay(now);
+                        helper.assertTrue(y.refit(now) && y.ship.design().equals(now), "Built");
+                    }
+                    default -> { }
+                }
+                Voyage.forTestsLearn(y.p, step.id());
+                if (step == FirstShip.Step.FIX) {
+                    Voyage.forTestsLearn(y.p, "off");
+                    helper.assertTrue(Voyage.forTestsLearnt(y.p).getBoolean("Off"), "Put away");
+                    Voyage.forTestsLearn(y.p, "on");
+                    helper.assertTrue(!Voyage.forTestsLearnt(y.p).getBoolean("Off") && steps(y.p).size() == 5, "And taken up where it was left");
+                }
+            }
+            helper.assertTrue(FirstShip.next(steps(y.p)).isEmpty(), "All done");
+            Voyage.forTestsLearn(y.p, "again");
+            helper.assertTrue(steps(y.p).isEmpty(), "The Journal starts it over");
+
+            // A find opens modules: they are new once, until looked at.
+            Voyage.Data.get(y.p.server).addDrive(y.p.getUUID(), "ring2");
+            var fresh = Voyage.forTestsLearnt(y.p).getList("New", 8);
+            helper.assertTrue(fresh.toString().contains("far_drive"), "The Far drive is new: " + fresh);
+            Voyage.forTestsLearn(y.p, "looked:far_drive");
+            helper.assertTrue(!Voyage.forTestsLearnt(y.p).getList("New", 8).toString().contains("\"far_drive\""), "Until it was looked at");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static List<String> steps(net.minecraft.server.level.ServerPlayer p) {
+        return Voyage.forTestsLearnt(p).getList("Steps", 8).stream().map(net.minecraft.nbt.Tag::getAsString).toList();
+    }
+
+    /** A pilot's game that says the ship has turned right round in a tick, over and over, is held to what the ship can do. */
+    @GameTest(template = "floor", batch = "shipyard_turn", timeoutTicks = 200, skyAccess = true)
+    public static void aShipIsNotSpunByItsPilotsGame(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        double cap = ShipStats.of(y.ship.design()).turn() / 20;
+        double[] turned = {0, 0};
+        int[] ticks = {0};
+        Voyage.board(y.p, y.pad);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(y.ship.getControllingPassenger() == y.p, "At the helm"))
+                .thenIdle(3)
+                .thenExecuteFor(40, () -> {
+                    double yaw = y.ship.getYRot();
+                    if (ticks[0]++ > 0) turned[0] += Math.abs(dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - turned[1]));
+                    turned[1] = yaw;
+                    y.ship.setYRot((float) yaw + 179);
+                })
+                .thenExecute(() -> {
+                    try {
+                        // A second's worth saved up, and then one and a half times its rate.
+                        helper.assertTrue(turned[0] > 10 && turned[0] <= cap * 1.5 * 61, "Held: " + turned[0] + " at " + cap + " a tick");
+                    } finally {
+                        y.p.stopRiding();
+                        y.cleanUp();
+                    }
+                })
+                .thenSucceed();
     }
 
     /** The deck round a real pad: the first one free, then what stops a build on it, the button that lays it, and a ship with no room. */

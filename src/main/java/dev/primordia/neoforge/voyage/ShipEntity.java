@@ -127,6 +127,8 @@ public class ShipEntity extends LivingEntity {
     };
     /** Client side: how far the ship turned last tick, and how far the side keys swing the pilot's view in this one. */
     private double turning, swing;
+    /** The heading the server last let its pilot turn to, and what they may still turn, in degrees. NaN when nobody's turns count. */
+    private double heading = Double.NaN, mayTurn;
 
     /** Client side: the tick after which holding climb at the clouds may ask for the chart again. */
     private int askAgain;
@@ -822,7 +824,7 @@ public class ShipEntity extends LivingEntity {
             turning = 0;
             return;
         }
-        double cap = stats.turn() * powered().speed() / 20;
+        double cap = turnCap();
         if (!helm.byView() || helm.looking()) turning = SteerRules.keys(turning, -in.x, cap);
         else {
             swing = -in.x * cap;
@@ -835,6 +837,40 @@ public class ShipEntity extends LivingEntity {
         yBodyRot = yaw;
         yHeadRot = yaw;
         p.setYBodyRot(yaw);
+    }
+
+    /** The most it turns in a tick, in degrees, with the power the engines have now. */
+    private double turnCap() {
+        return stats.turn() * powered().speed() / 20;
+    }
+
+    /** The pilot's game says where the ship points; the server holds that to what the ship can do. */
+    private void holdTurn() {
+        double cap = turnCap();
+        if (!(getControllingPassenger() instanceof ServerPlayer p)) {
+            heading = Double.NaN;
+            return;
+        }
+        if (Double.isNaN(heading)) {
+            heading = getYRot();
+            mayTurn = SteerRules.refill(cap * 1000, cap);
+            return;
+        }
+        mayTurn = SteerRules.refill(mayTurn, cap);
+        double asked = SteerRules.wrap(getYRot() - heading), got = SteerRules.allow(asked, mayTurn);
+        mayTurn -= Math.abs(got);
+        heading += got;
+        if (Math.abs(asked - got) < 1e-3) return;
+        setYRot((float) heading);
+        yBodyRot = yHeadRot = getYRot();
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket(this));
+    }
+
+    /** Where the game itself puts it, it may point any way. */
+    @Override
+    public void moveTo(double x, double y, double z, float yaw, float pitch) {
+        super.moveTo(x, y, z, yaw, pitch);
+        heading = Double.NaN;
     }
 
     @Override
@@ -1006,6 +1042,7 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         if (unsettled) settle();
+        holdTurn();
         if (getControllingPassenger() != null) {
             held = true;
             if (!onGround()) beside = null;

@@ -54,11 +54,12 @@ public final class DevShots {
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
+    static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
     static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
     static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -139,6 +140,10 @@ public final class DevShots {
         }
         if (PARTS) {
             parts(mc);
+            return;
+        }
+        if (FIRST) {
+            first(mc);
             return;
         }
         if (DECK) {
@@ -1313,6 +1318,60 @@ public final class DevShots {
         if (t == 322) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.HIPS, dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(5)));
         if (t == 350) shot(mc, "parts-7-surprise");
         if (t == 360) mc.stop();
+    }
+
+    /** {@code -Pshots=first}: the First ship guide played step by step, then each goal's list on a Dart. */
+    static void first(Minecraft mc) {
+        mc.getToasts().clear();
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+        var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
+        if (tick == 5) {
+            var server = mc.getSingleplayerServer();
+            var me = mc.player.getUUID();
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(me);
+                dev.primordia.neoforge.entity.NestBlock.hatch(p);
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars")));
+            });
+        }
+        if (tick == 20) {
+            mc.options.guiScale().set(3);
+            mc.resizeDisplay();
+            var yard = devYard();
+            var learn = new net.minecraft.nbt.CompoundTag();
+            var fresh = new net.minecraft.nbt.ListTag();
+            fresh.add(net.minecraft.nbt.StringTag.valueOf("gale_engine"));
+            learn.put("New", fresh);
+            learn.putBoolean("Off", false);
+            yard.put("Learn", learn);
+            var deck = new net.minecraft.nbt.CompoundTag();
+            deck.putIntArray("A", new int[]{3, 0, 0});
+            deck.putInt("Plates", 48);
+            yard.put("Deck", deck);
+            mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(new net.minecraft.core.BlockPos(0, -60, 0), dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
+            if (mc.screen instanceof ShipEditorScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
+            return;
+        }
+        if (!(mc.screen instanceof ShipEditorScreen s) || tick < 40) return;
+        int n = (tick - 40) / 16, t = (tick - 40) % 16;
+        if (n < 11) {
+            if (t == 10) shot(mc, "first-" + (n + 1) + "-step");
+            if (t == 12) {
+                String step = s.devTeach();
+                com.mojang.logging.LogUtils.getLogger().info("Shots: first {} did {}", n + 1, step);
+                if (step.equals("deck")) { // no server here to lay it
+                    var ready = new net.minecraft.nbt.CompoundTag();
+                    s.deck(ready);
+                }
+            }
+        } else if (n < 17) {
+            if (t == 0) {
+                if (n == 11) s.devShow(dart, "ENGINES", null, 0, 0, 0);
+                s.devGoal(n - 11);
+            }
+            if (t == 10) shot(mc, "first-" + (n + 1) + "-goal");
+        } else mc.stop();
     }
 
     /** {@code -Pshots=deck}: a landing deck with a ship on it, one with plates missing and a tree in the way, and what the Shipyard says of it. */
