@@ -100,6 +100,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.tribe.TribeUpgradeData.NAME, SaveFormats.TRIBE_UPGRADES, dev.primordia.neoforge.tribe.TribeUpgradeData.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeWorkData.NAME, SaveFormats.TRIBE_WORK, dev.primordia.neoforge.tribe.TribeWorkData.FACTORY);
 
+        world(dev.primordia.neoforge.wild.events.WildEventData.NAME, SaveFormats.WILD_EVENTS, dev.primordia.neoforge.wild.events.WildEventData.FACTORY);
         world(dev.primordia.neoforge.util.Notices.NAME, SaveFormats.NOTICES, dev.primordia.neoforge.util.Notices.FACTORY);
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);

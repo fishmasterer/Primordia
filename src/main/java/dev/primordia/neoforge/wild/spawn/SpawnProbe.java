@@ -132,7 +132,7 @@ public final class SpawnProbe {
         return false;
     }
 
-    static SpawnPoint point(ServerLevel level, Niche.Context context, BlockPos pos, int depth, boolean perch) {
+    public static SpawnPoint point(ServerLevel level, Niche.Context context, BlockPos pos, int depth, boolean perch) {
         BlockState below = level.getBlockState(pos.below());
         Map<String, Boolean> near = new HashMap<>(), fluids = new HashMap<>();
         return new SpawnPoint(context, pos.getY(), level.getMaxLocalRawBrightness(pos), level.canSeeSky(pos), depth, perch,

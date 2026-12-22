@@ -133,6 +133,7 @@ public final class Voyage {
         Interiors.register(modBus);
         ShipTools.register();
         Empires.register(modBus);
+        VisitorShips.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

@@ -34,6 +34,11 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
     public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
+    public static final ModConfigSpec.BooleanValue WILD_EVENTS;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_LURKER;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_TIDEMAW;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_STARFALL;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_VISITORS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -93,6 +98,18 @@ public final class PrimordiaConfig {
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);
+        b.push("wildEvents");
+        WILD_EVENTS = b.comment("Things that happen in the wild: set pieces near Creature-stage (and some Tribe-stage) players, with a",
+                "warning first. They belong to a place: everyone near sees the same one, and they never come to claimed land.").define("wildEvents", true);
+        WILD_EVENT_NIGHT_LURKER = b.comment("The Night Lurker: a big hunter that comes out of the dark away from Nests. Light and fire hold it off.")
+                .define("nightLurker", true);
+        WILD_EVENT_TIDEMAW = b.comment("The Tidemaw: a huge swimmer that lunges at the shore from deep water three times, then sinks.")
+                .define("tidemaw", true);
+        WILD_EVENT_STARFALL = b.comment("Starfall: shooting stars on a clear night; a few come down, never on claimed land or by builds, and leave a shard.")
+                .define("starfall", true);
+        WILD_EVENT_VISITORS = b.comment("The Visitors: a ship with nobody at the helm lifts one grown wild creature from a herd. Hit it to drive it off.")
+                .define("visitors", true);
+        b.pop();
         SPEC = b.build();
     }
 

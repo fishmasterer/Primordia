@@ -711,7 +711,10 @@ public class CreatureEntity extends TamableAnimal {
                 this::shouldFlee));
         // Wild creatures run from a roaming giant (pack creatures stand by you).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
-                e -> e instanceof CreatureEntity c && c.isGiant() && !isGiant() && !isTame()));
+                e -> e instanceof CreatureEntity c && (c.isGiant() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
+                        && !isGiant() && !isTame() && !dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(this)));
+        // Rain sends a herd under cover and its young into a huddle; a lightning strike or falling stars send it running.
+        goalSelector.addGoal(4, new dev.primordia.neoforge.wild.events.HerdWeatherGoal(this));
         // Hatchlings keep away from monsters (Spore: babies flee danger and don't fight back).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
@@ -1207,6 +1210,9 @@ public class CreatureEntity extends TamableAnimal {
     public BossPhase phase() { return phase; }
 
     BossCoop coop() { return coop; }
+
+    /** A player hurt this wild event creature: it grows tougher for each one after the first, as a boss does. */
+    public void struckByPlayer(net.minecraft.world.entity.player.Player p) { coop.struck(p); }
 
     ApexRush rush() { return rush; }
 

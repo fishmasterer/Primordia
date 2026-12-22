@@ -142,6 +142,11 @@ public final class NestLedger extends SavedData {
         if (l.nests.remove(at) != null) l.setDirty();
     }
 
+    /** Every Nest the ledger knows, wherever it stands and whoever owns it. */
+    public static List<GlobalPos> all(MinecraftServer server) {
+        return List.copyOf(get(server).nests.keySet());
+    }
+
     /** {@code p}'s nearest Nest that is still standing as far as the ledger knows: same dimension first. */
     public static java.util.Optional<GlobalPos> nearest(ServerPlayer p) {
         return get(p.server).nests.entrySet().stream()
