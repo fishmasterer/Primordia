@@ -52,11 +52,12 @@ public final class EmpireTests {
     static void temperaments() {
         var all = Temperament.REGISTRY.all();
         check("eight common temperaments and the Gloam's: " + all.keySet(), all.size() == 9 && all.values().stream().filter(Temperament::common).count() == 8);
-        check("every deed a temperament names is one the game reports", all.values().stream().allMatch(t -> EmpireDeeds.ALL.containsAll(t.deeds().keySet())));
+        check("every temperament a deed's tuning names exists", EmpireDeeds.LIST.stream().allMatch(k -> all.keySet().containsAll(dev.primordia.core.faction.DeedKind.of(k).byTemperament().keySet())));
         check("every temperament it cools toward exists", all.values().stream().allMatch(t -> all.keySet().containsAll(t.cools())));
         check("every common one has titles and a line about it", all.values().stream().filter(Temperament::common).allMatch(t -> !t.titles().isEmpty() && !t.blurb().isEmpty()));
-        check("scholars like maps, wardens hate a stripped world", Temperament.of("scholar").feels(EmpireDeeds.CHART_STAR) > 0 && Temperament.of("warden").feels(EmpireDeeds.WORLD_LOWERED) < 0
-                && Temperament.of("warden").feels(EmpireDeeds.HERD_LIFTED) < 0 && Temperament.of("envoy").feels(EmpireDeeds.DECLARE_WAR) < 0);
+        check("scholars like maps, wardens hate a stripped world", dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.CHART_STAR, "scholar") > dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.CHART_STAR, "trader")
+                && dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.WORLD_LOWERED, "warden") < dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.WORLD_LOWERED, "trader")
+                && dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.HERD_LIFTED, "warden") < 0 && dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.DECLARE_WAR, "envoy") < 0);
         check("one that isn't there is plain", Temperament.of("nobody") == Temperament.PLAIN);
     }
 

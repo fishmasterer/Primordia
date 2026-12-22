@@ -1,0 +1,28 @@
+{
+  "default": {
+    "base": -3,
+    "repeat": 0.5,
+    "min": -15,
+    "max": 0,
+    "decay": 0.25,
+    "size": 1
+  },
+  "by_temperament": {
+    "devout": {
+      "base": -4.5,
+      "repeat": 0.5,
+      "min": -22.5,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    },
+    "warlike": {
+      "base": -1.5,
+      "repeat": 0.5,
+      "min": -7.5,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    }
+  }
+}

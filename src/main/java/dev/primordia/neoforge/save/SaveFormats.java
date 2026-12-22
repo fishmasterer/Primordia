@@ -182,7 +182,20 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
             .step(0, Versioned.introduced())
             .step(1, tag -> tag)
+            .step(2, SaveFormats::realmsMemories)
             .build();
+
+    /**
+     * v3 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
+     * is made of. The old {@code Heard} list was only for show and the {@code Deeds} days only kept each kind to once a
+     * day, so both go. A pair's meter is in the relations ledger, which this step can't reach: it becomes one slowly
+     * fading memory the first time the pair is next asked for ({@code Standing.bond}).
+     */
+    static CompoundTag realmsMemories(CompoundTag in) {
+        in.remove("Heard");
+        in.remove("Deeds");
+        return in;
+    }
 
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
@@ -488,7 +501,26 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> TRIBE_WORK = Versioned.nbt("tribe_work")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::tribeWorkAutoOff)
+            .step(2, SaveFormats::tribeWorkFreeSpear)
             .build();
+
+    /**
+     * v3 (tribe tools, brief T1): the spear a Watch Post gave hunters moves to its own rack. A tribe saved with a Watch
+     * Post, standing or being repaired, owns a spear rack that needs no building, so nothing gets weaker.
+     */
+    static CompoundTag tribeWorkFreeSpear(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            boolean post = false;
+            for (net.minecraft.nbt.Tag h : c.getList("Huts", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                if (h instanceof CompoundTag ht && "watch_post".equals(ht.getString("Kind")) && (ht.getBoolean("Done") || ht.getBoolean("Repair"))) post = true;
+            if (!post) continue;
+            CompoundTag gear = c.getCompound("Gear");
+            gear.putBoolean("FreeSpear", true);
+            c.put("Gear", gear);
+        }
+        return in;
+    }
 
     /**
      * v2 (job system redesign): Auto head counts, locked counts, pins and the job order. A tribe saved before keeps the

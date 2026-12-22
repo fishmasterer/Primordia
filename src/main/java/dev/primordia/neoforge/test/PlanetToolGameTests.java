@@ -160,14 +160,14 @@ public final class PlanetToolGameTests {
         String warden = EmpireRealms.realms(server).entrySet().stream().filter(e -> e.getValue().empire().trait().equals("warden")).findFirst().orElseThrow().getKey();
         try {
             TownWars.forTestsSwitch = true;
-            Climates.forTestsSet(server, o.id, 40, 40, 3);
+            Climates.forTestsSet(server, o.id, 44, 44, 3);
             helper.assertTrue(Climates.stage(server, o.id) == Stage.LIVING, "A Living planet");
             Voyage.Data.get(server).putOutpost(Outpost.found(b.id(), o.id, o.id, 0, 100, 0, 0));
             r.press(r.p, ShipPart.VAPORISER, false);
             r.press(r.p, ShipPart.FROST_COMET, false);
-            helper.assertTrue(o.climate().air() == 40 && o.climate().heat() == 40, "Not against their work: " + o.climate());
+            helper.assertTrue(o.climate().air() == 44 && o.climate().heat() == 44, "Not against their work: " + o.climate());
             r.press(r.p, ShipPart.EMBER_STRIKE, false);
-            helper.assertTrue(o.climate().heat() == 44, "Helping is welcome");
+            helper.assertTrue(o.climate().heat() == 48, "Helping is welcome");
 
             Diplomacy.meet(server, a.id(), b.id());
             Diplomacy.setMode(r.p, TownDiplomacy.Mode.OPEN);
@@ -178,12 +178,12 @@ public final class PlanetToolGameTests {
             Outpost still = Outpost.found(c.id(), o.id, o.id, 300, 100, 0, 1);
             Voyage.Data.get(server).putOutpost(still);
             r.press(r.p, ShipPart.VAPORISER, false);
-            helper.assertTrue(o.climate().air() == 40, "A third team there is still spared");
+            helper.assertTrue(o.climate().air() == 44, "A third team there is still spared");
             Outposts.forTestsForget(server, c.id());
             Relations.meet(server, Side.town(a.id()), Empire.side(warden));
             int before = Relations.get(server, Side.town(a.id()), Empire.side(warden)).meter();
             r.press(r.p, ShipPart.VAPORISER, false);
-            helper.assertTrue(o.climate().air() == 36 && Climates.stage(server, o.id) == Stage.SETTLED, "In a war it goes through: " + o.climate());
+            helper.assertTrue(o.climate().air() == 40 && Climates.stage(server, o.id) == Stage.SETTLED, "In a war it goes through: " + o.climate());
             int by = Relations.get(server, Side.town(a.id()), Empire.side(warden)).meter() - before;
             helper.assertTrue(by == -15, "And the Wardens hear of it: " + by);
         } finally {

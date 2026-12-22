@@ -67,7 +67,7 @@ public final class Jobs {
     static void register() {
         WorldClock.everyPlayer(100, Jobs::notice);
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> {
-            if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED));
+            if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED, 1, e.getServerPlayer()));
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof Voids.CorsairEntity && e.getSource().getEntity() instanceof ServerPlayer p) corsairDown(p, Galaxies.at(p));
@@ -97,8 +97,8 @@ public final class Jobs {
         int[] now = {Galaxies.Data.get(p.server).charted(town.id()).size(), surveyed};
         int[] was = seen.get().put(p.getUUID(), now);
         if (was == null) return;
-        if (now[0] > was[0]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.CHART_STAR);
-        if (now[1] > was[1]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.SURVEY_SPECIES);
+        if (now[0] > was[0]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.CHART_STAR, 1, p);
+        if (now[1] > was[1]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.SURVEY_SPECIES, 1, p);
     }
 
     /** A player brought a Corsair down at a star: it counts for every job their town has open there. */
@@ -466,7 +466,7 @@ public final class Jobs {
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         d.boards.get(Empires.key(town, giver)).done++;
         d.setDirty();
-        if (!giver.equals(TOWN)) Relations.change(p.server, Side.town(town), Empire.side(giver), j.standing());
+        if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
         open(p.server, town, giver, Galaxies.at(p));
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));

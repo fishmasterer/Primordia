@@ -9,6 +9,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.ColonyRules;
+import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
@@ -327,6 +328,11 @@ public final class Outposts {
         Optional<CityPlan.Plot> plot = TownBuildings.plotAt(core, ground, ColonyRules.RINGS);
         if (plot.isEmpty()) return refuse(p, ColonyRules.BuildRefusal.NO_PLOT, kind);
         if (o.buildings().stream().anyMatch(b -> b.plots().contains(plot.get()))) return refuse(p, ColonyRules.BuildRefusal.TAKEN, kind);
+        TerraRules.Stage stage = Climates.stage(p.server, o.planet());
+        if (!ColonyRules.room(current(p.server, o), stage)) {
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.level", stage.title, stage.buildings);
+            return Optional.empty();
+        }
         TownSavedData data = TownSavedData.get(p.server);
         var ledger = data.ledger(o.town());
         if (ledger.amount(Resource.MATERIALS) < kind.materials || ledger.amount(Resource.WEALTH) < kind.wealth)

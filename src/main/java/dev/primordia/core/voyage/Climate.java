@@ -29,8 +29,11 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     public static final int PUSH = 2 * STEP;
     /** Dawns a level holds without its row before the climate slips. */
     public static final int GRACE = 3;
-    /** The furthest either gauge may be from the middle for levels 1, 2 and 3. */
-    private static final int[] WITHIN = {30, 20, 10};
+    /**
+     * For levels 1, 2 and 3, the distance from the middle that the two gauges together must stay under, as Spore
+     * measures it (SPTerrainTerraform): a straight line from (50, 50), so the levels are circles, not squares.
+     */
+    private static final int[] UNDER = {30, 20, 10};
 
     public Climate {
         air = clamp(air);
@@ -119,7 +122,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         Climate story = STORY.get(Spice.bare(planetId));
         if (story != null) return story;
         long h = SpiceRules.mix(planetId.hashCode());
-        int air = 25 + (int) Math.floorMod(h, 5L), heat = 25 + (int) Math.floorMod(h >> 8, 5L);
+        int air = 31 + (int) Math.floorMod(h, 5L), heat = 31 + (int) Math.floorMod(h >> 8, 5L);
         int nudge = (int) Math.floorMod(h >> 16, 9L);
         for (String id : hazards) {
             switch (Hazard.byId(id).orElse(Hazard.DARK)) {
@@ -141,8 +144,12 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     /** The level this climate allows, 0 to 3. */
     public int level() {
-        int off = Math.max(Math.abs(air - BEST), Math.abs(heat - BEST));
-        for (int level = WITHIN.length; level > 0; level--) if (off <= WITHIN[level - 1]) return level;
+        return levelAt(air, heat);
+    }
+
+    private static int levelAt(int air, int heat) {
+        int a = air - BEST, h = heat - BEST, off = a * a + h * h;
+        for (int level = UNDER.length; level > 0; level--) if (off < UNDER[level - 1] * UNDER[level - 1]) return level;
         return 0;
     }
 
@@ -269,12 +276,17 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         return level() > held(rows) && unfilled >= GRACE;
     }
 
-    /** This climate brought straight to a level, for old saves and debug: each gauge moves only as far as it must. */
+    /**
+     * This climate brought straight to a level, for old saves and debug: the gauges step towards the middle together,
+     * the further one first, only as far as they must.
+     */
     public Climate raisedTo(int level) {
-        if (level <= 0) return this;
-        int off = WITHIN[Math.min(level, 3) - 1];
-        return new Climate(Math.max(BEST - off, Math.min(BEST + off, air)), Math.max(BEST - off, Math.min(BEST + off, heat)),
-                airStart, heatStart, unfilled, rooted, resting);
+        int want = Math.min(level, 3), a = air, h = heat;
+        while (levelAt(a, h) < want) {
+            if (Math.abs(a - BEST) >= Math.abs(h - BEST)) a += Integer.signum(BEST - a);
+            else h += Integer.signum(BEST - h);
+        }
+        return a == air && h == heat ? this : new Climate(a, h, airStart, heatStart, unfilled, rooted, resting);
     }
 
     /**
@@ -289,6 +301,11 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     public Climate withRooted(int rows) {
         return new Climate(air, heat, airStart, heatStart, unfilled, rows, resting);
+    }
+
+    /** The same gauges, drifting back to new starts. */
+    public Climate withStarts(int a, int h) {
+        return new Climate(air, heat, a, h, unfilled, rooted, resting);
     }
 
     public Climate withGauges(int a, int h) {

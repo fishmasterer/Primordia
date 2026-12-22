@@ -256,6 +256,13 @@ tasks.register('talkTests', JavaExec) {
     mainClass = 'dev.primordia.core.TalkTests'
 }
 tasks.named('check') { dependsOn 'talkTests' }
+tasks.register('memoryTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of standing made of memories: caps, repeats, fading, peace and old worlds.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MemoryTests'
+}
+tasks.named('check') { dependsOn 'memoryTests' }
 tasks.register('parityTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free Spore parity tests (the Kiln, relics, powers, young worlds).'

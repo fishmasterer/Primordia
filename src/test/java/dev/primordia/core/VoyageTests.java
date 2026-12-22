@@ -437,9 +437,13 @@ public final class VoyageTests {
     static void climate() {
         var pump = Climate.Device.AIR_PUMP;
         var heater = Climate.Device.HEATER;
-        check("a level needs both gauges near the middle", Climate.start(50, 50).level() == 3 && Climate.start(40, 60).level() == 3 && Climate.start(39, 50).level() == 2
-                && Climate.start(30, 70).level() == 2 && Climate.start(50, 71).level() == 1 && Climate.start(20, 80).level() == 1 && Climate.start(19, 50).level() == 0);
-        check("a world hot by nature wants cooling, and has as far to go", Climate.beginHot("primordia:galaxy/3/0", List.of()).heat() > 70 && Climate.beginHot("primordia:galaxy/3/0", List.of()).level() == 1);
+        check("a level is how far both gauges together are from the middle, as in Spore", Climate.start(50, 50).level() == 3 && Climate.start(44, 57).level() == 3
+                && Climate.start(41, 50).level() == 3 && Climate.start(40, 50).level() == 2 && Climate.start(42, 56).level() == 2
+                && Climate.start(36, 64).level() == 2 && Climate.start(35, 65).level() == 1 && Climate.start(50, 79).level() == 1 && Climate.start(50, 80).level() == 0
+                && Climate.start(28, 72).level() == 0);
+        check("raising to a level moves the gauges only as far as they must", Climate.start(0, 98).raisedTo(3).level() == 3 && Climate.start(0, 98).raisedTo(2).level() == 2
+                && Climate.start(45, 50).raisedTo(2).equals(Climate.start(45, 50)) && Climate.start(20, 50).raisedTo(1).air() == 21);
+        check("a world hot by nature wants cooling, and has as far to go", Climate.beginHot("primordia:galaxy/3/0", List.of()).heat() > 60 && Climate.beginHot("primordia:galaxy/3/0", List.of()).level() == 1);
         boolean own = true;
         for (TerraLook look : TerraLook.values()) for (int level = 1; level <= 3; level++) {
             Set<String> airs = new HashSet<>();
@@ -762,32 +766,54 @@ public final class VoyageTests {
         boolean drift = true, differs = false;
         for (long day = 0; day < 200; day++) {
             double d = dev.primordia.core.voyage.SpiceRules.drift(42, "hush", glow, day);
-            drift &= d >= 0.75 && d <= 1.25;
+            drift &= d >= 0.9 && d <= 1.1;
             differs |= Math.abs(d - dev.primordia.core.voyage.SpiceRules.drift(42, "selke", glow, day)) > 0.01;
         }
-        check("prices drift within a quarter either way, and differ between stars", drift && differs);
+        check("prices drift a tenth either way, and differ between stars", drift && differs);
         check("the same day and star give everyone the same price", dev.primordia.core.voyage.SpiceRules.drift(7, "primordia:hush", moon, 3) == dev.primordia.core.voyage.SpiceRules.drift(7, "hush", moon, 3));
-        check("a spice is cheap where it grows and dearer rings away", dev.primordia.core.voyage.SpiceRules.demand(moon, "hush", 1, Optional.empty()) == 0.5
-                && dev.primordia.core.voyage.SpiceRules.demand(moon, "selke", 1, Optional.empty()) == 1.0
-                && dev.primordia.core.voyage.SpiceRules.demand(moon, "verdance", 3, Optional.empty()) == 1.5);
-        check("the craved spice is worth half as much again, but not on its own world", dev.primordia.core.voyage.SpiceRules.demand(moon, "selke", 1, Optional.of(moon)) == 1.5
-                && dev.primordia.core.voyage.SpiceRules.demand(moon, "hush", 1, Optional.of(moon)) == 0.5);
-        boolean noCounterProfit = true, runsPay = false, glutBites = true, alliedMore = true;
-        for (long day = 0; day < 300; day++) {
-            int ask = dev.primordia.core.voyage.SpiceRules.asks(moon, "hush", 1, 9, day, false);
-            noCounterProfit &= ask > dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.of(moon), 9, day, 0, false);
-            noCounterProfit &= dev.primordia.core.voyage.SpiceRules.asks(moon, "hush", 1, 9, day, true) > dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 9, day, 0, true);
-            int far = dev.primordia.core.voyage.SpiceRules.pays(moon, "verdance", 3, Optional.empty(), 9, day, 0, false);
-            runsPay |= far > ask;
-            glutBites &= dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 6, false) < dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 0, false);
-            alliedMore &= dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 0, true) > dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 0, false);
+        var R = dev.primordia.core.voyage.SpiceRules.class;
+        boolean three = true, neverOwn = true, cravedIn = true, inRange = true, steady = true;
+        java.util.Set<Double> shares = new java.util.HashSet<>();
+        java.util.Set<java.util.Set<dev.primordia.core.voyage.Spice>> sets = new java.util.HashSet<>();
+        for (long seed = 0; seed < 40; seed++) for (var own : dev.primordia.core.voyage.Spice.values()) {
+            var craved = dev.primordia.core.voyage.Spice.values()[(int) ((seed + own.ordinal()) % 7)];
+            var w = dev.primordia.core.voyage.SpiceRules.wants(seed, own.planet, Optional.of(own), Optional.of(craved));
+            three &= w.size() == dev.primordia.core.voyage.SpiceRules.WANTED;
+            neverOwn &= !w.containsKey(own);
+            cravedIn &= craved == own || w.containsKey(craved) && w.get(craved) >= 0.6 * dev.primordia.core.voyage.SpiceRules.CRAVED - 1e-9;
+            for (var e : w.entrySet()) {
+                double share = e.getKey() == craved ? e.getValue() / dev.primordia.core.voyage.SpiceRules.CRAVED : e.getValue();
+                inRange &= share >= 0.6 - 1e-9 && share <= 3.0 + 1e-9;
+                shares.add(Math.round(share * 1000) / 1000.0);
+            }
+            sets.add(w.keySet());
+            steady &= w.equals(dev.primordia.core.voyage.SpiceRules.wants(seed, "primordia:" + own.planet, Optional.of(own), Optional.of(craved)));
         }
-        check("a post never pays more for its own spice than it asks", noCounterProfit);
-        check("carrying spice to another ring pays", runsPay);
+        check("as in Spore, a post buys three spices, never its own", three && neverOwn && R != null);
+        check("the craved spice is always among them, worth half as much again", cravedIn);
+        check("each is priced at one of ten steps from 0.6 to 3 times its worth", inRange && shares.size() == 10 && shares.contains(0.6) && shares.contains(3.0));
+        check("posts want different spices, and a post's wants stay put", sets.size() > 10 && steady);
+        boolean noCounterProfit = true, runsPay = false, glutBites = true, alliedMore = true, unwanted = true;
+        var hushWants = dev.primordia.core.voyage.SpiceRules.wants(9, "hush", Optional.of(moon), Optional.empty()).keySet();
+        var bought = hushWants.iterator().next();
+        for (long day = 0; day < 300; day++) {
+            int ask = dev.primordia.core.voyage.SpiceRules.asks(moon, "hush", 9, day, false);
+            noCounterProfit &= dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", Optional.of(moon), Optional.of(moon), 9, day, 0, false) == 0;
+            for (var s : dev.primordia.core.voyage.Spice.values()) {
+                int p = dev.primordia.core.voyage.SpiceRules.pays(s, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, false);
+                unwanted &= hushWants.contains(s) == (p > 0);
+            }
+            for (var post : List.of("selke", "scald", "brumal", "verdance", "loft", "fallow"))
+                runsPay |= dev.primordia.core.voyage.SpiceRules.pays(moon, post, dev.primordia.core.voyage.Spice.ofPlanet(post), Optional.empty(), 9, day, 0, false) > ask;
+            glutBites &= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 6, false) < dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, false);
+            alliedMore &= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, true) >= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, false);
+        }
+        check("a post never buys its own spice back, and pays nothing for spices it doesn't want", noCounterProfit && unwanted);
+        check("carrying spice to a post that wants it pays", runsPay);
         check("a glut lowers the price and an ally's post pays more", glutBites && alliedMore);
         check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 9) == 6);
         check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 1) == 4 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 4) == 0);
-        check("a price is never nothing", dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 1, 1, 6, false) >= 1);
+        check("a wanted spice's price is never nothing", dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, 1, 6, false) >= 1);
         check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
         check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
         check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.BARREN) == 2
@@ -809,18 +835,48 @@ public final class VoyageTests {
             for (var f : files.sorted().toList()) {
                 @SuppressWarnings("unchecked")
                 var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
-                java.util.Map<String, Integer> deeds = new java.util.HashMap<>();
-                ((java.util.Map<?, ?>) m.get("deeds")).forEach((k, v) -> deeds.put((String) k, ((Double) v).intValue()));
+                java.util.Map<String, Integer> likes = new java.util.HashMap<>();
+                if (m.get("likes") != null) ((java.util.Map<?, ?>) m.get("likes")).forEach((k, v) -> likes.put((String) k, ((Double) v).intValue()));
                 java.util.function.ToIntFunction<String> n = k -> ((Double) m.get(k)).intValue();
                 all.put(f.getFileName().toString().replace(".json", ""), new dev.primordia.core.voyage.Temperament((String) m.get("name"), (Boolean) m.get("common"),
                         n.applyAsInt("start"), (Double) m.get("gifts"), n.applyAsInt("drift"), n.applyAsInt("war_at"), n.applyAsInt("declares_at"), (Boolean) m.get("fights"),
-                        (Boolean) m.get("brokers"), n.applyAsInt("bored_after"), strings(m.get("cools")), deeds, strings(m.get("titles")), (String) m.get("blurb")));
+                        (Boolean) m.get("brokers"), n.applyAsInt("bored_after"), strings(m.get("cools")), likes, strings(m.get("titles")), (String) m.get("blurb")));
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
         // The same ids the game's loader gives: the file's name, for the mod's own.
         dev.primordia.core.voyage.Temperament.REGISTRY.load(all, List.of());
+        loadDeedKinds();
+    }
+
+    /** Every kind of deed's tuning as the mod ships it, and the bands, read from its own data files. */
+    static void loadDeedKinds() {
+        var dir = java.nio.file.Path.of("src/main/resources/data/primordia/empire_deeds");
+        java.util.Map<String, dev.primordia.core.faction.DeedKind> all = new java.util.LinkedHashMap<>();
+        try (var files = java.nio.file.Files.list(dir)) {
+            for (var f : files.sorted().toList()) {
+                @SuppressWarnings("unchecked")
+                var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
+                java.util.Map<String, dev.primordia.core.faction.DeedTuning> by = new java.util.HashMap<>();
+                if (m.get("by_temperament") != null) ((java.util.Map<?, ?>) m.get("by_temperament")).forEach((k, v) -> by.put((String) k, row(v)));
+                all.put("primordia:" + f.getFileName().toString().replace(".json", ""), new dev.primordia.core.faction.DeedKind(row(m.get("default")), by));
+            }
+            @SuppressWarnings("unchecked")
+            var b = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/primordia/empire_bands/standing.json")));
+            dev.primordia.core.faction.Bands.REGISTRY.load(java.util.Map.of(dev.primordia.core.faction.Bands.ID,
+                    new dev.primordia.core.faction.Bands(((List<?>) b.get("thresholds")).stream().map(x -> ((Double) x).intValue()).toList())), List.of());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        dev.primordia.core.faction.DeedKind.REGISTRY.load(all, List.of());
+    }
+
+    private static dev.primordia.core.faction.DeedTuning row(Object o) {
+        var m = (java.util.Map<?, ?>) o;
+        java.util.function.ToDoubleFunction<String> n = k -> m.get(k) == null ? 1 : (Double) m.get(k);
+        return new dev.primordia.core.faction.DeedTuning(n.applyAsDouble("base"), n.applyAsDouble("repeat"), n.applyAsDouble("min"), n.applyAsDouble("max"),
+                n.applyAsDouble("decay"), n.applyAsDouble("size"));
     }
 
     private static List<String> strings(Object list) {

@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "no_effect", "temperament": ["warlike"], "lines": ["We have measured you on that already. Try something harder.", "Again? It earns you nothing more with us.", "Our generals shrug. That is spent."]},
     {"say": "greet_first", "temperament": ["warlike"], "lines": ["You fly into the space of {empire} and live. That is our greeting. Who are you?", "A new banner. {empire} wonders: can {town} fight?", "Speak, stranger. The strong are heard here; the weak are not."]},
     {"say": "greet", "temperament": ["warlike"], "mood": ["warm", "pleased"], "lines": ["{player}! A warrior we respect. Speak.", "{town}. You have earned your place at our fire.", "Good. Someone worth talking to."]},
     {"say": "greet", "temperament": ["warlike"], "mood": ["wary"], "lines": ["{town}. We have not yet seen you fight.", "Speak, {player}. Show us you have a spine.", "We measure everyone. Your measure is not yet taken."]},

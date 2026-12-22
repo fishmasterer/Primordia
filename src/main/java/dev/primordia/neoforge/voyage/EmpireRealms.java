@@ -16,6 +16,9 @@ import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.progress.UnlockRule;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.faction.DeedKind;
+import dev.primordia.core.faction.DeedTuning;
+import dev.primordia.core.faction.Bands;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Temperament;
@@ -77,10 +80,26 @@ public final class EmpireRealms {
             Codec.BOOL.optionalFieldOf("brokers", false).forGetter(Temperament::brokers),
             Codec.INT.optionalFieldOf("bored_after", 0).forGetter(Temperament::boredAfter),
             Codec.STRING.listOf().optionalFieldOf("cools", List.of()).forGetter(Temperament::cools),
-            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("deeds", Map.of()).forGetter(Temperament::deeds),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("likes", Map.of()).forGetter(Temperament::likes),
             Codec.STRING.listOf().optionalFieldOf("titles", List.of()).forGetter(Temperament::titles),
             Codec.STRING.optionalFieldOf("blurb", "").forGetter(Temperament::blurb)
     ).apply(i, Temperament::new));
+
+    static final Codec<DeedTuning> DEED_ROW = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.fieldOf("base").forGetter(DeedTuning::base),
+            Codec.DOUBLE.optionalFieldOf("repeat", 1.0).forGetter(DeedTuning::repeat),
+            Codec.DOUBLE.fieldOf("min").forGetter(DeedTuning::min),
+            Codec.DOUBLE.fieldOf("max").forGetter(DeedTuning::max),
+            Codec.DOUBLE.fieldOf("decay").forGetter(DeedTuning::decay),
+            Codec.DOUBLE.optionalFieldOf("size", 1.0).forGetter(DeedTuning::size)
+    ).apply(i, DeedTuning::new));
+    static final Codec<DeedKind> DEED_KIND = RecordCodecBuilder.create(i -> i.group(
+            DEED_ROW.fieldOf("default").forGetter(DeedKind::fallback),
+            Codec.unboundedMap(Codec.STRING, DEED_ROW).optionalFieldOf("by_temperament", Map.of()).forGetter(DeedKind::byTemperament)
+    ).apply(i, DeedKind::new));
+    static final Codec<Bands> BANDS = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.listOf().fieldOf("thresholds").forGetter(Bands::thresholds)
+    ).apply(i, Bands::new));
 
     /** Everything worked out from the seed and the data, and the data it came from (a reload makes it again). */
     private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all) {}
@@ -90,7 +109,19 @@ public final class EmpireRealms {
 
     static void register() {
         Talks.register();
-        Temperament.REGISTRY.validator((id, t, all, problem) -> t.deeds().keySet().forEach(d -> { if (!EmpireDeeds.ALL.contains(d)) problem.accept("unknown deed " + d); }));
+        Standing.register();
+        Temperament.REGISTRY.validator((id, t, all, problem) -> t.likes().keySet().forEach(f -> {
+            if (dev.primordia.core.voyage.Philosophy.byId(f).isEmpty()) problem.accept("unknown philosophy " + f);
+        }));
+        DeedKind.REGISTRY.validator((id, k, all, problem) -> {
+            String bare = id.startsWith("primordia:") ? id.substring(10) : id;
+            if (id.startsWith("primordia:") && !EmpireDeeds.ALL.contains(bare)) problem.accept("unknown deed " + bare);
+            k.fallback().problems("default", problem);
+            k.byTemperament().forEach((trait, row) -> row.problems(trait, problem));
+        });
+        ContentPipeline.register(ContentType.of("empire_deeds", DEED_KIND, DeedKind.REGISTRY));
+        Bands.REGISTRY.validator((id, b, all, problem) -> b.problems(problem));
+        ContentPipeline.register(ContentType.of("empire_bands", BANDS, Bands.REGISTRY));
         // The mod's own go by their bare names, as an empire's "trait" has always written them.
         ContentPipeline.register(new ContentType<>("temperaments", TEMPERAMENT, (all, problems) -> {
             Map<String, Temperament> bare = new LinkedHashMap<>();
@@ -309,16 +340,14 @@ public final class EmpireRealms {
         final Set<String> starGifts = new java.util.TreeSet<>();
         /** The day of the last demand, and of the last dealing. */
         final Map<String, Long> demands = new TreeMap<>(), dealt = new TreeMap<>();
-        /** town|deed to the day the empires last heard of it. */
-        final Map<String, Long> deeds = new TreeMap<>();
         /** Town id to every war party it ever beat. */
         final Map<String, Integer> wins = new TreeMap<>();
         /** player|empire for each ally whose ship flies with a player; the day they last lost that ship, by the same key; and the day the Gloam last raided a player. */
         final Set<String> lent = new java.util.TreeSet<>();
         final Map<String, Long> shipLost = new TreeMap<>(), raided = new TreeMap<>();
         final Map<String, Board> boards = new TreeMap<>();
-        /** town|empire to what that empire remembers of the town ({@link Talks}). */
-        final Map<String, List<dev.primordia.core.voyage.talk.TalkRules.Heard>> heard = new TreeMap<>();
+        /** town|empire to what that empire remembers of the town ({@link Standing}). */
+        final Map<String, dev.primordia.core.faction.Memories.Bond> bonds = new TreeMap<>();
         /** Player id to the calls that wait for them. */
         final Map<String, List<dev.primordia.core.voyage.talk.Calls.Call>> calls = new TreeMap<>();
         /** Things that happen once between a town and an empire, as what|town|empire to the day: its greeting, the town's first words, its warning. */
@@ -382,23 +411,29 @@ public final class EmpireRealms {
             tag.put("StarGifts", strings(starGifts));
             tag.put("Demands", longs(demands));
             tag.put("Dealt", longs(dealt));
-            tag.put("Deeds", longs(deeds));
             tag.put("Wins", ints(wins));
             tag.put("Lent", strings(lent));
             tag.put("ShipLost", longs(shipLost));
             tag.put("Raided", longs(raided));
             tag.put("Boards", b);
             CompoundTag h = new CompoundTag(), cl = new CompoundTag(), tl = new CompoundTag();
-            heard.forEach((k, v) -> {
-                ListTag list = new ListTag();
-                for (var x : v) {
-                    CompoundTag e = new CompoundTag();
-                    e.putString("What", x.what());
-                    e.putLong("Day", x.day());
-                    e.putInt("Delta", x.delta());
-                    list.add(e);
+            bonds.forEach((k, bond) -> {
+                CompoundTag e = new CompoundTag();
+                if (bond.fit != null) e.putInt("Fit", bond.fit);
+                if (bond.synced != null) e.putInt("Synced", bond.synced);
+                if (!bond.asked.isEmpty()) e.putLongArray("Asked", bond.asked.stream().mapToLong(Long::longValue).toArray());
+                ListTag rows = new ListTag();
+                for (var m : bond.memories.values()) {
+                    CompoundTag r = new CompoundTag();
+                    r.putString("Kind", m.kind());
+                    r.putDouble("Value", m.value());
+                    r.putLong("Day", m.day());
+                    r.putInt("Times", m.times());
+                    if (!m.by().isEmpty()) r.putString("By", m.by());
+                    rows.add(r);
                 }
-                if (!list.isEmpty()) h.put(k, list);
+                e.put("Rows", rows);
+                h.put(k, e);
             });
             calls.forEach((k, v) -> {
                 ListTag list = new ListTag();
@@ -415,7 +450,7 @@ public final class EmpireRealms {
             });
             told.forEach((k, v) -> { if (!v.isEmpty()) tl.putIntArray(k, v.stream().mapToInt(Integer::intValue).toArray()); });
             // Written only when there is something, so a world that never talked saves as it always did.
-            if (!h.isEmpty()) tag.put("Heard", h);
+            if (!h.isEmpty()) tag.put("Memories", h);
             if (!cl.isEmpty()) tag.put("Calls", cl);
             if (!marks.isEmpty()) tag.put("Marks", longs(marks));
             if (!tl.isEmpty()) tag.put("Told", tl);
@@ -449,15 +484,21 @@ public final class EmpireRealms {
             for (Tag t : tag.getList("StarGifts", Tag.TAG_STRING)) d.starGifts.add(t.getAsString());
             longs(tag.getCompound("Demands"), d.demands);
             longs(tag.getCompound("Dealt"), d.dealt);
-            longs(tag.getCompound("Deeds"), d.deeds);
             ints(tag.getCompound("Wins"), d.wins);
             longs(tag.getCompound("ShipLost"), d.shipLost);
             longs(tag.getCompound("Raided"), d.raided);
-            CompoundTag h = tag.getCompound("Heard"), cl = tag.getCompound("Calls"), tl = tag.getCompound("Told");
+            CompoundTag h = tag.getCompound("Memories"), cl = tag.getCompound("Calls"), tl = tag.getCompound("Told");
             for (String k : h.getAllKeys()) {
-                List<dev.primordia.core.voyage.talk.TalkRules.Heard> list = new ArrayList<>();
-                for (Tag t : h.getList(k, Tag.TAG_COMPOUND)) list.add(new dev.primordia.core.voyage.talk.TalkRules.Heard(((CompoundTag) t).getString("What"), ((CompoundTag) t).getLong("Day"), ((CompoundTag) t).getInt("Delta")));
-                d.heard.put(k, list);
+                CompoundTag e = h.getCompound(k);
+                var bond = new dev.primordia.core.faction.Memories.Bond();
+                if (e.contains("Fit")) bond.fit = e.getInt("Fit");
+                if (e.contains("Synced")) bond.synced = e.getInt("Synced");
+                for (long day : e.getLongArray("Asked")) bond.asked.add(day);
+                for (Tag t : e.getList("Rows", Tag.TAG_COMPOUND)) {
+                    CompoundTag r = (CompoundTag) t;
+                    bond.memories.put(r.getString("Kind"), new dev.primordia.core.faction.Memory(r.getString("Kind"), r.getDouble("Value"), r.getLong("Day"), r.getInt("Times"), r.getString("By")));
+                }
+                d.bonds.put(k, bond);
             }
             for (String k : cl.getAllKeys()) {
                 List<dev.primordia.core.voyage.talk.Calls.Call> list = new ArrayList<>();
@@ -481,7 +522,9 @@ public final class EmpireRealms {
         public String forTestsTalks() {
             Map<String, Object> waits = new TreeMap<>(calls);
             waits.values().removeIf(v -> ((List<?>) v).isEmpty()); // a list with nothing waiting is not saved
-            return heard + " " + waits + " " + marks + " " + told;
+            Map<String, Object> kept = new TreeMap<>();
+            bonds.forEach((k, b) -> kept.put(k, b.fit + "/" + b.synced + "/" + b.asked + "/" + b.memories));
+            return kept + " " + waits + " " + marks + " " + told;
         }
 
         /** Written out and read back, as a server restart would. */
@@ -524,14 +567,14 @@ public final class EmpireRealms {
     public static void forTestsForget(MinecraftServer server, UUID town, UUID player, String holder) {
         Data d = Data.get(server);
         String t = town.toString();
-        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.deeds, d.wins, d.boards);
+        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards);
         maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
         d.embassies.removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));
         d.lent.removeIf(k -> k.startsWith(player.toString()));
         d.shipLost.keySet().removeIf(k -> k.startsWith(player.toString()));
         d.raided.remove(player.toString());
-        d.heard.keySet().removeIf(k -> k.startsWith(t));
+        d.bonds.keySet().removeIf(k -> k.startsWith(t));
         d.calls.remove(player.toString());
         d.marks.keySet().removeIf(k -> k.contains("|" + t + "|"));
         d.told.remove(t);
