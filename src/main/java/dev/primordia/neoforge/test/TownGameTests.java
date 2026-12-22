@@ -1096,16 +1096,33 @@ public final class TownGameTests {
         BlockPos centre = helper.absolutePos(new BlockPos(1, 1, 1));
         data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.MARTIAL).at(centre.getX(), centre.getY(), centre.getZ()));
         city = data.get(cityId).orElseThrow();
-        var emeralds = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 20);
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town), "Nothing for nothing");
+        dev.primordia.neoforge.money.Money.earn(p, 20, "test");
         int bought = 0;
-        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town, emeralds)) bought++;
-        helper.assertTrue(bought == 4 && emeralds.getCount() == 4, "4 lots at 4 emeralds, then sold out: " + bought + ", " + emeralds.getCount() + " left");
+        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town)) bought++;
+        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 4, "4 lots at 4, then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
         helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 64, "4 lots of 16 clay");
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, cityId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
         towns.tickOnlineDay(town.id());
-        emeralds.setCount(2);
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town, emeralds) && emeralds.isEmpty(),
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 2,
                 "The next day it has stock again, and a Partner city sells a lot for 2");
+
+        // Its keeper changes emeralds and buys Keepsakes, for the purse and never for an item.
+        p.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
+        var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(keeper); // tagged once it stands: city folk nobody placed are sent away as they join
+        keeper.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, cityId);
+        keeper.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "keeper");
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 30));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.CHANGE);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 32 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 30, "And its screen sells a lot");
+        var fang = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
+        int paid = dev.primordia.neoforge.civ.rival.KeeperMarket.buyKeepsake(p, data.get(cityId).orElseThrow(), town, fang);
+        helper.assertTrue(paid > 0 && fang.isEmpty() && dev.primordia.neoforge.money.Money.balance(p) == 30 + paid
+                && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "It pays for a Keepsake: " + paid);
+        keeper.discard();
 
         // By day the Martial city's barracks, drill yards and workshop are worked.
         helper.getLevel().setDayTime(1000);

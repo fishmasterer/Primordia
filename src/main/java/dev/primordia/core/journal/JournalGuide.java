@@ -295,10 +295,10 @@ public final class JournalGuide {
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
             new Page("money", "Your purse", List.of(
-                    "Everything in space is priced in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page or at any envoy.",
-                    "You earn them by selling spice, doing jobs and from some ship powers. You spend them on spice, licences, ships, embassies and stars.",
-                    "Your town has a fund that lists every move. Anyone in town pays in, and spice routes pay into it. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
-                    "Space used to be paid for in emeralds. Nothing you own was changed: carry your emeralds to a Trade Post and change them there, one for one, up to a limit each day. They never change back.")),
+                    "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
+                    "You earn them by selling spice, by selling Keepsakes to market keepers, by doing jobs and from some ship powers. You spend them on market goods, spice, licences, ships, embassies and stars.",
+                    "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
+                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",

@@ -385,11 +385,10 @@ public final class InfluenceGameTests {
         chest.setItem(0, stack.apply(first));
         while (s.t < InfluenceRules.LEAD_TICKS + 5) Festivals.advance(server, s, 5);
         int left = 0;
-        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(stack.apply(first).getItem()) && !chest.getItem(i).is(net.minecraft.world.item.Items.EMERALD)) left += chest.getItem(i).getCount();
+        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(stack.apply(first).getItem())) left += chest.getItem(i).getCount();
         helper.assertTrue(s.sold == 1 && left == 0, "The first buyer takes their order (" + first + ")");
-        int emeralds = 0;
-        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.EMERALD)) emeralds += chest.getItem(i).getCount();
-        helper.assertTrue(emeralds == first.pay(), "and pays in emeralds (" + emeralds + ")");
+        int paid = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        helper.assertTrue(paid == first.pay() && chest.isEmpty(), "and pays the town's fund, with nothing left in the stall (" + paid + ")");
         helper.assertTrue(s.buyer != null && level.getEntity(s.buyer) != null, "The buyer stands at the stalls");
         while (s.t < InfluenceRules.LEAD_TICKS + InfluenceRules.BUYER_TICKS + 50) Festivals.advance(server, s, 5);
         helper.assertTrue(s.sold == 1, "The second buyer waits: the stalls lack " + second.item());
