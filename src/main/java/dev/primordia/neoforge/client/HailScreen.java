@@ -897,8 +897,14 @@ public class HailScreen extends Screen {
             return;
         }
         boolean towns = !fund.isEmpty() && shown.why.isEmpty() && (shown.act.equals("embassy") || shown.act.equals("star"));
+        // Two lines fit under the options. Why it can't be done matters most: when that needs both, it has them.
+        String why = shown.why.isEmpty() ? "" : Character.toUpperCase(shown.why.charAt(0)) + shown.why.substring(1);
+        if (!why.isEmpty() && font.split(Component.literal(why), w).size() > 1) {
+            wrap(g, why, x, y, w, WARN, 2);
+            return;
+        }
         y = wrap(g, shown.line, x, y, w, T.text(), shown.why.isEmpty() && !towns ? 2 : 1);
-        if (!shown.why.isEmpty()) wrap(g, shown.why, x, y, w, WARN, 1);
+        if (!why.isEmpty()) wrap(g, why, x, y, w, WARN, 1);
         else if (towns) g.drawString(font, Tidepool.fit(font, fund, w), x, y, T.muted(), false);
     }
 
