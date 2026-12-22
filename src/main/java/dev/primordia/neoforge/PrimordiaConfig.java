@@ -88,7 +88,8 @@ public final class PrimordiaConfig {
                 .defineInRange("openPlanets", 6, 1, 64);
         PLANET_PEOPLES = b.comment("Generated planets may have people: tribes, a city or warring nations. Off: no planet nobody has landed on gets any.")
                 .define("planetPeoples", true);
-        PEOPLE_SHARE = b.comment("How many living generated planets have people, 1 being the usual (about one in four). 2 doubles it, 0.5 halves it.")
+        PEOPLE_SHARE = b.comment("How many living generated planets have people, 1 being the usual (about one in four). 2 doubles it, 0.5 halves it.",
+                "A planet already landed on keeps its people, and a star already marked on the map as peopled stays marked.")
                 .defineInRange("peopleShare", 1.0, 0.0, 4.0);
         UPGRADE_SAVED_PLANETS = b.comment("A planet landed on before planets had people, days, skies and weather of their own is given them the next time it opens, once.",
                 "Its ground, hazards and finds never change, and no people settle within 64 blocks of a claim, a colony, an outpost or anything built there.")

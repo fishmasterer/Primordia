@@ -342,6 +342,12 @@ public final class PlanetCharacterTests {
                 up.tech().peopled() && up.day().equals(fresh.character().day()) && up.sky().equals(fresh.character().sky()) && up.weather().equals(fresh.character().weather()));
         check("but not a grade, a giant or an ecology", up.grade() == Grade.FAIR && !up.giant() && up.ecology() == Ecology.PLAIN);
         check("and its hazards and ground stay as they were", saved.withCharacter(up).hazards().equals(saved.hazards()) && saved.withCharacter(up).script().equals(saved.script()));
+        for (Spin spin : List.of(Spin.NIGHT, Spin.DUSK, Spin.NOON)) {
+            PlanetCharacter locked = fresh.character().withDay(new PlanetCharacter.Day(PlanetCharacter.Day.HOME, spin));
+            check("a kept planet is never given a sun standing at " + spin, PlanetCharacters.upgrade(saved, locked).day().equals(PlanetCharacter.Day.HOME_DAY));
+        }
+        PlanetCharacter longDay = fresh.character().withDay(new PlanetCharacter.Day(48_000, Spin.TURNING));
+        check("but keeps a dealt length", PlanetCharacters.upgrade(saved, longDay).day().length() == 48_000);
         PlanetRecipe deadSaved = strip(fresh).withLife(PlanetRecipe.Life.NONE);
         check("an old dead planet gains no people", PlanetCharacters.upgrade(deadSaved, fresh.character()).tech() == Tech.NONE);
         check("the upgrade is the same twice", up.equals(PlanetCharacters.upgrade(saved, fresh.character())));

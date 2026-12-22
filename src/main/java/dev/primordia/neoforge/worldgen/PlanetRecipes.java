@@ -120,6 +120,39 @@ public final class PlanetRecipes {
             named(PlanetCharacter.Ecology.class).optionalFieldOf("ecology", PlanetCharacter.Ecology.PLAIN).forGetter(PlanetCharacter::ecology)
     ).apply(i, PlanetCharacter::new));
 
+    /**
+     * A character that doesn't read (a part from a later version, a broken file) is logged and dropped, never the
+     * planet with it: the recipe loads with none, as one from before characters, and is dealt one again as it opens.
+     */
+    private static final Codec<java.util.Optional<PlanetCharacter>> LENIENT_CHARACTER = Codec.of(
+            new com.mojang.serialization.Encoder<>() {
+                @Override
+                public <T> DataResult<T> encode(java.util.Optional<PlanetCharacter> input, DynamicOps<T> ops, T prefix) {
+                    return input.map(c -> CHARACTER.encode(c, ops, prefix)).orElseGet(() -> DataResult.success(prefix));
+                }
+            },
+            new Decoder<>() {
+                @Override
+                public <T> DataResult<Pair<java.util.Optional<PlanetCharacter>, T>> decode(DynamicOps<T> ops, T input) {
+                    DataResult<Pair<PlanetCharacter, T>> read;
+                    try {
+                        read = CHARACTER.decode(ops, input);
+                    } catch (IllegalArgumentException e) {
+                        read = DataResult.error(e::getMessage);
+                    }
+                    if (read.result().isPresent()) return DataResult.success(read.result().get().mapFirst(java.util.Optional::of));
+                    LOG.warn("Primordia drops a planet character it can't read, and keeps the planet: {}", read.error().map(DataResult.Error::message).orElse("?"));
+                    return DataResult.success(Pair.of(java.util.Optional.empty(), input));
+                }
+            });
+
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
+    /** For tests: reads a character on its own, as the recipe does. */
+    public static java.util.Optional<PlanetCharacter> forTestsReadCharacter(net.minecraft.nbt.Tag tag) {
+        return LENIENT_CHARACTER.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
+    }
+
     // Sixteen fields is the most a group takes: whatever comes next goes in OUTER, beside this one.
     private static final MapCodec<PlanetRecipe> FIRST = RecordCodecBuilder.mapCodec(i -> i.group(
             ID.fieldOf("id").forGetter(PlanetRecipe::id),
@@ -142,7 +175,7 @@ public final class PlanetRecipes {
 
     private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
             FIRST.forGetter(r -> r),
-            CHARACTER.optionalFieldOf("character").forGetter(PlanetRecipe::dealt) // none in recipes from before planets had one
+            LENIENT_CHARACTER.optionalFieldOf("character", java.util.Optional.empty()).forGetter(PlanetRecipe::dealt) // none in recipes from before planets had one
     ).apply(i, (r, c) -> c.map(r::withCharacter).orElse(r)));
 
     /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */

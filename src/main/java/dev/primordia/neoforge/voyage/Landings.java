@@ -86,7 +86,10 @@ public final class Landings {
                     .map(o -> new int[]{o.x(), o.z()}).toList();
             List<ChunkPos> near = new ArrayList<>();
             for (PlanetCharacter.Place p : c.people().get().places()) near.addAll(chunksNear(p));
+            long started = System.nanoTime();
             Set<ChunkPos> changed = RuntimePlanets.changedWhileClosed(server, saved.id(), near);
+            LOG.info("Planet {}: read {} chunks near its people's places in {} ms, {} changed", saved.id().dimension(), near.size(),
+                    (System.nanoTime() - started) / 1_000_000, changed.size());
             c = PlanetCharacters.without(c, p -> {
                 int reach = p.size() + CLEAR_OF_WORK;
                 for (ChunkPos pos : chunksNear(p)) if (claimed.contains(pos.toLong()) || changed.contains(pos)) return false;

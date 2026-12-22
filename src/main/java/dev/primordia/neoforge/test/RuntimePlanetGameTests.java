@@ -729,4 +729,24 @@ public final class RuntimePlanetGameTests {
         RuntimePlanets.drop(server, id);
         helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
+
+    /** A character from a later version, or broken, is dropped and the planet kept: it reads as one from before characters. */
+    @GameTest(template = "floor", batch = "runtime_planet_character")
+    public static void aCharacterThatDoesNotReadKeepsThePlanet(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int[] at = tribeWorld(server, 0);
+        PlanetRecipe rolled = Landings.prepare(server, at[0]).join().get(at[1]);
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        CompoundTag tag = (CompoundTag) dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(ops, rolled).getOrThrow();
+        CompoundTag character = tag.getCompound("character");
+        character.putString("tech", "spaceport");
+        character.getCompound("weather").putString("kind", "plasma");
+        PlanetRecipe read = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(ops, tag).getOrThrow();
+        helper.assertTrue(read.dealt().isEmpty(), "The character that doesn't read is dropped");
+        helper.assertTrue(read.script().equals(rolled.script()) && read.hazards().equals(rolled.hazards()) && read.sites().equals(rolled.sites()) && read.life().equals(rolled.life()),
+                "And the planet is kept as it was");
+        helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(ops, dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(ops, rolled).getOrThrow())
+                .getOrThrow().equals(rolled), "A good one still reads back exactly");
+        helper.succeed();
+    }
 }

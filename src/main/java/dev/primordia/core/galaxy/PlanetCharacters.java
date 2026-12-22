@@ -264,7 +264,10 @@ public final class PlanetCharacters {
      * @param fresh what the star deals the planet in that place today
      */
     public static PlanetCharacter upgrade(PlanetRecipe saved, PlanetCharacter fresh) {
-        PlanetCharacter c = PlanetCharacter.none(saved.life()).withDay(fresh.day()).withSky(fresh.sky())
+        // A kept planet never gets a standing sun: its colonies were built under a turning one, and a world locked at
+        // night would want the dark hazard, which a landed planet is never given.
+        Day day = fresh.day().locked() ? Day.HOME_DAY : fresh.day();
+        PlanetCharacter c = PlanetCharacter.none(saved.life()).withDay(day).withSky(fresh.sky())
                 .withWeather(saved.airless() ? Weather.CLEAR : fresh.weather());
         if (!fresh.tech().peopled() || saved.life().isNone()) return c;
         return people(c, saved, fresh.tech(), fresh.people().map(People::seed).orElse(saved.seed()));

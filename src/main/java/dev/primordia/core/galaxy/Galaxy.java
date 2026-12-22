@@ -130,8 +130,9 @@ public final class Galaxy {
         }
         // Each star with planets gets its place counting out from home, the order a pilot meets them in.
         List<Star> out = new ArrayList<>(stars);
+        Star homeStar = stars.stream().filter(s -> s.role() == Star.Role.HOME).findFirst().orElseThrow();
         List<Star> byDistance = stars.stream().filter(s -> !s.planets().isEmpty())
-                .sorted(Comparator.comparingDouble((Star s) -> s.distance(stars.get(1))).thenComparingInt(Star::address)).toList();
+                .sorted(Comparator.comparingDouble((Star s) -> s.distance(homeStar)).thenComparingInt(Star::address)).toList();
         int turn = 0, living = 0;
         for (Star s : byDistance) {
             out.set(s.address(), new Star(s.address(), s.x(), s.y(), s.name(), s.kind(), s.role(), s.link(), s.planets(), turn, living));
