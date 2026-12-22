@@ -49,6 +49,7 @@ public final class VoyageTests {
         empires();
         empirePolitics();
         shipPaint();
+        generatedPlanets();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -702,6 +703,27 @@ public final class VoyageTests {
         check("the same seed tells the same history", owners.equals(owners2));
         check("devout and warlike empires drift apart, traders toward everyone", dev.primordia.core.voyage.EmpirePolitics.drift(dev.primordia.core.voyage.Empire.Trait.DEVOUT, dev.primordia.core.voyage.Empire.Trait.WARLIKE) < 0
                 && dev.primordia.core.voyage.EmpirePolitics.drift(dev.primordia.core.voyage.Empire.Trait.TRADER, dev.primordia.core.voyage.Empire.Trait.BUILDER) > 0);
+    }
+
+    /** A generated planet's address and recipe (docs/runtime-planets.md). */
+    static void generatedPlanets() {
+        var id = new dev.primordia.core.galaxy.PlanetId("a7-12", 3);
+        check("a planet's id reads back", dev.primordia.core.galaxy.PlanetId.ofDimension(id.dimension()).equals(Optional.of(id)));
+        for (String not : List.of("minecraft:overworld", "primordia:hush", "primordia:galaxy/", "primordia:galaxy/3", "primordia:galaxy/a/03",
+                "primordia:galaxy/a/b/3", "primordia:galaxy/../3", "primordia:galaxy/a/-1", "primordia:galaxy//1"))
+            check("not a generated planet: " + not, dev.primordia.core.galaxy.PlanetId.ofDimension(not).isEmpty());
+        boolean refused = false;
+        try {
+            new dev.primordia.core.galaxy.PlanetId("..", 0);
+        } catch (IllegalArgumentException e) {
+            refused = true;
+        }
+        check("a star's address can't climb out of its folder", refused);
+        var moon = dev.primordia.core.galaxy.TestPlanets.MOON;
+        Planet p = moon.planet();
+        check("a recipe makes a planet a ship can reach", p.reachable() && p.dimension().equals(moon.id().dimension()) && p.gravity() == moon.gravity());
+        check("ships land on its first pad", p.zones().get(0).equals(List.of(moon.script().pads().get(0).x(), moon.script().pads().get(0).z())));
+        check("the same recipe twice is the same planet", dev.primordia.core.galaxy.TestPlanets.moon(moon.id(), moon.seed()).equals(moon));
     }
 
     static void check(String name, boolean ok) {

@@ -2,6 +2,8 @@
   "name": "Hush",
   "ring": 1,
   "angle": 40,
+  "star": "home",
+  "orbit": 2,
   "dimension": "primordia:hush",
   "open": true,
   "gravity": 0.4,

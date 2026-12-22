@@ -41,7 +41,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - **Alliance:** 16 spice as a gift, a quarter more at its posts, and its enemies cool toward you by 15.
 - **Each dawn** (`EmpirePolitics`) the empires' own meters drift by trait and chance; they ally at 70, go to war at
   -60 (-35 if one is Warlike), make peace after 6 days, and the winner takes one of the loser's posts (never its
-  last). The Star Chart's Empires button lists stances, posts and the news.
+  last). The galaxy map's Empires button lists stances, posts and the news.
 
 ## The Gloam
 

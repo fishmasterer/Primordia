@@ -1,0 +1,28 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {},
+    LastDawn: 3L,
+    News: [],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: 334098971464614017L
+        }
+    },
+    Stock: {},
+    Stores: {}
+}

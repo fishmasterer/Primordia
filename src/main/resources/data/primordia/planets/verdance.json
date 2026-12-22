@@ -2,6 +2,8 @@
   "name": "Verdance",
   "ring": 3,
   "angle": 30,
+  "star": "far",
+  "orbit": 1,
   "dimension": "primordia:verdance",
   "open": true,
   "gravity": 1.0,
@@ -23,7 +25,7 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Overgrown and always at dusk; no light under the canopy. Needs a ring 3 drive.",
+  "blurb": "Overgrown and always at dusk; no light under the canopy.",
   "life": {
     "family": "Mycel",
     "biome": "primordia:verdance_canopy",

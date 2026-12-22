@@ -2,6 +2,8 @@
   "name": "The Kiln",
   "ring": 0,
   "angle": 0,
+  "star": "centre",
+  "orbit": 1,
   "dimension": "primordia:kiln",
   "open": true,
   "gravity": 1.0,
