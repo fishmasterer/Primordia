@@ -203,6 +203,8 @@ public final class PlanetToolGameTests {
 
     /** Bare rock to work on, as high as {@code height} says at each column, under open sky. */
     private static void land(ServerLevel level, int fromX, int toX, int half, java.util.function.IntUnaryOperator height) {
+        // The land round about as well: what isn't loaded counts as somebody's.
+        for (int cx = fromX - 16 >> 4; cx <= toX + 16 >> 4; cx++) for (int cz = Z - half - 16 >> 4; cz <= Z + half + 16 >> 4; cz++) level.getChunk(cx, cz);
         for (int x = fromX; x <= toX; x++) for (int z = Z - half; z <= Z + half; z++)
             for (int y = 70, h = height.applyAsInt(x); y < 136; y++)
                 level.setBlock(new BlockPos(x, y, z), (y < h ? Blocks.ANDESITE : y == h ? Blocks.SMOOTH_BASALT : Blocks.AIR).defaultBlockState(), 18);
@@ -426,6 +428,28 @@ public final class PlanetToolGameTests {
             Sculpting.forTestsTicks(wet.rig.ship, 40);
             for (int x = X - 7; x <= X + 12; x++) helper.assertTrue(wet.level.getFluidState(new BlockPos(x, 97, Z)).isSource() && wet.level.getBlockState(new BlockPos(x, 98, Z)).isAir()
                     && Sculpting.ground(wet.level, x, Z) == 95, "At the sea's height at " + (x - X) + ": " + wet.level.getBlockState(new BlockPos(x, 97, Z)) + ", " + wet.level.getBlockState(new BlockPos(x, 98, Z)) + ", " + Sculpting.ground(wet.level, x, Z));
+            // Eight blocks from another team's land the sea stays out, and no river is dug.
+            land(wet.level, X - 20, X + 20, 12, x -> 98);
+            Claimant theirs = new Claimant(Claimant.SETTLEMENT, UUID.randomUUID());
+            Claims.claim(wet.server, new ChunkRef(wet.id, (X >> 4) + 1, Z >> 4), theirs, 0, null);
+            wet.rig.ship.setPos(X + 0.5, OVER.getY(), Z + 0.5);
+            hold(wet, Sculpt.Mode.LOWER, 40);
+            for (int[] c : Sculpt.disc(5)) {
+                int x = X + c[0], z = Z + c[1];
+                helper.assertTrue(Sculpting.ground(wet.level, x, z) >= 97 && wet.level.getFluidState(new BlockPos(x, 98, z)).isEmpty() && wet.level.getFluidState(new BlockPos(x, 97, z)).isEmpty(),
+                        "Dry beside a claim at " + c[0] + ", " + c[1]);
+            }
+            helper.assertTrue(Sculpting.ground(wet.level, X, Z) == 97, "But the dry ground moved");
+            Claims.releaseAll(wet.server, theirs);
+            BlockPos hut = new BlockPos(X + 5, 98, Z + 9);
+            NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(BlockSnapshot.create(wet.level.dimension(), wet.level, hut), Blocks.SMOOTH_BASALT.defaultBlockState(), wet.rig.p));
+            line(wet, X - 15, X + 15);
+            helper.assertTrue(!Sculpting.forTestsDigging(wet.rig.ship) && Sculpting.ground(wet.level, X - 10, Z) == 98, "No river eight blocks from what somebody touched");
+            TerraChunks.forTestsForget(wet.level, new ChunkPos(hut));
+            var dropped = new net.minecraft.world.entity.item.ItemEntity(wet.level, X + 0.5, 99, Z + 0.5, new net.minecraft.world.item.ItemStack(Blocks.STONE));
+            wet.level.addFreshEntity(dropped);
+            helper.assertTrue(!Sculpting.forTestsRefusal(wet.level, wet.rig.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.OCCUPIED)), "A dropped item is in nobody's way");
+            dropped.discard();
             land(wet.level, X - 6, X + 6, 6, x -> 98);
             wet.rig.ship.setPos(X + 0.5, OVER.getY(), Z + 0.5);
             hold(wet, Sculpt.Mode.LOWER, 30);

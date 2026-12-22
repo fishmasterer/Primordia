@@ -3214,6 +3214,7 @@
   "primordia.msg.voyage.sculpt.colony": "Another team's colony is too near.",
   "primordia.msg.voyage.sculpt.structure": "What stands here belongs to this world. The ground round it stays.",
   "primordia.msg.voyage.sculpt.built": "Someone has built or dug here, or it isn't bare ground.",
+  "primordia.msg.voyage.sculpt.flood": "Too near someone else's ground: what flows here could run onto it.",
   "primordia.msg.voyage.sculpt.occupied": "Someone is standing in the way.",
   "primordia.msg.voyage.sculpt.hollow": "The ground can't go any further that way here.",
   "primordia.msg.voyage.sculpt.done": "There is nothing left to even out here.",

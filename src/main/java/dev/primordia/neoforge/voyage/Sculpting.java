@@ -24,6 +24,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -187,6 +191,10 @@ public final class Sculpting {
         /** Whose land each chunk is, and what the world built there. */
         private final Map<Long, Optional<Refusal>> land = new HashMap<>();
         private final Map<Long, List<BoundingBox>> structures = new HashMap<>();
+        /** The ground in each chunk that is, or may be, somebody else's, as {x, z, x, z} from corner to corner. */
+        private final Map<Long, List<int[]>> others = new HashMap<>();
+        /** Nothing here may let fluid run: somebody else's ground is too near. */
+        boolean dry;
 
         /** @param reach blocks from (x, z) this will be asked about */
         Scene(ServerLevel level, ServerPlayer p, int x, int z, int reach) {
@@ -229,6 +237,7 @@ public final class Sculpting {
         @Nullable Refusal place(int x, int z, int y) {
             if (!on()) return Refusal.OFF;
             long at = ChunkPos.asLong(x >> 4, z >> 4);
+            // One answer for the chunk, which holds as long as claims are whole chunks.
             Optional<Refusal> theirs = land.computeIfAbsent(at, k -> Optional.ofNullable(claim(new BlockPos(x, y, z))));
             if (theirs.isPresent()) return theirs.get();
             for (Off o : off) if (o.has(x, z)) return o.why();
@@ -246,6 +255,40 @@ public final class Sculpting {
             boolean ours = Claims.relation(server, p.getUUID(), owner.get()) == Relation.MEMBER
                     && Claims.may(p, level.dimension(), pos, ClaimAction.BREAK) && Claims.may(p, level.dimension(), pos, ClaimAction.PLACE);
             return ours ? null : planet ? Refusal.CLAIMED : Refusal.HOME;
+        }
+
+        /**
+         * Whether fluid at (x, z), or anywhere within {@code reach} of it, could run onto somebody else's ground: land that
+         * isn't this player's to shape, or a column anybody touched outside their own claims. Ground that isn't loaded counts, as nobody can tell.
+         */
+        boolean floods(int x, int z, int reach) {
+            int far = reach + (fluid().is(Blocks.LAVA) ? Sculpt.LAVA_CLEAR : Sculpt.WATER_CLEAR);
+            for (int cx = x - far >> 4; cx <= x + far >> 4; cx++) for (int cz = z - far >> 4; cz <= z + far >> 4; cz++) {
+                int fx = cx, fz = cz;
+                for (int[] b : others.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> others(fx, fz))) {
+                    long dx = Math.max(0, Math.max(b[0] - x, x - b[2])), dz = Math.max(0, Math.max(b[1] - z, z - b[3]));
+                    if (dx * dx + dz * dz <= (long) far * far) return true;
+                }
+            }
+            return false;
+        }
+
+        private List<int[]> others(int cx, int cz) {
+            ChunkPos at = new ChunkPos(cx, cz);
+            List<int[]> all = List.of(new int[]{at.getMinBlockX(), at.getMinBlockZ(), at.getMaxBlockX(), at.getMaxBlockZ()});
+            LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+            BlockPos middle = at.getMiddleBlockPosition(0);
+            if (chunk == null || claim(middle) != null) return all;
+            if (Claims.ownerAt(level.getServer(), level.dimension(), middle).isPresent()) return List.of(); // the player's own
+            List<int[]> out = new ArrayList<>();
+            for (int x = at.getMinBlockX(); x <= at.getMaxBlockX(); x++) for (int z = at.getMinBlockZ(); z <= at.getMaxBlockZ(); z++)
+                if (TerraChunks.touched(chunk, x, z)) out.add(new int[]{x, z, x, z});
+            return out;
+        }
+
+        /** What a river here is filled with: the sea's fluid, or water on a world without one. */
+        BlockState fluid() {
+            return sea.isAir() ? Blocks.WATER.defaultBlockState() : sea;
         }
 
         private List<BoundingBox> boxes(BlockPos pos) {
@@ -286,6 +329,7 @@ public final class Sculpting {
             if (to - FLOOR <= s.level.getMinBuildHeight()) return Refusal.HOLLOW;
             for (int d = 1; d <= 2; d++) if (!chunk.getBlockState(pos.set(x, to - d, z)).blocksMotion()) return Refusal.HOLLOW;
         }
+        if (s.dry && (water > to || to < y && beside(s.level, x, z, to + 1, y + 1))) return Refusal.FLOOD;
         int top = Math.max(Math.max(y, to), water);
         if (top + 2 >= s.level.getMaxBuildHeight()) return Refusal.HOLLOW;
         // One above the new top as well: a torch, a rail or a carpet stands on the ground it was put on.
@@ -296,8 +340,22 @@ public final class Sculpting {
         }
         // Nobody is buried, and nobody is left standing in a new lake.
         int from = Math.min(y, to) + 1, until = Math.max(to, water);
-        if (until >= from && !s.level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(x, from, z, x + 1, until + 1, z + 1)).isEmpty()) return Refusal.OCCUPIED;
+        if (until >= from && !s.level.getEntities((Entity) null, new AABB(x, from, z, x + 1, until + 1, z + 1), Sculpting::inTheWay).isEmpty()) return Refusal.OCCUPIED;
         return null;
+    }
+
+    /** Whether fluid stands beside a column between two heights, or on it, so that digging there would let it run. */
+    private static boolean beside(ServerLevel level, int x, int z, int from, int to) {
+        for (int y = from; y <= to; y++) {
+            if (!level.getFluidState(new BlockPos(x, y, z)).isEmpty()) return true;
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) if (!level.getFluidState(new BlockPos(x, y, z).relative(side)).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** People, creatures, vehicles and what hangs or stands about; not what is only lying or flying there. */
+    private static boolean inTheWay(Entity e) {
+        return !(e instanceof ItemEntity || e instanceof ExperienceOrb || e instanceof Projectile);
     }
 
     /** Makes one column {@code to} high, with fluid standing on it up to {@code water}. It has been checked. */
@@ -354,6 +412,7 @@ public final class Sculpting {
             case COLONY -> "voyage.sculpt.colony";
             case STRUCTURE -> "voyage.sculpt.structure";
             case BUILT -> "voyage.sculpt.built";
+            case FLOOD -> "voyage.sculpt.flood";
             case OCCUPIED -> "voyage.sculpt.occupied";
             case HOLLOW -> "voyage.sculpt.hollow";
         };
@@ -416,6 +475,7 @@ public final class Sculpting {
         s.moved = 0;
         s.no = null;
         s.scene = new Scene(level, p, s.x, s.z, s.radius);
+        s.scene.dry = s.scene.floods(s.x, s.z, s.radius);
         Map<Long, Integer> seen = new HashMap<>();
         Sculpt.Ground ground = (dx, dz) -> seen.computeIfAbsent(ChunkPos.asLong(dx, dz), k -> ground(level, s.x + dx, s.z + dz));
         // The first pass that changes anything: one with nothing but the rim to do can be empty.
@@ -450,9 +510,8 @@ public final class Sculpting {
         }
         BlockPos a = site.from;
         from(ship, null);
-        BlockState fluid = seaOf(level);
-        if (fluid.isAir()) fluid = Blocks.WATER.defaultBlockState();
-        if (level.dimensionType().ultraWarm() && fluid.is(Blocks.WATER)) {
+        BlockState sea = seaOf(level);
+        if (level.dimensionType().ultraWarm() && (sea.isAir() || sea.is(Blocks.WATER))) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.river.dry");
             return false;
         }
@@ -477,6 +536,7 @@ public final class Sculpting {
             int y = chunk == null ? Sculpt.NONE : ground(level, c.x(), c.z());
             Refusal why = y == Sculpt.NONE ? Refusal.HOLLOW : refusal(scene, chunk, c.x(), c.z(), y, Math.min(y, c.bed()), c.water());
             if (why != Refusal.OCCUPIED) no = worse(no, why);
+            if (scene.floods(c.x(), c.z(), 0)) no = worse(no, Refusal.FLOOD);
         }
         if (no != null) {
             say(p, no);
@@ -502,7 +562,7 @@ public final class Sculpting {
             ship.belt.ground.dig = null;
             return;
         }
-        BlockState fluid = d.scene.sea.isAir() ? Blocks.WATER.defaultBlockState() : d.scene.sea;
+        BlockState fluid = d.scene.fluid();
         d.done += run(level, d.by, ship, d.done, () -> d.next < d.cuts.size(), () -> {
             Sculpt.Cut c = d.cuts.get(d.next++);
             LevelChunk chunk = level.getChunkSource().getChunkNow(c.x() >> 4, c.z() >> 4);

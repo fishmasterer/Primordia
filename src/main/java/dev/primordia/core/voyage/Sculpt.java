@@ -22,6 +22,8 @@ public final class Sculpt {
     public static final int COLUMNS_A_HUNDREDTH = 10;
     /** Blocks between another team's colony and the nearest ground a ship may shape. */
     public static final int COLONY_CLEAR = 48;
+    /** How near somebody else's ground no new water may stand, and no new lava: both run on by themselves. */
+    public static final int WATER_CLEAR = 8, LAVA_CLEAR = 12;
     /** A column with no ground, or one that isn't loaded. */
     public static final int NONE = Integer.MIN_VALUE;
 
@@ -36,7 +38,7 @@ public final class Sculpt {
     }
 
     /** Why a column stays as it is, from the reason a player most needs to hear to the least. */
-    public enum Refusal { OFF, HOME, CLAIMED, COLONY, STRUCTURE, BUILT, OCCUPIED, HOLLOW }
+    public enum Refusal { OFF, HOME, CLAIMED, COLONY, STRUCTURE, BUILT, FLOOD, OCCUPIED, HOLLOW }
 
     /** The height of the ground at a column, or {@link #NONE}. */
     @FunctionalInterface

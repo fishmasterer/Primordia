@@ -48,6 +48,11 @@ Post or nest; anything the game generated; bedrock; and where somebody stands. O
 The server option `shipSculpting` turns it all off. At home nothing remembers who placed a block, so dirt or stone you placed
 on your own claim counts as ground there.
 
+**What flows**: water and lava run on by themselves, so none is let in or set down within 8 blocks (12 for lava) of ground that is or may be
+somebody else's: land another team claimed, or a column anybody touched outside your own claims, whoever it was. At home that is all
+land you haven't claimed. Near it the Shaper still moves dry ground, but not under the sea's height nor beside standing fluid, and no
+river is dug at all. The Shaper asks this once a pass, for its whole disc.
+
 **Budget**: a player changes 10 columns a tick (200 a second) at most, over all tools and ships, and all sculpting together
 takes at most 3 ms a tick, besides the column it is on. Ten columns cost a hundredth of a unit of energy.
 
