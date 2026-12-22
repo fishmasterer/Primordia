@@ -248,12 +248,12 @@ public final class NestGoals {
     // ---- gatherer ------------------------------------------------------------------------------------------------
 
     /** Tall plants a Gatherer cuts above the ground, so they grow again. */
-    private static boolean tallPlant(BlockState s) {
+    static boolean tallPlant(BlockState s) {
         return s.is(Blocks.SUGAR_CANE) || s.is(Blocks.BAMBOO) || s.is(Blocks.CACTUS);
     }
 
     /** Could this block be something to pick? The cheap first look; {@link #ripe} decides. */
-    private static final Predicate<BlockState> MAYBE_RIPE = s -> s.getBlock() instanceof CropBlock || s.is(Blocks.SWEET_BERRY_BUSH)
+    static final Predicate<BlockState> PLANT = s -> s.getBlock() instanceof CropBlock || s.is(Blocks.SWEET_BERRY_BUSH)
             || s.is(net.minecraft.tags.BlockTags.CAVE_VINES) || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN) || tallPlant(s);
 
     static boolean ripe(ServerLevel level, BlockPos p) {
@@ -314,7 +314,7 @@ public final class NestGoals {
             work = 0;
             foraging = false;
             Comparator<BlockPos> near = Comparator.comparingDouble(p -> p.distSqr(c.blockPosition()));
-            Optional<BlockPos> ripe = NestJobs.find(level, nest.getBlockPos(), nest.radius(), 8, MAYBE_RIPE, 4096).stream()
+            Optional<BlockPos> ripe = NestJobs.find(level, nest.getBlockPos(), nest.radius(), 8, PLANT, 4096).stream()
                     .filter(p -> !avoided(p) && ripe(level, p)).min(near);
             if (ripe.isPresent()) return ripe.get();
             long now = level.getGameTime();
@@ -433,16 +433,35 @@ public final class NestGoals {
 
         private ItemEntity find(NestBlockEntity nest) {
             walk.reset();
-            boolean chest = !NestJobs.chests(level(), nest).isEmpty();
+            var chests = NestJobs.chests(level(), nest);
             boolean[] nowhere = {false};
             ItemEntity found = level().getEntitiesOfClass(ItemEntity.class, new AABB(nest.getBlockPos()).inflate(nest.radius(), 12, nest.radius()), e -> {
                 if (!e.isAlive() || e.hasPickUpDelay() || e.getAge() < AGE || avoided(e.blockPosition()) || !NestJobs.inGround(nest, e.blockPosition(), 0)) return false;
-                if (chest || NestJobs.feeds(nest, e.getItem())) return true;
+                if (NestJobs.takes(nest, chests, e.getItem())) return true;
                 nowhere[0] = true;
                 return false;
             }).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
-            if (found == null) blocked(c, Tasks.HAUL, nowhere[0] ? NestJobs.NO_CHEST : Reason.NOTHING_TO_CARRY);
+            if (found == null && !clear(nest, chests))
+                blocked(c, Tasks.HAUL, nowhere[0] ? chests.isEmpty() ? NestJobs.NO_CHEST : Reason.STORE_FULL : Reason.NOTHING_TO_CARRY);
             return found;
+        }
+
+        /** With the item store over half full, takes a stack out of it for the chests. The Hauler does this from beside the Nest. */
+        private boolean clear(NestBlockEntity nest, List<net.minecraft.world.Container> chests) {
+            var store = nest.yard().store();
+            if (chests.isEmpty() || store.used() * 2 <= store.open() || c.work.carriedCount() > 0) return false;
+            if (dist(c, nest.getBlockPos()) > TribeWorkRules.reach(2.5, c.getBbWidth())) {
+                walkTo(c, nest.getBlockPos(), 1.0);
+                working(c, Tasks.HAUL);
+                return true;
+            }
+            for (int i = 0; i < store.getContainerSize(); i++) {
+                ItemStack s = store.getItem(i);
+                if (s.isEmpty() || chests.stream().noneMatch(x -> NestJobs.fits(x, s))) continue;
+                c.work.carry(store.removeItem(i, room()));
+                return true;
+            }
+            return false;
         }
 
         @Override
@@ -523,7 +542,7 @@ public final class NestGoals {
 
     // ---- builder -------------------------------------------------------------------------------------------------
 
-    /** A Builder waiting on wood or stone, or with nothing to build, fetches some to the chests near the Nest. */
+    /** A Builder waiting on wood or stone, or with nothing to build, fetches some to the Nest's store. */
     static final class FetchGoal extends Fetch.FetchGoal {
         FetchGoal(CreatureEntity c) { super(c); }
 
@@ -538,10 +557,9 @@ public final class NestGoals {
 
         @Override
         protected Optional<Fetching.Want> want() {
-            // With no chest to put it in, wood and stone would only lie about.
-            return nest().filter(n -> !NestJobs.chests((ServerLevel) c.level(), n).isEmpty()).flatMap(n -> Fetch.want(c, which -> {
+            return nest().flatMap(n -> Fetch.want(c, which -> {
                 int count = 0;
-                for (var chest : NestJobs.chests((ServerLevel) c.level(), n))
+                for (var chest : NestJobs.stores((ServerLevel) c.level(), n))
                     for (int i = 0; i < chest.getContainerSize(); i++) if (which.test(chest.getItem(i))) count += chest.getItem(i).getCount();
                 return count;
             }));
@@ -554,19 +572,15 @@ public final class NestGoals {
 
         @Override
         protected Optional<BlockPos> home() {
-            return nest().map(n -> {
-                var chests = NestJobs.chests((ServerLevel) c.level(), n);
-                return chests.isEmpty() ? n.getBlockPos() : ((net.minecraft.world.level.block.entity.BlockEntity) chests.get(0)).getBlockPos();
-            });
+            return nest().map(NestBlockEntity::getBlockPos);
         }
 
         @Override
         protected void store(List<ItemStack> load) {
             nest().ifPresent(n -> {
                 for (ItemStack s : load) {
-                    ItemStack rest = s;
-                    for (var chest : NestJobs.chests((ServerLevel) c.level(), n))
-                        if (!rest.isEmpty()) rest = net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(null, chest, rest, null);
+                    ItemStack rest = NestJobs.put(NestJobs.stores((ServerLevel) c.level(), n), s);
+                    n.yard().bring(NestYard.id(s), s.getCount() - rest.getCount());
                     if (!rest.isEmpty()) net.minecraft.world.Containers.dropItemStack(c.level(), c.getX(), c.getY(), c.getZ(), rest);
                 }
                 load.clear();

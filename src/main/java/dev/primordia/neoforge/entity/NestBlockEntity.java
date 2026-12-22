@@ -170,12 +170,8 @@ public class NestBlockEntity extends BlockEntity {
 
     // ---- roles and meals (NestJobs) ---------------------------------------------------------------------------
 
-    /** No dawn has come to this Nest yet. */
-    public static final long NO_MEAL_YET = Long.MIN_VALUE;
     /** Whether residents without a pin are given roles by the Nest. */
     private boolean auto = true;
-    private long mealDay = NO_MEAL_YET;
-    private final java.util.Set<UUID> unfed = new java.util.LinkedHashSet<>();
 
     public boolean auto() { return auto; }
 
@@ -195,23 +191,27 @@ public class NestBlockEntity extends BlockEntity {
         if (residents.containsKey(id)) remember(residents.get(id).pin(role));
     }
 
-    /** The day of the last dawn meal ({@code NestWork.mealDay}). */
-    public long mealDay() { return mealDay; }
+    /** What this Nest keeps in the ledger: its item store, land and meals. Only for an owned Nest in a world. */
+    public dev.primordia.neoforge.nest.NestYard yard() {
+        return dev.primordia.neoforge.nest.NestLedger.yard(((ServerLevel) level).getServer(), net.minecraft.core.GlobalPos.of(level.dimension(), worldPosition.immutable()));
+    }
 
-    public void setMealDay(long day) {
-        mealDay = day;
-        unfed.retainAll(residents.keySet());
+    /** Sets the food store to this many points (the dawn pay and meals). */
+    public void setFood(int points) {
+        food = Math.max(0, Math.min(FOOD_CAPACITY, points));
         setChanged();
     }
 
-    /** Residents the last meal didn't reach: they rest until there is food. */
-    public java.util.Set<UUID> unfed() { return java.util.Set.copyOf(unfed); }
-
-    public boolean isUnfed(UUID id) { return unfed.contains(id); }
-
-    public void setFed(UUID id, boolean fed) {
-        if (fed ? unfed.remove(id) : unfed.add(id)) setChanged();
+    /** The ledger's number, changed while this Nest wasn't loaded. */
+    public void adoptFood(int points) {
+        food = Math.max(0, Math.min(FOOD_CAPACITY, points));
+        super.setChanged();
     }
+
+    /** Residents the last meal didn't reach: they rest until there is food. */
+    public java.util.Set<UUID> unfed() { return level instanceof ServerLevel && owner != null ? yard().unfed() : java.util.Set.of(); }
+
+    public boolean isUnfed(UUID id) { return unfed().contains(id); }
 
     private void remember(dev.primordia.neoforge.nest.Resident r) {
         if (!r.equals(residents.put(r.id(), r))) setChanged();
@@ -231,7 +231,6 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     public void removeResident(UUID id) {
-        unfed.remove(id);
         if (residents.remove(id) != null) setChanged();
     }
 
@@ -305,10 +304,6 @@ public class NestBlockEntity extends BlockEntity {
         for (var r : residents.values()) living.add(r.save());
         tag.put("Living", living);
         if (!auto) tag.putBoolean("NoAuto", true);
-        if (mealDay != NO_MEAL_YET) tag.putLong("MealDay", mealDay);
-        ListTag hungry = new ListTag();
-        for (UUID id : unfed) hungry.add(net.minecraft.nbt.NbtUtils.createUUID(id));
-        if (!hungry.isEmpty()) tag.put("Unfed", hungry);
     }
 
     @Override
@@ -322,9 +317,6 @@ public class NestBlockEntity extends BlockEntity {
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
         auto = !tag.getBoolean("NoAuto");
-        mealDay = tag.contains("MealDay") ? tag.getLong("MealDay") : NO_MEAL_YET;
-        unfed.clear();
-        for (Tag t : tag.getList("Unfed", Tag.TAG_INT_ARRAY)) unfed.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         residents.clear();
         for (Tag t : tag.getList("Living", Tag.TAG_COMPOUND)) {
             var r = dev.primordia.neoforge.nest.Resident.load((CompoundTag) t);

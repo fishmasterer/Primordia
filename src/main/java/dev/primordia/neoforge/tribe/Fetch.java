@@ -72,7 +72,7 @@ public final class Fetch {
     }
 
     /** A log of a living tree: natural (not placed) leaves near the top of its trunk. */
-    static boolean treeLog(ServerLevel level, BlockPos p, String source) {
+    public static boolean treeLog(ServerLevel level, BlockPos p, String source) {
         BlockState s = level.getBlockState(p);
         if (!s.is(BlockTags.LOGS) || (!source.isEmpty() && !id(s.getBlock()).equals(source))) return false;
         BlockPos top = p;
@@ -85,7 +85,7 @@ public final class Fetch {
     }
 
     /** A rock face: bare stone with open air beside it, reachable from the ground. */
-    static boolean rockFace(ServerLevel level, BlockPos p) {
+    public static boolean rockFace(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (!s.is(Blocks.STONE) && !s.is(Blocks.COBBLESTONE) && !s.is(Blocks.ANDESITE) && !s.is(Blocks.DIORITE) && !s.is(Blocks.GRANITE)) return false;
         for (Direction d : Direction.Plane.HORIZONTAL) {

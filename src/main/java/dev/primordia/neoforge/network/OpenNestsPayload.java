@@ -21,8 +21,8 @@ import java.util.Optional;
  */
 public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, int maxNests, int evolutionLevel, List<Card> nests)
         implements CustomPacketPayload {
-    /** One Nest. {@code food} as it was when the Nest was last loaded. {@code biome} is a biome id, or "" when it hasn't loaded since biomes were kept. {@code bodies}: who lives there. */
-    public record Card(GlobalPos at, boolean home, String biome, int level, int capacity, int food, List<Optional<Genome>> bodies) {
+    /** One Nest. {@code food} as it was when the Nest was last loaded. {@code biome} is a biome id, or "" when it hasn't loaded since biomes were kept. {@code waiting}: items in its store, and {@code hauler}: whether a Hauler there carries them home. {@code bodies}: who lives there. */
+    public record Card(GlobalPos at, boolean home, String biome, int level, int capacity, int food, int waiting, boolean hauler, List<Optional<Genome>> bodies) {
         static final StreamCodec<ByteBuf, Card> CODEC = new StreamCodec<>() {
             private static final StreamCodec<ByteBuf, List<Optional<Genome>>> BODIES =
                     ByteBufCodecs.optional(ByteBufCodecs.fromCodec(GenomeCodecs.GENOME)).apply(ByteBufCodecs.list());
@@ -30,7 +30,7 @@ public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, i
             @Override
             public Card decode(ByteBuf b) {
                 return new Card(GlobalPos.STREAM_CODEC.decode(b), b.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                        ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), BODIES.decode(b));
+                        ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(), BODIES.decode(b));
             }
 
             @Override
@@ -38,7 +38,8 @@ public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, i
                 GlobalPos.STREAM_CODEC.encode(b, c.at);
                 b.writeBoolean(c.home);
                 ByteBufCodecs.STRING_UTF8.encode(b, c.biome);
-                for (int n : new int[]{c.level, c.capacity, c.food}) ByteBufCodecs.VAR_INT.encode(b, n);
+                for (int n : new int[]{c.level, c.capacity, c.food, c.waiting}) ByteBufCodecs.VAR_INT.encode(b, n);
+                b.writeBoolean(c.hauler);
                 BODIES.encode(b, c.bodies);
             }
         };

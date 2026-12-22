@@ -330,7 +330,20 @@ public class NestScreen extends Screen {
     private void drawMorning(GuiGraphics g, int x, int y) {
         NestFrame.card(g, x, y, RIGHT_W, 42, false);
         g.drawString(font, Tidepool.title(Tidepool.tr("nest.morning")), x + 8, y + 7, CARD_TITLE, false);
-        NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.soon"), x + 8, y + 19, RIGHT_W - 16, T.cardMuted());
+        if (nest.morning().isEmpty()) {
+            NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, T.cardMuted());
+            return;
+        }
+        int gx = x + 8;
+        for (String line : nest.morning()) {
+            String[] p = line.split(" ", 2);
+            int w = 18 + font.width(p[0]) + 7;
+            if (gx + w > x + RIGHT_W - 4) break;
+            if (p[1].equals("food")) Tidepool.icon(g, "food", gx + 4, y + 23);
+            else NestFrame.smallItem(g, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1]))), gx + 1, y + 20, 14);
+            g.drawString(font, p[0], gx + 18, y + 24, T.cardText(), false);
+            gx += w;
+        }
     }
 
     private void drawSea(GuiGraphics g, int x, int y, int mouseX, int mouseY) {

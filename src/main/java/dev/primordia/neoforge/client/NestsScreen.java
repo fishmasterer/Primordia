@@ -147,6 +147,9 @@ public class NestsScreen extends Screen {
         Tidepool.icon(g, "food", right, y + 20);
         g.drawString(font, Tidepool.tr("of", n.food(), NestBlockEntity.FOOD_CAPACITY), right + 13, y + 21, T.cardText(), false);
         NestFrame.thinBar(g, right, y + 33, 80, n.food() / (double) NestBlockEntity.FOOD_CAPACITY, NestFrame.MOSS, 0xFFD9CAA8);
+        if (!n.home() && (n.hauler() || n.waiting() > 0))
+            g.drawString(font, Tidepool.fit(font, n.hauler() ? Tidepool.tr("nest.nests.hauler") : Tidepool.tr("nest.nests.waiting", n.waiting()), c.right() - right - 6),
+                    right, y + 37, n.hauler() ? T.cardMuted() : NestFrame.RUST, false);
         if (n.home()) {
             String s = Tidepool.tr("journal.nests.home");
             Tidepool.glyph(g, "nest_home", c.right() - 9 - font.width(s) - 19, y + 3);

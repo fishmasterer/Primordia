@@ -100,6 +100,9 @@ public final class Primordia {
     /** The Town Chest: three rows that take only what the town can use, and a panel of what that is. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.TownChestMenu>> TOWN_CHEST_MENU =
             MENUS.register("town_chest", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.civ.TownChestMenu::new));
+    /** The Nest's Stores tab. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.nest.NestStoresMenu>> NEST_STORES_MENU =
+            MENUS.register("nest_stores", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.nest.NestStoresMenu::new));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.entity.NestBlockEntity>> NEST_ENTITY =
             BLOCK_ENTITIES.register("nest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.entity.NestBlockEntity::new, NEST.get()).build(null));
@@ -508,8 +511,6 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openCreatures(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestsPayload.TYPE, dev.primordia.neoforge.network.OpenNestsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNests(msg, ctx));
-        r.playToClient(dev.primordia.neoforge.network.OpenNestTabPayload.TYPE, dev.primordia.neoforge.network.OpenNestTabPayload.STREAM_CODEC,
-                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNestTab(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenWorkPayload.TYPE, dev.primordia.neoforge.network.OpenWorkPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openWork(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NestWorkPayload.TYPE, dev.primordia.neoforge.network.NestWorkPayload.STREAM_CODEC,
