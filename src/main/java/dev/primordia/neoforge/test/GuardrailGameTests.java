@@ -207,4 +207,86 @@ public final class GuardrailGameTests {
         helper.assertFalse(TribeGoals.toggleFollow(p, c) || TribeGoals.follows(c), "picked again: back to work");
         helper.succeed();
     }
+
+    /** A body with more hearts than a plain player's 20, worn by {@code p}. */
+    private static void toughBody(GameTestHelper helper, net.minecraft.server.level.ServerPlayer p) {
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(p.getUUID());
+        var parts = new java.util.ArrayList<>(g.parts());
+        for (String id : List.of("mammoth_pelt", "lithic_shell", "abyssal_hide", "scoria_crust", "mammoth_pelt", "abyssal_hide", "mammoth_pelt"))
+            parts.add(new dev.primordia.core.genome.PartPlacement("primordia:" + id, 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false));
+        Forms.set(p, java.util.Optional.of(g.withParts(parts)));
+        helper.assertTrue(p.getMaxHealth() > 22, "The test body needs more than 22 health, has " + p.getMaxHealth());
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void healthOver20SurvivesRelogging(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        toughBody(helper, p);
+        float full = p.getMaxHealth();
+        p.setHealth(full - 1);
+        var saved = p.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var back = new net.minecraft.server.level.ServerPlayer(p.server, helper.getLevel(), p.getGameProfile(),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        back.load(saved);
+        helper.assertTrue(back.getHealth() == full - 1, "Logs back in with " + (full - 1) + " health, had " + back.getHealth());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void respawningFillsTheBodysHealth(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        toughBody(helper, p);
+        float full = p.getMaxHealth();
+        var list = p.server.getPlayerList();
+        p.setHealth(full - 1);
+        var fromEnd = list.respawn(p, true, net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION);
+        helper.assertTrue(fromEnd.getHealth() == full - 1, "Back from the End with the same health, had " + fromEnd.getHealth());
+        fromEnd.setHealth(0);
+        var again = list.respawn(fromEnd, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        float health = again.getHealth(), max = again.getMaxHealth();
+        list.remove(again);
+        helper.assertTrue(max == full && health == full, "Respawns with every heart, had " + health + " of " + max);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void onlyTheKeeperNamesAndLeads(GameTestHelper helper) {
+        var owner = TestPlayers.mock(helper);
+        var stranger = TestPlayers.mock(helper);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        wild.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        CreatureEntity kept = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        kept.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        kept.tame(owner);
+        for (CreatureEntity c : List.of(wild, kept)) {
+            String was = c.getName().getString();
+            ItemStack tag = nameTag();
+            stranger.setItemInHand(hand, tag);
+            stranger.interactOn(c, hand);
+            helper.assertTrue(c.getName().getString().equals(was) && tag.getCount() == 1, "A stranger can't name it");
+            ItemStack lead = new ItemStack(Items.LEAD);
+            stranger.setItemInHand(hand, lead);
+            stranger.interactOn(c, hand);
+            helper.assertTrue(!c.isLeashed() && lead.getCount() == 1, "A stranger can't lead it");
+        }
+        owner.setItemInHand(hand, nameTag());
+        owner.interactOn(kept, hand);
+        helper.assertTrue(kept.givenName().equals("Pebble"), "Its keeper names it, was " + kept.givenName());
+        owner.setItemInHand(hand, new ItemStack(Items.LEAD));
+        owner.interactOn(kept, hand);
+        helper.assertTrue(kept.getLeashHolder() == owner, "Its keeper leads it");
+        owner.setItemInHand(hand, new ItemStack(Items.LEAD));
+        owner.interactOn(kept, hand);
+        helper.assertFalse(kept.isLeashed(), "Its keeper lets go");
+        wild.discard();
+        kept.discard();
+        helper.succeed();
+    }
+
+    private static ItemStack nameTag() {
+        ItemStack tag = new ItemStack(Items.NAME_TAG);
+        tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Pebble"));
+        return tag;
+    }
 }

@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.ShipBody;
+import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.neoforge.util.Notify;
@@ -49,8 +50,8 @@ import java.util.function.BooleanSupplier;
 
 /**
  * A ship's body (space-stage-plan.md section 6): an entity you step into, like a boat, made from the owner's ship
- * record at their team's Launch Pad. Only the owner takes the helm, and only with {@code VOYAGE_PILOT}; teammates of
- * any land stage ride along. W flies where the pilot looks, S backs off, A and D turn, jump climbs, and with no input
+ * record at their team's Launch Pad. The owner takes the helm, or someone the owner lets fly it ({@link Hangars#mayFly}),
+ * and only with {@code VOYAGE_PILOT}; teammates of any land stage ride along. W flies where the pilot looks, S backs off, A and D turn, jump climbs, and with no input
  * it hovers. With nobody at the helm it settles gently to the ground. Sneak-use by the owner opens the bay.
  *
  * <p>The crew works the tools on its belt ({@link ShipTools}): the owner at the helm uses them all, whoever sits in the
@@ -77,6 +78,9 @@ public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<Integer> DATA_POWER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> DATA_SEATS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
+    /** What the dry dock is building on it: the kind, the steps done and the ship wanted, or "" ({@link ShipJob}). */
+    private static final EntityDataAccessor<String> DATA_WORK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
+
     /** The belt's cooldowns and who holds what (server). */
     final ShipTools.State belt = new ShipTools.State();
 
@@ -93,6 +97,9 @@ public class ShipEntity extends LivingEntity {
     private ShipBody body = ShipBody.of(design);
     private PowerRules.Sharing wants = PowerRules.wants(design);
     private final ShipHitBox[] boxes = new ShipHitBox[ShipBody.MOST];
+    /** What the dry dock is building, or null, and what the ship looks like meanwhile. */
+    @Nullable private ShipJob work;
+    @Nullable private ShipLayout workShown;
     /** Set when the body may have come to stand in blocks: it is lifted out on the next tick (server). */
     private boolean unsettled;
     /** Seconds flown above the clouds with a Star scoop, toward its next unit (not saved: a minute at most). */
@@ -177,6 +184,38 @@ public class ShipEntity extends LivingEntity {
         return model;
     }
 
+    /** What the dry dock is building on this ship, or null. It can't be boarded or flown meanwhile. */
+    @Nullable
+    public ShipJob work() {
+        return work;
+    }
+
+    /** What to draw: the ship, or as much of it as the dry dock has built (client). */
+    public ShipLayout shown() {
+        return workShown != null ? workShown : design;
+    }
+
+    /** Shows how far the dry dock has got, or that it is done (null, server). */
+    void showWork(@Nullable ShipJob job) {
+        String s = job == null ? "" : job.kind().ordinal() + ";" + job.done() + ";" + job.to().encode();
+        if (!s.equals(entityData.get(DATA_WORK))) entityData.set(DATA_WORK, s);
+        readWork(s);
+    }
+
+    private void readWork(String s) {
+        String[] f = s.split(";", 3);
+        java.util.Optional<ShipLayout> to = f.length < 3 ? java.util.Optional.empty() : ShipLayout.decode(f[2]);
+        work = to.map(l -> {
+            ShipJob j = switch (ShipJob.Kind.values()[Integer.parseInt(f[0])]) {
+                case REFIT -> ShipJob.refit(design, l, null);
+                case NEW -> ShipJob.fresh(l, null);
+                case WRECK -> ShipJob.wreck(l, null);
+            };
+            return new ShipJob(j.kind(), j.from(), j.to(), Integer.parseInt(f[1]), java.util.Map.of(), null);
+        }).orElse(null);
+        workShown = work == null || !level().isClientSide ? null : work.shown();
+    }
+
     @Nullable
     public UUID owner() {
         return owner;
@@ -212,6 +251,12 @@ public class ShipEntity extends LivingEntity {
         packBay(0);
         reseat();
         unsettled = true;
+    }
+
+    /** Gives a ship nobody owns its looks and its shape (server). Its hull and how it fights are its own business. */
+    void dress(ShipLayout d) {
+        setDesign(d);
+        refreshDimensions();
     }
 
     private void setDesign(ShipLayout d) {
@@ -326,6 +371,7 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_LOAD, 0);
         b.define(DATA_POWER, 0);
         b.define(DATA_SEATS, new CompoundTag());
+        b.define(DATA_WORK, "");
     }
 
     @Override
@@ -338,6 +384,7 @@ public class ShipEntity extends LivingEntity {
                 applyHull(false);
             });
         }
+        if ((DATA_DESIGN.equals(key) || DATA_WORK.equals(key)) && level().isClientSide) readWork(entityData.get(DATA_WORK));
     }
 
     @Override
@@ -383,14 +430,32 @@ public class ShipEntity extends LivingEntity {
         if (!isAlive()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         ServerPlayer sp = (ServerPlayer) player;
-        boolean mine = sp.getUUID().equals(owner);
+        if (work != null) {
+            Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.being_built");
+            return InteractionResult.CONSUME;
+        }
         if (player.isSecondaryUseActive()) {
-            if (mine) openBay(sp);
+            if (sp.getUUID().equals(owner)) openBay(sp);
+            else if (Hangars.openFor(sp, this)) return InteractionResult.CONSUME;
             else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             return InteractionResult.CONSUME;
         }
         board(sp);
         return InteractionResult.CONSUME;
+    }
+
+    /** Whether a player who clicked the ship here was looking at its bay door. */
+    boolean onDoor(Player player, Vec3 clicked) {
+        if (!isAlive() || work != null || player.isSecondaryUseActive() || owner() == null && !level().isClientSide || getClass() != ShipEntity.class) return false;
+        Vec3 eye = player.getEyePosition().subtract(position()).yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        Vec3 to = clicked.subtract(position()).yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return ShipBody.seen(design, eye.x, eye.y, eye.z, to.x, to.y, to.z).flatMap(ShipLayout.Placed::variant)
+                .map(v -> v.kind() == dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).orElse(false);
+    }
+
+    InteractionResult useDoor(Player player) {
+        if (player instanceof ServerPlayer p) Interiors.enter(p, this);
+        return level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     /** Takes a player aboard, or tells them why not. */
@@ -445,26 +510,36 @@ public class ShipEntity extends LivingEntity {
         }, Notify.text("voyage.ship.bay", design.name())));
     }
 
+    /** Nothing harms a ship in the dry dock, short of what harms everything. */
     @Override
-    protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().size() < stats.seats();
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return super.isInvulnerableTo(source) || work != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
-    /** The pilot: the owner, aboard, allowed to fly. Anyone else aboard only rides. */
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return work == null && getPassengers().size() < stats.seats();
+    }
+
+    /** The pilot: whoever has the seat at the helm and is allowed to fly. Anyone else aboard only rides. */
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
         for (Entity e : getPassengers())
-            if (e instanceof Player p && p.getUUID().equals(owner) && Voyage.mayPilot(p)) return p;
+            if (e instanceof Player p && seatOf(p) == 0 && Voyage.mayPilot(p)) return p;
         return null;
     }
 
-    /** The owner sits in the pilot's seat at the front; everyone else has the seat they were given or went to. */
+    /** The seat someone was given or went to; 0, at the front, is the helm. */
     public int seatOf(Entity passenger) {
-        if (passenger.getUUID().equals(owner)) return 0;
         CompoundTag seats = entityData.get(DATA_SEATS);
         String id = passenger.getStringUUID();
-        return seats.contains(id) ? seats.getInt(id) : Math.min(1, stats.seats() - 1);
+        return seats.contains(id) ? seats.getInt(id) : passenger.getUUID().equals(owner) ? 0 : Math.min(1, stats.seats() - 1);
+    }
+
+    /** Whether someone may have the seat at the helm: the owner, and who the owner lets fly it (server). */
+    private boolean mayHelm(Entity e) {
+        return e.getUUID().equals(owner) || e instanceof ServerPlayer p && Voyage.mayPilot(p) && Hangars.mayFly(p, this);
     }
 
     /** The engine station's seat, the last, or -1 on a ship without one. */
@@ -489,9 +564,9 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_SEATS, seats);
     }
 
-    /** Puts a rider in a seat if it is free and theirs to take (server). The helm is always the owner's. */
+    /** Puts a rider in a seat if it is free and theirs to take (server). */
     public boolean takeSeat(Entity e, int seat) {
-        if (e.getVehicle() != this || e.getUUID().equals(owner) || seat < 1 || seat >= stats.seats() || !free(seat, e)) return false;
+        if (e.getVehicle() != this || seat < 0 || seat == 0 && !mayHelm(e) || seat >= stats.seats() || !free(seat, e)) return false;
         seat(e, seat);
         return true;
     }
@@ -499,27 +574,39 @@ public class ShipEntity extends LivingEntity {
     /** Moves a rider to the next free seat after theirs, round to the first (server). False if there is none, or they have the helm. */
     public boolean nextSeat(Entity e) {
         int n = stats.seats(), from = seatOf(e);
+        if (from == 0) return false;
         for (int i = 1; i < n; i++) if (takeSeat(e, (from + i) % n)) return true;
         return false;
     }
 
-    /** The first free seat for someone who comes aboard: the engine station only when it is the last one left. */
+    /** Gives a rider the seat they had in the ship's last body; whoever sat down there first changes with them (server). */
+    void putBack(Entity e, int seat) {
+        if (e.getVehicle() != this || seat < 0 || seat >= stats.seats()) return;
+        int now = seatOf(e);
+        for (Entity other : getPassengers()) if (other != e && seatOf(other) == seat) seat(other, now);
+        seat(e, seat);
+    }
+
+    /** The first free seat for someone who comes aboard: the helm if they may have it, the engine station only when it is the last one left. */
     private void giveSeat(Entity e) {
-        for (int seat = 1; seat < stats.seats(); seat++) if (takeSeat(e, seat)) return;
+        for (int seat = 0; seat < stats.seats(); seat++) if (takeSeat(e, seat)) return;
         seat(e, stats.seats() - 1);
     }
 
-    /** After a refit: whoever has lost their seat, or sat at the engine station, gets another. */
-    private void reseat() {
-        entityData.set(DATA_SEATS, new CompoundTag());
-        for (Entity e : getPassengers()) seat(e, -1);
-        for (Entity e : getPassengers()) if (!e.getUUID().equals(owner)) giveSeat(e);
+    /** After a refit, or a change of who may fly: everyone gets a seat again, whoever has the helm first. */
+    void reseat() {
+        List<Entity> riders = new java.util.ArrayList<>(getPassengers());
+        riders.sort(java.util.Comparator.comparingInt(this::seatOf));
+        CompoundTag none = new CompoundTag();
+        for (Entity e : riders) none.putInt(e.getStringUUID(), -1);
+        entityData.set(DATA_SEATS, none);
+        for (Entity e : riders) giveSeat(e);
     }
 
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
-        if (!level().isClientSide && !e.getUUID().equals(owner)) giveSeat(e);
+        if (!level().isClientSide) giveSeat(e);
     }
 
     @Override
@@ -729,7 +816,7 @@ public class ShipEntity extends LivingEntity {
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
-        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp());
+        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp() ? stats.shield() : 0);
         lastHit = tickCount;
         return super.hurt(source, amount);
     }

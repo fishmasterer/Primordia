@@ -21,6 +21,7 @@ import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.client.ShipModuleList.Entry;
+import dev.primordia.neoforge.client.ShipModuleList.Own;
 import dev.primordia.neoforge.client.editor.PaintPicker;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -32,6 +33,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
@@ -57,7 +61,7 @@ import java.util.Set;
  * moved the same way. R turns what is carried or picked and F flips it, and with the mirror on both sides are built at once.
  *
  * <p>The flight check runs on every change, and Fix it turns the ship to the first thing wrong. Everything edits a local
- * layout; Refit sends it to the server, which checks it all again, takes what is new and gives back what came off.
+ * layout; Build sends it to the server, which checks it all again, takes what is new and gives back what came off.
  */
 public class ShipEditorScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
@@ -89,11 +93,17 @@ public class ShipEditorScreen extends Screen {
     }
 
     private final VoyagePayloads.ShipEditor msg;
-    private final ShipLayout from;
+    /** What Build starts from: the ship on the pad, or nothing for a new one. */
+    private ShipLayout from;
     private final Set<String> found;
-    private final FlightCheck.Aboard aboard;
+    private FlightCheck.Aboard aboard;
     /** Held back from what comes off, since the ship was made again at half price. */
-    private final Map<String, Integer> owed;
+    private Map<String, Integer> owed;
+    /** Whether a new ship is being drawn up, in place of a change to the one on the pad. */
+    private boolean fresh;
+    /** The row of the hangar that is picked, or -1. */
+    private int hangarRow = -1;
+    private CompoundTag yard;
     private ShipLayout design;
     private String nameValue;
     private Group group = Group.COCKPITS;
@@ -153,12 +163,66 @@ public class ShipEditorScreen extends Screen {
     public ShipEditorScreen(VoyagePayloads.ShipEditor msg) {
         super(Component.literal(Tidepool.tr("voyage.editor.title")));
         this.msg = msg;
-        this.from = ShipLayout.decode(msg.design()).orElseGet(() -> ShipLayout.starter(Hull.DART));
-        this.design = from;
-        this.nameValue = from.name();
+        this.yard = msg.yard();
         this.found = new HashSet<>(msg.found());
-        this.aboard = new FlightCheck.Aboard(msg.aboard().crew(), msg.aboard().stacks(), msg.aboard().creatures());
-        this.owed = msg.owed();
+        if (yard.getBoolean("None")) startNew();
+        else startOut();
+        ShipLayout.decode(yard.getString("Plan")).filter(l -> !yard.getString("Plan").isEmpty()).ifPresent(l -> {
+            design = l;
+            nameValue = l.name();
+        });
+        if (yard.getBoolean("Wrecked") || !yard.getList("Hangar", Tag.TAG_COMPOUND).isEmpty()) group = Group.SHIPS;
+    }
+
+    /** Works on the ship on the pad, from how it is now. */
+    private void startOut() {
+        fresh = false;
+        from = ShipLayout.decode(msg.design()).orElseGet(() -> ShipLayout.starter(Hull.DART));
+        aboard = new FlightCheck.Aboard(msg.aboard().crew(), msg.aboard().stacks(), msg.aboard().creatures());
+        owed = new java.util.HashMap<>();
+        for (String k : yard.getCompound("Owed").getAllKeys()) owed.put(k, yard.getCompound("Owed").getInt(k));
+        design = from;
+        nameValue = from.name();
+        checked = null;
+    }
+
+    /** Works on a new ship, from the first starter. */
+    private void startNew() {
+        fresh = true;
+        from = ShipLayout.empty("");
+        aboard = FlightCheck.Aboard.NOTHING;
+        owed = Map.of();
+        design = ShipLayout.starter(Hull.DART);
+        nameValue = design.name();
+        checked = null;
+    }
+
+    /** Opens on the list that was open before the hangar changed. */
+    void like(ShipEditorScreen old) {
+        group = old.group;
+        listScroll[0] = old.listScroll[0];
+    }
+
+    void crewChanged(VoyagePayloads.ShipEditor next) {
+        yard = next.yard();
+    }
+
+    private boolean mine() {
+        return yard.getBoolean("Mine");
+    }
+
+    private ListTag hangar() {
+        return yard.getList("Hangar", Tag.TAG_COMPOUND);
+    }
+
+    private void act(String act, String text, int n) {
+        PacketDistributor.sendToServer(new VoyagePayloads.Yard(msg.pos(), yard.getUUID("Owner"), act, text, n));
+    }
+
+    /** What Build takes and gives back. A wreck is made again as it was, for half. */
+    private ShipCost.Change cost() {
+        if (yard.getBoolean("Wrecked") && !fresh) return new ShipCost.Change(ShipCost.rebuild(from), Map.of(), owed);
+        return ShipCost.refit(from, current(), owed);
     }
 
     private static TidepoolButton.Builder tb(String text, Button.OnPress onPress) {
@@ -245,11 +309,25 @@ public class ShipEditorScreen extends Screen {
     private List<Entry> entries() {
         List<Entry> out = new ArrayList<>();
         if (group == Group.SHIPS) {
+            if (mine() && !yard.getBoolean("None")) {
+                out.add(Entry.of(new Own(Own.Kind.OUT, ShipLayout.decode(msg.design()).orElse(from), -1, Tidepool.tr(yard.getBoolean("Wrecked") ? "voyage.hangar.wreck" : "voyage.hangar.on_pad"))));
+                for (int i = 0; i < hangar().size(); i++) {
+                    CompoundTag t = hangar().getCompound(i);
+                    String about = t.getBoolean("Wrecked") ? Tidepool.tr("voyage.hangar.wreck") : t.getInt("Stacks") + t.getInt("Creatures") > 0
+                            ? loaded(t.getInt("Stacks"), t.getInt("Creatures")) : Tidepool.tr("voyage.hangar.away");
+                    int row = i;
+                    ShipLayout.decode(t.getString("Design")).ifPresent(l -> out.add(Entry.of(new Own(Own.Kind.HANGAR, l, row, about))));
+                }
+                out.add(Entry.of(new Own(Own.Kind.NEW, ShipLayout.empty(""), -1, Tidepool.tr("voyage.hangar.slots", hangar().size() + 1, yard.getInt("Slots")))));
+            }
+            var p = Minecraft.getInstance().player;
+            if (p != null) for (var s : p.getInventory().items) dev.primordia.neoforge.voyage.ShipPlans.read(s)
+                    .ifPresent(l -> out.add(Entry.of(new Own(Own.Kind.PLAN, l, -1, Tidepool.tr("voyage.hangar.plan")))));
             for (Hull h : Hull.values()) out.add(Entry.of(h));
             out.add(new Entry(null, null, null));
             return out;
         }
-        for (String id : Modules.ids()) if (Modules.get(id).map(v -> group.kinds.contains(v.kind())).orElse(false)) out.add(Entry.of(id));
+        for (String id : Modules.ids()) if (Modules.get(id).map(v -> group.kinds.contains(v.kind()) && shown(id, v)).orElse(false)) out.add(Entry.of(id));
         if (group == Group.WEAPONS || group == Group.TOOLS)
             for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
                 if (t != ShipPart.WARD_SHIELD && BeltRules.tool(t).weapon() == (group == Group.WEAPONS)) out.add(Entry.of(t));
@@ -258,8 +336,14 @@ public class ShipEditorScreen extends Screen {
         return out;
     }
 
+    /** A maker's module is listed once you may build it or the ship has one, so the list isn't mostly locks. */
+    private boolean shown(String id, ModuleVariant v) {
+        return v.maker().isEmpty() || FlightCheck.available(v, found) || from.count(id) > 0;
+    }
+
     /** What keeps something in the list from being yours, or "". */
     private String unlock(Entry e) {
+        if (e.own() != null) return "";
         if (e.tool() != null) return ShipRules.available(e.tool(), found) || from.belt().contains(e.tool()) ? "" : e.tool().unlock;
         if (e.variant() != null) return FlightCheck.available(e.variant(), found) || from.count(e.module()) > 0 ? "" : e.variant().unlock();
         if (e.ship() != null) for (Placed p : ShipLayout.starter(e.ship()).modules()) {
@@ -270,6 +354,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private boolean usable(Entry e) {
+        if (e.own() != null && e.own().kind() == Own.Kind.NEW) return hangar().size() + 1 < yard.getInt("Slots");
         return unlock(e).isEmpty();
     }
 
@@ -325,6 +410,7 @@ public class ShipEditorScreen extends Screen {
     private String lineFor(Entry e) {
         if (e.variant() != null) return Tidepool.tr("voyage.editor.class", String.valueOf(e.variant().shipClass()));
         if (e.tool() != null) return Tidepool.tr("voyage.editor.on_belt");
+        if (e.own() != null) return e.own().about();
         return e.ship() == null ? Tidepool.tr("voyage.editor.empty_ship.line")
                 : Tidepool.tr("voyage.editor.ship_line", e.ship().seats, e.ship().cargo);
     }
@@ -333,6 +419,7 @@ public class ShipEditorScreen extends Screen {
         String u = unlock(e), about;
         if (e.variant() != null) about = e.variant().description() + costLine(e.variant().cost());
         else if (e.tool() != null) about = e.tool().description + costLine(e.tool().cost);
+        else if (e.own() != null) about = Tidepool.tr(usable(e) ? "voyage.hangar.tip." + e.own().kind().name().toLowerCase(Locale.ROOT) : "voyage.hangar.tip.full");
         else if (e.ship() != null) about = e.ship().description + "\n" + Tidepool.tr("voyage.editor.ship.tip");
         else about = Tidepool.tr("voyage.editor.empty_ship.tip");
         return u.isEmpty() ? about : about + "\n" + ShipRules.howFound(u);
@@ -350,7 +437,7 @@ public class ShipEditorScreen extends Screen {
 
     /** The right column's widgets: the ship's name, Fix it beside the flight check, and Refit, Board and Cancel. */
     private void buildInspector() {
-        int x = rightX, w = rightW, third = (w - 8) / 3;
+        int x = rightX, w = rightW, third = (w - 8) / 3, half = (w - 4) / 2;
         EditBox name = new EditBox(font, x, 6, w, 14, Component.literal(Tidepool.tr("voyage.editor.name")));
         name.setMaxLength(ShipDesign.MAX_NAME);
         name.setValue(nameValue);
@@ -365,14 +452,47 @@ public class ShipEditorScreen extends Screen {
                 if (!issues().isEmpty()) fix(issues().get(0));
             }).bounds(x + w - fw, checkY - 3, fw, 13).tooltip(tip("voyage.editor.fix.tip")).build());
         }
-        refitButton = tb(Tidepool.tr("voyage.editor.refit"), b -> refit()).bounds(x, height - 26, third, 18).primary().build();
+        if (yardPanel()) {
+            boolean row = hangarRow >= 0;
+            var a = row ? tb(Tidepool.tr("voyage.hangar.take_out"), b -> act("swap", hangar().getCompound(hangarRow).getString("Design"), hangarRow)).primary()
+                    : tb(Tidepool.tr("voyage.hangar.write_plan"), b -> writePlan()).tooltip(tip("voyage.hangar.write_plan.tip"));
+            var c = row ? tb(Tidepool.tr(scrapping ? "voyage.hangar.scrap_sure" : "voyage.hangar.scrap"), b -> scrap()).tooltip(tip("voyage.hangar.scrap.tip"))
+                    : tb(Tidepool.tr("voyage.crew.title"), b -> minecraft.setScreen(new ShipCrewScreen(this, new VoyagePayloads.ShipEditor(msg.pos(), msg.design(), msg.found(), msg.fuel(), msg.aboard(), yard))))
+                    .tooltip(tip("voyage.crew.tip"));
+            addRenderableWidget(a.bounds(x, checkY - 20, half, 15).build());
+            Button second = c.bounds(x + half + 4, checkY - 20, half, 15).build();
+            second.active = row || mine() && !yard.getBoolean("None");
+            addRenderableWidget(second);
+        }
+        refitButton = tb(Tidepool.tr(fresh ? "voyage.editor.build_new" : yard.getBoolean("Wrecked") ? "voyage.editor.rebuild" : "voyage.editor.refit"), b -> refit()).bounds(x, height - 26, third, 18).primary().tooltip(tip("voyage.editor.refit.tip")).build();
         refitButton.active = canRefit();
         addRenderableWidget(refitButton);
-        addRenderableWidget(tb(Tidepool.tr("voyage.editor.board"), b -> {
+        Button board = tb(Tidepool.tr("voyage.editor.board"), b -> {
             PacketDistributor.sendToServer(new VoyagePayloads.Board(msg.pos()));
             onClose();
-        }).bounds(x + third + 4, height - 26, third, 18).tooltip(tip("voyage.editor.board.tip")).build());
+        }).bounds(x + third + 4, height - 26, third, 18).tooltip(tip("voyage.editor.board.tip")).build();
+        board.active = mine() && !yard.getBoolean("None") && !yard.getBoolean("Wrecked");
+        addRenderableWidget(board);
         addRenderableWidget(tb(Tidepool.tr("voyage.editor.cancel"), b -> onClose()).bounds(x + w - third, height - 26, third, 18).build());
+    }
+
+    /** Whether the right column has the hangar's buttons: the list of ships is open and nothing is picked on the ship. */
+    private boolean yardPanel() {
+        return group == Group.SHIPS && carried == null && selected == null && design.onBelt(beltSlot) == null;
+    }
+
+    private void writePlan() {
+        act("plan", current().encode(), 0);
+        say(Tidepool.tr("voyage.hangar.writing"));
+    }
+
+    /** Whether Scrap was pressed once: the second press does it. */
+    private boolean scrapping;
+
+    private void scrap() {
+        if (scrapping) act("scrap", hangar().getCompound(hangarRow).getString("Design"), hangarRow);
+        scrapping = !scrapping;
+        rebuildWidgets();
     }
 
     /** Build and Paint, as tabs along the top-left of the preview. */
@@ -483,6 +603,30 @@ public class ShipEditorScreen extends Screen {
     /** A press on a row: a module or a tool is carried from here, and a ship takes the place of the one on the pad. */
     private void pick(Entry e, double mx, double my) {
         drop();
+        hangarRow = -1;
+        scrapping = false;
+        if (e.own() != null) {
+            Tidepool.click();
+            selected = null;
+            beltSlot = -1;
+            focus = null;
+            undo.clear();
+            redo.clear();
+            switch (e.own().kind()) {
+                case OUT -> startOut();
+                case NEW -> {
+                    startNew();
+                    say(Tidepool.tr("voyage.hangar.new.note"));
+                }
+                case PLAN -> {
+                    nameValue = e.own().ship().name();
+                    change(e.own().ship());
+                }
+                case HANGAR -> hangarRow = e.own().row();
+            }
+            rebuildWidgets();
+            return;
+        }
         if (e.module() == null && e.tool() == null) {
             ShipLayout s = e.ship() == null ? ShipLayout.empty(nameValue) : ShipLayout.starter(e.ship());
             // A name still a starter's follows the ship; one the player typed stays.
@@ -665,16 +809,16 @@ public class ShipEditorScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
-    private boolean affordable() {
-        var p = Minecraft.getInstance().player;
-        if (p == null) return false;
-        if (p.getAbilities().instabuild) return true;
-        for (var e : ShipCost.refit(from, current(), owed).pay().entrySet()) if (Vehicles.count(p, e.getKey()) < e.getValue()) return false;
-        return true;
+    /** What it costs doesn't matter here: the dry dock takes it from the chests by the pad, and waits for what is missing. */
+    private boolean canRefit() {
+        if (yard.getBoolean("Wrecked") && !fresh) return mine();
+        return !current().equals(from) && FlightCheck.error(issues()).isEmpty() && fits();
     }
 
-    private boolean canRefit() {
-        return !current().equals(from) && FlightCheck.error(issues()).isEmpty() && fits() && affordable();
+    /** What a ship in the hangar has aboard, short enough for its row. */
+    private static String loaded(int stacks, int creatures) {
+        if (creatures == 0) return Tidepool.tr("voyage.hangar.cargo", stacks);
+        return stacks == 0 ? Tidepool.tr("voyage.hangar.creatures", creatures) : Tidepool.tr("voyage.hangar.both");
     }
 
     /** Whether everyone and everything aboard has a place on the ship as it is now: the server won't throw anything out. */
@@ -684,7 +828,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private void refit() {
-        PacketDistributor.sendToServer(new VoyagePayloads.Refit(msg.pos(), current().encode()));
+        PacketDistributor.sendToServer(new VoyagePayloads.Refit(msg.pos(), yard.getUUID("Owner"), current().encode(), fresh));
         onClose();
     }
 
@@ -1087,7 +1231,7 @@ public class ShipEditorScreen extends Screen {
         if (mouseX >= prevX0 && mouseX < prevX1 && mouseY >= y - 1 && mouseY < y + 9) pendingTip = Tidepool.tr("voyage.editor.power.tip");
 
         y += 10;
-        ShipCost.Change c = ShipCost.refit(from, current(), owed);
+        ShipCost.Change c = cost();
         var p = Minecraft.getInstance().player;
         boolean free = p != null && p.getAbilities().instabuild;
         List<String> says = new ArrayList<>();
@@ -1130,6 +1274,21 @@ public class ShipEditorScreen extends Screen {
     private void renderInspector(GuiGraphics g, int mouseX, int mouseY) {
         int x = rightX, w = rightW, y = 25, bottom = checkY - 6;
         Entry e = carried != null ? carried : selected != null ? Entry.of(selected.id()) : design.onBelt(beltSlot) != null ? Entry.of(design.onBelt(beltSlot)) : null;
+        if (yardPanel()) {
+            bottom = checkY - 22;
+            CompoundTag t = hangarRow >= 0 ? hangar().getCompound(hangarRow) : null;
+            ShipLayout l = t == null ? null : ShipLayout.decode(t.getString("Design")).orElse(null);
+            if (l == null) {
+                T.heading(g, font, Tidepool.tr(fresh ? "voyage.hangar.new" : "voyage.hangar.title"), x, y, w);
+                lines(g, Tidepool.tr(fresh ? "voyage.hangar.new.about" : mine() ? "voyage.hangar.about" : "voyage.hangar.friend"), x, y + 13, w, bottom, T.muted());
+                return;
+            }
+            T.heading(g, font, Tidepool.fit(font, l.name(), w), x, y, w);
+            ShipStats s = ShipStats.of(l);
+            y = lines(g, Tidepool.tr("voyage.hangar.ship", l.shipClass().toString(), s.seats(), s.cargo()), x, y + 13, w, bottom, T.text());
+            lines(g, Tidepool.tr(t.getBoolean("Wrecked") ? "voyage.hangar.row_wreck" : t.getInt("Stacks") + t.getInt("Creatures") > 0 ? "voyage.hangar.row_loaded" : "voyage.hangar.row_empty"), x, y, w, bottom, T.muted());
+            return;
+        }
         if (e == null) {
             T.heading(g, font, Tidepool.tr("voyage.editor.none"), x, y, w);
             lines(g, Tidepool.tr("voyage.editor.none.tip"), x, y + 13, w, bottom, T.muted());
@@ -1233,7 +1392,7 @@ public class ShipEditorScreen extends Screen {
             return;
         }
         List<ShipMesh.Face> faces = e.module() != null ? ModuleSkin.current().faces(e.module())
-                : e.ship() != null ? ShipMesh.model(ShipLayout.starter(e.ship())).faces() : List.of();
+                : e.ship() != null ? ShipMesh.model(ShipLayout.starter(e.ship())).faces() : e.own() != null ? ShipMesh.model(e.own().ship()).faces() : List.of();
         if (!faces.isEmpty()) BeltClient.thumb(g, faces, ShipClient.ShipRenderer.modules(), ModuleSkin.current().height, cx, cy, size, trim, plates);
     }
 

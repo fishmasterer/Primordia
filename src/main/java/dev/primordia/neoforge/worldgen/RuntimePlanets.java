@@ -324,9 +324,9 @@ public final class RuntimePlanets {
         return last == null || last != WorldClock.day(server);
     }
 
-    /** Whether a planet has to stay open: someone is on it, or is about to come back to life there. A planet with force-loaded chunks stays too, unless it was told to close. */
+    /** Whether a planet has to stay open: someone is on it or inside a ship there, or is about to come back to life there. A planet with force-loaded chunks stays too, unless it was told to close. */
     private static boolean inUse(MinecraftServer server, Open here) {
-        if (!here.level.players().isEmpty()) return true;
+        if (!here.level.players().isEmpty() || dev.primordia.neoforge.voyage.Interiors.shipIn(here.level)) return true;
         for (ServerPlayer p : server.getPlayerList().getPlayers())
             if (p.isDeadOrDying() && p.getRespawnDimension() == here.level.dimension()) return true;
         return here.closing == null && !here.level.getForcedChunks().isEmpty();

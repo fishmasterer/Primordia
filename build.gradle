@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -128,6 +128,14 @@ tasks.register('nestServiceTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestServiceTests'
 }
 tasks.named('check') { dependsOn 'nestServiceTests' }
+tasks.register('mightTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Might tests. -Pspread also prints how Might spreads over wild species.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MightTests'
+    if (project.hasProperty('spread')) args 'spread'
+}
+tasks.named('check') { dependsOn 'mightTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'

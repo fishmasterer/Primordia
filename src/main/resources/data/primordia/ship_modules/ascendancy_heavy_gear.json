@@ -1,0 +1,24 @@
+{
+  "kind": "gear",
+  "name": "Ascendancy heavy landing gear",
+  "maker": "ascendancy",
+  "base": "heavy_gear",
+  "description": "Carries 460 mass on the ground. Goes under another module.",
+  "class": "B",
+  "mass": 42,
+  "gives": {
+    "hull": 9,
+    "carry": 460
+  },
+  "cost": {
+    "minecraft:iron_ingot": 12
+  },
+  "join": ["up"],
+  "boxes": [
+    [5, 8, 5, 11, 16, 11, "engine", "gear"],
+    [2, 6, 2, 14, 8, 14, "engine", "gear"],
+    [3, 8, 3, 13, 9, 13, "trim", "gear"],
+    [3.5, 14, 3.5, 12.5, 16, 12.5, "trim"]
+  ],
+  "unlock": "maker:ascendancy:heavy_gear"
+}

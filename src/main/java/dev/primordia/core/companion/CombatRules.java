@@ -196,8 +196,9 @@ public final class CombatRules {
     }
 
     /**
-     * Wild creatures are tougher than the same design in your pack, so a player with tier-appropriate gear needs
-     * 3 to 6 hits (checked against real wild designs in the game tests). Pack creatures keep their part stats.
+     * Creatures are tougher than their parts alone, so a player with tier-appropriate gear needs
+     * 3 to 6 hits (checked against real wild designs in the game tests). A creature you befriend keeps it; a tribe's or
+     * a town's members have their part stats.
      */
     public static final double WILD_HEALTH_MULTIPLIER = 2.2;
 

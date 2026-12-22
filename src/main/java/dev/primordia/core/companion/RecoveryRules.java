@@ -18,6 +18,8 @@ public final class RecoveryRules {
      * beside it, and when it runs out the creature gets up, whatever is near. Its owner is too busy to feed it.
      */
     public static final double PACK_SPARED_RANGE = 32;
+    /** A boss that landed a blow this lately (3 s) can reach who it is fighting. */
+    public static final int LANDED_TICKS = 60;
     /** From nothing to full health takes this long (10 s). */
     public static final int RECOVER_TICKS = 200;
 

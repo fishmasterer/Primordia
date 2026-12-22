@@ -53,14 +53,26 @@ public final class ModuleSkin {
     public int[] paint() {
         int[] out = new int[ShipMesh.ATLAS_W * height];
         int n = 0;
-        for (List<Face> some : faces.values()) for (Face f : some) {
-            int[][] px = face(f.box().mat(), f.w(), f.h(), f.side(), n++ * 31L + 7);
+        for (var some : faces.entrySet()) for (Face f : some.getValue()) {
+            int[][] px = face(base(f.box().mat(), Modules.get(some.getKey()).map(ModuleVariant::maker).orElse("")), f.box().mat(), f.w(), f.h(), f.side(), n++ * 31L + 7);
             for (int y = 0; y < f.h(); y++) for (int x = 0; x < f.w(); x++) out[(f.v() + y) * ShipMesh.ATLAS_W + f.u() + x] = 0xFF000000 | px[y][x];
         }
         return out;
     }
 
     private static final int GLASS_DARK = 0x346096, WHITE = 0xFFFFFF;
+
+    /** A material's colour, in its maker's tint. */
+    private static int base(Mat m, String maker) {
+        Maker.Skin s = maker.isEmpty() ? null : Makers.get(maker).map(Maker::skin).orElse(null);
+        return s == null ? base(m) : switch (m) {
+            case HULL -> s.hull();
+            case TRIM -> s.trim();
+            case ENGINE -> s.engine();
+            case GLOW, CORE -> s.glow();
+            case GLASS -> mix(base(m), s.glow(), 0.35);
+        };
+    }
 
     private static int base(Mat m) {
         return switch (m) {
@@ -92,9 +104,8 @@ public final class ModuleSkin {
     }
 
     /** One face: grain and a fall of shade on walls, a rim, plate seams and rivets on hull, ribs on engine, a glint on glass. */
-    private static int[][] face(Mat m, int w, int h, char side, long seed) {
+    private static int[][] face(int base, Mat m, int w, int h, char side, long seed) {
         Random rnd = new Random(seed);
-        int base = base(m);
         boolean solid = m == Mat.HULL || m == Mat.TRIM || m == Mat.ENGINE;
         int[][] px = new int[h][w];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {

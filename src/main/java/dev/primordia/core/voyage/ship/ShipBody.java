@@ -45,6 +45,20 @@ public record ShipBody(float width, float high, List<Part> parts) {
                 parts(l, origin, cell));
     }
 
+    /** The first module on the line from an eye through a point of a ship, both in rig space, a little past the point. */
+    public static java.util.Optional<Placed> seen(ShipLayout l, double ex, double ey, double ez, double x, double y, double z) {
+        float[] o = ShipMesh.model(l).origin();
+        double cell = ShipLayout.PIXELS / 16.0, dx = x - ex, dy = y - ey, dz = z - ez, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-6) return java.util.Optional.empty();
+        for (double d = Math.max(0, len - 0.5); d < len + GROUP * cell * 1.5; d += 0.1) {
+            double k = d / len;
+            var hit = l.at((int) Math.floor((ex + dx * k - o[0] / 16.0) / cell), (int) Math.floor((ey + dy * k - o[1] / 16.0) / cell),
+                    (int) Math.floor((ez + dz * k - o[2] / 16.0) / cell));
+            if (hit.isPresent()) return hit;
+        }
+        return java.util.Optional.empty();
+    }
+
     private static List<Part> parts(ShipLayout l, float[] origin, double cell) {
         for (int group = GROUP; ; group++) {
             Map<List<Integer>, double[]> boxes = new LinkedHashMap<>();

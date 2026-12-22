@@ -17,6 +17,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.Planets;
@@ -150,18 +151,21 @@ public final class Deep {
         var biome = reg.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, NAME));
         // Its own copy of the galaxy: chunks are made off the server thread.
         Galaxy galaxy = Galaxies.galaxy(server);
+        openLevel(server, KEY, new LevelStem(type, new DeepChunks(new FixedBiomeSource(biome), galaxy)));
+        LOG.info("Opened the Deep: {} stars", galaxy.size());
+    }
+
+    /** Opens a world that is in no data pack. It has a border of its own, so a small one in the overworld doesn't matter. */
+    public static void openLevel(MinecraftServer server, ResourceKey<Level> key, LevelStem stem) {
         ServerLevel level = new ServerLevel(server, server.executor, server.storageSource,
-                new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), KEY,
-                new LevelStem(type, new DeepChunks(new FixedBiomeSource(biome), galaxy)), QUIET, false,
+                new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key, stem, QUIET, false,
                 BiomeManager.obfuscateSeed(server.overworld().getSeed()), List.of(), false, server.overworld().getRandomSequences());
-        // The overworld's border isn't shared: the systems reach far past a small one.
-        server.forgeGetWorldMap().put(KEY, level);
+        server.forgeGetWorldMap().put(key, level);
         server.markWorldsDirty();
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
         level.setSpawnSettings(false, false);
         // The game brought back every other level's /forceload chunks before this one was open.
         level.getForcedChunks().forEach((long c) -> level.getChunkSource().updateChunkForced(new ChunkPos(c), true));
-        LOG.info("Opened the Deep: {} stars", galaxy.size());
     }
 
     /** Nobody watches it load. */
@@ -322,14 +326,14 @@ public final class Deep {
      */
     private static boolean strayed(ServerPlayer p, ShipEntity ship) {
         DeepShips ships = DeepShips.get(p.server);
-        Optional<BlockPos> was = ships.at(p.getUUID(), ship.getUUID()); // a warp makes a new body, so it has no place yet
+        Optional<BlockPos> was = ships.at(ship.owner(), ship.getUUID()); // a warp makes a new body, so it has no place yet
         if (was.isPresent() && !systemOf(ship.level(), Vec3.atCenterOf(was.get())).equals(systemOf(ship.level(), ship.position()))) {
             ship.setDeltaMovement(Vec3.ZERO);
             ship.teleportTo(was.get().getX() + 0.5, was.get().getY(), was.get().getZ() + 0.5);
             p.connection.send(new ClientboundMoveVehiclePacket(ship));
             return true;
         }
-        ships.put(p.getUUID(), ship.getUUID(), ship.blockPosition());
+        ships.put(ship.owner(), ship.getUUID(), ship.blockPosition());
         return false;
     }
 
@@ -366,6 +370,7 @@ public final class Deep {
             ServerLevel to = server.getLevel(f.dim());
             if (to == null) return true;
             if (deep.getEntity(f.body()) instanceof ShipEntity s && s.isAlive()) {
+                if (p != null && Hangars.inUse(p, s)) return true; // a friend got to it first
                 Voyage.recall(s, to, f.pad());
                 if (p != null) Voyage.recalled(p);
                 return true;
@@ -573,7 +578,7 @@ public final class Deep {
         Jumps.hold(deep, at);
         p.teleportTo(deep, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, p.getYRot(), 0);
         p.setDeltaMovement(Vec3.ZERO);
-        Jumps.seatSoon(p, ship, deep, 1);
+        Jumps.seatSoon(p, ship, deep, -1);
     }
 
     // ---- what the client is told ------------------------------------------------------------------------------

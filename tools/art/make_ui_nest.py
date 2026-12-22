@@ -122,15 +122,15 @@ def tab(selected=False, w=24, h=15):
 
 # ---- medals and small pictures -----------------------------------------------------------------------------------
 
-def medal(role, dim=False):
+def medal(role, dim=False, icon=None):
     """A role's 9x9 mark on a 15 px disc of the role's colour."""
     im = new(15, 15)
     d = ImageDraw.Draw(im)
     d.ellipse((0, 0, 14, 14), fill=C(0x0A1318))
-    d.ellipse((1, 1, 13, 13), fill=C(0x33444B if dim else ROLES[role]))
+    d.ellipse((1, 1, 13, 13), fill=C(0x33444B if dim else ROLES.get(role, 0xD9762E)))
     if not dim:
         d.arc((2, 2, 12, 12), 200, 300, fill=(255, 255, 255, 90))
-    icon = Image.open(os.path.join(OUT, "icon_role_" + role + ".png")).convert("RGBA")
+    icon = Image.open(os.path.join(OUT, (icon or "icon_role_" + role) + ".png")).convert("RGBA")
     if dim:
         icon = icon.convert("LA").convert("RGBA")
         icon.putalpha(icon.getchannel("A").point(lambda v: int(v * 0.45)))
@@ -333,6 +333,7 @@ def run():
     for role in ROLES:
         save(medal(role), "nest_medal_" + role)
         save(medal(role, True), "nest_medal_" + role + "_dim")
+    save(medal("might", icon="icon_attack"), "nest_medal_might")
     save(bitmap(*BED), "nest_bed")
     back, front = scene()
     save(back, "nest_scene")

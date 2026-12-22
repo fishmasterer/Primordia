@@ -1,0 +1,29 @@
+{
+  "kind": "reactor",
+  "name": "Tessellate twin reactor",
+  "maker": "tessellate",
+  "base": "twin_reactor",
+  "description": "Makes 18 power and holds 1 energy.",
+  "class": "B",
+  "mass": 52,
+  "gives": {
+    "hull": 8,
+    "energy": 1,
+    "make": 18
+  },
+  "cost": {
+    "minecraft:iron_ingot": 12,
+    "minecraft:copper_ingot": 10,
+    "minecraft:diamond": 2
+  },
+  "unlock": "maker:tessellate:twin_reactor",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [1.5, 1.5, 1, 14.5, 14.5, 15, "engine"],
+    [0.5, 3.5, 3, 15.5, 6.5, 13, "core"],
+    [0.5, 9.5, 3, 15.5, 12.5, 13, "core"],
+    [1, 1, 0, 15, 15, 1.5, "trim"],
+    [1, 1, 14.5, 15, 15, 16, "trim"]
+  ]
+}

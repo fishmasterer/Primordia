@@ -9,6 +9,7 @@ import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.progress.GeneticSampleItem;
+import dev.primordia.neoforge.progress.LairSites;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.ChatFormatting;
@@ -68,19 +69,27 @@ public final class NetherApex {
         double dx = lair.x() + 0.5 - player.getX(), dz = lair.z() + 0.5 - player.getZ();
         if (dx * dx + dz * dz > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE) return;
         ServerLevel level = player.serverLevel();
-        boolean apexHere = !level.getEntitiesOfClass(CreatureEntity.class,
+        var here = level.getEntitiesOfClass(CreatureEntity.class,
                 new AABB(new BlockPos(lair.x(), player.getBlockY(), lair.z())).inflate(StageGoals.LAIR_WAKE_RANGE, 64, StageGoals.LAIR_WAKE_RANGE),
-                NetherApex::is).isEmpty();
-        if (apexHere) return;
-        BlockPos centre = floor(level, lair.x(), lair.z(), player.getBlockY());
-        if (centre == null) return; // no room yet; try again as they come closer
-        buildRibcage(level, centre);
+                NetherApex::is);
+        if (!here.isEmpty() && here.stream().allMatch(a -> a.bossUnstick().lair() != null)) return;
+        // The ribcage already standing here, or a new one. The first ones had no way out for the apex.
+        BlockPos centre = ribcageNear(level, lair.x(), lair.z());
+        if (centre != null) openRibcage(level, centre);
+        else {
+            centre = floor(level, lair.x(), lair.z(), player.getBlockY());
+            if (centre == null) return; // no room yet; try again as they come closer
+            if (here.isEmpty()) buildRibcage(level, centre);
+        }
+        for (CreatureEntity a : here) if (a.bossUnstick().lair() == null) a.bossUnstick().setLair(centre);
+        if (!here.isEmpty()) return;
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
         apex.setGenome(ApexDesigns.load(level, ApexDesigns.SOUL_SAND));
         apex.setHeatproof(true);
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
+        LairSites.settle(level, apex, centre, centre);
         level.addFreshEntity(apex);
         Notify.alert(player, "nether.nether_apex.howl_rolls_across_valley");
     }
@@ -88,11 +97,13 @@ public final class NetherApex {
     /**
      * A level cavern floor near ({@code x}, {@code z}) under the bedrock roof: the standing spot on solid ground (not
      * lava) with {@link NetherRules#LAIR_HEADROOM} blocks of air above, and the ground across the lair within a block
-     * of it. Searched outward from the mark, at heights nearest {@code nearY}. Null if there's none.
+     * of it. Searched outward from the mark, at heights nearest {@code nearY}, taking the first with ground to walk out
+     * onto rather than a wall or a ravine at the door. Null if there's none level enough.
      */
     @Nullable
     public static BlockPos floor(ServerLevel level, int x, int z, int nearY) {
         int r = NetherRules.LAIR_RADIUS;
+        BlockPos first = null;
         for (int ring = 0; ring <= NetherRules.LAIR_SEARCH; ring += 4) {
             for (int ox = -ring; ox <= ring; ox += 4) for (int oz = -ring; oz <= ring; oz += 4) {
                 if (Math.max(Math.abs(ox), Math.abs(oz)) != ring) continue;
@@ -101,12 +112,15 @@ public final class NetherApex {
                         int y = nearY + dy * sign;
                         if (y <= level.getMinBuildHeight() + 5 || y >= 120) continue;
                         BlockPos at = new BlockPos(x + ox, y, z + oz);
-                        if (standable(level, at, NetherRules.LAIR_HEADROOM) && level(level, at, r)) return at;
+                        if (standable(level, at, NetherRules.LAIR_HEADROOM) && level(level, at, r)) {
+                            if (Math.max(wayOut(level, at, 1), wayOut(level, at, -1)) >= 0.8) return at;
+                            if (first == null) first = at;
+                        }
                     }
                 }
             }
         }
-        return null;
+        return first;
     }
 
     private static boolean standable(ServerLevel level, BlockPos at, int headroom) {
@@ -132,9 +146,66 @@ public final class NetherApex {
         return good * 10 >= all * 8;
     }
 
-    /** Soul soil underfoot (never soul sand, so nobody is slowed) and bone ribs arching over the floor. */
+    /** How much of the ground just outside the lair on this side (z, 1 or -1) can be walked out onto, 0 to 1. */
+    private static double wayOut(ServerLevel level, BlockPos centre, int side) {
+        int r = NetherRules.LAIR_RADIUS, good = 0, all = 0;
+        for (int x = -4; x <= 4; x += 2) for (int out = r; out <= r + 8; out += 2) {
+            all++;
+            for (int dy = 2; dy >= -2; dy--) if (standable(level, centre.offset(x, dy, out * side), 4)) { good++; break; }
+        }
+        return good / (double) all;
+    }
+
+    private static int openSide(ServerLevel level, BlockPos centre) {
+        return wayOut(level, centre, 1) >= wayOut(level, centre, -1) ? 1 : -1;
+    }
+
+    /** The middle of a ribcage already standing near the mark, known by its spine, or null. */
+    @Nullable
+    public static BlockPos ribcageNear(ServerLevel level, int x, int z) {
+        int r = NetherRules.LAIR_RADIUS, top = NetherRules.ribHeight(0, 0, r);
+        for (int ring = 0; ring <= NetherRules.LAIR_SEARCH; ring += 4)
+            for (int ox = -ring; ox <= ring; ox += 4) for (int oz = -ring; oz <= ring; oz += 4) {
+                if (Math.max(Math.abs(ox), Math.abs(oz)) != ring) continue;
+                for (int y = level.getMinBuildHeight() + 5; y < 120; y++) {
+                    BlockPos at = new BlockPos(x + ox, y, z + oz);
+                    if (!level.getBlockState(at.above(top)).is(Blocks.BONE_BLOCK)) continue;
+                    int bones = 0;
+                    for (int along = -r + 1; along <= r - 1; along++)
+                        if (level.getBlockState(at.offset(along, NetherRules.ribHeight(along, 0, r), 0)).is(Blocks.BONE_BLOCK)) bones++;
+                    if (bones >= 2 * r - 4) return at;
+                }
+            }
+        return null;
+    }
+
+    /** Snaps off the ribs along one side of a ribcage that is whole on both. */
+    public static void openRibcage(ServerLevel level, BlockPos centre) {
+        if (snapped(level, centre, 1, false) == 0 || snapped(level, centre, -1, false) == 0) return;
+        snapped(level, centre, openSide(level, centre), true);
+    }
+
+    /** Counts the rib blocks in the way out on this side, and takes them away if {@code remove}. */
+    private static int snapped(ServerLevel level, BlockPos centre, int side, boolean remove) {
+        int r = NetherRules.LAIR_RADIUS, n = 0;
+        for (int along = -r + 1; along <= r - 1; along += 2) for (int across = -r; across <= r; across++) {
+            int h = NetherRules.ribHeight(along, across, r);
+            for (int up = Math.max(0, h - 1); up <= h; up++) {
+                BlockPos p = centre.offset(along, up, across);
+                if (NetherRules.ribStands(across, up, side) || !level.getBlockState(p).is(Blocks.BONE_BLOCK)) continue;
+                n++;
+                if (remove) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        return n;
+    }
+
+    /**
+     * Soul soil underfoot (never soul sand, so nobody is slowed) and bone ribs arching over the floor. The ribs along
+     * one side are snapped off short, which leaves the apex its way out.
+     */
     public static void buildRibcage(ServerLevel level, BlockPos centre) {
-        int r = NetherRules.LAIR_RADIUS;
+        int r = NetherRules.LAIR_RADIUS, side = openSide(level, centre);
         BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             if (x * x + z * z > (r + 0.5) * (r + 0.5)) continue;
@@ -152,7 +223,8 @@ public final class NetherApex {
             for (int across = -r; across <= r; across++) {
                 int h = NetherRules.ribHeight(along, across, r);
                 if (h < 0) continue;
-                for (int up = Math.max(0, h - 1); up <= h; up++) place(level, centre.offset(along, up, across), bone);
+                for (int up = Math.max(0, h - 1); up <= h; up++)
+                    if (NetherRules.ribStands(across, up, side)) place(level, centre.offset(along, up, across), bone);
             }
         }
         for (int along = -r + 1; along <= r - 1; along++) {
@@ -160,7 +232,12 @@ public final class NetherApex {
             if (top > 0) place(level, centre.offset(along, top, 0), bone.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS,
                     net.minecraft.core.Direction.Axis.X));
         }
-        level.setBlock(centre.offset(0, 0, r - 1), Blocks.SOUL_CAMPFIRE.defaultBlockState(), 3);
+        for (int dy = 1; dy >= -1; dy--) { // at the back, between two ribs
+            BlockPos fire = centre.offset(1, dy, -side * (r - 2));
+            if (!standable(level, fire, 1)) continue;
+            level.setBlock(fire, Blocks.SOUL_CAMPFIRE.defaultBlockState(), 3);
+            break;
+        }
     }
 
     private static void place(ServerLevel level, BlockPos p, BlockState s) {

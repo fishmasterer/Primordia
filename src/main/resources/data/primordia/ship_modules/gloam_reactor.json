@@ -1,0 +1,28 @@
+{
+  "kind": "reactor",
+  "name": "Gloam reactor",
+  "maker": "gloam",
+  "base": "reactor",
+  "description": "Makes 14 power and holds 1 energy. It hums when nobody is near.",
+  "class": "A",
+  "mass": 24,
+  "gives": {
+    "hull": 2,
+    "energy": 1,
+    "make": 14
+  },
+  "cost": {
+    "minecraft:iron_ingot": 4,
+    "minecraft:diamond": 1,
+    "minecraft:obsidian": 4
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [2, 2, 1, 14, 14, 15, "engine"],
+    [1, 5.5, 4.5, 15, 10.5, 11.5, "core"],
+    [1.5, 1.5, 0, 14.5, 14.5, 1.5, "trim"],
+    [1.5, 1.5, 14.5, 14.5, 14.5, 16, "trim"]
+  ],
+  "unlock": "maker:gloam:reactor"
+}

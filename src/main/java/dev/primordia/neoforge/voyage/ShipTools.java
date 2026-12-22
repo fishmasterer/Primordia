@@ -97,6 +97,9 @@ public final class ShipTools {
         r.playToServer(VoyagePayloads.NextSeat.TYPE, VoyagePayloads.NextSeat.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) nextSeat(p);
         }));
+        r.playToServer(VoyagePayloads.GoInside.TYPE, VoyagePayloads.GoInside.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p && p.getVehicle() instanceof ShipEntity ship) Interiors.enter(p, ship);
+        }));
         r.playToClient(VoyagePayloads.ToolUsed.TYPE, VoyagePayloads.ToolUsed.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.used(msg)));
         r.playToClient(VoyagePayloads.SpecimenList.TYPE, VoyagePayloads.SpecimenList.STREAM_CODEC,
@@ -159,10 +162,10 @@ public final class ShipTools {
         return true;
     }
 
-    /** Moves someone aboard to the next free seat. The helm stays the owner's. */
+    /** Moves someone aboard to the next free seat. Whoever has the helm keeps it until they get off. */
     public static boolean nextSeat(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || !p.isAlive()) return false;
-        if (p.getUUID().equals(ship.owner())) {
+        if (ship.seatOf(p) == 0) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.seat.helm_stays");
             return false;
         }

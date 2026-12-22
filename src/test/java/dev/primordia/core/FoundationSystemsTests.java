@@ -46,6 +46,8 @@ public final class FoundationSystemsTests {
         settleGrowsAtOnceShrinksLate();
         narrationSkipsRepeatsAndBursts();
         ladderTrustsADetourAlongThePath();
+        stuckBossTriesThenGoesHome();
+        ribcageHasADoor();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -80,6 +82,39 @@ public final class FoundationSystemsTests {
         int max = 0;
         for (int n : perTick) max = Math.max(max, n);
         check("a herd of 12 spreads to at most 3 per tick (was 12), got " + max, max <= 3);
+    }
+
+    // ---- stuck bosses ------------------------------------------------------------------------------------
+
+    static void stuckBossTriesThenGoesHome() {
+        var b = new dev.primordia.core.companion.BossStuck();
+        int tries = 0, home = 0;
+        for (int i = 1; i <= dev.primordia.core.companion.BossStuck.HOME_AT + 1; i++) {
+            var step = b.check(false, 10);
+            if (step == dev.primordia.core.companion.BossStuck.Step.FREE_ITSELF) tries++;
+            if (step == dev.primordia.core.companion.BossStuck.Step.GO_HOME) home = i;
+        }
+        check("a stuck boss tries to get free (" + tries + "), then goes home after 20 s (check " + home + ")",
+                tries >= 8 && home == dev.primordia.core.companion.BossStuck.HOME_AT + 1);
+        b.reset();
+        boolean quiet = true;
+        for (int i = 0; i < 200; i++) quiet &= b.check(i % 5 == 0, 10) == dev.primordia.core.companion.BossStuck.Step.NONE;
+        b.reset(); // a new target
+        for (int i = 0; i < 30; i++) quiet &= b.check(false, 60 - i * 1.5) == dev.primordia.core.companion.BossStuck.Step.NONE;
+        check("one that lands blows or closes in is left alone", quiet);
+        check("stone and iron bars give way, obsidian and bedrock don't", dev.primordia.core.companion.BossStuck.breaks(1.5f)
+                && dev.primordia.core.companion.BossStuck.breaks(5) && !dev.primordia.core.companion.BossStuck.breaks(50)
+                && !dev.primordia.core.companion.BossStuck.breaks(-1));
+    }
+
+    static void ribcageHasADoor() {
+        int r = dev.primordia.core.wild.NetherRules.LAIR_RADIUS;
+        boolean open = true, back = true;
+        for (int side : new int[]{-1, 1}) for (int across = 1; across <= r; across++) for (int up = 0; up < dev.primordia.core.wild.NetherRules.LAIR_DOOR; up++) {
+            open &= !dev.primordia.core.wild.NetherRules.ribStands(across * side, up, side);
+            back &= dev.primordia.core.wild.NetherRules.ribStands(-across * side, up, side);
+        }
+        check("the Nether lair's ribs are broken off along one side only", open && back);
     }
 
     // ---- stuck ladder ------------------------------------------------------------------------------------

@@ -26,7 +26,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
     @Override
     public void tick() {
         // While a move runs (any move: its tell, a leap, the recovery) the move owns the body: no chasing or turning.
-        if (creature.combat().busy() || creature.combat().pinned()) return;
+        if (creature.combat().busy() || creature.combat().pinned() || creature.bossUnstick().leaping()) return;
         LivingEntity t = mob.getTarget();
         if (t != null && !creature.combat().slotFree(t)) {
             circle(t);

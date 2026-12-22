@@ -1,0 +1,186 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.galaxy.EmpireGen;
+import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ship.Makers;
+import dev.primordia.core.voyage.ship.ModuleKind;
+import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+import dev.primordia.core.voyage.ship.Yards;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.voyage.EmpireRealms;
+import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.Hangars;
+import dev.primordia.neoforge.voyage.Hulks;
+import dev.primordia.neoforge.voyage.ShipPlans;
+import dev.primordia.neoforge.voyage.Voids;
+import dev.primordia.neoforge.voyage.Voyage;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+
+/** Empire Shipyards and salvage (Shipyard step 4). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public class MakerGameTests {
+    private MakerGameTests() {}
+
+    private static final ShipLayout DART = ShipLayout.starter(Hull.DART);
+
+    private static Map.Entry<String, EmpireGen.Realm> empire(ServerPlayer p, String maker) {
+        return EmpireRealms.realms(p.server).entrySet().stream().filter(e -> Makers.of(e.getValue().empire().trait()).equals(maker)).findFirst().orElseThrow();
+    }
+
+    private static void standing(ServerPlayer p, Town t, String empire, int to) {
+        Relations.change(p.server, Side.town(t.id()), Empire.side(empire), to - Empires.relation(p.server, t.id(), empire).meter());
+    }
+
+    private static void emeralds(ServerPlayer p, int n) {
+        p.getInventory().clearContent();
+        for (int left = n; left > 0; left -= 64) p.getInventory().add(new ItemStack(Items.EMERALD, Math.min(64, left)));
+    }
+
+    @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
+    public static void anEmpiresYardSellsLicencesAndShips(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var d = Voyage.Data.get(p.server);
+            var choir = empire(p, "choir");
+            String id = choir.getKey(), place = EmpireLand.STAR + choir.getValue().home();
+            standing(p, y.town, id, 10);
+            emeralds(p, 400);
+            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && p.getInventory().countItem(Items.EMERALD) == 400, "No licence at a standing of 10");
+            ShipLayout to = DART;
+            Placed tank = DART.of(ModuleKind.CELL).stream().filter(m -> m.id().equals("tank")).findFirst().orElseThrow();
+            to = to.place(new Placed("choir_tank", tank.x(), tank.y(), tank.z()));
+            y.pay(to);
+            helper.assertTrue(!y.refit(to), "And without it the module can't be built");
+            emeralds(p, 400);
+            standing(p, y.town, id, 25);
+            helper.assertTrue(!Empires.act(p, place, "licence", "exchange_hold", false) && !Empires.act(p, place, "licence", "gloam_tank", false)
+                    && !Empires.act(p, place, "licence", "tank", false), "Only what they make");
+            helper.assertTrue(Empires.act(p, place, "licence", "choir_tank", false) && p.getInventory().countItem(Items.EMERALD) == 400 - Yards.LICENCE, "Sold at 25");
+            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && p.getInventory().countItem(Items.EMERALD) == 400 - Yards.LICENCE, "Once");
+            helper.assertTrue(d.drives(p.getUUID()).contains("maker:choir:tank"), "It is a find like any other");
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Modules", 10).size() == 5, "The hail screen lists the line");
+            p.getInventory().clearContent();
+            TownGameTests.give(p, ShipCost.refit(DART, to).pay());
+            helper.assertTrue(y.refit(to), "Then it is built for its items");
+
+            emeralds(p, 400);
+            var offers = Yards.offers(p.server.overworld().getSeed(), id, "choir", choir.getValue().empire().colour());
+            helper.assertTrue(!Empires.act(p, place, "buyship", "2", false), "No class B ship at rank 1");
+            helper.assertTrue(!Empires.act(p, place, "buyship", "7", false) && !Empires.act(p, place, "buyship", "x", false), "Nor one they don't have");
+            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && p.getInventory().countItem(Items.EMERALD) == 400 - Yards.SHIP, "A ship is bought");
+            helper.assertTrue(Hangars.forTestsAway(p.server, p.getUUID()).equals(List.of(offers.get(0))), "It waits in the hangar");
+            helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> ShipPlans.read(s).equals(java.util.Optional.of(offers.get(0)))), "With its plan");
+            helper.assertTrue(d.drives(p.getUUID()).containsAll(Yards.licences(offers.get(0))), "And its licences");
+            helper.assertTrue(Empires.act(p, place, "buyship", "1", false) && !Empires.act(p, place, "buyship", "0", false), "Until the hangar is full");
+            p.getInventory().clearContent();
+            int at = Hangars.forTestsAway(p.server, p.getUUID()).indexOf(offers.get(0));
+            helper.assertTrue(Hangars.swap(p, y.pad, at, offers.get(0).encode()), "It comes out");
+            var r = d.ship(p.getUUID()).orElseThrow();
+            helper.assertTrue(r.owed().equals(ShipCost.of(offers.get(0))) && r.energy() == r.stats().tank(), "Full, and owing all of it");
+            Placed fin = offers.get(0).modules().stream().filter(m -> m.id().equals("fin")).findFirst().orElseThrow();
+            helper.assertTrue(y.refit(offers.get(0).remove(fin)) && p.getInventory().isEmpty(), "What comes off pays what it owes");
+            helper.assertTrue(Hangars.swap(p, y.pad, Hangars.forTestsAway(p.server, p.getUUID()).indexOf(to), to.encode()), "Away again");
+            int row = Hangars.forTestsAway(p.server, p.getUUID()).indexOf(offers.get(0).remove(fin));
+            helper.assertTrue(Hangars.scrap(p, y.pad, row, offers.get(0).remove(fin).encode()) && p.getInventory().isEmpty(), "And scrapped it pays nothing");
+
+            var gloam = Empires.core().orElseThrow();
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Ships", 10).size() == 3 && Makers.of(gloam.getValue().trait()).equals("gloam"), "The Gloam's line is theirs");
+            for (String m : Makers.line("gloam")) for (String e : EmpireRealms.realms(p.server).keySet())
+                helper.assertTrue(!Empires.act(p, EmpireLand.STAR + EmpireRealms.realms(p.server).get(e).home(), "licence", m, false), "Which nobody sells");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
+    public static void aHulkIsClaimedOrStripped(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, stranger = TestPlayers.mock(helper);
+        try {
+            var d = Voyage.Data.get(p.server);
+            var spot = y.pad.above(6);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, spot);
+            c.hurt(y.level.damageSources().playerAttack(p), 1000);
+            helper.assertTrue(hulks(y).isEmpty(), "Most break up");
+            Hulks.forTestsChance = 1.0;
+            c = Voids.forTestsCorsair(y.level, spot);
+            c.hurt(y.level.damageSources().playerAttack(p), 1000);
+            helper.assertTrue(hulks(y).size() == 1, "Some are left adrift");
+            Hulks.HulkEntity h = hulks(y).get(0);
+            ShipLayout l = h.design();
+            helper.assertTrue(l.equals(c.design()) && !Yards.licences(l).isEmpty(), "As they were");
+            helper.assertTrue(!h.hurt(y.level.damageSources().playerAttack(p), 50) && !p.startRiding(h), "Nothing harms it and nobody flies it");
+            stranger.teleportTo(h.getX(), h.getY(), h.getZ() + 3);
+            helper.assertTrue(!Hulks.decide(stranger, h.getId(), true) && h.isAlive(), "Only whoever beat it decides");
+            p.teleportTo(h.getX() + 60, h.getY(), h.getZ());
+            helper.assertTrue(!Hulks.decide(p, h.getId(), true), "From close by");
+            p.teleportTo(h.getX(), h.getY(), h.getZ() + 3);
+            helper.assertTrue(Hulks.decide(p, h.getId(), true) && h.isRemoved() && !Hulks.decide(p, h.getId(), false), "Claimed, once");
+            helper.assertTrue(Hangars.forTestsAway(p.server, p.getUUID()).equals(List.of(l)), "It is in the hangar");
+            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5);
+            p.getInventory().clearContent();
+            helper.assertTrue(Hangars.swap(p, y.pad, 0, l.encode()) && d.ship(p.getUUID()).orElseThrow().wrecked(), "As a wreck");
+            TownGameTests.give(p, ShipCost.rebuild(l));
+            helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), l.encode(), false) && p.getInventory().isEmpty(), "Made again for half");
+            helper.assertTrue(d.ship(p.getUUID()).orElseThrow().owed().equals(ShipCost.owed(l)) && Voyage.forTestsBody(p).isPresent(), "Owing the rest");
+
+            // With the hangar full it can only be stripped.
+            while (Hangars.forTestsAway(p.server, p.getUUID()).size() < 2) {
+                TownGameTests.give(p, ShipCost.of(DART));
+                helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), DART.encode(), true), "Another ship");
+            }
+            c = Voids.forTestsCorsair(y.level, spot);
+            c.hurt(y.level.damageSources().playerAttack(p), 1000);
+            h = hulks(y).get(0);
+            p.teleportTo(h.getX(), h.getY(), h.getZ() + 3);
+            helper.assertTrue(!Hulks.decide(p, h.getId(), true) && h.isAlive(), "No room for it");
+            var had = new HashSet<>(d.drives(p.getUUID()));
+            String teaches = Yards.teaches(h.design(), Voyage.found(p)).orElseThrow();
+            helper.assertTrue(Hulks.decide(p, h.getId(), false) && h.isRemoved(), "Stripped");
+            had.add(Modules.get(teaches).orElseThrow().unlock());
+            helper.assertTrue(had.equals(d.drives(p.getUUID())), "It taught one module");
+
+            // The first Gloam ship is always left.
+            Hulks.forTestsChance = 0.0;
+            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5);
+            helper.assertTrue(Voids.forTestsGloam(p, 2) == 2, "Two Gloam ships");
+            for (var g : y.level.getEntitiesOfClass(Voids.CorsairEntity.class, new AABB(y.pad).inflate(60))) g.hurt(y.level.damageSources().playerAttack(p), 1000);
+            var left = y.level.getEntitiesOfClass(Hulks.HulkEntity.class, new AABB(y.pad).inflate(60));
+            helper.assertTrue(left.size() == 1 && left.get(0).design().modules().stream().anyMatch(m -> m.id().startsWith("gloam_")), "The first of them, and only that");
+            p.teleportTo(left.get(0).getX(), left.get(0).getY(), left.get(0).getZ() + 3);
+            helper.assertTrue(Hulks.decide(p, left.get(0).getId(), false) && d.drives(p.getUUID()).stream().anyMatch(f -> f.startsWith("maker:gloam:")), "It teaches what nobody sells");
+        } finally {
+            Hulks.forTestsChance = 0.0;
+            y.level.getEntitiesOfClass(Hulks.HulkEntity.class, new AABB(y.pad).inflate(80)).forEach(net.minecraft.world.entity.Entity::discard);
+            y.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(y.pad).inflate(80)).forEach(net.minecraft.world.entity.Entity::discard);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static List<Hulks.HulkEntity> hulks(ShipyardGameTests.Yard y) {
+        return y.level.getEntitiesOfClass(Hulks.HulkEntity.class, new AABB(y.pad).inflate(30), h -> !h.isRemoved());
+    }
+}

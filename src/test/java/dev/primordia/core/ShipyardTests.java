@@ -8,10 +8,15 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
 import dev.primordia.core.voyage.ship.FlightCheck.Code;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
+import dev.primordia.core.voyage.ship.HangarRules;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -21,11 +26,13 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
 import dev.primordia.core.voyage.ship.Snap;
+import dev.primordia.core.voyage.ship.Yards;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,9 +62,12 @@ public final class ShipyardTests {
         power();
         numbersMove();
         costs();
+        dryDock();
+        makers();
         snapping();
         models();
         records();
+        rooms();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -495,6 +505,185 @@ public final class ShipyardTests {
                 .allMatch(e -> e.getValue() == ShipCost.rebuild(plated).getOrDefault(e.getKey(), 0) + ShipPart.SURVEY_SCANNER.cost.getOrDefault(e.getKey(), 0)));
     }
 
+    // ---- the dry dock and the hangar --------------------------------------------------------------------------
+
+    /** Any ship: a starter with modules put on at random, and tools. */
+    private static ShipLayout anyShip(Random rnd) {
+        ShipLayout l = rnd.nextInt(8) == 0 ? ShipLayout.empty("Bare") : ShipLayout.starter(Hull.values()[rnd.nextInt(3)]);
+        for (int k = rnd.nextInt(8); k > 0; k--) {
+            List<Placed> at = Snap.points(l, Modules.BUNDLED.get(rnd.nextInt(Modules.BUNDLED.size())), rnd.nextInt(4), rnd.nextBoolean());
+            if (!at.isEmpty()) l = l.place(at.get(rnd.nextInt(at.size())));
+        }
+        for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
+        return l;
+    }
+
+    static void makers() throws Exception {
+        try (var s = Files.list(Path.of("src/main/resources/data/primordia/ship_makers"))) {
+            check("every maker's file is listed, and no other", s.map(p -> p.getFileName().toString().replace(".json", "")).collect(java.util.stream.Collectors.toSet()).equals(new HashSet<>(Makers.BUNDLED)));
+        }
+        Set<String> named = new HashSet<>();
+        try (var s = Files.list(Path.of("src/main/resources/data/primordia/temperaments"))) {
+            for (Path p : s.toList()) {
+                String t = p.getFileName().toString().replace(".json", "");
+                List<String> by = Makers.ids().stream().filter(id -> Makers.get(id).orElseThrow().temperaments().contains(t)).toList();
+                check(t + " has one line: " + by, by.size() == 1 && Makers.of(t).equals(by.get(0)));
+                named.addAll(by);
+            }
+        }
+        check("and every line has an empire: " + named, named.equals(new HashSet<>(Makers.ids())));
+        check("a temperament nobody thought of has one too", Makers.get(Makers.of("moody")).orElseThrow().sold());
+        for (String m : Makers.ids()) {
+            List<String> line = Makers.line(m);
+            check(m + " makes 5 or 6 modules: " + line, line.size() == 5 || line.size() == 6);
+            for (String id : line) {
+                ModuleVariant v = Modules.get(id).orElseThrow(), b = Modules.get(v.base()).orElseThrow();
+                check(id + " is that module with its licence", id.equals(m + "_" + v.base()) && b.maker().isEmpty() && v.kind() == b.kind() && v.shipClass() == b.shipClass()
+                        && v.boxes().equals(b.boxes()) && v.joins().equals(b.joins()) && v.open() == b.open() && v.limit() == b.limit() && v.unlock().equals("maker:" + m + ":" + v.base()));
+                int[] now = v.gives().values(), was = b.gives().values();
+                boolean better = false, worse = v.mass() > b.mass() || v.power() > b.power();
+                for (int i = 0; i < now.length; i++) {
+                    better |= now[i] > was[i];
+                    worse |= now[i] < was[i];
+                }
+                check(id + " is better at something and worse at something", better && worse);
+            }
+        }
+        ShipLayout two = DART.with(ShipPart.PLATING).place(new Placed("ascendancy_plating", 4, 1, 4));
+        check("a limit counts every maker's version", codes(FlightCheck.of(two, Yards.everything())).contains(Code.TOO_MANY));
+        ShipLayout choir = DART.with(ShipPart.WARD_SHIELD);
+        Placed ward = choir.of(ModuleKind.SHIELD).get(0);
+        choir = choir.place(new Placed("choir_ward_shield", ward.x(), ward.y(), ward.z()));
+        check("a maker's Ward shield is one on the belt too", choir.belt().contains(ShipPart.WARD_SHIELD) && choir.has(ShipPart.WARD_SHIELD) && ShipStats.of(choir).shield() == 58);
+        check("without its licence it is locked", codes(FlightCheck.of(choir, Set.of("corsair"))).contains(Code.LOCKED));
+
+        boolean flies = true, lined = true, classes = true;
+        for (long seed = 0; seed < 60; seed++) for (String m : Makers.ids()) {
+            List<ShipLayout> a = Yards.offers(seed, "primordia:realm_3", m, 0x336699);
+            check("the same yard for the same seed", a.equals(Yards.offers(seed, "primordia:realm_3", m, 0x336699)));
+            classes &= a.size() == 3 && a.get(0).shipClass() == ShipClass.A && a.get(1).shipClass() == ShipClass.A && a.get(2).shipClass() == ShipClass.B;
+            List<ShipLayout> all = new ArrayList<>(a);
+            all.add(m.equals(Makers.GLOAM) ? Yards.gloam(new Random(seed)) : Yards.corsair(new Random(seed)));
+            for (ShipLayout l : all) {
+                flies &= FlightCheck.flies(l, Yards.everything()) && ShipLayout.decode(l.encode()).equals(java.util.Optional.of(l));
+                lined &= !Yards.licences(l).isEmpty() && (l == all.get(3) || Yards.licences(l).stream().allMatch(x -> x.startsWith("maker:" + m + ":")));
+            }
+        }
+        check("yards sell two ships of class A and one of class B", classes);
+        check("every ship of a yard, a Corsair and the Gloam passes the flight check", flies);
+        check("and has something of the line in it", lined);
+        ShipLayout g = Yards.gloam(new Random(1));
+        String first = Yards.teaches(g, Set.of()).orElseThrow();
+        check("a wreck teaches what isn't known yet", first.startsWith("gloam_") && !Yards.teaches(g, Set.of(Modules.get(first).orElseThrow().unlock())).equals(java.util.Optional.of(first))
+                && Yards.teaches(g, Yards.everything()).isEmpty());
+        check("no licence goes round a rank", Yards.rank("tessellate_twin_reactor").equals("rank4") && Yards.rank("exchange_hold").isEmpty());
+        check("yards ask for standing", Makers.get("choir").orElseThrow().refusal(Stance.NEUTRAL, 19).isPresent() && Makers.get("choir").orElseThrow().refusal(Stance.NEUTRAL, 20).isEmpty()
+                && Makers.get("exchange").orElseThrow().refusal(Stance.NEUTRAL, -9).isEmpty() && Makers.get("exchange").orElseThrow().refusal(Stance.WAR, 90).isPresent()
+                && Makers.get("tessellate").orElseThrow().refusal(Stance.NEUTRAL, 90).isPresent() && Makers.get("tessellate").orElseThrow().refusal(Stance.ALLIED, 70).isEmpty()
+                && Makers.get("gloam").orElseThrow().refusal(Stance.ALLIED, 100).isPresent());
+    }
+
+    static void dryDock() {
+        UUID me = new UUID(1, 1);
+        ShipLayout plated = DART.with(ShipPart.PLATING);
+        ShipJob job = ShipJob.refit(DART, plated, me);
+        check("one module more is one step", job.steps().size() == 1 && job.steps().get(0).on() && job.missing().equals(Map.of("minecraft:iron_ingot", 10)));
+        check("half of what it needs leaves the rest missing", job.with(Map.of("minecraft:iron_ingot", 4)).missing().equals(Map.of("minecraft:iron_ingot", 6)));
+        check("a name or paint is nothing to build", ShipJob.refit(DART, DART.withName("Other").withPaint(1, 2), me).finished());
+        ShipJob back = ShipJob.refit(plated, DART, me);
+        check("taking off needs nothing", back.missing().isEmpty() && back.next().end(Map.of()).back().equals(Map.of("minecraft:iron_ingot", 10)));
+
+        Random rnd = new Random(21);
+        boolean order = true, shows = true;
+        for (int n = 0; n < 200; n++) {
+            ShipJob j = ShipJob.refit(anyShip(rnd), anyShip(rnd), me);
+            boolean on = false;
+            Placed last = null;
+            for (ShipJob.Step s : j.steps()) {
+                order &= !on || s.on();
+                if (s.on() && s.module() != null) {
+                    if (last != null) order &= s.module().y() > last.y() || s.module().y() == last.y() && (s.module().z() > last.z()
+                            || s.module().z() == last.z() && Math.abs(s.module().x() - 2) >= Math.abs(last.x() - 2));
+                    last = s.module();
+                }
+                on |= s.on();
+            }
+            shows &= j.shown().modules().equals(j.from().modules());
+            for (int k = j.steps().size(); k > 0; k--) {
+                int was = j.shown().modules().size() + j.shown().belt().size();
+                ShipJob.Step s = j.steps().get(j.done());
+                j = j.next();
+                int now = j.shown().modules().size() + j.shown().belt().size();
+                // The Ward shield's module brings its tool with it.
+                shows &= s.on() ? now > was : now < was;
+            }
+            shows &= j.finished() && j.shown().modules().equals(j.to().modules()) && ShipCost.of(j.shown()).equals(ShipCost.of(j.to()));
+        }
+        check("what comes off comes off first, then it goes up from the bottom, the back and the middle", order);
+        check("the ship shown goes one step at a time from the old one to the new", shows);
+
+        // Jobs of every kind, finished, stopped halfway, short of items and wrecked: the purse always agrees with ShipCost.
+        boolean exact = true, stopped = true, never = true;
+        Map<String, Integer> purse = new HashMap<>();
+        ShipRecord r = null;
+        for (int i = 0; i < 1500; i++) {
+            Map<String, Integer> before = new HashMap<>(purse), want = new HashMap<>();
+            ShipLayout to = r != null && r.wrecked() ? r.design() : anyShip(rnd);
+            ShipJob j = r == null ? ShipJob.fresh(to, me) : r.wrecked() ? ShipJob.wreck(to, me) : ShipJob.refit(r.design(), to, me);
+            Map<String, Integer> owed = r == null ? Map.of() : r.owed();
+            boolean stop = rnd.nextInt(4) == 0;
+            int until = stop ? rnd.nextInt(j.steps().size() + 1) : Integer.MAX_VALUE;
+            while (!j.finished() && j.done() < until) {
+                Map<String, Integer> found = new HashMap<>();
+                j.missing().forEach((k, n) -> found.put(k, rnd.nextInt(3) == 0 ? rnd.nextInt(n + 1) : n)); // a chest that doesn't always have it all
+                found.forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+                j = j.with(found);
+                if (j.missing().isEmpty()) j = j.next();
+                else if (rnd.nextInt(50) == 0) until = j.done(); // given up on while it waits
+            }
+            if (j.finished() && !stop) {
+                ShipJob.End e = j.end(owed);
+                e.back().forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                ShipCost.Change c = r == null ? new ShipCost.Change(ShipCost.of(to), Map.of(), Map.of())
+                        : r.wrecked() ? new ShipCost.Change(ShipCost.rebuild(to), Map.of(), ShipCost.owed(to)) : ShipCost.refit(r.design(), to, owed);
+                c.pay().forEach((k, n) -> want.merge(k, -n, Integer::sum));
+                c.back().forEach((k, n) -> want.merge(k, n, Integer::sum));
+                exact &= e.owed().equals(c.owed());
+                r = (r == null ? ShipRecord.fresh(me, to) : r).withBody(new UUID(2, i)).withDesign(to).withOwed(e.owed());
+            } else {
+                j.taken().forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                stopped &= sameItems(before, purse);
+            }
+            before.forEach((k, n) -> want.merge(k, n, Integer::sum));
+            exact &= sameItems(want, purse);
+            if (r != null && rnd.nextInt(6) == 0) r = r.wreck();
+            else if (r != null && rnd.nextInt(10) == 0) {
+                HangarRules.scrap(r).forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                r = null;
+            }
+            never &= purse.values().stream().allMatch(n -> n <= 0);
+        }
+        check("a finished job takes and gives what the refit costs, to the item", exact);
+        check("a stopped one gives back everything it took", stopped);
+        check("jobs, wrecks and scrapping never make items", never);
+        check("a wreck scraps for nothing", HangarRules.scrap(ShipRecord.fresh(me, plated).wreck()).isEmpty());
+        check("a ship scraps for what it cost", HangarRules.scrap(ShipRecord.fresh(me, plated)).equals(ShipCost.of(plated)));
+        check("three ships, four at rank 5, five at rank 8", HangarRules.slots(1) == 3 && HangarRules.slots(4) == 3 && HangarRules.slots(5) == 4 && HangarRules.slots(8) == 5 && HangarRules.slots(12) == 5);
+
+        UUID friend = new UUID(1, 2), other = new UUID(1, 3);
+        CrewRights c = CrewRights.MINE;
+        check("a ship is only its owner's at first", c.mayFly(me, me, true) && c.mayRebuild(me, me, true) && !c.mayFly(friend, me, true) && !c.mayRebuild(friend, me, true));
+        c = c.withFly(CrewRights.Access.TEAM).withRebuild(CrewRights.Access.NAMED).with(other, "Other");
+        check("the team may fly, and the named may rebuild", c.mayFly(friend, me, true) && !c.mayFly(friend, me, false) && !c.mayRebuild(friend, me, true) && c.mayRebuild(other, me, false));
+        check("a name taken off is gone", !c.without(other).mayRebuild(other, me, true));
+    }
+
+    private static boolean sameItems(Map<String, Integer> a, Map<String, Integer> b) {
+        java.util.Set<String> all = new java.util.HashSet<>(a.keySet());
+        all.addAll(b.keySet());
+        return all.stream().allMatch(k -> a.getOrDefault(k, 0).equals(b.getOrDefault(k, 0)));
+    }
+
     // ---- building ---------------------------------------------------------------------------------------------
 
     static void snapping() {
@@ -557,6 +746,32 @@ public final class ShipyardTests {
         check("a ship with a hold works a colony route", ShipRules.routeLots(ShipStats.of(DART)) == 1);
         check("a deep hold works it twice over, and a cabin instead not at all", ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.DEEP_HOLD))) == 2
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);
+    }
+
+    /** Plots are numbered one way, far apart, and each has a whole shell in one chunk with a door someone can stand by. */
+    static void rooms() {
+        Set<Rooms.Corner> seen = new HashSet<>();
+        for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {
+            Rooms.Corner c = Rooms.corner(plot);
+            check("plot " + plot + " is its own", seen.add(c));
+            check("plot " + plot + " is one chunk", c.x() >> 4 == c.x() + Rooms.WIDE - 1 >> 4 && c.z() >> 4 == c.z() + Rooms.LONG - 1 >> 4);
+            for (int d : new int[]{0, 5, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
+            double[] at = Rooms.entry(plot);
+            int x = (int) Math.floor(at[0]), y = (int) Math.floor(at[1]), z = (int) Math.floor(at[2]);
+            check("you stand on the floor by the door of plot " + plot, Rooms.pieceAt(x, y, z) == Rooms.Piece.FREE && Rooms.pieceAt(x, y + 1, z) == Rooms.Piece.FREE
+                    && Rooms.pieceAt(x, y - 1, z) == Rooms.Piece.WALL && Rooms.pieceAt(x, y, z - 1) == Rooms.Piece.DOOR);
+        }
+        check("nowhere is no plot", Rooms.plotAt(-600, 0) == 0 && Rooms.plotAt(0, -600) == 0 && Rooms.plotAt(1000 * Rooms.APART, 0) == 0);
+        for (int x = 0; x < Rooms.WIDE; x++) for (int y = 0; y < Rooms.HIGH; y++) for (int z = 0; z < Rooms.LONG; z++) {
+            boolean edge = x == 0 || y == 0 || z == 0 || x == Rooms.WIDE - 1 || y == Rooms.HIGH - 1 || z == Rooms.LONG - 1;
+            check("the shell has no holes", edge == (Rooms.piece(x, y, z) != Rooms.Piece.FREE));
+        }
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        var door = dart.of(ModuleKind.BAY_DOOR).get(0);
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(dart).origin();
+        double cell = ShipLayout.PIXELS / 16.0, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * cell, z = o[2] / 16 + (door.z() + 0.5) * cell;
+        check("the bay door is seen from its own side", ShipBody.seen(dart, x + (x < 0 ? -5 : 5), y, z, x, y, z).equals(java.util.Optional.of(door)));
+        check("and nothing past the ship", ShipBody.seen(dart, 0, 30, 0, 0, 40, 0).isEmpty());
     }
 
     static void check(String name, boolean ok) {

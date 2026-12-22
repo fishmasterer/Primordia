@@ -62,6 +62,10 @@ public class ValueSlider extends AbstractSliderButton {
                 hx, getY() + getHeight() / 2 - 6, 6, 12);
         var font = dev.primordia.neoforge.client.ui.Tidepool.font();
         String text = getMessage().getString();
+        if (font.width(text) > getWidth()) { // two to a row on a small screen: never run into the slider beside it
+            String shown = " " + format.apply(real());
+            text = dev.primordia.neoforge.client.ui.Tidepool.fit(font, label, getWidth() - font.width(shown)) + shown;
+        }
         g.drawString(font, text, getX() + (getWidth() - font.width(text)) / 2, getY() + (getHeight() - 8) / 2,
                 active ? dev.primordia.neoforge.client.ui.Tidepool.TEXT : dev.primordia.neoforge.client.ui.Tidepool.FAINT, true);
     }

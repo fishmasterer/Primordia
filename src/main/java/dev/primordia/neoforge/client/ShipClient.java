@@ -33,6 +33,7 @@ public final class ShipClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Voyage.SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.CORSAIR.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hulks.HULK.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.ShipTools.SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
@@ -74,7 +75,30 @@ public final class ShipClient {
 
     /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
-        Minecraft.getInstance().setScreen(new ShipEditorScreen(msg));
+        var open = Minecraft.getInstance().screen;
+        if (open instanceof ShipCrewScreen crew) {
+            crew.refresh(msg);
+            return;
+        }
+        ShipEditorScreen next = new ShipEditorScreen(msg);
+        if (open instanceof ShipEditorScreen old) next.like(old); // the hangar changed: the same list, brought up to date
+        Minecraft.getInstance().setScreen(next);
+    }
+
+    /** A hulk is alongside: what can be done with it. */
+    public static void hulk(dev.primordia.neoforge.voyage.VoyagePayloads.Hulk msg) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen == null || mc.screen instanceof HulkScreen) mc.setScreen(new HulkScreen(msg));
+    }
+
+    /** How far the dry dock has got: the pad opened its screen, or an open one is brought up to date. */
+    public static void dock(dev.primordia.neoforge.voyage.VoyagePayloads.Dock msg) {
+        var mc = Minecraft.getInstance();
+        boolean there = mc.screen instanceof DryDockScreen s && s.about(msg);
+        if (msg.steps() == 0) {
+            if (there) mc.setScreen(null);
+        } else if (there) ((DryDockScreen) mc.screen).show(msg);
+        else if (msg.open()) mc.setScreen(new DryDockScreen(msg));
     }
 
     /** The local player's species colour, which tints their ship's trim. */
@@ -226,7 +250,8 @@ public final class ShipClient {
             int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? 0xB02A22
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
+            if (s.work() == null) draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
+            else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
             pose.popPose();
             super.render(s, yaw, partial, pose, buffers, light);
         }

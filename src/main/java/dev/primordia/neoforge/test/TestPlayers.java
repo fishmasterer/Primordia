@@ -17,6 +17,11 @@ import java.util.List;
 public final class TestPlayers {
     private TestPlayers() {}
 
+    static {
+        dev.primordia.neoforge.voyage.Hulks.forTestsChance = 0.0;
+        dev.primordia.neoforge.voyage.DryDock.forTestsSeconds = 0; // ships are built at once, but for the tests of the dry dock
+    }
+
     private record Made(ServerPlayer player, GameTestInfo test) {}
 
     private static final List<Made> MADE = new ArrayList<>();

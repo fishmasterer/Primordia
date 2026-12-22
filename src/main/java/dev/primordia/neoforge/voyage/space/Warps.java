@@ -76,7 +76,7 @@ public final class Warps {
     public static boolean choose(ServerPlayer p, String target) {
         if (!Deep.on()) return Jumps.jump(p, target);
         Optional<ShipEntity> ship = Jumps.piloting(p);
-        Optional<ShipRecord> rec = Voyage.Data.get(p.server).ship(p.getUUID());
+        Optional<ShipRecord> rec = Voyage.flown(p);
         if (ship.isEmpty() || rec.isEmpty()) return refuse(p, "voyage.jump.not_pilot");
         if (warping(p)) return refuse(p, "voyage.warp.already");
         Optional<Star> to = starOf(p, target);
@@ -155,7 +155,7 @@ public final class Warps {
     private static void finish(ServerPlayer p, ShipEntity ship, Warp w) {
         Star from = here(p), to = Galaxies.galaxy(p.server).star(w.star()).orElseThrow();
         String target = w.body().isEmpty() ? Galaxies.STAR + w.star() : w.body();
-        int fuel = Voyage.Data.get(p.server).ship(p.getUUID()).map(ShipRecord::fuel).orElse(0);
+        int fuel = Voyage.flown(p).map(ShipRecord::fuel).orElse(0);
         Optional<String> no = refusal(p, target, ship, from, to, fuel); // things may have changed in ten seconds
         if (no.isPresent()) {
             tell(ship, 0, "");
@@ -183,7 +183,7 @@ public final class Warps {
     /** Whether a pilot's ship has the Wormhole Key fitted. */
     static boolean hasKey(ServerPlayer p) {
         return testKeys.get().contains(p.getUUID())
-                || Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.design().count(KEY) > 0).orElse(false);
+                || Voyage.flown(p).map(r -> r.design().count(KEY) > 0).orElse(false);
     }
 
     /** A ship at a black hole's rim: with a key it comes out over the hole's pair. */
@@ -205,6 +205,15 @@ public final class Warps {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** Takes a pilot's ship to a star now: no wait, no reach and no fuel. */
+    public static boolean forTestsGo(ServerPlayer p, Star to) {
+        Optional<ShipEntity> ship = Jumps.piloting(p);
+        if (ship.isEmpty()) return false;
+        warps.get().remove(p.getUUID());
+        Star from = here(p);
+        return arrive(p, ship.get(), to, Deep.layout(p.server, to).arrival(from.x() - to.x(), from.y() - to.y()), 0, "").isPresent();
+    }
 
     public static void forTestsKey(ServerPlayer p, boolean has) {
         if (has) testKeys.get().add(p.getUUID());

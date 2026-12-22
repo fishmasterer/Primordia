@@ -81,6 +81,7 @@ public final class EmpireShips {
         if (s == null) return Optional.empty();
         s.pilot = p.getUUID();
         s.lender = empireId;
+        s.dress(EmpireYards.offers(level.getServer(), empireId, e).get(0));
         s.setCustomName(Notify.text("voyage.hail.ship_name", e.name()));
         s.colour = new DustParticleOptions(new Vector3f((e.colour() >> 16 & 255) / 255f, (e.colour() >> 8 & 255) / 255f, (e.colour() & 255) / 255f), 1.2f);
         s.moveTo(p.getX() + 10, Math.min(p.getY() + 14, level.getMaxBuildHeight() - 12), p.getZ() + 10, 0, 0);

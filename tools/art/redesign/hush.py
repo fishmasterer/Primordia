@@ -13,7 +13,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import kit  # noqa: E402
 import nether  # noqa: E402
-from kit import Part, finish, sh, chain, leg_bones, BASE, ACCENT  # noqa: E402
+from kit import Part, finish, sh, chain, gable, shard, leg_bones, BASE, ACCENT  # noqa: E402
 from heads import BITE  # noqa: E402
 from nether import mat, lit, h3  # noqa: E402
 
@@ -44,16 +44,22 @@ def crystal(face, x, y, fw, fh):
 # Body socket: +Y outward, -Z toward the head.
 
 def lithic_shell():
-    """Three overlapping stone slabs sealed along glowing seams, with a skirt down each flank and a crystal vent on
-    the middle slab: a body that carries its own air."""
+    """Three rows of split stone slabs leaning on each other along the spine, each row lapping the next, with stepped
+    flank plates below them. Crystal grows out of the seam, tallest over the shoulders: a body that carries its own air."""
     p = Part("lithic_shell")
-    for i, (z, w) in enumerate(((-8, 10), (-3, 12), (3, 10))):
-        b = p.bone(f"slab{i}", pivot=(0, 0, z), rotation=[-5 - i, 0, 0])
-        p.box(b, [-w / 2, 0, z], [w, 2, 6], mat(MOONSTONE, seam(7, i)))
+    for i, (z, half, crest) in enumerate(((-8, 5, 2), (-3, 6, 3), (2, 5, 2))):
+        b = p.bone(f"slab{i}", pivot=(0, 0, z), rotation=[-6, 0, 0])
+        gable(p, b, z, 6, half, 2, 16, mat(MOONSTONE, seam(9, i)), crest=crest, inset=0.5)
+        p.box(b, [-0.5, crest - 1.5, z + 0.5], [1, 1, 5], mat(SLATE, crystal))
         for s in (-1, 1):
-            p.box(b, [s * w / 2 - 1, -4, z + 0.5], [2, 5, 5], mat(SLATE, seam(9, i + 1)), rotation=[0, 0, s * 14], pivot=[s * w / 2, 1.5, z])
-    p.box("slab1", [-1.5, 2, -1.5], [3, 1, 3], mat(SLATE))
-    p.box("slab1", [-0.5, 3, -0.5], [1, 2, 1], mat(MOONSTONE, crystal))
+            p.box(b, [s * half - 1, -3, z + 1], [2, 4, 4], mat(SLATE, seam(9, i + 1)), rotation=[0, 0, s * 12], pivot=[s * half, 1, z])
+            p.box(b, [s * (half + 0.5) - 0.5, -5, z + 2], [1, 3, 2], mat(MOONSTONE), rotation=[0, 0, s * 4], pivot=[s * half, -2, z])
+    glow = mat(MOONSTONE, crystal)
+    shard(p, "crystal0_", "slab1", (0, 2, -1), glow, 5, 2, (-14, 0, 6))
+    shard(p, "crystal1_", "slab1", (-1.5, 2, 1), glow, 3, 1, (-30, 0, 28))
+    shard(p, "crystal2_", "slab1", (1.5, 2, 0.5), glow, 4, 1, (-20, 0, -30))
+    shard(p, "crystal3_", "slab2", (0, 1.5, 5), glow, 3, 1, (-34, 0, -8))
+    shard(p, "crystal4_", "slab0", (0, 1.5, -5), glow, 3, 1, (-20, 0, 10))
     p.clip("brace", 1.0, {f"slab{i}": [(0, [0, 0, 0]), (0.2, [-8, 0, 0]), (0.8, [-8, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
     finish(p, "BODY", 0.3, "hush", 0.5, 0, False, min_w=64, glow=True)
 
@@ -75,7 +81,7 @@ def lithic_lantern():
     p.box(tip, [-2, y + 3, -2], [4, 1, 4], mat(SLATE))
     p.clip("flare", 1.0, {"stalk0": [(0, [0, 0, 0]), (0.15, [18, 0, 0]), (0.7, [14, 0, 0]), (1, [0, 0, 0])]})
     p.clip("idle", 3.0, {"stalk1": [(0, [0, 0, 0]), (1.5, [-5, 0, 3]), (3.0, [0, 0, 0])]}, loop=True)
-    finish(p, "DETAIL", 0.4, "hush", 0.86, 0, False, view="nthroat", min_w=64, glow=True)
+    finish(p, "DETAIL", 0.4, "hush", 0.86, 0, False, view="display", min_w=64, glow=True)
 
 
 # ------------------------------------------------------------------------------------------------ Lithic Stilts
@@ -103,29 +109,33 @@ def lithic_stilts():
 # ------------------------------------------------------------------------------------------------ Lithic Maw
 
 def lithic_maw():
-    """A blunt stone muzzle with a heavy grinding jaw: a slate brow, two rows of crystal teeth that glow when it opens,
-    and a lit crack down the nose. It eats rock, and whatever else it finds."""
+    """A split geode of a muzzle: rough stone narrowing to a blunt nose, a slate brow with crystal standing out of it,
+    and a heavy underjaw whose crystal teeth stand outside the lip. It eats rock, and whatever else it finds."""
     p = Part("lithic_maw")
     p.bone("jaw", pivot=(0, 0, 1))
 
     def nose(face, x, y, fw, fh):
-        if face == "up" and x == fw // 2 and y % 2 == 0:
+        if face == "up" and x == fw // 2 and y % 3 != 1:
             return lit(GLINT, 200)
+        if face == "down":
+            return lit(GLINT_LO, 170) if h3(x, y) % 3 == 0 else None
         return None
 
-    def teeth(face, x, y, fw, fh):
-        if face in ("north", "east", "west") and x % 2 == 0:
-            return lit(GLINT_HI, 240)
-        return None
-
+    glow = mat(MOONSTONE, crystal)
     p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4.5, 0, -8], [9, 4, 5], mat(MOONSTONE, nose))
-    p.box("socket", [-5, 3.5, -5], [10, 1, 3], mat(SLATE))
-    p.box("socket", [-3.5, -1, -8], [7, 1, 1], mat(SLATE, teeth))
-    p.box("jaw", [-4.5, -3, -7.5], [9, 2, 7], mat(SLATE))
-    p.box("jaw", [-3.5, -1, -7.5], [7, 1, 1], mat(MOONSTONE, teeth))
+    p.box("socket", [-3.5, 0, -7], [7, 4, 4], mat(MOONSTONE, nose))
+    p.box("socket", [-2.5, 0, -10], [5, 3, 4], mat(MOONSTONE, nose))
     for s in (-1, 1):
-        p.box("jaw", [s * 4.5 - 0.5, -3.5, -5], [1, 3, 3], mat(MOONSTONE))
+        p.box("socket", [s * 2.5 - 1.5, 3, -6], [3, 2, 4], mat(SLATE), rotation=[10, s * 14, s * -10], pivot=[s * 2.5, 3, -4])
+        p.box("socket", [s * 2 - 0.5, -1.5, -9.5], [1, 2, 1], glow)
+        p.box("jaw", [s * 4.5 - 1, -3, -3], [2, 4, 4], mat(MOONSTONE), rotation=[0, 0, s * 8], pivot=[s * 4, -1, 0])
+        p.box("jaw", [s * 3 - 0.5, -1, -8.5], [1, 3, 1], glow, rotation=[0, 0, s * -8], pivot=[s * 3, -1, -8])
+        p.box("jaw", [s * 3.5 - 0.5, -1, -6], [1, 2, 1], glow)
+    shard(p, "brow0_", "socket", (-1, 4, -4), glow, 3, 1, (-34, 0, 18))
+    shard(p, "brow1_", "socket", (1, 4, -3.5), glow, 4, 1, (-42, 0, -14))
+    p.box("jaw", [-4, -4, -5], [8, 3, 6], mat(SLATE))
+    p.box("jaw", [-3.5, -3, -9], [7, 2, 5], mat(SLATE))
+    p.box("jaw", [-0.5, -1, -9], [1, 1, 1], glow)
     p.clip("bite", 1.0, {"jaw": BITE})
     p.clip("idle", 2.4, {"jaw": [(0, [0, 0, 0]), (0.4, [-5, 3, 0]), (0.9, [-4, -3, 0]), (1.4, [-5, 3, 0]), (1.9, [0, 0, 0]), (2.4, [0, 0, 0])]})
     finish(p, "MOUTH", 0.3, "hush", view="nmouth", diet="OMNIVORE", min_w=64, glow=True)

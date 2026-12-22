@@ -73,16 +73,17 @@ public final class VoyagePayloads {
 
     /**
      * Server → client: open the Shipyard at a pad, with the pilot's ship ({@code ShipLayout.encode}), what they have found
-     * (the unlocks of modules and tools), the energy in the tank, who and what is aboard, and what the ship owes ({@code ShipRecord.owed}).
+     * (the unlocks of modules and tools), the energy in the tank, who and what is aboard, and the yard: whose ship it is, what
+     * it owes ({@code ShipRecord.owed}), a plan to start from, and for the owner the hangar and the crew ({@code Voyage.openEditor}).
      */
     public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel, Aboard aboard,
-                             java.util.Map<String, Integer> owed) implements CustomPacketPayload {
+                             CompoundTag yard) implements CustomPacketPayload {
         public static final Type<ShipEditor> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_editor"));
         public static final StreamCodec<ByteBuf, ShipEditor> STREAM_CODEC = StreamCodec.composite(
                 net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), ShipEditor::design,
                 ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), ShipEditor::found, ByteBufCodecs.VAR_INT, ShipEditor::fuel,
                 Aboard.STREAM_CODEC, ShipEditor::aboard,
-                ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.stringUtf8(256), ByteBufCodecs.VAR_INT), ShipEditor::owed, ShipEditor::new);
+                ByteBufCodecs.COMPOUND_TAG, ShipEditor::yard, ShipEditor::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -94,11 +95,52 @@ public final class VoyagePayloads {
                 ByteBufCodecs.VAR_INT, Aboard::crew, ByteBufCodecs.VAR_INT, Aboard::stacks, ByteBufCodecs.VAR_INT, Aboard::creatures, Aboard::new);
     }
 
-    /** Client → server: change my ship, parked at this pad, to this design. The server checks everything again. */
-    public record Refit(net.minecraft.core.BlockPos pos, String design) implements CustomPacketPayload {
+    /** Client → server: build this design on this ship, parked at this pad, or a new ship of mine. The server checks everything again. */
+    public record Refit(net.minecraft.core.BlockPos pos, java.util.UUID owner, String design, boolean fresh) implements CustomPacketPayload {
         public static final Type<Refit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_refit"));
         public static final StreamCodec<ByteBuf, Refit> STREAM_CODEC = StreamCodec.composite(
-                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Refit::design, Refit::new);
+                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, net.minecraft.core.UUIDUtil.STREAM_CODEC, Refit::owner,
+                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Refit::design, ByteBufCodecs.BOOL, Refit::fresh, Refit::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Client → server: something else done in the Shipyard or at the dry dock ({@link Hangars#act}).
+     *
+     * @param act   swap or scrap (row {@code n} of the hangar, {@code text} its design), plan ({@code text} the design to write
+     *              down), fly or rebuild ({@code text} who may), name or unname ({@code text} a player), or stop
+     * @param owner whose ship is meant, for stop
+     */
+    public record Yard(net.minecraft.core.BlockPos pos, java.util.UUID owner, String act, String text, int n) implements CustomPacketPayload {
+        public static final Type<Yard> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_yard"));
+        public static final StreamCodec<ByteBuf, Yard> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, Yard::pos, net.minecraft.core.UUIDUtil.STREAM_CODEC, Yard::owner, ByteBufCodecs.stringUtf8(16), Yard::act,
+                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Yard::text, ByteBufCodecs.VAR_INT, Yard::n, Yard::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server → client: how far the dry dock has got with a ship: steps done, of how many, and what it is short of. With no
+     * steps the job is over. {@code open} shows the screen; without it an open one is brought up to date.
+     */
+    public record Dock(net.minecraft.core.BlockPos pos, java.util.UUID owner, String design, int done, int steps, java.util.Map<String, Integer> missing, boolean open)
+            implements CustomPacketPayload {
+        public static final Type<Dock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_dock"));
+        private static final StreamCodec<ByteBuf, java.util.Map<String, Integer>> ITEMS = ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.stringUtf8(256), ByteBufCodecs.VAR_INT);
+        public static final StreamCodec<ByteBuf, Dock> STREAM_CODEC = StreamCodec.of((b, d) -> {
+            net.minecraft.core.BlockPos.STREAM_CODEC.encode(b, d.pos());
+            net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(b, d.owner());
+            ByteBufCodecs.STRING_UTF8.encode(b, d.design());
+            ByteBufCodecs.VAR_INT.encode(b, d.done());
+            ByteBufCodecs.VAR_INT.encode(b, d.steps());
+            ITEMS.encode(b, d.missing());
+            ByteBufCodecs.BOOL.encode(b, d.open());
+        }, b -> new Dock(net.minecraft.core.BlockPos.STREAM_CODEC.decode(b), net.minecraft.core.UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b),
+                ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ITEMS.decode(b), ByteBufCodecs.BOOL.decode(b)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -126,6 +168,26 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: a hulk to claim or strip. {@code claim} is whether there is room in the hangar, {@code teaches} the module stripping it teaches, or "". */
+    public record Hulk(int hulk, String design, boolean claim, String teaches, int seconds) implements CustomPacketPayload {
+        public static final Type<Hulk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_hulk"));
+        public static final StreamCodec<ByteBuf, Hulk> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Hulk::hulk,
+                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Hulk::design, ByteBufCodecs.BOOL, Hulk::claim,
+                ByteBufCodecs.stringUtf8(256), Hulk::teaches, ByteBufCodecs.VAR_INT, Hulk::seconds, Hulk::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: claim this hulk, or strip it. */
+    public record Salvage(int hulk, boolean claim) implements CustomPacketPayload {
+        public static final Type<Salvage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_salvage"));
+        public static final StreamCodec<ByteBuf, Salvage> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Salvage::hulk, ByteBufCodecs.BOOL, Salvage::claim, Salvage::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: take me aboard my ship on this pad, from the Shipyard. */
     public record Board(net.minecraft.core.BlockPos pos) implements CustomPacketPayload {
         public static final Type<Board> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_board"));
@@ -139,6 +201,15 @@ public final class VoyagePayloads {
     public record NextSeat() implements CustomPacketPayload {
         public static final Type<NextSeat> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_next_seat"));
         public static final StreamCodec<ByteBuf, NextSeat> STREAM_CODEC = StreamCodec.unit(new NextSeat());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: take me inside the ship I sit in. */
+    public record GoInside() implements CustomPacketPayload {
+        public static final Type<GoInside> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_go_inside"));
+        public static final StreamCodec<ByteBuf, GoInside> STREAM_CODEC = StreamCodec.unit(new GoInside());
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -118,6 +118,11 @@ public final class EmpireHails {
         return EmpireRealms.starOf(server, place).filter(s -> empireId.equals(EmpireRealms.land(server).get(s.address())));
     }
 
+    /** Whether an empire holds the star of this place, which is where its Shipyard is open. */
+    static boolean holds(MinecraftServer server, String place, String empireId) {
+        return forSale(server, place, empireId).isPresent();
+    }
+
     /** The ships flying with a pilot now, as player|empire. */
     private static long lent(ServerPlayer p) {
         return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(p.getUUID() + "|")).count();
@@ -145,6 +150,7 @@ public final class EmpireHails {
     static boolean act(ServerPlayer p, UUID town, String place, String empireId, Empire e, String act, String arg) {
         MinecraftServer server = p.server;
         if (act.equals("job")) return !e.core() && Empires.relation(server, town, empireId).stance() != Stance.WAR && Jobs.handIn(p, town, empireId, index(arg));
+        if (act.equals("licence") || act.equals("buyship")) return EmpireYards.act(p, town, place, empireId, e, act, arg);
         Map<String, String> refusals = refusals(p, town, place, empireId, e);
         if (!refusals.containsKey(act)) return false;
         if (!refusals.get(act).isEmpty()) {
@@ -281,7 +287,7 @@ public final class EmpireHails {
                 || Empires.relation(p.server, town.id(), gloam.getKey()).stance() != Stance.WAR) return;
         d.raided.put(p.getUUID().toString(), today);
         d.setDirty();
-        if (Voids.spawnCorsairs(p, EmpireRules.GLOAM_RAID) > 0) Notify.chat(p, Notify.Tone.DANGER, "voyage.empire.gloam_raid", gloam.getValue().name(), at.name());
+        if (Voids.spawnCorsairs(p, EmpireRules.GLOAM_RAID, true) > 0) Notify.chat(p, Notify.Tone.DANGER, "voyage.empire.gloam_raid", gloam.getValue().name(), at.name());
     }
 
     // ---- the screen -------------------------------------------------------------------------------------------
@@ -306,7 +312,10 @@ public final class EmpireHails {
         t.putBoolean("Embassy", d.embassies.contains(key));
         t.putBoolean("Ship", d.lent.contains(p.getUUID() + "|" + empireId));
         forSale(server, place, empireId).filter(s -> !home(server, empireId, s)).ifPresent(s -> t.putInt("StarPrice", EmpireRules.starPrice(s.planets().size())));
-        if (!e.core()) t.put("Jobs", Jobs.rows(p, town, empireId));
+        if (!e.core()) {
+            t.put("Jobs", Jobs.rows(p, town, empireId));
+            t.put("Yard", EmpireYards.screen(p, town, place, empireId, e));
+        }
     }
 
     /** The hail screen with no world open, for pictures: the first generated empire of a temperament, or a written one by id. */
@@ -358,6 +367,11 @@ public final class EmpireHails {
         jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, 18, 6), g.role(Star.Role.NEAR).name(), 3));
         jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CONTACT, "primordia:lumen", 1, 20, 6), Empires.all().get("primordia:lumen").name(), 0));
         t.put("Jobs", jobs);
+        String maker = EmpireYards.maker(e);
+        CompoundTag yard = EmpireYards.goods(maker, dev.primordia.core.voyage.ship.Yards.offers(42, id, maker, e.colour()), m -> m.contains("light") ? "yard_had" : "",
+                l -> l.shipClass() == dev.primordia.core.voyage.ship.ShipClass.B ? "yard_rank" : "");
+        yard.putString("Shut", "");
+        t.put("Yard", yard);
         return t;
     }
 }

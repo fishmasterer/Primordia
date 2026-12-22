@@ -76,6 +76,7 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
                 + "|" + dev.primordia.core.tribe.KinTalent.flaw(c.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS)
                 + "|" + dev.primordia.core.tribe.KinTalent.rank(dev.primordia.neoforge.tribe.TribeRoles.practice(c).getOrDefault(role, 0L));
         return java.util.Optional.of(new LookInfoPayload(entityId, settlement, owner, role,
-                mine ? a.task() : "", mine ? a.reason() : "", "", "", talent, String.join(",", dev.primordia.core.nest.NestService.seasoned(c.work.days()))));
+                mine ? a.task() : "", mine ? a.reason() : "", "", "", talent, String.join(",", dev.primordia.core.nest.NestService.seasoned(c.work.days())))
+                .might(dev.primordia.core.companion.Might.shown(c.might()), dev.primordia.neoforge.entity.Mights.odds(p, c)));
     }
 }
