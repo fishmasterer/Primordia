@@ -1,0 +1,136 @@
+package dev.primordia.neoforge.debug;
+
+import dev.primordia.core.stage.Stage;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.TestMenuPayload;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.test.TestPlayers;
+import dev.primordia.neoforge.test.TribeGameTests;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.voyage.SpaceTests;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Set;
+
+/** The op Test menu and its commands ({@link TestTools}). Batches of their own: they found tribes and move the clock. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TestToolsGameTests {
+    private TestToolsGameTests() {}
+
+    private static ServerPlayer player(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, 1, 4.5)));
+        return p;
+    }
+
+    private static void ok(GameTestHelper helper, String said) {
+        helper.assertFalse(said.startsWith(SpaceTests.NO), "Refused: " + said);
+    }
+
+    /** Every button is a real command for an op, and the same command is unknown to everyone else. */
+    @GameTest(template = "floor", batch = "test_tools")
+    public static void everyMenuButtonIsACommandForOpsOnly(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var commands = helper.getLevel().getServer().getCommands().getDispatcher();
+        int buttons = 0;
+        for (TestMenuPayload.Tab tab : TestMenu.tabs(p)) for (TestMenuPayload.Section s : tab.sections()) for (TestMenuPayload.Button b : s.buttons()) {
+            buttons++;
+            if (b.kind() == TestMenuPayload.Kind.TYPE) continue; // the player finishes these
+            var op = commands.parse(b.command(), p.createCommandSourceStack().withPermission(2));
+            helper.assertTrue(!op.getReader().canRead() && op.getContext().getCommand() != null, tab.title() + ", " + b.label() + " is no command: /" + b.command());
+            var other = commands.parse(b.command(), p.createCommandSourceStack().withPermission(0));
+            helper.assertTrue(other.getReader().canRead() || other.getContext().getCommand() == null, "Anyone can run /" + b.command());
+        }
+        helper.assertTrue(buttons > 80, "The menu is filled: " + buttons);
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        var sent = new TestMenuPayload(false, TestMenu.tabs(p));
+        TestMenuPayload.STREAM_CODEC.encode(buf, sent);
+        helper.assertTrue(TestMenuPayload.STREAM_CODEC.decode(buf).equals(sent), "The menu arrives whole");
+        helper.succeed();
+    }
+
+    /** God mode stops damage but not /kill, and turning it off ends it. */
+    @GameTest(template = "floor", batch = "test_tools")
+    public static void godModeStopsDamage(GameTestHelper helper) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = player(helper);
+        var commands = helper.getLevel().getServer().getCommands().getDispatcher();
+        var op = p.createCommandSourceStack().withPermission(2).withSuppressedOutput();
+        var hit = helper.getLevel().damageSources().generic();
+        helper.assertFalse(p.isInvulnerableTo(hit), "Hurt as usual");
+        commands.execute("primordia test god", op);
+        helper.assertTrue(p.isInvulnerableTo(hit), "Nothing hurts");
+        helper.assertFalse(p.isInvulnerableTo(helper.getLevel().damageSources().genericKill()), "/kill still works");
+        commands.execute("primordia test god", op);
+        helper.assertFalse(p.isInvulnerableTo(hit), "Off again");
+        helper.succeed();
+    }
+
+    /** Every boss on the menu can be called, the overlay reads it, and clear takes it away. */
+    @GameTest(template = "floor", batch = "test_tools_boss", timeoutTicks = 200)
+    public static void bossesComeAndClear(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        for (String b : TestTools.bosses().keySet()) {
+            ok(helper, TestTools.boss(p, b));
+            List<CreatureEntity> here = tagged(helper, p);
+            helper.assertTrue(here.size() == 1, b + ": " + here.size() + " here");
+            helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.BOSS)).stream().anyMatch(l -> l.contains("hp ")), b + " is on the overlay");
+            TestTools.clear(p);
+            helper.assertTrue(tagged(helper, p).isEmpty(), b + " is gone");
+        }
+        helper.assertTrue(TestTools.boss(p, "nobody").startsWith(SpaceTests.NO), "An unknown boss is refused");
+        helper.succeed();
+    }
+
+    private static List<CreatureEntity> tagged(GameTestHelper helper, ServerPlayer p) {
+        return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(48), c -> c.isAlive() && c.getTags().contains(TestTools.TAG));
+    }
+
+    /** A ready Nest is at its level, stocked and lived in, and reset takes it and the body away. */
+    @GameTest(template = "floor", batch = "test_tools_nest", timeoutTicks = 200)
+    public static void readyNestThenReset(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        TribeGameTests.ownNestsAround(helper, p); // so nobody else's Nest is too near
+        TribeGameTests.freeLand(helper);
+        TestTools.reset(p);
+        ok(helper, TestTools.stage(p, "nest", false));
+        var nest = TestOverlay.nearest(p).orElseThrow();
+        helper.assertTrue(nest.nestLevel() == 3 && nest.food() > 100, "Level " + nest.nestLevel() + ", food " + nest.food());
+        helper.assertTrue(nest.residentCount() > 0, "Creatures live in it");
+        helper.assertTrue(TestOverlay.lines(p, Set.copyOf(TestOverlay.SECTIONS)).stream().anyMatch(l -> l.startsWith("Level 3")), "The overlay reads it");
+        ok(helper, TestTools.raid(p, "nest"));
+        TestTools.reset(p);
+        helper.assertTrue(TestOverlay.nearest(p).isEmpty() && !Forms.isEvolved(p), "A new player again");
+        helper.assertTrue(dev.primordia.neoforge.nest.Raids.raidOn(p.getUUID()) == null, "The raid is off");
+        helper.succeed();
+    }
+
+    /** Space, then a reset, then an earlier stage: a test can be started over from the furthest point. */
+    @GameTest(template = "floor", batch = "test_tools_stages", timeoutTicks = 400)
+    public static void spaceThenResetThenTribe(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        TribeGameTests.ownNestsAround(helper, p);
+        TribeGameTests.freeLand(helper);
+        ok(helper, TestTools.stage(p, "space", true));
+        helper.assertTrue(Towns.ledBy(p).isPresent(), "Leads a town");
+        ok(helper, SpaceTests.rank(p, 5));
+        ok(helper, SpaceTests.badge(p, "all", 1));
+        TestTools.reset(p);
+        helper.assertTrue(Towns.ledBy(p).isEmpty() && Tribes.ledBy(p).isEmpty() && !Forms.isEvolved(p), "Nothing left");
+        ok(helper, TestTools.stage(p, Stage.TRIBE, false));
+        helper.assertTrue(Stages.current(p).equals(Stage.TRIBE), "In the Tribe stage: " + Stages.current(p));
+        TestTools.reset(p);
+        helper.succeed();
+    }
+}

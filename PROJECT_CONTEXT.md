@@ -104,6 +104,7 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 "Sporepedia" equivalent: export/import creature files, server gallery later.
 
 ## Commands (op level 2)
+**The Test menu** (`U`, or `/primordia test`) puts every test command on buttons: `docs/test-tools.md`.
 `/primordia spawn starter|biped|hexapod|crawler`, `/primordia edit`, `/primordia dna add <n>`,
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.
 
