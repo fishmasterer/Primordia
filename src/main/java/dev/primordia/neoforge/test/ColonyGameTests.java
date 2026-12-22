@@ -71,7 +71,7 @@ public final class ColonyGameTests {
         return out;
     }
 
-    private static BlockState[] blocks(ServerLevel level, ChunkPos at) {
+    static BlockState[] blocks(ServerLevel level, ChunkPos at) {
         LevelChunk chunk = level.getChunk(at.x, at.z);
         BlockState[] out = new BlockState[16 * 16 * level.getHeight()];
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -81,7 +81,7 @@ public final class ColonyGameTests {
         return out;
     }
 
-    private static int differences(BlockState[] a, BlockState[] b) {
+    static int differences(BlockState[] a, BlockState[] b) {
         int n = 0;
         for (int i = 0; i < a.length; i++) if (a[i] != b[i]) n++;
         return n;

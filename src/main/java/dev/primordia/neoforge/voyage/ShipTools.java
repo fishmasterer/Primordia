@@ -343,6 +343,7 @@ public final class ShipTools {
                 sound(ship, SoundEvents.BEACON_POWER_SELECT, ship.wardUp() ? 1.4f : 0.8f);
                 yield ship.wardUp(); // lowering it is free
             }
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
             default -> false;
         };

@@ -20,6 +20,17 @@ public final class Yards {
     /** What a licence and a ship cost, in money, for class A. Class B is twice that and class C three times. */
     public static final int LICENCE = dev.primordia.core.voyage.EmpireRules.EMBASSY_PRICE, SHIP = dev.primordia.core.voyage.EmpireRules.STAR_PRICE;
 
+    /** The tools some empires license to those they like before a pilot's rank opens them, and the temperaments that do. */
+    public static final List<ShipPart> TOOLS = List.of(ShipPart.CLOUD_SEEDER, ShipPart.VAPORISER, ShipPart.EMBER_STRIKE, ShipPart.FROST_COMET);
+    private static final Set<String> TOOL_SELLERS = Set.of("builder", "warden");
+    /** What a tool's licence costs, and the standing it takes. */
+    public static final int TOOL_LICENCE = LICENCE, TOOL_STANDING = 20;
+
+    /** The tools an empire of this temperament licenses. */
+    public static List<ShipPart> tools(String temperament) {
+        return TOOL_SELLERS.contains(temperament) ? TOOLS : List.of();
+    }
+
     private static final int CORSAIR_HULL = 0x4A3A3A, CORSAIR_TRIM = 0xB02A22, GLOAM_TRIM = 0x9A3A4A;
 
     private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;"

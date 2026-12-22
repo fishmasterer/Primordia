@@ -20,8 +20,18 @@ public final class ShipRules {
     /** The find a team earns by founding its first outpost: the Hauler, to carry what colonies make. */
     public static final String OUTPOST_FIND = "outpost";
 
+    /** The find that lets someone fit a tool before their rank does: an empire's licence for it. */
+    public static String licence(ShipPart p) {
+        return "tool:" + p.id;
+    }
+
     public static boolean available(ShipPart p, Set<String> found) {
-        return p.unlock.isEmpty() || found.contains(p.unlock);
+        return p.unlock.isEmpty() || found.contains(p.unlock) || found.contains(licence(p));
+    }
+
+    /** One line on how a locked tool is found. */
+    public static String howFound(ShipPart p) {
+        return howFound(p.unlock) + (dev.primordia.core.voyage.ship.Yards.TOOLS.contains(p) ? " Builder and Warden empires sell it sooner." : "");
     }
 
     /** One line on how a locked module or part is found. */

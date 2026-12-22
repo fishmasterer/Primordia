@@ -57,13 +57,13 @@ public final class ShipToolsGameTests {
     private ShipToolsGameTests() {}
 
     /** A pilot of a town with a Launch Pad, at the helm of a ship over the arena, and everything to undo after. */
-    private static final class Rig {
+    static final class Rig {
         final GameTestHelper helper;
         final ServerLevel level;
         final ServerPlayer p;
         final Tribe tribe;
         final Town town;
-        final ShipEntity ship;
+        ShipEntity ship;
         final List<Entity> made = new ArrayList<>();
 
         Rig(GameTestHelper helper, ShipLayout design) {
@@ -113,8 +113,21 @@ public final class ShipToolsGameTests {
             d.putShip(d.ship(p.getUUID()).orElseThrow().withHundredths(hundredths));
         }
 
+        /** Takes the pilot and a ship like this one to a spot in another world. */
+        void flyTo(ServerLevel to, BlockPos at) {
+            ShipLayout design = ship.design();
+            p.stopRiding();
+            ship.discard();
+            to.getChunk(at);
+            p.teleportTo(to, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+            ship = ShipTools.forTestsShip(p, to, at, design);
+            ship.setNoGravity(true);
+            helper.assertTrue(p.startRiding(ship, true) && ship.getControllingPassenger() == p, "At the helm there");
+        }
+
         void cleanUp() {
             p.stopRiding();
+            if (p.level() != level) p.teleportTo(level, helper.absolutePos(BlockPos.ZERO).getX(), helper.absolutePos(BlockPos.ZERO).getY() + 2, helper.absolutePos(BlockPos.ZERO).getZ(), 0, 0);
             ship.discard();
             made.forEach(Entity::discard);
             Voyage.forTestsForget(p.server, town.id(), List.of(p.getUUID()));
@@ -122,7 +135,7 @@ public final class ShipToolsGameTests {
         }
     }
 
-    private static ShipLayout dart(ShipPart... belt) {
+    static ShipLayout dart(ShipPart... belt) {
         ShipLayout d = ShipLayout.starter(Hull.DART);
         for (ShipPart p : belt) d = d.with(p);
         return d;

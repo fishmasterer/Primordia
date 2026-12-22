@@ -500,6 +500,28 @@ public final class VoyageTests {
         check("and its devices work with no life there yet", pushed.air() > mild.air() && pushed.heat() > mild.heat());
 
         // Levels.
+        // A ship's push: 4 a use, never past the middle on the way there, once a day, and never against a neighbour's work.
+        check("each tool moves its own gauge its own way", Climate.start(20, 20).pushed(Climate.Push.CLOUD_SEEDER).equals(new Climate(24, 20, 20, 20, 0, 0, 0))
+                && Climate.start(20, 20).pushed(Climate.Push.VAPORISER).air() == 16 && Climate.start(20, 20).pushed(Climate.Push.EMBER_STRIKE).heat() == 24
+                && Climate.start(20, 20).pushed(Climate.Push.FROST_COMET).heat() == 16);
+        check("a push is two dawns of a device", Climate.PUSH == 4 && Climate.start(20, 50).dawn(List.of(pump), 3, 2, true).air() == Climate.start(20, 50).pushed(Climate.Push.CLOUD_SEEDER).air());
+        check("a push stops at the middle", Climate.start(48, 50).pushed(Climate.Push.CLOUD_SEEDER).air() == 50 && Climate.start(51, 50).pushed(Climate.Push.VAPORISER).air() == 50);
+        check("and goes on past it if asked again", Climate.start(50, 50).pushed(Climate.Push.CLOUD_SEEDER).air() == 54);
+        Climate tired = new Climate(30, 50, 0, 50, 2, 0, 1);
+        check("a push doesn't stand in for life", tired.pushed(Climate.Push.CLOUD_SEEDER).unfilled() == 2 && tired.pushed(Climate.Push.CLOUD_SEEDER).resting() == 1);
+        check("a pushed gauge slips back without life", new Climate(24, 50, 0, 50, 0, 0, 0).dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true).air() == 22);
+        check("once a day", Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, 7, 7, false).equals(Optional.of(Climate.PushRefusal.TODAY))
+                && Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, 7, 8, false).isEmpty());
+        check("not past the end of a gauge", Climate.start(100, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, false).equals(Optional.of(Climate.PushRefusal.END)));
+        check("not against a neighbour's work, but with it", Climate.start(20, 20).refusal(Climate.Push.VAPORISER, -1, 8, true).equals(Optional.of(Climate.PushRefusal.THEIRS))
+                && Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, true).isEmpty() && Climate.start(49, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, true).isEmpty()
+                && Climate.start(20, 20).refusal(Climate.Push.VAPORISER, -1, 8, false).isEmpty());
+        check("only a war with someone awake to fight it lifts that", Climate.spares(false, true) && Climate.spares(true, false) && !Climate.spares(true, true));
+        for (Climate.Push p : Climate.Push.values()) check(p.tool.id + " is found by its tool", Climate.Push.of(p.tool).equals(Optional.of(p)));
+        check("a licence opens a tool before its rank", !dev.primordia.core.voyage.ShipRules.available(ShipPart.FROST_COMET, java.util.Set.of())
+                && dev.primordia.core.voyage.ShipRules.available(ShipPart.FROST_COMET, java.util.Set.of(dev.primordia.core.voyage.ShipRules.licence(ShipPart.FROST_COMET)))
+                && !dev.primordia.core.voyage.ShipRules.available(ShipPart.EMBER_STRIKE, java.util.Set.of(dev.primordia.core.voyage.ShipRules.licence(ShipPart.FROST_COMET))));
+
         check("a planet rises no higher than its rows", TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(50, 50), 1) == TerraRules.Stage.SHELTERED
                 && TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(50, 50), 3) == TerraRules.Stage.LIVING && TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(0, 50), 3) == TerraRules.Stage.BARREN);
         check("a herd gone for a day costs no level", TerraRules.settle(TerraRules.Stage.LIVING, Climate.start(50, 50), 0) == TerraRules.Stage.LIVING);

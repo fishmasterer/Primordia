@@ -6,6 +6,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.Modules;
@@ -109,6 +110,37 @@ public class MakerGameTests {
             helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Ships", 10).size() == 3 && Makers.of(gloam.getValue().trait()).equals("gloam"), "The Gloam's line is theirs");
             for (String m : Makers.line("gloam")) for (String e : EmpireRealms.realms(p.server).keySet())
                 helper.assertTrue(!Empires.act(p, EmpireLand.STAR + EmpireRealms.realms(p.server).get(e).home(), "licence", m, false), "Which nobody sells");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A Builder or Warden empire licenses the climate tools below the rank that opens them, to a town it likes. */
+    @GameTest(template = "floor", batch = "makers_tools", timeoutTicks = 100, skyAccess = true)
+    public static void aWardenOrBuilderEmpireSellsClimateToolsSooner(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var realms = EmpireRealms.realms(p.server);
+            var seller = realms.entrySet().stream().filter(e -> !Yards.tools(e.getValue().empire().trait()).isEmpty()).findFirst().orElseThrow();
+            var other = empire(p, "choir");
+            String id = seller.getKey(), place = EmpireLand.STAR + seller.getValue().home(), tool = ShipPart.CLOUD_SEEDER.id;
+            ShipLayout to = DART.with(ShipPart.CLOUD_SEEDER);
+            y.pay(to);
+            helper.assertTrue(!y.refit(to), "At rank 1 the tool can't be fitted");
+            money(p, 100);
+            standing(p, y.town, id, Yards.TOOL_STANDING - 1);
+            helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100, "They want to know you first");
+            standing(p, y.town, id, Yards.TOOL_STANDING);
+            standing(p, y.town, other.getKey(), 60);
+            helper.assertTrue(!Empires.act(p, EmpireLand.STAR + other.getValue().home(), "licence", tool, false), "Other empires don't sell it");
+            helper.assertTrue(!Empires.act(p, place, "licence", ShipPart.SEEKER.id, false), "Nor do these sell a weapon");
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == 4, "The hail screen lists the four");
+            helper.assertTrue(Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Sold");
+            helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Once");
+            y.pay(to);
+            helper.assertTrue(y.refit(to), "And now it is fitted, for its items");
         } finally {
             y.cleanUp();
         }

@@ -15,7 +15,8 @@ public final class Ranks {
     /** The rank that opens each tool tier: the first tier is everyone's. */
     private static final int[] TIER_RANK = {1, 3, 6};
     /** Tools above the first tier, by ship part id. One that isn't here is open to everyone. */
-    private static final Map<String, Integer> TOOL_TIER = Map.of("beam", 2, "seeker", 2, "ground_bomb", 3);
+    private static final Map<String, Integer> TOOL_TIER = Map.of("beam", 2, "seeker", 2, "ground_bomb", 3,
+            "cloud_seeder", 2, "vaporiser", 2, "ember_strike", 2, "frost_comet", 2);
 
     /** The rank these points reach, 1 to 10. */
     public static int rank(int points) {

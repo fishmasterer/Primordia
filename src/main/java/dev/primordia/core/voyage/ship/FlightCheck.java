@@ -116,7 +116,7 @@ public final class FlightCheck {
         }
         for (ShipPart t : l.belt())
             if (t != ShipPart.WARD_SHIELD && !ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
-                out.add(new Issue(Code.LOCKED, "The " + t.title + " isn't yours yet. " + ShipRules.howFound(t.unlock), null, null));
+                out.add(new Issue(Code.LOCKED, "The " + t.title + " isn't yours yet. " + ShipRules.howFound(t), null, null));
         if (l.belt().size() > s.belt()) out.add(new Issue(Code.BELT, "The belt has " + s.belt() + " slots for " + l.belt().size() + " tools. Add a hardpoint or a tool mount.",
                 ModuleKind.HARDPOINT, null));
         if (new HashSet<>(l.belt()).size() < l.belt().size()) out.add(new Issue(Code.BELT, "One of each tool a ship.", null, null));

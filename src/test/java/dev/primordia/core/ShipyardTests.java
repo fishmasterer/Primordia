@@ -232,7 +232,7 @@ public final class ShipyardTests {
         int i = 0;
         for (int x = -1; x <= 5; x++) for (int y = 0; y < 5; y++) for (int z = -1; z <= 7; z++)
             full = full.place(new Placed(Modules.BUNDLED.get(i++ % Modules.BUNDLED.size()), x, y, z, 3, true));
-        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (p != ShipPart.WARD_SHIELD) full = full.withBelt(99, p);
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (p != ShipPart.WARD_SHIELD && full.belt().size() < ShipStats.MAX_BELT) full = full.withBelt(99, p);
         check("a full build space fits a code: " + full.encode().length(), full.encode().length() <= ShipLayout.MAX_CODE && ShipLayout.decode(full.encode()).orElseThrow().equals(full));
         String code = l.encode();
         check("a module nobody knows is kept", ShipLayout.decode("m1|x|-,-||mod:odd=212").orElseThrow().modules().equals(List.of(new Placed("mod:odd", 2, 1, 2))));
@@ -527,7 +527,7 @@ public final class ShipyardTests {
             List<Placed> at = Snap.points(l, Modules.BUNDLED.get(rnd.nextInt(Modules.BUNDLED.size())), rnd.nextInt(4), rnd.nextBoolean());
             if (!at.isEmpty()) l = l.place(at.get(rnd.nextInt(at.size())));
         }
-        for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
+        for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && l.belt().size() < ShipStats.MAX_BELT - 1 && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
         return l;
     }
 
