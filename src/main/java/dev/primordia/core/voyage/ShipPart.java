@@ -87,11 +87,7 @@ public enum ShipPart {
             Hull.cost("minecraft:magma_block", 8, "minecraft:iron_ingot", 6, "primordia:emberpepper", 4)),
     FROST_COMET("frost_comet", "Frost comet", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use over a planet to break an ice comet up into snow: its heat goes down by 4. Your team can push a planet's heat once a day.",
-            Hull.cost("minecraft:blue_ice", 2, "minecraft:iron_ingot", 6, "primordia:frostclove", 4)),
-    // ---- care ----
-    TONIC_RAY("tonic_ray", "Tonic ray", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
-            "Use over a sick creature under the ship to treat it. Treat the five sick ones of a planet to cure it.",
-            Hull.cost("minecraft:glistering_melon_slice", 2, "minecraft:copper_ingot", 6, "primordia:moonsalt", 2));
+            Hull.cost("minecraft:blue_ice", 2, "minecraft:iron_ingot", 6, "primordia:frostclove", 4));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");

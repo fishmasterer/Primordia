@@ -199,6 +199,7 @@ public final class Specimens {
             c.nameIfKept();
         }
         e.setDeltaMovement(Vec3.ZERO);
+        Sicknesses.lifting(p, e); // before it is saved, so it is well when set down
         CompoundTag tag = new CompoundTag();
         if (!e.save(tag)) return false;
         Specimen s = new Specimen(e.getUUID(), e.getName().getString(), slots, Objects.requireNonNullElse(planet(level), ""), tag);

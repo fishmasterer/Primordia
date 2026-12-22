@@ -634,6 +634,9 @@ public final class VoyageTests {
         check("never more than one new one in three days", !dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(), reach, 10, 12)
                 && dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(), reach, 10, 13));
         check("it passes by itself after four days", !sick.passed(13) && sick.passed(14));
+        var out = sick.mustering(12);
+        check("one sickness brings out at most fifteen in all", sick.toMuster(0) == 5 && sick.toMuster(3) == 2 && out.toMuster(0) == 3
+                && out.mustering(9).mustered() == dev.primordia.core.voyage.Sickness.MOST && out.mustering(9).toMuster(0) == 0 && out.treat().mustered() == 12);
         var c = sick;
         for (int i = 0; i < dev.primordia.core.voyage.Sickness.SICK - 1; i++) c = c.treat();
         check("five treated cure it, and no more count", !c.cured() && c.left() == 1 && c.treat().cured() && c.treat().treat().treated() == dev.primordia.core.voyage.Sickness.SICK);

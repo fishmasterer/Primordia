@@ -248,7 +248,8 @@ public final class Jobs {
             if (Climates.stage(server, id) != dev.primordia.core.voyage.TerraRules.Stage.LIVING) out.add(new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 1, 40, 8));
         Set<String> reach = Sicknesses.reach(server, town);
         for (String id : reach)
-            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).map(giver::equals).orElse(true)) out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 24, 7));
+            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).or(() -> nearest(server, id)).map(giver::equals).orElse(false))
+                out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 24, 7));
         // A species the town has surveyed, to one of their planets where it doesn't live.
         Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
         if (t != null && !planets.isEmpty()) {
@@ -278,6 +279,16 @@ public final class Jobs {
         if (to.isEmpty()) to = charted.stream().filter(a -> a != home.address()).map(a -> g.star(a).orElseThrow())
                 .filter(s -> s.role() != Star.Role.CENTRE).sorted(Comparator.comparingDouble(home::distance)).limit(1).toList();
         for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
+    }
+
+    /** The empire whose home star is nearest a planet's, the same every time: who asks for a cure where nobody holds the star. */
+    private static Optional<String> nearest(MinecraftServer server, String planet) {
+        Galaxy g = Galaxies.galaxy(server);
+        Star at = Sicknesses.star(server, planet).orElse(null);
+        if (at == null) return Optional.empty();
+        return EmpireRealms.realms(server).values().stream()
+                .min(Comparator.comparingDouble((EmpireGen.Realm r) -> at.distance(g.star(r.home()).orElseThrow())).thenComparing(EmpireGen.Realm::id))
+                .map(EmpireGen.Realm::id);
     }
 
     /** The planets an empire holds: those whose star is theirs, written or made. */

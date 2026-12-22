@@ -141,6 +141,7 @@ public final class Escorts {
 
     private static void end(ServerPlayer p, Run r, boolean show) {
         runs.get().remove(p.getUUID());
+        r.ambush.forEach(net.minecraft.world.entity.Entity::discard); // called off or done: nothing left to farm
         if (!r.ship.isRemoved()) {
             if (show && r.ship.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.END_ROD, r.ship.getX(), r.ship.getY() + 0.5, r.ship.getZ(), 30, 1, 0.6, 1, 0.1);
             r.ship.discard();
@@ -152,6 +153,7 @@ public final class Escorts {
         Run r = runs.get().get(p.getUUID());
         if (r == null || r.ship != ship) return;
         runs.get().remove(p.getUUID());
+        // Brief G (standing as memories): one of two direct Relations.change calls in the Space jobs, with Sicknesses.cured.
         Jobs.escortLost(p.server, r.town, r.giver, String.valueOf(r.to));
         Relations.change(p.server, Side.town(r.town), Empire.side(r.giver), -LOSS);
         Notify.news(p, Notify.Tone.DANGER, "voyage.escort.lost", Empires.get(r.giver).map(Empire::name).orElse(""), LOSS);

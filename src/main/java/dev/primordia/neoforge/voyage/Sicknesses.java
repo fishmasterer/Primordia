@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.voyage;
 
-import dev.primordia.api.event.SpecimenEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.Star;
@@ -72,20 +71,24 @@ public final class Sicknesses {
 
     private static final ServerScoped<long[]> lastDay = ServerScoped.of(() -> new long[]{Long.MIN_VALUE}); // memory-only: the dawn runs once a day, and again after a restart only if nothing is saved for it
     private static final ServerScoped<Map<String, Long>> mustered = ServerScoped.of(HashMap::new); // memory-only: when each planet last had sick creatures brought out
+    private static final ServerScoped<Set<UUID>> ours = ServerScoped.of(java.util.HashSet::new); // memory-only: the sick creatures brought out this session; any other comes back from disk and goes
+    /** How far from every player a sick creature may be before it goes: more come out where someone is. */
+    private static final double STRAY = 96;
 
     static void register() {
         WorldClock.every(20, Sicknesses::second);
-        // Lifted away counts as treated: it is taken from the herd.
-        NeoForge.EVENT_BUS.addListener((SpecimenEvent.Lifted e) -> {
-            if (e.getPlayer().isPresent() && e.getCreature() instanceof CreatureEntity c && sickOn(c).isPresent()) treated(e.getPlayer().get(), c, false);
-        });
-        // A creature that was sick somewhere else, or whose sickness is over, is well again when it next comes into a world.
+        // A sick creature saved with its chunk is gone when the chunk loads again: more come out while someone is there.
+        // One that is well, or somewhere else, is an ordinary creature.
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (e.getLevel() instanceof ServerLevel level && e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(TAG)) {
+            if (e.getLevel() instanceof ServerLevel level && e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(TAG) && !ours.get().contains(c.getUUID())) {
                 String planet = c.getPersistentData().getString(TAG);
-                if (!Data.get(level.getServer()).cases.containsKey(planet) || !Planets.entryAt(level).map(Map.Entry::getKey).orElse("").equals(planet)) heal(c);
+                if (Data.get(level.getServer()).cases.containsKey(planet) && Planets.entryAt(level).map(Map.Entry::getKey).orElse("").equals(planet)) e.setCanceled(true);
+                else heal(c);
             }
         });
+        // Nothing to farm: a sick creature drops nothing and gives no experience (nor DNA: Progression).
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> { if (isSick(e.getEntity())) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent e) -> { if (isSick(e.getEntity())) e.setCanceled(true); });
     }
 
     // ---- the dawn ---------------------------------------------------------------------------------------------
@@ -100,27 +103,34 @@ public final class Sicknesses {
         Data d = Data.get(server);
         if (d.cases.isEmpty()) return;
         long now = server.overworld().getGameTime();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p.isSpectator()) continue;
-            var here = Planets.entryAt(p.level());
-            if (here.isEmpty()) continue;
-            Sickness.Case c = d.cases.get(here.get().getKey());
-            if (c == null) continue;
-            ServerLevel level = p.serverLevel();
-            List<CreatureEntity> sick = sick(level, c.planet());
-            Long was = mustered.get().get(c.planet());
-            if (sick.size() < c.left() && (was == null || now - was >= MUSTER_EVERY * 20L)) {
-                mustered.get().put(c.planet(), now);
-                sick.addAll(muster(level, p, here.get().getValue(), c, c.left() - sick.size()));
-            }
-        }
-        // Everyone sick coughs, wherever they are loaded.
         for (ServerLevel level : server.getAllLevels()) {
             var here = Planets.entryAt(level);
-            if (here.isEmpty() || !d.cases.containsKey(here.get().getKey()) || level.players().isEmpty()) continue;
-            for (CreatureEntity c : sick(level, here.get().getKey())) {
-                level.sendParticles(ParticleTypes.ITEM_SLIME, c.getX(), c.getY() + c.getBbHeight() * 0.8, c.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
-                if (!c.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0, true, false));
+            if (here.isEmpty() || level.players().isEmpty()) continue;
+            Sickness.Case c = d.cases.get(here.get().getKey());
+            if (c == null) continue;
+            List<CreatureEntity> sick = sick(level, c.planet());
+            // One far from everyone goes: it isn't saved, and more come out where someone is.
+            sick.removeIf(s -> {
+                if (level.getNearestPlayer(s, STRAY) != null) return false;
+                ours.get().remove(s.getUUID());
+                s.discard();
+                return true;
+            });
+            for (ServerPlayer p : level.players()) {
+                if (p.isSpectator()) continue;
+                Long was = mustered.get().get(c.planet());
+                int more = c.toMuster(sick.size());
+                if (more <= 0 || was != null && now - was < MUSTER_EVERY * 20L) break;
+                mustered.get().put(c.planet(), now);
+                List<CreatureEntity> out = muster(level, p, here.get().getValue(), c, more);
+                c = c.mustering(out.size());
+                d.cases.put(c.planet(), c);
+                d.setDirty();
+                sick.addAll(out);
+            }
+            for (CreatureEntity s : sick) { // they cough
+                level.sendParticles(ParticleTypes.ITEM_SLIME, s.getX(), s.getY() + s.getBbHeight() * 0.8, s.getZ(), 4, 0.3, 0.2, 0.3, 0.02);
+                if (!s.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) s.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0, true, false));
             }
         }
     }
@@ -271,8 +281,8 @@ public final class Sicknesses {
             if (s == null) continue;
             s.setGenome(body);
             s.moveTo(x + 0.5, y, z + 0.5, level.random.nextFloat() * 360, 0);
-            s.setPersistenceRequired();
             s.getPersistentData().putString(TAG, c.planet());
+            ours.get().add(s.getUUID());
             s.setCustomName(Notify.text("voyage.sick.name", body.name()).withStyle(ChatFormatting.DARK_GREEN));
             if (level.addFreshEntity(s)) out.add(s);
         }
@@ -296,7 +306,7 @@ public final class Sicknesses {
         level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.4, 0.3, 0.4, 0.02);
         level.playSound(null, c.blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.NEUTRAL, 0.8f, 1.4f);
         c.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1, true, true));
-        return treated(p, c, true);
+        return treated(p, c);
     }
 
     /** How wide round the ray's line a sick creature is found. */
@@ -323,13 +333,18 @@ public final class Sicknesses {
 
     static final net.minecraft.core.particles.DustParticleOptions TONIC_TRAIL = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.5f, 1f, 0.45f), 1.2f);
 
+    /** The Lift beam is taking a creature aboard: if it is sick it counts as treated, and it is well by the time it is set down. */
+    static void lifting(ServerPlayer p, Entity e) {
+        if (e instanceof CreatureEntity c && sickOn(c).isPresent()) treated(p, c);
+    }
+
     /** A sick creature was treated or lifted away by a player. */
-    private static boolean treated(ServerPlayer p, CreatureEntity creature, boolean healed) {
+    private static boolean treated(ServerPlayer p, CreatureEntity creature) {
         Data d = Data.get(p.server);
         String planet = sickOn(creature).orElse("");
         Sickness.Case c = d.cases.get(planet);
-        if (healed) heal(creature);
-        else creature.getPersistentData().remove(TAG); // lifted: it is well by the time it is set down
+        heal(creature);
+        ours.get().remove(creature.getUUID());
         if (c == null) return false;
         c = c.treat();
         d.cases.put(planet, c);
@@ -353,6 +368,7 @@ public final class Sicknesses {
         Money.earn(p, Sickness.PAY, MoneyRules.JOB);
         Town town = Voyage.town(p).orElse(null);
         Optional<String> holder = holder(server, c.planet());
+        // Brief G (standing as memories): one of two direct Relations.change calls in the Space jobs, with Escorts.lost.
         if (town != null && holder.isPresent()) Relations.change(server, Side.town(town.id()), Empire.side(holder.get()), Sickness.STANDING);
         Notify.news(p, Notify.Tone.NEWS, holder.flatMap(Empires::get).isPresent() ? "voyage.sick.cured_empire" : "voyage.sick.cured", name, Sickness.DNA, Money.text(Sickness.PAY),
                 holder.flatMap(Empires::get).map(Empire::name).orElse(""), Sickness.STANDING);
@@ -382,6 +398,7 @@ public final class Sicknesses {
                 e.putString("Species", c.species());
                 e.putLong("Start", c.start());
                 e.putInt("Treated", c.treated());
+                e.putInt("Mustered", c.mustered());
                 l.add(e);
             }
             tag.put("Cases", l);
@@ -396,7 +413,7 @@ public final class Sicknesses {
             Data d = new Data();
             for (Tag t : tag.getList("Cases", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
-                d.cases.put(e.getString("Planet"), new Sickness.Case(e.getString("Planet"), e.getString("Species"), e.getLong("Start"), e.getInt("Treated")));
+                d.cases.put(e.getString("Planet"), new Sickness.Case(e.getString("Planet"), e.getString("Species"), e.getLong("Start"), e.getInt("Treated"), e.getInt("Mustered")));
             }
             CompoundTag last = tag.getCompound("LastStart");
             for (String k : last.getAllKeys()) d.lastStart.put(UUID.fromString(k), last.getLong(k));
@@ -429,6 +446,7 @@ public final class Sicknesses {
         if (town != null) d.lastStart.remove(town);
         d.setDirty();
         mustered.get().clear();
+        ours.get().clear();
     }
 
     public static Data forTestsReload(MinecraftServer server) {

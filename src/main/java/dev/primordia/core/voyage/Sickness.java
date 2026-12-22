@@ -16,6 +16,8 @@ public final class Sickness {
 
     /** Sick creatures to treat. */
     public static final int SICK = 5;
+    /** The most sick creatures one sickness brings out in all, however many are killed or wander off. */
+    public static final int MOST = 15;
     /** Days a sickness lasts if nobody treats it. */
     public static final int LASTS = 4;
     /** Days at least between the start of one sickness in a team's reach and the next. */
@@ -31,11 +33,26 @@ public final class Sickness {
      * @param planet  the planet's id
      * @param species the species that is ill
      * @param start   the day it began
-     * @param treated how many sick creatures were treated or lifted away so far
+     * @param treated  how many sick creatures were treated or lifted away so far
+     * @param mustered how many sick creatures it has brought out so far, up to {@link #MOST}
      */
-    public record Case(String planet, String species, long start, int treated) {
+    public record Case(String planet, String species, long start, int treated, int mustered) {
+        public Case(String planet, String species, long start, int treated) {
+            this(planet, species, start, treated, 0);
+        }
+
         public Case treat() {
-            return new Case(planet, species, start, Math.min(SICK, treated + 1));
+            return new Case(planet, species, start, Math.min(SICK, treated + 1), mustered);
+        }
+
+        /** The same, with more brought out. */
+        public Case mustering(int more) {
+            return new Case(planet, species, start, treated, Math.min(MOST, mustered + more));
+        }
+
+        /** How many more it may bring out now, with this many out and loaded. */
+        public int toMuster(int out) {
+            return Math.max(0, Math.min(left() - out, MOST - mustered));
         }
 
         public boolean cured() {

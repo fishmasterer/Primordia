@@ -121,7 +121,8 @@ town offers three too, from the galaxy map at your home star. Empires (not your 
 | Fetch a creature | your town surveyed a species elsewhere and the empire holds a planet it doesn't live on; target `from\|species\|to` | a pilot of the town sets that species down there with the Lift beam (`SpecimenEvent.Released`); a Minecraft animal counts by its kind | 20 + 4 a ring, +6 |
 | Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
 
-Losing the escorted ship fails the job for the day: -3 standing, and `base` holds the day it may start again. Nothing
+Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
+off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: -3 standing, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
 **Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disasters,
@@ -129,7 +130,8 @@ without the nagging. At each dawn a town with someone online may find one planet
 of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is sick there already,
 never within 3 days of the last, and never a planet with a colony on it (colonies keep their blights, `docs/colonies.md`).
 One species is ill. While anyone is on that planet its 5 sick creatures are out a short walk away, named Sick, slowed and
-coughing green; the galaxy map marks the star. The Tonic ray (a belt tool for everyone, `ShipPart.TONIC_RAY`) treats the
+coughing green. They are never saved: one 96 blocks from everyone, or saved with its chunk, goes, and more come out,
+at most 15 a sickness in all (`Case.mustered`). Killed, one drops nothing and pays no DNA or experience; the galaxy map marks the star. The Tonic ray (a belt tool for everyone, `ShipPart.TONIC_RAY`) treats the
 nearest one under the ship; lifting one away counts too. The fifth pays whoever treats it 40 DNA and 24 credits, +6
 standing with the empire that holds the star, and does the town's Cure jobs there. Ignored, it passes after 4 days and
 the sick ones die off: it costs nobody anything. The game test server never rolls a sickness by itself.
