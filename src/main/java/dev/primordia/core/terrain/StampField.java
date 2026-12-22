@@ -15,15 +15,45 @@ import dev.primordia.core.terrain.TerrainScript.Pad;
 public final class StampField {
     private final TerrainScript script;
     private final long salt;
+    /** The stamps set by hand, by layer. */
+    private final Stamp[][] set;
 
-    /** @param salt a number from the world's seed and the planet's name: a different salt, a different planet */
+    /**
+     * @param salt a number from the world's seed and the planet's name: a different salt, a different planet. A script
+     *             with land of its own carries its own seed, and this is not used.
+     */
     public StampField(TerrainScript script, long salt) {
         this.script = script;
-        this.salt = salt;
+        this.salt = script.land() == null ? salt : mix(script.land().seed());
+        this.set = new Stamp[script.layers().size()][];
+        for (int i = 0; i < set.length; i++) {
+            java.util.List<Stamp> own = new java.util.ArrayList<>();
+            for (TerrainScript.Set s : script.set()) {
+                if (s.layer() != i) continue;
+                long h = mix(this.salt ^ mix(s.x() * 0x9E3779B97F4A7C15L + i) ^ mix(s.z() * 0xC2B2AE3D27D4EB4FL));
+                own.add(new Stamp(script.layers().get(i).kind(), snap(s.x()), snap(s.z()), s.radius(), s.relief(), unit(h) * Math.PI * 2, mix(h)));
+            }
+            set[i] = own.toArray(new Stamp[0]);
+        }
+    }
+
+    /** How many stamps of a layer may touch a spot: those of its cell and the eight round it, and the ones set by hand. */
+    private int near(int index) {
+        return 9 + set[index].length;
+    }
+
+    /** The {@code k}th of the stamps that may touch a spot in cell cx, cz, or {@code null} for an empty cell. */
+    private Stamp near(int index, int cx, int cz, int k) {
+        return k < 9 ? stamp(index, cx + k / 3 - 1, cz + k % 3 - 1) : set[index][k - 9];
     }
 
     public TerrainScript script() {
         return script;
+    }
+
+    /** The number everything on this planet is worked out from. */
+    long salt() {
+        return salt;
     }
 
     /** One stamp: where it is and how big. {@code null} for a cell that holds none. */
@@ -42,14 +72,12 @@ public final class StampField {
         // Where two stamps of a layer overlap, the higher rise and the deeper dig win: two craters cut into each
         // other, they do not make one twice as deep.
         double rise = 0, dig = 0;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                Stamp s = stamp(index, cx + dx, cz + dz);
-                if (s == null) continue;
-                double h = at(layer, s, x, z);
-                if (h > rise) rise = h;
-                else if (h < dig) dig = h;
-            }
+        for (int k = 0, n = near(index); k < n; k++) {
+            Stamp s = near(index, cx, cz, k);
+            if (s == null) continue;
+            double h = at(layer, s, x, z);
+            if (h > rise) rise = h;
+            else if (h < dig) dig = h;
         }
         return rise + dig;
     }
@@ -132,13 +160,11 @@ public final class StampField {
     public boolean covered(int index, double x, double z, double within) {
         Layer layer = script.layers().get(index);
         int cx = Math.floorDiv((int) Math.floor(x), layer.cell()), cz = Math.floorDiv((int) Math.floor(z), layer.cell());
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                Stamp s = stamp(index, cx + dx, cz + dz);
-                if (s == null) continue;
-                double[] l = local(layer, s, x, z);
-                if (l != null && l[0] < within && l[1] < 1) return true;
-            }
+        for (int k = 0, n = near(index); k < n; k++) {
+            Stamp s = near(index, cx, cz, k);
+            if (s == null) continue;
+            double[] l = local(layer, s, x, z);
+            if (l != null && l[0] < within && l[1] < 1) return true;
         }
         return false;
     }
@@ -161,20 +187,18 @@ public final class StampField {
             Layer layer = layers.get(i);
             if (layer.paints().isEmpty()) continue;
             int cx = Math.floorDiv(x, layer.cell()), cz = Math.floorDiv(z, layer.cell());
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    Stamp s = stamp(i, cx + dx, cz + dz);
-                    if (s == null) continue;
-                    double[] l = local(layer, s, x, z);
-                    if (l == null) continue;
-                    StampShapes.Spot spot = s.kind().line() ? StampShapes.lineZone(s.kind(), l[0], l[1]) : StampShapes.zone(s.kind(), l[0]);
-                    if (spot == null) continue;
-                    long h = speck;
-                    for (TerrainScript.Paint paint : layer.paints()) {
-                        if (paint.zone() != spot.zone()) continue;
-                        h = mix(h + i);
-                        if (unit(h) < paint.cover() * spot.strength()) return new Painted(paint.block(), paint.depth());
-                    }
+            for (int k = 0, n = near(i); k < n; k++) {
+                Stamp s = near(i, cx, cz, k);
+                if (s == null) continue;
+                double[] l = local(layer, s, x, z);
+                if (l == null) continue;
+                StampShapes.Spot spot = s.kind().line() ? StampShapes.lineZone(s.kind(), l[0], l[1]) : StampShapes.zone(s.kind(), l[0]);
+                if (spot == null) continue;
+                long h = speck;
+                for (TerrainScript.Paint paint : layer.paints()) {
+                    if (paint.zone() != spot.zone()) continue;
+                    h = mix(h + i);
+                    if (unit(h) < paint.cover() * spot.strength()) return new Painted(paint.block(), paint.depth());
                 }
             }
         }
@@ -188,15 +212,13 @@ public final class StampField {
             Layer layer = layers.get(i);
             if (layer.fill() == null) continue;
             int cx = Math.floorDiv(x, layer.cell()), cz = Math.floorDiv(z, layer.cell());
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    Stamp s = stamp(i, cx + dx, cz + dz);
-                    if (s == null) continue;
-                    double[] l = local(layer, s, x, z);
-                    if (l == null || l[0] >= StampShapes.fillReach(s.kind())) continue;
-                    if (nearPad(s)) continue;
-                    return new Filled(layer.fill().block(), s.x(), s.z(), StampShapes.fillLevel(s.kind(), s.relief(), layer.fill().share()));
-                }
+            for (int k = 0, n = near(i); k < n; k++) {
+                Stamp s = near(i, cx, cz, k);
+                if (s == null) continue;
+                double[] l = local(layer, s, x, z);
+                if (l == null || l[0] >= StampShapes.fillReach(s.kind())) continue;
+                if (nearPad(s)) continue;
+                return new Filled(layer.fill().block(), s.x(), s.z(), StampShapes.fillLevel(s.kind(), s.relief(), layer.fill().share()));
             }
         }
         return null;
@@ -281,7 +303,7 @@ public final class StampField {
     }
 
     /** 0 up to, not including, 1. */
-    static double unit(long h) {
+    public static double unit(long h) {
         return (h >>> 11) * 0x1.0p-53;
     }
 }

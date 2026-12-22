@@ -1,0 +1,358 @@
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.ShortBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
+import javax.imageio.ImageIO;
+
+/**
+ * Draws the ground PlanetSampler saved (docs/generated-planets.md): each planet from its first landing pad and from the
+ * air, and all of them on one sheet of each. It follows a ray for every pixel through the blocks, with the game's own
+ * textures, a sun, shadows and fog. It is a stand-in for the game's picture, good enough to judge land and colours by.
+ *
+ * <pre>java tools/planet-samples/Render.java &lt;samples&gt; &lt;textures&gt; &lt;pictures&gt; [planet ...]</pre>
+ *
+ * A picture newer than its planet is kept as it is.
+ */
+public final class Render {
+    private static final int SIDE = 320, TALL = 384, WIDE = 1280, HIGH = 720;
+    private static final byte AIR = 0, SOLID = 1, FLUID = 2, PLANT = 3, LEAVES = 4;
+    private static final int GRASS = 0x79C05A, FOLIAGE = 0x59AE30, WATER = 0x3F76E4;
+    private static final Set<String> UNDRAWN = Set.of("cave_air", "void_air", "snow", "glow_lichen");
+    private static final double[] SUN = unit(-.55, .62, -.4);
+    private static final double VIEW = Math.tan(Math.toRadians(35));
+
+    /** One face a ray met: how far, the texture's colour, which way it looks, and the first water on the way (-1 for none). */
+    private static final class Hit {
+        double far, water;
+        int colour, axis, x, y, z;
+        double sign, glow;
+    }
+
+    private final short[] blocks;
+    private final String[] names;
+    private final byte[] kind;
+    /** Block, then top, side or bottom, then 16 by 16 colours. */
+    private final int[][][] faces;
+    private final double[] sky, fog;
+    private final boolean space;
+    private static File textures;
+
+    private Render(Path samples, String id, int sky, int fog) throws IOException {
+        ShortBuffer in = ByteBuffer.wrap(Files.readAllBytes(samples.resolve(id + ".bin"))).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+        blocks = new short[in.remaining()];
+        in.get(blocks);
+        names = Files.readAllLines(samples.resolve(id + ".names")).stream().map(n -> n.substring(n.indexOf(':') + 1)).toArray(String[]::new);
+        kind = new byte[names.length];
+        faces = new int[names.length][][];
+        for (int i = 1; i < names.length; i++) look(i, names[i]);
+        this.sky = rgb(sky);
+        this.fog = rgb(fog);
+        space = this.sky[0] + this.sky[1] + this.sky[2] < 40;
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path samples = Path.of(args[0]), out = Path.of(args[2]);
+        textures = new File(args[1]);
+        Files.createDirectories(out);
+        List<String> only = Arrays.asList(args).subList(3, args.length);
+        List<String[]> planets = new ArrayList<>();
+        for (String line : Files.readAllLines(samples.resolve("planets.tsv"))) {
+            String[] p = line.split("\t");
+            if (Files.exists(samples.resolve(p[0] + ".bin")) && (only.isEmpty() || only.contains(p[0]))) planets.add(p);
+        }
+        for (String[] p : planets) {
+            File land = out.resolve(p[0] + "-land.jpg").toFile(), air = out.resolve(p[0] + "-air.jpg").toFile();
+            if (air.lastModified() > samples.resolve(p[0] + ".bin").toFile().lastModified()) continue;
+            Render r = new Render(samples, p[0], Integer.decode(p[5]), Integer.decode(p[6]));
+            ImageIO.write(r.fromThePad(), "jpg", land);
+            ImageIO.write(r.fromTheAir(), "jpg", air);
+        }
+        sheet(planets, out, "land");
+        sheet(planets, out, "air");
+    }
+
+    /** Every planet's picture, five to a row, in the order they were rolled. */
+    private static void sheet(List<String[]> planets, Path out, String view) throws IOException {
+        int across = 5, w = 640, h = 360, rows = (planets.size() + across - 1) / across;
+        BufferedImage all = new BufferedImage(across * w, rows * h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = all.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+        for (int i = 0; i < planets.size(); i++) {
+            int x = i % across * w, y = i / across * h;
+            g.drawImage(ImageIO.read(out.resolve(planets.get(i)[0] + "-" + view + ".jpg").toFile()), x, y, w, h, null);
+            String label = (i + 1) + "  " + planets.get(i)[2];
+            g.setColor(new Color(12, 12, 16));
+            g.fillRect(x, y, g.getFontMetrics().stringWidth(label) + 16, 30);
+            g.setColor(Color.WHITE);
+            g.drawString(label, x + 8, y + 22);
+        }
+        g.dispose();
+        ImageIO.write(all, "jpg", out.resolve("sheet-" + view + ".jpg").toFile());
+    }
+
+    // ---- what blocks look like ---------------------------------------------------------------------------------
+
+    private void look(int i, String n) {
+        if (UNDRAWN.contains(n) || n.endsWith("air")) return;
+        kind[i] = SOLID;
+        if (n.equals("water") || n.equals("lava")) {
+            kind[i] = n.equals("water") ? FLUID : SOLID;
+            int[] t = n.equals("water") ? tint(texture("water_still"), WATER) : texture("lava_still");
+            faces[i] = new int[][]{t, t, t};
+            return;
+        }
+        String bare = n.replace("smooth_", ""), log = n.replace("_wood", "_log").replace("hyphae", "stem");
+        int[] top, side, bottom;
+        switch (n) {
+            case "magma_block" -> top = side = bottom = texture("magma");
+            case "snow_block" -> top = side = bottom = texture("snow");
+            case "smooth_quartz" -> top = side = bottom = texture("quartz_block_bottom");
+            default -> {
+                top = texture(n + "_top", n, bare + "_top", log);
+                side = texture(n + "_side", n, bare + "_top", log);
+                bottom = texture(n + "_bottom", n + "_top", n, bare + "_top", log);
+            }
+        }
+        if (n.equals("grass_block")) top = tint(top, GRASS);
+        if (n.equals("grass_block") || n.equals("podzol") || n.equals("mycelium")) bottom = texture("dirt");
+        if (n.endsWith("leaves")) {
+            kind[i] = LEAVES;
+            if (!n.contains("cherry") && !n.contains("azalea")) top = side = bottom = tint(side, FOLIAGE);
+        } else if (side != null && holed(side) && !n.contains("glass") && !n.equals("ice")) {
+            kind[i] = PLANT;
+            if (n.contains("grass") || n.contains("fern")) side = tint(side, GRASS);
+            top = bottom = side;
+        }
+        if (side == null || top == null) {
+            System.err.println("No texture for " + n);
+            int[] grey = new int[256];
+            Arrays.fill(grey, 0xff888888);
+            top = side = bottom = grey;
+        }
+        faces[i] = new int[][]{top, side, bottom};
+    }
+
+    /** The first of these textures there is, or null. */
+    private static int[] texture(String... names) {
+        for (String n : names) {
+            File f = new File(textures, n + ".png");
+            if (!f.exists()) continue;
+            try {
+                BufferedImage b = ImageIO.read(f);
+                int step = Math.max(1, b.getWidth() / 16);
+                int[] out = new int[256];
+                for (int v = 0; v < 16; v++) for (int u = 0; u < 16; u++) out[v * 16 + u] = b.getRGB(u * step, v * step);
+                return out;
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return null;
+    }
+
+    private static boolean holed(int[] texture) {
+        int holes = 0;
+        for (int p : texture) if (p >>> 24 < 100) holes++;
+        return holes > 40;
+    }
+
+    private static int[] tint(int[] texture, int by) {
+        int[] out = new int[256];
+        for (int i = 0; i < 256; i++) {
+            int p = texture[i], r = (p >> 16 & 255) * (by >> 16 & 255) / 255, g = (p >> 8 & 255) * (by >> 8 & 255) / 255, b = (p & 255) * (by & 255) / 255;
+            out[i] = p & 0xff000000 | r << 16 | g << 8 | b;
+        }
+        return out;
+    }
+
+    // ---- following a ray ---------------------------------------------------------------------------------------
+
+    private int at(int x, int y, int z) {
+        return x < 0 || z < 0 || x >= SIDE || z >= SIDE || y < 0 || y >= TALL ? 0 : blocks[(y * SIDE + z) * SIDE + x] & 0xffff;
+    }
+
+    private int top(int x, int z) {
+        for (int y = TALL - 1; y > 0; y--) {
+            int k = kind[at(x, y, z)];
+            if (k != AIR && k != PLANT) return y;
+        }
+        return 0;
+    }
+
+    /** The first face a ray meets, into {@code hit}; for a shadow ({@code hit} null) only whether there is one. */
+    private boolean cast(double ox, double oy, double oz, double dx, double dy, double dz, double max, Hit hit) {
+        int x = (int) Math.floor(ox), y = (int) Math.floor(oy), z = (int) Math.floor(oz);
+        int sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+        double ix = 1 / Math.max(1e-9, Math.abs(dx)), iy = 1 / Math.max(1e-9, Math.abs(dy)), iz = 1 / Math.max(1e-9, Math.abs(dz));
+        double tx = (dx > 0 ? x + 1 - ox : ox - x) * ix, ty = (dy > 0 ? y + 1 - oy : oy - y) * iy, tz = (dz > 0 ? z + 1 - oz : oz - z) * iz, t = 0;
+        int axis = -1;
+        if (hit != null) hit.water = -1;
+        while (t < max) {
+            if (y < 0 || y >= TALL && dy >= 0 || x < 0 && dx < 0 || x >= SIDE && dx > 0 || z < 0 && dz < 0 || z >= SIDE && dz > 0) return false;
+            int b = at(x, y, z), k = kind[b];
+            if (k == FLUID && hit != null && hit.water < 0) hit.water = t;
+            if (k != AIR && k != FLUID && t > 0) {
+                double px = ox + dx * t - x, py = oy + dy * t - y, pz = oz + dz * t - z, far = t;
+                int colour = 0;
+                if (k == PLANT) {
+                    // Two crossed panes. They throw no shadow here.
+                    double best = 1e9;
+                    for (int pane = 0; pane < 2 && hit != null; pane++) {
+                        double den = pane == 0 ? dx - dz : dx + dz, s = (pane == 0 ? pz - px : 1 - px - pz) / den, qx = px + dx * s, qy = py + dy * s;
+                        if (Math.abs(den) < 1e-6 || s < 0 || s > best || qx < 0 || qx >= 1 || qy < 0 || qy >= 1) continue;
+                        int c = faces[b][1][(15 - (int) (qy * 16)) * 16 + (int) (qx * 16)];
+                        if (c >>> 24 < 100) continue;
+                        best = s;
+                        colour = c;
+                    }
+                    far = t + best;
+                } else {
+                    double u = axis == 0 ? pz : px, v = axis == 1 ? pz : 1 - py;
+                    colour = faces[b][axis != 1 ? 1 : sy < 0 ? 0 : 2][texel(v) * 16 + texel(u)];
+                    if (k == SOLID) colour |= 0xff000000;
+                }
+                if (colour >>> 24 >= 100) {
+                    if (hit == null) return true;
+                    hit.far = far;
+                    hit.colour = colour;
+                    hit.axis = k == PLANT ? 1 : axis;
+                    hit.sign = k == PLANT ? 1 : axis == 0 ? -sx : axis == 1 ? -sy : -sz;
+                    hit.glow = names[b].equals("lava") || names[b].equals("shroomlight") ? 1.1 : names[b].equals("magma_block") ? 0.8 : 0;
+                    hit.x = x;
+                    hit.y = y;
+                    hit.z = z;
+                    return true;
+                }
+            }
+            if (tx < ty && tx < tz) {
+                t = tx;
+                tx += ix;
+                x += sx;
+                axis = 0;
+            } else if (ty < tz) {
+                t = ty;
+                ty += iy;
+                y += sy;
+                axis = 1;
+            } else {
+                t = tz;
+                tz += iz;
+                z += sz;
+                axis = 2;
+            }
+        }
+        return false;
+    }
+
+    private static int texel(double v) {
+        return Math.max(0, Math.min(15, (int) (v * 16)));
+    }
+
+    // ---- the pictures ------------------------------------------------------------------------------------------
+
+    /** Standing on the first pad, a little over a player's eye, looking at the most varied stretch of skyline. */
+    private BufferedImage fromThePad() {
+        double cx = SIDE / 2 + .5, cz = cx, cy = top(SIDE / 2, SIDE / 2) + 6, best = -1, turn = 0;
+        for (int q = 0; q < 16; q++) {
+            double w = q * Math.PI / 8, sum = 0, squares = 0;
+            for (int s = -4; s <= 4; s++) {
+                double up = -9;
+                for (int r = 20; r < 156; r += 4) up = Math.max(up, (top((int) (cx + Math.cos(w + s * .12) * r), (int) (cz + Math.sin(w + s * .12) * r)) - cy) / r);
+                sum += up;
+                squares += up * up;
+            }
+            double varied = squares / 9 - sum * sum / 81 + .002 * sum;
+            if (varied > best) {
+                best = varied;
+                turn = w;
+            }
+        }
+        return picture(cx, cy, cz, turn, Math.toRadians(-4), 190);
+    }
+
+    /** From over one corner, looking down across all of it. */
+    private BufferedImage fromTheAir() {
+        int high = 0;
+        for (int x = 0; x < SIDE; x += 8) for (int z = 0; z < SIDE; z += 8) high = Math.max(high, top(x, z));
+        double cy = Math.min(TALL - 10, Math.max(top(SIDE / 2, SIDE / 2) + 95, high + 25));
+        return picture(16, cy, 16, Math.toRadians(45), Math.toRadians(-27), 700);
+    }
+
+    private BufferedImage picture(double ox, double oy, double oz, double turn, double tilt, double haze) {
+        BufferedImage out = new BufferedImage(WIDE, HIGH, BufferedImage.TYPE_INT_RGB);
+        double cp = Math.cos(tilt), sp = Math.sin(tilt), cw = Math.cos(turn), sw = Math.sin(turn);
+        IntStream.range(0, HIGH).parallel().forEach(j -> {
+            Hit hit = new Hit();
+            for (int i = 0; i < WIDE; i++) {
+                double[] sum = new double[3];
+                for (int s = 0; s < 2; s++) {
+                    double u = (2 * (i + .25 + .5 * s) / WIDE - 1) * VIEW * WIDE / HIGH, v = (1 - 2 * (j + .25 + .5 * s) / HIGH) * VIEW, ahead = cp - v * sp;
+                    double[] d = unit(ahead * cw - u * sw, sp + v * cp, ahead * sw + u * cw), c = colour(ox, oy, oz, d, haze, hit);
+                    for (int k = 0; k < 3; k++) sum[k] += c[k] / 2;
+                }
+                out.setRGB(i, j, (int) Math.min(255, sum[0]) << 16 | (int) Math.min(255, sum[1]) << 8 | (int) Math.min(255, sum[2]));
+            }
+        });
+        return out;
+    }
+
+    private double[] colour(double ox, double oy, double oz, double[] d, double haze, Hit hit) {
+        double[] c = new double[3];
+        double up = Math.max(0, Math.min(1, d[1] * 2.2 + .05));
+        for (int k = 0; k < 3; k++) c[k] = fog[k] + (sky[k] - fog[k]) * up;
+        if (space && d[1] > .02 && star(d)) c[0] = c[1] = c[2] = 200;
+        if (!cast(ox, oy, oz, d[0], d[1], d[2], haze * 1.4, hit)) return c;
+        double t = hit.far, nx = hit.axis == 0 ? hit.sign : 0, ny = hit.axis == 1 ? hit.sign : 0, nz = hit.axis == 2 ? hit.sign : 0;
+        double sun = nx * SUN[0] + ny * SUN[1] + nz * SUN[2];
+        if (sun > 0 && cast(ox + d[0] * t + nx * 1e-3, oy + d[1] * t + ny * 1e-3, oz + d[2] * t + nz * 1e-3, SUN[0], SUN[1], SUN[2], 160, null)) sun = 0;
+        // Darker in corners: how many of the nine blocks before the face are full.
+        int bx = hit.x + (int) nx, by = hit.y + (int) ny, bz = hit.z + (int) nz, shut = 0;
+        for (int e = -1; e <= 1; e++) for (int w = -1; w <= 1; w++) {
+            int k = kind[hit.axis == 0 ? at(bx, by + e, bz + w) : hit.axis == 1 ? at(bx + e, by, bz + w) : at(bx + e, by + w, bz)];
+            if (k == SOLID || k == LEAVES) shut++;
+        }
+        double base = ny > 0 ? .55 : ny < 0 ? .3 : hit.axis == 0 ? .42 : .47, light = Math.max((base + .75 * Math.max(0, sun)) * (1 - .05 * Math.min(shut, 8)), hit.glow);
+        double lost = Math.max(0, Math.min(1, (t - haze * .45) / (haze * .75)));
+        lost = lost * lost * (3 - 2 * lost);
+        double[] block = rgb(hit.colour), deep = {32, 71, 136};
+        for (int k = 0; k < 3; k++) {
+            double v = block[k] * light;
+            if (hit.water >= 0) {
+                double murk = 1 - .55 * Math.exp(-(t - hit.water) / 7);
+                v = v * (1 - murk) + deep[k] * murk;
+            }
+            c[k] = v + (c[k] - v) * lost;
+        }
+        return c;
+    }
+
+    private static boolean star(double[] d) {
+        long q = (long) Math.floor(Math.atan2(d[2], d[0]) * 260) * 73856093L ^ (long) Math.floor(d[1] * 260) * 19349663L;
+        q = (q ^ q >>> 13) * 0x5bd1e995L;
+        return ((q ^ q >>> 15) & 1023) < 3;
+    }
+
+    private static double[] rgb(int c) {
+        return new double[]{c >> 16 & 255, c >> 8 & 255, c & 255};
+    }
+
+    private static double[] unit(double x, double y, double z) {
+        double l = Math.sqrt(x * x + y * y + z * z);
+        return new double[]{x / l, y / l, z / l};
+    }
+}
