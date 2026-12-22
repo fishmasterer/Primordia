@@ -1,0 +1,116 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {
+        "#264|emberpepper": [L; 6L, 0L],
+        "primordia:hush|brinepearl": [L; 2L, 0L]
+    },
+    LastDawn: 3L,
+    News: [
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 1L,
+            Kind: "STAR_SETTLED",
+            Planet: "#222"
+        },
+        {
+            A: "primordia:vashti",
+            B: "town:7807f733-6ea0-483e-b5cc-523d71c31c4c",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#17"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "town:e86cbd6d-232f-40fc-8b20-fe3513976f67",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#264"
+        },
+        {
+            A: "primordia:realm_2",
+            B: "town:c00460ff-758b-4849-820d-bd6d9d323359",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#35"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "",
+            Day: 2L,
+            Kind: "STAR_SETTLED",
+            Planet: "#97"
+        },
+        {
+            A: "primordia:realm_12",
+            B: "",
+            Day: 2L,
+            Kind: "STAR_SETTLED",
+            Planet: "#214"
+        },
+        {
+            A: "primordia:realm_6",
+            B: "",
+            Day: 2L,
+            Kind: "STAR_SETTLED",
+            Planet: "#118"
+        },
+        {
+            A: "primordia:tessellate",
+            B: "",
+            Day: 2L,
+            Kind: "STAR_SETTLED",
+            Planet: "#176"
+        },
+        {
+            A: "primordia:realm_11",
+            B: "",
+            Day: 3L,
+            Kind: "STAR_SETTLED",
+            Planet: "#278"
+        },
+        {
+            A: "primordia:realm_16",
+            B: "",
+            Day: 3L,
+            Kind: "STAR_SETTLED",
+            Planet: "#177"
+        },
+        {
+            A: "primordia:realm_4",
+            B: "",
+            Day: 3L,
+            Kind: "STAR_SETTLED",
+            Planet: "#7"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460835199L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "100cb8ef-f420-4479-a131-60b50eb16120|primordia:galaxy/gametest-away/0": [L; 12L, 0L],
+        "16b682dd-2c94-4c91-87a2-f4df57a31e77|primordia:the_end": [L; 0L, 0L],
+        "32f730bf-1443-48ad-933f-080c9be74623|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "434b067f-32de-4670-a731-7f09c35206e2|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "434b067f-32de-4670-a731-7f09c35206e2|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L],
+        "da6552e8-4fb2-4505-97e9-afbb2df3e2ff|primordia:galaxy/gametest-climate/0": [L; 0L, 0L]
+    }
+}
