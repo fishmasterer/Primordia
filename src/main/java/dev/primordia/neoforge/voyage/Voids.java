@@ -529,6 +529,7 @@ public final class Voids {
                 .then(Commands.literal("space")
                         .then(Commands.literal("help").executes(c -> {
                             for (String[] h : HELP) c.getSource().sendSuccess(() -> Component.literal("/primordia " + h[0] + "  " + h[1]), false);
+                            for (String[] h : Climates.HELP) c.getSource().sendSuccess(() -> Component.literal("/primordia " + h[0] + "  " + h[1]), false);
                             for (String[] h : EmpireCommands.HELP) c.getSource().sendSuccess(() -> Component.literal("/primordia " + h[0] + "  " + h[1]), false);
                             return 1;
                         }))

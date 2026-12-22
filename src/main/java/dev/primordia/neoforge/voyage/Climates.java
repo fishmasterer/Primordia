@@ -1,0 +1,534 @@
+package dev.primordia.neoforge.voyage;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.primordia.api.event.DeedEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.FoodWeb;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.Spice;
+import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.TerraLook;
+import dev.primordia.core.voyage.TerraRules;
+import dev.primordia.core.voyage.Vents;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Every planet's climate, life and level, in the world ({@link Climate}, {@link FoodWeb}, {@link TerraRules}). There is
+ * one record for a planet, shared by all teams, kept in the voyage data. The devices in it work each dawn whether or
+ * not the planet is loaded; what lives in a colony's land is counted while someone is there and remembered after.
+ */
+public final class Climates {
+    private Climates() {}
+
+    /** One device: where it stands, what it is and whose it is. */
+    record Stand(long pos, Climate.Device kind, UUID town) {}
+
+    /** One planet's record. */
+    static final class World {
+        final String planet;
+        /** Null until the planet is first looked at after an old save was moved across: it needs the planet's file. */
+        Climate climate;
+        TerraRules.Stage stage = TerraRules.Stage.BARREN;
+        long day = -1;
+        /** Rows an operator filled by command. */
+        int granted;
+        final List<Stand> devices = new ArrayList<>();
+        /** What was last counted in each colony's land, by its town and key. */
+        final Map<String, FoodWeb.Census> lands = new LinkedHashMap<>();
+
+        World(String planet) {
+            this.planet = planet;
+        }
+
+        List<Climate.Device> kinds() {
+            return devices.stream().map(Stand::kind).toList();
+        }
+
+        int rows() {
+            return Math.max(granted, FoodWeb.filled(FoodWeb.rows(lands.values())));
+        }
+    }
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(Climates::commands);
+    }
+
+    // ---- looking ----------------------------------------------------------------------------------------------
+
+    /** A planet's record, made if it has none. */
+    static World world(MinecraftServer server, String planetId) {
+        Voyage.Data d = Voyage.Data.get(server);
+        World w = d.climates.get(planetId);
+        if (w == null) {
+            w = new World(planetId);
+            d.climates.put(planetId, w);
+        }
+        if (w.climate == null) {
+            Climate from = Climate.begin(planetId, Planets.get(planetId).map(Planet::hazards).orElse(List.of()));
+            int old = w.stage.ordinal();
+            w.climate = from.raisedTo(old).withRooted(old);
+            d.setDirty();
+        }
+        if (w.day < 0) w.day = WorldClock.day(server);
+        return w;
+    }
+
+    /** A planet's level now. A planet nobody has worked on is Barren, and asking makes no record of it. */
+    public static TerraRules.Stage stage(MinecraftServer server, String planetId) {
+        World w = Voyage.Data.get(server).climates.get(planetId);
+        return w == null ? TerraRules.Stage.BARREN : w.stage;
+    }
+
+    /** The level of the planet this is, or Barren anywhere else. */
+    static TerraRules.Stage stageAt(ServerLevel level) {
+        return Planets.entryAt(level).map(e -> stage(level.getServer(), e.getKey())).orElse(TerraRules.Stage.BARREN);
+    }
+
+    public static Climate climate(MinecraftServer server, String planetId) {
+        return world(server, planetId).climate;
+    }
+
+    /** The number a planet's vents and new ground follow from. */
+    static long seed(MinecraftServer server, String planetId) {
+        return SpiceRules.mix(server.overworld().getSeed() ^ SpiceRules.mix(planetId.hashCode()));
+    }
+
+    public static Optional<Spice> spice(MinecraftServer server, String planetId) {
+        return SpiceRules.of(planetId, server.overworld().getSeed());
+    }
+
+    /** Where a planet's spice vents are; none if it grows no spice. */
+    public static List<int[]> vents(MinecraftServer server, String planetId) {
+        Optional<Planet> planet = Planets.get(planetId);
+        if (planet.isEmpty() || spice(server, planetId).isEmpty()) return List.of();
+        return Vents.spots(seed(server, planetId), planet.get().edge(), planet.get().zones());
+    }
+
+    static TerraLook look(MinecraftServer server, String planetId) {
+        return TerraLook.of(planetId, Climate.begin(planetId, Planets.get(planetId).map(Planet::hazards).orElse(List.of())));
+    }
+
+    /** Every team's colonies on a planet, the oldest first. */
+    static List<Outpost> colonies(MinecraftServer server, String planetId) {
+        return TerraRules.inOrder(Voyage.Data.get(server).allOutposts().stream().filter(o -> o.planet().equals(planetId)).toList());
+    }
+
+    static boolean awake(MinecraftServer server, Outpost o) {
+        List<Outpost> all = colonies(server, o.planet());
+        for (int i = 0; i < all.size(); i++)
+            if (all.get(i).town().equals(o.town()) && all.get(i).number() == o.number()) return TerraRules.awake(i, stage(server, o.planet()));
+        return false;
+    }
+
+    /** Everyone in a town with a colony on a planet, once each. */
+    static Set<UUID> settlers(MinecraftServer server, String planetId) {
+        Set<UUID> out = new LinkedHashSet<>();
+        for (Outpost o : colonies(server, planetId)) Outposts.town(server, o).ifPresent(t -> out.addAll(RivalCities.members(server, t)));
+        return out;
+    }
+
+    static boolean anyOnline(MinecraftServer server, Iterable<UUID> who) {
+        for (UUID u : who) if (server.getPlayerList().getPlayer(u) != null) return true;
+        return false;
+    }
+
+    // ---- the clock --------------------------------------------------------------------------------------------
+
+    /** Runs every planet's dawns that have come since it was last looked at. */
+    static void tick(MinecraftServer server) {
+        long today = WorldClock.day(server);
+        Set<String> planets = new LinkedHashSet<>(Voyage.Data.get(server).climates.keySet());
+        for (Outpost o : Voyage.Data.get(server).allOutposts()) planets.add(o.planet());
+        for (String id : planets) {
+            World w = world(server, id);
+            if (today <= w.day) continue;
+            long days = today - w.day;
+            w.day = today;
+            dawn(server, w, days, anyOnline(server, settlers(server, id)));
+        }
+    }
+
+    static void dawn(MinecraftServer server, World w, long days, boolean attended) {
+        int rows = w.rows();
+        boolean before = w.climate.slipping(rows);
+        w.climate = w.climate.dawn(w.kinds(), rows, days, attended);
+        if (!before && w.climate.slipping(rows)) tell(server, w.planet, Notify.Tone.DANGER, "voyage.climate.slipping", name(w.planet), rows + 1);
+        settle(server, w);
+    }
+
+    /** Works out the level again, and if it changed tells the settlers and turns the ground. */
+    static void settle(MinecraftServer server, World w) {
+        Voyage.Data.get(server).setDirty();
+        TerraRules.Stage was = w.stage, now = TerraRules.settle(was, w.climate, w.rows());
+        TerraChunks.refresh(server, w.planet); // soil forms by a colony before the level itself comes
+        if (now == was) return;
+        w.stage = now;
+        TerraChunks.refresh(server, w.planet);
+        boolean rose = now.ordinal() > was.ordinal();
+        tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives);
+        if (!rose) return;
+        for (UUID u : settlers(server, w.planet)) {
+            ServerPlayer p = server.getPlayerList().getPlayer(u);
+            if (p == null) continue;
+            for (int level = was.ordinal() + 1; level <= now.ordinal(); level++)
+                NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.WORLD_RAISED, w.planet + "|" + level));
+            if (now == TerraRules.Stage.LIVING) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.WORLD_LIVING, w.planet));
+        }
+    }
+
+    static void tell(MinecraftServer server, String planetId, Notify.Tone tone, String key, Object... args) {
+        Notify.chatAll(server, settlers(server, planetId), tone, key, args);
+    }
+
+    static String name(String planetId) {
+        return Planets.get(planetId).map(Planet::name).orElse(planetId);
+    }
+
+    // ---- counting life ----------------------------------------------------------------------------------------
+
+    static String landKey(Outpost o) {
+        return o.town() + "|" + o.key();
+    }
+
+    /**
+     * Counts what grows and lives in a colony's land, if all of it is loaded, and remembers it. The ground is read from
+     * the height map, so the cost is one or two blocks a column.
+     */
+    static void census(ServerLevel level, Outpost o) {
+        int r = TerraRules.REACH;
+        for (int cx = (o.x() - r) >> 4; cx <= (o.x() + r) >> 4; cx++)
+            for (int cz = (o.z() - r) >> 4; cz <= (o.z() + r) >> 4; cz++) if (!level.hasChunk(cx, cz)) return;
+        Map<FoodWeb.Plant, Integer> plants = new HashMap<>();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = o.x() - r; x <= o.x() + r; x++)
+            for (int z = o.z() - r; z <= o.z() + r; z++)
+                if (o.distanceSq(x, z) <= (double) r * r) plantAt(level, at, x, z).ifPresent(p -> plants.merge(p, 1, Integer::sum));
+        Map<FoodWeb.Size, List<FoodWeb.Count>> bySize = new java.util.EnumMap<>(FoodWeb.Size.class);
+        plants.forEach((p, n) -> bySize.computeIfAbsent(p.size(), k -> new ArrayList<>()).add(new FoodWeb.Count(p.species(), plantName(p), n)));
+
+        Map<String, FoodWeb.Count> grazers = new java.util.TreeMap<>(), hunters = new java.util.TreeMap<>();
+        int gatherers = 0, stalkers = 0;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(Outposts.pos(o)).inflate(r, 80, r), LivingEntity::isAlive)) {
+            if (o.distanceSq(e.getX(), e.getZ()) > (double) r * r) continue;
+            String species, name;
+            boolean grazes, hunts;
+            if (e instanceof CreatureEntity c) {
+                if (c.genome().isEmpty() || c.isApex() || ColonyThreats.isRaider(c)) continue;
+                if (c.isTame()) {
+                    // A companion on the move isn't settled here. One at work is a resident, not a herd.
+                    String role = TribeRoles.tribeOf(c).map(t -> TribeRoles.roleOf(t, c.getUUID())).orElse(Roles.IDLE);
+                    if (role.equals(Roles.GATHERER)) { gatherers++; continue; }
+                    if (role.equals(Roles.HUNTER)) { stalkers++; continue; }
+                    if (c.order() == dev.primordia.core.companion.Order.FOLLOW || c.order() == dev.primordia.core.companion.Order.HUNT) continue;
+                }
+                if (c.getPersistentData().contains(Outposts.TAG)) continue; // the colony's own kin
+                species = c.genome().get().id().toString();
+                name = c.speciesName();
+                grazes = c.diet().eatsPlants();
+                hunts = c.diet().eatsMeat();
+            } else {
+                String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
+                Optional<Boolean> kind = FoodWeb.hunts(id);
+                if (kind.isEmpty()) continue;
+                species = id;
+                name = e.getType().getDescription().getString();
+                hunts = kind.get();
+                grazes = !hunts;
+            }
+            if (grazes) add(grazers, species, name);
+            if (hunts) add(hunters, species, name);
+        }
+        remember(level.getServer(), o, new FoodWeb.Census(bySize, List.copyOf(grazers.values()), List.copyOf(hunters.values()), gatherers, stalkers));
+    }
+
+    static void remember(MinecraftServer server, Outpost o, FoodWeb.Census counted) {
+        World w = world(server, o.planet());
+        if (counted.equals(w.lands.put(landKey(o), counted))) return;
+        settle(server, w);
+    }
+
+    private static void add(Map<String, FoodWeb.Count> to, String species, String name) {
+        FoodWeb.Count had = to.get(species);
+        to.put(species, new FoodWeb.Count(species, name, had == null ? 1 : had.n() + 1));
+    }
+
+    /** The plant growing on a column's ground, if one that counts does. */
+    private static Optional<FoodWeb.Plant> plantAt(ServerLevel level, BlockPos.MutableBlockPos at, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        Optional<FoodWeb.Plant> on = plant(level.getBlockState(at.set(x, y, z)));
+        if (on.isPresent()) return on;
+        BlockState top = level.getBlockState(at.set(x, y - 1, z));
+        Optional<FoodWeb.Plant> p = plant(top);
+        if (p.isEmpty() || !top.is(BlockTags.LOGS)) return p;
+        // A log is a tree if it holds leaves up and stands in soil: not a house's corner post.
+        if (!level.getBlockState(at.set(x, y, z)).is(BlockTags.LEAVES)) return Optional.empty();
+        int down = y - 1;
+        while (level.getBlockState(at.set(x, down, z)).is(top.getBlock())) down--;
+        return level.getBlockState(at).is(BlockTags.DIRT) ? p : Optional.empty();
+    }
+
+    /** What plant a block is: one of the game's own by name, a mod's by its tag. */
+    private static Optional<FoodWeb.Plant> plant(BlockState s) {
+        if (s.isAir()) return Optional.empty();
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
+        Optional<FoodWeb.Plant> known = FoodWeb.plant(id);
+        if (known.isPresent() || id.startsWith("minecraft:")) return known;
+        if (s.is(BlockTags.SMALL_FLOWERS)) return Optional.of(new FoodWeb.Plant(id, FoodWeb.Size.SMALL));
+        if (s.is(BlockTags.TALL_FLOWERS)) return Optional.of(new FoodWeb.Plant(id, FoodWeb.Size.BUSH));
+        if (s.is(BlockTags.SAPLINGS)) return Optional.of(new FoodWeb.Plant(id, FoodWeb.Size.TREE));
+        return Optional.empty();
+    }
+
+    private static String plantName(FoodWeb.Plant p) {
+        if (p.size() == FoodWeb.Size.TREE && p.species().startsWith("minecraft:")) {
+            String wood = p.species().substring(10).replace('_', ' ');
+            return Character.toUpperCase(wood.charAt(0)) + wood.substring(1);
+        }
+        Block b = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(p.species()));
+        return b == Blocks.AIR ? p.species() : b.getName().getString();
+    }
+
+    // ---- saving -----------------------------------------------------------------------------------------------
+
+    static ListTag write(Map<String, World> worlds) {
+        ListTag out = new ListTag();
+        for (World w : worlds.values()) {
+            CompoundTag t = new CompoundTag();
+            t.putString("Planet", w.planet);
+            t.putInt("Level", w.stage.ordinal());
+            t.putLong("Day", w.day);
+            t.putInt("Granted", w.granted);
+            if (w.climate != null) {
+                t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.airStart(), w.climate.heatStart()});
+                t.putInt("Unfilled", w.climate.unfilled());
+                t.putInt("Rooted", w.climate.rooted());
+            }
+            ListTag devices = new ListTag();
+            for (Stand s : w.devices) {
+                CompoundTag e = new CompoundTag();
+                e.putLong("Pos", s.pos());
+                e.putString("Kind", s.kind().id);
+                e.putUUID("Town", s.town());
+                devices.add(e);
+            }
+            t.put("Devices", devices);
+            ListTag lands = new ListTag();
+            w.lands.forEach((key, c) -> {
+                CompoundTag e = new CompoundTag();
+                e.putString("Colony", key);
+                c.plants().forEach((size, list) -> e.put(size.name(), counts(list)));
+                e.put("Grazers", counts(c.grazers()));
+                e.put("Hunters", counts(c.hunters()));
+                e.putInt("GathererKin", c.gatherers());
+                e.putInt("HunterKin", c.stalkers());
+                lands.add(e);
+            });
+            t.put("Lands", lands);
+            out.add(t);
+        }
+        return out;
+    }
+
+    static void read(ListTag list, Map<String, World> into) {
+        for (Tag x : list) {
+            CompoundTag t = (CompoundTag) x;
+            World w = new World(t.getString("Planet"));
+            w.stage = TerraRules.Stage.of(t.getInt("Level"));
+            w.day = t.getLong("Day");
+            w.granted = t.getInt("Granted");
+            int[] g = t.getIntArray("Gauges");
+            if (g.length == 4) w.climate = new Climate(g[0], g[1], g[2], g[3], t.getInt("Unfilled"), t.getInt("Rooted"));
+            for (Tag y : t.getList("Devices", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) y;
+                Climate.Device.byId(e.getString("Kind")).ifPresent(k -> w.devices.add(new Stand(e.getLong("Pos"), k, e.getUUID("Town"))));
+            }
+            for (Tag y : t.getList("Lands", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) y;
+                Map<FoodWeb.Size, List<FoodWeb.Count>> plants = new java.util.EnumMap<>(FoodWeb.Size.class);
+                for (FoodWeb.Size s : FoodWeb.Size.values()) plants.put(s, counts(e.getList(s.name(), Tag.TAG_COMPOUND)));
+                w.lands.put(e.getString("Colony"), new FoodWeb.Census(plants, counts(e.getList("Grazers", Tag.TAG_COMPOUND)),
+                        counts(e.getList("Hunters", Tag.TAG_COMPOUND)), e.getInt("GathererKin"), e.getInt("HunterKin")));
+            }
+            into.put(w.planet, w);
+        }
+    }
+
+    private static ListTag counts(List<FoodWeb.Count> list) {
+        ListTag out = new ListTag();
+        for (FoodWeb.Count c : list) {
+            CompoundTag e = new CompoundTag();
+            e.putString("Species", c.species());
+            e.putString("Name", c.name());
+            e.putInt("N", c.n());
+            out.add(e);
+        }
+        return out;
+    }
+
+    private static List<FoodWeb.Count> counts(ListTag list) {
+        List<FoodWeb.Count> out = new ArrayList<>();
+        for (Tag x : list) out.add(new FoodWeb.Count(((CompoundTag) x).getString("Species"), ((CompoundTag) x).getString("Name"), ((CompoundTag) x).getInt("N")));
+        return out;
+    }
+
+    // ---- /primordia space climate -----------------------------------------------------------------------------
+
+    static final List<String[]> HELP = List.of(
+            new String[]{"space climate show", "this planet's air, heat, rows of life and level"},
+            new String[]{"space climate set <air> <heat>", "set this planet's gauges (0 to 100, best at 50)"},
+            new String[]{"space climate rows <0-3>", "count this many rows of life as filled here"},
+            new String[]{"space climate dawn [n]", "run n dawns for this planet and its colonies now"},
+            new String[]{"space climate threat <raid|blight>", "send trouble to your nearest colony here"});
+
+    private static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(Commands.literal("space").then(Commands.literal("climate")
+                .then(Commands.literal("show").executes(c -> show(c.getSource())))
+                .then(Commands.literal("set").then(Commands.argument("air", IntegerArgumentType.integer(0, 100))
+                        .then(Commands.argument("heat", IntegerArgumentType.integer(0, 100)).executes(c -> change(c.getSource(),
+                                w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat")))))))
+                .then(Commands.literal("rows").then(Commands.argument("n", IntegerArgumentType.integer(0, 3)).executes(c -> change(c.getSource(),
+                        w -> w.granted = IntegerArgumentType.getInteger(c, "n")))))
+                .then(Commands.literal("dawn").executes(c -> dawns(c.getSource(), 1))
+                        .then(Commands.argument("n", IntegerArgumentType.integer(1, 100)).executes(c -> dawns(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))
+                .then(Commands.literal("threat")
+                        .then(Commands.literal("raid").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.RAID)))
+                        .then(Commands.literal("blight").executes(c -> threat(c.getSource(), dev.primordia.core.voyage.Threats.Kind.BLIGHT)))))));
+    }
+
+    private static Optional<World> here(CommandSourceStack s) {
+        Optional<World> w = Planets.entryAt(s.getLevel()).map(p -> world(s.getServer(), p.getKey()));
+        if (w.isEmpty()) s.sendFailure(Component.literal("You are not on a planet"));
+        return w;
+    }
+
+    private static int show(CommandSourceStack s) {
+        Optional<World> found = here(s);
+        if (found.isEmpty()) return 0;
+        World w = found.get();
+        s.sendSuccess(() -> Component.literal(name(w.planet) + ": T" + w.stage.ordinal() + " " + w.stage.title + ". Air " + w.climate.air() + ", heat " + w.climate.heat()
+                + " (climate T" + w.climate.level() + "). Rows filled " + w.rows() + ". Devices " + w.climate.working(w.kinds()).size() + " of " + w.devices.size()
+                + " working. Colonies " + colonies(s.getServer(), w.planet).size() + " of " + w.stage.colonies + "."), false);
+        return 1;
+    }
+
+    private static int change(CommandSourceStack s, java.util.function.Consumer<World> how) {
+        Optional<World> w = here(s);
+        if (w.isEmpty()) return 0;
+        how.accept(w.get());
+        settle(s.getServer(), w.get());
+        return show(s);
+    }
+
+    private static int dawns(CommandSourceStack s, int n) {
+        Optional<World> w = here(s);
+        if (w.isEmpty()) return 0;
+        for (int i = 0; i < n; i++) forTestsDawn(s.getServer(), w.get().planet, true);
+        return show(s);
+    }
+
+    private static int threat(CommandSourceStack s, dev.primordia.core.voyage.Threats.Kind kind) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = s.getPlayerOrException();
+        Optional<Outpost> o = Outposts.here(p, p.level());
+        if (o.isEmpty()) {
+            s.sendFailure(Component.literal("Your town has no colony here"));
+            return 0;
+        }
+        ColonyThreats.strike(s.getServer(), o.get(), kind);
+        return 1;
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** One dawn for a planet and its colonies, now. */
+    public static void forTestsDawn(MinecraftServer server, String planetId, boolean attended) {
+        dawn(server, world(server, planetId), 1, attended);
+        for (Outpost o : colonies(server, planetId)) Outposts.forTestsDawn(server, o, 1);
+    }
+
+    public static void forTestsSet(MinecraftServer server, String planetId, int air, int heat, int rows) {
+        World w = world(server, planetId);
+        w.climate = w.climate.withGauges(air, heat);
+        w.granted = rows;
+        settle(server, w);
+    }
+
+    /** Brings a planet straight to a level and holds it there. */
+    public static void forTestsLevel(MinecraftServer server, String planetId, int level) {
+        World w = world(server, planetId);
+        Climate from = Climate.start(w.climate.airStart(), w.climate.heatStart());
+        w.climate = from.raisedTo(level);
+        w.granted = level;
+        w.stage = TerraRules.Stage.of(level);
+        settle(server, w);
+    }
+
+    public static void forTestsCensus(MinecraftServer server, Outpost o, FoodWeb.Census c) {
+        remember(server, o, c);
+    }
+
+    public static FoodWeb.Census forTestsCount(ServerLevel level, Outpost o) {
+        census(level, o);
+        return world(level.getServer(), o.planet()).lands.getOrDefault(landKey(o), FoodWeb.Census.NONE);
+    }
+
+    /** Stands a device for a planet without a block. */
+    public static void forTestsDevice(MinecraftServer server, String planetId, Climate.Device kind) {
+        World w = world(server, planetId);
+        w.devices.add(new Stand(1000 + w.devices.size(), kind, new UUID(0, 0)));
+    }
+
+    public static boolean forTestsAwake(MinecraftServer server, Outpost o) {
+        return awake(server, o);
+    }
+
+    public static void forTestsStrike(MinecraftServer server, Outpost o, dev.primordia.core.voyage.Threats.Kind kind) {
+        ColonyThreats.strike(server, o, kind);
+    }
+
+    public static int forTestsDevices(MinecraftServer server, String planetId) {
+        return world(server, planetId).devices.size();
+    }
+
+    /** Forgets a planet's climate, so tests start clean. */
+    public static void forTestsForget(MinecraftServer server, String planetId) {
+        if (Voyage.Data.get(server).climates.remove(planetId) != null) Voyage.Data.get(server).setDirty();
+        TerraChunks.refresh(server, planetId);
+    }
+}

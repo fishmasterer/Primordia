@@ -29,8 +29,10 @@ public final class SpiceRules {
     public static final int GLUT_MAX = 6;
     /** Lots of its own spice a post sells a town each day. */
     public static final int STOCK_PER_DAY = 4;
-    /** Spice an outpost gathers each dawn, the most its store holds, and what each terraforming stage adds a dawn. */
+    /** Spice a colony gathers by hand each dawn, and the most its store holds; each Works makes room for as much again. */
     public static final int GATHERED = 2, STORE = 16;
+    /** What a post pays for spice a colony's route brings, as a share of the day's price. */
+    public static final double BY_ROUTE = 0.7;
     /** DNA for the first sale of each spice. Later sales pay emeralds only. */
     public static final int FIRST_SALE_DNA = 40;
 
@@ -97,19 +99,45 @@ public final class SpiceRules {
         return lastDay == today ? Math.max(0, STOCK_PER_DAY - boughtThatDay) : STOCK_PER_DAY;
     }
 
+    /** Scrambles a number, for choices that follow from a seed. */
+    public static long mix(long h) {
+        h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ h >>> 27) * 0x94D049BB133111EBL;
+        return h ^ h >>> 31;
+    }
+
+    /** How many generated planets in a hundred grow each spice, in {@link Spice}'s order: the dearer, the fewer. */
+    static final int[] SHARE = {24, 24, 17, 17, 8, 7, 3};
+
     /**
-     * Spice an outpost gathers a dawn. A dead world grows nothing until the land round the outpost is Living, and the
-     * better the land the more every other world gives.
+     * The spice of any planet: a story planet's own, or the one a generated planet rolls from the world's seed and its
+     * address. Other planets (the End, a datapack's) grow none.
      */
-    public static int gathers(String planetId, TerraRules.Stage stage) {
-        Optional<Spice> s = Spice.ofPlanet(planetId);
-        if (s.isEmpty()) return 0;
-        if (s.get() == Spice.DUSTROOT && stage != TerraRules.Stage.LIVING) return 0;
+    public static Optional<Spice> of(String planetId, long seed) {
+        Optional<Spice> story = Spice.ofPlanet(planetId);
+        if (story.isPresent() || dev.primordia.core.galaxy.PlanetId.ofDimension(planetId).isEmpty()) return story;
+        int roll = (int) Math.floorMod(mix(seed ^ mix(planetId.hashCode())), 100L);
+        for (Spice s : Spice.values()) if ((roll -= SHARE[s.ordinal()]) < 0) return Optional.of(s);
+        return Optional.of(Spice.MOONSALT);
+    }
+
+    /**
+     * Spice the kin of a colony gather by hand each dawn, before any Works. The better the land the more they find,
+     * and Dustroot grows only on a Living world.
+     */
+    public static int gathers(Optional<Spice> spice, TerraRules.Stage stage) {
+        if (spice.isEmpty() || spice.get() == Spice.DUSTROOT && stage != TerraRules.Stage.LIVING) return 0;
         return GATHERED + stage.lots;
     }
 
     /** The store after {@code days} dawns: it fills and then rests, and nothing is thrown away. */
-    public static int stored(int stored, long days, int perDawn) {
-        return (int) Math.min(STORE, Math.max(0, stored) + Math.max(0, days) * Math.max(0, perDawn));
+    public static int stored(int stored, long days, int perDawn, int room) {
+        int had = Math.max(0, stored);
+        return (int) Math.max(had, Math.min(room, had + Math.max(0, days) * Math.max(0, perDawn)));
+    }
+
+    /** Emeralds a post pays for a lot a route brings, when it pays {@code price} at the counter. */
+    public static int byRoute(int price) {
+        return Math.max(1, (int) Math.floor(price * BY_ROUTE));
     }
 }

@@ -1,0 +1,84 @@
+{
+    DataVersion: 1,
+    Beacons: [],
+    Depots: {},
+    Drives: {},
+    Firsts: [],
+    Pads: {},
+    Ships: [],
+    Waymarks: {},
+    Outposts: [
+        {
+            Town: [I; 885880171, 1084836263, -2042765869, -744507105],
+            Planet: "primordia:hush",
+            Dim: "primordia:hush",
+            Pos: 2199023255616L,
+            Waiting: 3,
+            Day: 40L,
+            Buildings: [
+                {
+                    Kind: "house",
+                    Quarter: "SOUTH_EAST",
+                    Ex: 0,
+                    Ez: 0,
+                    Order: [I; 1, 2, 3, 4],
+                    Done: 1b
+                }
+            ],
+            Colonists: [
+                [I; 5, 6, 7, 8]
+            ],
+            Emitters: [L; 549755813954L, 824633720898L],
+            Terra: 15,
+            Shifted: 49
+        },
+        {
+            Town: [I; 1009357959, 401689706, -1154886747, -26795535],
+            Planet: "primordia:hush",
+            Dim: "primordia:hush",
+            Pos: 274877906944000L,
+            Waiting: 3,
+            Day: 40L,
+            Buildings: [
+                {
+                    Kind: "house",
+                    Quarter: "SOUTH_EAST",
+                    Ex: 0,
+                    Ez: 0,
+                    Order: [I; 1, 2, 3, 4],
+                    Done: 1b
+                }
+            ],
+            Colonists: [
+                [I; 5, 6, 7, 8]
+            ],
+            Emitters: [L; 274877907010L],
+            Terra: 4,
+            Shifted: 9
+        },
+        {
+            Town: [I; 885880171, 1084836263, -2042765869, -744507105],
+            Planet: "primordia:scald",
+            Dim: "primordia:scald",
+            Pos: 2199023255616L,
+            Waiting: 3,
+            Day: 40L,
+            Buildings: [
+                {
+                    Kind: "house",
+                    Quarter: "SOUTH_EAST",
+                    Ex: 0,
+                    Ez: 0,
+                    Order: [I; 1, 2, 3, 4],
+                    Done: 1b
+                }
+            ],
+            Colonists: [
+                [I; 5, 6, 7, 8]
+            ],
+            Emitters: [L; 549755813954L],
+            Terra: 5,
+            Shifted: 9
+        }
+    ]
+}

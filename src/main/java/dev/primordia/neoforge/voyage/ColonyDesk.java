@@ -1,0 +1,156 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.ColonyRules;
+import dev.primordia.core.voyage.FoodWeb;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.TerraRules;
+import dev.primordia.core.voyage.Vents;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.network.Net;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+import java.util.Optional;
+
+/** The colony's screen, server side: what it shows, and what its buttons do. */
+public final class ColonyDesk {
+    private ColonyDesk() {}
+
+    /** Server → client: open (or refresh) a colony's screen. */
+    public record Show(CompoundTag screen) implements CustomPacketPayload {
+        public static final Type<Show> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "colony"));
+        public static final StreamCodec<ByteBuf, Show> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Show::new, Show::screen);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: do this at the colony whose Outpost block stands here. The server checks everything again. */
+    public record Act(BlockPos pos, String act, String arg) implements CustomPacketPayload {
+        public static final Type<Act> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "colony_act"));
+        public static final StreamCodec<ByteBuf, Act> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Act::pos,
+                ByteBufCodecs.stringUtf8(16), Act::act, ByteBufCodecs.stringUtf8(128), Act::arg, Act::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void payloads(PayloadRegistrar r) {
+        r.playToClient(Show.TYPE, Show.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ColonyScreen.open(msg.screen())));
+        r.playToServer(Act.TYPE, Act.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) act(p, msg.pos(), msg.act(), msg.arg());
+        }));
+    }
+
+    static void open(ServerPlayer p, Outpost o) {
+        Net.send(p, new Show(screen(p.server, Outposts.current(p.server, o))));
+    }
+
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home. */
+    public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
+        Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
+        if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
+        Outpost o = found.get();
+        switch (act) {
+            case "collect" -> Empires.collect(p, o);
+            case "sell" -> {
+                if (!arg.isEmpty() && Empires.postEmpire(p.server, arg).isEmpty()) return false;
+                Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
+            }
+            case "home" -> {
+                if (p.isPassenger()) p.stopRiding();
+                Planets.sendHome(p);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+        open(p, o);
+        return true;
+    }
+
+    /** Everything the screen shows. */
+    public static CompoundTag screen(MinecraftServer server, Outpost o) {
+        CompoundTag t = new CompoundTag();
+        Climates.World w = Climates.world(server, o.planet());
+        TerraRules.Stage stage = w.stage;
+        t.putLong("Pos", Outposts.pos(o).asLong());
+        t.putString("Planet", Climates.name(o.planet()));
+        t.putInt("Level", stage.ordinal());
+        t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat()});
+        t.putInt("ClimateLevel", w.climate.level());
+        t.putInt("Unfilled", w.climate.unfilled());
+        t.putInt("Rooted", w.climate.rooted());
+        var rows = FoodWeb.rows(w.lands.values());
+        t.putInt("Filled", w.rows());
+        t.putBoolean("Slipping", w.climate.slipping(w.rows()));
+        ListTag rl = new ListTag();
+        for (FoodWeb.Row r : rows) {
+            CompoundTag e = new CompoundTag();
+            ListTag names = new ListTag();
+            for (String n : r.places()) names.add(StringTag.valueOf(n));
+            e.put("Names", names);
+            e.putInt("Helper", r.helper());
+            rl.add(e);
+        }
+        t.put("Rows", rl);
+        var working = w.climate.working(w.kinds());
+        int[] devices = new int[Climate.Device.values().length];
+        for (Climate.Device d : w.kinds()) devices[d.ordinal()]++;
+        t.putIntArray("Devices", devices);
+        t.putInt("Working", working.size());
+
+        t.putBoolean("Awake", Climates.awake(server, o));
+        t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
+        t.putInt("Cheer", ColonyRules.cheer(o));
+        t.putInt("Lots", ColonyRules.made(o, stage));
+        t.putInt("Waiting", o.waiting());
+        t.putInt("Store", ColonyRules.store(o));
+        t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));
+        t.putInt("Kin", o.colonists().size());
+        Climates.spice(server, o.planet()).ifPresent(s -> {
+            t.putString("Spice", s.id);
+            t.putInt("Stored", Empires.stored(server, o.town(), o.key()));
+            t.putInt("Room", ColonyRules.spiceRoom(o));
+            t.putInt("ADawn", Outposts.spiceADawn(server, o));
+            var vents = Climates.vents(server, o.planet());
+            t.putInt("Fed", ColonyRules.fedWorks(o, vents));
+            int[] v = Vents.nearest(vents, o.x(), o.z());
+            if (v != null) t.putIntArray("Vent", new int[]{v[0], v[1], (int) Math.round(Math.sqrt(o.distanceSq(v[0], v[1])))});
+            ListTag posts = new ListTag();
+            for (String planet : new java.util.TreeMap<>(Empires.owners(server)).keySet()) {
+                CompoundTag e = new CompoundTag();
+                e.putString("Planet", planet);
+                e.putString("Name", Climates.name(planet));
+                e.putInt("Pays", SpiceRules.byRoute(Empires.pays(server, o.town(), planet, s)));
+                posts.add(e);
+            }
+            t.put("Posts", posts);
+        });
+        t.putString("Sells", o.sells());
+        ListTag plots = new ListTag();
+        for (var b : o.buildings()) {
+            CompoundTag e = new CompoundTag();
+            e.putString("Kind", b.kind().id);
+            e.putInt("X", b.plot().minX());
+            e.putInt("Z", b.plot().minZ());
+            e.putBoolean("Done", b.done());
+            plots.add(e);
+        }
+        t.put("Plots", plots);
+        return t;
+    }
+}

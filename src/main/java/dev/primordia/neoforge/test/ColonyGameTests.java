@@ -1,0 +1,291 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.FoodWeb;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.TerraRules.Stage;
+import dev.primordia.core.voyage.Threats;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyThreats;
+import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.Outposts;
+import dev.primordia.neoforge.voyage.TerraChunks;
+import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.worldgen.RuntimePlanets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Colonies, climate and food webs on planets made for the test. Each test has a planet of its own and drops it. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class ColonyGameTests {
+    private ColonyGameTests() {}
+
+    /** As in RuntimePlanetGameTests: a planet closes on other threads while test ticks race on. */
+    private static final int PATIENCE = 60000;
+
+    private static PlanetRecipe moon(String star, long seed) {
+        return TestPlanets.moon(new PlanetId("gametest-" + star, 0), seed);
+    }
+
+    private static Outpost colony(MinecraftServer server, String planet, UUID town, int x, long founded) {
+        Outpost o = Outpost.found(town, planet, planet, x, 100, 0, founded);
+        Voyage.Data.get(server).putOutpost(o);
+        return o;
+    }
+
+    /** Land that fills this many rows. */
+    private static FoodWeb.Census rows(int n) {
+        Map<FoodWeb.Size, List<FoodWeb.Count>> plants = new EnumMap<>(FoodWeb.Size.class);
+        for (FoodWeb.Size s : FoodWeb.Size.values()) plants.put(s, kinds(s.name(), n, FoodWeb.GROWING));
+        return new FoodWeb.Census(plants, kinds("grazer", 2 * n, FoodWeb.HERD), kinds("hunter", n, FoodWeb.HERD), 0, 0);
+    }
+
+    private static List<FoodWeb.Count> kinds(String name, int n, int each) {
+        List<FoodWeb.Count> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) out.add(new FoodWeb.Count(name + i, name + i, each));
+        return out;
+    }
+
+    private static BlockState[] blocks(ServerLevel level, ChunkPos at) {
+        LevelChunk chunk = level.getChunk(at.x, at.z);
+        BlockState[] out = new BlockState[16 * 16 * level.getHeight()];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int i = 0;
+        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++)
+            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) out[i++] = chunk.getBlockState(pos.set(at.getMinBlockX() + x, y, at.getMinBlockZ() + z));
+        return out;
+    }
+
+    private static int differences(BlockState[] a, BlockState[] b) {
+        int n = 0;
+        for (int i = 0; i < a.length; i++) if (a[i] != b[i]) n++;
+        return n;
+    }
+
+    private static int count(BlockState[] in, net.minecraft.world.level.block.Block what) {
+        int n = 0;
+        for (BlockState s : in) if (s.is(what)) n++;
+        return n;
+    }
+
+    private static String biome(ServerLevel level, ChunkPos at) {
+        return level.getChunk(at.x, at.z).getNoiseBiome(QuartPos.fromBlock(at.getMiddleBlockX()), QuartPos.fromBlock(100), QuartPos.fromBlock(at.getMiddleBlockZ()))
+                .unwrapKey().orElseThrow().location().toString();
+    }
+
+    private static ChunkPos ventless(MinecraftServer server, String planet, int from) {
+        for (int x = from; ; x++) {
+            int cx = x;
+            if (Climates.vents(server, planet).stream().noneMatch(v -> v[0] >> 4 == cx && v[1] >> 4 == 30)) return new ChunkPos(x, 30);
+        }
+    }
+
+    private static void forget(MinecraftServer server, PlanetRecipe recipe, Outpost... colonies) {
+        for (Outpost o : colonies) Outposts.forTestsForget(server, o.town());
+        Climates.forTestsForget(server, recipe.id().dimension());
+        RuntimePlanets.drop(server, recipe.id());
+    }
+
+    /** Devices and rows raise a planet from Barren to Living, its ground turning at each level; without the rows it slides back, and its own ground returns. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aPlanetIsRaisedToLivingAndSlidesBack(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("climate", 41);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        Outpost o = colony(server, id, UUID.randomUUID(), 0, 0);
+        try {
+            ChunkPos at = ventless(server, id, 30);
+            BlockState[] bare = blocks(level, at);
+            String air = biome(level, at);
+            helper.assertTrue(Climates.stage(server, id) == Stage.BARREN && Climates.climate(server, id).air() < 10, "An airless moon starts Barren: " + Climates.climate(server, id));
+            for (Climate.Device d : new Climate.Device[]{Climate.Device.AIR_PUMP, Climate.Device.AIR_PUMP, Climate.Device.AIR_PUMP, Climate.Device.HEATER, Climate.Device.HEATER})
+                Climates.forTestsDevice(server, id, d);
+            for (int i = 0; i < 2; i++) Climates.forTestsDawn(server, id, true);
+            helper.assertTrue(Climates.stage(server, id) == Stage.BARREN, "Two dawns are not enough");
+
+            List<String> airs = new ArrayList<>(List.of(air));
+            int grass = -1;
+            for (int want = 1; want <= 3; want++) {
+                Climates.forTestsCensus(server, o, rows(want));
+                for (int i = 0; i < 15 && Climates.stage(server, id).ordinal() < want; i++) Climates.forTestsDawn(server, id, true);
+                helper.assertTrue(Climates.stage(server, id).ordinal() == want, "Row " + want + " and the devices bring T" + want + ": " + Climates.stage(server, id) + " " + Climates.climate(server, id));
+                TerraChunks.forTestsTurn(level, at);
+                BlockState[] now = blocks(level, at);
+                String biome = biome(level, at);
+                helper.assertTrue(!airs.contains(biome), "The air changes at T" + want + ": " + biome);
+                airs.add(biome);
+                int green = count(now, Blocks.GRASS_BLOCK);
+                helper.assertTrue(want == 1 ? count(now, Blocks.COARSE_DIRT) > 80 && green == 0 : green > grass, "The ground changes at T" + want + ": " + green + " grass");
+                grass = green;
+            }
+            helper.assertTrue(TerraChunks.nativeBiome(level, at.getMiddleBlockPosition(100)).unwrapKey().orElseThrow().location().toString().equals(air), "Its own species still know its first air");
+
+            // Everyone away: nothing slips however long it is. Someone on: after three dawns it does, a level at a time.
+            Climates.forTestsCensus(server, o, FoodWeb.Census.NONE);
+            for (int i = 0; i < 40; i++) Climates.forTestsDawn(server, id, false);
+            helper.assertTrue(Climates.stage(server, id) == Stage.LIVING, "It holds while everyone is away");
+            for (int i = 0; i < 3; i++) Climates.forTestsDawn(server, id, true);
+            helper.assertTrue(Climates.stage(server, id) == Stage.LIVING, "It holds for three dawns");
+            int last = 3, steps = 0;
+            for (int i = 0; i < 60; i++) {
+                Climates.forTestsDawn(server, id, true);
+                int now = Climates.stage(server, id).ordinal();
+                helper.assertTrue(now <= last && last - now <= 1, "It falls a level at a time");
+                if (now < last) steps++;
+                last = now;
+                if (last == 0) break;
+            }
+            helper.assertTrue(last == 0 && steps == 3, "It slides all the way back: T" + last);
+            Climates.forTestsSet(server, id, 4, 25, 0);
+            TerraChunks.forTestsTurn(level, at);
+            helper.assertTrue(differences(bare, blocks(level, at)) == 0, "Its own ground is back: " + differences(bare, blocks(level, at)) + " blocks differ");
+            helper.assertTrue(biome(level, at).equals(air), "And its air: " + biome(level, at));
+            helper.assertTrue(Climates.forTestsDevices(server, id) == 5 && Voyage.Data.get(server).outposts(o.town()).containsKey(id), "Nothing built was lost");
+        } finally {
+            forget(server, recipe, o);
+        }
+        helper.succeed();
+    }
+
+    /** A turned chunk isn't one somebody used: a prune takes it and it turns the same again. One that was used is kept, and still knows its own ground. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = PATIENCE)
+    public static void turnedGroundSurvivesUnloadAndPrune(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("turned", 42);
+        PlanetId pid = recipe.id();
+        String id = pid.dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        ChunkPos kept = ventless(server, id, 30), thrown = ventless(server, id, kept.x + 3);
+        BlockState[] bareKept = blocks(level, kept), bareThrown = blocks(level, thrown);
+        int[] vent = Climates.vents(server, id).get(0);
+        ChunkPos ventAt = new ChunkPos(vent[0] >> 4, vent[1] >> 4);
+        level.getChunk(ventAt.x, ventAt.z);
+        TerraChunks.forTestsTurn(level, ventAt);
+        helper.assertTrue(count(blocks(level, ventAt), TerraChunks.VENT.get()) == 1, "A spice vent stands at its spot");
+        Climates.forTestsLevel(server, id, 3);
+        TerraChunks.forTestsTurn(level, kept);
+        TerraChunks.forTestsTurn(level, thrown);
+        BlockState[] greenKept = blocks(level, kept), greenThrown = blocks(level, thrown);
+        helper.assertTrue(differences(bareKept, greenKept) > 200 && differences(bareThrown, greenThrown) > 200, "Both chunks turned");
+        level.getChunk(kept.x, kept.z).setInhabitedTime(1);
+        level.getChunk(kept.x, kept.z).setUnsaved(true);
+        helper.assertTrue(RuntimePlanets.prune(server, pid) == RuntimePlanets.Answer.STARTED, "The prune starts");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(pid) && !RuntimePlanets.isFiling(pid), "Waiting for the planet to close")).thenExecute(() -> {
+            int[] did = RuntimePlanets.lastPrune(pid).orElseThrow();
+            helper.assertTrue(did[0] == 1, "Turning a chunk or giving it a vent isn't using it: " + did[0] + " kept");
+            ServerLevel again = RuntimePlanets.open(server, pid);
+            helper.assertTrue(differences(greenKept, blocks(again, kept)) == 0, "The kept chunk was saved as it was");
+            helper.assertTrue(biome(again, kept).equals("minecraft:flower_forest"), "Its air too: " + biome(again, kept));
+            blocks(again, thrown);
+            TerraChunks.forTestsTurn(again, thrown);
+            helper.assertTrue(differences(greenThrown, blocks(again, thrown)) == 0, "The chunk made again turns the same: " + differences(greenThrown, blocks(again, thrown)) + " blocks differ");
+            Climates.forTestsForget(server, id);
+            TerraChunks.forTestsTurn(again, kept);
+            helper.assertTrue(differences(bareKept, blocks(again, kept)) == 0, "The kept chunk still knows its own ground: " + differences(bareKept, blocks(again, kept)) + " blocks differ");
+            forget(server, recipe);
+        }).thenSucceed();
+    }
+
+    /** A planet's level sets how many colonies work, counting both teams', the oldest first. The rest sleep and lose nothing. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void coloniesShareAPlanetAcrossTwoTeams(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("shared", 43);
+        String id = recipe.id().dimension();
+        RuntimePlanets.make(server, recipe);
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
+        Outpost a = colony(server, id, first, 0, 1), b = colony(server, id, second, 300, 2);
+        Outpost c = Outpost.found(first, id, id, 600, 100, 0, 3).withNumber(2);
+        Voyage.Data.get(server).putOutpost(c);
+        try {
+            helper.assertTrue(Voyage.Data.get(server).outposts(first).size() == 2, "One team can hold two colonies on a planet");
+            boolean[][] want = {{true, false, false}, {true, false, false}, {true, true, false}, {true, true, true}};
+            for (int l = 0; l <= 3; l++) {
+                Climates.forTestsLevel(server, id, l);
+                boolean[] now = {Climates.forTestsAwake(server, a), Climates.forTestsAwake(server, b), Climates.forTestsAwake(server, c)};
+                helper.assertTrue(java.util.Arrays.equals(now, want[l]), "At T" + l + " these are awake: " + java.util.Arrays.toString(now));
+            }
+            Climates.forTestsLevel(server, id, 0);
+            var V = Voyage.Data.get(server);
+            V.putOutpost(b.worked(3, b.day()));
+            Climates.forTestsDawn(server, id, true);
+            int sentA = V.depot(first).values().stream().mapToInt(Integer::intValue).sum();
+            int left = V.outposts(second).get(id).waiting() * dev.primordia.core.voyage.ColonyRules.LOT + V.depot(second).values().stream().mapToInt(Integer::intValue).sum();
+            helper.assertTrue(sentA == dev.primordia.core.voyage.ColonyRules.LOT, "The colony that is awake sends its lot home: " + sentA);
+            helper.assertTrue(left == 3 * dev.primordia.core.voyage.ColonyRules.LOT, "The one asleep makes nothing and keeps what it had: " + left);
+        } finally {
+            forget(server, recipe, a, b);
+        }
+        helper.succeed();
+    }
+
+    /** With a whole team away no threat comes, however long it is; and one nobody answers takes a quarter at most, once a day. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void nothingHappensToAColonyWhileItsTeamIsAway(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("away", 44);
+        String id = recipe.id().dimension();
+        RuntimePlanets.make(server, recipe);
+        Outpost o = colony(server, id, UUID.randomUUID(), 0, -100);
+        try {
+            Empires.stored(server, o.town(), id);
+            Empires.forTestsAgeStore(server, o.town(), id, 100);
+            int full = Empires.stored(server, o.town(), id);
+            helper.assertTrue(full == dev.primordia.core.voyage.SpiceRules.STORE, "A made planet grows spice and the colony gathers it: " + full);
+            for (int i = 0; i < 60; i++) {
+                Climates.forTestsDawn(server, id, false);
+                Outpost now = Voyage.Data.get(server).outposts(o.town()).get(id);
+                helper.assertTrue(now.threat() == o.threat() && !ColonyThreats.forTestsWaiting(now) && Empires.stored(server, o.town(), id) == full, "Dawn " + i + " brings nothing");
+            }
+            Climates.forTestsStrike(server, o, Threats.Kind.RAID);
+            helper.assertTrue(Empires.stored(server, o.town(), id) == full - full / 4 && !ColonyThreats.forTestsWaiting(o), "Unanswered, it takes a quarter: " + Empires.stored(server, o.town(), id));
+            helper.assertTrue(Voyage.Data.get(server).outposts(o.town()).get(id).threat() == dev.primordia.neoforge.clock.WorldClock.day(server), "And that was today's");
+        } finally {
+            forget(server, recipe, o);
+        }
+        helper.succeed();
+    }
+
+    /** An outpost's Emitters and its green land from before planets had a climate: the planet gets its level and keeps it. */
+    @GameTest(template = "floor", batch = "colonies")
+    public static void oldTerraformedLandKeepsItsLevel(GameTestHelper helper) throws Exception {
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.27.0-colonies").resolve("world").resolve("primordia_voyage.snbt"));
+        CompoundTag now = SaveFormats.VOYAGE.upgrade(1, old.copy());
+        var planets = now.getList("Climates", Tag.TAG_COMPOUND);
+        helper.assertTrue(planets.size() == 2, "One climate for each planet with an outpost: " + planets.size());
+        CompoundTag hush = planets.getCompound(0), scald = planets.getCompound(1);
+        helper.assertTrue(hush.getString("Planet").equals("primordia:hush") && hush.getInt("Level") == 3 && hush.getList("Devices", Tag.TAG_COMPOUND).size() == 3,
+                "Two teams' land on one planet: the better stage and every Emitter: " + hush);
+        helper.assertTrue(scald.getInt("Level") == 1 && scald.getList("Devices", Tag.TAG_COMPOUND).getCompound(0).getString("Kind").equals("emitter"), "Stirring land is Sheltered: " + scald);
+        helper.assertTrue(now.getList("Outposts", Tag.TAG_COMPOUND).stream().noneMatch(t -> ((CompoundTag) t).contains("Terra")), "The outposts let go of it");
+        Climate rooted = Climate.begin("primordia:hush", List.of("no_air")).raisedTo(3).withRooted(3);
+        for (int i = 0; i < 30; i++) rooted = rooted.dawn(List.of(), 0, 1, true);
+        helper.assertTrue(rooted.level() == 3, "And no food web is asked of it");
+        helper.succeed();
+    }
+}

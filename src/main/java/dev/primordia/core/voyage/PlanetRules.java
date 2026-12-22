@@ -114,7 +114,12 @@ public final class PlanetRules {
 
     /** One second of exposure: fills by what cover doesn't keep off, empties under shelter. 0 to 1. */
     public static double expose(double meter, double cover, boolean sheltered) {
-        double next = sheltered ? meter - DRAIN : meter + (1 - cover) / FILL_SECONDS;
+        return expose(meter, cover, sheltered, 1);
+    }
+
+    /** @param pace how fast the planet's hazards bite at its level ({@link TerraRules.Stage#exposure}); at 0 it is all shelter */
+    public static double expose(double meter, double cover, boolean sheltered, double pace) {
+        double next = sheltered || pace <= 0 ? meter - DRAIN : meter + (1 - cover) * pace / FILL_SECONDS;
         return Math.max(0, Math.min(1, next));
     }
 

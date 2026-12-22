@@ -2426,7 +2426,8 @@ public class CreatureEntity extends TamableAnimal {
                     : WildSpawns.designFor(level.getLevel(), from, herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
-                makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
+                makeAlpha(WildSpawns.nativeParts(level instanceof net.minecraft.server.level.ServerLevel sl
+                        ? dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(sl, blockPosition()) : level.getBiome(blockPosition())));
             } else if (reason == MobSpawnType.NATURAL && wildMark != null && !wildMark.aquatic()
                     && dev.primordia.core.wild.HerdLife.young(herd.seed, herd.members)) {
                 // Some of a land herd's later members are its young, part-grown.

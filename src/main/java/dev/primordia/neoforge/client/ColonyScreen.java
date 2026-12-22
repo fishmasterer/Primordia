@@ -1,0 +1,309 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.ColonyRules;
+import dev.primordia.core.voyage.FoodWeb;
+import dev.primordia.core.voyage.Spice;
+import dev.primordia.core.voyage.TerraRules;
+import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.voyage.ColonyDesk;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
+
+/**
+ * A colony's screen, opened at its Outpost block. One tab is the colony: its plots, its cheer, the spice in its store
+ * and where the route sells it. The other is the planet, shared by every team: its air and heat, and the rows of life
+ * that hold its level. Every button sends one act; the server checks it and sends the screen again.
+ */
+public class ColonyScreen extends Screen {
+    private static final Theme T = Theme.DRAFT;
+    private static final int W = 360, H = 226, TAB_W = 74, TAB_H = 18, CELL = 21;
+    private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
+
+    private CompoundTag data;
+    private boolean planetTab;
+
+    public ColonyScreen(CompoundTag data) {
+        super(Component.literal(Tidepool.tr("voyage.colony.title")));
+        this.data = data;
+    }
+
+    public static void open(CompoundTag screen) {
+        if (Minecraft.getInstance().screen instanceof ColonyScreen open) {
+            open.data = screen;
+            open.rebuildWidgets();
+        } else Minecraft.getInstance().setScreen(new ColonyScreen(screen));
+    }
+
+    private Tidepool.Rect frame() {
+        return Tidepool.frame(width, height, W, H);
+    }
+
+    private TerraRules.Stage stage() {
+        return TerraRules.Stage.of(data.getInt("Level"));
+    }
+
+    private void send(String act, String arg) {
+        PacketDistributor.sendToServer(new ColonyDesk.Act(BlockPos.of(data.getLong("Pos")), act, arg));
+    }
+
+    /** The posts the route can sell to, after "nowhere". */
+    private ListTag posts() {
+        return data.getList("Posts", Tag.TAG_COMPOUND);
+    }
+
+    private int sellingTo() {
+        for (int i = 0; i < posts().size(); i++) if (posts().getCompound(i).getString("Planet").equals(data.getString("Sells"))) return i;
+        return -1;
+    }
+
+    /** Moves the route on to the next post, round past "nowhere". */
+    private void nextPost(int step) {
+        int n = posts().size() + 1, at = Math.floorMod(sellingTo() + 1 + step, n) - 1;
+        send("sell", at < 0 ? "" : posts().getCompound(at).getString("Planet"));
+    }
+
+    @Override
+    protected void init() {
+        this.font = Tidepool.font();
+        Tidepool.Rect f = frame();
+        int y = f.bottom() - 28;
+        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.home")), b -> { send("home", ""); onClose(); })
+                .bounds(f.x() + 12, y, 74, Tidepool.BUTTON_H).theme(T).build());
+        if (planetTab || !data.contains("Spice")) return;
+        int rx = f.x() + 178, rw = f.right() - 12 - rx;
+        var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(rx, y, rw, Tidepool.BUTTON_H).theme(T).primary().build();
+        take.active = data.getInt("Stored") > 0;
+        addRenderableWidget(take);
+        int sy = f.y() + 160;
+        addRenderableWidget(TidepoolButton.tide(Component.literal("<"), b -> nextPost(-1)).bounds(rx, sy, 18, Tidepool.BUTTON_H).theme(T).build());
+        addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPost(1)).bounds(rx + rw - 18, sy, 18, Tidepool.BUTTON_H).theme(T).build());
+    }
+
+    private Tidepool.Rect tab(int i) {
+        Tidepool.Rect f = frame();
+        return new Tidepool.Rect(f.x() + 12 + i * (TAB_W + 4), f.y() + 24, TAB_W, TAB_H);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        for (int i = 0; i < 2; i++) {
+            Tidepool.Rect r = tab(i);
+            if (mx >= r.x() && mx < r.right() && my >= r.y() && my < r.bottom()) {
+                show(i == 1);
+                Tidepool.click();
+                return true;
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    /** Turns to a tab. Also for {@link DevShots}. */
+    void show(boolean planet) {
+        planetTab = planet;
+        rebuildWidgets();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        Tidepool.scrim(g, width, height);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g, mouseX, mouseY, partialTick);
+        Tidepool.Rect f = frame();
+        T.panel(g, f);
+        T.titlePlate(g, font, Tidepool.tr("voyage.colony.title_at", data.getString("Planet")), f.cx(), f.y() + 4);
+        for (int i = 0; i < 2; i++) {
+            Tidepool.Rect r = tab(i);
+            boolean on = planetTab == (i == 1);
+            T.tab(g, r.x(), r.y(), r.w(), r.h(), on);
+            Tidepool.centred(g, font, Tidepool.tr(i == 0 ? "voyage.colony.tab_colony" : "voyage.colony.tab_planet"), r.cx(), r.y() + 5, on ? T.text() : T.muted(), false);
+        }
+        Tidepool.right(g, font, Tidepool.tr("voyage.colony.level", data.getInt("Level"), stage().title), f.right() - 12, f.y() + 29, T.head(), false);
+        List<String> tip = planetTab ? planet(g, f, mouseX, mouseY) : colony(g, f, mouseX, mouseY);
+        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+    }
+
+    private static boolean over(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    private int line(GuiGraphics g, String s, int x, int y, int w, int colour) {
+        for (var l : font.split(Component.literal(s), w)) {
+            g.drawString(font, l, x, y, colour, false);
+            y += 10;
+        }
+        return y;
+    }
+
+    // ---- the colony -------------------------------------------------------------------------------------------
+
+    /** The plots drawn as they lie, north at the top, with the Outpost block in the middle. */
+    private List<String> colony(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
+        List<String> tip = List.of();
+        int x = f.x() + 12, y = f.y() + 46, side = CELL * 5 + 8;
+        T.card(g, x, y, 156, side + 34);
+        int gx = x + (156 - side) / 2 + 4, gy = y + 4;
+        for (CityPlan.Plot p : CityPlan.plots(ColonyRules.RINGS)) {
+            int cx = gx + cell(p.minX()) * CELL, cy = gy + cell(p.minZ()) * CELL;
+            CompoundTag b = built(p);
+            boolean done = b != null && b.getBoolean("Done");
+            g.fill(cx, cy, cx + CELL - 2, cy + CELL - 2, 0x50101C2C);
+            if (b != null) {
+                g.fill(cx + 1, cy + 1, cx + CELL - 3, cy + CELL - 3, (done ? 0xFF000000 : 0x60000000) | colour(b.getString("Kind")));
+                Tidepool.centred(g, font, Tidepool.tr("voyage.colony.short." + b.getString("Kind")), cx + CELL / 2 - 1, cy + 6, 0xFF12263E, false);
+            }
+            if (over(mx, my, cx, cy, CELL - 2, CELL - 2))
+                tip = b == null ? List.of(Tidepool.tr("voyage.colony.empty_plot")) : List.of(Tidepool.tr("voyage.colony.kind." + b.getString("Kind")),
+                        Tidepool.tr(done ? "voyage.colony.does." + b.getString("Kind") : "voyage.colony.building"));
+        }
+        g.fill(gx + 2 * CELL + 5, gy + 2 * CELL + 5, gx + 3 * CELL - 7, gy + 3 * CELL - 7, 0xFFF2C14E);
+        int cheer = data.getInt("Cheer"), ty = y + side + 2;
+        g.drawString(font, Tidepool.tr("voyage.colony.cheer", (cheer > 0 ? "+" : "") + cheer), x + 8, ty, cheer < 0 ? BAD : cheer > 0 ? GOOD : T.text(), false);
+        Tidepool.right(g, font, Tidepool.tr("voyage.colony.kin", data.getInt("Kin")), x + 148, ty, T.muted(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store")), 142), x + 8, ty + 11, T.text(), false);
+        if (over(mx, my, x, ty - 2, 156, 11)) tip = List.of(Tidepool.tr("voyage.colony.cheer_tip"), Tidepool.tr("voyage.colony.cheer_tip2"));
+        if (over(mx, my, x, ty + 9, 156, 12)) tip = List.of(Tidepool.tr("voyage.colony.route_tip", data.getInt("Carries")));
+
+        int rx = f.x() + 178, rw = f.right() - 12 - rx, ry = f.y() + 48;
+        if (!data.getBoolean("Awake")) {
+            ry = line(g, Tidepool.tr("voyage.colony.asleep", stage().colonies), rx, ry, rw, BAD) + 3;
+        }
+        Spice spice = Spice.byId(data.getString("Spice")).orElse(null);
+        if (spice == null) {
+            line(g, Tidepool.tr("voyage.colony.no_spice"), rx, ry, rw, T.muted());
+            return tip;
+        }
+        g.fill(rx, ry, rx + 8, ry + 8, 0xFF12263E);
+        g.fill(rx + 1, ry + 1, rx + 7, ry + 7, 0xFF000000 | spice.colour);
+        g.drawString(font, EnvoyScreen.spiceName(spice), rx + 12, ry, T.head(), false);
+        Tidepool.right(g, font, data.getInt("Stored") + " / " + data.getInt("Room"), rx + rw, ry, T.text(), false);
+        ry += 12;
+        T.bar(g, rx, ry, rw, data.getInt("Stored") / (double) Math.max(1, data.getInt("Room")), 0xFF000000 | spice.colour);
+        ry += 12;
+        ry = line(g, Tidepool.tr("voyage.colony.a_dawn", data.getInt("ADawn")), rx, ry, rw, T.text()) + 2;
+        int[] vent = data.getIntArray("Vent");
+        if (vent.length == 3 && ry < f.y() + 128) ry = line(g, data.getInt("Fed") > 0 ? Tidepool.tr("voyage.colony.fed", data.getInt("Fed"))
+                : Tidepool.tr("voyage.colony.vent", vent[2], vent[0], vent[1]), rx, ry, rw, data.getInt("Fed") > 0 ? GOOD : T.muted());
+        g.drawString(font, Tidepool.tr("voyage.colony.route"), rx, f.y() + 148, T.muted(), false);
+        int at = sellingTo(), by = f.y() + 160;
+        String to = at < 0 ? Tidepool.tr("voyage.colony.keep") : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), posts().getCompound(at).getInt("Pays"));
+        Tidepool.centred(g, font, Tidepool.fit(font, to, rw - 42), rx + rw / 2, by + 6, at < 0 ? T.text() : GOOD, false);
+        if (over(mx, my, rx + 20, by, rw - 40, 20)) tip = List.of(Tidepool.tr("voyage.colony.sell_tip"), Tidepool.tr("voyage.colony.sell_tip2"));
+        return tip;
+    }
+
+    /** Where a plot's north-west corner puts it on the drawing's five by five. */
+    private static int cell(int min) {
+        return min < -10 ? 0 : min < 0 ? 1 : min < 10 ? 3 : 4;
+    }
+
+    private CompoundTag built(CityPlan.Plot p) {
+        for (Tag t : data.getList("Plots", Tag.TAG_COMPOUND)) {
+            CompoundTag b = (CompoundTag) t;
+            if (b.getInt("X") == p.minX() && b.getInt("Z") == p.minZ()) return b;
+        }
+        return null;
+    }
+
+    private static int colour(String kind) {
+        return switch (kind) {
+            case "house" -> 0xE0B878;
+            case "workshop" -> 0xE8855A;
+            case "temple" -> 0xB79CEB;
+            case "watchtower" -> 0x9AA8BD;
+            case "market" -> 0x8FE08A;
+            default -> 0x6EC5E9;
+        };
+    }
+
+    // ---- the planet -------------------------------------------------------------------------------------------
+
+    private List<String> planet(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
+        List<String> tip = List.of();
+        int x = f.x() + 12, w = f.w() - 24, y = f.y() + 48;
+        int[] gauges = data.getIntArray("Gauges");
+        for (int i = 0; i < 2 && gauges.length == 2; i++) {
+            int gx = x + i * (w / 2 + 4), gw = w / 2 - 4;
+            g.drawString(font, Tidepool.tr(i == 0 ? "voyage.colony.air" : "voyage.colony.heat"), gx, y, T.text(), false);
+            Tidepool.right(g, font, Tidepool.tr("voyage.colony.gauge", gauges[i]), gx + gw, y, T.muted(), false);
+            gauge(g, gx, y + 11, gw, gauges[i]);
+            if (over(mx, my, gx, y, gw, 22)) tip = List.of(Tidepool.tr("voyage.colony.gauge_tip"), Tidepool.tr("voyage.colony.gauge_tip2"),
+                    Tidepool.tr(gauges[i] < Climate.BEST ? i == 0 ? "voyage.colony.want_pump" : "voyage.colony.want_heater"
+                            : gauges[i] > Climate.BEST ? i == 0 ? "voyage.colony.want_vent" : "voyage.colony.want_cooler" : "voyage.colony.want_none"));
+        }
+        y += 27;
+        g.drawString(font, Tidepool.tr("voyage.colony.devices", data.getInt("Working"), Climate.MAX_DEVICES), x, y, T.text(), false);
+        Tidepool.right(g, font, Tidepool.tr("voyage.colony.colonies", data.getInt("Colonies"), stage().colonies), x + w, y, T.text(), false);
+        y += 13;
+
+        // The food web: a row for each level, a place in it for each kind of life.
+        int head = 52, pw = (w - head) / FoodWeb.Row.PLACES;
+        String[] kinds = {"small", "bush", "tree", "grazer", "grazer", "hunter"};
+        for (int c = 0; c < kinds.length; c++) Tidepool.centred(g, font, Tidepool.tr("voyage.colony.place." + kinds[c]), x + head + c * pw + pw / 2, y, T.muted(), false);
+        y += 11;
+        ListTag rows = data.getList("Rows", Tag.TAG_COMPOUND);
+        int filled = data.getInt("Filled"), rooted = data.getInt("Rooted");
+        for (int r = 0; r < rows.size(); r++) {
+            CompoundTag row = rows.getCompound(r);
+            ListTag names = row.getList("Names", Tag.TAG_STRING);
+            boolean full = r < Math.max(filled, rooted);
+            T.card(g, x, y, w, 20);
+            g.drawString(font, TerraRules.Stage.of(r + 1).title, x + 5, y + 6, full ? GOOD : T.muted(), false);
+            for (int c = 0; c < names.size(); c++) {
+                String name = names.getString(c);
+                boolean kin = row.getInt("Helper") == c;
+                String shown = kin ? Tidepool.tr("voyage.colony.your_kin") : name.isEmpty() ? "-" : name;
+                int cx = x + head + c * pw;
+                Tidepool.centred(g, font, Tidepool.fit(font, shown, pw - 3), cx + pw / 2, y + 6, kin || !name.isEmpty() ? T.text() : T.muted(), false);
+                if (over(mx, my, cx, y, pw, 20)) tip = !name.isEmpty() && !kin ? List.of(name)
+                        : List.of(Tidepool.tr(c < 3 ? "voyage.colony.needs_plant" : "voyage.colony.needs_herd", c < 3 ? FoodWeb.GROWING : FoodWeb.HERD));
+            }
+            y += 22;
+        }
+        y += 1;
+        line(g, advice(), x, y, w, data.getBoolean("Slipping") ? BAD : T.text());
+        return tip;
+    }
+
+    /** The one thing to do next. */
+    private String advice() {
+        int level = data.getInt("Level"), climate = data.getInt("ClimateLevel"), rows = Math.max(data.getInt("Filled"), data.getInt("Rooted"));
+        if (data.getBoolean("Slipping")) return Tidepool.tr("voyage.colony.say.slipping", TerraRules.Stage.of(rows + 1).title);
+        if (climate > rows) return Tidepool.tr("voyage.colony.say.fill", TerraRules.Stage.of(rows + 1).title, Math.max(0, Climate.GRACE - data.getInt("Unfilled")));
+        if (level == 3) return Tidepool.tr("voyage.colony.say.living");
+        if (data.getInt("Working") == 0) return Tidepool.tr("voyage.colony.say.devices");
+        return Tidepool.tr("voyage.colony.say.wait", TerraRules.Stage.of(climate + 1).title);
+    }
+
+    /** A gauge with the bands for each level marked: the nearer the middle, the better. */
+    private void gauge(GuiGraphics g, int x, int y, int w, int value) {
+        g.fill(x, y, x + w, y + 8, 0xFF0B1719);
+        int[] within = {30, 20, 10};
+        int[] shade = {0xFF2D5A54, 0xFF3F8A6A, 0xFF7BD389};
+        for (int i = 0; i < 3; i++) g.fill(x + w * (50 - within[i]) / 100, y + 1, x + w * (50 + within[i]) / 100, y + 7, shade[i]);
+        int at = x + Math.round((w - 3) * value / 100f);
+        g.fill(at - 1, y - 2, at + 4, y + 10, 0xFF12263E);
+        g.fill(at, y - 1, at + 3, y + 9, WARN);
+    }
+}
