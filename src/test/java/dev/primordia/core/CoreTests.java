@@ -178,6 +178,7 @@ public final class CoreTests {
         combatRules();
         stealthRules();
         socialPath();
+        champions();
         stageGoal();
         roamingGiants();
         editorManipulation();
@@ -1116,13 +1117,8 @@ public final class CoreTests {
         check("pack creatures keep their tells", light.tell(tame) == 8 && heavy.tell(tame) == 16 && signature.tell(tame) == 24);
         check("the least warning a wild creature gives", light.tell(wild) == dev.primordia.core.companion.CombatRules.WINDUP_TICKS);
         check("recoveries are the same for all", light.recovery == 8 && heavy.recovery == 24 && signature.recovery == 40);
-        var ranks = dev.primordia.core.progress.StageGoals.Rank.values();
-        boolean tempos = true;
-        for (var r : ranks) {
-            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, true, false) == tame && dev.primordia.core.companion.MoveRules.Tempo.of(r, false, true) == wild;
-            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, false, false) == (dev.primordia.core.companion.StaggerRules.staggers(r) ? boss : wild);
-        }
-        check("only wild alphas, giants and apexes wind up like bosses", tempos);
+        check("only what fights as a boss winds up like one", dev.primordia.core.companion.MoveRules.Tempo.of(false, true) == boss
+                && dev.primordia.core.companion.MoveRules.Tempo.of(false, false) == wild && dev.primordia.core.companion.MoveRules.Tempo.of(true, true) == tame);
         var snap = dev.primordia.core.companion.MoveRules.Kind.SNAP;
         var charge = dev.primordia.core.companion.MoveRules.Kind.CHARGE;
         var tell = dev.primordia.core.companion.MoveRules.Phase.TELL;
@@ -2923,11 +2919,11 @@ public final class CoreTests {
                 dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
         check("a strong body with a stone sword hits like a netherite sword, not 21 (" + strongHit + ")", strongHit >= 8 && strongHit <= 10);
         double smallChief = 10 * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER;
-        double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief);
-        double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0);
-        check("a small-bodied chief still has the floor health and armour", chiefHealth == 80 && chiefArmour == 4);
-        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(60) == 60
-                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(6) == 0);
+        double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief, false);
+        double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0, false);
+        check("a small-bodied chief still has the floor health and armour", chiefHealth == dev.primordia.core.tribe.RivalRules.CHIEF_MIN_HEALTH && chiefArmour == dev.primordia.core.tribe.RivalRules.CHIEF_MIN_ARMOUR);
+        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(260, false) == 260
+                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(8, false) == 0);
         int critHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit * 1.5, chiefHealth, chiefArmour);
         int plainHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit, chiefHealth, chiefArmour);
         check("the strongest body needs 6+ crits or 8+ plain sword hits on a chief (" + critHits + "/" + plainHits + ")",
@@ -3566,6 +3562,67 @@ public final class CoreTests {
         check("directions: +x is east", dev.primordia.core.progress.GiantRules.direction(10, 0).equals("east"));
         check("directions: +x +z is south-east", dev.primordia.core.progress.GiantRules.direction(10, 10).equals("south-east"));
         check("directions: -x -z is north-west", dev.primordia.core.progress.GiantRules.direction(-10, -10).equals("north-west"));
+    }
+
+    /** Rival chiefs as champions. */
+    static void champions() throws java.io.IOException {
+        for (var chief : FightModel.chiefs()) {
+            boolean city = chief.plan() == dev.primordia.core.companion.BossPhases.Plan.CITY_CHAMPION;
+            int least = city ? 45 : 30, most = city ? 75 : 45;
+            var pack = FightModel.fight(chief, List.of(FightModel.pack(chief)));
+            check("the " + chief.name() + " champion takes " + least + " to " + most + " s with a pack (" + pack.seconds() + ")", pack.seconds() >= least && pack.seconds() <= most);
+            check(chief.name() + ": it falls a few times (" + pack.falls() + ")", pack.falls() >= 1.5 && pack.falls() <= 5);
+            check(chief.name() + ": the player it hunts has the stamina to answer it (" + pack.stamina() + ")", pack.stamina() > 25);
+            double shortest = Double.MAX_VALUE, longest = 0;
+            for (int kin : FightModel.PARTIES) {
+                double t = FightModel.fight(chief, List.of(FightModel.kin(FightModel.stage(chief))), FightModel.war(chief, kin)).seconds();
+                check(chief.name() + ": a war party of " + kin + " takes as long (" + t + ")", t >= least && t <= most);
+                shortest = Math.min(shortest, t);
+                longest = Math.max(longest, t);
+            }
+            check(chief.name() + ": parties of 4, 10 and 16 are within 20% of each other (" + shortest + " to " + longest + ")", shortest >= 0.8 * longest);
+        }
+        // How hard they hit: a heavy hit's share of the health of the player they are balanced for.
+        double stomp = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).damage(), charge = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.CHARGE).damage();
+        for (double move : new double[] {stomp, charge}) {
+            double iron = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.tribe.RivalRules.CHIEF_MIN_ATTACK * move, 15, 0) / 24;
+            double diamond = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.companion.ChampionRules.CITY_ATTACK * move, 20, 8) / 30;
+            double apex = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.StageGoals.APEX_ATTACK * move, 20, 8) / 30;
+            System.out.printf("champion heavy hits: tribe %.1f%%, city %.1f%%, apex %.1f%%%n", 100 * iron, 100 * diamond, 100 * apex);
+            check("a heavy hit from a tribe's champion takes 20 to 25% (" + iron + ")", iron >= 0.2 && iron <= 0.25);
+            check("one from a city's takes 25 to 30%, less than an apex's (" + diamond + ", " + apex + ")", diamond >= 0.25 && diamond <= 0.3 && diamond < apex);
+        }
+        check("a stronger body keeps its own attack, and a won chief has only its body's", dev.primordia.core.tribe.RivalRules.chiefAttackBonus(9, false) == 0
+                && dev.primordia.core.tribe.RivalRules.chiefAttackBonus(2, true) == 0);
+        check("a won chief has the health and armour chiefs had before champions", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(20, true) == 60
+                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0, true) == 4);
+        // Guards and kin pair off.
+        java.util.function.ToDoubleBiFunction<Integer, Integer> gap = (g, k) -> Math.abs(g - k);
+        var pairs = dev.primordia.core.companion.ChampionRules.pair(Map.<Integer, Integer>of(), List.of(1, 5, 9), List.of(4, 6, 10, 20), gap);
+        check("each guard takes the nearest free one of the kin " + pairs, pairs.equals(Map.of(1, 4, 5, 6, 9, 10)));
+        var kept = dev.primordia.core.companion.ChampionRules.pair(Map.of(1, 20, 5, 7), List.of(1, 5, 9), List.of(4, 6, 10, 20), gap);
+        check("a pair that still stands is kept, and nobody has two guards " + kept, kept.get(1) == 20 && new java.util.HashSet<>(kept.values()).size() == 3);
+        check("more guards than kin: the others get nobody", dev.primordia.core.companion.ChampionRules.pair(Map.<Integer, Integer>of(), List.of(1, 2, 3), List.of(9), gap).size() == 1);
+        // Phases.
+        var tribe = dev.primordia.core.companion.BossPhases.Plan.TRIBE_CHAMPION;
+        var city = dev.primordia.core.companion.BossPhases.Plan.CITY_CHAMPION;
+        check("a tribe's chief has one phase", dev.primordia.core.companion.BossPhases.phase(tribe, 0.01) == 1 && !dev.primordia.core.companion.BossPhases.chains(tribe, 2));
+        check("a city's chief has a second from 60%, with chains", dev.primordia.core.companion.BossPhases.phase(city, 0.61) == 1 && dev.primordia.core.companion.BossPhases.phase(city, 0.6) == 2
+                && dev.primordia.core.companion.BossPhases.phase(city, 0.26) == 2 && dev.primordia.core.companion.BossPhases.chains(city, 2) && !dev.primordia.core.companion.BossPhases.chains(city, 1));
+        check("its second phase starts well before it yields", dev.primordia.core.companion.ChampionRules.CITY_SECOND > dev.primordia.core.civ.war.SiegeRules.CHIEF_YIELDS + 0.2);
+        // What the Look card says of them to a player of that stage alone, and with three companions.
+        for (var c : FightModel.chiefs()) {
+            boolean big = c.plan() == city;
+            double boss = dev.primordia.core.companion.Might.of(c.health(), c.attack(), c.armour(), 0, 0.3, 1, List.of());
+            double you = big ? dev.primordia.core.companion.Might.of(30, 9, 20, 8, 0.2, 1.6, List.of()) : dev.primordia.core.companion.Might.of(24, 8, 15, 0, 0.2, 1.6, List.of());
+            double kin = dev.primordia.core.companion.Might.of(40, 5, 4, 0, 0.3, 1, List.of());
+            var alone = dev.primordia.core.companion.Might.odds(you, boss);
+            var three = dev.primordia.core.companion.Might.odds(you + 3 * kin, boss);
+            // As with an apex, a city's chief is a fair fight with a pack and too much alone.
+            check("the Look card on the " + c.name() + " champion (" + alone + " alone, " + three + " with a pack)", big
+                    ? alone == dev.primordia.core.companion.Might.Odds.OUTMATCHED && three == dev.primordia.core.companion.Might.Odds.EVEN
+                    : alone == dev.primordia.core.companion.Might.Odds.EVEN && three == dev.primordia.core.companion.Might.Odds.STRONG);
+        }
     }
 
     static void stageGoal() throws java.io.IOException {

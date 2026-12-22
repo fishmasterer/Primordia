@@ -189,12 +189,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Quake | A giant's or stout-legged apex's stomp that shakes anyone off a narrow column | earthquake, shockwave |
 | Shaken | Caught healing by a boss: no healing, given or taken, for 6 seconds | silenced, cursed, wounded |
 | Shield breaker | The red move a boss makes at someone who keeps bracing | guard break |
-| Phase | A part of a giant's or apex's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
+| Phase | A part of a giant's, apex's or city chief's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
+| Champion | A rival chief who has been struck: it fights as a boss, in its camp or by its bell. A chief you befriend, trade with or have won is never one | captain, mini-boss, elite |
+| Last stand | A besieged city's chief by its bell, with two honour guards, once the square is taken | final phase, boss room |
+| Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
 | Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
-| Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
+| Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |

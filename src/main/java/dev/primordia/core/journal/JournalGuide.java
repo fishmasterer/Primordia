@@ -123,6 +123,8 @@ public final class JournalGuide {
             new Page("rivals", "Rival tribes", List.of(
                     "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
                     "Win each rival one of two ways. Befriend it: play music at its Totem. Or conquer it: break its Totem and beat its chief.",
+                    "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
+                    "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. A team shares one town, on your home planet.",
@@ -237,6 +239,10 @@ public final class JournalGuide {
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. By day the crews shoot at vehicles only, so bring catapults and knock out what you can. An engine still standing at dusk is in the fight.",
                     "A ram or tower at the wall brings out the city's war wagon, once a night, from a side gate. Knock it out or bring down its crew. A crewed war vehicle in the square stops guards from winning the siege meter back.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home when the fighting is over. Use it by a Vehicle Workshop to mend it for a quarter of its cost.")),
+            new Page("last_stand", "A city's last stand", List.of(
+                    "With the square yours, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
+                    "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
+                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
@@ -410,7 +416,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "orders", "spire")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal")));
