@@ -99,6 +99,14 @@ public final class CityTalk {
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts));
     }
 
+    /** The keeper's screen of the nearest rival city to the player's town, with {@code speaker} standing in for the keeper. */
+    public static boolean forTestsKeeper(ServerPlayer p, Entity speaker) {
+        Optional<RivalCity> city = RivalCities.townOf(p.server, p.getUUID()).stream().flatMap(t -> RivalCities.ensureRing(p.server, t).stream())
+                .flatMap(id -> RivalCityData.get(p.server).get(id).stream()).findFirst();
+        city.ifPresent(c -> keeper(p, c, speaker));
+        return city.isPresent();
+    }
+
     private static CityTalkPayload.Action buy(ServerPlayer p, RivalCity c, Town t) {
         OptionalInt price = KeeperMarket.price(p.server, c, t);
         String lot = dev.primordia.core.civ.rival.MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
