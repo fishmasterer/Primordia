@@ -206,6 +206,7 @@ public final class FoundationSystemsTests {
         check("then a heavy move comes first", BossMoves.next(fight(swipes, -1, 1, true, false, 2, null), k -> true).move() == Kind.ROAR
                 && BossMoves.next(owes, k -> true).move() == Kind.CRUNCH);
         check("a shove if its own are recharging", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.SHOVE);
+        check("which rests long enough to be the opening", BossHide.opens(Kind.SHOVE) && BossHide.rest(Body.PARTS, Kind.SHOVE) == 24);
         check("unless it has none ready", BossMoves.next(owes, k -> k == Kind.ROAR).move() == Kind.ROAR);
     }
 

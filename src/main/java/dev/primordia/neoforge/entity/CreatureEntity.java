@@ -1716,7 +1716,7 @@ public class CreatureEntity extends TamableAnimal {
             hold(null);
             return;
         }
-        if (!BondFights.guarding(p, this)) {
+        if (!BondFights.guarding(p, this) || dev.primordia.neoforge.form.Shaken.is(this)) { // a boss drove it off
             standingOver = null;
             p.displayClientMessage(Notify.text("entity.creature_entity.couldn_t_stay_by", getName().getString()).withStyle(net.minecraft.ChatFormatting.RED), false);
             return;
