@@ -153,6 +153,9 @@ public final class TribeWorkData extends SavedData {
             g.demanded().forEach((r, day) -> d.putLong(r.toString(), day));
             c.put("Demanded", d);
         }
+        // The firepit's last fed day (brief T4). Absent in older saves, which read as never fed: the fire is fed at the
+        // next dusk if the stores hold logs, so no format step is needed.
+        if (g.fueled() >= 0) c.putLong("Fueled", g.fueled());
         return c;
     }
 
@@ -176,6 +179,6 @@ public final class TribeWorkData extends SavedData {
             }
         }
         return new TribeGear(arms, c.getBoolean("Staff"), c.getBoolean("FreeSpear"), drums, c.getBoolean("ToArms"),
-                TribeOrder.parse(c.getString("Before")), demanded);
+                TribeOrder.parse(c.getString("Before")), demanded, c.contains("Fueled") ? c.getLong("Fueled") : -1);
     }
 }

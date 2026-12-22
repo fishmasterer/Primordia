@@ -1,0 +1,24 @@
+{
+  "name": "Flute Stand",
+  "palette": {
+    "L": "minecraft:bamboo_block[axis=y]",
+    "F": "minecraft:bamboo_fence",
+    "S": "minecraft:bamboo_slab[type=bottom]",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "LFL",
+      "..N"
+    ],
+    [
+      "LFL",
+      "   "
+    ],
+    [
+      "SSS",
+      "   "
+    ]
+  ]
+}

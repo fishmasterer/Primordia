@@ -99,6 +99,11 @@ public final class TribeLife {
         return pos;
     }
 
+    /** Looks for the hearth afresh next time (a firepit was just built). */
+    static void forgetHearth(Tribe t) {
+        HEARTHS.get().remove(t.id());
+    }
+
     public static Vec3 around(BlockPos centre, int index, int count, double radius) {
         double[] o = TribeLifeRules.ringSlot(index, count, radius);
         return new Vec3(centre.getX() + 0.5 + o[0], centre.getY(), centre.getZ() + 0.5 + o[1]);
@@ -180,7 +185,7 @@ public final class TribeLife {
             }
             c.getNavigation().stop();
             c.getLookControl().setLookAt(fire.x, fire.y + 0.5, fire.z);
-            light(level, hearth);
+            if (Firepit.lit(level.getServer(), t)) light(level, hearth); // only with the night's logs (brief T4)
             long now = level.getGameTime();
             Activity a = TribeLifeRules.atHearth(i, now);
             if (a == Activity.CELEBRATE && c.activity() != Activity.CELEBRATE && i % 3 == 0) Voices.say(c, Voice.Utterance.IDLE);
@@ -359,7 +364,8 @@ public final class TribeLife {
             if (!ate) {
                 c.playEat();
                 ate = true;
-                if (served) HutLife.mend(c, HutLife.MEAL_HEAL);
+                // Cooked on a burning firepit, the meal heals more (brief T4).
+                if (served) HutLife.mend(c, dev.primordia.core.tribe.TribeRules.mealHeal(HutLife.MEAL_HEAL, Firepit.lit(c.getServer(), t)));
             }
         }
     }

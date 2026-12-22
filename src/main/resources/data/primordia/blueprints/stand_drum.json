@@ -1,0 +1,20 @@
+{
+  "name": "Drum Stand",
+  "palette": {
+    "L": "minecraft:stripped_spruce_log[axis=y]",
+    "W": "minecraft:brown_wool",
+    "B": "minecraft:barrel[facing=up]",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "LBL",
+      "..N"
+    ],
+    [
+      "LWL",
+      "   "
+    ]
+  ]
+}

@@ -63,6 +63,7 @@ public final class ItemLessons {
             Map.entry("tribe_club", "huts"),
             Map.entry("tribe_axe", "huts"),
             Map.entry("tribe_war_spear", "huts"),
+            Map.entry("tribe_fishing_spear", "jobs"),
             Map.entry("tribe_chief_staff", "tribe"),
             Map.entry("alarm_drum", "huts"),
             Map.entry("tribe_pack", "jobs"),

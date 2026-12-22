@@ -101,6 +101,7 @@ public final class TribeTools {
         NeoForge.EVENT_BUS.addListener(TribeTools::onHurt);
         NeoForge.EVENT_BUS.addListener(TribeTools::onStrike);
         WorldClock.every(TICK, TribeTools::tick);
+        FoodPile.register(); // brief T4
     }
 
     // ---- reading ------------------------------------------------------------------------------------------------
@@ -181,9 +182,9 @@ public final class TribeTools {
         return TribeRules.standingShow(tools, t.population(), dressed == 0 ? 0 : points / dressed, w.gear().staff());
     }
 
-    /** Instrument stands the tribe owns: none until brief T-b builds them. */
+    /** Instrument stands the tribe has built (brief T2). */
     static int stands(TribeWork w) {
-        return 0;
+        return w.stands().size();
     }
 
     /** Show in tenths, as the Totem screen shows it. */

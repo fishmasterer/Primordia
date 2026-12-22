@@ -591,6 +591,7 @@ public final class Tribes {
             Tribe.Dusk d = t.dusk();
             data.put(d.tribe());
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
+            Firepit.dusk(server, here, d.tribe()); // the night's logs, or the fire goes out (brief T4)
             boolean hungry = d.tribe().starving();
             members(here, d.tribe(), c -> {
                 if (hungry) c.setStatus(dev.primordia.core.companion.StatusBoard.Reason.HUNGRY);

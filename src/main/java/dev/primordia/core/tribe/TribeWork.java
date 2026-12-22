@@ -116,13 +116,18 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     }
 
     /**
-     * The job order as saved: without the Hauler and Scout while they stand last, where loading puts them anyway. So a
-     * tribe that never moved them saves as it did before they were tribe jobs.
+     * The job order as saved: without the Hauler, Scout and Fisher while they stand last, where loading puts them
+     * anyway. So a tribe that never moved them saves as it did before they were tribe jobs.
      */
     public List<String> savedJobOrder() {
-        List<String> last = List.of(JobCatalogue.HAULER, JobCatalogue.SCOUT);
-        int cut = jobOrder.size() - last.size();
-        return cut > 0 && jobOrder.subList(cut, jobOrder.size()).equals(last) ? jobOrder.subList(0, cut) : jobOrder;
+        List<String> o = trimmed(jobOrder, List.of(JobCatalogue.FISHER));
+        return trimmed(o, List.of(JobCatalogue.HAULER, JobCatalogue.SCOUT));
+    }
+
+    /** {@code o} without {@code last} if it ends with it (and holds more). */
+    private static List<String> trimmed(List<String> o, List<String> last) {
+        int cut = o.size() - last.size();
+        return cut > 0 && o.subList(cut, o.size()).equals(last) ? o.subList(0, cut) : o;
     }
 
     public TribeWork withJobOrder(List<String> o) {
@@ -181,6 +186,13 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         java.util.EnumSet<Weapon> out = java.util.EnumSet.noneOf(Weapon.class);
         for (Weapon w : Weapon.values()) if (built(w.rack()) > 0) out.add(w);
         if (gear.freeSpear()) out.add(Weapon.SPEAR);
+        return out;
+    }
+
+    /** The instruments the tribe has a built stand for (brief T2). */
+    public java.util.EnumSet<MusicRules.Instrument> stands() {
+        java.util.EnumSet<MusicRules.Instrument> out = java.util.EnumSet.noneOf(MusicRules.Instrument.class);
+        for (MusicRules.Instrument i : MusicRules.Instrument.values()) if (built(HutKind.standOf(i)) > 0) out.add(i);
         return out;
     }
 

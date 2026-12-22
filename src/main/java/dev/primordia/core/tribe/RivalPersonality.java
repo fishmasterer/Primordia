@@ -75,6 +75,19 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
 
     public int trialMeter() { return RivalRules.METER_TRIAL + (has(Trait.PROUD) ? 5 : 0); }
 
+    /**
+     * The instrument it most likes to hear (brief T2): plant-eaters the flute, meat-eaters the horn, omnivores the
+     * drum. Mouthless kinds have none.
+     */
+    public java.util.Optional<MusicRules.Instrument> favourite() {
+        return switch (fixed) {
+            case CAUTIOUS -> java.util.Optional.of(MusicRules.Instrument.FLUTE);
+            case PROUD -> java.util.Optional.of(MusicRules.Instrument.HORN);
+            case CURIOUS -> java.util.Optional.of(MusicRules.Instrument.DRUM);
+            default -> java.util.Optional.empty();
+        };
+    }
+
     private static long mix(long seed) {
         long z = seed + 0x9E3779B97F4A7C15L;
         z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;

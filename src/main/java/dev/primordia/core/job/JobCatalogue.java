@@ -24,6 +24,8 @@ public final class JobCatalogue {
     public static final String HEALER = "healer";
     /** The scout, at a Nest and in a tribe: walks the edge of the land, brings back leads and sees raids sooner. */
     public static final String SCOUT = "scout";
+    /** The Fisher (brief T3, Spore's fishing tool): brings fish to the store from open water near the camp. */
+    public static final String FISHER = "fisher";
     /** Town jobs (job system step 7): the Miner digs at a rock face by its board, the Crier plays in the square. */
     public static final String MINER = "miner", CRIER = "crier";
 
@@ -72,6 +74,10 @@ public final class JobCatalogue {
         // Senses, speed, wings.
         put(m, new JobDef(SCOUT, JobDef.TRIBE, "minecraft:spyglass", JobDef.ALWAYS, Roles.IDLE, 9,
                 new RoleSkills.Weights(0.1, Map.of("perception", 0.35, "speed", 0.3, "wings", 0.25)), List.of(Tasks.SCOUT)));
+        // Speed and paddling (webbed feet, fins), grasping hands, a long neck.
+        put(m, new JobDef(FISHER, JobDef.TRIBE, "minecraft:cod", JobDef.HUT + "larder", Roles.GATHERER, 10,
+                new RoleSkills.Weights(0.1, Map.of("speed", 0.25, "arms", 0.2, "part:primordia:leg_paddle", 0.2,
+                        "part:primordia:fin_side", 0.15, "part:primordia:arm_grasper", 0.1)), List.of(Tasks.FISH)));
         BUILTIN = java.util.Collections.unmodifiableMap(m);
     }
 
