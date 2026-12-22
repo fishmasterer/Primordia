@@ -50,6 +50,9 @@ public final class TidePoolTests {
         part(m, "detail_quills", PartSlot.DETAIL, 6, Diet.NONE, 0.3);
         part(m, "snout_barb", PartSlot.DETAIL, 5, Diet.NONE, 0.3);
         part(m, "fin_jet", PartSlot.FIN, 7, Diet.NONE, 0.35);
+        part(m, "spark_gland", PartSlot.DETAIL, 8, Diet.NONE, 0.3);
+        part(m, "ink_sac", PartSlot.DETAIL, 8, Diet.NONE, 0.35);
+        part(m, "mouth_sucker", PartSlot.MOUTH, 9, Diet.CARNIVORE, 0.25);
         part(m, "leg_paddle", PartSlot.LEG, 10, Diet.NONE, 0.5);
         part(m, "leg_stout", PartSlot.LEG, 8, Diet.NONE, 0.6);
         PARTS = PartLookup.of(m);
@@ -78,6 +81,7 @@ public final class TidePoolTests {
         spawnlingsLookAndSoundTheirOwn();
         moistureCantBeGamed();
         friendsKeepTheirShare();
+        newTidePoolLife();
         newGenerationOnlyFromTheCreatureStageAtYourOwnPool();
         newGenerationHatchlingIsTheSameSpecies();
         newGenerationGrowsBackIntoItsParent();
@@ -180,7 +184,7 @@ public final class TidePoolTests {
 
     /** Density check gap 2: parts found on the swimmers that wear them, plus an attack part and a speed part. */
     static void swimPartsAreFoundOnSwimmers() {
-        check("five found parts, the rest grown", SwimParts.FOUND_ON.size() == 5 && SwimParts.UNLOCK_STEP.size() == 8);
+        check("eight found parts, the rest grown", SwimParts.FOUND_ON.size() == 8 && SwimParts.UNLOCK_STEP.size() == 8);
         check("spikes from a Shellmite, quills from a Stingbell", SwimParts.FOUND_ON.get("primordia:spikes_back") == dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE
                 && SwimParts.FOUND_ON.get("primordia:detail_quills") == dev.primordia.core.tidepool.MicroSwimmers.Kind.STINGBELL);
         java.util.Random rng = new java.util.Random(9);
@@ -328,6 +332,119 @@ public final class TidePoolTests {
         check("hunters are bigger than grazers", dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.height > dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.height);
     }
 
+    // ---- brief O: more life in the Tide Pool -------------------------------------------------------------------
+
+    static void newTidePoolLife() {
+        dev.primordia.core.tidepool.MicroSwimmers.Kind ring = dev.primordia.core.tidepool.MicroSwimmers.Kind.RINGFIN,
+                leech = dev.primordia.core.tidepool.MicroSwimmers.Kind.LEECHLING, spit = dev.primordia.core.tidepool.MicroSwimmers.Kind.SPITFRY,
+                bloat = dev.primordia.core.tidepool.MicroSwimmers.Kind.BLOATFIN, needle = dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER;
+        // Each new kind appears at its step and never before.
+        boolean steps = true;
+        for (var k : List.of(ring, leech, spit, bloat))
+            for (int s = 0; s <= TidePoolRules.STEPS; s++)
+                steps &= dev.primordia.core.tidepool.MicroSwimmers.kindsAt(s).contains(k) == (s >= k.fromStep);
+        check("each new kind appears at its step and never before", steps && ring.fromStep == 1 && leech.fromStep == 2 && spit.fromStep == 2 && bloat.fromStep == 3);
+        check("each new kind is announced at its step", dev.primordia.core.tidepool.MicroSwimmers.newAt(1).contains(ring)
+                && dev.primordia.core.tidepool.MicroSwimmers.newAt(2).containsAll(List.of(leech, spit)) && dev.primordia.core.tidepool.MicroSwimmers.newAt(3).contains(bloat));
+        check("a rolled kind is never one from a later step", rollsStayInStep());
+        // The cap: one more swimmer at steps 2 and 4, and one area cap plus half for each extra Spawnling.
+        int m1 = dev.primordia.core.tidepool.MicroSwimmers.maxNearby(1), m2 = dev.primordia.core.tidepool.MicroSwimmers.maxNearby(2),
+                m3 = dev.primordia.core.tidepool.MicroSwimmers.maxNearby(3), m4 = dev.primordia.core.tidepool.MicroSwimmers.maxNearby(4);
+        check("room for one more swimmer at steps 2 and 4", m2 - m1 == 2 && m3 - m2 == 1 && m4 - m3 == 2);
+        check("one Spawnling has the cap", dev.primordia.core.tidepool.MicroSwimmers.areaCap(9, 1) == 9 && dev.primordia.core.tidepool.MicroSwimmers.areaCap(9, 0) == 9);
+        check("two share one cap plus half, rounded up", dev.primordia.core.tidepool.MicroSwimmers.areaCap(9, 2) == 14 && dev.primordia.core.tidepool.MicroSwimmers.areaCap(10, 2) == 15);
+        check("three and four add half a cap each", dev.primordia.core.tidepool.MicroSwimmers.areaCap(9, 3) == 18 && dev.primordia.core.tidepool.MicroSwimmers.areaCap(9, 4) == 23);
+        check("a crowded pool is less than a soup", dev.primordia.core.tidepool.MicroSwimmers.areaCap(9, 4) < TidePoolRules.sharedCap(9, 4));
+        // The Leechling.
+        boolean floor = true;
+        for (int g = 0; g <= TidePoolRules.fullGrowth(); g++) {
+            int after = dev.primordia.core.tidepool.TidePoolLife.leechDrain(g);
+            floor &= after <= g && TidePoolRules.step(after) == TidePoolRules.step(g) && after >= g - dev.primordia.core.tidepool.TidePoolLife.LEECH_DRAIN;
+        }
+        check("a Leechling never drains below the current step", floor && dev.primordia.core.tidepool.TidePoolLife.leechDrain(TidePoolRules.growthFor(2)) == TidePoolRules.growthFor(2));
+        check("a drain on a player never goes below their step either", dev.primordia.core.tidepool.TidePoolLife.drainPlayer(TidePoolRules.growthFor(3) + 1, 5) == TidePoolRules.growthFor(3));
+        Genome plain = body("fin_tail", "mouth_basic", "eyes_basic");
+        check("a Leechling latches onto a moving Spawnling", dev.primordia.core.tidepool.TidePoolLife.canLatch(false, 0, false, plain));
+        check("never in the Swim Editor, never on an idle player, never two",
+                !dev.primordia.core.tidepool.TidePoolLife.canLatch(true, 0, false, plain)
+                        && !dev.primordia.core.tidepool.TidePoolLife.canLatch(false, dev.primordia.core.tidepool.TidePoolLife.STILL_TICKS, false, plain)
+                        && !dev.primordia.core.tidepool.TidePoolLife.canLatch(false, 0, true, plain));
+        check("back spikes keep a Leechling off", !dev.primordia.core.tidepool.TidePoolLife.canLatch(false, 0, false, body("fin_tail", "mouth_basic", "spikes_back")));
+        check("a dash, a scrape at speed or a zap shakes it off", dev.primordia.core.tidepool.TidePoolLife.shakesOff(0.25, true, false, false)
+                && dev.primordia.core.tidepool.TidePoolLife.shakesOff(0.12, false, true, false) && dev.primordia.core.tidepool.TidePoolLife.shakesOff(0, false, false, true)
+                && !dev.primordia.core.tidepool.TidePoolLife.shakesOff(0.12, true, false, false) && !dev.primordia.core.tidepool.TidePoolLife.shakesOff(0.05, false, true, false));
+        check("a Leechling goes by real size, not a dorsal fin", leech.chases(3, 4) && !leech.chases(1, 1));
+        // Fears.
+        check("fears are data on the kinds", needle.fears.contains(dev.primordia.core.tidepool.MicroSwimmers.Fear.ZAP) && spit.fears.contains(dev.primordia.core.tidepool.MicroSwimmers.Fear.MOUTHS)
+                && dev.primordia.core.tidepool.MicroSwimmers.Fear.parse("zap", "poison", "mouths", "spikes", "?").size() == 4);
+        check("a Needlemaw breaks off from a spark gland or back spikes", dev.primordia.core.tidepool.TidePoolLife.breaksOff(needle, body("fin_tail", "mouth_basic", "spark_gland"))
+                && dev.primordia.core.tidepool.TidePoolLife.breaksOff(needle, body("fin_tail", "mouth_basic", "spikes_back"))
+                && !dev.primordia.core.tidepool.TidePoolLife.breaksOff(needle, plain));
+        check("a Lurkjaw fears quills and ink", dev.primordia.core.tidepool.TidePoolLife.breaksOff(dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW, body("fin_tail", "mouth_basic", "ink_sac"))
+                && dev.primordia.core.tidepool.TidePoolLife.breaksOff(dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW, body("fin_tail", "mouth_basic", "detail_quills")));
+        check("a Spitfry fears mouths that crack", dev.primordia.core.tidepool.TidePoolLife.breaksOff(spit, body("fin_tail", "mouth_fangs"))
+                && dev.primordia.core.tidepool.TidePoolLife.breaksOff(spit, body("fin_tail", "mouth_basic", "snout_barb")) && !dev.primordia.core.tidepool.TidePoolLife.breaksOff(spit, plain));
+        check("the Gulper fears nothing", dev.primordia.core.tidepool.MicroSwimmers.Kind.GULPER.fears.isEmpty());
+        // Ringfin, Spitfry, Bloatfin.
+        check("a Ringfin closes each lap, then darts", dev.primordia.core.tidepool.TidePoolLife.orbitRadius(0) == 2.0
+                && dev.primordia.core.tidepool.TidePoolLife.orbitRadius(1) < 2.0 && !dev.primordia.core.tidepool.TidePoolLife.dartsThrough(2) && dev.primordia.core.tidepool.TidePoolLife.dartsThrough(3)
+                && dev.primordia.core.tidepool.TidePoolLife.orbitRadius(10) >= dev.primordia.core.tidepool.TidePoolLife.ORBIT_MIN);
+        check("a Ringfin bites for half a heart and pays 2 meat", ring.attack == 1 && ring.meat == 2);
+        check("a Spitfry keeps 5 to 7 blocks and flees when closed on",
+                dev.primordia.core.tidepool.TidePoolLife.keep(6) == dev.primordia.core.tidepool.TidePoolLife.Keep.HOLD
+                        && dev.primordia.core.tidepool.TidePoolLife.keep(9) == dev.primordia.core.tidepool.TidePoolLife.Keep.CLOSE_IN
+                        && dev.primordia.core.tidepool.TidePoolLife.keep(4) == dev.primordia.core.tidepool.TidePoolLife.Keep.BACK_OFF
+                        && dev.primordia.core.tidepool.TidePoolLife.keep(2) == dev.primordia.core.tidepool.TidePoolLife.Keep.FLEE);
+        check("a Spitfry fires every 3 seconds, never while fleeing", dev.primordia.core.tidepool.TidePoolLife.shoots(6, 60) && !dev.primordia.core.tidepool.TidePoolLife.shoots(6, 59)
+                && !dev.primordia.core.tidepool.TidePoolLife.shoots(2, 200) && dev.primordia.core.tidepool.TidePoolLife.SPINE_DAMAGE == 1f);
+        check("a Bloatfin swells when hurt or crowded, then rests", dev.primordia.core.tidepool.TidePoolLife.puffs(true, 0, 1000)
+                && dev.primordia.core.tidepool.TidePoolLife.puffs(false, 3, 1000) && !dev.primordia.core.tidepool.TidePoolLife.puffs(false, 2, 1000)
+                && !dev.primordia.core.tidepool.TidePoolLife.puffs(true, 5, 10) && bloat.meat == 4 && !bloat.chases(4) && bloat.grazes());
+        // The parts.
+        check("the three parts are found on the swimmers that wear them", SwimParts.FOUND_ON.get(SwimParts.SPARK) == ring
+                && SwimParts.FOUND_ON.get(SwimParts.INK) == bloat && SwimParts.FOUND_ON.get(SwimParts.SUCKER) == leech);
+        java.util.Random rng = new java.util.Random(5);
+        boolean wears = true;
+        for (int i = 0; i < 30; i++)
+            wears &= count(dev.primordia.core.tidepool.MicroSwimmers.design(ring, rng), SwimParts.SPARK) > 0
+                    && count(dev.primordia.core.tidepool.MicroSwimmers.design(bloat, rng), SwimParts.INK) > 0
+                    && count(dev.primordia.core.tidepool.MicroSwimmers.design(leech, rng), SwimParts.SUCKER) > 0;
+        check("each wears its part, so it can drop it", wears);
+        var spark = dev.primordia.core.tidepool.TidePoolLife.Power.SPARK;
+        var ink = dev.primordia.core.tidepool.TidePoolLife.Power.INK;
+        check("recharges: zap 8 s, ink 12 s", spark.recharge == 160 && ink.recharge == 240
+                && dev.primordia.core.tidepool.TidePoolLife.rechargeLeft(spark, 100, 200) == 60 && dev.primordia.core.tidepool.TidePoolLife.rechargeLeft(spark, 100, 260) == 0
+                && dev.primordia.core.tidepool.TidePoolLife.rechargeLeft(ink, 0, 239) == 1);
+        check("land recharges: shock 12 s, ink puff 20 s", dev.primordia.core.tidepool.TidePoolLife.SHOCK_RECHARGE == 240 && dev.primordia.core.tidepool.TidePoolLife.PUFF_LAND_RECHARGE == 400);
+        check("the zap is on the first key and the ink on the second, two at most",
+                dev.primordia.core.tidepool.TidePoolLife.powers(body("fin_tail", "mouth_basic", "ink_sac", "spark_gland")).equals(List.of(spark, ink))
+                        && dev.primordia.core.tidepool.TidePoolLife.powers(plain).isEmpty() && dev.primordia.core.tidepool.TidePoolLife.Power.onKey(2) == null);
+        int total = 0, meats = 0, g0 = 100, g = g0;
+        for (int t = 1; t <= dev.primordia.core.tidepool.TidePoolLife.SUCK_TICKS + 40; t++) {
+            int gain = dev.primordia.core.tidepool.TidePoolLife.suckGain(t);
+            if (gain > 0 && dev.primordia.core.tidepool.TidePoolLife.logsMeat(g, g + gain)) meats++;
+            g += gain;
+            total += gain;
+        }
+        check("a sucker gains 2 growth a second for up to 5 seconds (" + total + ")", total == 10);
+        check("the sucker's gain is counted as meat (" + meats + ")", meats == (g0 + total) / TidePoolRules.MEAT_GROWTH - g0 / TidePoolRules.MEAT_GROWTH && meats >= 2);
+        check("a sucker takes only something bigger, never a weak spot", dev.primordia.core.tidepool.TidePoolLife.canSuck(0.9, 0.3, false)
+                && !dev.primordia.core.tidepool.TidePoolLife.canSuck(0.2, 0.3, false) && !dev.primordia.core.tidepool.TidePoolLife.canSuck(3, 0.3, true));
+        check("zap, ink and sucker leave players alone unless creature fighting is on", !dev.primordia.core.tidepool.TidePoolLife.touchesPlayers(false)
+                && dev.primordia.core.tidepool.TidePoolLife.touchesPlayers(true));
+        check("a sucker mouth is a meat mouth", Diet.of(body("fin_tail", "mouth_sucker"), PARTS) == Diet.CARNIVORE);
+        check("the new parts are swim parts you must find", SwimParts.isSwimPart(SwimParts.SPARK) && !SwimParts.usable(SwimParts.INK, 5, Set.of())
+                && SwimParts.usable(SwimParts.SUCKER, 0, Set.of(SwimParts.SUCKER)));
+    }
+
+    static boolean rollsStayInStep() {
+        java.util.Random rng = new java.util.Random(4);
+        for (int s = 0; s <= TidePoolRules.STEPS; s++)
+            for (int i = 0; i < 300; i++)
+                if (dev.primordia.core.tidepool.MicroSwimmers.roll(s, rng).fromStep > s) return false;
+        return true;
+    }
+
     static void friendsKeepTheirShare() {
         check("caps grow with each Spawnling in the water", TidePoolRules.sharedCap(10, 1) == 10 && TidePoolRules.sharedCap(10, 3) == 30
                 && TidePoolRules.sharedCap(10, 0) == 10);
@@ -401,7 +518,7 @@ public final class TidePoolTests {
     static boolean valid(Genome g) {
         Set<String> all = new HashSet<>();
         for (String n : List.of("fin_tail", "fin_side", "fin_dorsal", "mouth_basic", "mouth_filter", "mouth_fangs", "mouth_grazer",
-                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "snout_barb", "fin_jet", "leg_paddle", "leg_stout"))
+                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "snout_barb", "fin_jet", "spark_gland", "ink_sac", "mouth_sucker", "leg_paddle", "leg_stout"))
             all.add("primordia:" + n);
         var v = GenomeValidator.validate(g, g, PARTS, new GenomeValidator.PlayerContext(all, 0));
         if (!v.isEmpty()) System.out.println("  invalid: " + v);
