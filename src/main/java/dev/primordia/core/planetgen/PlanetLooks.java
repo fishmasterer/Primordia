@@ -140,7 +140,7 @@ final class PlanetLooks {
             d.stamps("buttes", Kind.MESA, 360, 0.4).size(16, 34, 1.4, 48).wobble(0.3).paint(Zone.TOP, d.palette.under(), 2, 1).paint(Zone.SIDE, Dressing.BANDS, 48, 1).landmark(20, 30, 46);
             d.patch(d.palette.under(), 0.35, 30).grove(Shape.ARCH, d.palette.under(), "", 0.3, 8, 15, 0.6, 180).thing(Shape.BOULDER, d.palette.dark(), "", 0.6, 1, 3).grove(Shape.COVER, "dead_bush", "", 3, 1, 1, 0.4, 40);
         });
-        look("Dune sea", "Salt pans", any, true, List.of(SALT, PALE), List.of(PEACH, BLUE, MINT), d -> {
+        look("Dune sea", "Salt pans", dry, true, List.of(SALT, PALE), List.of(PEACH, BLUE, MINT), d -> {
             d.land(48, 64, 106, 230).hills(2, 20).terrace(6);
             d.stamps("brine pools", Kind.PIT, 90, 0.5).size(10, 26, 0.3, 6).wobble(0.35).field(0.5, 260).paint(Zone.FLOOR, "pink_concrete", 2, 0.8).paint(Zone.WALL, "white_terracotta", 1, 0.6).fill("water", 0.6).lay();
             d.stamps("salt domes", Kind.DOME, 260, 0.45).size(26, 50, 0.9, 44).wobble(0.2).paint(Zone.TOP, Dressing.BANDS, 3, 1).landmark(32, 44, 40);
@@ -256,7 +256,7 @@ final class PlanetLooks {
             d.patch("podzol", 0.30, 26).patch("moss_block", 0.18, 20).grove(Shape.CAP, "mushroom_stem", cap, 1.6, 5, 15, 0.7, 90).thing(Shape.CAP, "mushroom_stem", "brown_mushroom_block", 0.6, 3, 7).thing(Shape.BULB, "stripped_warped_hyphae", "shroomlight", 0.3, 4, 8)
                     .grove(Shape.COVER, "brown_mushroom", "", 4, 1, 1, 0.5, 24);
         });
-        look("Sinkhole karst", "Broken plateau", cool, true, List.of(GRASS, GREY, PALE), List.of(STORM, BLUE, SLATE), d -> {
+        look("Sinkhole karst", "Broken plateau", mild, true, List.of(GRASS, GREY, PALE), List.of(STORM, BLUE, SLATE), d -> {
             d.land(50, 84, 104, 240).hills(4, 40).terrace(10);
             d.stamps("shafts", Kind.PIT, 100, 0.6).size(12, 34, 1.4, 44).wobble(0.35).field(0.6, 300).paint(Zone.FLOOR, "moss_block", 2, 0.8).paint(Zone.WALL, Dressing.BANDS, 20, 1).lay();
             d.stamps("blocks", Kind.MESA, 260, 0.5).size(24, 54, 0.9, 40).wobble(0.38).paint(Zone.SIDE, Dressing.BANDS, 42, 1).landmark(28, 40, 40);

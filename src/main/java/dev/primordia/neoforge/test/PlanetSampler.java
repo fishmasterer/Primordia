@@ -55,7 +55,8 @@ public final class PlanetSampler {
             } catch (IOException x) {
                 throw new java.io.UncheckedIOException(x);
             }
-            e.getServer().halt(false);
+            // Straight out: an ordinary stop would first save every planet, and nobody wants these.
+            Runtime.getRuntime().halt(0);
         });
     }
 
@@ -64,10 +65,9 @@ public final class PlanetSampler {
         List<RolledPlanet> planets = new ArrayList<>();
         List<String> index = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            // Compared with its own star's planets and the star's before.
-            List<RolledPlanet> near = planets.subList(Math.max(0, (i / STAR - 1) * STAR), i);
+            List<RolledPlanet> near = planets.subList(i / STAR * STAR, i);
             // Near a star it is hot, far out it is cold.
-            RolledPlanet p = looks ? PlanetRoller.ofLook(i, StampField.mix(seed * 1000003 + i)) : PlanetRoller.roll(StampField.mix(seed * 1000003 + i), RolledPlanet.Climate.values()[Math.min(3, i % STAR)], near);
+            RolledPlanet p = looks ? PlanetRoller.ofLook(i, StampField.mix(seed * 1000003 + i)) : PlanetRoller.roll(StampField.mix(seed * 1000003 + i), RolledPlanet.Climate.values()[Math.min(3, i % STAR)], near, i / STAR);
             planets.add(p);
             index.add(String.join("\t", String.format(Locale.ROOT, "p%02d", i), p.kind(), p.look(), p.palette(), p.climate().name(), String.format("#%06x", p.sky()),
                     String.format("#%06x", p.fog()), String.valueOf(p.air()), PlanetScore.of(p).toString()));
