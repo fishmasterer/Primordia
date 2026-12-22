@@ -19,6 +19,7 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Hangars;
+import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.PlanetLife;
@@ -290,6 +291,41 @@ public final class DeepGameTests {
                 .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated at home"))
                 .thenExecute(c::cleanUp)
                 .thenWaitUntil(() -> check(helper, !RuntimePlanets.isOpen(recipe.id()) && !RuntimePlanets.isFiling(recipe.id()), "Waiting for the planet to go"))
+                .thenSucceed();
+    }
+
+    /** A pilot who goes inside between the stars leaves the ship hanging where it is, whole, and comes back to its helm. */
+    @GameTest(template = "floor", batch = "deep_inside", timeoutTicks = 60000)
+    public static void aShipHangsStillWhileItsPilotIsInside(GameTestHelper helper) {
+        Crew c = new Crew(helper);
+        ServerPlayer p = c.p;
+        ServerLevel deep = Deep.level(p.server);
+        Star star = Galaxies.forTestsEmptyStar(p);
+        double[] at = Deep.layout(p.server, star).above(Deep.layout(p.server, star).bodies().get(0), SystemLayout.up(0, 0, 150));
+        ShipEntity[] ship = {null};
+        Vec3[] left = {null};
+        step(c, () -> {
+            c.after.add(() -> Galaxies.forTestsForget(p.server, List.of(c.town.id(), p.getUUID()), star.address()));
+            c.hold(deep, at[0], at[2]);
+        }).run();
+        helper.startSequence()
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, at[0], at[2]), "Waiting for the place to load"))
+                .thenExecute(step(c, () -> check(helper, Jumps.carry(p, c.ship(), deep, new Vec3(at[0], at[1], at[2]), 0, 0, 0).isPresent(), "Out there")))
+                .thenWaitUntil(() -> check(helper, c.seated() && p.level() == deep, "Waiting to be seated there"))
+                .thenExecute(step(c, () -> {
+                    ship[0] = c.ship();
+                    check(helper, Interiors.enter(p, ship[0]) && p.level() != deep, "The pilot goes inside");
+                    left[0] = ship[0].position();
+                }))
+                .thenIdle(100)
+                .thenExecute(step(c, () -> {
+                    check(helper, ship[0].isAlive() && ship[0].getHealth() == ship[0].getMaxHealth() && ship[0].position().distanceTo(left[0]) < 8, "It hangs there: " + left[0] + " " + ship[0].position() + " " + ship[0].getRemovalReason());
+                    Interiors.leave(p, false);
+                }))
+                .thenWaitUntil(() -> check(helper, c.seated() && p.level() == deep, "Waiting to be at the helm again"))
+                .thenExecute(step(c, () -> check(helper, Jumps.jump(p, "home"), "And home")))
+                .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated at home"))
+                .thenExecute(c::cleanUp)
                 .thenSucceed();
     }
 

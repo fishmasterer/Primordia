@@ -1,9 +1,24 @@
 package dev.primordia.core.voyage.ship;
 
+import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 /**
- * Where the insides of ships are and what their shell looks like. Every ship that has been entered has a plot of its own in
- * one world, numbered from 1 and never used again, on a grid wide enough that nobody inside one keeps another loaded.
- * For now every ship has the same single room, behind its bay door.
+ * Where the insides of ships are and what they look like. Every ship that has been entered has a plot of its own in one
+ * world, numbered from 1 and never used again, on a grid wide enough that nobody inside one keeps another loaded.
+ *
+ * <p>The rooms follow the ship: each module with a room is a cell of 5 by 4 by 5 blocks that shares its walls with its
+ * neighbours, so 4 by 3 by 4 are free. Neighbours of one kind are one open room, others have a doorway, and a ladder leads
+ * to the room above. Only rooms that can be walked to from a bay door are there; every other module is solid.
  */
 public final class Rooms {
     private Rooms() {}
@@ -11,18 +26,38 @@ public final class Rooms {
     /** Blocks between two plots: more than the farthest view reaches. */
     public static final int APART = 1024;
     private static final int ROW = 1000;
-    /** The height of the floor, and how far from the plot's corner the room is. The room lies in one chunk. */
+    /** The height of the lowest floor, and how far from the plot's corner the ship's first cell is. */
     public static final int FLOOR = 64;
     private static final int IN = 4;
-    /** The shell's size, walls included. */
-    public static final int WIDE = 6, HIGH = 5, LONG = 6;
-    /** The door is two blocks high in the north wall. */
-    private static final int DOOR_X = 2;
+    /** A cell's size with one of each two walls: the next cell begins where this one ends. */
+    public static final int ACROSS = 5, UP = 4;
+    /** The most blocks any ship's inside takes, over the biggest class: a bound to look through, not a wall. */
+    public static final int WIDE = ShipClass.C.wide * ACROSS + 1, HIGH = ShipClass.C.high * UP + 1, LONG = ShipClass.C.length * ACROSS + 1;
 
-    /** One block of a room. */
-    public enum Piece { WALL, LIGHT, DOOR, FREE }
+    private static final Set<ModuleKind> ROOMS = EnumSet.of(ModuleKind.COCKPIT, ModuleKind.CABIN, ModuleKind.BAY_DOOR, ModuleKind.HOLD, ModuleKind.PEN,
+            ModuleKind.REACTOR, ModuleKind.STATION);
+    private static final Side[] FLAT = {Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT};
 
-    /** The lowest, north-western corner of a plot's shell. */
+    /** One block of an inside. All but {@link #FREE} is the shell, which nobody breaks. */
+    public enum Piece {
+        WALL, LIGHT, WINDOW, LADDER,
+        /** The way out. */
+        DOOR,
+        /** Beside the door: says where the ship is. */
+        DISPLAY,
+        /** In the cockpit: takes you to the helm. */
+        HELM,
+        /** In the engine station: takes you to the engineer's seat. */
+        CONSOLE,
+        /** In each hold: opens the ship's own hold. */
+        BAY,
+        /** In the reactor's room. For looks. */
+        CORE,
+        /** Where players put blocks of their own. */
+        FREE
+    }
+
+    /** The lowest, north-western corner of a plot. */
     public record Corner(int x, int y, int z) {}
 
     public static Corner corner(int plot) {
@@ -36,25 +71,119 @@ public final class Rooms {
         return col < 0 || col >= ROW || row < 0 || row >= Integer.MAX_VALUE / ROW ? 0 : row * ROW + col + 1;
     }
 
-    /** What the shell has at a place counted from its corner, or null outside it. */
-    public static Piece piece(int dx, int dy, int dz) {
-        if (dx < 0 || dy < 0 || dz < 0 || dx >= WIDE || dy >= HIGH || dz >= LONG) return null;
-        if (dz == 0 && dx == DOOR_X && (dy == 1 || dy == 2)) return Piece.DOOR;
-        if (dy == HIGH - 1 && (dx == 1 || dx == WIDE - 2) && (dz == 1 || dz == LONG - 2)) return Piece.LIGHT;
-        return dx == 0 || dy == 0 || dz == 0 || dx == WIDE - 1 || dy == HIGH - 1 || dz == LONG - 1 ? Piece.WALL : Piece.FREE;
+    /** Where someone who comes in stands, counted from the corner, and which way they face: into the ship. */
+    public record Entry(double x, double y, double z, float yaw) {}
+
+    /** A place counted from a plot's corner. */
+    public record Spot(int x, int y, int z) {}
+
+    /** A ship's inside: every block of it that is there, counted from its plot's corner. Empty for a ship with no bay door. */
+    public record Shell(Map<Spot, Piece> pieces, Entry entry, int rooms) {
+        /** What is at a place, or null outside every room. */
+        public Piece at(int dx, int dy, int dz) {
+            return pieces.get(new Spot(dx, dy, dz));
+        }
+
+        public boolean none() {
+            return pieces.isEmpty();
+        }
     }
 
-    /** What is at a place in the world, or null outside every shell. */
-    public static Piece pieceAt(int x, int y, int z) {
-        int plot = plotAt(x, z);
-        if (plot == 0) return null;
-        Corner c = corner(plot);
-        return piece(x - c.x(), y - c.y(), z - c.z());
+    private record Cell(Placed module, ModuleKind kind) {
+        Spot at(int dx, int dy, int dz) {
+            return new Spot((module.x() - ShipClass.C.x0) * ACROSS + dx, module.y() * UP + dy, (module.z() - ShipClass.C.z0) * ACROSS + dz);
+        }
+
+        /** A place by one of its walls: how far in from it (0 is the wall), how far along it and how high. */
+        Spot by(Side wall, int in, int along, int up) {
+            return switch (wall) {
+                case FRONT -> at(along, up, ACROSS - in);
+                case BACK -> at(along, up, in);
+                case RIGHT -> at(ACROSS - in, up, along);
+                case LEFT -> at(in, up, along);
+                default -> throw new IllegalArgumentException("Not a wall: " + wall);
+            };
+        }
     }
 
-    /** Where someone who comes in stands: x, y, z, with their back to the door. */
-    public static double[] entry(int plot) {
-        Corner c = corner(plot);
-        return new double[]{c.x() + DOOR_X + 0.5, c.y() + 1, c.z() + 1.5};
+    /** The inside of a ship. The same modules in the same cells always give the same one. */
+    public static Shell of(ShipLayout ship) {
+        Map<Spot, Cell> all = new LinkedHashMap<>();
+        for (Placed p : ship.modules()) p.variant().filter(v -> ROOMS.contains(v.kind())).ifPresent(v -> all.put(new Spot(p.x(), p.y(), p.z()), new Cell(p, v.kind())));
+        // What can be walked to from a door.
+        Map<Spot, Cell> cells = new LinkedHashMap<>();
+        Deque<Cell> next = new ArrayDeque<>();
+        List<Cell> doors = new ArrayList<>();
+        for (Cell c : all.values()) if (c.kind == ModuleKind.BAY_DOOR) doors.add(c);
+        next.addAll(doors);
+        while (!next.isEmpty()) {
+            Cell c = next.poll();
+            if (cells.putIfAbsent(new Spot(c.module.x(), c.module.y(), c.module.z()), c) != null) continue;
+            for (Side s : Side.values()) if (joined(all, c, s) instanceof Cell n) next.add(n);
+        }
+        Map<Spot, Piece> out = new HashMap<>();
+        for (Cell c : cells.values())
+            for (int x = 0; x <= ACROSS; x++) for (int y = 0; y <= UP; y++) for (int z = 0; z <= ACROSS; z++) {
+                boolean edge = x == 0 || y == 0 || z == 0 || x == ACROSS || y == UP || z == ACROSS;
+                if (edge) out.putIfAbsent(c.at(x, y, z), Piece.WALL);
+                else out.put(c.at(x, y, z), Piece.FREE);
+            }
+        for (Cell c : cells.values()) {
+            out.put(c.at(3, UP, 2), Piece.LIGHT);
+            for (Side s : FLAT) {
+                Cell n = joined(all, c, s);
+                if (n != null) {
+                    boolean one = n.kind == c.kind;
+                    for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up <= (one ? 3 : 2); up++) out.put(c.by(s, 0, along, up), Piece.FREE);
+                } else if ((c.kind == ModuleKind.CABIN || c.kind == ModuleKind.COCKPIT) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
+                    for (int along = 2; along <= 3; along++) out.put(c.by(s, 0, along, 2), Piece.WINDOW);
+            }
+            // Where four cells of one room meet no post is left standing.
+            Cell right = joined(all, c, Side.RIGHT), front = joined(all, c, Side.FRONT);
+            if (right != null && front != null && right.kind == c.kind && front.kind == c.kind
+                    && joined(all, right, Side.FRONT) instanceof Cell far && far.kind == c.kind && joined(all, front, Side.RIGHT) == far)
+                for (int up = 1; up < UP; up++) out.put(c.at(ACROSS, up, ACROSS), Piece.FREE);
+            if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
+            switch (c.kind) {
+                case COCKPIT -> {
+                    Side front2 = c.module.open().filter(s -> s.y == 0).orElseGet(() -> bare(all, c));
+                    out.put(front2 == null ? c.at(1, 1, 1) : c.by(front2, 1, 2, 1), Piece.HELM);
+                }
+                case STATION -> {
+                    Side wall = bare(all, c);
+                    out.put(wall == null ? c.at(1, 1, 1) : c.by(wall, 1, 2, 1), Piece.CONSOLE);
+                }
+                case HOLD -> out.put(c.at(1, 1, 1), Piece.BAY);
+                case REACTOR -> out.put(c.at(1, 1, 1), Piece.CORE);
+                default -> {}
+            }
+        }
+        Entry entry = null;
+        for (Cell c : doors) {
+            Side s = c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT);
+            for (int along = 2; along <= 3; along++) for (int up = 1; up <= 2; up++) out.put(c.by(s, 0, along, up), Piece.DOOR);
+            out.put(c.by(s, 0, 4, 2), Piece.DISPLAY);
+            if (entry != null) continue;
+            Spot a = c.by(s, 1, 2, 1), b = c.by(s, 1, 3, 1);
+            entry = new Entry((a.x + b.x) / 2.0 + 0.5, a.y, (a.z + b.z) / 2.0 + 0.5, switch (s) {
+                case FRONT -> 180;
+                case RIGHT -> 90;
+                case LEFT -> -90;
+                default -> 0;
+            });
+        }
+        return new Shell(Map.copyOf(out), entry, cells.size());
+    }
+
+    /** The room on a side of a room that it has a way into, or null: both modules must join there. */
+    private static Cell joined(Map<Spot, Cell> all, Cell c, Side s) {
+        Cell n = all.get(new Spot(c.module.x() + s.x, c.module.y() + s.y, c.module.z() + s.z));
+        return n != null && c.module.joins(s) && n.module.joins(s.opposite()) ? n : null;
+    }
+
+    /** A wall of a room with no way through it, or null. */
+    private static Side bare(Map<Spot, Cell> all, Cell c) {
+        for (Side s : FLAT) if (joined(all, c, s) == null) return s;
+        return null;
     }
 }

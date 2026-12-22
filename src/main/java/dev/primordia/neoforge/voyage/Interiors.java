@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownHallBlock;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -23,17 +26,21 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.material.MapColor;
@@ -41,6 +48,8 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
@@ -48,13 +57,18 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -71,35 +85,53 @@ public final class Interiors {
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
     public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new Block(shell()));
     public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new Block(shell().lightLevel(s -> 15)));
-    public static final DeferredBlock<DoorBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new DoorBlock(shell()));
+    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new Block(shell().lightLevel(s -> 6)));
+    public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
+    public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
+    public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new PieceBlock(Rooms.Piece.DOOR, shell()));
+    public static final DeferredBlock<PieceBlock> DISPLAY = Voyage.BLOCKS.register("ship_display", () -> new PieceBlock(Rooms.Piece.DISPLAY, shell().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> HELM = Voyage.BLOCKS.register("ship_helm", () -> new PieceBlock(Rooms.Piece.HELM, shell().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> CONSOLE = Voyage.BLOCKS.register("ship_console", () -> new PieceBlock(Rooms.Piece.CONSOLE, shell().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> BAY = Voyage.BLOCKS.register("ship_bay", () -> new PieceBlock(Rooms.Piece.BAY, shell()));
+
+    private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.of(
+            Rooms.Piece.WALL, WALL.get(), Rooms.Piece.LIGHT, LAMP.get(), Rooms.Piece.WINDOW, WINDOW.get(), Rooms.Piece.LADDER, LADDER.get(), Rooms.Piece.DOOR, DOOR.get(),
+            Rooms.Piece.DISPLAY, DISPLAY.get(), Rooms.Piece.HELM, HELM.get(), Rooms.Piece.CONSOLE, CONSOLE.get(), Rooms.Piece.BAY, BAY.get(), Rooms.Piece.CORE, CORE.get())));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
     private static final int FLOAT = 20 * 240;
+    /** The time of day beds can be used from. */
+    private static final int NIGHT = 12541;
 
     /**
      * What is known of a plot apart from the ship's record.
      *
      * @param owner whose ship it is
      * @param dim   where the ship was last seen
+     * @param shape the design its rooms were last drawn from, as a share code
      */
-    record Plot(UUID owner, String dim, BlockPos pos) {
+    record Plot(UUID owner, String dim, BlockPos pos, String shape) {
         CompoundTag write(int n) {
             CompoundTag t = new CompoundTag();
             t.putInt("Plot", n);
             t.putUUID("Owner", owner);
             t.putString("Dim", dim);
             t.putLong("Pos", pos.asLong());
+            t.putString("Shape", shape);
             return t;
         }
 
         static Plot read(CompoundTag t) {
-            return new Plot(t.getUUID("Owner"), t.getString("Dim"), BlockPos.of(t.getLong("Pos")));
+            return new Plot(t.getUUID("Owner"), t.getString("Dim"), BlockPos.of(t.getLong("Pos")), t.getString("Shape"));
         }
     }
 
     /** Players at the door of a ship that is still loading, and the tick they are taken home instead. */
     private static final ServerScoped<Map<UUID, Integer>> waiting = ServerScoped.perPlayer(HashMap::new); // memory-only: a few seconds; use the door again
+
+    /** What each player inside was last told of where the ship is. */
+    private static final ServerScoped<Map<UUID, Where>> told = ServerScoped.perPlayer(HashMap::new); // memory-only: said again on joining
 
     private static BlockBehaviour.Properties shell() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()
@@ -121,6 +153,13 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((PlayerSetSpawnEvent e) -> {
             if (e.getSpawnLevel() == KEY) e.setCanceled(true);
         });
+        // Sleeping inside passes the night outside too, unless someone is up and about there.
+        NeoForge.EVENT_BUS.addListener((SleepFinishedTimeEvent e) -> {
+            if (!(e.getLevel() instanceof ServerLevel l) || !is(l)) return;
+            ServerLevel home = l.getServer().overworld();
+            long day = home.getDayTime() % 24000;
+            if (day > NIGHT && home.players().stream().allMatch(p -> p.isSleeping() || p.isSpectator())) home.setDayTime(home.getDayTime() - day + 24000);
+        });
         NeoForge.EVENT_BUS.addListener((BlockEvent.PortalSpawnEvent e) -> {
             if (e.getLevel() instanceof Level l && is(l)) e.setCanceled(true);
         });
@@ -131,14 +170,45 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
             if (!(e.getLevel() instanceof Level l) || !is(l)) return;
             BlockPos at = e.getPos();
-            if (Rooms.pieceAt(at.getX(), at.getY(), at.getZ()) == Rooms.Piece.FREE && !(e.getPlacedBlock().getBlock() instanceof TownHallBlock)) return;
+            if (l.getServer() != null && pieceAt(l.getServer(), at) == Rooms.Piece.FREE && !(e.getPlacedBlock().getBlock() instanceof TownHallBlock)) return;
             e.setCanceled(true);
             if (e.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.not_here");
         });
     }
 
     private static boolean isShell(BlockState s) {
-        return s.is(WALL.get()) || s.is(LAMP.get()) || s.is(DOOR.get());
+        return PIECES.get().containsValue(s.getBlock());
+    }
+
+    /** The last few insides worked out, by design. The same design always has the same one. */
+    private static final ServerScoped<Map<String, Rooms.Shell>> shells = ServerScoped.of(() -> new java.util.LinkedHashMap<>(64, 0.75f, true) { // memory-only: worked out again
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Rooms.Shell> e) {
+            return size() > 64;
+        }
+    });
+
+    private static Rooms.Shell shellOf(String design) {
+        return shells.get().computeIfAbsent(design, k -> Rooms.of(ShipLayout.decode(k).orElseGet(() -> ShipLayout.empty("?"))));
+    }
+
+    /** The rooms of a plot as they stand. */
+    private static Rooms.Shell shellOf(MinecraftServer server, int plot) {
+        Plot x = Voyage.Data.get(server).plots.get(plot);
+        return shellOf(x == null ? "" : x.shape());
+    }
+
+    /** What a place in the world of rooms is, or null outside every room. */
+    public static Rooms.Piece pieceAt(MinecraftServer server, BlockPos at) {
+        int plot = Rooms.plotAt(at.getX(), at.getZ());
+        if (plot == 0) return null;
+        Rooms.Corner c = Rooms.corner(plot);
+        return shellOf(server, plot).at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z());
+    }
+
+    private static BlockPos place(int plot, Rooms.Spot s) {
+        Rooms.Corner c = Rooms.corner(plot);
+        return new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z());
     }
 
     /** Opens the world of rooms as the server starts, before anyone can log in to it. */
@@ -169,6 +239,12 @@ public final class Interiors {
         return is(e.level()) ? Rooms.plotAt(e.getBlockX(), e.getBlockZ()) : 0;
     }
 
+    /** Whether someone is inside this very ship. */
+    static boolean within(Player p, ShipEntity ship) {
+        int plot = plotOf(p);
+        return plot > 0 && ShipTools.record(ship).map(ShipRecord::plot).orElse(0) == plot;
+    }
+
     /** Whether anyone is inside the ship with this plot. */
     static boolean anyone(MinecraftServer server, int plot) {
         return plot > 0 && server.getPlayerList().getPlayers().stream().anyMatch(p -> plotOf(p) == plot);
@@ -193,8 +269,10 @@ public final class Interiors {
     }
 
     private static void seen(Voyage.Data d, int plot, UUID owner, ShipEntity ship) {
-        Plot now = new Plot(owner, Voyage.dim(ship.level()), ship.blockPosition());
-        if (!now.equals(d.plots.put(plot, now))) d.setDirty();
+        Plot was = d.plots.get(plot), now = new Plot(owner, Voyage.dim(ship.level()), ship.blockPosition(), was == null ? "" : was.shape());
+        if (now.equals(was)) return;
+        d.plots.put(plot, now);
+        d.setDirty();
     }
 
     // ---- in and out -------------------------------------------------------------------------------------------
@@ -212,39 +290,145 @@ public final class Interiors {
         ShipRecord r = rec.get();
         if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
         seen(d, r.plot(), r.owner(), ship);
-        shell(p.server, r.plot());
+        draw(p.server, r.plot(), r.design());
         if (p.isPassenger()) {
             ShipTools.release(p);
             p.stopRiding();
         }
+        Jumps.forget(p);
         toDoor(p, r.plot());
         Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.in", r.design().name());
         return true;
     }
 
     private static void toDoor(ServerPlayer p, int plot) {
-        double[] at = Rooms.entry(plot);
-        p.teleportTo(level(p.server), at[0], at[1], at[2], 0, 0);
+        Rooms.Entry e = shellOf(p.server, plot).entry();
+        if (e == null) return;
+        Rooms.Corner c = Rooms.corner(plot);
+        p.teleportTo(level(p.server), c.x() + e.x(), c.y() + e.y(), c.z() + e.z(), e.yaw(), 0);
         p.setDeltaMovement(Vec3.ZERO);
         p.resetFallDistance();
     }
 
-    /** Draws a plot's shell where it isn't there yet. What players put inside is never touched. */
-    private static void shell(MinecraftServer server, int plot) {
+    // ---- the rooms --------------------------------------------------------------------------------------------
+
+    /** Setting a block of the shell tells no neighbour: nothing of a player's falls off a wall that is only being mended. */
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    /**
+     * Draws a plot's rooms as the design has them, mending what is missing. Blocks of players are left alone where there is
+     * still room for them. A refit is refused over those ({@link #refitRefusal}), so the rest is only what was put down
+     * while the dry dock worked: it ends up by the door, with what it held.
+     */
+    private static void draw(MinecraftServer server, int plot, ShipLayout design) {
         ServerLevel level = level(server);
+        Voyage.Data d = Voyage.Data.get(server);
+        Plot x = d.plots.get(plot);
+        String code = design.encode();
+        Rooms.Shell was = shellOf(x.shape()), now = shellOf(code);
+        if (now.none()) return;
+        List<ItemStack> loose = new ArrayList<>();
+        if (x.shape().isEmpty()) { // new, or from when every ship had the same one room: whatever is there is taken up
+            Rooms.Corner c = Rooms.corner(plot);
+            for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
+                if (!level.getBlockState(at).isAir() && now.at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z()) == null) clear(level, at, loose);
+        }
+        for (Rooms.Spot s : was.pieces().keySet()) if (now.at(s.x(), s.y(), s.z()) == null) clear(level, place(plot, s), loose);
+        now.pieces().forEach((s, piece) -> {
+            BlockPos at = place(plot, s);
+            BlockState there = level.getBlockState(at);
+            Block want = PIECES.get().get(piece);
+            if (want == null) {
+                if (isShell(there)) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+            } else if (!there.is(want)) {
+                pack(level, at, loose);
+                level.setBlock(at, want.defaultBlockState(), QUIET);
+            }
+        });
         Rooms.Corner c = Rooms.corner(plot);
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int y = 0; y < Rooms.HIGH; y++) for (int x = 0; x < Rooms.WIDE; x++) for (int z = 0; z < Rooms.LONG; z++) {
-            Block b = switch (Rooms.piece(x, y, z)) {
-                case WALL -> WALL.get();
-                case LIGHT -> LAMP.get();
-                case DOOR -> DOOR.get();
-                case FREE -> null;
-            };
-            at.set(c.x() + x, c.y() + y, c.z() + z);
-            if (b != null && !level.getBlockState(at).is(b)) level.setBlockAndUpdate(at, b.defaultBlockState());
+        for (ItemStack i : loose) level.addFreshEntity(new ItemEntity(level, c.x() + now.entry().x(), c.y() + now.entry().y() + 0.3, c.z() + now.entry().z(), i, 0, 0, 0));
+        if (!x.shape().equals(code)) {
+            d.plots.put(plot, new Plot(x.owner(), x.dim(), x.pos(), code));
+            d.setDirty();
         }
     }
+
+    private static void clear(ServerLevel level, BlockPos at, List<ItemStack> loose) {
+        pack(level, at, loose);
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+    }
+
+    /** Takes up a player's block as items, with what it holds. */
+    private static void pack(ServerLevel level, BlockPos at, List<ItemStack> into) {
+        BlockState there = level.getBlockState(at);
+        if (there.isAir() || isShell(there)) return;
+        BlockEntity be = level.getBlockEntity(at);
+        if (be != null) empty(be, into);
+        into.addAll(Block.getDrops(there, level, at, be));
+    }
+
+    /** Takes everything out of a block that holds things. */
+    private static void empty(BlockEntity be, List<ItemStack> into) {
+        if (be instanceof Container c) for (int i = 0; i < c.getContainerSize(); i++) add(into, c.removeItemNoUpdate(i));
+        else {
+            var items = be.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
+            if (items != null) for (int i = 0; i < items.getSlots(); i++) add(into, items.extractItem(i, Integer.MAX_VALUE, false));
+        }
+        be.setChanged();
+    }
+
+    private static void add(List<ItemStack> into, ItemStack s) {
+        if (!s.isEmpty()) into.add(s);
+    }
+
+    /** Every chunk a plot's rooms lie in, loaded. */
+    private static List<LevelChunk> chunks(MinecraftServer server, int plot) {
+        return shellOf(server, plot).pieces().keySet().stream().map(s -> new ChunkPos(place(plot, s))).distinct().map(c -> level(server).getChunk(c.x, c.z)).toList();
+    }
+
+    /** Why a ship can't be scrapped yet for what is inside it, as a message key, if it can't: a block, a creature or a thing. */
+    static Optional<String> leftInside(MinecraftServer server, int plot) {
+        if (plot == 0) return Optional.empty();
+        if (anyone(server, plot)) return Optional.of("voyage.inside.someone");
+        return left(server, plot, free(server, plot), "voyage.inside.not_empty");
+    }
+
+    /** Why a ship can't be refitted to this yet: something of a player's stands where a room, or a way through, would go. */
+    static Optional<String> refitRefusal(MinecraftServer server, int plot, ShipLayout to) {
+        if (plot == 0) return Optional.empty();
+        Rooms.Shell now = shellOf(to.encode());
+        return left(server, plot, free(server, plot).stream().filter(s -> now.at(s.x(), s.y(), s.z()) != Rooms.Piece.FREE).toList(), "voyage.inside.clear_room");
+    }
+
+    /** Where players may have put something in a plot. */
+    private static List<Rooms.Spot> free(MinecraftServer server, int plot) {
+        return shellOf(server, plot).pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE).map(Map.Entry::getKey).toList();
+    }
+
+    /** Loads a ship's inside for a moment, so that the Shipyard needn't ask its builder to wait. */
+    static void ready(MinecraftServer server, int plot) {
+        if (plot > 0) for (LevelChunk c : chunks(server, plot)) Jumps.hold(level(server), c.getPos().getMiddleBlockPosition(Rooms.FLOOR));
+    }
+
+    /** Whether anything of a player's is in these places of a plot, as the message that says so. */
+    private static Optional<String> left(MinecraftServer server, int plot, List<Rooms.Spot> places, String found) {
+        if (places.isEmpty()) return Optional.empty();
+        ServerLevel level = level(server);
+        Set<BlockPos> set = new HashSet<>();
+        for (Rooms.Spot s : places) set.add(place(plot, s));
+        List<LevelChunk> chunks = chunks(server, plot);
+        for (BlockPos at : set) if (!level.getBlockState(at).isAir() && !isShell(level.getBlockState(at))) return Optional.of(found);
+        // Things that aren't blocks come back from disk a moment after the ground does.
+        if (!chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.getPos().toLong()))) {
+            ready(server, plot);
+            return Optional.of("voyage.inside.looking");
+        }
+        Rooms.Corner c = Rooms.corner(plot);
+        AABB all = new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
+        return level.getEntities((Entity) null, all, e -> !(e instanceof Player) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
+    }
+
+    // ---- out --------------------------------------------------------------------------------------------------
 
     /**
      * Takes someone out by the door: beside the ship if it stands, to a free seat if it flies. A ship that isn't loaded is
@@ -279,14 +463,24 @@ public final class Interiors {
             p.resetFallDistance();
             return true;
         }
-        if (ship.getPassengers().size() >= ship.stats().seats()) {
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.no_seat");
+        return toSeat(p, ship, -1);
+    }
+
+    /** Takes someone from inside to a seat of the ship: this one, or any free one with -1. */
+    private static boolean toSeat(ServerPlayer p, ShipEntity ship, int seat) {
+        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) >= ship.stats().seats()
+                || seat >= 0 && ship.getPassengers().stream().anyMatch(e -> ship.seatOf(e) == seat);
+        if (taken || ship.work() != null) {
+            Notify.bar(p, Notify.Tone.NOTE, seat < 0 ? "voyage.inside.no_seat" : "voyage.inside.seat_taken");
             return false;
         }
+        ServerLevel out = (ServerLevel) ship.level();
         Jumps.hold(out, ship.blockPosition());
         p.teleportTo(out, ship.getX(), ship.getY() + 0.5, ship.getZ(), ship.getYRot(), 0);
         p.resetFallDistance();
-        Jumps.seatSoon(p, ship.getUUID(), out, -1);
+        // Should the ship go in the moment before they sit down, they float.
+        if (!Deep.is(out) && !ship.onGround()) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
+        Jumps.seatSoon(p, ship.getUUID(), out, seat);
         return true;
     }
 
@@ -320,11 +514,16 @@ public final class Interiors {
             return;
         }
         UUID owner = r.get().owner();
-        Voyage.findBody(p.server, r.get()).ifPresent(s -> seen(d, plot, owner, s));
+        Voyage.findBody(p.server, r.get()).ifPresent(s -> {
+            seen(d, plot, owner, s);
+            Where now = where(s);
+            if (!now.equals(told.get().put(p.getUUID(), now))) Notify.bar(p, Notify.Tone.NOTE, now.key(), now.place());
+        });
         keep(p.server, d.plots.get(plot));
-        Rooms.Corner c = Rooms.corner(plot);
-        AABB room = new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
-        if (!p.isSpectator() && !room.contains(p.getX(), p.getY() + 0.1, p.getZ())) toDoor(p, plot);
+        // The ship was refitted round them.
+        if (!d.plots.get(plot).shape().equals(r.get().design().encode())) draw(p.server, plot, r.get().design());
+        Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
+        if (!p.isSpectator() && at != Rooms.Piece.FREE && at != Rooms.Piece.LADDER) toDoor(p, plot);
     }
 
     // ---- when the ship goes -----------------------------------------------------------------------------------
@@ -341,51 +540,25 @@ public final class Interiors {
             if (!Deep.is(level)) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FLOAT, 0, false, false));
             Notify.bar(p, Notify.Tone.DANGER, "voyage.inside.wrecked");
         }
-        for (BlockEntity be : List.copyOf(chunk(level.getServer(), plot).getBlockEntities().values())) {
-            if (be instanceof Container c) for (int i = 0; i < c.getContainerSize(); i++) drop(ship, c.removeItemNoUpdate(i));
-            else {
-                var items = be.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
-                if (items != null) for (int i = 0; i < items.getSlots(); i++) drop(ship, items.extractItem(i, Integer.MAX_VALUE, false));
-            }
-            be.setChanged();
-        }
-    }
-
-    private static void drop(ShipEntity ship, ItemStack s) {
-        if (!s.isEmpty()) ship.spawnAtLocation(s, 0.5f);
-    }
-
-    private static net.minecraft.world.level.chunk.LevelChunk chunk(MinecraftServer server, int plot) {
-        Rooms.Corner c = Rooms.corner(plot);
-        return level(server).getChunk(c.x() >> 4, c.z() >> 4);
-    }
-
-    /** Why a ship can't be scrapped yet for what is inside it, as a message key, if it can't: a block, a creature or a thing. */
-    static Optional<String> leftInside(MinecraftServer server, int plot) {
-        if (plot == 0) return Optional.empty();
-        if (anyone(server, plot)) return Optional.of("voyage.inside.someone");
-        var chunk = chunk(server, plot);
-        Rooms.Corner c = Rooms.corner(plot);
-        for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
-            if (Rooms.pieceAt(at.getX(), at.getY(), at.getZ()) == Rooms.Piece.FREE && !chunk.getBlockState(at).isAir()) return Optional.of("voyage.inside.not_empty");
-        ServerLevel level = level(server);
-        ChunkPos pos = chunk.getPos();
-        // Things that aren't blocks come back from disk a moment after the ground does.
-        if (!level.areEntitiesLoaded(pos.toLong())) {
-            Jumps.hold(level, pos.getMiddleBlockPosition(Rooms.FLOOR));
-            return Optional.of("voyage.inside.looking");
-        }
-        AABB room = new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
-        return level.getEntities((Entity) null, room, e -> !(e instanceof Player)).isEmpty() ? Optional.empty() : Optional.of("voyage.inside.not_empty");
+        List<ItemStack> held = new ArrayList<>();
+        for (LevelChunk chunk : chunks(level.getServer(), plot)) for (BlockEntity be : List.copyOf(chunk.getBlockEntities().values()))
+            if (pieceAt(level.getServer(), be.getBlockPos()) == Rooms.Piece.FREE) empty(be, held);
+        for (ItemStack i : held) ship.spawnAtLocation(i, 0.5f);
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
 
     /** A plot's room round a player who need not have a ship. Spectators may stay. */
-    public static void forTestsRoom(ServerPlayer p, int plot) {
-        shell(p.server, plot);
+    public static void forTestsRoom(ServerPlayer p, int plot, ShipLayout design) {
+        Voyage.Data.get(p.server).plots.put(plot, new Plot(p.getUUID(), "minecraft:overworld", BlockPos.ZERO, ""));
+        draw(p.server, plot, design);
         p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         toDoor(p, plot);
+    }
+
+    public static boolean forTestsSaved(MinecraftServer server) {
+        Voyage.Data d = Voyage.Data.get(server), back = Voyage.Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        return !d.plots.isEmpty() && back.plots.equals(d.plots) && back.lastPlot == d.lastPlot;
     }
 
     public static void forTestsSecond(ServerPlayer p) {
@@ -402,15 +575,77 @@ public final class Interiors {
         return ship.onDoor(p, clicked);
     }
 
-    /** The way out. Sneaking goes to the owner's pad instead, so there is always one. */
-    public static class DoorBlock extends Block {
-        DoorBlock(Properties props) {
+    /** Uses a piece of the shell as a player's click does. */
+    public static void forTestsUse(ServerPlayer p, Rooms.Piece piece) {
+        use(p, piece);
+    }
+
+    // ---- the pieces you can use -------------------------------------------------------------------------------
+
+    private static void use(ServerPlayer p, Rooms.Piece piece) {
+        int plot = plotOf(p);
+        if (piece == Rooms.Piece.DOOR) {
+            leave(p, p.isSecondaryUseActive());
+            return;
+        }
+        ShipEntity ship = ship(Voyage.Data.get(p.server), plot).flatMap(r -> Voyage.findBody(p.server, r)).orElse(null);
+        if (ship == null) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.no_answer");
+            return;
+        }
+        switch (piece) {
+            case DISPLAY -> Notify.bar(p, Notify.Tone.NOTE, where(ship).key(), where(ship).place());
+            case BAY -> {
+                if (p.getUUID().equals(ship.owner())) ship.openBay(p);
+                else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
+            }
+            case HELM -> {
+                if (Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) toSeat(p, ship, 0);
+                else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.may_not_fly");
+            }
+            case CONSOLE -> {
+                if (ship.stationSeat() > 0) toSeat(p, ship, ship.stationSeat());
+            }
+            default -> {}
+        }
+    }
+
+    /** What the display by the door says: a message and the name of the place. */
+    record Where(String key, String place) {}
+
+    private static Where where(ShipEntity ship) {
+        boolean deep = Deep.is(ship.level());
+        String place = deep ? Deep.systemOf(ship.level(), ship.position()).map(Star::name).orElseGet(() -> Notify.text("voyage.inside.space").getString())
+                : Planets.at(ship.level()).map(Planet::name).orElseGet(() -> Notify.text("voyage.inside.home").getString());
+        return new Where(deep ? "voyage.inside.in_space" : ship.onGround() ? "voyage.inside.landed" : "voyage.inside.flying", place);
+    }
+
+    /** A rung of the way up to the room above. */
+    public static class Rungs extends Block {
+        private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
+
+        Rungs(Properties props) {
             super(props);
         }
 
         @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return SHAPE;
+        }
+    }
+
+    /** A piece of the shell that does something when it is used. */
+    public static class PieceBlock extends Block {
+        private final Rooms.Piece piece;
+
+        PieceBlock(Rooms.Piece piece, Properties props) {
+            super(props);
+            this.piece = piece;
+        }
+
+        @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer p) leave(p, p.isSecondaryUseActive());
+            if (player instanceof ServerPlayer p && is(level)) use(p, piece);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
     }

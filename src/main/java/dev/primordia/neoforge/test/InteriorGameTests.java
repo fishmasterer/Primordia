@@ -44,9 +44,12 @@ public class InteriorGameTests {
     }
 
     /** A free place in a plot's room, on its floor. */
-    private static BlockPos spot(int plot) {
+    private static BlockPos spot(ServerPlayer p, int plot) {
         Rooms.Corner c = Rooms.corner(plot);
-        return new BlockPos(c.x() + 1, c.y() + 1, c.z() + 4);
+        Rooms.Entry e = Rooms.of(record(p).design()).entry();
+        for (BlockPos at : BlockPos.withinManhattan(BlockPos.containing(c.x() + e.x(), c.y() + e.y(), c.z() + e.z()), 3, 0, 3))
+            if (Interiors.pieceAt(p.server, at) == Rooms.Piece.FREE && at.distToCenterSqr(c.x() + e.x(), c.y() + e.y() + 0.5, c.z() + e.z()) > 3) return at.immutable();
+        throw new AssertionError("No room");
     }
 
     private static ServerLevel rooms(ServerPlayer p) {
@@ -76,31 +79,33 @@ public class InteriorGameTests {
             helper.assertTrue(Voyage.forTestsReload(p.server).ship(p.getUUID()).orElseThrow().plot() == plot, "Which is saved");
             ServerLevel in = rooms(p);
             Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Shell shell = Rooms.of(s.design());
             for (int x = -1; x <= Rooms.WIDE; x++) for (int yy = -1; yy <= Rooms.HIGH; yy++) for (int z = -1; z <= Rooms.LONG; z++) {
-                Rooms.Piece piece = Rooms.piece(x, yy, z);
-                helper.assertTrue(in.getBlockState(new BlockPos(c.x() + x, c.y() + yy, c.z() + z)).isAir() == (piece == null || piece == Rooms.Piece.FREE), "The shell is whole");
+                Rooms.Piece piece = shell.at(x, yy, z);
+                helper.assertTrue(in.getBlockState(new BlockPos(c.x() + x, c.y() + yy, c.z() + z)).isAir() == (piece == null || piece == Rooms.Piece.FREE), "The shell is whole: " + piece + " at " + x + " " + yy + " " + z);
             }
             helper.assertTrue(in.noCollision(p), "With room to stand");
-            BlockPos wall = new BlockPos(c.x(), c.y() + 2, c.z() + 2);
+            Rooms.Spot w = shell.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.WALL).findFirst().orElseThrow().getKey();
+            BlockPos wall = new BlockPos(c.x() + w.x(), c.y() + w.y(), c.z() + w.z());
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             helper.assertTrue(!p.gameMode.destroyBlock(wall) && !in.getBlockState(wall).isAir(), "Nobody breaks it");
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             var was = p.getRespawnPosition();
-            p.setRespawnPosition(Interiors.KEY, spot(plot), 0, true, false);
+            p.setRespawnPosition(Interiors.KEY, spot(p, plot), 0, true, false);
             helper.assertTrue(java.util.Objects.equals(was, p.getRespawnPosition()), "Nobody wakes up in there");
 
-            in.setBlockAndUpdate(spot(plot), Blocks.CHEST.defaultBlockState());
-            ((ChestBlockEntity) in.getBlockEntity(spot(plot))).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            in.setBlockAndUpdate(spot(p, plot), Blocks.CHEST.defaultBlockState());
+            ((ChestBlockEntity) in.getBlockEntity(spot(p, plot))).setItem(0, new ItemStack(Items.DIAMOND, 5));
             p.teleportTo(in, c.x() - 5, c.y() + 40, c.z(), 0, 0);
             Interiors.forTestsSecond(p);
-            helper.assertTrue(inside(p, plot) && Rooms.pieceAt(p.getBlockX(), p.getBlockY(), p.getBlockZ()) == Rooms.Piece.FREE, "Outside the walls is back by the door");
+            helper.assertTrue(inside(p, plot) && Interiors.pieceAt(p.server, p.blockPosition()) == Rooms.Piece.FREE, "Outside the walls is back by the door");
 
             s.setOnGround(true);
             helper.assertTrue(Interiors.leave(p, false) && p.level() == y.level && p.distanceTo(s) < 8 && !p.isPassenger(), "Out beside a ship that stands");
 
             s.setOnGround(false);
             helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && inside(p, plot) && !p.isPassenger() && s.isAlive(), "In again from the seat, in flight");
-            helper.assertTrue(((ChestBlockEntity) in.getBlockEntity(spot(plot))).getItem(0).getCount() == 5, "To what was left there");
+            helper.assertTrue(((ChestBlockEntity) in.getBlockEntity(spot(p, plot))).getItem(0).getCount() == 5, "To what was left there");
             helper.assertTrue(Interiors.leave(p, false), "And out");
             Jumps.forTestsRemountNow(p.server);
             helper.assertTrue(p.getVehicle() == s, "Into a seat");
@@ -126,8 +131,9 @@ public class InteriorGameTests {
             helper.assertTrue(Interiors.enter(p, y.ship), "In");
             int plot = record(p).plot();
             ServerLevel in = rooms(p);
-            in.setBlockAndUpdate(spot(plot), Blocks.CHEST.defaultBlockState());
-            ((ChestBlockEntity) in.getBlockEntity(spot(plot))).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            BlockPos spot = spot(p, plot);
+            in.setBlockAndUpdate(spot, Blocks.CHEST.defaultBlockState());
+            ((ChestBlockEntity) in.getBlockEntity(spot)).setItem(0, new ItemStack(Items.DIAMOND, 5));
 
             helper.assertTrue(Hangars.forTestsStuck(p, y.pad).equals(java.util.Optional.of("voyage.inside.someone")), "A ship with someone inside isn't put away");
             // The ship is destroyed.
@@ -135,11 +141,11 @@ public class InteriorGameTests {
             helper.assertTrue(!y.ship.isAlive() && p.level() == y.level && p.distanceTo(y.ship) < 3, "Whoever was inside is at the wreck");
             var fell = y.level.getEntitiesOfClass(ItemEntity.class, new AABB(y.pad).inflate(8), e -> e.getItem().is(Items.DIAMOND));
             helper.assertTrue(fell.stream().mapToInt(e -> e.getItem().getCount()).sum() == 5, "With what the chest held");
-            helper.assertTrue(in.getBlockState(spot(plot)).is(Blocks.CHEST) && ((ChestBlockEntity) in.getBlockEntity(spot(plot))).isEmpty(), "The chest stays, empty");
+            helper.assertTrue(in.getBlockState(spot).is(Blocks.CHEST) && ((ChestBlockEntity) in.getBlockEntity(spot)).isEmpty(), "The chest stays, empty");
             fell.forEach(ItemEntity::discard);
 
             // Someone who logs in inside a wreck comes out.
-            p.teleportTo(in, spot(plot).getX() + 1.5, spot(plot).getY(), spot(plot).getZ() + 0.5, 0, 0);
+            p.teleportTo(in, spot.getX() + 1.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
             Interiors.forTestsSecond(p);
             helper.assertTrue(p.level() == y.level && p.blockPosition().distManhattan(y.pad) < 5, "At the pad");
 
@@ -149,7 +155,7 @@ public class InteriorGameTests {
             TownGameTests.give(p, ShipCost.rebuild(record(p).design()));
             helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), record(p).design().encode(), false), "Made again");
             ShipEntity again = Voyage.forTestsBody(p).orElseThrow();
-            helper.assertTrue(Interiors.enter(p, again) && inside(p, plot) && in.getBlockState(spot(plot)).is(Blocks.CHEST), "With its chest");
+            helper.assertTrue(Interiors.enter(p, again) && inside(p, plot) && in.getBlockState(spot).is(Blocks.CHEST), "With its chest");
 
             // The body can't be found: the door waits, then goes to the pad.
             again.discard();
@@ -164,7 +170,7 @@ public class InteriorGameTests {
             TownGameTests.give(p, ShipCost.of(ShipLayout.starter(Hull.DART)));
             helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), dart, true) && record(p).plot() == 0, "A new ship has no inside yet");
             helper.assertTrue(!Hangars.scrap(p, y.pad, 0, dart), "The chest is still in there");
-            in.removeBlock(spot(plot), false);
+            in.removeBlock(spot, false);
             handedOff = true;
             helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Hangars.scrap(p, y.pad, 0, dart), "Cleared, it goes")).thenExecute(() -> {
                 Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
@@ -198,6 +204,105 @@ public class InteriorGameTests {
                     friend.discard();
                     p.teleportTo(y.level, y.pad.getX(), y.pad.getY() + 1, y.pad.getZ(), 0, 0);
                     y.cleanUp();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "floor", batch = "inside_rooms", timeoutTicks = 200, skyAccess = true)
+    public static void theRoomsFollowTheShip(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        boolean handedOff = false;
+        try {
+            ShipEntity s = y.ship;
+            ShipLayout dart = s.design(), big = ShipyardGameTests.wayfarer();
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            // The pieces that do something.
+            s.setOnGround(false);
+            Interiors.forTestsUse(p, Rooms.Piece.HELM);
+            Jumps.forTestsRemountNow(p.server);
+            helper.assertTrue(p.getVehicle() == s && s.seatOf(p) == 0, "The helm console seats the pilot at the helm");
+            Interiors.enter(p, s);
+            Interiors.forTestsUse(p, Rooms.Piece.CONSOLE);
+            helper.assertTrue(inside(p, plot), "A ship with no engine station has no such seat");
+            Rooms.Corner c = Rooms.corner(plot);
+
+            // A refit is refused over what they built, and drawn where they didn't.
+            Rooms.Shell was = Rooms.of(dart), now = Rooms.of(big);
+            y.pay(big);
+            Interiors.leave(p, true);
+            s.setOnGround(true);
+            BlockPos[] chest = {null};
+            handedOff = true;
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(y.refit(big), "Refitted")).thenExecute(() -> {
+                Interiors.enter(p, s);
+                helper.assertTrue(now.rooms() > was.rooms(), "More rooms than before: " + was.rooms() + " and " + now.rooms());
+                now.pieces().forEach((at, piece) -> helper.assertTrue(in.getBlockState(new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())).isAir() == (piece == Rooms.Piece.FREE), "Drawn: " + piece));
+                Rooms.Spot gone = now.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE && was.at(e.getKey().x(), e.getKey().y(), e.getKey().z()) == null)
+                        .map(java.util.Map.Entry::getKey).findFirst().orElseThrow();
+                chest[0] = new BlockPos(c.x() + gone.x(), c.y() + gone.y(), c.z() + gone.z());
+                in.setBlockAndUpdate(chest[0], Blocks.CHEST.defaultBlockState());
+                helper.assertTrue(Interiors.forTestsSaved(p.server), "What is known of each ship's inside comes back from a save");
+                Interiors.leave(p, true);
+                helper.assertTrue(!y.refit(dart) && s.design().equals(big), "Not over a chest");
+                in.removeBlock(chest[0], false);
+            }).thenWaitUntil(() -> helper.assertTrue(y.refit(dart), "Cleared, it is refitted")).thenExecute(() -> {
+                try {
+                    Interiors.enter(p, s);
+                    helper.assertTrue(in.getBlockState(chest[0]).isAir() && Interiors.pieceAt(p.server, chest[0]) == null, "And the room is gone");
+                    // What was put down where a wall now goes is found by the door.
+                    Rooms.Spot wall = now.pieces().entrySet().stream().filter(e -> e.getValue() != Rooms.Piece.FREE && was.at(e.getKey().x(), e.getKey().y(), e.getKey().z()) == Rooms.Piece.FREE)
+                            .map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+                    if (wall != null) {
+                        in.setBlockAndUpdate(new BlockPos(c.x() + wall.x(), c.y() + wall.y(), c.z() + wall.z()), Blocks.EMERALD_BLOCK.defaultBlockState());
+                        var d = Voyage.Data.get(p.server);
+                        d.putShip(record(p).withDesign(big));
+                        Interiors.forTestsSecond(p);
+                        helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.EMERALD_BLOCK)).size() == 1, "Nothing is walled in");
+                    }
+                } finally {
+                    Interiors.leave(p, true);
+                    y.cleanUp();
+                }
+            }).thenSucceed();
+        } finally {
+            if (!handedOff) y.cleanUp();
+        }
+    }
+
+    @GameTest(template = "floor", batch = "inside_pilot", timeoutTicks = 200, skyAccess = true)
+    public static void aShipWithItsPilotInsideComesDownGently(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
+        dev.primordia.neoforge.team.Teams.useCharm(p, friend);
+        dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+        ShipEntity s = y.ship;
+        // The fireworks of a new stage go off first.
+        helper.startSequence().thenIdle(60).thenExecute(() -> {
+            s.setHealth(s.getMaxHealth());
+            s.teleportTo(s.getX(), y.pad.getY() + 7, s.getZ());
+            s.setNoGravity(false);
+            s.setOnGround(false);
+            helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && s.getPassengers().isEmpty(), "The pilot goes inside in flight");
+        }).thenWaitUntil(() -> helper.assertTrue(s.onGround(), "It comes down"))
+                .thenExecute(() -> {
+                    int plot = record(p).plot();
+                    try {
+                        helper.assertTrue(s.isAlive() && s.getHealth() == s.getMaxHealth() && inside(p, plot), "Unharmed: " + s.getHealth() + "/" + s.getMaxHealth() + " " + p.level().dimension().location() + p.position());
+                        // The owner leaves the server from the helm: with a friend inside, the ship stays.
+                        helper.assertTrue(Interiors.enter(friend, s) && Interiors.leave(p, false) && p.startRiding(s, true), "The friend inside, the owner at the helm");
+                        Hangars.forTestsLogout(p);
+                        helper.assertTrue(!p.isPassenger(), "The owner gets off first");
+                        Interiors.leave(friend, false);
+                        helper.assertTrue(p.startRiding(s, true), "Aboard again");
+                        Hangars.forTestsLogout(p);
+                        helper.assertTrue(p.getVehicle() == s, "With nobody inside the ship goes with its owner");
+                    } finally {
+                        dev.primordia.neoforge.team.Teams.leave(friend);
+                        friend.discard();
+                        y.cleanUp();
+                    }
                 }).thenSucceed();
     }
 }
