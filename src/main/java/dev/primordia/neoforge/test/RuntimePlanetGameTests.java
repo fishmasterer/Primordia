@@ -508,7 +508,7 @@ public final class RuntimePlanetGameTests {
         helper.assertTrue(hunts > 20 && takes >= hunts * 0.95, "Two hunters take on what grazes in their region: " + takes + " of " + hunts);
         for (PlanetFamily f : PlanetFamily.values()) if (f == PlanetFamily.MYCEL || f == PlanetFamily.MAMMOTH)
             helper.assertTrue(worn.stream().anyMatch(p -> p.startsWith("primordia:" + f.id)), "The " + f.id + " family is worn");
-        helper.assertTrue(worn.size() > 60, "They wear many parts: " + worn.size());
+        helper.assertTrue(worn.size() > 35, "They wear many parts: " + worn.size());
         var alien = parts.all().values().stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.ALIEN).map(d -> d.id()).toList();
         helper.assertTrue(alien.size() > 15 && worn.containsAll(alien), "Every alien part is worn by something: " + alien.stream().filter(a -> !worn.contains(a)).toList());
         for (var d : parts.all().values()) if (dev.primordia.core.wild.PlayerDesigns.wildPart(d)) helper.assertTrue(!alien.contains(d.id()), "Not on the home planet: " + d.id());

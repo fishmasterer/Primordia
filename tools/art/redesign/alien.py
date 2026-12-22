@@ -36,11 +36,11 @@ def lips(ch=ACCENT):
 
 
 def hair(ch=BASE):
-    """Strands: every other column a shade darker, ragged at the ends."""
+    """Hair in broad locks, a shade darker toward the ends."""
     def o(face, x, y, fw, fh):
         if face in SIDES:
-            return grey((SHADOW if x % 2 else MID) if y < fh - 1 else (DEEP if x % 2 else SHADOW), ch)
-        return grey(LIGHT if (x + y) % 2 else MID, ch) if face == "up" else None
+            return grey((SHADOW if x % 3 == 2 else MID) if y < fh * 0.7 else SHADOW, ch)
+        return grey(LIGHT, ch) if face == "up" else None
     return sh(ch, o)
 
 
@@ -53,9 +53,12 @@ def suckers(ch=BASE):
 
 
 def crystal(face, x, y, fw, fh):
+    """Clean panes: one tone to a face, bright on top and deep at the foot."""
     if face == "up":
-        return lit(CRYSTAL_HI, 235)
-    return lit(CRYSTAL if (x + y) % 3 else CRYSTAL_HI, 170) if y < fh - 1 else lit(CRYSTAL_LO, 120)
+        return lit(CRYSTAL_HI, 200)
+    if y == fh - 1:
+        return lit(CRYSTAL_LO, 90)
+    return lit({"north": CRYSTAL_HI, "west": CRYSTAL_HI}.get(face, CRYSTAL), 120)
 
 
 # ================================================================================================ apes and mammals
@@ -76,21 +79,16 @@ def mouth_muzzle():
 
 
 def mouth_grin():
-    """A mouth cut straight across a flat face, from cheek to cheek, with every tooth on show and two tusks that
-    stand up out of the lower lip."""
+    """A heavy lower jaw set under a flat face, a line of small teeth, and two tusks that stand up out of the lip."""
     p = Part("mouth_grin")
     p.bone("jaw", pivot=(0, 0, 1))
-
-    def fangs(face, x, y, fw, fh):
-        if face != "north":
-            return None
-        return fix(TOOTH if x % 3 != 2 and y < 2 else HORN_SH if x % 3 != 2 else GULLET)
-    p.box("socket", [-5, 1, -1], [10, 2, 2], lips(BASE))
-    p.box("socket", [-4.5, -1, -0.6], [9, 2, 1], sh(BASE, fangs))
-    p.box("jaw", [-5, -4, -1.5], [10, 3, 3], sh(BASE, lambda f, x, y, w, h: fix(MOUTH) if f == "up" else None))
+    p.box("socket", [-3.5, 1, -1.5], [7, 2, 2], sh(BASE))
+    p.box("socket", [-3, 0, -1.2], [6, 1, 1], flat(GULLET))
+    p.box("jaw", [-4, -3, -2.5], [8, 3, 4], sh(ACCENT, lambda f, x, y, w, h: fix(MOUTH) if f == "up" else None))
     for s in (-1, 1):
-        chain(p, f"tusk{'l' if s < 0 else 'r'}_", "jaw", (s * 3.5, -1.5, -1.5), [(2, 2, 1, [-8, 0, -s * 6]), (3, 1, 1, [10, 0, s * 8])],
-              lambda i, n: horn())
+        p.box("jaw", [s * 3 - 0.5, -0.5, -2.8], [1, 3, 1], horn())
+    for x in (-1.5, -0.5, 0.5):
+        p.box("jaw", [x, -0.4, -2.3], [1, 1, 0.5], flat(TOOTH))
     p.clip("bite", 1.0, {"jaw": BITE})
     finish(p, "MOUTH", 0.2, "alien", view="mouth", diet="CARNIVORE")
 
@@ -137,14 +135,11 @@ def leg_flatfoot():
 
 
 def leg_hoof():
-    """A goat's leg: a shaggy thigh, a thin shank with a fringe over the fetlock, and a cloven hoof."""
+    """A goat's leg: a full thigh, a thin shank and a dark cloven hoof."""
     p = Part("leg_hoof")
     k = leg_bones(p, (4, 6, 5), (2, 8, 2), lo_paint=sh(BASE))
-    p.box("ik_upper", [-3, -5, -3], [6, 5, 7], hair())
-    p.box("ik_lower", [-1.5, k - 2, -1.5], [3, 2, 3], hair())
-    p.box("ik_foot", [-2, 2, -2], [4, 2, 4], hair(ACCENT))
-    for x in (-2, 0.5):
-        p.box("ik_foot", [x, 0, -2.5], [1, 2, 4], flat((0x3A, 0x32, 0x2E)))
+    p.box("ik_upper", [-2.6, -5, -3], [5, 5, 6], sh(BASE))
+    p.box("ik_foot", [-2, 0, -2.5], [4, 3, 4], flat((0x3E, 0x36, 0x34)))
     finish(p, "LEG", 0.95, "alien", view="side")
 
 
@@ -172,49 +167,50 @@ def ears_side():
 # ================================================================================================ nothing like home
 
 def mouth_ring():
-    """No jaw at all: a round lip that never shuts, two rings of teeth pointing in, and a lit throat."""
+    """No jaw at all: a small round lip that never shuts, with a ring of teeth pointing in."""
     p = Part("mouth_ring")
-    for i in range(8):
-        a = i * 45
-        b = p.bone(f"lip{i}", pivot=(0, 2, 0), rotation=[0, 0, a])
-        p.box(b, [-2, 5, -2], [4, 2, 3], sh(ACCENT if i % 2 else BASE))
-        t = p.bone(f"tooth{i}", parent=b, pivot=(0, 5.5, -1.5), rotation=[-14, 0, 0])
-        p.box(t, [-0.5, 3, -2], [1, 3, 1], horn())
-    p.box("socket", [-3.5, -1.5, -0.5], [7, 7, 1], sh(ACCENT, lambda f, x, y, w, h: (lit((0xFF, 0x8A, 0x5A), 200) if abs(x - 3) + abs(y - 3) < 3 else fix(GULLET)) if f == "north" else None))
-    p.clip("bite", 1.0, {f"tooth{i}": [(0, [0, 0, 0]), (0.3, [50, 0, 0]), (0.5, [-20, 0, 0]), (1, [0, 0, 0])] for i in range(8)})
-    p.clip("idle", 2.4, {f"tooth{i}": [(0, [0, 0, 0]), (0.6 + 0.1 * i, [22, 0, 0]), (2.4, [0, 0, 0])] for i in range(8)})
-    finish(p, "MOUTH", 0.2, "alien", view="mouth", diet="CARNIVORE", min_w=64, glow=True)
+    p.box("socket", [-3, 3, -1.5], [6, 1, 2], sh(ACCENT))
+    p.box("socket", [-3, -3, -1.5], [6, 1, 2], sh(ACCENT))
+    for s in (-1, 1):
+        p.box("socket", [s * 3.5 - 0.5, -2, -1.5], [1, 5, 2], sh(ACCENT))
+    p.box("socket", [-3, -2, -0.4], [6, 5, 1], flat(GULLET))
+    clips = {}
+    for i, (x, y, w, h, rot) in enumerate(((-2, 2, 1, 1, 0), (0, 1.6, 1, 1.4, 0), (1.5, 2, 1, 1, 0), (-1.5, -2, 1, 1, 0), (0, -2, 1, 1.4, 0), (1.7, -2, 1, 1, 0), (-3, 0, 1, 1, 0), (2, 0, 1, 1, 0))):
+        b = p.bone(f"tooth{i}", pivot=(x + 0.5, y + 0.5, -1))
+        p.box(b, [x, y, -1.3], [1, 1, 1], flat(TOOTH))
+        clips[b] = [(0, [0, 0, 0]), (0.3, [50, 0, 0]), (0.5, [-20, 0, 0]), (1, [0, 0, 0])]
+    p.clip("bite", 1.0, clips)
+    finish(p, "MOUTH", 0.2, "alien", view="mouth", diet="CARNIVORE", min_w=64)
 
 
 def mouth_petals():
-    """A bud on the front of the face. When it strikes, four petals fold back and every one is lined with teeth."""
+    """A closed bud low on a blank face. When it strikes, four petals fold back, red inside and edged with teeth."""
     p = Part("mouth_petals")
 
     def lining(face, x, y, fw, fh):
-        if face == "south":
-            return fix(TOOTH if (x + y) % 2 == 0 and x in (0, fw - 1) else GUM)
+        if face in ("north", "south"):
+            return fix(TOOTH if x in (0, fw - 1) and y % 2 else GUM) if face == "north" else None
         return None
-    p.box("socket", [-2.5, -0.5, -1], [5, 5, 2], sh(ACCENT, lambda f, x, y, w, h: fix(GULLET) if f == "north" else None))
-    for i, a in enumerate((45, 135, 225, 315)):
-        b = p.bone(f"turn{i}", pivot=(0, 2, 0), rotation=[0, 0, a])
-        q = p.bone(f"petal{i}", parent=b, pivot=(0, 5, -0.5), rotation=[72, 0, 0])
-        p.box(q, [-2.5, 5, -1], [5, 4, 1], sh(BASE, lining))
-        p.box(q, [-1.5, 9, -1], [3, 2, 1], sh(DETAIL, lining))
-    p.clip("bite", 1.0, {f"petal{i}": [(0, [0, 0, 0]), (0.3, [-95, 0, 0]), (0.45, [-95, 0, 0]), (0.6, [6, 0, 0]), (1, [0, 0, 0])] for i in range(4)})
-    p.clip("idle", 2.6, {f"petal{i}": [(0, [0, 0, 0]), (1.3, [-24, 0, 0]), (2.6, [0, 0, 0])] for i in range(4)})
+    p.box("socket", [-2, -1, -0.5], [4, 4, 1], flat(GULLET))
+    for i, a in enumerate((0, 90, 180, 270)):
+        b = p.bone(f"turn{i}", pivot=(0, 1, 0), rotation=[0, 0, a])
+        q = p.bone(f"petal{i}", parent=b, pivot=(0, 3, 0), rotation=[-126, 0, 0])
+        p.box(q, [-2, 3, -0.5], [4, 3, 1], sh(ACCENT, lining))
+        p.box(q, [-1, 6, -0.5], [2, 1, 1], sh(DETAIL, lining))
+    p.clip("bite", 1.0, {f"petal{i}": [(0, [0, 0, 0]), (0.3, [95, 0, 0]), (0.45, [95, 0, 0]), (0.6, [-4, 0, 0]), (1, [0, 0, 0])] for i in range(4)})
+    p.clip("idle", 2.6, {f"petal{i}": [(0, [0, 0, 0]), (1.3, [16, 0, 0]), (2.6, [0, 0, 0])] for i in range(4)})
     finish(p, "MOUTH", 0.3, "alien", view="mouth", diet="CARNIVORE", min_w=64)
 
 
 def mouth_tendrils():
-    """A beard of six tentacles hung from under the nose, hiding whatever is behind them. They reach out together."""
+    """Four soft tentacles that hang from the lower face in place of a mouth, and reach out together."""
     p = Part("mouth_tendrils")
-    p.box("socket", [-4.5, 0, -1.5], [9, 3, 2], sh(BASE))
-    p.box("socket", [-2, -2.5, -0.8], [4, 3, 1], flat(GULLET))
+    p.box("socket", [-3.5, 1, -1], [7, 2, 2], sh(BASE))
     bite, idle = {}, {}
-    for i, x in enumerate((-4, -2.4, -0.8, 0.8, 2.4, 4)):
-        long = (3, 4, 5, 5, 4, 3)[i]
-        chain(p, f"feel{i}_", "socket", (x, 1, -1), [(long, 2, 2, [-6, 0, x * 2.5]), (3, 1, 1, [-10, 0, 0]), (2, 1, 1, [-26, 0, 0])],
-              lambda j, n: suckers(BASE if j == 0 else ACCENT), sign=-1)
+    for i, x in enumerate((-2.7, -0.9, 0.9, 2.7)):
+        long = (3, 4, 4, 3)[i]
+        chain(p, f"feel{i}_", "socket", (x, 1.5, -0.5), [(long, 1.5, 1.5, [-4, 0, x * 2]), (3, 1.5, 1.5, [-6, 0, 0]), (2, 1, 1, [-22, 0, 0])],
+              lambda j, n: sh(BASE if j == 0 else ACCENT), sign=-1)
         bite[f"feel{i}_0"] = [(0, [0, 0, 0]), (0.35, [-80, 0, 0]), (0.5, [-80, 0, 0]), (0.7, [10, 0, 0]), (1, [0, 0, 0])]
         idle[f"feel{i}_1"] = [(0, [0, 0, 0]), (0.5 + 0.12 * i, [-26, 0, 8]), (1.4 + 0.1 * i, [14, 0, -8]), (2.6, [0, 0, 0])]
     p.clip("bite", 1.0, bite)
@@ -222,26 +218,22 @@ def mouth_tendrils():
     finish(p, "MOUTH", 0.3, "alien", view="mouth", diet="CARNIVORE", min_w=64)
 
 
-def mouth_comb():
-    """A lattice of pale bars across the lower face, with something bright moving behind it. It strains food from the air."""
-    p = Part("mouth_comb")
-    p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-4.5, 2, -1.5], [9, 2, 2], sh(ACCENT))
-    p.box("socket", [-4, -3, -0.5], [8, 5, 1], sh(BASE, lambda f, x, y, w, h: lit((0x8A, 0xF0, 0xC0) if h3(x, y) % 3 else (0x3A, 0x9A, 0x7A), 170) if f == "north" else None))
-    for i in range(5):
-        p.box("socket", [-4 + i * 1.75, -3, -1.3], [1, 5, 1], horn())
-    p.box("jaw", [-4.5, -4.5, -1.5], [9, 2, 2], sh(ACCENT))
-    p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.4, [-22, 0, 0]), (1, [0, 0, 0])]})
-    finish(p, "MOUTH", 0.2, "alien", view="mouth", diet="HERBIVORE", glow=True)
+def mouth_small():
+    """Hardly a mouth: a small soft muzzle low on a flat face, with two dots of nostrils and one thin line."""
+    p = Part("mouth_small")
+    p.bone("jaw", pivot=(0, 0, 0.5))
+    p.box("socket", [-2.5, 0.5, -1.5], [5, 2, 2], sh(ACCENT, lambda f, x, y, w, h: fix((0x2A, 0x22, 0x24)) if f == "north" and y == 0 and x in (1, 3) else None))
+    p.box("jaw", [-2, -0.5, -1.2], [4, 1, 2], sh(ACCENT, lambda f, x, y, w, h: fix(MOUTH) if f == "up" else grey(DEEP, ACCENT) if f == "north" else None))
+    p.clip("bite", 1.0, {"jaw": BITE})
+    finish(p, "MOUTH", 0.15, "alien", view="mouth", diet="HERBIVORE")
 
 
 def mouth_siphon():
-    """A soft tube that hangs from the face, bends forward and flares at the end like a trumpet flower."""
+    """A soft tube that hangs from the face, bends forward and curls at the end."""
     p = Part("mouth_siphon")
     p.box("socket", [-2.5, 0, -1.5], [5, 4, 2], sh(BASE))
-    end = chain(p, "tube", "socket", (0, 2, -1), [(4, 3, 3, [-22, 0, 0]), (3, 2, 2, [-24, 0, 0]), (3, 2, 2, [-30, 0, 0])],
-                lambda i, n: rings(BASE, ACCENT, 2), sign=-1)
-    p.box(end, [-2.5, 2 - 10, -3.5], [5, 1, 5], sh(DETAIL, lambda f, x, y, w, h: fix(GULLET) if f == "down" and 0 < x < 4 and 0 < y < 4 else None))
+    chain(p, "tube", "socket", (0, 2, -1), [(4, 3, 3, [-22, 0, 0]), (3, 2, 2, [-24, 0, 0]), (3, 2, 2, [-30, 0, 0])],
+                lambda i, n: sh(BASE), sign=-1)
     p.clip("idle", 3.0, {"tube1": [(0, [0, 0, 0]), (1.0, [-24, 0, 10]), (2.0, [8, 0, -10]), (3.0, [0, 0, 0])]})
     p.clip("bite", 1.0, {"tube0": [(0, [0, 0, 0]), (0.4, [-40, 0, 0]), (1, [0, 0, 0])]})
     finish(p, "MOUTH", 0.4, "alien", view="mouth", diet="HERBIVORE")
@@ -283,20 +275,30 @@ def leg_shard():
 
 
 def eyes_almond():
-    """Large, dark and slanted, all pupil, with one small glint: it gives nothing away."""
-    p = eye_part("eyes_almond", 12)
-    p.reserve = (60, 6)
-    eye_box(p, [-2, -2, -1], lids(["PPP.", "PHPP", "PPPP", ".PPP"], 2, lid="D"), 12, 0)
-    finish(p, "EYES", 0.12, "alien", 0.95, 20, True, view="mouth", min_w=64)
+    """Tall and dark, all pupil, with one small glint: it gives nothing away."""
+    p = eye_part("eyes_almond", 8)
+    p.reserve = (40, 5)
+    eye_box(p, [-1, -1.5, -1], lids(["PP", "HP", "PP"], 1, lid="L"), 8, 0)
+    finish(p, "EYES", 0.12, "alien", 0.95, 50, True, view="mouth", min_w=64)
+
+
+def eyes_dot():
+    """Small, round and dark, with a pale lid over them: an ape's or a deer's."""
+    p = eye_part("eyes_dot", 8)
+    p.reserve = (40, 5)
+    eye_box(p, [-1, -1, -1], lids(["LL", "HP", "PP"], 2, lid="L"), 8, 0)
+    finish(p, "EYES", 0.12, "alien", 0.95, 50, True, view="mouth", min_w=64)
 
 
 def eyes_beads():
-    """Five small lights in a slanting line up each side of the face."""
+    """Three small warm lights in a cluster on each side of the face."""
     p = eye_part("eyes_beads", 8)
     p.reserve = (40, 12)
-    bead = {"open": ["II", "II"], "half": ["LL", "II"], "closed": ["..", "KK"], "happy": ["KK", ".."], "angry": ["LI", "II"]}
-    for k, (x, y) in enumerate(((-2.5, -2), (-0.5, -0.5), (1.5, 1.5))):
-        eye_box(p, [x, y, -1], bead, 8, 4 * k, glow=True)
+    big = {"open": ["BB", "BB"], "half": ["LL", "BB"], "closed": ["..", "KK"], "happy": ["KK", ".."], "angry": ["LB", "BB"]}
+    small = {"open": ["B"], "half": ["B"], "closed": ["K"], "happy": ["K"], "angry": ["B"]}
+    eye_box(p, [-1, -2, -1], big, 8, 0, glow=True)
+    eye_box(p, [1, 0.5, -1], small, 8, 4, glow=True)
+    eye_box(p, [-0.5, 1.5, -1], small, 8, 6, glow=True)
     finish(p, "EYES", 0.12, "alien", 0.95, 30, True, view="mouth", min_w=64, glow=True)
 
 
@@ -310,17 +312,16 @@ def back_crystals():
 
 
 def back_sacs():
-    """Four thin-skinned bladders of light gas along the back that swell and sink as it breathes."""
+    """Three thin-skinned bladders of light gas in a row down the back, largest over the shoulders, glowing at the crown."""
     p = Part("back_sacs")
 
     def skin(face, x, y, fw, fh):
-        return lit((0xFF, 0xD8, 0x8A), 130) if h3(x, y, fw) % 7 == 0 else None
-    for i, (x, z, w) in enumerate(((-3, -5, 6), (3, -3, 5), (-2.5, 2, 5), (2.5, 4, 4))):
-        b = p.bone(f"sac{i}", pivot=(x, 0, z), rotation=[4, 0, -x * 6])
-        p.box(b, [x - 1, -1, z - 1], [2, 2, 2], sh(BASE))
-        p.box(b, [x - w / 2, 1, z - w / 2], [w, w, w], sh(ACCENT, skin))
-        p.box(b, [x - w / 2 + 1, 1 + w, z - w / 2 + 1], [w - 2, 1, w - 2], sh(ACCENT, skin))
-    p.clip("idle", 3.2, {f"sac{i}": [(0, [0, 0, 0]), (0.8 + 0.3 * i, [6, 0, 7]), (2.0 + 0.2 * i, [-5, 0, -7]), (3.2, [0, 0, 0])] for i in range(4)}, loop=True)
+        return lit((0xFF, 0xE2, 0xA0), 150) if face == "up" or (y == 0 and face in SIDES) else None
+    for i, (z, w) in enumerate(((-5, 6), (0.5, 5), (5, 4))):
+        b = p.bone(f"sac{i}", pivot=(0, 0, z), rotation=[6 + 4 * i, 0, 0])
+        p.box(b, [-w / 2, 0, z - w / 2], [w, w - 1, w], sh(ACCENT))
+        p.box(b, [-w / 2 + 1, w - 1, z - w / 2 + 1], [w - 2, 1, w - 2], sh(ACCENT, skin))
+    p.clip("idle", 3.2, {f"sac{i}": [(0, [0, 0, 0]), (0.8 + 0.3 * i, [6, 0, 5]), (2.0 + 0.2 * i, [-5, 0, -5]), (3.2, [0, 0, 0])] for i in range(3)}, loop=True)
     finish(p, "BODY", 0.5, "alien", 0.5, 0, False, min_w=64, glow=True)
 
 
@@ -340,8 +341,8 @@ def back_fronds():
 
 
 ALL = [mouth_muzzle, mouth_grin, arm_hand, arm_knuckle, leg_flatfoot, leg_hoof, head_mane, ears_side,
-       mouth_ring, mouth_petals, mouth_tendrils, mouth_comb, mouth_siphon, arm_tentacle, leg_tentacle, leg_shard,
-       eyes_almond, eyes_beads, back_crystals, back_sacs, back_fronds]
+       mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle, leg_tentacle, leg_shard,
+       eyes_almond, eyes_dot, eyes_beads, back_crystals, back_sacs, back_fronds]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

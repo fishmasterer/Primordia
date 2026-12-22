@@ -174,7 +174,7 @@ public final class CreatureLook {
                 new Dim(Kind.TAIL2, Math.max(2, tail1W - 2), Math.max(2, tail1H - 2), tailSegL, -1, -1, false),
                 new Dim(Kind.TAIL1, tail1W, tail1H, tailSegL, spans[0][0], spans[0][1], false),
                 new Dim(Kind.HIPS, hipsW, hipsH, hipsL, spans[1][0], spans[1][1], shaggy),
-                new Dim(Kind.CHEST, chestW, chestH, chestL, spans[2][0], spans[2][1], true),
+                new Dim(Kind.CHEST, chestW, chestH, chestL, spans[2][0], spans[2][1], shaggy || !BodyPainter.calm(g.paint().pattern())),
                 new Dim(Kind.NECK, neckW, neckH, neckL, spans[3][0], spans[3][1], false),
                 new Dim(Kind.HEAD, headW, headH, headL, 0.84, 1.0, shaggy));
 
@@ -241,6 +241,7 @@ public final class CreatureLook {
         }
         Img atlas = new Img(width, height), glow = new Img(width, height);
         int[][] ramps = {Ramp.of(g.paint().base()), Ramp.of(g.paint().accent()), Ramp.of(g.paint().detail())};
+        if (BodyPainter.calm(g.paint().pattern())) for (int i = 0; i < ramps.length; i++) ramps[i] = Ramp.soft(ramps[i]);
 
         List<Piece> pieces = new ArrayList<>();
         int along = 0;

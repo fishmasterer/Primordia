@@ -1,5 +1,5 @@
 {
-  "model": "primordia:parts/mouth_comb",
+  "model": "primordia:parts/mouth_small",
   "slot": "mouth",
   "socket": "spine_end",
   "complexity": 6,

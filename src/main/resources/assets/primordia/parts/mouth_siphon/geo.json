@@ -5,7 +5,7 @@
    "description": {
     "identifier": "geometry.primordia.mouth_siphon",
     "texture_width": 32,
-    "texture_height": 32,
+    "texture_height": 16,
     "visible_bounds_width": 2,
     "visible_bounds_height": 2,
     "visible_bounds_offset": [
@@ -99,7 +99,7 @@
         2
        ],
        "uv": [
-        20,
+        0,
         7
        ]
       }
@@ -131,23 +131,7 @@
         2
        ],
        "uv": [
-        0,
-        13
-       ]
-      },
-      {
-       "origin": [
-        -2.5,
-        -8,
-        -3.5
-       ],
-       "size": [
-        5,
-        1,
-        5
-       ],
-       "uv": [
-        0,
+        8,
         7
        ]
       }

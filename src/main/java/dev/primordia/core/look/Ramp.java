@@ -36,6 +36,17 @@ public final class Ramp {
         return out;
     }
 
+    /** The same ramp with its steps drawn in toward the middle one: soft shading, for skins in a calm pattern. */
+    public static int[] soft(int[] ramp) {
+        int[] out = new int[5];
+        for (int i = 0; i < 5; i++) {
+            int a = ramp[i], b = ramp[MID], c = 0;
+            for (int sh = 0; sh <= 16; sh += 8) c |= (int) Math.round(((a >> sh) & 255) * 0.55 + ((b >> sh) & 255) * 0.45) << sh;
+            out[i] = c;
+        }
+        return out;
+    }
+
     /**
      * A colour at a fractional step, rounded to the nearest half step: whole steps are the ramp's own colours and
      * half steps are mixed from their two neighbours, which gives nine tones per colour for shading and hide texture.

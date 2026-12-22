@@ -398,7 +398,7 @@ public final class GalaxyTests {
             }
             var prey = all.stream().filter(n -> n.role() == PlanetNatives.Role.PREY).map(PlanetNatives.Native::plan).toList();
             apart &= new HashSet<>(prey).size() == prey.size();
-            for (var n : all) bodies &= !(r.gravity() < 0.5 && Set.of("tank", "brute", "ape", "crab").contains(n.plan())) && !(r.gravity() > 1.1 && Set.of("hopper", "strider", "walker", "gangler", "harvester").contains(n.plan()));
+            for (var n : all) bodies &= !(r.gravity() < 0.5 && Set.of("ape", "hauler").contains(n.plan())) && !(r.gravity() > 1.1 && Set.of("walker", "gangler", "harvester", "wader").contains(n.plan()));
         }
         check("every region has something to eat plants and something to eat it", fed);
         check("a recipe says how many species it has, has a home on land, and a swimmer only where there is a sea", told);

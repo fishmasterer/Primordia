@@ -31,6 +31,9 @@ def paint_rows(s, x0, y0, rows, glow):
                 s.grey(px, py, LIGHT, DETAIL)
                 if glow:
                     s.glow.putpixel((px, py), (255, 255, 255, 70))
+            elif c == "B":      # a bead of warm light, whatever the creature's colours
+                s.fixed(px, py, (0xFF, 0xE9, 0xA8))
+                s.glow.putpixel((px, py), (255, 233, 168, 200))
             elif c == "i":
                 s.grey(px, py, MID, DETAIL)
             elif c == "L":

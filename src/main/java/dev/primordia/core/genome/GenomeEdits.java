@@ -58,8 +58,9 @@ public final class GenomeEdits {
             Map.entry("torso_belly", new double[]{0.45, 180, 0, 0}),
             Map.entry("head_mane", new double[]{0.93, 0, 0, 0}),
             Map.entry("ears_side", new double[]{0.9, 88, 1, 0}),
-            Map.entry("eyes_almond", new double[]{0.95, 28, 1, 0}),
-            Map.entry("eyes_beads", new double[]{0.95, 32, 1, 0}),
+            Map.entry("eyes_almond", new double[]{0.95, 50, 1, 0}),
+            Map.entry("eyes_dot", new double[]{0.95, 50, 1, 0}),
+            Map.entry("eyes_beads", new double[]{0.95, 50, 1, 0}),
             Map.entry("back_crystals", new double[]{0.55, 0, 0, 0}),
             Map.entry("back_sacs", new double[]{0.5, 0, 0, 0}),
             Map.entry("back_fronds", new double[]{0.5, 0, 0, 0}));
