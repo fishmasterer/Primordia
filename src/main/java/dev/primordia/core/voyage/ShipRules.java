@@ -20,8 +20,18 @@ public final class ShipRules {
     /** The find a team earns by founding its first outpost: the Hauler, to carry what colonies make. */
     public static final String OUTPOST_FIND = "outpost";
 
+    /** The find that lets someone fit a tool before their rank does: an empire's licence for it. */
+    public static String licence(ShipPart p) {
+        return "tool:" + p.id;
+    }
+
     public static boolean available(ShipPart p, Set<String> found) {
-        return p.unlock.isEmpty() || found.contains(p.unlock);
+        return p.unlock.isEmpty() || found.contains(p.unlock) || found.contains(licence(p));
+    }
+
+    /** One line on how a locked tool is found. */
+    public static String howFound(ShipPart p) {
+        return howFound(p.unlock) + (dev.primordia.core.voyage.ship.Yards.TOOLS.contains(p) ? " Builder and Warden empires sell it sooner." : "");
     }
 
     /** One line on how a locked module or part is found. */
@@ -31,6 +41,7 @@ public final class ShipRules {
             case "ring2" -> "Learned by landing on two planets of your home star.";
             case "ring3" -> "Learned by landing on both planets of the next star.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
+            case Kindling.FIND -> "Given by the Kiln's forge to a town that rekindles it.";
             default -> unlock.startsWith(dev.primordia.core.voyage.ship.Makers.LICENCE) ? licence(unlock) : unlock.matches("rank[0-9]+") ? "Opens at pilot rank " + unlock.substring(4) + ". Badges raise your rank." : "Found on the planets.";
         };
     }

@@ -60,6 +60,9 @@ public final class Climates {
     /** One device: where it stands, what it is and whose it is. */
     record Stand(long pos, Climate.Device kind, UUID town) {}
 
+    /** The last day a team's ship pushed a gauge. */
+    record Pushed(UUID team, String gauge, long day) {}
+
     /** One planet's record. */
     static final class World {
         final String planet;
@@ -72,6 +75,8 @@ public final class Climates {
         final List<Stand> devices = new ArrayList<>();
         /** What was last counted in each colony's land, by its town and key. */
         final Map<String, FoodWeb.Census> lands = new LinkedHashMap<>();
+        /** Each team's push of each gauge today; older ones go when the next is made. */
+        final List<Pushed> pushes = new ArrayList<>();
 
         World(String planet) {
             this.planet = planet;
@@ -79,6 +84,11 @@ public final class Climates {
 
         List<Climate.Device> kinds() {
             return devices.stream().map(Stand::kind).toList();
+        }
+
+        /** The day a team last pushed a gauge here, or -1. */
+        long lastPush(UUID team, String gauge) {
+            return pushes.stream().filter(x -> x.team().equals(team) && x.gauge().equals(gauge)).mapToLong(Pushed::day).max().orElse(-1);
         }
 
         int rows() {
@@ -368,6 +378,15 @@ public final class Climates {
                 devices.add(e);
             }
             t.put("Devices", devices);
+            ListTag pushes = new ListTag();
+            for (Pushed x : w.pushes) {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Team", x.team());
+                e.putString("Gauge", x.gauge());
+                e.putLong("Day", x.day());
+                pushes.add(e);
+            }
+            t.put("Pushes", pushes);
             ListTag lands = new ListTag();
             w.lands.forEach((key, c) -> {
                 CompoundTag e = new CompoundTag();
@@ -397,6 +416,10 @@ public final class Climates {
             for (Tag y : t.getList("Devices", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;
                 Climate.Device.byId(e.getString("Kind")).ifPresent(k -> w.devices.add(new Stand(e.getLong("Pos"), k, e.getUUID("Town"))));
+            }
+            for (Tag y : t.getList("Pushes", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) y;
+                w.pushes.add(new Pushed(e.getUUID("Team"), e.getString("Gauge"), e.getLong("Day")));
             }
             for (Tag y : t.getList("Lands", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;

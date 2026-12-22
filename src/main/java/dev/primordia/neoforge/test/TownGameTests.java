@@ -138,11 +138,24 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Totems of earlier tests stay standing, and a town's land skips a chunk with a stranger's Totem: take them out of the way. */
+    private static void clearTotemsAround(GameTestHelper helper) {
+        BlockPos own = helper.absolutePos(TOTEM);
+        var lo = new net.minecraft.world.level.ChunkPos(own.offset(-64, 0, -64));
+        var hi = new net.minecraft.world.level.ChunkPos(own.offset(64, 0, 64));
+        for (int x = lo.x; x <= hi.x; x++) for (int z = lo.z; z <= hi.z; z++) {
+            if (!helper.getLevel().hasChunk(x, z)) continue;
+            for (var be : List.copyOf(helper.getLevel().getChunk(x, z).getBlockEntities().values()))
+                if (be instanceof dev.primordia.neoforge.tribe.TotemBlockEntity && !be.getBlockPos().equals(own)) helper.getLevel().removeBlockEntity(be.getBlockPos());
+        }
+    }
+
     @GameTest(template = "floor", batch = "town_found")
     public static void foundingATown(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         TribeGameTests.ownNestsAround(helper, p);
+        clearTotemsAround(helper);
         TownHallBlockEntity hall = hall(helper, p);
 
         helper.assertTrue(Towns.foundingRefusal(p, hall).equals(Optional.of(TownFounding.Refusal.GATE)), "Refused before the tribe stage is done");
@@ -165,7 +178,8 @@ public final class TownGameTests {
 
         BlockPos ring = helper.absolutePos(TOTEM).offset(3 * 16, 0, 0);
         helper.assertTrue(Claims.ownerAt(p.server, helper.getLevel().dimension(), ring)
-                .filter(new Claimant(Claimant.SETTLEMENT, tribe.id())::equals).isPresent(), "The land grew to 7x7 chunks");
+                .filter(new Claimant(Claimant.SETTLEMENT, tribe.id())::equals).isPresent(), "The land grew to 7x7 chunks: held by "
+                        + Claims.ownerAt(p.server, helper.getLevel().dimension(), ring) + ", standing there " + helper.getLevel().getChunkAt(ring).getBlockEntities().keySet());
         helper.assertTrue(Towns.foundingRefusal(p, hall).isPresent() && Towns.found(p, hall, "Again").isEmpty(), "One town per tribe");
         cleanUp(helper, tribe);
         helper.succeed();
@@ -1096,16 +1110,33 @@ public final class TownGameTests {
         BlockPos centre = helper.absolutePos(new BlockPos(1, 1, 1));
         data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.MARTIAL).at(centre.getX(), centre.getY(), centre.getZ()));
         city = data.get(cityId).orElseThrow();
-        var emeralds = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 20);
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town), "Nothing for nothing");
+        dev.primordia.neoforge.money.Money.earn(p, 20, "test");
         int bought = 0;
-        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town, emeralds)) bought++;
-        helper.assertTrue(bought == 4 && emeralds.getCount() == 4, "4 lots at 4 emeralds, then sold out: " + bought + ", " + emeralds.getCount() + " left");
+        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town)) bought++;
+        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 4, "4 lots at 4, then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
         helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 64, "4 lots of 16 clay");
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, cityId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
         towns.tickOnlineDay(town.id());
-        emeralds.setCount(2);
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town, emeralds) && emeralds.isEmpty(),
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 2,
                 "The next day it has stock again, and a Partner city sells a lot for 2");
+
+        // Its keeper changes emeralds and buys Keepsakes, for the purse and never for an item.
+        p.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
+        var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(keeper); // tagged once it stands: city folk nobody placed are sent away as they join
+        keeper.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, cityId);
+        keeper.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "keeper");
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 30));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.CHANGE);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 32 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 30, "And its screen sells a lot");
+        var fang = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
+        int paid = dev.primordia.neoforge.civ.rival.KeeperMarket.buyKeepsake(p, data.get(cityId).orElseThrow(), town, fang);
+        helper.assertTrue(paid > 0 && fang.isEmpty() && dev.primordia.neoforge.money.Money.balance(p) == 30 + paid
+                && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "It pays for a Keepsake: " + paid);
+        keeper.discard();
 
         // By day the Martial city's barracks, drill yards and workshop are worked.
         helper.getLevel().setDayTime(1000);
@@ -3216,7 +3247,7 @@ public final class TownGameTests {
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var level = helper.getLevel();
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         boolean handedOff = false;
         try {
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad)
@@ -3408,7 +3439,7 @@ public final class TownGameTests {
         var star = dev.primordia.neoforge.voyage.Galaxies.forTestsEmptyStar(p);
         var planet = fromTheMap ? dev.primordia.neoforge.voyage.Landings.prepare(server, star.address()).join().stream().sorted(java.util.Comparator.comparing(r -> r.life().isNone())).findFirst().orElseThrow() : dev.primordia.core.galaxy.TestPlanets.MOON;
         String there0 = planet.id().dimension();
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         BlockPos h = helper.absolutePos(HALL);
         int x = h.getX() + 400, z = h.getZ();
         final BlockPos[] core = {null};
@@ -3541,7 +3572,7 @@ public final class TownGameTests {
         var server = p.server;
         var level = helper.getLevel();
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         BlockPos chest = pad.east(2);
         var end = server.getLevel(net.minecraft.world.level.Level.END);
         BlockPos site = new BlockPos(40, 80, 40);
@@ -3991,7 +4022,7 @@ public final class TownGameTests {
         var server = p.server;
         var level = helper.getLevel();
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         BlockPos h = helper.absolutePos(HALL);
         int x = h.getX() + 400, z = h.getZ();
         BlockPos core = null;

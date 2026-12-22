@@ -20,9 +20,9 @@ import java.util.Set;
 public final class FlightCheck {
     private FlightCheck() {}
 
-    /** What an issue is about. Errors come first, in the order the Shipyard shows them. */
+    /** What an issue is about. Errors come first, in the order the Shipyard shows them. DECK is about the pad, not the ship ({@link DeckRules}). */
     public enum Code {
-        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true),
+        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true), DECK(true),
         POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false);
 
         public final boolean error;
@@ -101,7 +101,7 @@ public final class FlightCheck {
         boolean same = now != null && now.shipClass() == c;
         l.modules().stream().filter(p -> !c.holds(p.x(), p.y(), p.z()) && !(same && now.modules().contains(p))).findFirst().ifPresent(p ->
                 out.add(new Issue(Code.OUTSIDE, "Bigger than class " + c + " allows: " + c.wide + " wide, " + c.high + " high, " + c.length + " long.", null, p)));
-        if (s.carry() < s.mass()) out.add(new Issue(Code.GEAR, "The landing gear carries " + s.carry() + " of " + s.mass() + " mass.", ModuleKind.GEAR,
+        if (s.carry() < s.mass()) out.add(new Issue(Code.GEAR, "Gear carries " + s.carry() + " of " + s.mass() + " mass.", ModuleKind.GEAR,
                 l.of(ModuleKind.GEAR).stream().findFirst().orElse(null)));
         // Anti-grind rule: full cells always make the drive's longest hop (going home is free).
         int energy = l.modules().stream().flatMap(p -> p.variant().stream()).mapToInt(v -> v.gives().energy()).sum();
@@ -116,7 +116,7 @@ public final class FlightCheck {
         }
         for (ShipPart t : l.belt())
             if (t != ShipPart.WARD_SHIELD && !ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
-                out.add(new Issue(Code.LOCKED, "The " + t.title + " isn't yours yet. " + ShipRules.howFound(t.unlock), null, null));
+                out.add(new Issue(Code.LOCKED, "The " + t.title + " isn't yours yet. " + ShipRules.howFound(t), null, null));
         if (l.belt().size() > s.belt()) out.add(new Issue(Code.BELT, "The belt has " + s.belt() + " slots for " + l.belt().size() + " tools. Add a hardpoint or a tool mount.",
                 ModuleKind.HARDPOINT, null));
         if (new HashSet<>(l.belt()).size() < l.belt().size()) out.add(new Issue(Code.BELT, "One of each tool a ship.", null, null));

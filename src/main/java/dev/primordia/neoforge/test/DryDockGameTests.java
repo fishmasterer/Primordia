@@ -60,7 +60,8 @@ public class DryDockGameTests {
             y = new ShipyardGameTests.Yard(helper);
             y.level.setBlockAndUpdate(y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
             Voyage.forTestsSetPad(y.level, y.town.id(), y.pad);
-            chest = y.pad.offset(3, 1, 0);
+            dev.primordia.neoforge.voyage.Decks.forTestsLay(y.level, y.pad, dev.primordia.core.voyage.ship.ShipClass.A);
+            chest = y.pad.offset(4, 1, 0); // beside the deck
             y.level.setBlockAndUpdate(chest, Blocks.BARREL.defaultBlockState());
             DryDock.forTestsSeconds = 3600; // it moves when the test says so
         }
@@ -143,6 +144,39 @@ public class DryDockGameTests {
     }
 
     // ---- building ---------------------------------------------------------------------------------------------
+
+    /** A chest just over the town's border is a neighbour's: nothing is taken from it or put in it. */
+    @GameTest(template = "floor", batch = "dock_border", timeoutTicks = 100, skyAccess = true)
+    public static void aNeighboursChestIsLeftAlone(GameTestHelper helper) {
+        Dock t = new Dock(helper);
+        var server = t.y.p.server;
+        // The first place east of the pad in the next chunk, which goes to someone else.
+        BlockPos theirs = new BlockPos((t.y.pad.getX() >> 4) + 1 << 4, t.y.pad.getY() + 1, t.y.pad.getZ());
+        boolean near = theirs.getX() - t.y.pad.getX() <= 9;
+        if (!near) theirs = new BlockPos((t.y.pad.getX() >> 4 << 4) - 1, theirs.getY(), theirs.getZ());
+        var chunk = dev.primordia.neoforge.claim.Claims.chunk(t.y.level.dimension(), theirs);
+        var before = dev.primordia.neoforge.claim.Claims.ownerAt(server, t.y.level.dimension(), theirs);
+        var someone = dev.primordia.core.claim.Claimant.player(UUID.randomUUID());
+        var was = t.y.level.getBlockState(theirs);
+        try {
+            t.y.level.removeBlock(t.chest, false);
+            t.y.level.setBlockAndUpdate(theirs, Blocks.BARREL.defaultBlockState());
+            var barrel = (BarrelBlockEntity) t.y.level.getBlockEntity(theirs);
+            barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+            t.y.p.getInventory().clearContent();
+            helper.assertTrue(DryDock.forTestsCount(t.y.p, t.y.pad, "minecraft:iron_ingot") == 64, "On the town's land it is used");
+            before.ifPresent(o -> dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, o));
+            dev.primordia.neoforge.claim.Claims.claim(server, chunk, someone, 0, null);
+            helper.assertTrue(DryDock.forTestsCount(t.y.p, t.y.pad, "minecraft:iron_ingot") == 0, "On a neighbour's it isn't seen");
+            helper.assertTrue(DryDock.forTestsTake(t.y.p, t.y.pad, Map.of("minecraft:iron_ingot", 10)).isEmpty() && barrel.countItem(Items.IRON_INGOT) == 64, "Or touched");
+        } finally {
+            t.y.level.setBlockAndUpdate(theirs, was);
+            dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, someone);
+            before.ifPresent(o -> dev.primordia.neoforge.claim.Claims.claim(server, chunk, o, 0, null));
+            t.cleanUp();
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "floor", batch = "dock_build", timeoutTicks = 100, skyAccess = true)
     public static void aShipIsBuiltFromAChestByThePad(GameTestHelper helper) {

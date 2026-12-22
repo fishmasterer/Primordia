@@ -104,7 +104,7 @@ public final class TradeRoutes {
             boolean free = town.style() == TownStyle.MERCANTILE;
             out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
                     + ", once your relation is at least " + c.trait().routeOpensAt() + ".");
-            out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town).replace("Use me", "use it"));
+            out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
         TradeRoute.Grade g = grade(server, c.id(), town);
@@ -119,7 +119,7 @@ public final class TradeRoutes {
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
         if (!wants.isEmpty()) out.add("  Wants (count double): " + String.join(", ", wants) + ".");
-        out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + ". " + KeeperMarket.offer(server, c, town).replace("Use me", "Use the keeper"));
+        out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + ". " + KeeperMarket.offer(server, c, town));
         out.add("Deliveries made: " + get(server, c.id(), town.id(), TradeRoute.DELIVERIES) + ".");
         int kept = Integer.bitCount(get(server, c.id(), town.id(), dev.primordia.core.civ.rival.TradeContracts.DONE));
         out.add("Contracts kept: " + kept + "/3. A new one is offered at loyalty " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "

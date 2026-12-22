@@ -17,6 +17,15 @@
     },
     "hung=tribe_bow": {
       "model": "primordia:block/guard_post_bow"
+    },
+    "hung=ballista": {
+      "model": "primordia:block/guard_post_ballista"
+    },
+    "hung=wall_catapult": {
+      "model": "primordia:block/guard_post_wall_catapult"
+    },
+    "hung=fire_pots": {
+      "model": "primordia:block/guard_post_fire_pots"
     }
   }
 }

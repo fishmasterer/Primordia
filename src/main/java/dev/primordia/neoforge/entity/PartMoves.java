@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.MoveRules;
@@ -34,6 +35,8 @@ final class PartMoves {
     private Kind last = Kind.SNAP;
     private int secondSwipe;
     private long rearSoftUntil;
+    /** Ticks until a stomp's second ring lands, or 0. */
+    private int secondRing;
 
     PartMoves(CreatureEntity c) { this.c = c; }
 
@@ -89,6 +92,7 @@ final class PartMoves {
             area(Kind.DOUBLE_SWIPE);
             c.combat().strikeDone();
         }
+        secondRingTick();
         if (c.combat().phase() == MoveRules.Phase.TELL) tellMarks();
         else if (!c.combat().busy() && !c.isTame() && !c.brain().runs() && dev.primordia.neoforge.util.Ticks.every(c, 5)) tailWatch();
     }
@@ -160,12 +164,41 @@ final class PartMoves {
         }
         area(k);
         if (k == Kind.DOUBLE_SWIPE && !c.combat().parried()) { // a parry ends it there
-            secondSwipe = MoveRules.SWIPE_GAP_TICKS; // the combat state waits in its strike phase for the second
+            secondSwipe = MoveRules.SWIPE_GAP_TICKS + 1; // counted down from this tick on; the combat state waits in its strike phase for the second
             return;
         }
         if (k == Kind.TAIL_SLAM) rearSoftUntil = c.level().getGameTime() + MoveRules.TAIL_SOFT_TICKS;
         if (k == Kind.STOMP) stompDust();
+        if (k == Kind.STOMP && c.brain().secondRing()) {
+            secondRing = BossPhases.SECOND_RING_TICKS + 1; // counted down from this tick on; the combat state waits in its strike phase for it
+            return;
+        }
         c.combat().strikeDone();
+    }
+
+    private void secondRingTick() {
+        if (secondRing <= 0) return;
+        if (c.combat().phase() != MoveRules.Phase.STRIKE || c.combat().kind() != Kind.STOMP) { // knocked down meanwhile
+            secondRing = 0;
+            return;
+        }
+        ringMarks();
+        if (secondRing == MoveRules.AIM_LOCK_HEAVY) c.combat().glint();
+        if (--secondRing > 0) return;
+        area(Kind.STOMP);
+        stompDust();
+        c.combat().strikeDone();
+    }
+
+    /** Winds up a clod of earth and throws it at {@code at}. */
+    void throwEarth(LivingEntity at) {
+        lastUsed.put(Kind.EARTH, c.level().getGameTime());
+        last = Kind.EARTH;
+        c.combat().tell(Kind.EARTH, at, () -> {
+            if (at.isAlive() && c.canAttack(at)) dev.primordia.neoforge.form.EarthClod.launch(c, at.position());
+            c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.4f, 0.5f);
+            c.combat().strikeDone();
+        });
     }
 
     /** Hits everything hostile inside the move's shape. */
@@ -205,7 +238,8 @@ final class PartMoves {
 
     private void playStrikeSound(Kind k) {
         switch (k) {
-            case CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
+            case SHOVE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.5f);
+            case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
             case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
             case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.6f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
@@ -232,7 +266,11 @@ final class PartMoves {
     /** Ground marks while a stomp winds up: a ring of dust where it will land. */
     private void tellMarks() {
         if (c.combat().kind() == Kind.QUAKE) columnCrumbles();
-        if (c.combat().kind() != Kind.STOMP || c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl)) return;
+        if (c.combat().kind() == Kind.STOMP) ringMarks();
+    }
+
+    private void ringMarks() {
+        if (c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl)) return;
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
         for (int i = 0; i < 20; i++) {
             double a = i * Math.PI * 2 / 20;

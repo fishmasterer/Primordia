@@ -14,5 +14,8 @@
  "unlock": {
   "type": "none",
   "biome_tag": "primordia:is_brumal"
- }
+ },
+ "moves": [
+  "primordia:stomp"
+ ]
 }

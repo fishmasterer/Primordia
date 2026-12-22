@@ -43,7 +43,12 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         pose.pushPose();
         float rot = Mth.rotLerp(partial, v.yRotO, v.getYRot());
         pose.mulPose(Axis.YP.rotationDegrees(-rot));
-        double t = v.tickCount + partial;
+        if (v.knockedOut()) { // down on one side
+            pose.translate(0.15, -0.12, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(-11));
+            pose.mulPose(Axis.XP.rotationDegrees(4));
+        }
+        double t = v.knockedOut() ? 0 : v.tickCount + partial;
         boolean moving = v.getDeltaMovement().horizontalDistanceSqr() > 1e-4 || v.walkDist != v.walkDistO;
         double arm = Math.min(1.0, (v.sinceThrow + partial) / 4.0);
         if (v.sinceThrow > 20) arm = Math.max(0, 1 - (v.sinceThrow - 20 + partial) / 40.0);

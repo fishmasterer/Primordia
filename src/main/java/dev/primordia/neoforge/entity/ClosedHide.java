@@ -63,6 +63,7 @@ public final class ClosedHide {
     }
 
     private boolean hasWay(LivingEntity f) {
+        if (boss.rush().swimsTo(f)) return true;
         if (f != boss.getTarget()) return boss.bossUnstick().canReach(f);
         return boss.bossUnstick().onItsWay() || boss.bossUnstick().canReach(f) && !boss.bossUnstick().noWay();
     }

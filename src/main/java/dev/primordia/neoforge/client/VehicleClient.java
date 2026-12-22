@@ -17,6 +17,13 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Vehicles.VEHICLE.get(), VehicleRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.civ.war.CityEngines.ENGINE.get(), SiegeEngineRenderer::new);
+    }
+
+    public static void open(dev.primordia.neoforge.civ.war.SiegeCamp.Open msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof SiegeCampScreen s && s.banner().equals(msg.banner())) s.refresh(msg);
+        else mc.setScreen(new SiegeCampScreen(msg));
     }
 
     public static void open(WorkshopPayloads.Open msg) {

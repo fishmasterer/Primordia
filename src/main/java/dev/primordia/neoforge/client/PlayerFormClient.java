@@ -106,11 +106,14 @@ public final class PlayerFormClient {
             float scale = form.drawScale(player);
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double stepOffset = form.animator.stepOffset(pt);
+            e.getPoseStack().pushPose();
+            HelmClient.sit(player, e.getPoseStack(), pt, (form.genome.spineLength() + 2 * form.genome.maxRadius()) * scale);
             CreatureRenderer.renderBody(player, form.genome, rig, form.animator.motion(pt), stepOffset, form.animator.pitch(pt),
                     Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed, scale,
                     Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()) + stepOffset, Mth.lerp(pt, player.zo, player.getZ()),
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, 0));
+            e.getPoseStack().popPose();
             nameTag(e, pt);
         }
 
@@ -204,6 +207,12 @@ public final class PlayerFormClient {
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
+                    if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+                        // In the Tide Pool the keys work the water parts (spark gland, ink sac); the server checks them.
+                        TidePoolHud.pressed(i);
+                        PacketDistributor.sendToServer(new UseAbilityPayload(i));
+                        continue;
+                    }
                     var ability = ActiveAbility.slot(i, selfAbilities()).orElse(null);
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();

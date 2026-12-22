@@ -69,6 +69,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.MicroSwimmer>of(dev.primordia.neoforge.tidepool.MicroSwimmer::new, MobCategory.MISC)
                     .sized(1.0f, 1.0f).clientTrackingRange(6).build("micro_swimmer"));
 
+    /** A Spitfry's spine (see tidepool.SwimSpine): slow, straight, and stopped by kelp. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.SwimSpine>> SWIM_SPINE = ENTITIES.register("swim_spine",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.SwimSpine>of(dev.primordia.neoforge.tidepool.SwimSpine::new, MobCategory.MISC)
+                    .sized(0.08f, 0.08f).clientTrackingRange(4).updateInterval(2).build("swim_spine"));
+
     /** Drift Food for Spawnlings (see tidepool.DriftMorsel). Tiny, so it reads as a crumb at Spawnling size. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.DriftMorsel>> DRIFT_MORSEL = ENTITIES.register("drift_morsel",
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
@@ -91,6 +96,11 @@ public final class Primordia {
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> ACID = ENTITIES.register("acid",
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(10).build("acid"));
+
+    /** The earth a worn-down giant throws (core.companion.BossPhases). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.EarthClod>> EARTH_CLOD = ENTITIES.register("earth_clod",
+            () -> EntityType.Builder.<dev.primordia.neoforge.form.EarthClod>of(dev.primordia.neoforge.form.EarthClod::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f).clientTrackingRange(4).updateInterval(10).build("earth_clod"));
 
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
             () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f, 1200.0f).sound(SoundType.GRASS).noOcclusion()));
@@ -264,6 +274,7 @@ public final class Primordia {
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
         dev.primordia.neoforge.sound.PrimordiaSounds.register(modBus);
+        dev.primordia.neoforge.form.Shaken.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
         modBus.addListener(Primordia::creativeTab);

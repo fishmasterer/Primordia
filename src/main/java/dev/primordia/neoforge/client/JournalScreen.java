@@ -1088,7 +1088,18 @@ public class JournalScreen extends Screen {
             y += 10;
         }
         if (pageScroll + pageFit < pageLines) g.drawString(font, Tidepool.tr("journal.more"), pageX(), frame().bottom() - 16, T.muted(), false);
+        else if (p.id().equals("shipyard")) {
+            if (shipAgain) g.drawString(font, Tidepool.tr("journal.guide.shipyard.replayed"), pageX(), frame().bottom() - 16, T.muted(), false);
+            else link(g, Tidepool.tr("journal.guide.shipyard.replay") + " >", pageX(), frame().bottom() - 16, false, () -> {
+                shipAgain = true;
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.Yard(
+                        net.minecraft.core.BlockPos.ZERO, net.minecraft.Util.NIL_UUID, "learn", "again", 0));
+            });
+        }
     }
+
+    /** Whether the First ship guide was set to play again from here. */
+    private boolean shipAgain;
 
     /** A chapter heading's page: its lessons, each with its mark. */
     private void drawChapter(GuiGraphics g, String id) {
@@ -2968,7 +2979,7 @@ public class JournalScreen extends Screen {
             link(g, Tidepool.fit(font, status, w), x, y, false, () -> Minecraft.getInstance().setScreen(new StatusScreen()));
             y += 10;
         }
-        if (Stage.VOYAGE.equals(stage) || MoneyClient.balance() > 0) {
+        if (MoneyClient.used()) {
             link(g, Tidepool.fit(font, Tidepool.tr("journal.you.purse", Tidepool.money(MoneyClient.balance())), w), x, y, false, () -> MoneyScreen.ask(this));
             y += 10;
         }

@@ -1,5 +1,8 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.FirstShip;
+import dev.primordia.core.voyage.ship.ShipGoals;
+import dev.primordia.core.voyage.ship.DeckRules;
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
@@ -36,6 +39,7 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
+import dev.primordia.core.voyage.ship.SteerRules;
 import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.core.voyage.ship.Yards;
 
@@ -232,7 +236,7 @@ public final class ShipyardTests {
         int i = 0;
         for (int x = -1; x <= 5; x++) for (int y = 0; y < 5; y++) for (int z = -1; z <= 7; z++)
             full = full.place(new Placed(Modules.BUNDLED.get(i++ % Modules.BUNDLED.size()), x, y, z, 3, true));
-        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (p != ShipPart.WARD_SHIELD) full = full.withBelt(99, p);
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (p != ShipPart.WARD_SHIELD && full.belt().size() < ShipStats.MAX_BELT) full = full.withBelt(99, p);
         check("a full build space fits a code: " + full.encode().length(), full.encode().length() <= ShipLayout.MAX_CODE && ShipLayout.decode(full.encode()).orElseThrow().equals(full));
         String code = l.encode();
         check("a module nobody knows is kept", ShipLayout.decode("m1|x|-,-||mod:odd=212").orElseThrow().modules().equals(List.of(new Placed("mod:odd", 2, 1, 2))));
@@ -527,7 +531,7 @@ public final class ShipyardTests {
             List<Placed> at = Snap.points(l, Modules.BUNDLED.get(rnd.nextInt(Modules.BUNDLED.size())), rnd.nextInt(4), rnd.nextBoolean());
             if (!at.isEmpty()) l = l.place(at.get(rnd.nextInt(at.size())));
         }
-        for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
+        for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && l.belt().size() < ShipStats.MAX_BELT - 1 && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
         return l;
     }
 
@@ -771,6 +775,10 @@ public final class ShipyardTests {
 
     /** What is heard, felt and seen inside of the ship's flight. */
     static void ride() {
+        steering();
+        decks();
+        goals();
+        firstShip();
         RideRules.Place a = new RideRules.Place(0, 100, 0, 350), b = new RideRules.Place(4, 100, 8, 10), mid = RideRules.between(a, b, 0.5);
         check("half way is half way", mid.x() == 2 && mid.y() == 100 && mid.z() == 4);
         check("and turns the short way round", Math.abs(mid.yaw() - 360) < 1e-3);
@@ -895,6 +903,16 @@ public final class ShipyardTests {
             if (dev.primordia.core.voyage.ship.Makers.get(m).orElseThrow().sold()) ships.addAll(dev.primordia.core.voyage.ship.Yards.offers(seed, "e" + seed, m, 0x336699));
         ShipLayout collared = ShipLayout.starter(Hull.DART).withName("Collared").place(new Placed("docking_collar", 3, 2, 3));
         ships.add(collared);
+        // A cockpit at the end of a truss, and a cabin over a tank: ships whose rooms only meet through other parts.
+        ShipLayout dart0 = ShipLayout.starter(Hull.DART);
+        ShipLayout apart = new ShipLayout("Apart", dart0.modules().stream().filter(m -> !m.id().equals("cockpit")).toList(), dart0.belt(), ShipLayout.STOCK, ShipLayout.STOCK)
+                .place(new Placed("truss", 2, 1, 4)).place(new Placed("truss", 2, 1, 5)).place(new Placed("cockpit", 2, 1, 6));
+        ships.add(apart);
+        ShipLayout over = dart0.withName("Over").place(new Placed("truss", 2, 2, 3)).place(new Placed("cabin", 2, 3, 3));
+        ships.add(over);
+        check("a cockpit past a truss has its room, and two passages", Rooms.of(apart).rooms() == Rooms.of(dart0).rooms() + 2 && Rooms.of(apart).posts().helm() != null);
+        check("a cabin over a truss is climbed to", Rooms.of(over).rooms() == Rooms.of(dart0).rooms() + 2);
+        check("a truss that leads nowhere is no passage", Rooms.of(dart0.place(new Placed("truss", 2, 2, 3))).rooms() == Rooms.of(dart0).rooms());
         for (ShipLayout s : ships) {
             Rooms.Shell r = Rooms.of(s);
             if (Boolean.getBoolean("rooms")) System.out.println(s.name() + " " + r.rooms() + " rooms of " + s.modules().size() + " " + s.encode());
@@ -932,7 +950,8 @@ public final class ShipyardTests {
         Rooms.Shell c = Rooms.of(collared);
         check("a collar has a hatch, and you come in beside it", c.pieces().containsValue(Rooms.Piece.HATCH) && c.at((int) Math.floor(c.hatch().x()), (int) c.hatch().y(), (int) Math.floor(c.hatch().z())) == Rooms.Piece.FREE);
         check("no collar, no hatch", Rooms.of(ShipLayout.starter(Hull.DART)).hatch() == null);
-        check("nor with one that can't be walked to", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 1, 2, 1))).hatch() == null);
+        check("one past an engine has a passage to it", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 1, 2, 1))).hatch() != null);
+        check("nor with one that nothing joins", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 0, 4, 0))).hatch() == null);
         double[][] mouth = dev.primordia.core.voyage.ShipMesh.collar(collared).orElseThrow();
         check("the collar opens to the side", Math.abs(mouth[1][0]) > Math.abs(mouth[0][0]) && mouth[0][1] == mouth[1][1] && mouth[0][2] == mouth[1][2]);
         check("no door, no inside", Rooms.of(ShipLayout.empty("x")).none());
@@ -1036,6 +1055,63 @@ public final class ShipyardTests {
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }
 
+    /** A ship someone else flies, over a line whose messages come late and in pairs: the game's own way, and ours. */
+    static void glides() {
+        double[] rough = new double[2], even = new double[2];
+        for (int way = 0; way < 2; way++) {
+            var glide = new dev.primordia.core.voyage.ship.Glide();
+            Random rnd = new Random(9);
+            double at = 0, yaw = 350, goal = 0, turned = 350, was = 0, most = 0, least = 1e9, behind = 0;
+            int left = 0;
+            for (int i = 0; i < 400; i++) {
+                double x = 0.8 * i, h = 350 + 3 * i;
+                // One tick in three brings nothing, and the next brings where it is by then. Headings come in 256ths of a circle.
+                if (rnd.nextInt(3) > 0) {
+                    goal = x;
+                    turned = Math.floor(SteerRules.wrap(h) * 256 / 360) * 360 / 256;
+                    left = 3;
+                    glide.to(new double[]{at, 0, 0, yaw}, goal, 0, 0, turned);
+                }
+                double next = at, to = yaw;
+                if (way == 0 && left > 0) {
+                    next += (goal - at) / left;
+                    to += SteerRules.wrap(turned - yaw) / left--;
+                } else if (way == 1) {
+                    double[] g = glide.step();
+                    next = g[0];
+                    to = yaw + SteerRules.wrap(g[3] - yaw);
+                }
+                if (i > 40) {
+                    double step = next - at;
+                    rough[way] = Math.max(rough[way], Math.abs(step - was));
+                    even[way] = Math.max(even[way], Math.abs(to - yaw - 3));
+                    behind = Math.max(behind, x - next);
+                    least = Math.min(least, step);
+                }
+                was = next - at;
+                at = next;
+                yaw = to;
+            }
+            if (way == 1) check("a ship someone else flies never stops or goes back, and is not far behind: " + least + ", " + behind, least > 0.3 && behind < 0.8 * 6);
+        }
+        check("and goes far more evenly than the game's own way: " + rough[1] + " for " + rough[0], rough[1] < rough[0] * 0.4);
+        check("and turns more evenly: " + even[1] + " for " + even[0], even[1] < even[0] * 0.6);
+        var g = new dev.primordia.core.voyage.ship.Glide();
+        g.to(new double[]{0, 60, 0, 170}, 10, 60, 0, -170);
+        boolean past = false;
+        double[] end = {};
+        for (int i = 0; i < 60; i++) {
+            end = g.step();
+            past |= end[0] > 10.001 || end[3] > 190.01 || end[3] < 169.9;
+        }
+        check("it comes to rest where it was told, the short way round, and never swings past", !past && Math.abs(end[0] - 10) < 1e-3 && Math.abs(end[3] - 190) < 1e-3 && end[1] == 60);
+        g.to(end, 500, 90, 3, 20);
+        check("one that was moved far is just there", g.step()[0] == 500 && g.step()[3] == 20);
+        g.letGo();
+        g.to(new double[]{1, 2, 3, 4}, 1, 2, 3, 4);
+        check("and one let go starts again from where it is", g.step()[0] == 1);
+    }
+
     static void groups() {
         Set<Placed> all = new HashSet<>(DART.modules());
         List<int[]> ways = Snap.moves(DART, all);
@@ -1075,6 +1151,125 @@ public final class ShipyardTests {
         else {
             failed++;
             System.out.println("FAILED: " + name);
+        }
+    }
+
+    /** "What do you want?": what helps is listed, the best first, and says what it does and what it needs. */
+    private static void goals() {
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        ShipStats now = ShipStats.of(dart);
+        for (ShipGoals.Goal g : ShipGoals.Goal.values()) for (Hull h : Hull.values()) {
+            List<ShipGoals.Help> all = ShipGoals.of(g, ShipLayout.starter(h));
+            check("goal " + g + " on a " + h + ": something helps", !all.isEmpty());
+            for (int i = 1; i < all.size(); i++) check("goal " + g + ": the best first", all.get(i - 1).gain() >= all.get(i).gain());
+            for (ShipGoals.Help x : all) check("goal " + g + ": " + x.id() + " says what it does: " + x.says(), !x.says().isEmpty() && x.gain() > 0);
+        }
+        List<ShipGoals.Help> fast = ShipGoals.of(ShipGoals.Goal.FASTER, dart);
+        check("goal: a drive says what it goes in place of", fast.stream().filter(x -> x.id().equals("sprint_drive")).findFirst().orElseThrow().swaps().equals("Star drive"));
+        ShipGoals.Help add = fast.stream().filter(x -> x.needs().isEmpty() && x.swaps().isEmpty()).findFirst().orElseThrow();
+        check("goal: an engine is the best thing to add: " + add, Modules.get(add.id()).orElseThrow().kind() == ModuleKind.ENGINE);
+        ShipGoals.Help nova = fast.stream().filter(x -> x.id().equals("nova_engine")).findFirst().orElseThrow();
+        check("goal: a big engine needs its class: " + nova.needs(), nova.needs().equals("Class C reactor"));
+        ShipGoals.Help shield = ShipGoals.of(ShipGoals.Goal.TOUGHER, dart).get(0);
+        check("goal: a shield is the toughest thing: " + shield, shield.says().contains("% shield") && now.shield() == 0);
+        check("goal: guns before mounts", ShipGoals.of(ShipGoals.Goal.FIGHT, dart).get(0).tool());
+        check("goal: a drive like the ship's own is no help", ShipGoals.of(ShipGoals.Goal.FARTHER, dart).stream().noneMatch(x -> x.id().equals("star_drive")));
+        check("goal: the ship is as it was", dart.equals(ShipLayout.starter(Hull.DART)));
+        for (FlightCheck.Code c : FlightCheck.Code.values()) for (ModuleKind k : ModuleKind.values()) {
+            String why = ShipFixes.why(new FlightCheck.Issue(c, "", k, null));
+            check("check " + c + ": says why, shortly", !why.isEmpty() && why.length() <= 64);
+        }
+    }
+
+    /** The First ship guide: its steps in order, resumed where it was left, and never stuck when a step is undone. */
+    private static void firstShip() {
+        java.util.Set<String> done = new java.util.HashSet<>();
+        FirstShip.Sight idle = new FirstShip.Sight(false, false, false, false, false, false, false, false);
+        for (FirstShip.Step s : FirstShip.Step.values()) {
+            check("first ship: " + s + " is next", FirstShip.next(done).orElseThrow() == s && FirstShip.Step.byId(s.id()).orElseThrow() == s);
+            check("first ship: " + s + " isn't done by waiting", s == FirstShip.Step.FIX || !FirstShip.done(s, idle));
+            done.add(s.id());
+        }
+        check("first ship: and then it is over", FirstShip.next(done).isEmpty());
+        check("first ship: a module let go is taken again", FirstShip.shown(FirstShip.Step.SNAP, new FirstShip.Sight(true, false, false, false, false, false, true, false)) == FirstShip.Step.TAKE);
+        // On a Dart: an engine more flies, and without its gear the check objects, with a button that puts it right.
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        ShipLayout bare = dart.remove(dart.of(ModuleKind.GEAR).get(0));
+        FlightCheck.Issue i = FlightCheck.error(FlightCheck.of(bare, java.util.Set.of())).orElseThrow();
+        check("first ship: gear off is an error with an Add: " + i, i.code() == FlightCheck.Code.GEAR && ShipFixes.of(i, bare, java.util.Set.of(), dart).orElseThrow().how() == ShipFixes.How.ADD);
+    }
+
+    /** The landing deck: its sizes, what is painted where, and what the Shipyard says of it. */
+    private static void decks() {
+        check("deck: plates round the pad", DeckRules.FREE == 48 && DeckRules.plates(ShipClass.B) == 120 && DeckRules.plates(ShipClass.C) == 224);
+        check("deck: which one a place is on", DeckRules.around(3, -3) == ShipClass.A && DeckRules.around(-4, 0) == ShipClass.B && DeckRules.around(2, 7) == ShipClass.C && DeckRules.around(8, 0) == null);
+        for (ShipClass c : ShipClass.values()) {
+            int r = DeckRules.reach(c), ramps = 0, corners = 0;
+            for (int ramp = 0; ramp < 4; ramp++) for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+                DeckRules.Paint p = DeckRules.paint(c, x, z, ramp), q = DeckRules.paint(c, -z, x, ramp + 1);
+                check("deck: turned, it is painted the same", q.look() == p.look() && (p.look() == DeckRules.Look.PLAIN || q.turn() == (p.turn() + 1) % 4));
+                if (p.look() == DeckRules.Look.RAMP) ramps++;
+                if (p.look() == DeckRules.Look.CORNER) corners++;
+            }
+            check("deck: one way on, four corners", ramps == 12 && corners == 16);
+        }
+        check("deck: nothing to say when it is ready", DeckRules.says(ShipClass.A, DeckRules.State.READY).isEmpty());
+        check("deck: what is missing", DeckRules.says(ShipClass.B, new DeckRules.State(72, 0, 0)).equals("Landing deck: 72 plates missing."));
+        check("deck: what is in the way comes first", DeckRules.says(ShipClass.A, new DeckRules.State(3, 1, 0)).equals("Landing deck: 1 block in the way."));
+    }
+
+    /** A ship comes round to where its pilot looks: the short way, never faster than it can, and without swinging past. */
+    private static void steering() {
+        double yaw = 350, was = 0, most = 0, over = 0, look = 80, cap = 4, veer = 0, lean = 0, leans = 0, leant = 0, rolls = 0;
+        int there = -1;
+        for (int i = 0; i < 200; i++) {
+            double before = was;
+            was = dev.primordia.core.voyage.ship.SteerRules.turn(was, look - yaw, cap);
+            veer = Math.max(veer, Math.abs(was - before));
+            double[] roll = SteerRules.roll(lean, leans, SteerRules.lean(was));
+            rolls = Math.max(rolls, Math.abs(roll[1] - leans));
+            lean = roll[0];
+            leans = roll[1];
+            leant = Math.max(leant, lean);
+            yaw += was;
+            most = Math.max(most, Math.abs(was));
+            double off = dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - look);
+            over = Math.max(over, off);
+            if (there < 0 && Math.abs(off) < 1) there = i;
+        }
+        check("the short way round to the look", Math.abs(dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - look)) < 0.05 && yaw > 400);
+        check("it eases into a turn and out of it: " + veer, veer <= cap / 10);
+        check("and rolls into it and out, level again after: " + leant + ", " + rolls + ", " + lean, leant > 15 && leant <= SteerRules.LEAN && rolls < 1 && Math.abs(lean) < 0.1);
+        check("no faster than the ship turns: " + most, most <= cap + 1e-9);
+        check("hardly past it: " + over, over < 3);
+        check("within three seconds: " + there, there > 20 && there < 60);
+        check("keys turn it at its rate", Math.abs(dev.primordia.core.voyage.ship.SteerRules.keys(cap, 1, cap) - cap) < 1e-9 && dev.primordia.core.voyage.ship.SteerRules.keys(0, 0, cap) == 0);
+        double left = 0, turned = 0;
+        for (int i = 0; i < 100; i++) left = dev.primordia.core.voyage.ship.SteerRules.refill(left, cap);
+        check("a pause saves a second of turning, no more: " + left, Math.abs(left - 120) < 1e-9);
+        for (int i = 0; i < 20; i++) {
+            left = dev.primordia.core.voyage.ship.SteerRules.refill(left, cap);
+            double got = dev.primordia.core.voyage.ship.SteerRules.allow(180, left);
+            left -= Math.abs(got);
+            turned += Math.abs(got);
+        }
+        check("a ship can't be spun by its messages: " + turned, turned <= 240 + 1e-9);
+        check("an honest pilot is never held back", dev.primordia.core.voyage.ship.SteerRules.allow(cap, dev.primordia.core.voyage.ship.SteerRules.refill(0, cap)) == cap);
+        glides();
+        check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
+        for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
+            double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);
+            check("a body of " + body + " fits its seat", k <= 1 && body * k <= 1.2 + 1e-9 && body * 1.5 * k <= 1.5 + 1e-9);
+        }
+        for (Hull h : Hull.values()) {
+            ShipLayout l = ShipLayout.starter(h);
+            ShipLayout.Placed room = ShipMesh.room(l, 0).orElseThrow();
+            ShipMesh.Model all = ShipMesh.model(l), rest = ShipMesh.without(l, room);
+            check(h + ": the pilot sits in the cockpit", room.variant().orElseThrow().kind() == ModuleKind.COCKPIT);
+            java.util.Set<String> places = new java.util.HashSet<>();
+            for (ShipMesh.Face f : all.faces()) places.add(f.side() + java.util.Arrays.deepToString(f.corners()));
+            long moved = rest.faces().stream().filter(f -> !places.contains(f.side() + java.util.Arrays.deepToString(f.corners()))).count();
+            check(h + ": without it the rest stays put", rest.faces().size() < all.faces().size() && moved == 0);
         }
     }
 }

@@ -112,6 +112,7 @@ public final class Jumps {
         t.putInt("Waymarks", PlanetLife.waymarks(p));
         t.putInt("WaymarksNeeded", PlanetLife.kilnNeeds());
         t.putBoolean("KilnLit", PlanetLife.kilnLit(p.server));
+        t.putString("KilnLitBy", Kiln.litBy(p.server).orElse(""));
         CompoundTag cover = new CompoundTag();
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), Planets.cover(p, e.getValue()));
         t.put("Cover", cover);

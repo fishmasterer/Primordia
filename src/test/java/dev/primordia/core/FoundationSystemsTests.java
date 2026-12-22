@@ -3,7 +3,12 @@ package dev.primordia.core;
 import dev.primordia.core.companion.BossHide;
 import dev.primordia.core.companion.BossHide.Body;
 import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossPhases;
+import dev.primordia.core.companion.BossPhases.Plan;
+import dev.primordia.core.companion.BossPhases.Signature;
 import dev.primordia.core.companion.BossReach;
+import dev.primordia.core.companion.HealerRules;
+import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -61,6 +66,8 @@ public final class FoundationSystemsTests {
         bossPicksItsMoveInOrder();
         bossHideTurnsHitsAway();
         bossAnswersPerchesAndLeashes();
+        bossAnswersHealersAndTurtles();
+        bossFightsInPhases();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -167,7 +174,7 @@ public final class FoundationSystemsTests {
     }
 
     private static BossMoves.Fight fight(List<Kind> moves, double shooter, int crowd, boolean inReach, boolean behind, double distance, Kind last) {
-        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false, false);
+        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false, false, false);
     }
 
     static void bossHideTurnsHitsAway() {
@@ -195,10 +202,44 @@ public final class FoundationSystemsTests {
                 && BossHide.rest(Body.GIANT, Kind.SNAP) == Kind.SNAP.weight.recovery);
         check("an opening is owed after 12 seconds", BossHide.owesOpening(240) && !BossHide.owesOpening(239));
         var swipes = List.of(Kind.SNAP, Kind.ROAR, Kind.DOUBLE_SWIPE, Kind.CRUNCH);
-        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true, false);
+        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true, false, false);
         check("then a heavy move comes first", BossMoves.next(fight(swipes, -1, 1, true, false, 2, null), k -> true).move() == Kind.ROAR
                 && BossMoves.next(owes, k -> true).move() == Kind.CRUNCH);
-        check("unless it has none ready", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.ROAR);
+        check("a shove if its own are recharging", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.SHOVE);
+        check("which rests long enough to be the opening", BossHide.opens(Kind.SHOVE) && BossHide.rest(Body.PARTS, Kind.SHOVE) == 24);
+        check("unless it has none ready", BossMoves.next(owes, k -> k == Kind.ROAR).move() == Kind.ROAR);
+    }
+
+    static void bossFightsInPhases() {
+        check("a giant has two phases", BossPhases.phase(Plan.GIANT, 0.51) == 1 && BossPhases.phase(Plan.GIANT, 0.5) == 2 && BossPhases.phase(Plan.GIANT, 0.01) == 2);
+        check("an apex three", BossPhases.phase(Plan.APEX, 0.67) == 1 && BossPhases.phase(Plan.APEX, 0.66) == 2 && BossPhases.phase(Plan.APEX, 0.34) == 2
+                && BossPhases.phase(Plan.APEX, 0.33) == 3);
+        check("an alpha one", BossPhases.phase(Plan.ALPHA, 0.01) == 1 && BossPhases.phase(Plan.PLAIN, 0.01) == 1);
+        check("its roar warns for a second and a half, relaxed or not", MoveRules.duration(Kind.FURY, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false) == 30
+                && MoveRules.duration(Kind.FURY, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) == 38);
+        check("and is red and harmless", BossPhases.red(Kind.FURY) && MoveRules.shape(Kind.FURY).damage() == 0);
+        check("only an apex chains, from its second phase", BossPhases.chains(Plan.APEX, 2) && !BossPhases.chains(Plan.APEX, 1) && !BossPhases.chains(Plan.GIANT, 2));
+        check("rests: longer by half after a chain, a quarter shorter at the end", BossPhases.rest(Plan.APEX, 2, 24, true) == 36 && BossPhases.rest(Plan.APEX, 2, 24, false) == 24
+                && BossPhases.rest(Plan.APEX, 3, 24, true) == 27 && BossPhases.rest(Plan.APEX, 3, 24, false) == BossPhases.SHORTEST_OPENING_TICKS
+                && BossPhases.rest(Plan.GIANT, 2, 40, false) == 40);
+        var all = List.of(Kind.SNAP, Kind.CRUNCH, Kind.STOMP, Kind.CHARGE, Kind.GORE_SWEEP);
+        boolean fair = true;
+        for (Kind first : all) for (boolean near : new boolean[] {true, false}) {
+            var c = BossMoves.chain(fight(all, -1, 3, near, false, near ? 2 : 8, first), first, k -> true);
+            fair &= c == null || c.move() != first && !(BossPhases.red(first) && BossPhases.red(c.move()));
+        }
+        check("a chain is two different moves with one red at most", fair);
+        check("and there is none with nothing else ready", BossMoves.chain(fight(all, -1, 1, true, false, 2, Kind.SNAP), Kind.SNAP, k -> false) == null);
+        check("a signature starts in reach, or from where its first move carries", Signature.RINGS_SWEEP.starts(all, true, 2) && !Signature.RINGS_SWEEP.starts(all, false, 5)
+                && Signature.CHARGES.starts(all, false, 14) && !Signature.CHARGES.starts(all, false, 15));
+        check("other apexes make their heaviest move twice", Signature.HEAVIEST.moves(all).equals(List.of(Kind.CRUNCH, Kind.CRUNCH))
+                && Signature.HEAVIEST.moves(List.of(Kind.SNAP, Kind.DOUBLE_SWIPE)).equals(List.of(Kind.CHARGE, Kind.CHARGE)));
+        check("every apex has a side its parts don't armour, or a hide of its own", everyApexHasAnOpenSide());
+        check("Highwing is never up for more than 4 seconds, relaxed or not", MoveRules.duration(Kind.CHARGE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true)
+                + dev.primordia.core.companion.WaterAndAir.DIVE_MAX_TICKS <= dev.primordia.core.companion.WaterAndAir.AIR_MAX_TICKS);
+        check("the pull is red, harmless, and stepped out of by the pack", BossPhases.red(Kind.PULL) && MoveRules.shape(Kind.PULL).damage() == 0 && MoveRules.wide(Kind.PULL));
+        check("each player after the first makes it 80% tougher", BossPhases.toughness(0) == 0 && BossPhases.toughness(1) == 0
+                && Math.abs(BossPhases.toughness(3) - 1.6) < 1e-9);
     }
 
     private static boolean solid(String[] rows, int x, int z) {
@@ -221,11 +262,55 @@ public final class FoundationSystemsTests {
         check("nor a single block on the ground", !column(1, ".....", ".....", "..#..", ".....", "....."));
         check("an alpha turns back past 32 blocks", BossReach.tooFar(32.5) && !BossReach.tooFar(32));
         var stomper = List.of(Kind.SNAP, Kind.STOMP, Kind.CHARGE);
-        var perched = new BossMoves.Fight(stomper, 12, 4, false, MoveRules.Zone.FRONT, false, 6, Kind.QUAKE, false, true);
+        var perched = new BossMoves.Fight(stomper, 12, 4, false, MoveRules.Zone.FRONT, false, 6, Kind.QUAKE, false, true, false);
         var c = BossMoves.next(perched, k -> true);
         check("someone on a column comes first, even twice running", c.why() == BossMoves.Why.PERCH && c.move() == Kind.QUAKE);
         check("but not while the quake recharges", BossMoves.next(perched, k -> k != Kind.QUAKE).move() != Kind.QUAKE);
         check("a giant's head stays down after a quake too", BossHide.rest(Body.GIANT, Kind.QUAKE) == 40);
+    }
+
+    private static boolean everyApexHasAnOpenSide() {
+        var data = java.nio.file.Path.of("src/main/resources/data/primordia");
+        try (var designs = java.nio.file.Files.list(data.resolve("apex"))) {
+            for (var design : designs.toList()) {
+                if (List.of("badlands.json", "snowy.json", "soul_sand.json").contains(design.getFileName().toString())) continue; // BossHide.Body
+                boolean front = false, rear = false;
+                var parts = java.util.regex.Pattern.compile("primordia:([a-z_]+)").matcher(java.nio.file.Files.readString(design));
+                while (parts.find()) {
+                    var part = data.resolve("parts/" + parts.group(1) + ".json");
+                    if (!java.nio.file.Files.exists(part)) continue; // its pattern, not a part
+                    String json = java.nio.file.Files.readString(part).replace(" ", "");
+                    front |= json.contains("\"guard\":\"front\"");
+                    rear |= json.contains("\"guard\":\"rear\"");
+                }
+                if (front && rear) return false;
+            }
+            return true;
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
+    static void bossAnswersHealersAndTurtles() {
+        var heals = HealerRules.heals();
+        check("two heals in 10 seconds mark a healer", !heals.add(100) && heals.add(300));
+        check("and the count starts again", !heals.add(340));
+        check("one splash on three friends is one heal", !HealerRules.heals().add(0) && !heals.add(345) && !heals.add(369) && heals.add(370));
+        check("two further apart don't", !heals.add(1000) && !heals.add(1201));
+        check("a count goes stale", !heals.over(1401) && heals.over(1402));
+        var braced = HealerRules.braced();
+        check("a fan of quills is one braced hit, two in 6 seconds are enough", !braced.add(0) && !braced.add(4) && braced.add(120));
+        var moves = List.of(Kind.SNAP, Kind.CRUNCH, Kind.POUNCE);
+        check("it leaps at a healer, or charges, or bites one beside it", BossMoves.closeIn(moves, false, 6, k -> true) == Kind.POUNCE
+                && BossMoves.closeIn(moves, false, 6, k -> k != Kind.POUNCE) == Kind.CHARGE && BossMoves.closeIn(moves, true, 2, k -> true) == Kind.CRUNCH);
+        var turtle = new BossMoves.Fight(moves, 12, 4, true, MoveRules.Zone.FRONT, false, 2, null, false, false, true);
+        var jawless = new BossMoves.Fight(List.of(Kind.SNAP), -1, 1, true, MoveRules.Zone.FRONT, false, 2, null, false, false, true);
+        check("a raised guard is crunched, or shoved without the jaws", BossMoves.next(turtle, k -> true).move() == Kind.BREAK_CRUNCH
+                && BossMoves.next(jawless, k -> true).move() == Kind.SHOVE);
+        for (Kind k : List.of(Kind.BREAK_CRUNCH, Kind.SHOVE)) {
+            var out = EvadeRules.meet(k, true, true, EvadeRules.Build.PLAIN, 80, false);
+            check(k + " can't be parried and takes all the stamina", out.result() == EvadeRules.Result.BROKEN && out.cost() == 80);
+        }
     }
 
     static void bossPicksItsMoveInOrder() {

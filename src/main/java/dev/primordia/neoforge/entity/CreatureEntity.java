@@ -925,8 +925,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Its Might as it stands: rank, bond and its owner's level are in its health and attack already (server). */
     public double might() {
-        return dev.primordia.core.companion.Might.of(getMaxHealth(), getAttributeValue(Attributes.ATTACK_DAMAGE), getAttributeValue(Attributes.ARMOR),
+        double m = dev.primordia.core.companion.Might.of(getMaxHealth(), getAttributeValue(Attributes.ATTACK_DAMAGE), getAttributeValue(Attributes.ARMOR),
                 getAttributeValue(Attributes.ARMOR_TOUGHNESS), getAttributeBaseValue(Attributes.MOVEMENT_SPEED), 1, abilities);
+        return weakness.applies() ? dev.primordia.core.companion.Might.hidden(m) : m;
     }
 
     private static final ResourceLocation BOND_ID = ResourceLocation.fromNamespaceAndPath("primordia", "bond");
@@ -1195,11 +1196,27 @@ public class CreatureEntity extends TamableAnimal {
     /** Whom a wild alpha, giant or apex goes for in a fight, and which move it makes. */
     private final BossThreat threat = new BossThreat(this);
     private final BossBrain brain = new BossBrain(this);
+    private final BossPhase phase = new BossPhase(this);
+    private final BossCoop coop = new BossCoop(this);
+    private final ApexRush rush = new ApexRush(this);
     private final BossWeakness weakness = new BossWeakness(this);
 
     public BossThreat threat() { return threat; }
 
     public BossBrain brain() { return brain; }
+
+    public BossPhase phase() { return phase; }
+
+    BossCoop coop() { return coop; }
+
+    private final BossSides bossSides = new BossSides(this);
+
+    /** The last blow it took, which only a harder one gets past for half a second. */
+    float lastBlow() { return lastHurt; }
+
+    void lastBlow(float amount) { lastHurt = amount; }
+
+    ApexRush rush() { return rush; }
 
     /** A giant's or apex's hide, and when it is open (server). */
     public BossWeakness weakness() { return weakness; }
@@ -1214,12 +1231,17 @@ public class CreatureEntity extends TamableAnimal {
     /** What brings an alpha back to its herd. */
     public AlphaLeash leash() { return leash; }
 
+    private final HealerMark healerMark = new HealerMark(this);
+
+    /** Whom it goes for because they heal in front of it. */
+    public HealerMark healerMark() { return healerMark; }
+
     /** Slow wears off a boss sooner, and never takes hold while it charges or leaps. */
     @Override
     public boolean addEffect(MobEffectInstance e, @Nullable Entity source) {
         if (!level().isClientSide && !e.getEffect().value().isBeneficial() && closedHide.closedTo(source)) return false;
         if (!level().isClientSide && e.is(MobEffects.MOVEMENT_SLOWDOWN) && brain.runs()) {
-            if (isCharging() || pounceAir > 0 || moves.isLunging() || bossUnstick.leaping()) return false;
+            if (isCharging() || rush.airborne() || pounceAir > 0 || moves.isLunging() || bossUnstick.leaping()) return false;
             e = new MobEffectInstance(e.getEffect(), e.mapDuration(d -> Math.max(1, d / dev.primordia.core.companion.BossMoves.SLOW_DIVISOR)),
                     e.getAmplifier(), e.isAmbient(), e.isVisible(), e.showIcon());
         }
@@ -1261,6 +1283,7 @@ public class CreatureEntity extends TamableAnimal {
             leash.tick();
             closedHide.tick();
             weakness.tick();
+            phase.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
@@ -1315,6 +1338,8 @@ public class CreatureEntity extends TamableAnimal {
      * it ran into a wall it is stunned for {@link dev.primordia.core.companion.MoveRules#WALL_STUN_TICKS}, fully open.
      */
     private void chargeTick() {
+        rush.whirl();
+        if (rush.tick()) return;
         LivingEntity t = combat.aim();
         if (chargeLeft > 0) { chargeRunTick(t); return; }
         if (combat.busy()) {
@@ -1335,8 +1360,13 @@ public class CreatureEntity extends TamableAnimal {
     void startCharge(LivingEntity at, int ticks) {
         chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS;
         chargeRun = net.minecraft.util.Mth.clamp(ticks, dev.primordia.core.progress.StageGoals.CHARGE_TICKS, dev.primordia.core.companion.BossMoves.ANSWER_RUN_MAX_TICKS);
+        if (rush.flies()) {
+            rush.dive(at);
+            return;
+        }
         combat.tell(dev.primordia.core.companion.MoveRules.Kind.CHARGE, at, () -> {
             chargeLeft = chargeRun;
+            rush.runs();
             dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.ROAR);
         });
     }
@@ -1360,13 +1390,14 @@ public class CreatureEntity extends TamableAnimal {
         int ran = chargeRun - chargeLeft;
         chargeLeft--;
         double yaw = Math.toRadians(combat.lockedYaw()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
-        double v = dev.primordia.core.companion.MoveRules.CHARGE_RUN_SPEED;
+        double v = rush.speed();
         if (bossUnstick.ledgeAhead(fx * v, fz * v)) { // it digs in at the edge, spent
             endCharge();
+            rush.stops(false);
             combat.strikeDone();
             return;
         }
-        setDeltaMovement(fx * v, getDeltaMovement().y, fz * v);
+        setDeltaMovement(fx * v, rush.climb(getDeltaMovement().y), fz * v);
         hurtMarked = true;
         if (t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
@@ -1378,12 +1409,17 @@ public class CreatureEntity extends TamableAnimal {
             playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.2f, 0.8f);
             if (t instanceof ServerPlayer p) dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.6));
             endCharge();
+            rush.stops(false);
             combat.strikeDone();
             return;
         }
         if (horizontalCollision && ran >= dev.primordia.core.companion.MoveRules.CHARGE_WALL_GRACE) {
             // Head first into a wall or tree: stunned, and wide open.
             endCharge();
+            if (rush.stops(true)) {
+                combat.strikeDone();
+                return;
+            }
             combat.stun(dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS);
             playSound(PrimordiaSounds.CHARGE_CRASH.get(), 1.4f, 0.5f);
             playSound(PrimordiaSounds.CLANG.get(), 0.6f, 0.6f);
@@ -1398,6 +1434,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (chargeLeft <= 0) {
             endCharge();
+            rush.stops(false);
             combat.strikeDone(); // ran past: spent
         }
     }
@@ -1474,7 +1511,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** How full the stagger bar is, 0..1 (server). */
     public double staggerFill() {
-        return stagger / dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
+        return stagger / staggerCapacity();
     }
 
     /** Fills the stagger bar; a full bar knocks the creature down, stunned and open, and empties it. */
@@ -1482,12 +1519,13 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide || !staggers() || amount <= 0 || combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED) return;
         lastStaggerHit = level().getGameTime();
         stagger += amount;
-        if (stagger >= dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth())) collapse();
+        if (stagger >= staggerCapacity()) collapse();
     }
 
     /** Knocked down, stunned and open, with its stagger bar empty. */
     void collapse() {
         stagger = 0;
+        pounceAir = 0; // out of the air: no bite on the way down
         if (chargeLeft > 0) endCharge();
         combat.stun(dev.primordia.core.companion.StaggerRules.COLLAPSE_TICKS);
         playSound(PrimordiaSounds.STAGGER.get(), 1.4f, 0.8f);
@@ -1503,13 +1541,18 @@ public class CreatureEntity extends TamableAnimal {
 
     void clearStagger() { stagger = 0; }
 
+    void scaleStagger(double by) { stagger *= by; }
+
+    /** What its stagger bar holds. */
+    public double staggerCapacity() { return dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth(), rank()); }
+
     /** Test hook: empties the stagger bar. */
     public void clearStaggerForTest() { stagger = 0; }
 
     /** Drains the bar when nobody has hit it for a while, and shows it to players close by. */
     private void staggerTick() {
         if (!staggers() || !isAlive()) { clearStaggerBar(); stagger = 0; return; }
-        double cap = dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
+        double cap = staggerCapacity();
         stagger = dev.primordia.core.companion.StaggerRules.decay(stagger, cap, level().getGameTime() - lastStaggerHit);
         if (!dev.primordia.neoforge.util.Ticks.every(this, 5)) return;
         boolean down = combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
@@ -1549,7 +1592,7 @@ public class CreatureEntity extends TamableAnimal {
             if (brain.runs() || combat.busy() || t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)) return;
             double d = distanceTo(t);
             if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX || !combat.slotFree(t)) return;
-            startPounce();
+            startPounce(false);
             return;
         }
         if (pounceCrouch > 0) {
@@ -1569,9 +1612,13 @@ public class CreatureEntity extends TamableAnimal {
 
     boolean pounceReady(LivingEntity t) { return pounceCooldown <= 0 && onGround() && getSensing().hasLineOfSight(t); }
 
-    void startPounce() {
+    /** @param gliding it spreads its wings on the way */
+    void startPounce(boolean gliding) {
         pounceCooldown = CompanionRules.POUNCE_COOLDOWN_TICKS;
-        combat.tell(dev.primordia.core.companion.MoveRules.Kind.POUNCE, this::pounceLeap);
+        combat.tell(dev.primordia.core.companion.MoveRules.Kind.POUNCE, () -> {
+            pounceLeap();
+            if (gliding && pounceAir > 0 && getTarget() != null) moves.glideTo(getTarget().position());
+        });
     }
 
     /** Leaps along the locked aim, as far as the target was when the aim locked. */
@@ -1641,6 +1688,9 @@ public class CreatureEntity extends TamableAnimal {
 
     CreatureMoves moves() { return moves; }
 
+    /** Test hook: roars at once. */
+    public void roarForTest() { moves.roar(); }
+
     PartMoves partMoves() { return partMoves; }
 
     AllyMoves allyMoves() { return allyMoves; }
@@ -1697,7 +1747,7 @@ public class CreatureEntity extends TamableAnimal {
             hold(null);
             return;
         }
-        if (!BondFights.guarding(p, this)) {
+        if (!BondFights.guarding(p, this) || dev.primordia.neoforge.form.Shaken.is(this)) { // a boss drove it off
             standingOver = null;
             p.displayClientMessage(Notify.text("entity.creature_entity.couldn_t_stay_by", getName().getString()).withStyle(net.minecraft.ChatFormatting.RED), false);
             return;
@@ -1852,7 +1902,7 @@ public class CreatureEntity extends TamableAnimal {
         var follow = getAttribute(Attributes.FOLLOW_RANGE);
         if (follow != null && dev.primordia.neoforge.util.Ticks.every(this, 20))
             toggle(follow, NIGHT_EYES_ID, has(Abilities.NIGHT_EYES) && level().isNight(), CompanionRules.NIGHT_EYES_RANGE - 1);
-        if (has(Abilities.POUNCE)) pounceTick();
+        if (has(Abilities.POUNCE) || pounceAir > 0) pounceTick();
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
             setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
         }
@@ -2183,7 +2233,7 @@ public class CreatureEntity extends TamableAnimal {
                 amount *= (float) dev.primordia.core.companion.BossReach.FIRE_SHARE;
             double lands = packFight.braced(source);
             if (lands <= 0) return false;
-            amount *= (float) lands;
+            amount *= (float) (lands * coop.takes());
         }
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
@@ -2197,7 +2247,7 @@ public class CreatureEntity extends TamableAnimal {
         toughHide &= hit != null;
         double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
-            weakness.bounce();
+            weakness.bounce(source);
             return false;
         }
         amount *= (float) takes;
@@ -2209,7 +2259,10 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && dev.primordia.neoforge.nest.Raids.leaderNear(this))
             amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
         if (!level().isClientSide) lastHitKind = hit;
+        var side = bossSides.of(source);
+        if (side != null) bossSides.before(side);
         boolean hurt = super.hurt(source, amount);
+        if (side != null) bossSides.after(side);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) {
@@ -2602,6 +2655,7 @@ public class CreatureEntity extends TamableAnimal {
 
         if (isDowned()) {
             if (!canBeRevivedBy(player)) return InteractionResult.PASS;
+            if (!client && dev.primordia.neoforge.form.Shaken.stops(player)) return InteractionResult.FAIL;
             if (!client) {
                 stack.consume(1, player);
                 dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
@@ -2626,6 +2680,7 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(client);
         }
 
+        if (!client && isOwnedBy(player) && getHealth() < getMaxHealth() && dev.primordia.neoforge.form.Shaken.stops(player)) return InteractionResult.FAIL;
         if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA and breeds
         if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.breeding.Breeding.court(this, sp, stack)) {
             return InteractionResult.SUCCESS;

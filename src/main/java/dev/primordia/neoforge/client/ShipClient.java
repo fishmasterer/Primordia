@@ -42,6 +42,7 @@ public final class ShipClient {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
         ShipEntity.climbKey = () -> Minecraft.getInstance().options.keyJump.isDown();
+        ShipEntity.helm = HelmClient.HELM;
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }
 
@@ -116,6 +117,11 @@ public final class ShipClient {
         Minecraft.getInstance().setScreen(next);
     }
 
+    /** Plates were laid from the Shipyard: its flight check hears of it. */
+    public static void deck(dev.primordia.neoforge.voyage.VoyagePayloads.DeckNow msg) {
+        if (Minecraft.getInstance().screen instanceof ShipEditorScreen s) s.deck(msg.deck());
+    }
+
     /** A hulk is alongside: what can be done with it. */
     public static void hulk(dev.primordia.neoforge.voyage.VoyagePayloads.Hulk msg) {
         var mc = Minecraft.getInstance();
@@ -145,6 +151,11 @@ public final class ShipClient {
     /** The journal's Planets tab, sent just before the journal's pages. */
     public static dev.primordia.core.journal.PlanetPage planets() {
         return planets;
+    }
+
+    /** The Kiln's forge speaks. */
+    public static void kilnScene(dev.primordia.neoforge.voyage.VoyagePayloads.KilnScene msg) {
+        net.minecraft.client.Minecraft.getInstance().setScreen(new KilnSceneScreen(msg.scene()));
     }
 
     public static void planetPages(dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages msg) {
@@ -262,22 +273,13 @@ public final class ShipClient {
         @Override
         public void render(ShipEntity s, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             pose.pushPose();
-            float rot = Mth.rotLerp(partial, s.yRotO, s.getYRot());
-            pose.mulPose(Axis.YP.rotationDegrees(-rot));
-            var v = s.getDeltaMovement();
-            double speed = Math.max(0.05, v.horizontalDistance());
-            float pitch = (float) Math.toDegrees(Math.atan2(v.y, speed)) * 0.5f;
-            float bank = Mth.clamp((s.getYRot() - s.yRotO) * 3f, -20f, 20f);
-            double middle = s.model().frame().high() / 2;
-            pose.translate(0, middle, 0);
-            pose.mulPose(Axis.XP.rotationDegrees(-pitch));
-            pose.mulPose(Axis.ZP.rotationDegrees(bank));
-            pose.translate(0, -middle, 0);
+            HelmClient.lie(pose, s, partial);
             // Corsairs fly in raider red.
             int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            if (s.work() == null) draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
+            if (HelmClient.inside(s)) ShipCockpit.draw(s, Minecraft.getInstance().getCameraEntity(), partial, pose, buffers, light, overlay, paint);
+            else if (s.work() == null) draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
             pose.popPose();
             // One of the two draws the gangway between them.
@@ -342,8 +344,12 @@ public final class ShipClient {
         }
 
         public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
+            draw(ShipMesh.model(l), l, pose, buffers, light, overlay, paint, gear, ramp);
+        }
+
+        /** As above, with a model that isn't all of the ship. */
+        static void draw(ShipMesh.Model m, ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
             int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
-            ShipMesh.Model m = ShipMesh.model(l);
             if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, trim, plates, gear, ramp);
             if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, trim, plates);
         }

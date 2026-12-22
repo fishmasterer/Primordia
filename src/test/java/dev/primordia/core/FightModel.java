@@ -1,0 +1,467 @@
+package dev.primordia.core;
+
+import dev.primordia.core.companion.BossHide;
+import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossPhases;
+import dev.primordia.core.companion.BossPhases.Plan;
+import dev.primordia.core.companion.BossPhases.Signature;
+import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.CompanionRules;
+import dev.primordia.core.companion.CreatureTactics;
+import dev.primordia.core.companion.EvadeRules;
+import dev.primordia.core.companion.Might;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.HitKind;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Sides;
+import dev.primordia.core.companion.MoveRules.Weight;
+import dev.primordia.core.companion.MoveRules.Zone;
+import dev.primordia.core.companion.PackPlaces.Place;
+import dev.primordia.core.companion.SignatureMoves;
+import dev.primordia.core.companion.StaggerRules;
+import dev.primordia.core.progress.GiantRules;
+import dev.primordia.core.progress.StageGoals;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * How long a fight with a giant or an apex takes. It plays the fight tick by tick with the game's own rules for the
+ * boss's choice of moves, its hide, rests, phases and stagger bar, against players and companions who behave as the
+ * constants below say. Those are guesses, not measured, so read its seconds as good to about a fifth. {@code main}
+ * prints the table that goes with a balance change.
+ */
+public final class FightModel {
+    private FightModel() {}
+
+    // ---- how the fighters behave ----------------------------------------------------------------------------
+
+    /** Share of a player's blows that land when they are in reach and free to strike. */
+    private static final double LANDS = 0.9;
+    /** A companion bites once a second. */
+    private static final int BITE_TICKS = 20;
+    /** Back in reach this long after stepping out of a wide move, after a charge ran past, and after the roar threw them. */
+    private static final int AFTER_WIDE = 12, AFTER_CHARGE = 20, AFTER_ROAR = 40;
+    /** A Runner or Flier needs this long to dart in at an open boss. */
+    private static final int DART = 8;
+    /** The target of a move stops to answer it this long before it lands: they see the glint. */
+    private static final int ANSWERS = MoveRules.AIM_LOCK_HEAVY + 2;
+    /** A boss's roar takes this off every bite for a while (Weakness I). Players are only slowed. */
+    private static final double ROAR_WEAKENS = 4;
+    /** How long a charge or pounce is under way. */
+    private static final int LEAP = 12;
+    /** A fight that takes longer than this is lost, ticks. */
+    private static final int GIVES_UP = 20 * 900;
+    private static final int RUNS = 40;
+
+    /** A boss as the game sets it up. */
+    record Boss(String name, Plan plan, BossHide.Body hide, Sides sides, List<Kind> moves, Signature signature, double health, double armour, double toughness, double attack) {
+        Boss health(double h) { return new Boss(name, plan, hide, sides, moves, signature, h, armour, toughness, attack); }
+    }
+
+    /** One companion. {@code taunts}: it can Stand guard. {@code jaws}: it bites harder where the boss is soft or open. */
+    record Ally(Place place, double bite, boolean taunts, boolean jaws) {}
+
+    /** One player and their pack; {@code hit} every {@code interval} seconds. */
+    record Side(double hit, double interval, List<Ally> pack) {}
+
+    /**
+     * What came of it, on average.
+     *
+     * @param open      share of the fight the boss lay open
+     * @param falls     times its stagger bar filled
+     * @param guarded   share of the players' blows that met a closed side
+     * @param byPack    share of its health the companions took
+     * @param byWaiters the same for Runners and Fliers alone
+     * @param heavies   heavy or signature moves it made a minute
+     * @param stamina   the least stamina the player it hunts had left, answering every move
+     */
+    record Result(double seconds, double open, double falls, double guarded, double byPack, double byWaiters, double heavies, double stamina, Map<Kind, Integer> made) {}
+
+    static Result fight(Boss b, List<Side> sides) {
+        double s = 0, o = 0, f = 0, g = 0, p = 0, w = 0, h = 0, st = 0;
+        Map<Kind, Integer> made = new EnumMap<>(Kind.class);
+        for (int i = 0; i < RUNS; i++) {
+            Result r = new Run(b, sides, new Random(i)).play();
+            s += r.seconds / RUNS;
+            o += r.open / RUNS;
+            f += r.falls / RUNS;
+            g += r.guarded / RUNS;
+            p += r.byPack / RUNS;
+            w += r.byWaiters / RUNS;
+            h += r.heavies / RUNS;
+            st += r.stamina / RUNS;
+            r.made.forEach((k, n) -> made.merge(k, n, Integer::sum));
+        }
+        made.replaceAll((k, n) -> Math.round((float) n / RUNS));
+        return new Result(s, o, f, g, p, w, h, st, made);
+    }
+
+    private static final class Fighter {
+        final boolean player;
+        final Ally ally;
+        final double hit, every;
+        final int side;
+        double next;
+        /** Not in reach until then. */
+        int away;
+        int hurtUntil;
+        double lastHurt;
+
+        Fighter(boolean player, Ally ally, double hit, double every, int side, Random r) {
+            this.player = player;
+            this.ally = ally;
+            this.hit = hit;
+            this.every = every;
+            this.side = side;
+            next = r.nextDouble() * every;
+        }
+
+        boolean waits() { return ally != null && dev.primordia.core.companion.PackPlaces.waitsForOpening(ally.place); }
+    }
+
+    private enum State { FREE, TELL, STRIKE, REST, DOWN }
+
+    private static final class Run {
+        final Boss b;
+        final Random r;
+        final List<Fighter> all = new ArrayList<>();
+        final double max;
+        double health, stagger;
+        /** Past the game's limit on health a boss takes less instead ({@code BossCoop}). */
+        final double takes;
+        final Map<Kind, Integer> used = new EnumMap<>(Kind.class);
+        final Map<Kind, Integer> made = new EnumMap<>(Kind.class);
+        final EvadeRules.Stamina stamina = new EvadeRules.Stamina();
+        int t, until, phase = 1, lastOpen, lastStruck, signatureAt, tauntUntil, tauntReady;
+        State state = State.FREE;
+        Kind kind, last;
+        boolean signing, chained;
+        int owed, rest;
+        final List<Kind> left = new ArrayList<>();
+        Fighter target;
+        double openTicks, falls, blows, met, pack, waiters, heavies, least = EvadeRules.STAMINA;
+        int rearSoft, weakUntil, lights;
+
+        Run(Boss b, List<Side> sides, Random r) {
+            this.b = b;
+            this.r = r;
+            for (int i = 0; i < sides.size(); i++) {
+                Side s = sides.get(i);
+                all.add(new Fighter(true, null, s.hit, s.interval * 20, i, r));
+                for (Ally a : s.pack) all.add(new Fighter(false, a, a.bite, BITE_TICKS, i, r));
+            }
+            double tough = b.health * (1 + BossPhases.toughness(sides.size()));
+            max = Math.min(1024, tough);
+            takes = max / tough;
+            health = max;
+            target = all.get(0);
+            until = r.nextInt(20);
+        }
+
+        Result play() {
+            for (t = 0; health > 0 && t < GIVES_UP; t++) {
+                boss();
+                for (Fighter f : all) strike(f);
+                stagger = StaggerRules.decay(stagger, StaggerRules.capacity(max, b.plan == Plan.GIANT ? StageGoals.Rank.GIANT : StageGoals.Rank.APEX), t - lastStruck);
+                stamina.tick(t, EvadeRules.STAMINA, EvadeRules.REFILL / 20);
+                if (open()) {
+                    openTicks++;
+                    if (state == State.DOWN || rest >= Weight.HEAVY.recovery * BossPhases.LAST_REST) lastOpen = t;
+                }
+            }
+            return new Result(t / 20.0, openTicks / t, falls, met / Math.max(1, blows), pack / max, waiters / max, heavies * 1200 / t, least, made);
+        }
+
+        boolean open() { return state == State.REST || state == State.DOWN; }
+
+        void boss() {
+            // A companion that can bellows for the boss's attention whenever it may.
+            if (t >= tauntReady && !target.player | all.size() > 1) for (Fighter f : all) if (f.ally != null && f.ally.taunts && t >= tauntReady) {
+                target = f;
+                tauntUntil = t + SignatureMoves.GUARD_TAUNT_TICKS;
+                tauntReady = t + SignatureMoves.COOLDOWN_TICKS + r.nextInt(40);
+            }
+            if (t >= tauntUntil && !target.player) target = all.stream().filter(f -> f.player).skip(r.nextInt((int) all.stream().filter(f -> f.player).count())).findFirst().orElseThrow();
+            if (t < until) return;
+            switch (state) {
+                case TELL -> {
+                    state = State.STRIKE;
+                    until = t + switch (kind) {
+                        case CHARGE, POUNCE, LUNGE -> LEAP;
+                        case DOUBLE_SWIPE -> MoveRules.SWIPE_GAP_TICKS;
+                        case STOMP -> b.hide == BossHide.Body.GIANT && phase >= 2 || signing && b.signature == Signature.RINGS_SWEEP ? BossPhases.SECOND_RING_TICKS : 1;
+                        default -> 1;
+                    };
+                }
+                case STRIKE -> struck();
+                case REST, DOWN -> {
+                    state = State.FREE;
+                    until = t + BossMoves.REST_TICKS;
+                    signing = chained = false;
+                    left.clear();
+                }
+                case FREE -> choose();
+            }
+        }
+
+        /** The strike is over: everyone goes back in, and it carries on or rests. */
+        void struck() {
+            if (kind == Kind.FURY) {
+                phase = BossPhases.phase(b.plan, health / max);
+                stagger = 0;
+                for (Fighter f : all) f.away = t + AFTER_ROAR;
+            } else if (kind == Kind.CHARGE) for (Fighter f : all) f.away = t + AFTER_CHARGE;
+            else if (MoveRules.wide(kind)) for (Fighter f : all) if (f == target || !f.player) f.away = t + AFTER_WIDE;
+            if (kind == Kind.ROAR) weakUntil = t + CombatRules.ROAR_EFFECT_TICKS;
+            if (kind == Kind.TAIL_SLAM) rearSoft = t + MoveRules.TAIL_SOFT_TICKS;
+            if (signing && !left.isEmpty()) {
+                make(left.remove(0));
+                return;
+            }
+            int own = BossHide.rest(b.hide, kind);
+            if (!signing && !chained && kind != Kind.FURY && !due() && BossPhases.chains(b.plan, phase)) {
+                var next = BossMoves.chain(look(), kind, this::ready);
+                if (next != null) {
+                    owed = own;
+                    make(next.move());
+                    chained = true;
+                    return;
+                }
+            }
+            rest = signing ? BossPhases.SIGNATURE_REST_TICKS : BossPhases.rest(b.plan, phase, chained ? Math.max(owed, own) : own, chained);
+            state = State.REST;
+            until = t + rest;
+        }
+
+        boolean due() { return BossPhases.phase(b.plan, health / max) > phase; }
+
+        void choose() {
+            if (due()) {
+                make(Kind.FURY);
+                return;
+            }
+            if (b.plan == Plan.APEX && phase >= 3 && t >= signatureAt) {
+                signatureAt = t + BossPhases.SIGNATURE_EVERY_TICKS;
+                left.addAll(b.signature.moves(b.moves));
+                make(left.remove(0));
+                signing = true;
+                return;
+            }
+            var c = BossMoves.next(look(), this::ready);
+            if (c == null) until = t + 2;
+            else make(c.move());
+        }
+
+        BossMoves.Fight look() {
+            boolean reach = t >= target.away;
+            int near = (int) all.stream().filter(f -> t >= f.away && !(f.waits() && !open())).count();
+            boolean behind = all.stream().anyMatch(f -> zone(f) == Zone.REAR && t >= f.away);
+            return new BossMoves.Fight(b.moves, -1, near, reach, Zone.FRONT, behind, reach ? 2 : 6, last, BossHide.owesOpening(t - lastOpen) || lights >= BossMoves.LIGHTS, false, false);
+        }
+
+        boolean ready(Kind k) {
+            if (k == Kind.ROAR && all.size() < CreatureTactics.ROAR_CROWD && health > max * CreatureTactics.ROAR_HEALTH) return false;
+            int every = switch (k) {
+                case SNAP -> 0;
+                case CHARGE -> StageGoals.CHARGE_COOLDOWN_TICKS;
+                case POUNCE -> CompanionRules.POUNCE_COOLDOWN_TICKS;
+                case ROAR -> CreatureTactics.cooldown(CreatureTactics.Move.ROAR);
+                case LUNGE -> CreatureTactics.cooldown(CreatureTactics.Move.LUNGE);
+                case SPIT -> 80;
+                case QUILL_FAN -> 160;
+                case ACID_LOB -> 240;
+                default -> MoveRules.PART_MOVE_COOLDOWN;
+            };
+            return !used.containsKey(k) || t - used.get(k) >= every;
+        }
+
+        void make(Kind k) {
+            kind = last = k;
+            made.merge(k, 1, Integer::sum);
+            used.put(k, t);
+            state = State.TELL;
+            until = t + MoveRules.duration(k, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false);
+            lights = k.weight == Weight.LIGHT ? lights + 1 : 0;
+            if (k.weight != Weight.LIGHT) heavies++;
+            if (!target.player || k == Kind.FURY || k == Kind.ROAR) return;
+            // Whoever it hunts sidesteps the big ones and braces the rest.
+            stamina.spend(k.weight != Weight.LIGHT || !MoveRules.shape(k).blockable() ? EvadeRules.Step.SIDESTEP.cost : EvadeRules.BRACE_LIGHT * (k == Kind.DOUBLE_SWIPE ? 2 : 1), t);
+            least = Math.min(least, stamina.left());
+        }
+
+        Zone zone(Fighter f) {
+            if (f == target) return Zone.FRONT;
+            if (f.player) return Zone.SIDE;
+            return switch (f.ally.place) {
+                case FRONT -> Zone.FRONT;
+                case BEHIND -> Zone.REAR;
+                default -> all.indexOf(f) % 2 == 0 ? Zone.REAR : Zone.SIDE;
+            };
+        }
+
+        /** Whether it can strike now: not while it is out of reach, answering a move or making room for one. */
+        boolean free(Fighter f) {
+            if (t < f.away) return false;
+            if (state == State.DOWN) return true;
+            if (state == State.REST) return !f.waits() || t - (until - rest) >= DART;
+            if (f.waits()) return false;
+            if (state == State.FREE) return true;
+            if (kind == Kind.FURY) return state == State.TELL;
+            boolean soon = state == State.STRIKE || until - t <= ANSWERS;
+            if (f == target) return !soon;
+            return !MoveRules.wide(kind) || (f.player ? !soon : false);
+        }
+
+        void strike(Fighter f) {
+            if (t < f.next || !free(f)) return;
+            f.next = t + f.every * (0.95 + 0.1 * r.nextDouble());
+            if (f.player && r.nextDouble() > LANDS) return;
+            HitKind h = BossHide.hit(b.hide, b.sides, zone(f), open(), t < rearSoft, state == State.TELL && kind == Kind.STOMP);
+            if (f.player) {
+                blows++;
+                if (h == HitKind.GUARDED) met++;
+            }
+            double hit = f.ally != null && t < weakUntil ? Math.max(0, f.hit - ROAR_WEAKENS) : f.hit;
+            double raw = hit * takes * BossHide.blow(h) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
+            // For half a second after a blow only a harder one from the same player or their pack gets through, and only by the difference.
+            Fighter hurts = all.stream().filter(x -> x.side == f.side).findFirst().orElseThrow();
+            double through = t < hurts.hurtUntil ? raw - hurts.lastHurt : raw;
+            if (through <= 0) return;
+            hurts.lastHurt = raw;
+            if (t >= hurts.hurtUntil) hurts.hurtUntil = t + 10;
+            double did = StageGoals.afterArmour(through, b.armour, b.toughness);
+            health -= did;
+            if (f.ally != null) pack += did;
+            if (f.waits()) waiters += did;
+            lastStruck = t;
+            if (state == State.DOWN) return;
+            stagger += BossHide.stagger(raw, h, false);
+            if (stagger < StaggerRules.capacity(max, b.plan == Plan.GIANT ? StageGoals.Rank.GIANT : StageGoals.Rank.APEX)) return;
+            stagger = 0;
+            falls++;
+            state = State.DOWN;
+            rest = StaggerRules.COLLAPSE_TICKS;
+            until = t + rest;
+            lastOpen = t;
+            left.clear();
+        }
+    }
+
+    // ---- the bosses -----------------------------------------------------------------------------------------
+
+    private static List<String> list(String json, String key) {
+        var at = Pattern.compile("\"" + key + "\"\\s*:\\s*\\[([^\\]]*)\\]").matcher(json);
+        if (!at.find()) return List.of();
+        List<String> out = new ArrayList<>();
+        var id = Pattern.compile("\"([^\"]+)\"").matcher(at.group(1));
+        while (id.find()) out.add(id.group(1));
+        return out;
+    }
+
+    /** What the game reads from these parts for a fight. */
+    static MoveRules.Body body(Collection<String> parts) throws IOException {
+        Set<String> abilities = new HashSet<>();
+        List<String> moves = new ArrayList<>();
+        Set<MoveRules.Guard> guards = EnumSet.noneOf(MoveRules.Guard.class);
+        for (String p : parts) {
+            String json = Files.readString(Path.of("src/main/resources/data/primordia/parts/" + p.replace("primordia:", "") + ".json"));
+            abilities.addAll(list(json, "abilities"));
+            moves.addAll(list(json, "moves"));
+            var guard = Pattern.compile("\"guard\"\\s*:\\s*\"([a-z]+)\"").matcher(json);
+            if (guard.find()) guards.add(MoveRules.Guard.valueOf(guard.group(1).toUpperCase(java.util.Locale.ROOT)));
+        }
+        return new MoveRules.Body(MoveRules.movesFor(abilities, moves), Sides.of(guards), abilities);
+    }
+
+    private static List<Kind> with(List<Kind> moves, Kind own) {
+        List<Kind> all = new ArrayList<>(moves);
+        if (!all.contains(own)) all.add(own);
+        return all;
+    }
+
+    /** An apex, by the name of its design's file. */
+    static Boss apex(String design) throws IOException {
+        var body = body(list(Files.readString(Path.of("src/main/resources/data/primordia/apex/" + design + ".json")), "parts"));
+        var hide = switch (design) {
+            case "badlands" -> BossHide.Body.RAVAGER;
+            case "snowy" -> BossHide.Body.COLOSSUS;
+            case "soul_sand" -> BossHide.Body.RIBWALKER;
+            default -> BossHide.Body.PARTS;
+        };
+        var sign = switch (design) {
+            case "badlands" -> Signature.CHARGES;
+            case "jungle" -> Signature.QUILLS_POUNCE;
+            case "snowy" -> Signature.RINGS_SWEEP;
+            case "soul_sand" -> Signature.HOWL_LEAP;
+            case "selke" -> Signature.PULL_BITE;
+            case "loft" -> Signature.DIVE_RAKE;
+            default -> Signature.HEAVIEST;
+        };
+        return new Boss(design, Plan.APEX, hide, body.sides(), with(body.moves(), Kind.CHARGE), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
+    }
+
+    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
+
+    static Boss giant(String name, String... parts) throws IOException {
+        var body = body(List.of(parts));
+        return new Boss(name, Plan.GIANT, BossHide.Body.GIANT, body.sides(), with(body.moves(), Kind.STOMP), Signature.HEAVIEST, GiantRules.HEALTH, GiantRules.ARMOUR, GiantRules.TOUGHNESS, GiantRules.ATTACK);
+    }
+
+    /** A plain giant, and one whose parts give it more to do than stomp. */
+    static List<Boss> giants() throws IOException {
+        return List.of(giant("plain giant", "leg_fast", "mouth_basic"), giant("armed giant", "leg_stout", "mouth_tusks", "arm_claw", "detail_frill"));
+    }
+
+    // ---- the players ----------------------------------------------------------------------------------------
+
+    /** A middling companion's bite before its owner's level counts. */
+    private static final double BITE = 5;
+
+    static List<Ally> pack(int level, Place... places) {
+        double bite = BITE * (1 + Might.ownerBonus(level));
+        return java.util.Arrays.stream(places).map(p -> new Ally(p, bite, p == Place.FRONT, p != Place.FRONT)).toList();
+    }
+
+    /** Level 4 in diamond with these companions; level 3 in iron. */
+    static Side diamond(Place... pack) { return new Side(7 + 1.25, 0.625, pack(4, pack)); }
+
+    static Side iron(Place... pack) { return new Side(6 + 1, 0.625, pack(3, pack)); }
+
+    private static void row(String who, Boss b, List<Side> sides) {
+        Result r = fight(b, sides);
+        System.out.printf("%-12s %-22s %4.0f s  open %2.0f%%  falls %.1f  closed %2.0f%%  pack %2.0f%% (waiters %2.0f%%)  heavies/min %4.1f  stamina %3.0f  %s%n", b.name, who, r.seconds, 100 * r.open, r.falls, 100 * r.guarded,
+                100 * r.byPack, 100 * r.byWaiters, r.heavies, r.stamina, r.made);
+    }
+
+    public static void main(String[] args) throws IOException {
+        Side pack = diamond(Place.FRONT, Place.FLANK, Place.FLANK), darts = diamond(Place.FRONT, Place.CIRCLE, Place.BEHIND);
+        List<String> all = new ArrayList<>(LAIRS);
+        all.addAll(OTHERS);
+        for (String d : all) {
+            Boss b = apex(d);
+            row("alone", b, List.of(diamond()));
+            row("pack of three", b, List.of(pack));
+            row("with runner and flier", b, List.of(darts));
+            row("two players", b, List.of(pack, pack));
+            row("four players", b, List.of(pack, pack, pack, pack));
+        }
+        for (Boss b : giants()) {
+            row("alone", b, List.of(iron()));
+            row("pack of two", b, List.of(iron(Place.FRONT, Place.FLANK)));
+            row("bruiser and runner", b, List.of(iron(Place.FRONT, Place.CIRCLE)));
+            row("two players", b, List.of(iron(Place.FRONT, Place.FLANK), iron(Place.FRONT, Place.FLANK)));
+        }
+    }
+}

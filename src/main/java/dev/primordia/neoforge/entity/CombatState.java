@@ -182,7 +182,8 @@ final class CombatState {
 
     /** The strike is over (hit or miss): the creature is spent for its move's recovery. */
     void strikeDone() {
-        if (phase == Phase.STRIKE) set(Phase.RECOVERY, c.weakness().rest(kind) + parried);
+        if (phase != Phase.STRIKE || parried == 0 && c.brain().carriesOn()) return; // a boss's next move has begun
+        set(Phase.RECOVERY, c.brain().rest(kind) + parried);
     }
 
     /** Ran into a wall (or worse): stunned and open for {@code ticks}. */

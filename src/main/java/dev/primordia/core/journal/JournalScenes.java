@@ -143,7 +143,7 @@ public final class JournalScenes {
                     step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("winning", List.of(
                     step("Read the city's card.", "Your Atlas shows what it likes.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), bar(0.4, Spot.RIGHT)),
-                    step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
+                    step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)),
                     step("Festivals.", "Invite it, then host at your Temple.", you(Spot.LEFT), item("minecraft:lectern", Spot.MID), wild(Spot.RIGHT)),
                     step("Force.", "Plant a War Banner by its gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:iron_sword", Spot.ABOVE_MID)))),
             new Scene("goods", List.of(
@@ -162,7 +162,7 @@ public final class JournalScenes {
                     step("Ring the bell to level up.", "Bring the tier material yourself.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:copper_ingot", Spot.RIGHT)))),
             new Scene("cities", List.of(
                     step("Open your Atlas.", "It maps the rival cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
-                    step("Trade, influence or force.", "Partner, Befriended or Occupied.", item("minecraft:emerald", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
+                    step("Trade, influence or force.", "Partner, Befriended or Occupied.", item("primordia:trade_tally", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
                     step("Claim resource nodes.", "Sneak-use the Atlas to survey.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
@@ -202,7 +202,7 @@ public final class JournalScenes {
                     step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
                     step("Beat the guards, or win the city.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("travel", List.of(
-                    step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Better roads, more deliveries.", "Trail 1, Road 2, Rail 3 a day.", item("minecraft:dirt_path", Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:rail", Spot.RIGHT)),
                     step("Signal Posts link your cities.", "Sneak-use and stand still 5 seconds.", item("primordia:signal_post", Spot.LEFT), you(Spot.MID), item("primordia:signal_post", Spot.RIGHT)),
                     step("Waystations keep robbers off.", "20 materials guard the road.", you(Spot.LEFT), item("primordia:waystation", Spot.MID), kin(Spot.RIGHT)))),
@@ -269,7 +269,7 @@ public final class JournalScenes {
                     step("Keep more ships in the hangar.", "One is out at a time.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_makers", List.of(
                     step("Hail an empire at its star.", "Open its Shipyard.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), kin(Spot.RIGHT)),
-                    step("Buy a licence with [money].", "Then build that module.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Buy a licence with [money].", "Then build that module.", you(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Claim a hulk, or strip it.", "You have five minutes.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_inside", List.of(
                     step("Use the bay door to go in.", "Or press [key:inside] in your seat.", you(Spot.LEFT), key("inside", Spot.ABOVE_LEFT), item("primordia:launch_pad", Spot.RIGHT)),
@@ -300,8 +300,8 @@ public final class JournalScenes {
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
             new Scene("empires", List.of(
                     step("Your outpost gathers spice.", "Collect it at the Outpost block.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("primordia:moonsalt", Spot.ABOVE_RIGHT)),
-                    step("Sell it at a Trade Post.", "By the lot of 4, for [money].", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("minecraft:emerald", Spot.RIGHT)),
-                    step("Far spice pays more.", "Prices drop as you sell.", item("primordia:moonsalt", Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)),
+                    step("Sell it at a Trade Post.", "By the lot of 4, for [money].", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("primordia:trade_tally", Spot.RIGHT)),
+                    step("Far spice pays more.", "Prices drop as you sell.", item("primordia:moonsalt", Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("primordia:trade_tally", Spot.ABOVE_RIGHT)),
                     step("Befriend an empire, or fight it.", "Gifts of spice raise your standing.", you(Spot.LEFT), item("primordia:frostclove", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("migration", List.of(
                     step("You catch a Migration Scent.", "At levels 2, 3 and 4.", you(Spot.LEFT), item("primordia:migration_scent", Spot.ABOVE_LEFT), glyph("icon_level", Spot.RIGHT)),

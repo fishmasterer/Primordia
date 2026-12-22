@@ -3,8 +3,10 @@ package dev.primordia.neoforge.civ.influence;
 import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.RequestRules;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -18,10 +20,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +31,7 @@ import java.util.TreeMap;
 /**
  * The Fair (win-routes 3.3, after Stardew Valley's fair and Moonlighter's shop): stock the barrels and chests by the
  * stage, and six buyers from a neighbour come one at a time, each after one good. A buyer who finds enough of it in
- * the stalls takes it and leaves emeralds in its place; you can still fetch or craft the good while they wait. The
+ * the stalls takes it and pays the town's fund; you can still fetch or craft the good while they wait. The
  * night's buyers are told at the start. Stars are buyers served; gains count as a Fair (the Trade route's festival).
  */
 public final class Fair {
@@ -84,10 +84,11 @@ public final class Fair {
         if (now >= 0 && s.servedBuyer != now && sell(level, s.stage, s.lots.get(now))) {
             s.servedBuyer = now;
             s.sold++;
+            Money.earnFund(server, s.town, s.lots.get(now).pay(), MoneyRules.FAIR);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.stage.getX() + 0.5, s.stage.getY() + 1.2, s.stage.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
             level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_CHIME.get(), SoundSource.BLOCKS, 1.0f, 1.0f + s.sold / 12f);
-            if (host != null) dev.primordia.neoforge.util.Notify.news(host, Component.literal("Sold " + words(s.lots.get(now)) + " for "
-                    + s.lots.get(now).pay() + " emeralds. " + s.sold + " of " + (now + 1) + " buyers served.").withStyle(ChatFormatting.GREEN));
+            if (host != null) dev.primordia.neoforge.util.Notify.news(host, Component.literal("Sold " + words(s.lots.get(now)) + " for ")
+                    .append(Money.text(s.lots.get(now).pay())).append(", paid to the town's fund. " + s.sold + " of " + (now + 1) + " buyers served.").withStyle(ChatFormatting.GREEN));
             Entity b = s.buyer == null ? null : level.getEntity(s.buyer);
             if (b instanceof CreatureEntity c) c.celebrate();
         }
@@ -110,7 +111,7 @@ public final class Fair {
         if (host != null) host.displayClientMessage(Component.literal(from + " buyer wants " + words(l) + ".").withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
-    /** Takes the order from the stalls if they hold enough, paying emeralds into a stall. Public for tests. */
+    /** Takes the order from the stalls if they hold enough. Public for tests. */
     public static boolean sell(ServerLevel level, BlockPos stage, InfluenceRules.Lot l) {
         Item want = item(l.item());
         List<Container> stalls = new ArrayList<>();
@@ -133,21 +134,6 @@ public final class Fair {
             box.setChanged();
             if (left == 0) break;
         }
-        ItemStack pay = new ItemStack(Items.EMERALD, l.pay());
-        for (Container box : stalls) {
-            for (int i = 0; i < box.getContainerSize() && !pay.isEmpty(); i++) {
-                ItemStack st = box.getItem(i);
-                if (st.isEmpty()) { box.setItem(i, pay.copy()); pay.setCount(0); }
-                else if (st.is(Items.EMERALD) && st.getCount() < st.getMaxStackSize()) {
-                    int add = Math.min(pay.getCount(), st.getMaxStackSize() - st.getCount());
-                    st.grow(add);
-                    pay.shrink(add);
-                }
-            }
-            box.setChanged();
-            if (pay.isEmpty()) break;
-        }
-        if (!pay.isEmpty()) level.addFreshEntity(new ItemEntity(level, stage.getX() + 0.5, stage.getY() + 1, stage.getZ() + 0.5, pay));
         return true;
     }
 }

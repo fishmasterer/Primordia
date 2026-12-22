@@ -59,6 +59,7 @@ import java.util.UUID;
  */
 public class VehicleEntity extends LivingEntity {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
     /** Entity event: the ram struck a gate. */
@@ -82,6 +83,12 @@ public class VehicleEntity extends LivingEntity {
     /** Server: the design a refit turns it into, and the game time it's done. */
     @Nullable private VehicleDesign refitTo;
     private long refitDone;
+    /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
+    @Nullable private net.minecraft.core.GlobalPos home;
+    private long knockedAt;
+    /** Server: the besieged city whose war wagon this is, for its one sortie, and the point it drives at. */
+    @Nullable private UUID sortie;
+    @Nullable private Vec3 way;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
         super(type, level);
@@ -119,6 +126,30 @@ public class VehicleEntity extends LivingEntity {
         return VehicleRules.holdSlots(stats.cargo());
     }
 
+    // ---- knocked out --------------------------------------------------------------------------------------------
+
+    /** Beaten in a siege or a raid: it lies there, can't be boarded, and is mended at the Workshop ({@link KnockOuts}). */
+    public boolean knockedOut() {
+        return entityData.get(DATA_KNOCKED);
+    }
+
+    void setKnockedOut(boolean out) {
+        entityData.set(DATA_KNOCKED, out);
+        if (out) knockedAt = level().getGameTime();
+    }
+
+    long knockedAt() {
+        return knockedAt;
+    }
+
+    public Optional<net.minecraft.core.GlobalPos> home() {
+        return Optional.ofNullable(home);
+    }
+
+    void setHome(BlockPos workshop) {
+        home = net.minecraft.core.GlobalPos.of(level().dimension(), workshop.immutable());
+    }
+
     // ---- refits ------------------------------------------------------------------------------------------------
 
     /** Whether it is parked at a Workshop being refitted (it can't be boarded or opened until done). */
@@ -147,6 +178,7 @@ public class VehicleEntity extends LivingEntity {
         if (refitTo == null || !(level() instanceof ServerLevel sl)) return;
         VehicleDesign to = refitTo;
         refitTo = null;
+        setKnockedOut(false);
         setDesign(to, town, true);
         for (int i = holdSlots(); i < hold.getContainerSize(); i++) {
             ItemStack s = hold.removeItemNoUpdate(i);
@@ -179,6 +211,7 @@ public class VehicleEntity extends LivingEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_DESIGN, "");
+        b.define(DATA_KNOCKED, false);
     }
 
     @Override
@@ -215,7 +248,13 @@ public class VehicleEntity extends LivingEntity {
             tag.putLong("RefitDone", refitDone);
         }
         tag.putString("Crew", crewMode.id);
+        if (knockedOut()) {
+            tag.putBoolean("KnockedOut", true);
+            tag.putLong("KnockedAt", knockedAt);
+        }
+        if (home != null) net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, home).result().ifPresent(x -> tag.put("Home", x));
         if (crewLeader != null) tag.putUUID("CrewLeader", crewLeader);
+        if (sortie != null) tag.putUUID("Sortie", sortie);
     }
 
     @Override
@@ -234,6 +273,10 @@ public class VehicleEntity extends LivingEntity {
         refitDone = tag.getLong("RefitDone");
         crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId(tag.getString("Crew"));
         crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
+        entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
+        knockedAt = tag.getLong("KnockedAt");
+        sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
+        home = tag.contains("Home") ? net.minecraft.core.GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
     }
 
     public dev.primordia.core.civ.vehicle.CrewOrders.Mode crewMode() {
@@ -243,6 +286,29 @@ public class VehicleEntity extends LivingEntity {
     void setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode mode, @Nullable UUID leader) {
         crewMode = mode;
         crewLeader = leader;
+    }
+
+    /** The city whose war wagon this is, on its sortie; null for every other vehicle. */
+    @Nullable
+    public UUID sortie() {
+        return sortie;
+    }
+
+    /** Sends a city's war wagon out. */
+    public void sendOut(UUID city) {
+        sortie = city;
+        setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE, null);
+    }
+
+    /** Where a war wagon drives next; null stops it. */
+    public void driveAt(@Nullable Vec3 at) {
+        way = at;
+    }
+
+    /** Whoever aboard can work its parts: on their feet, the driver first. */
+    java.util.stream.Stream<LivingEntity> crew() {
+        return getPassengers().stream().filter(e -> e instanceof LivingEntity l && l.isAlive()
+                && !(l instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.isDowned())).map(e -> (LivingEntity) e);
     }
 
     /** Whoever sits in the driver's seat: a player, or a guard under a crew order. */
@@ -265,12 +331,20 @@ public class VehicleEntity extends LivingEntity {
             sp.displayClientMessage(Notify.text("civ.vehicle_entity.being_refitted_into_min", refitTo.name(), Math.max(1, (refitTicksLeft() + 1199) / 1200)), true);
             return InteractionResult.CONSUME;
         }
+        if (knockedOut() && !player.isSecondaryUseActive()) {
+            KnockOuts.repair(sp, this);
+            return InteractionResult.CONSUME;
+        }
         if (!player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem) {
             Vehicles.whistleCrew(sp, this);
             return InteractionResult.CONSUME;
         }
         if (player.isSecondaryUseActive()) {
             openHold(sp);
+            return InteractionResult.CONSUME;
+        }
+        if (stats.siegeTower() && dev.primordia.neoforge.civ.war.Sieges.climb(sp, this)) {
+            level().broadcastEntityEvent(this, EVENT_THROW); // the bridge drops
             return InteractionResult.CONSUME;
         }
         if (!canAddPassenger(player)) {
@@ -307,7 +381,7 @@ public class VehicleEntity extends LivingEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().size() < stats.seats();
+        return !knockedOut() && getPassengers().size() < stats.seats();
     }
 
     @Nullable
@@ -404,6 +478,8 @@ public class VehicleEntity extends LivingEntity {
                         : dev.primordia.core.civ.vehicle.CrewOrders.follow(leader.getX() - getX(), leader.getZ() - getZ(), getYRot());
             }
             case WORK -> dev.primordia.core.civ.vehicle.CrewOrders.work(stats.ram(), horizontalCollision, getYRot());
+            case SORTIE -> way == null || crew().findAny().isEmpty() ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0)
+                    : dev.primordia.core.civ.vehicle.CrewOrders.charge(way.x - getX(), way.z - getZ(), getYRot());
             case NONE -> new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0);
         };
         setYRot(order.yaw());
@@ -450,10 +526,12 @@ public class VehicleEntity extends LivingEntity {
         if (reload > 0) reload--;
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
-        if (stats.catapult() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
+        if (stats.catapult() && !knockedOut() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
             else reload = 20;
         }
+        if (stats.boltThrower() && !knockedOut() && reload == 0 && !getPassengers().isEmpty())
+            reload = BoltThrowers.shoot((ServerLevel) level(), this) ? dev.primordia.core.civ.vehicle.SiegeHooks.BOLT_RELOAD_TICKS : 5;
     }
 
     @Override
@@ -478,6 +556,7 @@ public class VehicleEntity extends LivingEntity {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         return super.hurt(source, (float) (amount * armour(source)));
     }
 
@@ -511,6 +590,11 @@ public class VehicleEntity extends LivingEntity {
 
     @Override
     public void die(DamageSource source) {
+        if (!level().isClientSide && !isRemoved() && !dead && !knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && KnockOuts.spared((ServerLevel) level(), this)) {
+            KnockOuts.knockOut((ServerLevel) level(), this);
+            return;
+        }
         if (!level().isClientSide && !isRemoved() && !dead) Vehicles.wrecked((ServerLevel) level(), this);
         super.die(source);
     }

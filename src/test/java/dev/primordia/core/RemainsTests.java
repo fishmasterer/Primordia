@@ -241,13 +241,13 @@ final class RemainsTests {
         check("tooltip: hide gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.HIDE).equals("a chestplate"));
         var fang = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FANG, false, dev.primordia.core.remains.Keepsakes.Stamp.TAKEN, Rank.ALPHA);
         check("tooltip: lists smithing, rack, chest, market and outline", fang.size() == 5);
-        check("tooltip: a Taken alpha fang sells best to Blade cities", fang.get(3).contains("6 emeralds") && fang.get(3).contains("Blade"));
+        check("tooltip: a Taken alpha fang sells best to Blade cities", fang.get(3).contains("6 [money]") && fang.get(3).contains("Blade"));
         check("tooltip: an alpha is 2 wealth", fang.get(2).contains("2 wealth"));
         var fin = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FEATHER, true, dev.primordia.core.remains.Keepsakes.Stamp.GIVEN, Rank.ORDINARY);
         check("tooltip: a fin piece swims", fin.get(0).contains("swim"));
         check("tooltip: a Given feather sells best to Lantern cities", fin.get(3).contains("Lantern"));
         var found = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.HIDE, false, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY);
-        check("tooltip: anything else sells best to Coin cities", found.get(3).contains("Coin") && found.get(3).contains("2 emeralds"));
+        check("tooltip: anything else sells best to Coin cities", found.get(3).contains("Coin") && found.get(3).contains("2 [money]"));
     }
 
     /** Playtest: Keepsakes filled the inventory too fast. */

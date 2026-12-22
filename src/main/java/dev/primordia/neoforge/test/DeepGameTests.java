@@ -75,7 +75,7 @@ public final class DeepGameTests {
             tribe = TownGameTests.chief(helper, p);
             Stages.completeCurrent(p);
             town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
-            pad = helper.absolutePos(new BlockPos(6, 1, 0));
+            pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
             ServerLevel level = helper.getLevel();
             int x = pad.getX() + 400, z = pad.getZ();
             for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++) for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) hold(level, cx, cz);
@@ -355,7 +355,9 @@ public final class DeepGameTests {
                 .thenIdle(100)
                 .thenExecute(step(c, () -> {
                     check(helper, ship[0].isAlive() && ship[0].getHealth() == ship[0].getMaxHealth() && ship[0].position().distanceTo(left[0]) < 8, "It hangs there: " + left[0] + " " + ship[0].position() + " " + ship[0].getRemovalReason());
-                    Interiors.leave(p, false);
+                    check(helper, Interiors.leave(p, false) && p.level() == deep && !p.isPassenger() && p.distanceTo(ship[0]) < 12, "The door leads out beside it: " + p.position());
+                    check(helper, Interiors.enter(p, ship[0]), "And in again");
+                    Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HELM);
                 }))
                 .thenWaitUntil(() -> check(helper, c.seated() && p.level() == deep, "Waiting to be at the helm again"))
                 .thenExecute(step(c, () -> check(helper, Jumps.jump(p, "home"), "And home")))
@@ -566,7 +568,8 @@ public final class DeepGameTests {
         a.hold(deep, at[0], at[2]);
         a.hold(deep, at[0] + 300, at[2]);
         Jumps.carry(p, a.ship(), deep, new Vec3(at[0], at[1], at[2]), 0, 0, 0);
-        // The second team settles on the same test floor, so the first gets its pad back in the books afterwards.
+        // The second team settles on the same test floor and the same pad, so the first gets its pad back in the books afterwards.
+        helper.getLevel().removeBlock(padA.pos(), false);
         Crew b = new Crew(helper);
         data.setPad(a.town.id(), padA);
         Runnable clean = () -> { b.cleanUp(); a.cleanUp(); };

@@ -196,9 +196,9 @@ public final class Money {
     }
 
     /**
-     * A player at a Trade Post changes emeralds they carry, one for one, up to the day's limit. There is no way back.
+     * A player at a Trade Post or a market keeper changes emeralds they carry, one for one, up to the day's limit. There is no way back.
      *
-     * @param reach whether they must stand by a post that trades with them (off for tests, which have no planet)
+     * @param reach whether they must stand by a post that trades with them (off at a market keeper, who has checked, and for tests)
      */
     public static boolean change(ServerPlayer p, int n, boolean reach) {
         if (reach && !Empires.atPost(p)) return refuse(p, "money.no_post");
@@ -217,7 +217,8 @@ public final class Money {
         return PrimordiaConfig.EMERALDS_A_DAY.get();
     }
 
-    private static int changeable(ServerPlayer p) {
+    /** Emeralds a player may still change today. */
+    public static int changeable(ServerPlayer p) {
         return bank(p.server).changeable(p.getUUID(), WorldClock.day(p.server), limit());
     }
 
@@ -303,14 +304,14 @@ public final class Money {
     // ---- joining, starting over, debug -------------------------------------------------------------------------
 
     /**
-     * Sends the balance. The first time a player who is already in Voyage joins with this version, they are told that
-     * its prices are no longer in emeralds; anyone else never knew them, and is marked as told.
+     * Sends the balance. The first time a player who is already in Civilization or Voyage joins with this version, they are told that
+     * prices are no longer in emeralds; anyone else never knew them, and is marked as told.
      */
     public static boolean loggedIn(ServerPlayer p) {
         Net.send(p, new MoneyPayloads.Balance(balance(p), 0));
         if (bank(p.server).told().contains(p.getUUID())) return false;
         MoneyData.get(p.server).update(b -> b.tell(p.getUUID()));
-        if (!Stage.VOYAGE.equals(Stages.current(p))) return false;
+        if (!Stage.VOYAGE.equals(Stages.current(p)) && !Stage.CIVILIZATION.equals(Stages.current(p))) return false;
         Notify.chat(p, Notify.Tone.NEWS, "money.new", Component.translatable("primordia.ui.money.name"));
         return true;
     }

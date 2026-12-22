@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
 import net.minecraft.ChatFormatting;
@@ -31,7 +32,7 @@ import java.util.OptionalInt;
 public final class CityTalk {
     private CityTalk() {}
 
-    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", DELIVER = "deliver";
+    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", DELIVER = "deliver", CHANGE = "change";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -92,9 +93,18 @@ public final class CityTalk {
                 notes.add(Component.literal("Relation " + relation + ". A route opens at " + c.trait().routeOpensAt() + " or more."));
             }
             acts.add(buy(p, c, t));
-            notes.add(Component.literal("Keepsakes: use me holding one and I'll pay emeralds for it.").withStyle(ChatFormatting.GRAY));
+            if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
+            notes.add(Component.literal("Keepsakes: use me holding one and I'll buy it.").withStyle(ChatFormatting.GRAY));
         }
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts));
+    }
+
+    /** The keeper's screen of the nearest rival city to the player's town, with {@code speaker} standing in for the keeper. */
+    public static boolean forTestsKeeper(ServerPlayer p, Entity speaker) {
+        Optional<RivalCity> city = RivalCities.townOf(p.server, p.getUUID()).stream().flatMap(t -> RivalCities.ensureRing(p.server, t).stream())
+                .flatMap(id -> RivalCityData.get(p.server).get(id).stream()).findFirst();
+        city.ifPresent(c -> keeper(p, c, speaker));
+        return city.isPresent();
     }
 
     private static CityTalkPayload.Action buy(ServerPlayer p, RivalCity c, Town t) {
@@ -102,10 +112,17 @@ public final class CityTalk {
         String lot = dev.primordia.core.civ.rival.MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
         if (price.isEmpty()) return new CityTalkPayload.Action(BUY, "Buy " + lot, "It won't sell to " + t.name() + ".", false);
         int left = KeeperMarket.left(p.server, c, t);
-        String label = "Buy " + lot + " (" + price.getAsInt() + " emeralds)";
+        String label = "Buy " + lot + " (" + price.getAsInt() + " [money])";
         if (left == 0) return new CityTalkPayload.Action(BUY, label, "Sold out for you today.", false);
-        boolean can = emeralds(p, price.getAsInt()) != null;
-        return new CityTalkPayload.Action(BUY, label, can ? left + " left today." : "Bring " + price.getAsInt() + " emeralds in one stack.", can);
+        boolean can = Money.balance(p) >= price.getAsInt();
+        return new CityTalkPayload.Action(BUY, label, can ? left + " left today." : "You have " + Money.balance(p) + " [money].", can);
+    }
+
+    /** Every emerald the player carries that can still be changed today. */
+    private static CityTalkPayload.Action change(ServerPlayer p) {
+        int n = Math.min(p.getInventory().countItem(Items.EMERALD), Money.changeable(p));
+        return n == 0 ? new CityTalkPayload.Action(CHANGE, "Change emeralds", "You can change no more emeralds today.", false)
+                : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + n + " [money]. They never change back.", true);
     }
 
     private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
@@ -126,12 +143,6 @@ public final class CityTalk {
         return null;
     }
 
-    static ItemStack emeralds(ServerPlayer p, int price) {
-        if (p.getMainHandItem().is(Items.EMERALD) && p.getMainHandItem().getCount() >= price) return p.getMainHandItem();
-        for (ItemStack s : p.getInventory().items) if (s.is(Items.EMERALD) && s.getCount() >= price) return s;
-        return null;
-    }
-
     // ---- buttons ----------------------------------------------------------------------------------------------------
 
     /** A button pressed on a talk screen: checked again here, then the screen is sent back refreshed. */
@@ -147,11 +158,8 @@ public final class CityTalk {
         switch (action) {
             case ROUTE -> { if (!open) TradeRoutes.open(p, c.id()); }
             case SIGN -> { if (open) TradeDeals.sign(p, c, town.get()); }
-            case BUY -> {
-                OptionalInt price = KeeperMarket.price(p.server, c, town.get());
-                ItemStack em = price.isPresent() ? emeralds(p, price.getAsInt()) : null;
-                KeeperMarket.buy(p, c, town.get(), em == null ? ItemStack.EMPTY : em);
-            }
+            case BUY -> KeeperMarket.buy(p, c, town.get());
+            case CHANGE -> { if (KeeperMarket.price(p.server, c, town.get()).isPresent()) Money.change(p, Integer.MAX_VALUE, false); }
             case DELIVER -> {
                 ItemStack crate = open ? crate(p, c) : null;
                 if (crate != null) TradeRoutes.handOver(p, c, crate);

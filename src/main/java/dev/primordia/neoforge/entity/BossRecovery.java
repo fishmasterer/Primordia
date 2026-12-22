@@ -15,6 +15,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -47,9 +48,14 @@ public final class BossRecovery {
             if (by instanceof CreatureEntity c) {
                 c.recovery().blow(e.getEntity(), 0, null);
                 c.recovery().lastLanded = c.level().getGameTime();
+                c.healerMark().landed(e.getEntity());
             }
         });
         BossThreat.register();
+        // A shield held up is a brace too.
+        NeoForge.EVENT_BUS.addListener((LivingShieldBlockEvent e) -> {
+            if (e.getBlocked() && e.getEntity() instanceof ServerPlayer p && e.getDamageSource().getEntity() instanceof CreatureEntity c) c.brain().braced(p);
+        });
     }
 
     public boolean recovering() { return recovering; }
@@ -110,6 +116,7 @@ public final class BossRecovery {
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
+        if (dealt > 0 && fighter instanceof Player p) boss.coop().struck(p);
         if (boss.isCalm()) return;
         boss.threat().blow(fighter, dealt);
         if (source != null) boss.brain().struck(source, fighter);
@@ -140,8 +147,10 @@ public final class BossRecovery {
     /** It gave up on a fight it couldn't reach and went back to its lair ({@link BossUnstick}): whole again, at once. */
     void wentHome() {
         boolean hurt = boss.getHealth() < boss.getMaxHealth();
+        boss.coop().over();
         boss.setHealth(boss.getMaxHealth());
         boss.clearStagger();
+        boss.phase().reset();
         if (hurt && playerFought) tell("entity.boss_recovery.went_home");
         fighters.clear();
         boss.threat().clear();
@@ -164,6 +173,7 @@ public final class BossRecovery {
     void tick() {
         if (!Ticks.every(boss, STEP_TICKS)) return;
         if (!applies()) {
+            boss.coop().over();
             end();
             return;
         }
@@ -173,7 +183,9 @@ public final class BossRecovery {
         boolean died = fighters.keySet().removeIf(LivingEntity::isDeadOrDying);
         fighters.keySet().removeIf(boss.bossUnstick().ring()::outside); // walked out on it
         fighters.values().removeIf(at -> now - at >= RecoveryRules.FIGHT_OVER_TICKS);
+        if (fighters.isEmpty()) boss.coop().over();
         if (boss.getHealth() >= boss.getMaxHealth()) {
+            boss.phase().reset();
             end();
             return;
         }

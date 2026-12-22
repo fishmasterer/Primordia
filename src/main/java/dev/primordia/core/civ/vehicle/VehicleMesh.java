@@ -435,6 +435,61 @@ public final class VehicleMesh {
                 box(s[0] * hw / 0.6, top + 0.1, z + s[1], 0.1, 0.1, 0.1, Role.STONE);
         }
 
+        /** A bolt thrower on its post: the stock, two sprung arms drawn back, and a bolt in the groove until it shoots. */
+        void boltThrower(double z) {
+            double top = top(), y = top + 0.72, draw = 0.26 * (1 - arm);
+            box(0, top + 0.05, z, 0.3, 0.05, 0.3, Role.DARK_WOOD);
+            box(0, top + 0.36, z, 0.08, 0.3, 0.08, Role.DARK_WOOD);
+            for (int s = -1; s <= 1; s += 2) rodYZ(0, top + 0.08, z + s * 0.28, top + 0.5, z, 0.045, Role.WOOD);
+            box(0, y, z, 0.07, 0.06, 0.6, Role.WOOD);
+            box(0, y, z + 0.36, 0.24, 0.1, 0.06, Role.DARK_WOOD);
+            for (int s = -1; s <= 1; s += 2) {
+                box(s * 0.2, y, z + 0.36, 0.06, 0.14, 0.08, Role.ROPE);
+                double x0 = s * 0.2, x1 = s * 0.62, z0 = z + 0.36, z1 = z0 - draw - 0.05;
+                yawed((x0 + x1) / 2, y, (z0 + z1) / 2, 0.035, 0.035, Math.hypot(x1 - x0, z1 - z0) / 2, Role.DARK_WOOD, Math.atan2(x1 - x0, z1 - z0));
+                double back = z1 - 0.35 * (1 - arm);
+                yawed(x1 / 2, y + 0.03, (z1 + back) / 2, 0.012, 0.012, Math.hypot(x1, z1 - back) / 2, Role.ROPE, Math.atan2(x1, z1 - back));
+            }
+            if (arm < 0.3) {
+                box(0, y + 0.09, z + 0.15, 0.025, 0.025, 0.5, Role.WOOD);
+                box(0, y + 0.09, z + 0.68, 0.045, 0.045, 0.06, Role.IRON);
+            }
+            barX(0, y - 0.02, z - 0.52, 0.2, 0.04, Role.IRON, arm * 2);
+            for (int s = -1; s <= 1; s += 2) box(s * 0.16, top + 0.12, z - 0.42, 0.02, 0.02, 0.3, Role.WOOD); // spare bolts
+        }
+
+        /** How tall a siege tower stands over the ground: up to a town's wall walk. */
+        static final double TOWER = 5.6;
+
+        /** A siege tower over the front of the wagon: four posts, floors joined by a ladder, hides on three sides, and a bridge that drops on the wall. */
+        void siegeTower() {
+            double z0 = -hl * 0.1, z1 = hl + 0.25, w = hw + 0.04, mid = (z0 + z1) / 2, half = (z1 - z0) / 2, base = 0.35;
+            for (int sx = -1; sx <= 1; sx += 2) for (double z : new double[]{z0, z1}) box(sx * w, (base + TOWER) / 2, z, 0.07, (TOWER - base) / 2, 0.07, Role.DARK_WOOD);
+            for (double y : new double[]{2.6, 4.2}) {
+                box(0, y, mid, w, 0.05, half, Role.WOOD);
+                for (int sx = -1; sx <= 1; sx += 2) box(sx * w, y - 0.1, mid, 0.05, 0.07, half, Role.DARK_WOOD);
+            }
+            // Boards with hides over them; the crew's level below stays open.
+            for (int sx = -1; sx <= 1; sx += 2) {
+                box(sx * (w + 0.03), 3.4, mid, 0.03, 0.78, half - 0.04, Role.WOOD);
+                box(sx * (w + 0.07), 3.55, mid, 0.015, 0.5, half * 0.7, Role.PAINT);
+                rodYZ(sx * (w + 0.02), 1.1, z0, 2.5, z1, 0.045, Role.DARK_WOOD);
+                rodYZ(sx * (w + 0.02), 1.1, z1, 2.5, z0, 0.045, Role.DARK_WOOD);
+                box(sx * w, 4.75, mid, 0.03, 0.5, half, Role.WOOD); // the top's side walls
+            }
+            box(0, 3.4, z1 + 0.03, w, 0.78, 0.03, Role.WOOD);
+            box(0, 3.5, z1 + 0.07, w * 0.6, 0.45, 0.015, Role.ACCENT);
+            // The ladder up the back.
+            for (int sx = -1; sx <= 1; sx += 2) box(sx * 0.2, 2.6, z0 - 0.1, 0.03, 1.7, 0.03, Role.DARK_WOOD);
+            for (double y = 1.1; y < 4.2; y += 0.3) box(0, y, z0 - 0.1, 0.2, 0.02, 0.02, Role.WOOD);
+            // The bridge, hinged at the top floor: up against the front until it drops.
+            double turn = arm * PI / 2, len = 0.65, cy = 4.25 + Math.cos(turn) * len, cz = z1 + 0.06 + Math.sin(turn) * len;
+            box(0, cy, cz, w - 0.1, len, 0.04, Role.WOOD, turn, 0);
+            for (int sx = -1; sx <= 1; sx += 2) rodYZ(sx * (w - 0.08), TOWER - 0.1, z1, 4.25 + 2 * Math.cos(turn) * len, z1 + 0.06 + 2 * Math.sin(turn) * len, 0.015, Role.ROPE);
+            box(0, TOWER - 0.05, z0, w, 0.05, 0.05, Role.DARK_WOOD);
+            box(0, TOWER - 0.05, z1, w, 0.05, 0.05, Role.DARK_WOOD);
+        }
+
         void engine(double z) {
             engine(top(), z);
         }
@@ -608,8 +663,8 @@ public final class VehicleMesh {
         }
 
         void awning() {
-            if (d.has(VehiclePart.RAM)) return; // the roof already shades the crew
-            if (sea || d.has(VehiclePart.CATAPULT) || !d.on(Mount.MAST).isEmpty() && !d.chassis().heavy()) {
+            if (d.has(VehiclePart.RAM) || d.has(VehiclePart.SIEGE_TOWER)) return; // the roof already shades the crew
+            if (sea || d.has(VehiclePart.CATAPULT) || d.has(VehiclePart.BOLT_THROWER) || !d.on(Mount.MAST).isEmpty() && !d.chassis().heavy()) {
                 // A flat canopy over the helm on four poles.
                 double z = sea ? -hl * 0.62 : hl - 0.3, w = sea ? width(-0.62) : hw, base = sea ? gunwale(-0.62) : deck + 0.5, y = base + 1.0;
                 for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
@@ -734,6 +789,7 @@ public final class VehicleMesh {
                 switch (deckParts.get(i)) {
                     case CARGO_CRATE -> crate(z, crates++);
                     case CATAPULT -> catapult(z);
+                    case BOLT_THROWER -> boltThrower(z);
                     case SPRING_ENGINE -> engine(z);
                     default -> {}
                 }
@@ -741,6 +797,7 @@ public final class VehicleMesh {
             for (VehiclePart p : d.on(Mount.REAR)) rear(p);
             for (VehiclePart p : d.on(Mount.FRONT)) {
                 if (p == VehiclePart.RAM) ram();
+                else if (p == VehiclePart.SIEGE_TOWER) siegeTower();
                 else if (p.plating()) frontPlating();
             }
             for (VehicleLooks.Placed t : d.looks().trims()) {

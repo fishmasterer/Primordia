@@ -28,6 +28,10 @@ public final class ApexDesigns {
     /** The optional Nether apex, in a soul sand valley (Nether integration step 2). Not one of the {@link Lair}s. */
     public static final ResourceLocation SOUL_SAND = ResourceLocation.fromNamespaceAndPath("primordia", "apex/soul_sand.json");
 
+    /** Selke's and Loft's: the one that swims and the one that flies. */
+    public static final ResourceLocation SELKE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/selke.json");
+    public static final ResourceLocation LOFT = ResourceLocation.fromNamespaceAndPath("primordia", "apex/loft.json");
+
     /** The species id of an apex design: every apex of a kind is the same species. */
     public static UUID idOf(ResourceLocation file) {
         return UUID.nameUUIDFromBytes(file.toString().getBytes(StandardCharsets.UTF_8));
