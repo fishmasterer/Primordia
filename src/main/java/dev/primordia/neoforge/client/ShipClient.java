@@ -103,11 +103,7 @@ public final class ShipClient {
 
     /** The local player's species colour, which tints their ship's trim. */
     static int speciesPaint(net.minecraft.world.entity.player.Player owner) {
-        if (owner != null) {
-            var g = dev.primordia.neoforge.form.Forms.get(owner).genome();
-            if (g.isPresent()) return g.get().paint().base() & 0xFFFFFF;
-        }
-        return 0x368CA0;
+        return dev.primordia.neoforge.voyage.Outlook.speciesPaint(owner);
     }
 
     private static float meter;
@@ -247,7 +243,7 @@ public final class ShipClient {
             pose.mulPose(Axis.ZP.rotationDegrees(bank));
             pose.translate(0, -middle, 0);
             // Corsairs fly in raider red.
-            int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? 0xB02A22
+            int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
             if (s.work() == null) draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));

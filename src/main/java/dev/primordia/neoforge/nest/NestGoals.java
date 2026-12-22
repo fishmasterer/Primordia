@@ -678,13 +678,16 @@ public final class NestGoals {
             c.setActivity(Activity.WORK);
             if (++care < ticks(c, role, patient.isDowned() ? NestHealing.RAISE : NestHealing.CARE)) return;
             care = 0;
-            if (patient.isDowned()) patient.getUp(NestHealing.UP_AT);
-            else {
+            if (patient.isDowned()) {
+                dev.primordia.neoforge.entity.BossThreat.gotUp(c, patient);
+                patient.getUp(NestHealing.UP_AT);
+            } else {
                 float mend = Math.min(NestHealing.mends(level().getGameTime() - patient.field.hurtAt), patient.getMaxHealth() - patient.getHealth());
                 paid += nest.takeFood(NestHealing.food(paid, mend)) * NestHealing.HEALTH_PER_FOOD;
                 if (paid <= 0) return;
                 mend = Math.min(mend, paid);
                 paid -= mend;
+                dev.primordia.neoforge.entity.BossThreat.healed(c, patient, mend);
                 patient.heal(mend);
             }
             level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, patient.getX(), patient.getEyeY(), patient.getZ(), 2, 0.3, 0.2, 0.3, 0);

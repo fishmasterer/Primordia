@@ -12,6 +12,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ModConfigSpec.ConfigValue<String> KEY_NAMES_SHOWN;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
+    public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
 
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
@@ -27,11 +28,14 @@ public final class PrimordiaClientConfig {
                 .define("screenShake", true);
         INSTINCT_PROMPTS = b.comment("Show short instinct prompts above the hotbar when you seem stuck. Each stops for good once you have done the thing.")
                 .define("instinctPrompts", true);
+        SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
+                .define("shipOutlook", true);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",
                         "For a wireless controller or a slow connection. It never applies against other players.")
-                .defineInList("timingHelp", 0, java.util.List.of(0, 2, 4));
+                // Not List.of: that throws when a config file from before this setting is asked for it, and the game would not start.
+                .defineInList("timingHelp", 0, java.util.Arrays.asList(0, 2, 4));
         FACE_ATTACKER = b.comment("Turn to face the attacker while you brace: CONTROLLER (only while a controller is in use), ON or OFF.")
                 .defineEnum("faceAttackerWhileBracing", FaceAttacker.CONTROLLER);
         SPEC = b.build();

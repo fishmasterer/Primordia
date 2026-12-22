@@ -79,6 +79,8 @@ final class TestOverlay {
                 out.add("  " + (r.recovering() ? "recovering" : r.fighting() ? "fighting" : "at rest") + ", after " + DebugTools.describe(p, c.getTarget()));
                 long now = c.level().getGameTime();
                 r.fighters().forEach((who, at) -> out.add("  in the fight: " + who.getName().getString() + ", last blow " + (now - at) / 20 + "s ago"));
+                c.threat().scores().entrySet().stream().sorted(Map.Entry.<LivingEntity, Double>comparingByValue().reversed()).limit(5)
+                        .forEach(t -> out.add(String.format(Locale.ROOT, "  threat: %s %.0f", t.getKey().getName().getString(), t.getValue())));
             }
             if (e.getHealth() >= e.getMaxHealth()) DAMAGE.get().remove(e.getUUID());
             Map<String, Float> done = DAMAGE.get().getOrDefault(e.getUUID(), Map.of());
