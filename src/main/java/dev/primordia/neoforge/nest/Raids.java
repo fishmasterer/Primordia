@@ -75,6 +75,8 @@ public final class Raids {
         final Genome genome;
         final int count;
         final long arriveAt;
+        /** The side a Scout saw them on, as an angle in the x-z plane; NaN when nobody did, and they come from all round. */
+        double side = Double.NaN;
         public final List<CreatureEntity> raiders = new ArrayList<>();
         @Nullable public Outcome outcome;
         /** When the leader fell and the rest began to run (-1: still raiding). */
@@ -90,6 +92,12 @@ public final class Raids {
             this.count = count;
             this.arriveAt = arriveAt;
         }
+
+        /** Ticks until the raiders arrive. */
+        public long warning(MinecraftServer server) { return arriveAt - WorldClock.now(server); }
+
+        /** A Scout saw them coming, and from which side. */
+        public boolean scouted() { return !Double.isNaN(side); }
 
         public boolean spawned() { return !raiders.isEmpty(); }
 
@@ -160,12 +168,16 @@ public final class Raids {
     public static Raid start(ServerPlayer owner, NestBlockEntity nest, String species, String name, Genome genome, int warningTicks) {
         Level level = nest.getLevel();
         if (NeoForge.EVENT_BUS.post(new RaidEvent.Start(owner, nest.getBlockPos(), species)).isCanceled()) return null;
+        boolean seen = warningTicks > 0 && NestCare.scouted(nest);
+        if (seen) warningTicks *= dev.primordia.core.nest.NestScouting.WARNING;
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
+        if (seen) r.side = level.getRandom().nextDouble() * Math.PI * 2;
         active.get().put(owner.getUUID(), r);
         Notify.alert(owner, Notify.text("nest.raids.raiders_are_coming_for", name, dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ())).withStyle(ChatFormatting.RED)
                 .append(Notify.text("nest.raids.drive_them_off_or", warningTicks / 20)
                         .withStyle(ChatFormatting.GRAY)));
+        if (seen) Notify.event(owner, "pack", "nest.scout.raid", dev.primordia.neoforge.util.Where.compass(Math.cos(r.side), Math.sin(r.side)));
         owner.serverLevel().playSound(null, owner.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.3f);
         return r;
     }
@@ -297,7 +309,7 @@ public final class Raids {
     private static void spawn(ServerLevel level, Raid r) {
         var rng = level.getRandom();
         for (int i = 0; i < r.count; i++) {
-            double angle = rng.nextDouble() * Math.PI * 2;
+            double angle = Double.isNaN(r.side) ? rng.nextDouble() * Math.PI * 2 : r.side + (rng.nextDouble() - 0.5) * Math.PI / 4;
             double dist = RaidRules.SPAWN_MIN + rng.nextDouble() * (RaidRules.SPAWN_MAX - RaidRules.SPAWN_MIN);
             int x = r.nest.getX() + (int) Math.round(Math.cos(angle) * dist), z = r.nest.getZ() + (int) Math.round(Math.sin(angle) * dist);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);

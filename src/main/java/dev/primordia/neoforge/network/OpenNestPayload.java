@@ -32,16 +32,16 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
 
     /**
      * How the Nest is doing: the needs, whether it is Thriving, the goals before its next level ("key have need", see
-     * {@code NestGrowth}) and how the night's raid ended ({@code NestYard.raidMorning}).
+     * {@code NestGrowth}) and how the night's raid ended ({@code NestYard.raidMorning}), and its Scout's lead ({@code NestScouting.Sight.line}), "" for none.
      */
-    public record Home(NestNeeds.Look look, boolean thriving, List<String> goals, String raid) {
+    public record Home(NestNeeds.Look look, boolean thriving, List<String> goals, String raid, String lead) {
         static final StreamCodec<ByteBuf, Home> CODEC = new StreamCodec<>() {
             @Override
             public Home decode(ByteBuf b) {
                 int[] n = new int[6];
                 for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(b);
                 return new Home(new NestNeeds.Look(n[0], n[1], n[2], n[3], n[4], n[5]), ByteBufCodecs.BOOL.decode(b), LINES.decode(b),
-                        ByteBufCodecs.STRING_UTF8.decode(b));
+                        ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.STRING_UTF8.decode(b));
             }
 
             @Override
@@ -51,6 +51,7 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
                 ByteBufCodecs.BOOL.encode(b, m.thriving);
                 LINES.encode(b, m.goals);
                 ByteBufCodecs.STRING_UTF8.encode(b, m.raid);
+                ByteBufCodecs.STRING_UTF8.encode(b, m.lead);
             }
         };
     }

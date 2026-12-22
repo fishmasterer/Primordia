@@ -30,6 +30,7 @@ public final class NestFeatures {
         Migrations.register();
         Raids.register();
         NestDawnPay.register();
+        NestScouts.register();
     }
 
     public static NestProgress get(ServerPlayer p) {

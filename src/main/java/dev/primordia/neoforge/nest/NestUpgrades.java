@@ -44,7 +44,7 @@ public final class NestUpgrades {
         if (nest.isCamp() || nest.owner() == null) return List.of();
         NestYard y = nest.yard();
         return NestGrowth.goals(nest.nestLevel() + 1, new NestGrowth.So(NestCare.look(nest), y.built, y.thrived, y.raidsHeld, y.guardNights,
-                NestLedger.ownedBy(p.server, nest.owner()).size(), y.hatched));
+                NestLedger.ownedBy(p.server, nest.owner()).size(), y.hatched, y.leadsFollowed));
     }
 
     /** Buys the next level if it can. Returns the refusal key, or "" when it went up. */

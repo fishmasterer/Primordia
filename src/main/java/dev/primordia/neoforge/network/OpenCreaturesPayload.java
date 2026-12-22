@@ -50,13 +50,27 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     }
 
     /** One creature. {@code role} is the Nest role a resident works at, "" for none. */
-    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role) {
+    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role, List<String> seasoned) {
+        /** Its work pips, long service counted: the way every card and list rates it. */
+        public java.util.Map<String, dev.primordia.core.nest.NestRoles.Rating> ratings() {
+            return genome.map(g -> dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.job.Jobs.rate(g), seasoned)).orElse(java.util.Map.of());
+        }
+
+        public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role) {
+            this(place, id, name, genome, health, here, role, List.of());
+        }
+
         public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here) {
             this(place, id, name, genome, health, here, "");
         }
 
         public Row role(String to) {
-            return new Row(place, id, name, genome, health, here, to);
+            return new Row(place, id, name, genome, health, here, to, seasoned);
+        }
+
+        /** With the roles it is Seasoned in, from its days of service. */
+        public Row service(java.util.Map<String, Integer> days) {
+            return new Row(place, id, name, genome, health, here, role, dev.primordia.core.nest.NestService.seasoned(days));
         }
 
         private static final StreamCodec<ByteBuf, Row> BODY = StreamCodec.composite(
@@ -68,7 +82,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
                 ByteBufCodecs.BOOL, Row::here,
                 Row::new);
         public static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
-                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, Row::role);
+                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Row::seasoned,
+                (r, role, seasoned) -> new Row(r.place, r.id, r.name, r.genome, r.health, r.here, role, seasoned));
     }
 
     public long count(int place) {
