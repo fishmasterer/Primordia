@@ -27,7 +27,7 @@ import java.util.Map;
  * which sends the talk back refreshed.
  */
 public class CityTalkScreen extends Screen {
-    private static final Theme T = Theme.HALL;
+    private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 220, FIG_W = 124, LINE = 11, TOP = 26;
 
     private CityTalkPayload talk;

@@ -80,30 +80,20 @@ public class JournalScreen extends Screen {
     // ---- the skin -----------------------------------------------------------------------------------------------
 
     /** The book's skin for the player's stage, and the inks that read on its leaves. */
-    private Theme T = Theme.JOURNAL;
+    private Theme T = Theme.CREATURE;
     private int GOOD_INK, WARY_INK, BAD_INK, LINK_INK;
     /** The raid colour of the HUD's ember rim. */
     private static final int EMBER_INK = 0xFFD8402A;
-    /** The laced hide is mid-toned, so its teal is darker than the other skins'. */
-    private static final Theme CAMP = new Theme(Theme.CAMP.prefix(), Theme.CAMP.text(), Theme.CAMP.muted(), Theme.CAMP.head(), 0xFF14594F,
-            Theme.CAMP.trough(), Theme.CAMP.troughFill(), Theme.CAMP.title(), Theme.CAMP.cardText(), Theme.CAMP.cardMuted(), Theme.CAMP.rule());
 
     /** The skin for a stage: the same skins the HUD and the stage's other menus use. */
     static Theme skinFor(String stage) {
-        return switch (stage) {
-            case Stage.TIDE_POOL -> Theme.POOL;
-            case Stage.TRIBE -> CAMP;
-            case Stage.CIVILIZATION -> Theme.HALL;
-            default -> Theme.JOURNAL;
-        };
+        return Theme.forStage(stage);
     }
 
     private void applySkin() {
         T = skinFor(snap.stage());
-        if (T == Theme.POOL) { // light inks on the dark pool
+        if (T != Theme.CIV) { // light inks on dark slate, wood and blueprint glass
             GOOD_INK = 0xFF7BD389; WARY_INK = 0xFFF0C96A; BAD_INK = 0xFFFF8A6A; LINK_INK = 0xFF9AD8FF;
-        } else if (T == CAMP) { // darker inks on the mid-toned hide
-            GOOD_INK = 0xFF2F5E2A; WARY_INK = 0xFF7A4A08; BAD_INK = 0xFFA4301E; LINK_INK = 0xFF1F4A7A;
         } else { // cream paper and stone
             GOOD_INK = 0xFF3E7D3A; WARY_INK = 0xFFA0701A; BAD_INK = 0xFFA4301E; LINK_INK = 0xFF2D5F9A;
         }
@@ -780,7 +770,7 @@ public class JournalScreen extends Screen {
         }
         T.panel(g, f);
         int spine = tab == Tab.YOU ? youSpine() : spineX();
-        if (T != Theme.JOURNAL) {
+        if (T != Theme.CREATURE) {
             // The cover follows the stage; inside it two flat leaves, so text never sits on the cover's texture.
             T.card(g, f.x() + 6, f.y() + 6, spine - f.x() - 8, f.h() - 12);
             T.card(g, spine + 2, f.y() + 6, f.right() - 6 - spine - 2, f.h() - 12);

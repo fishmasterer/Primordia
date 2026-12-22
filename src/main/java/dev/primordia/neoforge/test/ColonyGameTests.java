@@ -111,6 +111,73 @@ public final class ColonyGameTests {
         RuntimePlanets.drop(server, recipe.id());
     }
 
+    /**
+     * Sky's playtest: an Outpost block broken in creative left its colony on the books, so the planet counted it and
+     * refused a new kit ("no more colonies at its level"). Now the colony goes with its block.
+     */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aBrokenOutpostFreesItsPlace(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("broken", 45);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        UUID town = UUID.randomUUID(), other = UUID.randomUUID();
+        Outpost o = colony(server, id, town, 0, 1), kept = colony(server, id, other, 300, 1);
+        try {
+            BlockPos at = new BlockPos(o.x(), o.y(), o.z());
+            level.setBlockAndUpdate(at, Outposts.OUTPOST.get().defaultBlockState());
+            helper.assertTrue(Outposts.at(server, id, at).isPresent(), "The colony stands at its block");
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()); // broken in creative
+            helper.assertTrue(Voyage.Data.get(server).outposts(town).isEmpty(), "Its colony went with it");
+            helper.assertTrue(Voyage.Data.get(server).outposts(other).size() == 1, "Another team's colony on the planet stays");
+            helper.assertTrue(Voyage.Data.get(server).allOutposts().stream().filter(x -> x.dim().equals(id)).count() == 1,
+                    "So the planet counts one colony, and has room for a new kit");
+        } finally {
+            forget(server, recipe, o, kept);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Sky's playtest: a Claim Post could be planted anywhere on a planet and claimed an ore cave, and the Atlas
+     * surveyed and mapped there too. They belong to the town's home world. And an empire's envoy is spoken to, not
+     * befriended.
+     */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void homeWorldToolsStayHome(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("home-tools", 46);
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Homebound").orElseThrow();
+        try {
+            BlockPos at = new BlockPos(8, 200, 8);
+            for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -12, -4), at.offset(4, -1, 4))) level.setBlockAndUpdate(b, Blocks.IRON_ORE.defaultBlockState());
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            int before = dev.primordia.neoforge.civ.TownSavedData.get(server).posts(town.id()).size();
+            helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.place(p, level, at).isEmpty(), "No Claim Post on a planet, even over ore");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownSavedData.get(server).posts(town.id()).size() == before, "And none was saved");
+            p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Atlas.survey(p).isEmpty(), "The Atlas surveys nothing on a planet");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.get(server).nodes(town.id()).stream().noneMatch(n -> n.dim().equals(recipe.id().dimension())),
+                    "And marks no node there");
+
+            var envoy = Primordia.CREATURE.get().create(helper.getLevel());
+            envoy.setGenome(NestWorkGameTests.worker(UUID.randomUUID()));
+            envoy.getPersistentData().putString("PrimordiaEnvoy", recipe.id().dimension());
+            var wild = Primordia.CREATURE.get().create(helper.getLevel());
+            helper.assertTrue(dev.primordia.neoforge.social.ImpressEncounter.spokenTo(envoy) && !dev.primordia.neoforge.social.ImpressEncounter.spokenTo(wild),
+                    "An envoy is spoken to; a wild creature can be befriended");
+            helper.assertTrue(envoy.impress().greet(envoy, p) == dev.primordia.neoforge.social.ImpressEncounter.Opening.REFUSED, "Greeting an envoy starts no encounter");
+        } finally {
+            p.teleportTo(helper.getLevel(), p.getX(), 2, p.getZ(), 0, 0);
+            forget(server, recipe);
+        }
+        helper.succeed();
+    }
+
     /** Devices and rows raise a planet from Barren to Living, its ground turning at each level; without the rows it slides back, and its own ground returns. */
     @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
     public static void aPlanetIsRaisedToLivingAndSlidesBack(GameTestHelper helper) {

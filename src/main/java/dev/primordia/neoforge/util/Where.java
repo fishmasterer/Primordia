@@ -8,9 +8,9 @@ public final class Where {
 
     private static final String[] DIRS = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
 
-    /** Coordinates, plus distance and compass direction when the spot is 8 or more blocks off in the player's world. */
+    /** Coordinates (no height while it isn't known), plus distance and compass direction when the spot is 8 or more blocks off in the player's world. */
     public static String describe(Player p, String dim, int x, int y, int z) {
-        String at = "(" + x + ", " + y + ", " + z + ")";
+        String at = dev.primordia.core.text.Coords.of(x, y, z);
         if (!p.level().dimension().location().toString().equals(dim)) return at;
         double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
         int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));

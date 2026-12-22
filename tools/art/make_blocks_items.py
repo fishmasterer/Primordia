@@ -166,43 +166,6 @@ def genetic_sample():
                   "W": "FFFFFF", "w": "9CC9CF"}))
 
 
-def kinship_charm():
-    # Two interlocked rings, one sand-gold and one sea-teal, hung from a leather cord: two lives linked.
-    img = grid([
-        "..aa........aa..",
-        ".a..........A.a.",
-        ".a.........A..a.",
-        "..a.......A..a..",
-        "...a.....A..a...",
-        "....a...A..a....",
-        ".....aAA..a.....",
-        "......aa........",
-    ] + ["." * 16] * 8, {"a": "4A3420", "A": "8C6A42"})
-    rings = [((6.0, 10.5), ("7A5A22", "B8913F", "E9C46A", "F4DC9C")),
-             ((10.0, 11.5), ("124E48", "1B7F73", "5CE1CF", "B4F5EC"))]
-
-    def ring_pixel(cx, cy, x, y, cols):
-        dx, dy = x + 0.5 - cx, y + 0.5 - cy
-        d = (dx * dx + dy * dy) ** 0.5
-        if 1.2 <= d < 2.4:
-            # Light from the top-left: the band is lit where its outward normal faces up-left.
-            lit = (-dx - dy) / max(d, 0.01)
-            return hexc(cols[3] if lit > 0.8 else cols[2] if lit > -0.3 else cols[1])
-        if 0.6 <= d < 1.2 or 2.4 <= d < 3.4:
-            return hexc(cols[0])
-        return None
-
-    for y in range(7, 16):
-        for x in range(16):
-            a = ring_pixel(*rings[0][0], x, y, rings[0][1])
-            b = ring_pixel(*rings[1][0], x, y, rings[1][1])
-            # Interlock: teal crosses over sand on the upper join, sand over teal on the lower one.
-            top = b if (y < 11 and b) else (a or b)
-            if top:
-                img.putpixel((x, y), top)
-    return img
-
-
 def species_card():
     # A gilt-cornered field card with a creature's silhouette on a sea-glass panel.
     return grid([
@@ -405,7 +368,7 @@ def nest_egg():
 def main():
     items = {
         "bone_whistle": bone_whistle, "building_plans": building_plans, "drift_meat": drift_meat,
-        "drift_plant": drift_plant, "genetic_sample": genetic_sample, "kinship_charm": kinship_charm,
+        "drift_plant": drift_plant, "genetic_sample": genetic_sample,
         "species_card": species_card, "journal": journal,
     }
     for name, fn in items.items():

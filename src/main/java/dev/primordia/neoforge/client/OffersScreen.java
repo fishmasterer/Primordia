@@ -20,7 +20,7 @@ import java.util.Map;
  * Decline. A member who can't answer them sees the buttons greyed with the reason on hover.
  */
 public class OffersScreen extends Screen {
-    private static final Theme T = Theme.HALL;
+    private static final Theme T = Theme.CIV;
     private static final int W = 320, H = 190, CARD_H = 62, MAX = 2;
 
     private OpenOffersPayload offers;

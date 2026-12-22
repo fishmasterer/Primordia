@@ -22,7 +22,7 @@ import java.util.List;
  * plain English from the server, like the rest of the debug tools.
  */
 public class TestMenuScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 400, H = 230, PAD = 10, TAB_H = 16, COLUMNS = 4, GAP = 4, BUTTON_H = 16, HEAD_H = 13;
     /** Kept between openings, so testing goes on where it left off. */
     private static int tab, scroll;

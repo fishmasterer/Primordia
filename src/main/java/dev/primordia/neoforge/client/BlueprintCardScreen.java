@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * effect, and arrows to pick another building. "Use this" sets the blueprint; then right-click a plot to build it.
  */
 public class BlueprintCardScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 300, H = 200, GOOD = 0xFF3E8E4E;
 
     private TownBuilding kind;

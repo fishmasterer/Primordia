@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
 /**
  * {@code ./gradlew runGameTestServer -PgameTests=<regex>}: only the in-game tests whose name matches, to re-run failures.
  * {@code -PgameTestRepeat=<n>} runs each of them n times, each time in a batch and an arena of its own, to look for
- * flaky ones: every copy lands on other chunk borders and gets other entity ids and random numbers.
+ * flaky ones: every copy lands on other chunk borders and gets other entity ids and random numbers. Every test is
+ * wrapped by {@link ArenaIsolation}, so none inherits what an earlier one left beside it.
  */
 @EventBusSubscriber(modid = Primordia.MODID)
 public final class OnlyTests {
@@ -28,6 +29,11 @@ public final class OnlyTests {
             Pattern p = Pattern.compile(only, Pattern.CASE_INSENSITIVE);
             tests.removeIf(t -> !p.matcher(t.testName()).find());
         }
+        // Each test first clears what earlier tests left beside its arena (ArenaIsolation).
+        var wrapped = tests.stream().map(t -> new TestFunction(t.batchName(), t.testName(), t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(),
+                t.required(), t.manualOnly(), t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), ArenaIsolation.wrap(t.function(), t.batchName()))).toList();
+        tests.clear();
+        tests.addAll(wrapped);
         int repeat = Integer.getInteger("primordia.gameTestRepeat", 1);
         var once = List.copyOf(tests);
         for (int i = 2; i <= repeat; i++) for (TestFunction t : once)

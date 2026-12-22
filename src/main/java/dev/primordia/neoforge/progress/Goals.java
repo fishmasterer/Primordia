@@ -80,7 +80,7 @@ public final class Goals {
                 dev.primordia.core.progress.StudyLadder.Rung.ALPHA);
         if (part.isEmpty()) return;
         if (first || alpha.getRandom().nextDouble() < StageGoals.ALPHA_REPEAT_SAMPLE_CHANCE) {
-            alpha.spawnAtLocation(GeneticSampleItem.of(part));
+            Samples.give(player, part, alpha);
         }
     }
 
@@ -100,7 +100,7 @@ public final class Goals {
         Evolution.set(player, d.withGoals(d.goals().withApexDealt()));
         Progression.giveDna(player, StageGoals.APEX_DNA, how + " " + apex.getName().getString());
         List<String> parts = apex.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
-        for (String id : missingParts(player, parts, StageGoals.APEX_SAMPLES, apex.getRandom())) apex.spawnAtLocation(GeneticSampleItem.of(id));
+        for (String id : missingParts(player, parts, StageGoals.APEX_SAMPLES, apex.getRandom())) Samples.give(player, id, apex);
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         Notify.event(player, "creature", "progress.goals.apex", how);
         checkComplete(player);

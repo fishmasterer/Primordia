@@ -57,7 +57,8 @@ public final class RivalCamps {
     private RivalCamps() {}
 
     public static final int SHOW_RANGE = 48, HIDE_RANGE = 80, DISPLAY_CAP = 6, PERIOD = 20;
-    static final String TAG_RIVAL = "PrimordiaRival", TAG_CHIEF = "PrimordiaRivalChief";
+    public static final String TAG_RIVAL = "PrimordiaRival";
+    static final String TAG_CHIEF = "PrimordiaRivalChief";
     static final ResourceLocationHolder CHIEF_HEALTH = new ResourceLocationHolder("rival_chief_health");
     static final ResourceLocationHolder CHIEF_ARMOUR = new ResourceLocationHolder("rival_chief_armour");
 
@@ -87,6 +88,15 @@ public final class RivalCamps {
             ours.get().clear();
             struckBy.get().clear();
         });
+    }
+
+    /**
+     * Whether this creature fights for a rival tribe: a camp member or raider, or an ally's fighter sent out from its
+     * camp. They read as the rival's, never "Wild" (playtest, 22 Dec 2026).
+     */
+    public static boolean isRivals(Entity e) {
+        CompoundTag t = e.getPersistentData();
+        return t.hasUUID(TAG_RIVAL) || t.getBoolean(Alliances.TAG_HELPER) || t.getBoolean(Alliances.TAG_ATTACKER);
     }
 
     public static Optional<UUID> rivalOf(Entity e) {
@@ -200,6 +210,7 @@ public final class RivalCamps {
         c.setGroupOwner(Owner.settlement(r.id())); // no settlement record: nobody commands it, and stage safety applies
         c.setPersistenceRequired();
         c.getPersistentData().putUUID(TAG_RIVAL, r.id());
+        c.refreshBelonging();
         if (chief) {
             c.getPersistentData().putBoolean(TAG_CHIEF, true);
             c.setCustomName(Component.literal("Chief of the " + r.name()).withStyle(ChatFormatting.GOLD));
