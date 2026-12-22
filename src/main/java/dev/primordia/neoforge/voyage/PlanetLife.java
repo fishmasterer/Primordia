@@ -96,6 +96,11 @@ public final class PlanetLife {
      * of one seed.
      */
     public static List<Genome> species(ServerLevel level, Planet planet) {
+        // A species lost to sickness is gone from that planet (Sicknesses).
+        return species0(level, planet).stream().filter(g -> !Sicknesses.gone(level.getServer(), planet.dimension(), g.id().toString())).toList();
+    }
+
+    private static List<Genome> species0(ServerLevel level, Planet planet) {
         Planet.Life life = planet.life();
         // A place with an apex but no family (the Kiln) has no species of its own.
         ResourceLocation id = life.isNone() || life.tag().isEmpty() ? null : ResourceLocation.tryParse(life.biome());

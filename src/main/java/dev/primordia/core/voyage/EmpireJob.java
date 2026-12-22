@@ -32,11 +32,11 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         CORSAIRS("corsairs", true),
         /** Meet an empire. */
         CONTACT("contact", true),
-        /** Raise a planet of theirs a level: {@code base} is its level when offered. */
+        /** Raise a planet of theirs in two steps, as in Spore: its climate to {@code base}'s level, then life to hold it there ({@code need} 2). */
         TERRAFORM("terraform", true),
-        /** End the sickness on a planet ({@link Sickness}). */
+        /** Cure the sickness on a planet ({@link Sickness}); it fails if the sickness does. */
         CURE("cure", true),
-        /** Lift a species from one planet and set it down on one of theirs: the target is "from|species|to". */
+        /** Bring an animal, a plant or a spice to one of their planets: the target is "kind|what|to|from". Spore's relic is not offered yet. */
         FETCH("fetch", true),
         /**
          * Fly beside one of their ships from their home star to the target star. {@code base} is the first day it may

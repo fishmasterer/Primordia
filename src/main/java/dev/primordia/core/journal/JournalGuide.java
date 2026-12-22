@@ -296,14 +296,14 @@ public final class JournalGuide {
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "From rank 3 a ship can carry climate tools. The Cloud seeder and Vaporiser move air up and down, the Ember strike and Frost comet move heat, by 4 a use. Your team can push each gauge once a day. Life still has to hold what you push.")),
             new Page("sickness", "Sick planets", List.of(
-                    "Now and then a planet you have charted falls sick: one of its species turns ill. You hear of it, and the galaxy map marks its star. It never costs you anything. Left alone it passes in 4 days, and the sick ones die.",
-                    "To cure it, fly there and find its 5 sick creatures, named Sick and coughing green. Use a ship's Tonic ray over one to treat it, or lift it away with the Lift beam.",
-                    "Treat the last one for DNA and [money], and the empire that holds the star thinks better of your town. An empire may offer a job to cure it, too.")),
+                    "Now and then a planet you have charted falls sick: one of its species turns ill. You hear of it, and the galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
+                    "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
+                    "Cure it for DNA and [money], and the empire that holds the star thinks better of your town. Fail, and the species is gone from that planet, the empire thinks less of you, and your colony world there drops a level.")),
             new Page("empires", "Spice and empires", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.",
-                    "Empires offer jobs: raise one of their planets a level, cure a sick one, bring them a creature, or escort their ship from their home star to another. Lose the ship and you can try again the next day.")),
+                    "Empires offer jobs: raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship from their home star to another. Lose the ship and you can try again the next day.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice, by selling Keepsakes to market keepers, by doing jobs and from some ship powers. You spend them on market goods, spice, licences, ships, embassies and stars.",

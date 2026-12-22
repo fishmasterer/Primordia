@@ -119,25 +119,45 @@ town offers three too, from the galaxy map at your home star. Empires (not your 
 
 | Job | Offered when | Done when | Pays |
 | --- | --- | --- | --- |
-| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | the planet is a level above where it was when offered (`base`), by climate tools or devices | 40, +8 |
-| Cure a planet | a planet in your town's reach is sick, at a star this empire holds or nobody does | your town treats its last sick creature (`Sicknesses`); the job goes if the sickness passes first | 24, +7 |
-| Fetch a creature | your town surveyed a species elsewhere and the empire holds a planet it doesn't live on; target `from\|species\|to` | a pilot of the town sets that species down there with the Lift beam (`SpecimenEvent.Released`); a Minecraft animal counts by its kind | 20 + 4 a ring, +6 |
+| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 40, +8 |
+| Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 24, +7 |
+| Fetch | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth kind, a relic, is not offered: there is no relic item yet | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
 | Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
 
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: -3 standing, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
-**Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disasters,
-without the nagging. At each dawn a town with someone online may find one planet with life in its reach (the planets
-of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is sick there already,
-never within 3 days of the last, and never a planet with a colony on it (colonies keep their blights, `docs/colonies.md`).
-One species is ill. While anyone is on that planet its 5 sick creatures are out a short walk away, named Sick, slowed and
-coughing green. They are never saved: one 96 blocks from everyone, or saved with its chunk, goes, and more come out,
-at most 15 a sickness in all (`Case.mustered`). Killed, one drops nothing and pays no DNA or experience; the galaxy map marks the star. The Tonic ray (a belt tool for everyone, `ShipPart.TONIC_RAY`) treats the
-nearest one under the ship; lifting one away counts too. The fifth pays whoever treats it 40 DNA and 24 credits, +6
-standing with the empire that holds the star, and does the town's Cure jobs there. Ignored, it passes after 4 days and
-the sick ones die off: it costs nobody anything. The game test server never rolls a sickness by itself.
+**Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disaster
+mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
+its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
+sick there already, and never within 3 days of the last. Colony worlds can fall sick too; their blights are separate
+(`docs/colonies.md`). One species is ill, and the town hears of it (brief H makes this an incoming call from whoever
+holds the star). While anyone is on that planet its sick creatures come out in herds of 2 to 4 a short walk away, every
+30 seconds while fewer are out than are left to destroy, named Sick, slowed and coughing green. They are never saved:
+one 96 blocks from everyone, or saved with its chunk, goes, and more come out, at most 15 a sickness in all
+(`Case.mustered`). Killed, one drops nothing and pays no DNA or experience; the galaxy map marks the star.
+
+Destroy 6 with the ship's weapons (a kill credited to a player, or to the pilot of the ship that fired). One taken up in
+the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys it 40 DNA and 24 credits, +6 standing
+with the empire that holds the star, and does the town's Cure jobs there. The town has 4 days, and a day counts only if
+someone of the town was online for it. If its people kill more than 4 healthy wild creatures on that planet meanwhile,
+or the days run out, it fails: the species is gone from that planet (`Data.gone`: it leaves `PlanetLife.species` and
+never spawns there again, and the loaded ones go), the empire holding the star takes -4 standing, open Cure jobs fail
+with word, and if the town has a colony there the planet drops a level (`Climates.dropLevel`: the climate falls back
+with it, and the devices can raise it again). The game test server never rolls a sickness by itself.
+
+| Spore | Primordia | Difference, and why |
+| --- | --- | --- |
+| A planet in your empire's space gets an eco-disaster; you get a call | a planet in your town's reach falls sick; you get the news (a call after brief H) | none to speak of |
+| Kill the infected creatures with weapons, a set number | destroy 6 sick creatures with ship weapons | none |
+| Abducting one counts | the Lift beam counts, and the creature dies in the beam | none |
+| Killing too many healthy ones fails | more than 4 healthy wild kills by the town fails | only the town's own kills count, so a stranger can't fail it for you |
+| A time limit | 4 days, counted only on days the town is online | so nobody loses a planet while asleep or away |
+| Failing loses the species from the planet | the same | none |
+| Failing costs standing with the empire | -4 with whoever holds the star | none |
+| Failing on your colony costs a level | the planet drops a level | none |
+| Any planet in your space | any planet with life in reach, but only for a town with someone online | fair for many towns on one server |
 
 ## Talking with empires
 

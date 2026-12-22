@@ -151,7 +151,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
-| Sickness, sick | One species of a planet with life falls ill: five **sick** creatures to **treat** or lift away. It passes by itself in four days. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
+| Sickness, sick | One species of a planet with life falls ill: destroy six **sick** creatures with ship weapons or the Lift beam within four days, or the species is gone from that planet. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage; you can own a few, with one out at a time; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
@@ -161,7 +161,6 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Star scoop | The fitting that fills the tank above the clouds. It was called the Fuel scoop, and its saved id still is | fuel scoop |
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
-| Tonic ray | The ship tool that **treats** a sick creature under the ship (name is a placeholder) | healing ray, medicine beam |
 | Escort, convoy | A job: fly beside an empire's ship (its **convoy**) from its home star to another; Corsairs come for it once | protect, guard mission |
 | Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet | A ship tool that **pushes** a planet's air or heat by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |

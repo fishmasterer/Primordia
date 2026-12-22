@@ -277,6 +277,16 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
                 airStart, heatStart, unfilled, rooted, resting);
     }
 
+    /**
+     * This climate fallen to a lower level, as when a sick planet's species is lost (Sickness): the air gauge goes back
+     * toward where it began, just far enough. The devices can bring it up again.
+     */
+    public Climate fellTo(int level) {
+        if (level < 0 || level >= level()) return this;
+        int off = WITHIN[level] + 1, way = airStart < BEST ? -1 : 1;
+        return new Climate(Math.max(0, Math.min(100, BEST + way * off)), heat, airStart, heatStart, 0, rooted, resting);
+    }
+
     public Climate withRooted(int rows) {
         return new Climate(air, heat, airStart, heatStart, unfilled, rows, resting);
     }

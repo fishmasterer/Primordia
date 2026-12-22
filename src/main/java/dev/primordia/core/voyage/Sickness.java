@@ -6,76 +6,114 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Sickness on a planet with life (Spore parity B3): one of its species falls ill. It never costs anyone anything: left
- * alone it passes in a few days with that species thinned. Curing it means finding and treating (or lifting away) the
- * sick creatures. At most one sick planet at a time within a team's reach, and never more than one new one for that team
- * in {@link #GAP} days. Your own colonies keep their blight rules ({@link Threats}) and never fall sick this way. Pure.
+ * Sickness on a planet with life (Spore parity B3, after Spore's eco-disaster mission). One of a planet's species falls
+ * ill, and its sick creatures roam in several herds. A team has a few days to destroy {@link #KILLS} of them with the
+ * ship's weapons; one taken up in the Lift beam counts too, but it dies in the beam. Killing more than {@link #HEALTHY}
+ * healthy creatures there fails it, and so does running out of days: the species is then gone from that planet. Pure.
+ *
+ * <p>Fair in multiplayer: one starts only for a town with someone online, at most one at a time in a town's reach and
+ * never within {@link #GAP} days of the last, and a day counts toward {@link #LASTS} only if a member of that town was
+ * online that day.
  */
 public final class Sickness {
     private Sickness() {}
 
-    /** Sick creatures to treat. */
-    public static final int SICK = 5;
-    /** The most sick creatures one sickness brings out in all, however many are killed or wander off. */
+    /** Sick creatures to destroy. */
+    public static final int KILLS = 6;
+    /** How many come out together, as one herd. */
+    public static final int HERD_MIN = 2, HERD_MAX = 4;
+    /** The most sick creatures one sickness brings out in all, however many wander off or die some other way. */
     public static final int MOST = 15;
-    /** Days a sickness lasts if nobody treats it. */
+    /** Healthy creatures of the planet the town may kill while it lasts; one more fails it. */
+    public static final int HEALTHY = 4;
+    /** Days it lasts, counting only days a member of the town was online. */
     public static final int LASTS = 4;
-    /** Days at least between the start of one sickness in a team's reach and the next. */
+    /** Days at least between the start of one sickness in a town's reach and the next. */
     public static final int GAP = 3;
     /** One dawn in this many, once the gap is over, a planet in reach falls sick. */
     public static final int ONE_IN = 3;
-    /** What curing one pays: DNA and money to whoever treats the last creature, standing with whoever holds the star. */
+    /** What curing it pays: DNA and money to whoever destroys the last one, standing with whoever holds the star. */
     public static final int DNA = 40, PAY = 24, STANDING = 6;
+    /** Standing lost with whoever holds the star when it fails. */
+    public static final int LOSS = 4;
+
+    /** Why a sickness failed. */
+    public enum Failure { TIME, HARM }
 
     /**
      * A sick planet.
      *
-     * @param planet  the planet's id
-     * @param species the species that is ill
-     * @param start   the day it began
-     * @param treated  how many sick creatures were treated or lifted away so far
-     * @param mustered how many sick creatures it has brought out so far, up to {@link #MOST}
+     * @param planet    the planet's id
+     * @param species   the species that is ill
+     * @param town      the town in whose reach it began: its days online and its healthy kills are the ones that count
+     * @param start     the day it began
+     * @param destroyed sick creatures destroyed so far
+     * @param mustered  sick creatures brought out so far, up to {@link #MOST}
+     * @param healthy   healthy creatures of the planet the town has killed while it lasts
+     * @param daysLeft  days left, counting only days the town was online
+     * @param seen      whether a member of the town has been online since the last dawn
      */
-    public record Case(String planet, String species, long start, int treated, int mustered) {
-        public Case(String planet, String species, long start, int treated) {
-            this(planet, species, start, treated, 0);
+    public record Case(String planet, String species, String town, long start, int destroyed, int mustered, int healthy, int daysLeft, boolean seen) {
+        public static Case begin(String planet, String species, String town, long day) {
+            return new Case(planet, species, town, day, 0, 0, 0, LASTS, true);
         }
 
-        public Case treat() {
-            return new Case(planet, species, start, Math.min(SICK, treated + 1), mustered);
+        public Case destroy() {
+            return new Case(planet, species, town, start, Math.min(KILLS, destroyed + 1), mustered, healthy, daysLeft, seen);
         }
 
-        /** The same, with more brought out. */
         public Case mustering(int more) {
-            return new Case(planet, species, start, treated, Math.min(MOST, mustered + more));
+            return new Case(planet, species, town, start, destroyed, Math.min(MOST, mustered + more), healthy, daysLeft, seen);
         }
 
-        /** How many more it may bring out now, with this many out and loaded. */
-        public int toMuster(int out) {
-            return Math.max(0, Math.min(left() - out, MOST - mustered));
+        public Case harmed() {
+            return new Case(planet, species, town, start, destroyed, mustered, healthy + 1, daysLeft, seen);
+        }
+
+        public Case seenToday() {
+            return seen ? this : new Case(planet, species, town, start, destroyed, mustered, healthy, daysLeft, true);
+        }
+
+        /** A dawn: a day is gone if the town was online for it. */
+        public Case dawn() {
+            return new Case(planet, species, town, start, destroyed, mustered, healthy, seen ? daysLeft - 1 : daysLeft, false);
         }
 
         public boolean cured() {
-            return treated >= SICK;
+            return destroyed >= KILLS;
         }
 
-        /** Whether it has run its course by this day. */
-        public boolean passed(long day) {
-            return day >= start + LASTS;
+        /** Why it has failed, if it has: too many healthy creatures killed, or out of days. */
+        public Optional<Failure> failed() {
+            if (cured()) return Optional.empty();
+            if (healthy > HEALTHY) return Optional.of(Failure.HARM);
+            return daysLeft <= 0 ? Optional.of(Failure.TIME) : Optional.empty();
         }
 
-        /** Sick creatures still to treat. */
+        /** Sick creatures still to destroy. */
         public int left() {
-            return SICK - treated;
+            return KILLS - destroyed;
+        }
+
+        /** How many more may come out now, with this many out and loaded: never more than are left to destroy, nor past {@link #MOST}. */
+        public int toMuster(int out) {
+            return Math.max(0, Math.min(left() - out, MOST - mustered));
         }
     }
 
+    /** How many come out in the next herd: {@link #HERD_MIN} to {@link #HERD_MAX}, never more than may. */
+    public static int herd(long seed, int may) {
+        if (may <= 0) return 0;
+        int n = HERD_MIN + (int) Math.floorMod(SpiceRules.mix(seed), (long) (HERD_MAX - HERD_MIN + 1));
+        return Math.min(n, may);
+    }
+
     /**
-     * Whether a new sickness may start in a team's reach today: none there now, and the last one there began at least
+     * Whether a new sickness may start in a town's reach today: none there now, and the last one there began at least
      * {@link #GAP} days ago.
      *
-     * @param reach     the planets in the team's reach
-     * @param lastStart the day the last sickness began for this team, or a very small number if never
+     * @param reach     the planets in the town's reach
+     * @param lastStart the day the last one began for this town, or a very small number if never
      */
     public static boolean mayStart(Collection<Case> now, Set<String> reach, long lastStart, long day) {
         if (day - lastStart < GAP) return false;
@@ -83,7 +121,7 @@ public final class Sickness {
         return true;
     }
 
-    /** Whether today is the dawn a team's reach falls sick, the same however often it is asked. */
+    /** Whether today is the dawn a town's reach falls sick, the same however often it is asked. */
     public static boolean today(long seed, String team, long day) {
         long h = SpiceRules.mix(seed ^ SpiceRules.mix(team.hashCode() * 131L + day * 7919L));
         return Math.floorMod(h, (long) ONE_IN) == 0;

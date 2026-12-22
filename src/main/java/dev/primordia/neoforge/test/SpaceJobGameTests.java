@@ -11,7 +11,10 @@ import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Sickness;
+import dev.primordia.core.voyage.Spice;
+import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -25,6 +28,7 @@ import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.Sicknesses;
 import dev.primordia.neoforge.voyage.Specimens;
+import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,6 +37,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -112,33 +118,63 @@ public final class SpaceJobGameTests {
         });
     }
 
-    /** Left alone, a sickness passes in a few days: its sick creatures die off and nothing else is lost. */
-    @GameTest(template = "floor", batch = "space_sickness_passes", timeoutTicks = 200, skyAccess = true)
-    public static void aSicknessLeftAlonePassesByItself(GameTestHelper helper) {
-        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.TONIC_RAY));
+    /** Kills a creature as a player's ship weapon does. */
+    private static void shoot(ShipToolsGameTests.Rig r, CreatureEntity c) {
+        c.hurt(r.p.damageSources().playerAttack(r.p), 10000);
+    }
+
+    /** A wild creature of one of a planet's species, set down near the pilot. */
+    private static CreatureEntity wildOne(ServerLevel level, String planet, ShipToolsGameTests.Rig r, int i) {
+        var species = dev.primordia.neoforge.voyage.PlanetLife.species(level, dev.primordia.neoforge.voyage.Planets.get(planet).orElseThrow());
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        c.setGenome(species.get(i % species.size()));
+        BlockPos at = over(level, 36 + i, 44, 0);
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    /**
+     * Left alone, a sickness fails once its days are out, counting only days its town was online: the species is gone
+     * from that planet, and the Cure job for it fails.
+     */
+    @GameTest(template = "floor", batch = "space_sickness_fails", timeoutTicks = 200, skyAccess = true)
+    public static void aSicknessLeftAloneLosesTheSpecies(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
         MinecraftServer server = r.p.server;
-        onPlanet(helper, r, "sick-passes", (level, planet) -> {
+        friends(r);
+        onPlanet(helper, r, "sick-fails", (level, planet) -> {
             long day = WorldClock.day(server);
-            int had = Money.balance(r.p);
             helper.assertTrue(Sicknesses.forTestsStart(server, planet, r.town.id(), day), "The planet falls sick");
+            String species = Sicknesses.at(server, planet).orElseThrow().species();
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.CURE, planet, 1, 24, 7));
             Sicknesses.forTestsSecond(server);
             List<CreatureEntity> sick = Sicknesses.forTestsSick(level, planet);
-            helper.assertTrue(sick.size() == Sickness.SICK && sick.stream().allMatch(Sicknesses::isSick), "Five sick ones come out near the pilot: " + sick.size());
-            helper.assertTrue(Sickness.Case.class.isInstance(Sicknesses.forTestsCases(Sicknesses.forTestsReload(server)).get(planet)), "It is saved");
-            Sicknesses.forTestsDawn(server, day + Sickness.LASTS - 1);
-            helper.assertTrue(Sicknesses.at(server, planet).isPresent(), "Still there the day before");
-            Sicknesses.forTestsDawn(server, day + Sickness.LASTS);
-            helper.assertTrue(Sicknesses.at(server, planet).isEmpty(), "Then it passes");
-            helper.assertTrue(sick.stream().allMatch(CreatureEntity::isRemoved) && Sicknesses.forTestsSick(level, planet).isEmpty(), "The sick ones did not live through it");
-            helper.assertTrue(Money.balance(r.p) == had && r.ship.isAlive(), "Ignoring it cost nothing");
+            helper.assertTrue(sick.size() >= Sickness.HERD_MIN && sick.size() <= Sickness.HERD_MAX && sick.stream().allMatch(Sicknesses::isSick), "A herd of sick ones comes out near the pilot: " + sick.size());
+            helper.assertTrue(Sicknesses.forTestsCases(Sicknesses.forTestsReload(server)).get(planet).equals(Sicknesses.at(server, planet).orElseThrow()), "It is saved");
+            Sicknesses.forTestsDawn(server); // the first day, the town online: 3 left
+            Sicknesses.forTestsDawn(server); // nobody online that day: it doesn't count
+            helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().daysLeft() == Sickness.LASTS - 1, "A day nobody played doesn't count");
+            for (int i = 0; i < Sickness.LASTS - 2; i++) {
+                Sicknesses.forTestsSeen(server);
+                Sicknesses.forTestsDawn(server);
+            }
+            helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().daysLeft() == 1, "Still there the day before");
+            Sicknesses.forTestsSeen(server);
+            Sicknesses.forTestsDawn(server);
+            helper.assertTrue(Sicknesses.at(server, planet).isEmpty(), "Then it fails");
+            helper.assertTrue(sick.stream().allMatch(CreatureEntity::isRemoved) && Sicknesses.forTestsSick(level, planet).isEmpty(), "The sick ones are gone");
+            helper.assertTrue(Sicknesses.gone(server, planet, species) && dev.primordia.neoforge.voyage.PlanetLife.species(level, dev.primordia.neoforge.voyage.Planets.get(planet).orElseThrow())
+                    .stream().noneMatch(g -> g.id().toString().equals(species)), "The species is gone from that planet");
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().noneMatch(j -> j.kind() == EmpireJob.Kind.CURE && j.target().equals(planet)), "The Cure job failed with it");
             helper.succeed();
         });
     }
 
-    /** Treating the five sick ones, with the Tonic ray or by lifting them away, cures the planet, pays, and does a Cure job. */
+    /** Destroying six sick ones with the ship's weapons or the Lift beam cures the planet, pays, and does a Cure job. */
     @GameTest(template = "floor", batch = "space_sickness_cured", timeoutTicks = 200, skyAccess = true)
-    public static void treatingTheFiveCuresAPlanetAndACureJob(GameTestHelper helper) {
-        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.TONIC_RAY, ShipPart.LIFT_BEAM));
+    public static void weaponsAndTheBeamCureAPlanetAndACureJob(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.LIFT_BEAM));
         MinecraftServer server = r.p.server;
         friends(r);
         onPlanet(helper, r, "sick-cured", (level, planet) -> {
@@ -147,24 +183,21 @@ public final class SpaceJobGameTests {
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.CURE, planet, 1, 24, 7));
             Sicknesses.forTestsSecond(server);
             List<CreatureEntity> sick = Sicknesses.forTestsSick(level, planet);
-            helper.assertTrue(sick.size() == Sickness.SICK, "Five sick ones: " + sick.size());
+            helper.assertTrue(sick.size() >= 2, "A herd: " + sick.size());
             int money = Money.balance(r.p);
 
-            r.press(r.p, ShipPart.TONIC_RAY, false);
-            helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().treated() == 0, "Nothing sick under the ship, nothing treated: ship " + r.ship.blockPosition() + " sick " + sick.stream().map(c -> c.blockPosition().toShortString()).toList());
-            CreatureEntity first = sick.get(0);
-            first.setNoAi(true);
-            first.setNoGravity(true);
-            first.teleportTo(r.ship.getX(), r.ship.getY() - 5, r.ship.getZ());
-            r.press(r.p, ShipPart.TONIC_RAY, false);
-            helper.assertTrue(!Sicknesses.isSick(first) && Sicknesses.at(server, planet).orElseThrow().treated() == 1, "The ray treats the one under the ship");
+            shoot(r, sick.get(0));
+            helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().destroyed() == 1, "A weapon kill counts");
+            CreatureEntity lifted = sick.get(1);
+            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, lifted), "Taken up in the beam");
+            helper.assertTrue(lifted.isRemoved() && Specimens.aboard(r.ship).isEmpty(), "It dies in the beam, and nothing is aboard");
+            helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().destroyed() == 2, "The beam counts too");
 
-            CreatureEntity second = sick.get(1);
-            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, second), "Lifted aboard");
-            helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().treated() == 2, "Lifted away counts as treated");
-
-            for (int i = 2; i < Sickness.SICK; i++) helper.assertTrue(Sicknesses.treat(r.p, sick.get(i)), "Treated " + i);
-            helper.assertTrue(Sicknesses.at(server, planet).isEmpty(), "Cured");
+            for (int round = 0; round < Sickness.KILLS && Sicknesses.at(server, planet).isPresent(); round++) {
+                Sicknesses.forTestsMuster(server);
+                for (CreatureEntity c : Sicknesses.forTestsSick(level, planet)) if (Sicknesses.at(server, planet).isPresent()) shoot(r, c);
+            }
+            helper.assertTrue(Sicknesses.at(server, planet).isEmpty(), "Cured after " + Sickness.KILLS);
             helper.assertTrue(Money.balance(r.p) == money + Sickness.PAY, "Paid " + Sickness.PAY + ": " + (Money.balance(r.p) - money));
             var open = Jobs.forTestsOpen(server, r.town.id(), EMPIRE);
             helper.assertTrue(open.get(0).kind() == EmpireJob.Kind.CURE && open.get(0).done() == 1, "The Cure job is done: " + open);
@@ -175,11 +208,35 @@ public final class SpaceJobGameTests {
         });
     }
 
+    /** Killing too many healthy creatures fails it: the species is gone, and the town's colony world drops a level. */
+    @GameTest(template = "floor", batch = "space_sickness_harm", timeoutTicks = 200, skyAccess = true)
+    public static void tooManyHealthyKillsFailAndAColonyWorldDropsALevel(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        onPlanet(helper, r, "sick-harm", (level, planet) -> {
+            try {
+                Voyage.Data.get(server).putOutpost(Outpost.found(r.town.id(), planet, planet, 40, 100, 40, WorldClock.day(server)));
+                Climates.forTestsLevel(server, planet, 2);
+                helper.assertTrue(Sicknesses.forTestsStart(server, planet, r.town.id(), WorldClock.day(server)), "A colony world falls sick too");
+                String species = Sicknesses.at(server, planet).orElseThrow().species();
+                for (int i = 0; i < Sickness.HEALTHY; i++) shoot(r, wildOne(level, planet, r, i));
+                helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().healthy() == Sickness.HEALTHY, "Four healthy kills are allowed");
+                shoot(r, wildOne(level, planet, r, Sickness.HEALTHY));
+                helper.assertTrue(Sicknesses.at(server, planet).isEmpty() && Sicknesses.gone(server, planet, species), "The fifth fails it, and the species is gone");
+                helper.assertTrue(Climates.stage(server, planet) == dev.primordia.core.voyage.TerraRules.Stage.SHELTERED, "The colony world drops a level: " + Climates.stage(server, planet));
+                helper.succeed();
+            } finally {
+                dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, r.town.id());
+                Climates.forTestsForget(server, planet);
+            }
+        });
+    }
+
     // ---- the jobs ---------------------------------------------------------------------------------------------
 
-    /** Raise a world: the job counts from the level the planet had when offered. */
+    /** Raise a world takes two steps, as in Spore: the climate brought to Living, then the life to hold it there. */
     @GameTest(template = "floor", batch = "space_job_raise", timeoutTicks = 100)
-    public static void raiseAWorldJobCountsALevelUp(GameTestHelper helper) {
+    public static void raiseAWorldJobTakesClimateThenLife(GameTestHelper helper) {
         ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
         MinecraftServer server = r.p.server;
         PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-raise" + helper.getLevel().getGameTime(), 0), 77);
@@ -187,11 +244,15 @@ public final class SpaceJobGameTests {
         try {
             friends(r);
             RuntimePlanets.make(server, recipe);
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 1, 40, 8));
-            helper.assertTrue(!Empires.act(r.p, place(server), "job", "0", false), "Not before it is raised");
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 2, 40, 8));
+            EmpireJob job = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0);
+            helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), job) == 0 && !Empires.act(r.p, place(server), "job", "0", false), "Not before it is raised");
+            Climates.forTestsSet(server, id, 50, 50, 0);
+            helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), job) == 1 && !Empires.act(r.p, place(server), "job", "0", false),
+                    "The climate there is the first step: " + Jobs.forTestsProgress(r.p, r.town.id(), job));
             int money = Money.balance(r.p);
-            Climates.forTestsLevel(server, id, 1);
-            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Raised a level, handed in");
+            Climates.forTestsLevel(server, id, 3);
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "With the life to hold it, Living: handed in");
             helper.assertTrue(Money.balance(r.p) == money + 40, "Paid");
             helper.succeed();
         } finally {
@@ -201,7 +262,7 @@ public final class SpaceJobGameTests {
         }
     }
 
-    /** Fetch a creature: lift the species named and set it down on the planet named. */
+    /** Fetch an animal: lift the species named and set it down on the planet named, in good health. */
     @GameTest(template = "floor", batch = "space_job_fetch", timeoutTicks = 200, skyAccess = true)
     public static void fetchJobIsDoneBySettingTheSpeciesDownThere(GameTestHelper helper) {
         ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.LIFT_BEAM));
@@ -211,11 +272,18 @@ public final class SpaceJobGameTests {
         try {
             friends(r);
             ServerLevel moon = RuntimePlanets.make(server, recipe);
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "|minecraft:cow|" + id, 1, 20, 6));
-            Cow cow = r.spawn(EntityType.COW, 3, 2, 3);
-            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, cow), "The cow is lifted aboard");
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "animal|minecraft:cow|" + id + "|", 1, 20, 6));
+            Cow hurt = r.spawn(EntityType.COW, 3, 2, 3);
+            hurt.setHealth(2);
+            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, hurt), "A hurt cow is lifted aboard");
             helper.assertTrue(!Empires.act(r.p, place(server), "job", "0", false), "Not done while it is aboard");
             r.flyTo(moon, over(moon, 40, 40, 6));
+            r.press(r.p, ShipPart.LIFT_BEAM, true);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 0, "A cow set down hurt doesn't count");
+            Cow cow = EntityType.COW.create(moon);
+            cow.moveTo(r.ship.getX(), r.ship.getY() - 3, r.ship.getZ());
+            moon.addFreshEntity(cow);
+            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, cow), "A well one is lifted aboard");
             r.press(r.p, ShipPart.LIFT_BEAM, true);
             var open = Jobs.forTestsOpen(server, r.town.id(), EMPIRE);
             helper.assertTrue(open.get(0).done() == 1, "Set down on the planet named: " + open);
@@ -225,6 +293,38 @@ public final class SpaceJobGameTests {
             moon.getEntitiesOfClass(Cow.class, r.ship.getBoundingBox().inflate(64)).forEach(Cow::discard);
             helper.succeed();
         } finally {
+            RuntimePlanets.drop(server, recipe.id());
+            forget(r);
+        }
+    }
+
+    /** Fetch a plant or a spice: drop it by hand on the planet named; what isn't needed comes back. */
+    @GameTest(template = "floor", batch = "space_job_fetch_drop", timeoutTicks = 100, skyAccess = true)
+    public static void fetchJobsForAPlantOrSpiceAreDoneByDroppingItThere(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-drop" + helper.getLevel().getGameTime(), 0), 79);
+        String id = recipe.id().dimension();
+        try {
+            friends(r);
+            ServerLevel moon = RuntimePlanets.make(server, recipe);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "plant|minecraft:oak_sapling|" + id + "|", 4, 18, 5));
+            r.p.drop(new ItemStack(Items.OAK_SAPLING, 6), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 0, "Not dropped on the planet named");
+            r.flyTo(moon, over(moon, 40, 40, 6));
+            r.p.getInventory().clearContent();
+            r.p.drop(new ItemStack(Items.OAK_SAPLING, 6), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 4, "Dropped there, four are taken");
+            helper.assertTrue(r.p.getInventory().countItem(Items.OAK_SAPLING) == 2, "The rest come back: " + r.p.getInventory().countItem(Items.OAK_SAPLING));
+            int money = Money.balance(r.p);
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 18, "Handed in and paid");
+
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "spice|moonsalt|" + id + "|primordia:hush", SpiceRules.LOT, 11, 5));
+            r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == SpiceRules.LOT, "A lot of spice dropped there does the job");
+            helper.succeed();
+        } finally {
+            r.p.getInventory().clearContent();
             RuntimePlanets.drop(server, recipe.id());
             forget(r);
         }

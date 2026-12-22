@@ -187,6 +187,7 @@ public final class Specimens {
             if (!left.isEmpty()) Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.full");
             return left.isEmpty();
         }
+        if (Sicknesses.lifting(p, e)) return true; // a sick creature counts toward the cure and dies in the beam: it takes no room
         int slots = SpecimenRules.slots(e.getBbWidth(), e.getBbHeight());
         if (ShipTools.record(ship).isEmpty() || !fits(ship, slots)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.no_room", e.getDisplayName(), slots);
@@ -199,7 +200,6 @@ public final class Specimens {
             c.nameIfKept();
         }
         e.setDeltaMovement(Vec3.ZERO);
-        Sicknesses.lifting(p, e); // before it is saved, so it is well when set down
         CompoundTag tag = new CompoundTag();
         if (!e.save(tag)) return false;
         Specimen s = new Specimen(e.getUUID(), e.getName().getString(), slots, Objects.requireNonNullElse(planet(level), ""), tag);
