@@ -100,11 +100,13 @@ public final class Galaxies {
 
     /** The star a player is at: the one they orbit, else the one whose planet they are on, else home. */
     public static Star at(ServerPlayer p) {
-        return orbiting(p).orElseGet(() -> galaxy(p.server).role(Planets.at(p.level()).map(Planet::starRole).orElse(Star.Role.HOME)));
+        return orbiting(p).or(() -> Landings.star(p.server, Planets.dim(p.level()))).orElseGet(() -> galaxy(p.server).role(Planets.at(p.level()).map(Planet::starRole).orElse(Star.Role.HOME)));
     }
 
     /** What going down to a planet costs from where the ship is. */
     public static int planetCost(ServerPlayer p, String id, Planet planet) {
+        Optional<Star> own = Landings.star(p.server, id);
+        if (own.isPresent()) return orbiting(p).filter(own.get()::equals).isPresent() ? 0 : DriveRange.cost(at(p).distance(own.get()));
         Star to = galaxy(p.server).role(planet.starRole());
         return DriveRange.planetCost(PlanetRules.fuel(id, planet), at(p).distance(to), orbiting(p).filter(to::equals).isPresent());
     }
@@ -144,6 +146,7 @@ public final class Galaxies {
         p.serverLevel().playSound(null, ship.get().blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
         chartStar(p, ship.get().getPassengers(), to);
         Net.send(p, new VoyagePayloads.Chart(Jumps.chart(p, ship.get())));
+        Landings.scanFor(p);
         return true;
     }
 
@@ -333,6 +336,9 @@ public final class Galaxies {
         }
         empires.put("News", news);
         t.put("Empires", empires);
+        CompoundTag scan = new CompoundTag();
+        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
+        t.put("Scan", scan);
         t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land));
         return t;
     }

@@ -2773,7 +2773,7 @@ public class JournalScreen extends Screen {
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
         for (var l : e.lines()) {
-            String dna = Tidepool.tr(l.done() ? "journal.planets.paid" : "journal.planets.pays", l.dna());
+            String dna = l.dna() == 0 ? "" : Tidepool.tr(l.done() ? "journal.planets.paid" : "journal.planets.pays", l.dna());
             if (l.done()) tick(g, pageX(), y, GOOD_INK);
             else Tidepool.gem(g, "sand", pageX() + 1, y + 1);
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.planets.line." + l.key(), l.arg()), pageW() - 16 - font.width(dna)),

@@ -145,8 +145,8 @@ public final class RolledPlanetGameTests {
         helper.assertTrue(across > within - 0.2, "No tree is cut off at a chunk's edge: " + across + " against " + within);
         helper.assertTrue(tops.size() >= 5, "Its ground is not one block: " + tops);
 
-        // Every other chunk was lived in, like a chess board: each one thrown away has kept neighbours.
-        for (int i = 0; i < 81; i += 2) level.getChunk(patch[i].x, patch[i].z).setInhabitedTime(1);
+        // Every other chunk was built in, like a chess board: each one thrown away has kept neighbours.
+        for (int i = 0; i < 81; i += 2) level.setBlockAndUpdate(new BlockPos(patch[i].getMinBlockX() + 8, 300, patch[i].getMinBlockZ() + 8), Blocks.GOLD_BLOCK.defaultBlockState());
         helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts");
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(id) && !RuntimePlanets.isFiling(id), "Waiting for the prune")).thenExecute(() -> {
             int[] did = RuntimePlanets.lastPrune(id).orElseThrow();

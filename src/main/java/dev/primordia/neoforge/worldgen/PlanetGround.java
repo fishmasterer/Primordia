@@ -48,11 +48,14 @@ public final class PlanetGround {
 
     static final int MIN_Y = -64, HEIGHT = 384;
 
-    /** The dimension a planet's level is built from: its archetype's dimension type and its own generator. */
+    /** The dimension a planet's level is built from: a dimension type that suits it and its own generator. */
     public static LevelStem stem(RegistryAccess access, PlanetRecipe r) {
         ResourceLocation archetype = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, r.archetype());
         Holder<Biome> biome = access.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, archetype));
-        var type = access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, archetype));
+        // An archetype may bring a dimension type of its own; the rest go by whether the planet has air.
+        ResourceLocation air = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, r.airless() ? "planet_airless" : "planet_air");
+        var types = access.lookupOrThrow(Registries.DIMENSION_TYPE);
+        var type = types.get(ResourceKey.create(Registries.DIMENSION_TYPE, archetype)).orElseGet(() -> types.getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, air)));
         return new LevelStem(type, new NoiseBasedChunkGenerator(new FixedBiomeSource(biome), Holder.direct(settings(access, r))));
     }
 

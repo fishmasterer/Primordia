@@ -55,6 +55,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Chunk attachment {@code primordia:planet_chunk}: whether people have changed a chunk of a generated planet. */
+    public static final Migrations<Dynamic<?>> PLANET_CHUNK = Versioned.dynamic("planet_chunk")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:tide_pool}: a Spawnling's growth, food, pool and parent. */
     public static final Migrations<Dynamic<?>> TIDE_POOL = Versioned.dynamic("tide_pool")
             .step(0, Versioned.introduced())

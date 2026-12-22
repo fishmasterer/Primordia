@@ -37,8 +37,9 @@ public final class SaveFiles {
     public static final Map<String, EntityFile> ENTITY = new LinkedHashMap<>();
     public static final Map<String, PlayerFile> PLAYER = new LinkedHashMap<>();
     /** Chunk attachments, listed as a player's are. The corpus keeps each as {@code <set>/chunks/<name>.snbt}. */
-    public static final Map<String, PlayerFile> CHUNK = Map.of("turned_ground",
-            new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()));
+    public static final Map<String, PlayerFile> CHUNK = Map.of(
+            "turned_ground", new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()),
+            "planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC));
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
         if (WORLD.put(name, new WorldFile(name, m, f)) != null) throw new IllegalStateException("Listed twice: " + name);

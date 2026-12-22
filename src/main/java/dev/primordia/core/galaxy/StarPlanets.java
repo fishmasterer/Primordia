@@ -1,0 +1,60 @@
+package dev.primordia.core.galaxy;
+
+import dev.primordia.core.planetgen.PlanetRoller;
+import dev.primordia.core.planetgen.RolledPlanet;
+import dev.primordia.core.planetgen.RolledPlanet.Climate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A star's planets as recipes, worked out from its stubs. Nothing is saved until someone lands: the same star always
+ * gives the same planets, so a planet can be read from orbit, forgotten and rolled again.
+ */
+public final class StarPlanets {
+    private StarPlanets() {}
+
+    /** How warm a planet is, from its star's kind and how far out it circles. */
+    public static Climate climate(Star.Kind kind, Star.Stub stub) {
+        int hot = kind == Star.Kind.BLUE || kind == Star.Kind.BINARY ? 2 : kind == Star.Kind.RED ? 0 : 1;
+        int cold = kind == Star.Kind.BLUE ? 5 : kind == Star.Kind.RED ? 3 : 4;
+        if (stub.orbit() < hot) return Climate.MOLTEN;
+        if (stub.orbit() == hot) return kind == Star.Kind.YELLOW && (stub.seed() & 3) == 0 ? Climate.MOLTEN : Climate.HOT;
+        return stub.orbit() >= cold ? Climate.COLD : Climate.MILD;
+    }
+
+    public static PlanetId id(int star, int index) {
+        return new PlanetId(Integer.toString(star), index);
+    }
+
+    /** The star a planet circles, by address; empty for one that circles none (the test planet). */
+    public static java.util.OptionalInt star(PlanetId id) {
+        try {
+            int star = Integer.parseInt(id.star());
+            return Integer.toString(star).equals(id.star()) && star >= 0 ? java.util.OptionalInt.of(star) : java.util.OptionalInt.empty();
+        } catch (NumberFormatException e) {
+            return java.util.OptionalInt.empty();
+        }
+    }
+
+    private static final String[] NUMERALS = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII"};
+
+    /** A planet's name: its star's and its number, counting out. */
+    public static String name(Star star, int index) {
+        return star.name() + " " + (index < NUMERALS.length ? NUMERALS[index] : Integer.toString(index + 1));
+    }
+
+    /** Every planet of a star, nearest first. Slow (tens of milliseconds each): keep it off the server thread. */
+    public static List<PlanetRecipe> roll(Star star) {
+        List<PlanetRecipe> out = new ArrayList<>();
+        List<RolledPlanet> near = new ArrayList<>();
+        for (Star.Stub stub : star.planets()) {
+            Climate climate = climate(star.kind(), stub);
+            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address());
+            near.add(rolled);
+            PlanetRecipe ground = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
+            out.add(ground.withLife(PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea())));
+        }
+        return out;
+    }
+}

@@ -18,6 +18,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Voyage;
@@ -589,7 +590,16 @@ public final class Deep {
         // The game sends every player the overworld's border, wherever they are.
         p.connection.send(new ClientboundInitializeBorderPacket(p.serverLevel().getWorldBorder()));
         Star s = Galaxies.galaxy(p.server).star(star).orElseThrow();
-        Net.send(p, new DeepPayloads.System(write(layout(p.server, s), s, Galaxies.galaxy(p.server), p.server)));
+        MinecraftServer server = p.server;
+        var rolls = Landings.prepare(server, star);
+        boolean ready = rolls.isDone();
+        Net.send(p, new DeepPayloads.System(write(layout(server, s), s, Galaxies.galaxy(server), server)));
+        // Through a black hole or on joining, nothing rolled them on the way: their names and skies follow.
+        if (!ready) rolls.thenRunAsync(() -> {
+            ServerPlayer now = server.getPlayerList().getPlayer(p.getUUID());
+            if (now != null && Integer.valueOf(star).equals(where.get().get(now.getUUID())))
+                Net.send(now, new DeepPayloads.System(write(layout(server, s), s, Galaxies.galaxy(server), server)));
+        }, server);
         Net.send(p, new DeepPayloads.Course(courses.get().getOrDefault(p.getUUID(), "")));
         NeoForge.EVENT_BUS.post(new SystemEvent.Arrived(p, star));
     }
@@ -623,9 +633,9 @@ public final class Deep {
             e.putDouble("Z", b.z());
             e.putDouble("Radius", b.radius());
             e.putLong("Seed", b.seed());
-            // One that has been made is the colour of its sky; the rest get theirs from their seed.
+            // Named and coloured as on the map; until its star's planets are rolled, by its seed.
             if (b.kind() == SystemLayout.Kind.GENERATED && server != null)
-                dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, b.id()).ifPresent(r -> {
+                Landings.rolled(server, b.id()).ifPresent(r -> {
                     e.putInt("Air", r.skyColor());
                     e.putString("Name", r.name());
                 });

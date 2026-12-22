@@ -10,8 +10,8 @@ import javax.annotation.Nullable;
 
 /**
  * Where a ship diving at a generated planet gets its ground from. The planets round other stars are only stubs until
- * something makes them; whatever does sets {@link #current}. Until then a planet that was already made can be landed on
- * and any other says it can't.
+ * something makes them, which {@link dev.primordia.neoforge.voyage.Landings} does. Without it a planet that was
+ * already made can be landed on and any other says it can't.
  */
 public interface Grounds {
     /**

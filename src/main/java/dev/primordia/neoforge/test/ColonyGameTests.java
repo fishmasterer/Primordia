@@ -192,8 +192,9 @@ public final class ColonyGameTests {
         TerraChunks.forTestsTurn(level, thrown);
         BlockState[] greenKept = blocks(level, kept), greenThrown = blocks(level, thrown);
         helper.assertTrue(differences(bareKept, greenKept) > 200 && differences(bareThrown, greenThrown) > 200, "Both chunks turned");
-        level.getChunk(kept.x, kept.z).setInhabitedTime(1);
-        level.getChunk(kept.x, kept.z).setUnsaved(true);
+        BlockPos touch = new BlockPos(kept.getMinBlockX() + 8, 300, kept.getMinBlockZ() + 8);
+        level.setBlockAndUpdate(touch, Blocks.STONE.defaultBlockState()); // somebody built here, and took it down again
+        level.setBlockAndUpdate(touch, Blocks.AIR.defaultBlockState());
         helper.assertTrue(RuntimePlanets.prune(server, pid) == RuntimePlanets.Answer.STARTED, "The prune starts");
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(pid) && !RuntimePlanets.isFiling(pid), "Waiting for the planet to close")).thenExecute(() -> {
             int[] did = RuntimePlanets.lastPrune(pid).orElseThrow();

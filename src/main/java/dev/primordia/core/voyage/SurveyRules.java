@@ -127,7 +127,8 @@ public final class SurveyRules {
      */
     public static PlanetPage.Entry page(String id, Planet planet, List<String[]> species, Set<String> firsts, double cover) {
         List<PlanetPage.Line> lines = new ArrayList<>();
-        lines.add(new PlanetPage.Line("landed", "", firsts.contains(LANDED), PlanetRules.firstLandingDna(planet)));
+        boolean made = dev.primordia.core.galaxy.PlanetId.ofDimension(id).isPresent(); // a generated planet: landing is counted, not paid
+        lines.add(new PlanetPage.Line("landed", "", firsts.contains(LANDED), made ? 0 : PlanetRules.firstLandingDna(planet)));
         Planet.Life life = planet.life();
         if (!life.isNone()) {
             for (String[] s : species) {
@@ -138,13 +139,13 @@ public final class SurveyRules {
             if (life.hasWaymark() && !life.hasApex()) {
                 lines.add(new PlanetPage.Line("living", "", firsts.contains(LIVING), APEX_DNA));
                 lines.add(new PlanetPage.Line("waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
-            } else if (life.hasWaymark()) {
+            } else if (life.hasApex()) {
                 // The Kiln (ring 0) has the Keeper for an apex and the forge for a Waymark.
                 String apex = planet.ring() == 0 ? "keeper" : "apex";
                 lines.add(new PlanetPage.Line(apex + "_seen", "", firsts.contains(APEX_SEEN), APEX_SEEN_DNA));
                 lines.add(new PlanetPage.Line(firsts.contains(APEX_CALMED) ? apex + "_calmed" : firsts.contains(APEX) ? apex + "_defeated" : apex,
                         life.family(), firsts.contains(APEX), APEX_DNA));
-                lines.add(new PlanetPage.Line(planet.ring() == 0 ? "rekindle" : "waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
+                if (life.hasWaymark()) lines.add(new PlanetPage.Line(planet.ring() == 0 ? "rekindle" : "waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
             }
         }
         return new PlanetPage.Entry(id, planet.name(), planet.blurb(), life.family(), (int) Math.round(cover * 100), lines);

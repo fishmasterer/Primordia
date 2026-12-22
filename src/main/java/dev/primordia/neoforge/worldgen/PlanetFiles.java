@@ -37,17 +37,20 @@ final class PlanetFiles {
     record Pruned(int kept, int removed, boolean gone) {}
 
     /**
-     * Removes every chunk that nobody has spent time in, that holds no block entity and no entity, and that nobody has
-     * claimed. A chunk that can't be read is kept.
+     * Removes every chunk that people have not changed ({@link PlanetChanges}), that holds nothing but wild creatures,
+     * and that nobody has claimed. A chunk that can't be read is kept, and so is one from before chunks were marked if
+     * anyone spent time in it or it has a block entity.
      *
+     * @param stop asked between files: whether someone wants the planet back now. What is done stays done.
      * @param folder  the planet's dimension folder
      * @param claimed the claimed chunks, packed as {@link ChunkPos#toLong}
      */
-    static Pruned prune(RegionStorageInfo info, Path folder, Set<Long> claimed) throws IOException {
+    static Pruned prune(RegionStorageInfo info, Path folder, Set<Long> claimed, java.util.function.BooleanSupplier stop) throws IOException {
         int kept = 0, removed = 0;
         for (Path file : regions(folder.resolve("region"))) {
             Matcher m = REGION.matcher(file.getFileName().toString());
             if (!m.matches()) continue;
+            if (stop.getAsBoolean()) return new Pruned(kept, removed, false);
             ChunkPos first = ChunkPos.minFromRegion(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
             Set<ChunkPos> spare = new HashSet<>();
             int keptHere = 0;
@@ -76,14 +79,17 @@ final class PlanetFiles {
             LOG.warn("Primordia keeps chunk {} of {}: it can't be read", pos, file.getPath(), e);
             return true;
         }
-        return tag == null || tag.getLong("InhabitedTime") > 0 || !tag.getList("block_entities", Tag.TAG_COMPOUND).isEmpty();
+        if (tag == null) return true;
+        int mark = PlanetChanges.saved(tag);
+        if (mark >= 0) return mark != PlanetChanges.UNTOUCHED;
+        return tag.getLong("InhabitedTime") > 0 || !tag.getList("block_entities", Tag.TAG_COMPOUND).isEmpty();
     }
 
     private static boolean holdsEntities(@Nullable RegionFile file, ChunkPos pos) {
         if (file == null || !file.hasChunk(pos)) return false;
         try {
             CompoundTag tag = read(file, pos);
-            return tag == null || !tag.getList("Entities", Tag.TAG_COMPOUND).isEmpty();
+            return tag == null || PlanetChanges.holdsMore(tag.getList("Entities", Tag.TAG_COMPOUND));
         } catch (IOException | RuntimeException e) {
             return true;
         }

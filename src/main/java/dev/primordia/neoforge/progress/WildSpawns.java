@@ -76,13 +76,18 @@ public final class WildSpawns {
 
     /** Species number {@code index} (0 to SPECIES_PER_BIOME - 1) of a biome: the same design every time. */
     public static Genome designFor(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome, int index) {
-        long seed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + index;
+        return designFor(level.getSeed(), biomeId, biome, index);
+    }
+
+    /** The same, for a world by its seed: a generated planet's species can be told while it is closed. */
+    public static Genome designFor(long world, String biomeId, net.minecraft.core.Holder<Biome> biome, int index) {
+        long seed = world * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + index;
         List<PartDefinition> common = new ArrayList<>();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
         var climate = climate(biome);
-        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index, climate),
+        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate),
                 climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
@@ -108,7 +113,12 @@ public final class WildSpawns {
      */
     public static Genome designForNiche(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome,
                                         dev.primordia.core.wild.spawn.Niche niche) {
-        long seed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + niche.id().hashCode() * 0x632BE59BD9B4E019L;
+        return designForNiche(level.getSeed(), biomeId, biome, niche);
+    }
+
+    public static Genome designForNiche(long world, String biomeId, net.minecraft.core.Holder<Biome> biome,
+                                        dev.primordia.core.wild.spawn.Niche niche) {
+        long seed = world * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + niche.id().hashCode() * 0x632BE59BD9B4E019L;
         List<PartDefinition> common = new ArrayList<>();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
@@ -118,7 +128,7 @@ public final class WildSpawns {
         var plans = dev.primordia.core.wild.BodyPlan.ALL;
         for (int i = 0; i < plans.size(); i++) if (niche.body().plans().contains(plans.get(i).name())) allowed.add(i);
         int plan = allowed.isEmpty()
-                ? dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
+                ? dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
         // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
         var natives = nativeParts(biome);

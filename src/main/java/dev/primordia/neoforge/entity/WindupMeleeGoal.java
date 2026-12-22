@@ -62,7 +62,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         // Keep to one way round: a new path every few ticks can pick the other side each time and get nowhere. It is
         // planned again only when the last one ran out or the spot behind the target has moved (it turned or walked).
         double[] to = PackTactics.flankPoint(t.getX(), t.getZ(), t.yBodyRot, PackTactics.FLANK_DISTANCE + t.getBbWidth() / 2 + mob.getBbWidth() / 2,
-                dx, dz, tieSide(t));
+                dx, dz, (mob.getId() & 1) == 0, heldSide(t));
         boolean moved = flankTo == null || (to[0] - flankTo[0]) * (to[0] - flankTo[0]) + (to[1] - flankTo[1]) * (to[1] - flankTo[1]) > 1.5 * 1.5;
         if (flanked < flankRetry) return false; // no way round a moment ago: straight in for now
         if (flanked == 1 || moved || mob.getNavigation().isDone()) {
@@ -77,19 +77,15 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         return true;
     }
 
-    /**
-     * Which way round when this creature stands square in front of {@code t}: away from an ally already at one of its
-     * sides, so it doesn't walk into it and stall there; else by entity id, so two attackers split. (By id alone, a
-     * test passed or failed on how many entities had been made before it.)
-     */
-    private boolean tieSide(LivingEntity t) {
+    /** The side of {@code t} an ally is already at: 1 its left, -1 its right, 0 for neither. */
+    private int heldSide(LivingEntity t) {
         double rad = Math.toRadians(t.yBodyRot), rx = Math.cos(rad), rz = Math.sin(rad);
         for (CreatureEntity o : mob.level().getEntitiesOfClass(CreatureEntity.class, t.getBoundingBox().inflate(4),
                 o -> o != creature && o.isAlive() && o.getTarget() == t)) {
             double lateral = (o.getX() - t.getX()) * rx + (o.getZ() - t.getZ()) * rz;
-            if (Math.abs(lateral) > 0.5) return lateral < 0; // tie true goes to the +lateral side
+            if (Math.abs(lateral) > 0.5) return lateral > 0 ? 1 : -1;
         }
-        return (mob.getId() & 1) == 0;
+        return 0;
     }
 
     /** Allies already on {@code t} that go in first: the owner if close to it, and same-side creatures with a lower id. */
