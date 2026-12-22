@@ -70,15 +70,18 @@ public final class TribeGameTests {
 
     // Founding refuses land that would cover another player's Nest, so the tests that found run in batches of their own.
 
-    /** Hands any Nest left within a town's 7x7-chunk land by earlier tests to {@code p}: founding is refused for it, or skips its chunk. */
+    /** Hands any Nest left within a town's 7x7-chunk land by earlier tests to {@code p}, and takes the Totems away: founding is refused for it, or skips its chunk. */
     public static void ownNestsAround(GameTestHelper helper, ServerPlayer p) {
         BlockPos at = helper.absolutePos(TOTEM);
         var lo = new net.minecraft.world.level.ChunkPos(at.offset(-64, 0, -64));
         var hi = new net.minecraft.world.level.ChunkPos(at.offset(64, 0, 64));
         for (int x = lo.x; x <= hi.x; x++) for (int z = lo.z; z <= hi.z; z++) {
             if (!helper.getLevel().hasChunk(x, z)) continue;
-            for (var be : helper.getLevel().getChunk(x, z).getBlockEntities().values())
+            for (var be : java.util.List.copyOf(helper.getLevel().getChunk(x, z).getBlockEntities().values())) {
                 if (be instanceof NestBlockEntity n && !n.isOwner(p)) n.claim(p);
+                // A Totem left standing keeps its chunk out of the land just the same.
+                if (be instanceof dev.primordia.neoforge.tribe.TotemBlockEntity t && t.tribe().isPresent() && !t.getBlockPos().equals(at)) helper.getLevel().removeBlockEntity(t.getBlockPos());
+            }
         }
     }
 
