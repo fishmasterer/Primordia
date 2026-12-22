@@ -304,6 +304,8 @@ public final class CreatureLook {
 
     private boolean anyGlowParts;
     private BodyKit kit;
+    /** Where the sculpted body's boxes sit in the last posed frame. */
+    private int hideFrom, hideTo;
 
     /** The sculpted body this creature wears in place of the plain kit, or null ({@link BodyKit}). */
     public BodyKit kit() { return kit; }
@@ -485,12 +487,14 @@ public final class CreatureLook {
                 for (GeoModel.Bone b : kit.art().geo().bones()) if (b.name().startsWith("ear")) bp.merge(b.name(), ear, Vec3::add);
             }
             double girth = kit.size() * kit.wide();
+            hideFrom = out.size();
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
                 if (!kit.has(s.group())) continue;
                 Vec3 st = s.group().equals("head") ? ONE.scale(kit.size()) : new Vec3(girth, girth, kit.size() * s.longer());
                 pose(out, kit.art(), s.at(), bp, 0, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()), st);
             }
+            hideTo = out.size();
         } else {
             out.add(OrientedBox.skinned(headCentre, hRight, hy, hz, head.w * PX / 2, head.h * PX / 2, head.d * PX / 2,
                     Skin.box(head.u, head.v, head.w, head.h, head.d, head.glow)));
@@ -633,6 +637,7 @@ public final class CreatureLook {
             }
         }
 
+        // On a sculpted body they stand on its drawn hide, not on the plain body it replaced (see onHide).
         // Surface details and body armour (spikes, horns, frills, quills, plates): stand on the kit's surface, +Y
         // outward, -Z toward the head. Placed at the head end (seg 0.84 and up) they ride the head. Frills, crests
         // and quills flare when the creature attacks and now and then on their own; plates brace.
@@ -672,10 +677,12 @@ public final class CreatureLook {
             }
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
+            if (kit != null) f = onHide(out, hideFrom, hideTo, f);
             double grow = def.slot().is(PartSlot.DETAIL) ? PartTiers.lookScale(p.partId(), false) : 1;
             pose(out, art, turned(f, p.shape()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
+                if (kit != null) m = onHide(out, hideFrom, hideTo, m);
                 pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             }
             drawn.add(i);
@@ -884,6 +891,35 @@ public final class CreatureLook {
         double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 3.5);
         double ex = Math.min(headW / 2.0 - 2, Math.max(3, headW / 2.0 * 0.6));
         return new double[]{ex, ey};
+    }
+
+    /**
+     * A surface frame moved along its outward axis onto a sculpted body's hide: the outermost of the body's solid
+     * boxes (out[from..to)) that a line through the frame's point meets. Flat painted planes (sails, fins) are
+     * passed through, and a frame whose line misses the body stays where it was.
+     */
+    static Frame onHide(List<OrientedBox> out, int from, int to, Frame f) {
+        double best = Double.NEGATIVE_INFINITY;
+        for (int i = from; i < to && i < out.size(); i++) {
+            OrientedBox b = out.get(i);
+            if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 1e-4) continue;
+            Vec3 rel = f.o().sub(b.center());
+            Vec3[] axes = {b.ax(), b.ay(), b.az()};
+            double[] half = {b.hx(), b.hy(), b.hz()};
+            double lo = Double.NEGATIVE_INFINITY, hi = Double.POSITIVE_INFINITY;
+            for (int k = 0; k < 3 && lo <= hi; k++) {
+                double o = rel.dot(axes[k]), d = f.y().dot(axes[k]);
+                if (Math.abs(d) < 1e-9) {
+                    if (Math.abs(o) > half[k]) lo = Double.POSITIVE_INFINITY;
+                    continue;
+                }
+                double t0 = (-half[k] - o) / d, t1 = (half[k] - o) / d;
+                lo = Math.max(lo, Math.min(t0, t1));
+                hi = Math.min(hi, Math.max(t0, t1));
+            }
+            if (lo <= hi) best = Math.max(best, hi);
+        }
+        return best == Double.NEGATIVE_INFINITY ? f : new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
     }
 
     /** A frame on the body kit's surface at spine position s, angle around it (0 = top, 90 = right). */
