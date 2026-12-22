@@ -8,7 +8,7 @@ import java.util.function.Predicate;
 
 /**
  * Which move a wild alpha, giant or apex makes when it is free to act. It looks at the fight in a fixed order and takes
- * the first that applies: a target out of reach (left to {@link BossStuck}, before this is asked), someone shooting it, a
+ * the first that applies: a target out of reach (a quake if it is on a narrow column, else left to {@link BossStuck}), someone shooting it, a
  * crowd round it, and otherwise its target. Pure rules; {@code neoforge.entity.BossBrain} looks and carries it out.
  */
 public final class BossMoves {
@@ -39,7 +39,7 @@ public final class BossMoves {
     private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.LUNGE);
 
     /** Which of its checks led to a move. */
-    public enum Why { SHOOTER, CROWD, TARGET }
+    public enum Why { PERCH, SHOOTER, CROWD, TARGET }
 
     public record Choice(Why why, Kind move) {}
 
@@ -55,11 +55,13 @@ public final class BossMoves {
      * @param distance to its target, blocks
      * @param last     the move it made last, or null
      * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}), so a move with a long rest comes first
+     * @param perched  its target is out of reach on a column its quake can throw them off
      */
-    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last, boolean owes) {}
+    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last, boolean owes, boolean perched) {}
 
     /** The move to make now, or null to wait. {@code ready} says whether a move is recharged and could be made here. */
     public static Choice next(Fight f, Predicate<Kind> ready) {
+        if (f.perched() && ready.test(Kind.QUAKE)) return new Choice(Why.PERCH, Kind.QUAKE);
         if (f.shooter() >= 0) return new Choice(Why.SHOOTER, answer(f.moves(), f.shooter(), ready));
         // Never the same move twice running.
         Predicate<Kind> can = k -> k != f.last() && f.moves().contains(k) && ready.test(k);

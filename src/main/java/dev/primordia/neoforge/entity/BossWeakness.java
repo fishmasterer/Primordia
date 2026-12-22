@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -50,6 +51,12 @@ public final class BossWeakness {
     private BossHide.Body body() {
         if (boss.isGiant()) return BossHide.Body.GIANT;
         return boss.genome().map(g -> BODIES.get(g.id())).orElse(BossHide.Body.PARTS);
+    }
+
+    /** What the world does to it that it takes no harm from: a boss is beaten, not dropped down a hole. */
+    static boolean shrugsOff(DamageSource s) {
+        return s.is(DamageTypeTags.IS_FALL) || s.is(DamageTypes.CACTUS) || s.is(DamageTypes.SWEET_BERRY_BUSH)
+                || s.is(DamageTypes.DROWN) || s.is(DamageTypes.IN_WALL);
     }
 
     static boolean isShot(DamageSource s) { return s.is(DamageTypeTags.IS_PROJECTILE) || s instanceof Ranged; }

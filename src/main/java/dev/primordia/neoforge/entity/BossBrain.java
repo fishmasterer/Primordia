@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.ThreatRules;
@@ -82,7 +83,7 @@ public final class BossBrain {
         List<Kind> moves = moves();
         var look = new BossMoves.Fight(moves, shooter == null ? -1 : shooter.distanceTo(boss), crowd(t),
                 !boss.isNoAi() && boss.isWithinMeleeAttackRange(t) && boss.getSensing().hasLineOfSight(t),
-                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last, boss.weakness().owesOpening());
+                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last, boss.weakness().owesOpening(), perched(t));
         var choice = BossMoves.next(look, k -> ready(k, shooter == null ? t : shooter));
         if (choice == null) return;
         LivingEntity at = choice.why() == BossMoves.Why.SHOOTER ? shooter
@@ -107,6 +108,12 @@ public final class BossBrain {
             case SNAP -> boss.partMoves().snapAt(at);
             default -> boss.partMoves().start(k, at);
         }
+    }
+
+    /** Whether {@code t} stands out of its reach on a column it can shake them off. */
+    private boolean perched(LivingEntity t) {
+        if (!BossReach.quakes(boss.isGiant(), boss.isApex(), boss.fight().has(Kind.STOMP))) return false;
+        return !boss.inStrikeReach(t, 0) && t.distanceTo(boss) <= BossReach.QUAKE_RANGE && PartMoves.onColumn(t);
     }
 
     private List<Kind> moves() {

@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.companion.BossHide;
 import dev.primordia.core.companion.BossHide.Body;
 import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -59,6 +60,7 @@ public final class FoundationSystemsTests {
         threatPicksAndSwitches();
         bossPicksItsMoveInOrder();
         bossHideTurnsHitsAway();
+        bossAnswersPerchesAndLeashes();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -165,7 +167,7 @@ public final class FoundationSystemsTests {
     }
 
     private static BossMoves.Fight fight(List<Kind> moves, double shooter, int crowd, boolean inReach, boolean behind, double distance, Kind last) {
-        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false);
+        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false, false);
     }
 
     static void bossHideTurnsHitsAway() {
@@ -193,10 +195,37 @@ public final class FoundationSystemsTests {
                 && BossHide.rest(Body.GIANT, Kind.SNAP) == Kind.SNAP.weight.recovery);
         check("an opening is owed after 12 seconds", BossHide.owesOpening(240) && !BossHide.owesOpening(239));
         var swipes = List.of(Kind.SNAP, Kind.ROAR, Kind.DOUBLE_SWIPE, Kind.CRUNCH);
-        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true);
+        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true, false);
         check("then a heavy move comes first", BossMoves.next(fight(swipes, -1, 1, true, false, 2, null), k -> true).move() == Kind.ROAR
                 && BossMoves.next(owes, k -> true).move() == Kind.CRUNCH);
         check("unless it has none ready", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.ROAR);
+    }
+
+    private static boolean solid(String[] rows, int x, int z) {
+        int row = z + rows.length / 2, col = x + rows[0].length() / 2;
+        return row >= 0 && row < rows.length && col >= 0 && col < rows[0].length() && rows[row].charAt(col) == '#';
+    }
+
+    /** Whether someone in the middle of this floor, which goes this many blocks down, is on a column. */
+    private static boolean column(int deep, String... rows) {
+        return BossReach.column((x, y, z) -> y <= -deep || solid(rows, x, z));
+    }
+
+    static void bossAnswersPerchesAndLeashes() {
+        check("its hide closes after 3 seconds with no way", BossReach.closed(60) && !BossReach.closed(59));
+        check("a flier within its leap is in reach", BossReach.reachesFlier(12) && !BossReach.reachesFlier(12.1));
+        check("giants quake, and apexes with stout legs", BossReach.quakes(true, false, false) && BossReach.quakes(false, true, true)
+                && !BossReach.quakes(false, true, false) && !BossReach.quakes(false, false, true));
+        check("a post is a column, and two by two", column(3, ".....", ".....", "..#..", ".....", ".....") && column(3, ".....", ".....", "..##.", "..##.", "....."));
+        check("three wide isn't, nor a wall", !column(3, ".....", ".....", ".###.", ".....", ".....") && !column(3, "..#..", "..#..", "..#..", "..#..", "..#.."));
+        check("nor a single block on the ground", !column(1, ".....", ".....", "..#..", ".....", "....."));
+        check("an alpha turns back past 32 blocks", BossReach.tooFar(32.5) && !BossReach.tooFar(32));
+        var stomper = List.of(Kind.SNAP, Kind.STOMP, Kind.CHARGE);
+        var perched = new BossMoves.Fight(stomper, 12, 4, false, MoveRules.Zone.FRONT, false, 6, Kind.QUAKE, false, true);
+        var c = BossMoves.next(perched, k -> true);
+        check("someone on a column comes first, even twice running", c.why() == BossMoves.Why.PERCH && c.move() == Kind.QUAKE);
+        check("but not while the quake recharges", BossMoves.next(perched, k -> k != Kind.QUAKE).move() != Kind.QUAKE);
+        check("a giant's head stays down after a quake too", BossHide.rest(Body.GIANT, Kind.QUAKE) == 40);
     }
 
     static void bossPicksItsMoveInOrder() {

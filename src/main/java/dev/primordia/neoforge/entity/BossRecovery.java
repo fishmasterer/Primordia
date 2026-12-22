@@ -78,7 +78,7 @@ public final class BossRecovery {
     private int standing() {
         int n = 0;
         for (LivingEntity f : fighters.keySet())
-            if (!down(f)) n++;
+            if (!down(f) && !boss.closedHide().closedTo(f)) n++;
         return n;
     }
 
@@ -100,16 +100,34 @@ public final class BossRecovery {
      */
     private void blow(Entity other, float dealt, @javax.annotation.Nullable DamageSource source) {
         if (!applies()) return;
-        // A ship or vehicle fights for whoever is driving it.
-        LivingEntity fighter = other != null && other.getControllingPassenger() instanceof Player driver ? driver
-                : other instanceof LivingEntity le ? le : null;
+        LivingEntity fighter = fighter(other);
         if (fighter == null || !playersSide(fighter)) return;
+        // Someone it can shoot but has no way to holds its attention, not the fight: it recovers as if they had left.
+        if (boss.closedHide().closedTo(fighter)) {
+            if (!boss.isCalm()) boss.threat().blow(fighter, 0);
+            return;
+        }
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
         if (boss.isCalm()) return;
         boss.threat().blow(fighter, dealt);
         if (source != null) boss.brain().struck(source, fighter);
+    }
+
+    /** Who a blow from {@code e} counts as: a ship or vehicle fights for whoever is driving it. */
+    @javax.annotation.Nullable
+    static LivingEntity fighter(@javax.annotation.Nullable Entity e) {
+        return e != null && e.getControllingPassenger() instanceof Player driver ? driver : e instanceof LivingEntity le ? le : null;
+    }
+
+    /** Led too far from its herd, it drops the fight and starts to recover ({@link AlphaLeash}). */
+    void turnBack() {
+        recovering = boss.getHealth() < boss.getMaxHealth();
+        if (playerFought) tell("entity.boss_recovery.turned_back");
+        fighters.clear();
+        boss.threat().clear();
+        playerFought = false;
     }
 
     /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
