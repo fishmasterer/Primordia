@@ -44,6 +44,11 @@ public final class DeedTests {
                 if (n == 4) want = p == Path.PEACEFUL ? Philosophy.SHEPHERD : p == Path.MIDDLE ? Philosophy.MERCHANT : Philosophy.CONQUEROR;
                 else if (n >= 2 && most) want = p == Path.PEACEFUL ? Philosophy.WARDEN : p == Path.MIDDLE ? Philosophy.SCHOLAR : Philosophy.ZEALOT;
             }
+            // Two paths two each: one of the pairings (Spore parity D1).
+            int pe = Collections.frequency(four, Path.PEACEFUL), mi = Collections.frequency(four, Path.MIDDLE), ag = Collections.frequency(four, Path.AGGRESSIVE);
+            if (pe == 2 && mi == 2) want = Philosophy.BARD;
+            if (pe == 2 && ag == 2) want = Philosophy.KNIGHT;
+            if (mi == 2 && ag == 2) want = Philosophy.DIPLOMAT;
             Philosophy got = Philosophy.of(four);
             seen[got.ordinal()]++;
             check(four + " makes a " + want + ", not a " + got, got == want);
@@ -51,6 +56,11 @@ public final class DeedTests {
         check("each pure philosophy has one way to it", seen[Philosophy.SHEPHERD.ordinal()] == 1 && seen[Philosophy.MERCHANT.ordinal()] == 1 && seen[Philosophy.CONQUEROR.ordinal()] == 1);
         check("every philosophy can be reached", java.util.Arrays.stream(seen).allMatch(n -> n > 0));
         check("no marks at all is a Wanderer", Philosophy.of(List.of()) == Philosophy.WANDERER);
+        check("ten philosophies", Philosophy.values().length == 10);
+        check("each pairing has six ways to it", seen[Philosophy.BARD.ordinal()] == 6 && seen[Philosophy.KNIGHT.ordinal()] == 6 && seen[Philosophy.DIPLOMAT.ordinal()] == 6);
+        check("every one but the Wanderer is one of Spore's archetypes", java.util.Arrays.stream(Philosophy.values()).allMatch(f -> f.archetype().isEmpty() == (f == Philosophy.WANDERER))
+                && java.util.Arrays.stream(Philosophy.values()).map(Philosophy::archetype).distinct().count() == 10);
+        check("powers that strike never touch another town", !Philosophy.mayStrike(true, false) && !Philosophy.mayStrike(false, true) && Philosophy.mayStrike(false, false));
     }
 
     static void lineageMarks() {

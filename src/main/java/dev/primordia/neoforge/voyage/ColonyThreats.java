@@ -132,7 +132,9 @@ public final class ColonyThreats {
 
     /** The colony's turrets. A fed Guard at a Nest of the town's in its land holds off as much as one more. */
     static int turrets(MinecraftServer server, Outpost o) {
-        return o.count(TownBuilding.WATCHTOWER) + (PlanetNests.guarded(server, o) ? 1 : 0);
+        int towers = o.count(TownBuilding.WATCHTOWER);
+        boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.WATCHTOWERS); // the Watchtowers stage power
+        return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0);
     }
 
     /** Nobody answered: the turrets hold it off, or some spice is lost. */

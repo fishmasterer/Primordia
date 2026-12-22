@@ -119,8 +119,8 @@ public final class ColonyDesk {
 
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
-        t.putInt("Cheer", ColonyRules.cheer(o));
-        t.putInt("Lots", ColonyRules.made(o, stage));
+        t.putInt("Cheer", ColonyRules.cheer(o, Outposts.feast(server, o)));
+        t.putInt("Lots", ColonyRules.made(o, stage, Outposts.feast(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));

@@ -90,6 +90,25 @@ public final class EmpireShips {
         return Optional.of(s);
     }
 
+    /**
+     * The Knight's power: a ship like the pilot's own joins them beside their ship for a while, over the fleet's limit.
+     * Never saved, and it goes when the time is up.
+     */
+    static Optional<AllyShip> escort(ServerPlayer p, ShipEntity ship, int ticks) {
+        ServerLevel level = p.serverLevel();
+        AllyShip s = ALLY_SHIP.get().create(level);
+        if (s == null) return Optional.empty();
+        s.pilot = p.getUUID();
+        s.dress(ship.design());
+        s.setCustomName(Notify.text("voyage.power.escort_name", p.getName().getString()));
+        s.moveTo(ship.getX() + 6, Math.min(ship.getY() + 4, level.getMaxBuildHeight() - 12), ship.getZ() + 6, 0, 0);
+        if (!level.addFreshEntity(s)) return Optional.empty();
+        WorldClock.later(p.server, ticks, () -> {
+            if (!s.isRemoved()) s.discard();
+        });
+        return Optional.of(s);
+    }
+
     private static Map<String, AllyShip> flying(ServerPlayer p) {
         return flying.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
     }
@@ -201,7 +220,7 @@ public final class EmpireShips {
 
         @Override
         public void die(DamageSource source) {
-            if (!level().isClientSide && !isRemoved() && !dead && pilot() != null) {
+            if (!level().isClientSide && !isRemoved() && !dead && pilot() != null && !lender.isEmpty()) { // the Knight's escort has no lender to tell
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
                 d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
                 d.setDirty();

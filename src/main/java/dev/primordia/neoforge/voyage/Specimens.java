@@ -92,7 +92,8 @@ public final class Specimens {
     }
 
     static boolean fits(ShipEntity ship, int slots) {
-        return SpecimenRules.fits(ship.stats().rows() * 9, ship.stats().pens(), used(ship), stacks(ship), slots);
+        boolean deep = ship.owner() != null && ship.level() instanceof ServerLevel sl && Deeds.holds(sl.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.DEEP_BAY);
+        return SpecimenRules.fits(ship.stats().rows() * 9 + (deep ? dev.primordia.core.voyage.StagePower.DEEP_BAY_SLOTS : 0), ship.stats().pens(), used(ship), stacks(ship), slots);
     }
 
     @Nullable
@@ -249,7 +250,7 @@ public final class Specimens {
     }
 
     /** What a badge knows a creature by: its species' id, or for Minecraft's animals their kind's. */
-    private static String species(Entity e) {
+    static String species(Entity e) {
         return e instanceof CreatureEntity c && c.genome().isPresent() ? c.genome().get().id().toString() : EntityType.getKey(e.getType()).toString();
     }
 

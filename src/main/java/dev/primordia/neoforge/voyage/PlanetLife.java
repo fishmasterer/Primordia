@@ -211,7 +211,9 @@ public final class PlanetLife {
         if (here.isEmpty() || p.isSpectator()) return;
         String id = here.get().getKey();
         Planet planet = here.get().getValue();
-        first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
+        if (first(p, id, planet, SurveyRules.LANDED) // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
+                && Deeds.holds(p, dev.primordia.core.voyage.StagePower.KINDRED) && ShipPowers.befriendNear(p) > 0)
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.stage_power.kindred");
         Planet.Life life = planet.life();
         if (p.level() instanceof PlanetLevel made) reach(p, made, id, planet);
         if (p.level() instanceof PlanetLevel made && life.hasApex()) {
