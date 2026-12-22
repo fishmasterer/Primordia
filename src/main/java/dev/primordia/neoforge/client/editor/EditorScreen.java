@@ -228,7 +228,7 @@ public class EditorScreen extends Screen {
     public void removed() {
         super.removed();
         thumbs.close();
-        hintsSeen = true;
+        if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
     }
@@ -464,10 +464,10 @@ public class EditorScreen extends Screen {
         toolbar.add(redo);
         undoButton = undo;
         redoButton = redo;
-        var helpB = tb(Component.literal("?"), b -> { showHints = !showHints; hintsSeen = true; rebuildWidgets(); })
+        var helpB = tb(Component.literal("?"), b -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .bounds(prevX0 + 4, prevY1 - 16, 14, 14)
                 .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hints.tip"))));
-        if (showHints) helpB.primary();
+        if (hintsShown() || !hintsSeen) helpB.primary();
         Button help = helpB.build();
         addRenderableWidget(help);
         toolbar.add(help);
@@ -653,6 +653,26 @@ public class EditorScreen extends Screen {
     /** Whether the how-to lines show over the preview; they open by themselves the first time the editor does. */
     private static boolean hintsSeen;
     private boolean showHints = !hintsSeen;
+    /** True while the how-to card is open only because the editor opened it, not the player. */
+    private boolean hintsByThemselves = !hintsSeen;
+
+    /**
+     * Whether the how-to card is drawn. Opened by itself, it stays shut when it would cover much of the creature
+     * (a small window or a big GUI scale; playtest 22 Dec 2026); the "?" stays lit until it has been read.
+     */
+    private boolean hintsShown() {
+        return showHints && !(hintsByThemselves && hintsHeight() > (prevY1 - prevY0) * 0.4);
+    }
+
+    private int hintsWidth() {
+        return Math.min(220, prevX1 - prevX0 - 12);
+    }
+
+    private int hintsHeight() {
+        int lines = 0;
+        for (String k : HINTS) lines += font.split(Component.literal("- " + Tidepool.tr(k)), hintsWidth() - 12).size();
+        return lines * 10 + 10;
+    }
 
     /** Development screenshots ({@code DevShots}): select a part (or a vertebra) and pick the controls tab. */
     public void devShow(int part, boolean shape, int vert) {
@@ -1392,7 +1412,7 @@ public class EditorScreen extends Screen {
             g.drawString(font, Tidepool.tr("editor.pen.hint_moves"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
             renderHandles(g, mouseX, mouseY);
-            if (showHints) renderHints(g);
+            if (hintsShown()) renderHints(g);
         }
         g.pose().popPose();
 
@@ -1424,7 +1444,7 @@ public class EditorScreen extends Screen {
 
     /** The how-to card, just above the "?" button, in the preview's lower-left corner. */
     private void renderHints(GuiGraphics g) {
-        int w = Math.min(220, prevX1 - prevX0 - 12), lh = 10;
+        int w = hintsWidth(), lh = 10;
         List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
         for (String k : HINTS) lines.addAll(font.split(Component.literal("- " + Tidepool.tr(k)), w - 12));
         int h = lines.size() * lh + 10, x = prevX0 + 4, y = prevY1 - 20 - h;
