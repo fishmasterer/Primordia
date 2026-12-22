@@ -407,6 +407,10 @@ public final class Hangars {
             DryDock.stop(p, msg.owner());
             return;
         }
+        if (msg.act().equals("learn")) { // the Journal asks for it too, away from any pad
+            ShipLessons.act(p, msg.text());
+            return;
+        }
         if (!Voyage.atPad(p, msg.pos())) return;
         CrewRights c = Voyage.Data.get(p.server).ship(p.getUUID()).map(ShipRecord::crew).orElse(CrewRights.MINE);
         switch (msg.act()) {

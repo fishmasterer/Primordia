@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/acid_sac",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 50,
+ "tiers": 3,
+ "reach": 0.35,
+ "stats": {
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:ink_puff"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_deep_ocean"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

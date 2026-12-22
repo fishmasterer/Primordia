@@ -91,7 +91,14 @@ public enum ShipPart {
     // ---- the Kiln's gift ----
     KINDLING("kindling", "Kindling", Slot.BELT, 0, 0, 0, 0, 0, 0, Kindling.FIND,
             "Use over a planet to raise it to Living at once. Your town has 42 uses, for good. Given by the Kiln's forge.",
-            Hull.cost("primordia:kiln_fire", 1, "minecraft:gold_ingot", 8, "minecraft:amethyst_shard", 8));
+            Hull.cost("primordia:kiln_fire", 1, "minecraft:gold_ingot", 8, "minecraft:amethyst_shard", 8)),
+    // ---- ground tools: these move the planet's own blocks ----
+    SHAPER("shaper", "Shaper", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Hold use to shape the ground under the ship. The scroll wheel goes through raise, lower, level and smooth. It reaches further as you rank up.",
+            Hull.cost("minecraft:piston", 2, "minecraft:iron_ingot", 6, "primordia:moonsalt", 4)),
+    RIVER_LINE("river_line", "River line", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use at one end of a river, then at the other, up to 64 blocks away. The channel fills from the sea, or from a spring at its higher end.",
+            Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4));
 
     /**
      * How far using this tool near an empire's post moves that empire's standing with the town: the size of a
