@@ -1,0 +1,126 @@
+{
+    DataVersion: 1,
+    Atlas: {
+        c6952b68-0ced-4cd4-92fa-5836df515278: [
+            "0c104199-90bc-4dac-d637-5792b67e8f35"
+        ]
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market"
+            ],
+            Citizens: 12,
+            Colour: 9932677,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 202391961, -1866707540, -701016174, -1233219787],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Lungate",
+            Pos: [I; -7697471, -2147483648, 7760022],
+            RingLevel: 1,
+            Speciality: "minecraft:white_wool",
+            Species: [I; -1838588886, -1903460054, -1466992834, -333986576],
+            StockFOOD: 216L,
+            StockFUEL: 0L,
+            StockMATERIALS: 20L,
+            StockWEALTH: 5L,
+            Trait: "MERCHANT",
+            Wants: [
+                "minecraft:sugar_cane",
+                "minecraft:pumpkin",
+                "minecraft:string"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        0ca12000-9dd6-4dab-8145-3b285e70fc78: [],
+        4029e8bb-6a2d-4b03-b3c1-ce6e85b6ba89: [],
+        43cf778a-e471-426f-a78d-97cf84a6bb3f: [
+            "8c961a44-2f44-4b3a-8883-1c606a91d7ae",
+            "b0ccd92f-a8d2-40ce-8350-c33a758adf5a",
+            "9f89906c-5960-4e23-8413-74bd9de354a1",
+            "5c92b13f-5667-4764-9464-a7c2af4cd28f"
+        ],
+        5c92b13f-5667-4764-9464-a7c2af4cd28f: [
+            "8c961a44-2f44-4b3a-8883-1c606a91d7ae",
+            "b0ccd92f-a8d2-40ce-8350-c33a758adf5a",
+            "9f89906c-5960-4e23-8413-74bd9de354a1",
+            "43cf778a-e471-426f-a78d-97cf84a6bb3f"
+        ],
+        634aefa7-8a1a-418f-be34-92f34468d657: [
+            "b673e6ec-99fd-450d-94e0-d352ac47a4d6",
+            "b4ca3012-711b-45a3-8057-724c3e817914"
+        ],
+        722e50c2-5892-407d-ac62-c0cd4b502dfa: [],
+        752567ea-3ab7-488b-9000-bd944068133c: [],
+        765747ce-7855-4b51-97b7-8a965bdbda11: [],
+        849b384f-2985-4858-8c1f-bc69b852c646: [],
+        8c961a44-2f44-4b3a-8883-1c606a91d7ae: [
+            "b0ccd92f-a8d2-40ce-8350-c33a758adf5a",
+            "9f89906c-5960-4e23-8413-74bd9de354a1",
+            "5c92b13f-5667-4764-9464-a7c2af4cd28f",
+            "43cf778a-e471-426f-a78d-97cf84a6bb3f"
+        ],
+        9f89906c-5960-4e23-8413-74bd9de354a1: [
+            "8c961a44-2f44-4b3a-8883-1c606a91d7ae",
+            "b0ccd92f-a8d2-40ce-8350-c33a758adf5a",
+            "5c92b13f-5667-4764-9464-a7c2af4cd28f",
+            "43cf778a-e471-426f-a78d-97cf84a6bb3f"
+        ],
+        afb4dc7b-62ae-480b-a70f-7b545eccfde3: [],
+        b0ccd92f-a8d2-40ce-8350-c33a758adf5a: [
+            "8c961a44-2f44-4b3a-8883-1c606a91d7ae",
+            "9f89906c-5960-4e23-8413-74bd9de354a1",
+            "5c92b13f-5667-4764-9464-a7c2af4cd28f",
+            "43cf778a-e471-426f-a78d-97cf84a6bb3f"
+        ],
+        b4ca3012-711b-45a3-8057-724c3e817914: [
+            "634aefa7-8a1a-418f-be34-92f34468d657",
+            "b673e6ec-99fd-450d-94e0-d352ac47a4d6"
+        ],
+        b673e6ec-99fd-450d-94e0-d352ac47a4d6: [
+            "634aefa7-8a1a-418f-be34-92f34468d657",
+            "b4ca3012-711b-45a3-8057-724c3e817914"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 202391961, -1866707540, -701016174, -1233219787],
+            CutSince: -1L,
+            Events: [],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: 0L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -963302552, 216878292, -1829087178, -548318600],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    WantFilled: {
+        "2eb03a2b-a6d6-cf61-9148-5112a6d0df0e|minecraft:sand": 0L,
+        "3575babb-0303-4cf2-2d93-4b6afe3367f3|minecraft:sand": 0L,
+        "3575babb-0303-4cf2-2d93-4b6afe3367f3|minecraft:wheat": 0L,
+        "47ede47a-5ebc-78ab-46b2-d273a00b9a20|minecraft:wheat": 0L,
+        "96fa70b6-dddc-c41c-787b-53698fe68665|minecraft:sand": 0L,
+        "d117bfb0-abed-7b97-56ce-64759eb3277c|minecraft:honeycomb": 0L
+    }
+}
