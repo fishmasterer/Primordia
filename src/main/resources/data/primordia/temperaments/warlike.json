@@ -1,0 +1,22 @@
+{
+  "name": "Warlike",
+  "common": true,
+  "start": -10,
+  "gifts": 0.75,
+  "drift": -2,
+  "war_at": -35,
+  "declares_at": -35,
+  "fights": true,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [],
+  "deeds": {
+    "beat_them": 5
+  },
+  "titles": [
+    "Ascendancy",
+    "Host",
+    "Dominion"
+  ],
+  "blurb": "Soldiers first. They respect a town that beats them."
+}

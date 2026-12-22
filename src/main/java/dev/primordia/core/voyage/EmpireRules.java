@@ -25,10 +25,6 @@ public final class EmpireRules {
     public static final int ALLY_OF_ENEMY = -15;
     /** Your meter with every other empire when you ally with the Gloam. Their alliances with you end. */
     public static final int GLOAM_ALLY = -40;
-    /** A Devout empire's meter with a town that declares a war on anyone but the Gloam. */
-    public static final int DEVOUT_ON_WARMAKER = -10;
-    /** An empire declares war on a town itself when the meter is this low: any empire, and a Warlike one. */
-    public static final int EMPIRE_DECLARES = -60, WARLIKE_DECLARES = -35;
     /** How close a player must be to a post's envoy to deal with it. */
     public static final int REACH = 8;
     /** A post wakes (is built, its envoy steps out) when a player comes this close. */
@@ -39,7 +35,7 @@ public final class EmpireRules {
     /** What a gift of {@code lots} of a spice is worth to an empire, before the ledger's cap and same-day halving. */
     public static int giftWorth(Spice s, int lots, Empire e) {
         int per = e.craved().filter(c -> c == s).isPresent() ? GIFT_CRAVED : GIFT_LOT;
-        return Math.max(1, (int) Math.round(per * Math.max(0, lots) * e.traitOrTrader().gifts));
+        return Math.max(1, (int) Math.round(per * Math.max(0, lots) * e.temperament().gifts()));
     }
 
     /** Whether an empire takes gifts in this stance. Only the Gloam take them from an enemy: it is the long road to them. */
@@ -59,7 +55,7 @@ public final class EmpireRules {
     /** Whether an empire, meeting a town's player on a planet, declares war on that town itself. */
     public static boolean declares(Empire e, Stance stance, int meter) {
         if (stance != Stance.NEUTRAL || e.core()) return false;
-        return meter <= (e.traitOrTrader() == Empire.Trait.WARLIKE ? WARLIKE_DECLARES : EMPIRE_DECLARES);
+        return meter <= e.temperament().declaresAt();
     }
 
     /** Whether an empire that has lost this many war parties to a town asks for peace. The Gloam never do. */
@@ -100,5 +96,64 @@ public final class EmpireRules {
      */
     public static boolean cordonBars(Stance stance, boolean kilnLit, int guardsStanding) {
         return stance == Stance.WAR && !kilnLit && guardsStanding > 0;
+    }
+
+    // ---- pacts, embassies, demands and stars -------------------------------------------------------------------
+
+    /** The meter a trade pact needs, and what its posts pay on top. */
+    public static final int PACT_MIN = 20;
+    public static final double PACT_PAYS = 1.1;
+    /** Lots sold along a pact before the empire will sell a star, and what it asks: this and this much for each planet there. */
+    public static final int LOTS_FOR_STAR = 30, STAR_PRICE = 96, STAR_PER_PLANET = 16;
+    /** An embassy's price in emeralds, and what it adds to the meter each dawn. */
+    public static final int EMBASSY_PRICE = 32, EMBASSY_A_DAY = 1;
+    /** Days between one demand and the next, the lots of spice a met one brings, and what each answer does to the meter. */
+    public static final int DEMAND_DAYS = 7, DEMAND_LOTS = 2, DEMAND_MET = -15, DEMAND_REFUSED = -10;
+    /** Days an alliance lasts before the ally may give a border star, once. */
+    public static final int GIFT_STAR_DAYS = 10;
+    /** Raiders in a Gloam raid on a pilot at a star by their border. */
+    public static final int GLOAM_RAID = 2;
+
+    /** Why a trade pact is refused, or empty. */
+    public static Optional<String> pactRefusal(Empire e, Stance stance, int meter, boolean had) {
+        if (had || e.core() || stance == Stance.WAR) return Optional.of("not_now");
+        return meter < PACT_MIN ? Optional.of("no_pact") : Optional.empty();
+    }
+
+    /** Why an embassy is refused, or empty. */
+    public static Optional<String> embassyRefusal(Empire e, Stance stance, boolean had, int emeralds) {
+        if (had || e.core() || stance == Stance.WAR) return Optional.of("not_now");
+        return emeralds < EMBASSY_PRICE ? Optional.of("no_emeralds") : Optional.empty();
+    }
+
+    /** Why nothing can be demanded, or empty. {@code sinceLast} is in days, or negative if nothing ever was. */
+    public static Optional<String> demandRefusal(Empire e, Stance stance, long sinceLast) {
+        if (e.core() || stance != Stance.NEUTRAL) return Optional.of("not_now");
+        return sinceLast >= 0 && sinceLast < DEMAND_DAYS ? Optional.of("demanded") : Optional.empty();
+    }
+
+    /**
+     * Whether an empire gives in to a demand: when the town is the stronger. A town counts its stars, its allies and
+     * the war parties it has ever beaten; an empire its stars, and three more if it is one that fights.
+     */
+    public static boolean givesIn(Empire e, int empireStars, int townStars, int allies, int partiesBeaten) {
+        return townStars + 2 * allies + partiesBeaten > empireStars + (e.temperament().fights() ? 3 : 0);
+    }
+
+    /** Why a star can't be bought, or empty. */
+    public static Optional<String> buyRefusal(boolean pact, int lots, boolean home, int emeralds, int price) {
+        if (!pact || lots < LOTS_FOR_STAR) return Optional.of("not_offered");
+        if (home) return Optional.of("home_star");
+        return emeralds < price ? Optional.of("no_emeralds") : Optional.empty();
+    }
+
+    public static int starPrice(int planets) {
+        return STAR_PRICE + STAR_PER_PLANET * planets;
+    }
+
+    /** Whether a warm meter cools for want of a visit: never into the cold, and only for those who mind. */
+    public static boolean bored(Empire e, int meter, long daysSince) {
+        int after = e.temperament().boredAfter();
+        return after > 0 && meter > 0 && daysSince > after;
     }
 }

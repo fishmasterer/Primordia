@@ -31,6 +31,7 @@ public final class ShipClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Voyage.SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.CORSAIR.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.ShipTools.SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
@@ -57,11 +58,11 @@ public final class ShipClient {
         else connection.levels().remove(key);
     }
 
-    /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */
+    /** The server opened (or refreshed) the hail screen: the player used a Trade Post or its envoy, or hailed from the galaxy map. */
     public static void openEnvoy(dev.primordia.neoforge.voyage.VoyagePayloads.Envoy msg) {
         if (msg.screen().isEmpty()) return;
-        if (Minecraft.getInstance().screen instanceof EnvoyScreen open) open.refresh(msg.screen());
-        else Minecraft.getInstance().setScreen(new EnvoyScreen(msg.screen()));
+        if (Minecraft.getInstance().screen instanceof HailScreen open) open.refresh(msg.screen());
+        else Minecraft.getInstance().setScreen(new HailScreen(msg.screen(), Minecraft.getInstance().screen instanceof GalaxyMapScreen map ? map : null));
     }
 
     /** The server opened the Ship Editor: the pilot used a pad with their ship parked on it. */
