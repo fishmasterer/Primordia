@@ -1,0 +1,18 @@
+{
+    Pads: {
+        34095464-f8f6-44ab-bac3-e454c6636de4: {
+            Dim: "minecraft:overworld",
+            Pos: 237372977244516289L
+        }
+    },
+    Ships: [
+        {
+            Owner: [I; 1, 2, 3, 4],
+            Hull: "dart",
+            Generation: 2,
+            Body: [I; 5, 6, 7, 8],
+            Wrecked: 0b,
+            Fuel: 3
+        }
+    ]
+}

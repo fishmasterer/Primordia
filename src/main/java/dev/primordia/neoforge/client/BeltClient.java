@@ -192,14 +192,14 @@ public final class BeltClient {
             ShipPart p = d.belt().get(i);
             int sx = x + 1 + i * SLOT, sy = y + 1;
             boolean poor = energy < BeltRules.tool(p).energy(), up = p == ShipPart.WARD_SHIELD && ward;
-            g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, up ? 0xFF1E6A78 : 0xFF12303A);
-            thumb(g, p, sx + SLOT / 2, sy + SLOT / 2, 15, d.trimPaint() >= 0 ? d.trimPaint() : paint, d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF);
+            g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, up ? 0xFF3C98A8 : 0xFF45707C);
+            thumb(g, p, sx + SLOT / 2 + 1, sy + SLOT / 2 + 2, 21, d.trimPaint() >= 0 ? d.trimPaint() : paint, d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF);
             g.pose().pushPose();
             g.pose().translate(0, 0, 250); // over the 3D picture
             int sweep = Math.round((SLOT - 2) * cooling.getOrDefault(p, 0f));
             if (poor) g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, 0xA0301010);
-            else if (sweep > 0) g.fill(sx + 1, sy + SLOT - 1 - sweep, sx + SLOT - 1, sy + SLOT - 1, 0xA0000A10);
-            g.drawString(font, String.valueOf(i + 1), sx + 2, sy + 2, 0xFFB8D8DC, true);
+            else if (sweep > 0) g.fill(sx + 1, sy + SLOT - 1 - sweep, sx + SLOT - 1, sy + SLOT - 1, 0x90000A10);
+            g.drawString(font, String.valueOf(i + 1), sx + 2, sy + 2, 0xFFFFFFFF, true);
             if (i == inHand) {
                 g.renderOutline(sx - 1, sy - 1, SLOT + 2, SLOT + 2, 0xFFFFFFFF);
                 g.renderOutline(sx, sy, SLOT, SLOT, BeltRules.tool(p).weapon() ? 0xFFF08A5A : 0xFF6AE0E8);

@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "style", "orders");
+            "sneak", "swaphands", "style", "orders");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -222,12 +222,12 @@ public final class JournalGuide {
             new Page("shipyard", "Designing your ship", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, then click a part to fit it or drag it onto the ship, where it snaps onto its mount. Paint colours the plates and the trim. You pay only for what is new.",
                     "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive's level decides how far you can hop.",
-                    "Two fittings always work: Hull plating, an Afterburner, a Star scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, or a Floodlight. The tool belt under the ship holds weapons and tools. Greyed parts are found on the planets.")),
+                    "Fittings always work: Hull plating, an Afterburner, a Star scoop that fills the tank above the clouds, a Cargo magnet for loose items, or a Floodlight. The tool belt holds weapons and tools. Greyed parts are found on the planets.")),
             new Page("ship_tools", "Ship tools and weapons", List.of(
                     "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
                     "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
-                    "Hold use with the Lift beam over a creature or an item to lift it aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to move creatures to and from Storage.")),
+                    "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship charges there for free.",
                     "Hold your Town Blueprint there and place Houses, a Market, a Granary and a Workshop on the plots round the Outpost block. They are paid from your town's stockpile at home and your kin build them.",

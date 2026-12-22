@@ -714,10 +714,10 @@ public class ShipEditorScreen extends Screen {
         for (int i = 0; i < beltCount(); i++) {
             int x = beltX() + i * size;
             boolean picked = open ? snap == Mount.BELT && beltSlot == i : selected == Mount.BELT && beltSlot == i;
-            g.fill(x, y, x + size - 1, y + size - 1, i >= room ? 0xC0501818 : 0xC0081C24);
+            g.fill(x, y, x + size - 1, y + size - 1, i >= room ? 0xC0501818 : design.onBelt(i) != null ? 0xFF45707C : 0xC0081C24);
             g.renderOutline(x, y, size - 1, size - 1, picked ? 0xFFFFFFFF : open ? T.dna() : i == hot ? T.head() : 0xFF2E6A74);
             ShipPart p = design.onBelt(i);
-            if (p != null) thumb(g, new ShipPartList.Entry(null, p), x + size / 2, y + size / 2, size - 4);
+            if (p != null) thumb(g, new ShipPartList.Entry(null, p), x + size / 2, y + size / 2, size);
             else Tidepool.centred(g, font, String.valueOf(i + 1), x + size / 2, y + size / 2 - 4, 0xFF3C5A5E, false);
         }
         if (hot >= 0 && carried == null) {

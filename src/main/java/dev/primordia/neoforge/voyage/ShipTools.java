@@ -367,7 +367,7 @@ public final class ShipTools {
         LivingEntity best = null;
         double bestDot = 0.94; // about 20 degrees off the crosshair
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
-                e -> e != ship && !ship.hasPassenger(e) && mayHurt(p, ship, e))) {
+                e -> e != ship && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && mayHurt(p, ship, e))) {
             Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
             double dot = to.normalize().dot(look);
             if (to.length() <= range && dot > bestDot && p.hasLineOfSight(e)) {

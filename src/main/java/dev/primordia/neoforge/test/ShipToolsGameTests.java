@@ -128,7 +128,7 @@ public final class ShipToolsGameTests {
         return d;
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_energy", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "ship_tools_energy", timeoutTicks = 100, skyAccess = true)
     public static void toolsDrainTheTankAndThePadFillsIt(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.WARD_SHIELD));
         try {
@@ -176,7 +176,7 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_weapons", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "ship_tools_weapons", timeoutTicks = 100, skyAccess = true)
     public static void theCannonTheBeamAndTheBombHurtMonstersAndSpareTheGround(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.BEAM, ShipPart.GROUND_BOMB));
         try {
@@ -209,12 +209,13 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_seeker", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "ship_tools_seeker", timeoutTicks = 100, skyAccess = true)
     public static void aSeekerFliesToWhatItLockedAndABombFalls(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.SEEKER, ShipPart.GROUND_BOMB));
         Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
         int full = r.energy();
-        r.look(r.p, helper.spawn(EntityType.ARMOR_STAND, new BlockPos(6, 6, 6)));
+        r.look(r.p, husk);
+        r.p.setXRot(-90); // straight up
         r.press(r.p, ShipPart.SEEKER, true);
         boolean free = r.energy() == full;
         r.look(r.p, husk);
@@ -240,11 +241,12 @@ public final class ShipToolsGameTests {
         });
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_seats", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "ship_tools_seats", timeoutTicks = 100, skyAccess = true)
     public static void theGunnerFiresAndTheOperatorWorksTheTools(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.WARD_SHIELD).with(ShipPart.CABIN));
         try {
             ServerPlayer gunner = TestPlayers.mock(helper), operator = TestPlayers.mock(helper);
+            dev.primordia.neoforge.entity.NestBlock.hatch(operator);
             helper.assertTrue(gunner.startRiding(r.ship, true) && operator.startRiding(r.ship, true), "Two more aboard");
             Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
             r.look(gunner, husk);
@@ -257,7 +259,7 @@ public final class ShipToolsGameTests {
             int before = r.energy();
             r.tap(operator, ShipPart.PULSE_CANNON, true);
             helper.assertTrue(r.energy() == before, "The operator fires nothing");
-            Stages.enter(operator, dev.primordia.core.stage.Stage.VOYAGE);
+            Stages.markCompleted(operator, dev.primordia.core.stage.Stage.CIVILIZATION);
             r.press(operator, ShipPart.WARD_SHIELD, false);
             helper.assertTrue(r.ship.wardUp(), "With them, the operator raises the shield");
             r.press(r.p, ShipPart.WARD_SHIELD, false);
@@ -273,7 +275,7 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_lift", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "ship_tools_lift", timeoutTicks = 200, skyAccess = true)
     public static void theLiftBeamPullsAPigAboardAndSetsItDown(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.LIFT_BEAM));
         Mob pig = r.spawn(EntityType.PIG, 3, 2, 3);
@@ -326,7 +328,7 @@ public final class ShipToolsGameTests {
         });
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_lift_rules", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "ship_tools_lift_rules", timeoutTicks = 100, skyAccess = true)
     public static void theLiftBeamLeavesWhatIsNotYours(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.LIFT_BEAM).with(ShipPart.DEEP_HOLD));
         ServerPlayer q = TestPlayers.mock(helper);
@@ -370,7 +372,7 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_pvp", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "ship_tools_pvp", timeoutTicks = 100, skyAccess = true)
     public static void weaponsHurtAnotherTeamOnlyInAWarWithPvpOn(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON));
         var server = r.p.server;
