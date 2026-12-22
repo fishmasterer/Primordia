@@ -22,6 +22,7 @@ import dev.primordia.neoforge.tribe.Tribes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -30,6 +31,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /** Founding a tribe at a Totem, its first kin and its food (Tribe stage, part 1). */
 @GameTestHolder(Primordia.MODID)
@@ -402,6 +404,106 @@ public final class TribeGameTests {
             cleanUp(helper, now);
             helper.succeed();
         });
+    }
+
+    /** A team has one tribe and one town; teammates move through the stages with it, and may found again once alone. */
+    @GameTest(template = "floor", batch = "team_tribe")
+    public static void aTeamSharesOneTribeAndTown(GameTestHelper helper) {
+        ServerPlayer chief = player(helper, true), mate = player(helper, true);
+        var server = chief.server;
+        var roster = dev.primordia.neoforge.team.Teams.roster(server);
+        UUID team = UUID.randomUUID();
+        roster.restore(team, java.util.List.of(chief.getUUID(), mate.getUUID()));
+        TotemBlockEntity totem = totem(helper, chief);
+        ownNestsAround(helper, chief);
+        freeLand(helper);
+        helper.assertTrue(Tribes.foundingRefusal(mate, totem).isEmpty(), "Before the tribe either may found: " + Tribes.foundingRefusal(mate, totem));
+        dev.primordia.neoforge.stage.TeamStages.follow(mate);
+        helper.assertTrue(Stages.current(mate).equals(Stage.CREATURE), "No tribe yet, nothing to follow");
+        Tribe tribe = Tribes.found(chief, totem, "Team Tribe").orElseThrow();
+
+        helper.assertTrue(Tribes.foundingRefusal(mate, totem).equals(Optional.of(dev.primordia.core.tribe.Founding.Refusal.TEAM_HAS_TRIBE)),
+                "One tribe per team: " + Tribes.foundingRefusal(mate, totem));
+        dev.primordia.neoforge.stage.TeamStages.follow(mate);
+        helper.assertTrue(Stages.current(mate).equals(Stage.TRIBE) && !Tribes.leadsTribe(mate), "The teammate is in the Tribe stage, leading nothing");
+        helper.assertTrue(Tribes.teamTribe(mate).filter(t -> t.id().equals(tribe.id())).isPresent()
+                && !dev.primordia.neoforge.progress.LoopGoals.goals(mate).isEmpty(), "Their goals are the team's tribe's");
+        dev.primordia.neoforge.stage.TeamStages.follow(mate);
+        helper.assertFalse(Stages.readyToEnter(mate), "The Tribe stage isn't done before the tribe's goal is");
+
+        // The chief's tribe becomes a town: the teammate finishes the stage and enters Civilization too.
+        Stages.completeCurrent(chief);
+        BlockPos hallAt = helper.absolutePos(TOTEM);
+        dev.primordia.neoforge.civ.TownSavedData.get(server).put(new dev.primordia.core.civ.Town(tribe.id(), chief.getUUID(), "Team Town",
+                new dev.primordia.core.civ.Town.Hall(tribe.totem().dim(), hallAt.getX() + 1, hallAt.getY(), hallAt.getZ()),
+                dev.primordia.core.civ.TownStyle.MERCANTILE, 0, 0));
+        dev.primordia.neoforge.stage.TeamStages.follow(mate);
+        helper.assertTrue(Stages.current(mate).equals(Stage.CIVILIZATION), "Civilization with the team's town: " + Stages.current(mate));
+        helper.assertTrue(dev.primordia.neoforge.civ.Towns.teamTown(mate).isPresent() && dev.primordia.neoforge.civ.Towns.ledBy(mate).isEmpty(), "In the town, not leading it");
+
+        // Once the town's Launch Pad stands, a member who finished Civilization moves on to Voyage, whoever placed it.
+        dev.primordia.neoforge.stage.TeamStages.follow(chief);
+        Stages.completeCurrent(chief);
+        helper.assertTrue(Stages.current(chief).equals(Stage.CIVILIZATION), "No pad yet: " + Stages.current(chief));
+        var voyage = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        voyage.setPad(tribe.id(), new dev.primordia.neoforge.voyage.Voyage.Site(tribe.totem().dim(), hallAt.offset(5, 0, 5)));
+        dev.primordia.neoforge.stage.TeamStages.follow(chief);
+        dev.primordia.neoforge.stage.TeamStages.follow(mate);
+        helper.assertTrue(Stages.current(chief).equals(Stage.VOYAGE), "Voyage with the town's pad: " + Stages.current(chief));
+        helper.assertTrue(Stages.current(mate).equals(Stage.CIVILIZATION), "Not before Civilization is done: " + Stages.current(mate));
+        dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, tribe.id(), java.util.List.of());
+
+        // Alone again, a team of one: they may found their own.
+        roster.leave(mate.getUUID());
+        helper.assertTrue(Tribes.teamTribe(mate).isEmpty(), "No tribe of their own yet");
+        helper.assertFalse(Tribes.foundingRefusal(mate, totem).equals(Optional.of(dev.primordia.core.tribe.Founding.Refusal.TEAM_HAS_TRIBE)), "A team of one may found");
+        helper.assertTrue(dev.primordia.neoforge.progress.LoopGoals.goals(mate).stream().noneMatch(g -> g.text().isBlank())
+                && !dev.primordia.neoforge.progress.LoopGoals.goals(mate).isEmpty(), "And the tracker shows how");
+        helper.assertFalse(dev.primordia.neoforge.civ.Towns.readyToFound(mate), "But a town needs a tribe that met its goal");
+
+        // Two chiefs who team up both keep their tribes.
+        Tribe other = Tribe.found(UUID.randomUUID(), mate.getUUID(), "Second Tribe", new Tribe.Totem(tribe.totem().dim(), hallAt.getX() + 500, 64, hallAt.getZ()),
+                tribe.copy(), 0, 0, 0);
+        TribeSavedData.get(server).put(other);
+        roster.restore(UUID.randomUUID(), java.util.List.of(chief.getUUID(), mate.getUUID()));
+        helper.assertTrue(Tribes.teamTribe(mate).filter(t -> t.id().equals(other.id())).isPresent()
+                && Tribes.teamTribe(chief).filter(t -> t.id().equals(tribe.id())).isPresent(), "Each chief still leads their own");
+
+        roster.leave(mate.getUUID());
+        roster.leave(chief.getUUID());
+        dev.primordia.neoforge.civ.TownSavedData.get(server).remove(tribe.id());
+        cleanUp(helper, other);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Totems stand only on the home planet, and a chief's old Totem counts whatever world it stands in. */
+    @GameTest(template = "floor", batch = "team_tribe_worlds")
+    public static void totemsStandOnlyOnTheHomePlanet(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        var server = p.server;
+        ServerLevel home = helper.getLevel(), nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(((NestBlockEntity) helper.getBlockEntity(NEST)).isOwner(p), "Their own Nest");
+        BlockPos onNest = helper.absolutePos(NEST.above()), far = new BlockPos(8, 100, 8);
+        // The old Totem stands in the Nether (from before the rule).
+        nether.setBlockAndUpdate(far, Primordia.TOTEM.get().defaultBlockState());
+        Tribe t = Tribe.found(UUID.randomUUID(), p.getUUID(), "Far Tribe", new Tribe.Totem("minecraft:the_nether", 8, 100, 8),
+                new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(), dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0);
+        TribeSavedData.get(server).put(t);
+        ((TotemBlockEntity) nether.getBlockEntity(far)).setTribe(t.id());
+
+        helper.assertTrue(placeTotem(p, home, onNest) == null, "The old Totem still stands, in another world");
+        nether.removeBlock(far, false);
+        helper.assertTrue(placeTotem(p, nether, far) == null, "Not in the Nether, even near the old spot");
+        helper.assertTrue(placeTotem(p, home, onNest) != null, "Home on their own Nest, once the old one is gone");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState placeTotem(ServerPlayer p, ServerLevel level, BlockPos at) {
+        var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.UP, at, false);
+        return Primordia.TOTEM.get().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(level, p,
+                net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get()), hit));
     }
 
     @GameTest(template = "floor", batch = "tribe")

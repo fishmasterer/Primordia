@@ -68,10 +68,11 @@ public final class RivalCities {
         return Teams.roster(server).membersWith(t.leader());
     }
 
-    /** The town a player belongs to, if any. */
+    /** The town a player belongs to, if any: the one they lead, else their team's oldest. */
     public static Optional<Town> townOf(MinecraftServer server, UUID player) {
-        for (Town t : TownSavedData.get(server).all()) if (members(server, t).contains(player)) return Optional.of(t);
-        return Optional.empty();
+        TownSavedData data = TownSavedData.get(server);
+        return data.ledBy(player).or(() -> data.all().stream().filter(t -> Teams.allied(server, t.leader(), player))
+                .min(java.util.Comparator.comparing(Town::foundedDay).thenComparing(Town::id)));
     }
 
     static Optional<ServerLevel> level(MinecraftServer server, String dim) {

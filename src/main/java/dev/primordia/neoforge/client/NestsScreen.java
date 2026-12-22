@@ -146,7 +146,7 @@ public class NestsScreen extends Screen {
                 T.tooltip(g, font, java.util.List.of(Tidepool.tr("nest.travel"), n.travel().refusal().isEmpty() ? Tidepool.tr("nest.travel.tip")
                         : Component.translatable("primordia.msg." + n.travel().refusal()).getString()), mouseX, mouseY, width, height);
             if (makeHome[i].visible && makeHome[i].isMouseOver(mouseX, mouseY))
-                T.tooltip(g, font, java.util.List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
+                NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
         }
     }
 

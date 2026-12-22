@@ -82,9 +82,23 @@ public final class Towns {
         return TownSavedData.get(p.server).ledBy(p.getUUID());
     }
 
-    /** Whether the player finished the tribe stage and hasn't entered Civilization yet ("Ready to found a town"). */
+    /**
+     * The town the player lives in: the one they lead, else their team's (a team has one; if two leaders teamed up,
+     * the oldest counts).
+     */
+    public static Optional<Town> teamTown(ServerPlayer p) {
+        return dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
+    }
+
+    /**
+     * Whether the player may found a town as far as stages go ("Ready to found a town"): they finished the tribe stage
+     * and haven't entered Civilization, or they are past it without a town (they left their team, or their tribe died
+     * out) and their own tribe has met the town goal.
+     */
     public static boolean readyToFound(ServerPlayer p) {
-        return Stage.TRIBE.equals(Stages.current(p)) && Stages.readyToEnter(p);
+        String stage = Stages.current(p);
+        if (Stage.TRIBE.equals(stage)) return Stages.readyToEnter(p);
+        return Stage.order(stage) > Stage.order(Stage.TRIBE) && ledBy(p).isEmpty() && Tribes.readyForTown(p.server, p.getUUID());
     }
 
     // ---- the ready moment ---------------------------------------------------------------------------------------
@@ -93,6 +107,7 @@ public final class Towns {
     static void onStageCompleted(PlayerProgressEvent.StageCompleted e) {
         if (!Stage.TRIBE.equals(e.getStage()) || e.advanced()) return;
         ServerPlayer p = e.getServerPlayer();
+        if (Tribes.ledBy(p).isEmpty() && Tribes.teamTribe(p).isPresent() || teamTown(p).isPresent()) return; // TeamStages tells them
         unlockRecipe(p);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("civ.towns.ready_found_town").withStyle(ChatFormatting.GOLD)));
@@ -100,7 +115,7 @@ public final class Towns {
         Notify.news(p, Notify.Tone.HINT, "civ.towns.craft_town_hall_from");
     }
 
-    static void unlockRecipe(ServerPlayer p) {
+    public static void unlockRecipe(ServerPlayer p) {
         p.server.getRecipeManager().byKey(RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
         if (ledBy(p).isPresent()) p.server.getRecipeManager().byKey(CHEST_RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
     }
@@ -113,7 +128,7 @@ public final class Towns {
         Optional<Tribe> tribe = Tribes.ledBy(p);
         Optional<Claimant> land = tribe.map(t -> new Claimant(Claimant.SETTLEMENT, t.id()));
         boolean hasTown = tribe.isPresent() && TownSavedData.get(server).get(tribe.get().id()).isPresent();
-        return new TownFounding.Site(readyToFound(p) || hasTown, land, hasTown,
+        return new TownFounding.Site(readyToFound(p) || hasTown, land, hasTown, !hasTown && teamTown(p).isPresent(),
                 c -> Claims.map(server).ownerAt(c),
                 owner -> friendly(server, p.getUUID(), owner),
                 c -> strangerHomeIn(p, level, c, land));
@@ -177,6 +192,8 @@ public final class Towns {
             case GATE -> "Not ready yet: win all three rival tribes and reach 14 members.";
             case NO_TRIBE -> "A town grows from a tribe. Only a tribe's chief can found one.";
             case HAS_TOWN -> "Your tribe is a town already.";
+            case TEAM_HAS_TOWN -> "Your team already has a town. A team shares one: help at your teammate's Town Hall.";
+            case OTHER_WORLD -> "A Town Hall can only stand on your home planet, in the Overworld.";
             case OUTSIDE_LAND -> "The Town Hall must stand on your tribe's own land.";
             case NOT_BY_TOTEM -> "Place the Town Hall right beside your tribe's Totem: the town grows from your camp.";
         };

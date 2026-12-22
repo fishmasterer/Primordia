@@ -166,7 +166,7 @@ public class NestScreen extends Screen {
             T.tooltip(g, font, List.of(Tidepool.tr("nest.lead." + s.kind().name().toLowerCase(java.util.Locale.ROOT), s.what()),
                     Where.describe(minecraft.player, minecraft.level.dimension().location().toString(), s.x(), s.y(), s.z())), mouseX, mouseY, width, height);
         } else if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) {
-            T.tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
+            NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
         }
     }
 

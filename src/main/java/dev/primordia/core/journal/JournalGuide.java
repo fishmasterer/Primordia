@@ -73,7 +73,7 @@ public final class JournalGuide {
                     "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
-                    "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
+                    "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team builds one tribe and one town together.",
                     "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever first offered the charm leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
@@ -93,7 +93,7 @@ public final class JournalGuide {
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
-                    "Make your last changes at the Nest before you found: your first 4 kin hatch with your body, for free.")),
+                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A team shares one tribe, on your home planet. Teammates who finish the Creature stage join it and move on with it.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
@@ -115,7 +115,7 @@ public final class JournalGuide {
                     "Win each rival one of two ways. Befriend it: play music at its Totem. Or conquer it: break its Totem and beat its chief.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
-                    "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner.",
+                    "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. A team shares one town, on your home planet.",
                     "Place it right beside your tribe's Totem and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
                     "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
             new Page("civ_start", "Your first days as a town", List.of(
