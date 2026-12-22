@@ -135,6 +135,9 @@ public final class ChampionGameTests {
         c.helper.assertTrue(Champion.could(chief) == ChampionRules.Kind.NONE, "A won chief can't be a champion");
         c.strike(chief, 1);
         c.helper.assertFalse(chief.champion().on(), "Not even when it is struck");
+        RivalCamps.forTestsShow(c.p.server, c.record());
+        double body = chief.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        c.helper.assertTrue(Math.abs(chief.getMaxHealth() - Math.max(2 * body, RivalRules.WON_CHIEF_MIN_HEALTH)) < 0.1, "It has an ordinary chief's health again: " + chief.getMaxHealth());
     }
 
     @GameTest(template = "floor", batch = "champion_music", timeoutTicks = 200)
@@ -205,6 +208,7 @@ public final class ChampionGameTests {
             helper.assertTrue(chief.champion().kind() == ChampionRules.Kind.TRIBE && chief.isChampion(), "The first blow does");
             helper.assertTrue(chief.staggers() && chief.fightsAsBoss() && chief.recovery().fighting() && !chief.weakness().applies(), "With a stagger bar, and no tough hide");
             helper.assertTrue(chief.staggerFill() > 0 || chief.getHealth() < chief.getMaxHealth(), "And the blow lands");
+            helper.assertTrue(chief.getMaxHealth() >= RivalRules.CHIEF_MIN_HEALTH && chief.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) >= RivalRules.CHIEF_MIN_ATTACK - 1e-6, "Tough, and it hits hard");
             helper.assertTrue(Champion.could(guard) == ChampionRules.Kind.NONE, "Its guards stay ordinary");
             c.done();
         });
@@ -437,6 +441,7 @@ public final class ChampionGameTests {
         stand(helper, 12000, (f, chief) -> {
             hit(f, chief, 2);
             helper.assertTrue(chief.champion().kind() == ChampionRules.Kind.CITY && chief.phase().now() == 1, "The first blow makes it a champion");
+            helper.assertTrue(chief.getMaxHealth() >= ChampionRules.CITY_HEALTH - 0.1 && chief.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) >= ChampionRules.CITY_ATTACK - 1e-6, "Tough, and it hits hard");
             chief.setNoAi(false);
             chief.setHealth(chief.getMaxHealth() * 0.59f);
             boolean[] yielded = {false};

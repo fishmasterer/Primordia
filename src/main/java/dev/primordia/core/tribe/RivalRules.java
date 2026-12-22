@@ -33,15 +33,24 @@ public final class RivalRules {
      * iron with three kin, by {@code FightModel} in the core tests. (It was 80 when a chief had no fight of its own.)
      */
     public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 450, CHIEF_MIN_ARMOUR = 6;
+    /** And at least this attack: one heavy hit takes 20 to 25% of the health of that same player. */
+    public static final double CHIEF_MIN_ATTACK = 6.2;
+    /** The floors of a chief whose tribe is won, who fights nobody as a champion; its attack is its body's. */
+    public static final double WON_CHIEF_MIN_HEALTH = 80, WON_CHIEF_MIN_ARMOUR = 4;
 
     /** Max health a chief adds on top of its body's (wild) health. */
-    public static double chiefHealthBonus(double bodyHealth) {
-        return Math.max(bodyHealth * (CHIEF_HEALTH_MULTIPLIER - 1), CHIEF_MIN_HEALTH - bodyHealth);
+    public static double chiefHealthBonus(double bodyHealth, boolean won) {
+        return Math.max(bodyHealth * (CHIEF_HEALTH_MULTIPLIER - 1), (won ? WON_CHIEF_MIN_HEALTH : CHIEF_MIN_HEALTH) - bodyHealth);
     }
 
     /** Armour a chief adds on top of its body's own. */
-    public static double chiefArmourBonus(double bodyArmour) {
-        return Math.max(0, CHIEF_MIN_ARMOUR - bodyArmour);
+    public static double chiefArmourBonus(double bodyArmour, boolean won) {
+        return Math.max(0, (won ? WON_CHIEF_MIN_ARMOUR : CHIEF_MIN_ARMOUR) - bodyArmour);
+    }
+
+    /** Attack a chief adds on top of its body's own. */
+    public static double chiefAttackBonus(double bodyAttack, boolean won) {
+        return won ? 0 : Math.max(0, CHIEF_MIN_ATTACK - bodyAttack);
     }
     /** Spore's Normal difficulty sends about 4 to 6 raiders. */
     public static final int RAID_MIN = 4, RAID_MAX = 6;

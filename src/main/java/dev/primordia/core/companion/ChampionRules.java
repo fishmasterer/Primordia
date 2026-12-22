@@ -38,6 +38,8 @@ public final class ChampionRules {
      * its own floor ({@code RivalRules}).
      */
     public static final double CITY_HEALTH = 680, CITY_ARMOUR = 14;
+    /** And at least this attack: one heavy hit takes 25 to 30% of the health of that same player. An apex's takes about 32%. */
+    public static final double CITY_ATTACK = 14;
     /** The camp it fights in, blocks round its Totem. The city's is the square round its bell. Both reach {@link ArenaRules#PAST_RING} further. */
     public static final int CAMP_RING = 10;
     /** Once a champion has fallen or yielded, its guards run for this long (30 s) and start no fight. */

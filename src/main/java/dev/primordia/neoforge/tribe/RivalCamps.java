@@ -61,6 +61,7 @@ public final class RivalCamps {
     public static final String TAG_RIVAL = "PrimordiaRival";
     static final String TAG_CHIEF = "PrimordiaRivalChief";
     static final ResourceLocationHolder CHIEF_HEALTH = new ResourceLocationHolder("rival_chief_health");
+    static final ResourceLocationHolder CHIEF_ATTACK = new ResourceLocationHolder("rival_chief_attack");
     static final ResourceLocationHolder CHIEF_ARMOUR = new ResourceLocationHolder("rival_chief_armour");
 
     /** rival id → entity uuids shown now (chief first if shown). */
@@ -183,6 +184,11 @@ public final class RivalCamps {
         return new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
     }
 
+    /** For tests: {@link #show} for one camp, now. */
+    public static void forTestsShow(MinecraftServer server, RivalTribe r) {
+        show(Rivals.levelOf(server, r.camp().dim()), r, server.overworld().getGameTime());
+    }
+
     /** Spawns the chief (if home) and up to {@link #DISPLAY_CAP} guards, topping up to the record's count. */
     static void show(ServerLevel level, RivalTribe r, long now) {
         List<UUID> list = shown.get().computeIfAbsent(r.id(), k -> new ArrayList<>());
@@ -190,8 +196,10 @@ public final class RivalCamps {
         int guards = 0;
         boolean chief = false;
         for (UUID id : list) {
-            if (find(level.getServer(), id) instanceof CreatureEntity c && isChief(c)) chief = true;
-            else guards++;
+            if (find(level.getServer(), id) instanceof CreatureEntity c && isChief(c)) {
+                chief = true;
+                strengthen(c, r.won()); // won since it came out: an ordinary chief again
+            } else guards++;
         }
         if (!chief && r.chiefHome(now)) spawn(level, r, true);
         for (int i = guards; i < Math.min(DISPLAY_CAP, r.members()); i++) if (spawn(level, r, false) == null) break;
@@ -201,6 +209,26 @@ public final class RivalCamps {
             Entity e = find(level.getServer(), id);
             if (e != null && !isChief(e)) { e.discard(); guards--; }
         }
+    }
+
+    /** Twice a chief's body's health, with floors that make it a real fight until its tribe is won (RivalRules). It keeps its share of health. */
+    private static void strengthen(CreatureEntity chief, boolean won) {
+        float share = chief.getHealth() / chief.getMaxHealth();
+        boolean changed = add(chief, Attributes.MAX_HEALTH, CHIEF_HEALTH, b -> dev.primordia.core.tribe.RivalRules.chiefHealthBonus(b, won));
+        add(chief, Attributes.ARMOR, CHIEF_ARMOUR, b -> dev.primordia.core.tribe.RivalRules.chiefArmourBonus(b, won));
+        add(chief, Attributes.ATTACK_DAMAGE, CHIEF_ATTACK, b -> dev.primordia.core.tribe.RivalRules.chiefAttackBonus(b, won));
+        if (changed) chief.setHealth(share * chief.getMaxHealth());
+    }
+
+    private static boolean add(CreatureEntity chief, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, ResourceLocationHolder id,
+                               java.util.function.DoubleUnaryOperator bonus) {
+        var a = chief.getAttribute(what);
+        if (a == null) return false;
+        double add = bonus.applyAsDouble(a.getBaseValue());
+        var old = a.getModifier(id.id());
+        if (old != null && old.amount() == add) return false;
+        a.addOrReplacePermanentModifier(new AttributeModifier(id.id(), add, AttributeModifier.Operation.ADD_VALUE));
+        return true;
     }
 
     @Nullable
@@ -223,13 +251,7 @@ public final class RivalCamps {
         if (chief) {
             c.getPersistentData().putBoolean(TAG_CHIEF, true);
             c.setCustomName(Component.literal("Chief of the " + r.name()).withStyle(ChatFormatting.GOLD));
-            // Twice the body's health, with a floor so a small-bodied chief is still a real fight (RivalRules).
-            var health = c.getAttribute(Attributes.MAX_HEALTH);
-            if (health != null) health.addOrReplacePermanentModifier(new AttributeModifier(CHIEF_HEALTH.id(),
-                    dev.primordia.core.tribe.RivalRules.chiefHealthBonus(health.getBaseValue()), AttributeModifier.Operation.ADD_VALUE));
-            var armour = c.getAttribute(Attributes.ARMOR);
-            if (armour != null) armour.addOrReplacePermanentModifier(new AttributeModifier(CHIEF_ARMOUR.id(),
-                    dev.primordia.core.tribe.RivalRules.chiefArmourBonus(armour.getBaseValue()), AttributeModifier.Operation.ADD_VALUE));
+            strengthen(c, r.won());
             c.setHealth(c.getMaxHealth());
         }
         c.restrictTo(campPos(r), 16);

@@ -17,8 +17,12 @@ fight that alphas, giants and apexes have: threat, moves, wind-ups, co-op health
 | Calls | Guards within 16 blocks, at half health | Two honour guards are with it from the start |
 | Signature | After its call | In its second phase |
 | Ends | It falls, and is back in 3 minutes while its Totem stands | It yields at a quarter of its health |
-| Health, armour, at least | 450, 6 | 680, 14 |
+| Health, armour, attack, at least | 450, 6, 6.2 | 680, 14, 14 |
+| A heavy hit takes, of the player it is balanced for | 20 to 25% | 25 to 30% |
 | Lasts, by the fight model | 30 to 45 s | 45 to 75 s |
+
+The floors of a tribe's chief go once its tribe is won: it is back to 80 health, 4 armour and its body's attack. A city's
+chief has its floors only for its last stand.
 
 Both have a stagger bar of half their health. Neither has the tough hide of a giant or an apex, so shots and blows count
 in full. The signature is the heaviest move the body has, twice; a body with none charges. Past the edge of its ground it

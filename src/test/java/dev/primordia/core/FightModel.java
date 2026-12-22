@@ -487,7 +487,7 @@ public final class FightModel {
         for (Plan plan : List.of(Plan.TRIBE_CHAMPION, Plan.CITY_CHAMPION)) for (var c : CHIEFS.entrySet()) {
             var body = body(c.getValue());
             double health = plan == Plan.CITY_CHAMPION ? ChampionRules.CITY_HEALTH : RivalRules.CHIEF_MIN_HEALTH, armour = plan == Plan.CITY_CHAMPION ? ChampionRules.CITY_ARMOUR : RivalRules.CHIEF_MIN_ARMOUR;
-            out.add(new Boss(c.getKey() + (plan == Plan.CITY_CHAMPION ? " city" : " tribe"), plan, BossHide.Body.PARTS, body.sides(), with(body.moves(), Kind.CHARGE), Signature.HEAVIEST, health, armour, 0, 0));
+            out.add(new Boss(c.getKey() + (plan == Plan.CITY_CHAMPION ? " city" : " tribe"), plan, BossHide.Body.PARTS, body.sides(), with(body.moves(), Kind.CHARGE), Signature.HEAVIEST, health, armour, 0, plan == Plan.CITY_CHAMPION ? ChampionRules.CITY_ATTACK : RivalRules.CHIEF_MIN_ATTACK));
         }
         return out;
     }

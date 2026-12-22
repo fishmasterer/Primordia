@@ -301,6 +301,7 @@ final class CityGuards {
             if (chief.isDowned()) chief.getUp(1);
             floor(chief, Attributes.MAX_HEALTH, ChampionRules.CITY_HEALTH);
             floor(chief, Attributes.ARMOR, ChampionRules.CITY_ARMOUR);
+            floor(chief, Attributes.ATTACK_DAMAGE, ChampionRules.CITY_ATTACK);
             chief.setHealth(chief.getMaxHealth());
             Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, 0));
             duties.get().put(chief.getUUID(), d);
