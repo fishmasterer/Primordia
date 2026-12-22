@@ -213,10 +213,17 @@ public final class NestWorkGameTests {
         BlockPos o = helper.absolutePos(new BlockPos(1, 1, 6));
         // An open order an earlier test left in a neighbouring arena lies in this Nest's ground too, and the Builder
         // would go to the nearer one: close them, so the test doesn't hang on which tests ran before it.
-        var board = dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board();
+        var level = helper.getLevel();
+        var board = dev.primordia.neoforge.work.WorkData.get(level.getServer()).board();
         String dim = helper.getLevel().dimension().location().toString();
         for (var left : board.all())
             if (left.status().open() && left.dimension().equals(dim) && left.distanceSq(o.getX(), o.getY(), o.getZ()) < 96 * 96) left.cancel();
+        // So does land an earlier test claimed and left: nobody else's Builder may touch it, and the order would close unbuilt.
+        for (int x = 0; x < 3; x++) {
+            BlockPos at = o.east(x);
+            dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), at).ifPresent(left ->
+                    dev.primordia.neoforge.claim.Claims.unclaim(level.getServer(), dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), at), left));
+        }
         var order = new dev.primordia.core.work.WorkOrder(java.util.UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(owner.getUUID()), WorkGameTests.WALL,
                 helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, false);
         helper.assertTrue(dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "Order taken");
