@@ -3,6 +3,13 @@
   "values": [
     "primordia:ship_wall",
     "primordia:ship_lamp",
-    "primordia:ship_door"
+    "primordia:ship_door",
+    "primordia:ship_window",
+    "primordia:ship_display",
+    "primordia:ship_helm",
+    "primordia:ship_console",
+    "primordia:ship_bay",
+    "primordia:ship_core",
+    "primordia:ship_ladder"
   ]
 }

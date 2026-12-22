@@ -265,7 +265,7 @@ public final class JournalScenes {
                     step("Claim a hulk, or strip it.", "You have five minutes.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_inside", List.of(
                     step("Use the bay door to go in.", "Or press [key:inside] in your seat.", you(Spot.LEFT), key("inside", Spot.ABOVE_LEFT), item("primordia:launch_pad", Spot.RIGHT)),
-                    step("Make the room your own.", "It travels with the ship.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), item("minecraft:furnace", Spot.RIGHT)),
+                    step("Make the rooms your own.", "They travel with the ship.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), item("minecraft:furnace", Spot.RIGHT)),
                     step("Use the door to go out.", "Sneak and use it for the pad.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), item("primordia:launch_pad", Spot.RIGHT)))),
             new Scene("ship_power", List.of(
                     step("Fit a bigger reactor.", "It opens the next class.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),

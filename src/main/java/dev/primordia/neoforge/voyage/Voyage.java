@@ -476,6 +476,7 @@ public final class Voyage {
         Optional<ShipRecord> rec = d.ship(owner);
         boolean mine = owner.equals(p.getUUID());
         if (rec.isEmpty() && !mine) return;
+        rec.ifPresent(r -> Interiors.ready(p.server, r.plot()));
         FlightCheck.Aboard aboard = rec.flatMap(r -> findBody(p.server, r)).map(Voyage::aboard).orElse(FlightCheck.Aboard.NOTHING);
         net.minecraft.nbt.CompoundTag yard = new net.minecraft.nbt.CompoundTag();
         yard.putUUID("Owner", owner);
@@ -574,6 +575,11 @@ public final class Voyage {
         }
         if (aboard.crew() > stats.seats()) {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.riders_aboard", stats.seats());
+            return false;
+        }
+        Optional<String> inside = Interiors.refitRefusal(p.server, rec.get().plot(), to);
+        if (inside.isPresent()) {
+            Notify.bar(p, Notify.Tone.DANGER, inside.get());
             return false;
         }
         return DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()));

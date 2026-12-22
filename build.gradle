@@ -206,6 +206,7 @@ tasks.register('shipyardTests', JavaExec) {
     description = 'Runs the dependency-free ship module, flight check and old ship tests.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.ShipyardTests'
+    if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
 }
 tasks.named('check') { dependsOn 'shipyardTests' }
 tasks.register('galaxyTests', JavaExec) {
