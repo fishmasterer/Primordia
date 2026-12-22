@@ -37,7 +37,11 @@ public final class PlanetRoller {
         RolledPlanet best = null;
         double least = Double.MAX_VALUE;
         for (int i = 0; i < TRIES; i++) {
-            RolledPlanet p = write(new Draft(StampField.mix(seed + i * 0x9E3779B97F4A7C15L)), deck.get(card), climate);
+            Look look = deck.get(card);
+            Draft draft = new Draft(StampField.mix(seed + i * 0x9E3779B97F4A7C15L));
+            // Turned by the star too, so a look that comes round again a few stars on wears other colours.
+            draft.palette = look.palettes().get(Math.floorMod(turn, look.palettes().size()));
+            RolledPlanet p = write(draft, look, climate);
             double alike = near.stream().mapToDouble(p::likeness).max().orElse(0);
             boolean twin = alike >= RolledPlanet.TWIN;
             // The cheap question first: a twin is not worth judging unless nothing better turns up.
@@ -90,7 +94,7 @@ public final class PlanetRoller {
 
     /** One roll of a look, unjudged. */
     static RolledPlanet write(Draft d, Look look, Climate climate) {
-        d.palette = d.pick(look.palettes());
+        if (d.palette == null) d.palette = d.pick(look.palettes());
         int[] air = d.pick(look.skies());
         d.sky = air[0];
         d.fog = air[1];

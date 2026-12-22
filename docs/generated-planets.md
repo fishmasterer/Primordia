@@ -43,7 +43,7 @@ A twin is a planet too like one of those in `near`: the same kind and look, what
 rest. Roll a star's planets in order, giving each the ones before it. The same inputs always make the same planet.
 
 `turn` is the star's place in an order that keeps neighbours together. Looks are dealt round it like cards, so a look
-comes back only some stars later, and no star needs to know another's planets. About 65 ms a planet with its re-rolls,
+comes back only some stars later and in other colours, and no star needs to know another's planets. About 65 ms a planet with its re-rolls,
 so not all of a galaxy at once on the server thread.
 
 ## Landing pads
