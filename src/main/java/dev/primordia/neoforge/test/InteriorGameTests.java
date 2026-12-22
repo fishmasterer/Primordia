@@ -13,6 +13,7 @@ import dev.primordia.neoforge.voyage.Docking;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.Rides;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.core.BlockPos;
@@ -460,6 +461,60 @@ public class InteriorGameTests {
             w.cleanUp();
         }
         helper.succeed();
+    }
+
+    /** Those inside are told what the ship does, and nobody else is. */
+    @GameTest(template = "floor", batch = "inside_ride", timeoutTicks = 100, skyAccess = true)
+    public static void onlyThoseInsideAreToldOfTheRide(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        var server = w.p.server;
+        try {
+            helper.assertTrue(Rides.told(server).isEmpty(), "Nobody is inside");
+            helper.assertTrue(Interiors.enter(w.p, w.a), "In");
+            var told = Rides.told(server);
+            helper.assertTrue(told.keySet().equals(java.util.Set.of(w.p)), "Only the one inside is told");
+            var r = told.get(w.p);
+            helper.assertTrue(r.dim().equals(w.a.level().dimension().location()) && r.x() == w.a.getX() && r.yaw() == w.a.getYRot() && r.hit() == 0
+                    && r.warp() == 0 && !r.is(dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT), "Of the ship they are in: " + r);
+            w.b.hurt(w.y.level.damageSources().generic(), 5);
+            helper.assertTrue(Rides.told(server).get(w.p).hit() == 0, "Not of a hit on another");
+            w.a.hurt(w.y.level.damageSources().generic(), 5);
+            helper.assertTrue(Rides.told(server).get(w.p).hit() > 0, "But of one on theirs");
+            helper.assertTrue(Interiors.leave(w.p, false) && Rides.told(server).isEmpty(), "Out again, nobody is told");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A door goes dark first, takes them once however often it is used, and they come out before it, looking away from the ship. */
+    @GameTest(template = "floor", batch = "inside_airlock", timeoutTicks = 100, skyAccess = true)
+    public static void aDoorTakesAMoment(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p;
+        p.stopRiding();
+        w.a.setYRot(90);
+        Vec3 door = dev.primordia.core.voyage.ShipMesh.opening(w.a.design(), ModuleKind.BAY_DOOR).map(d -> new Vec3(d[1][0] - d[0][0], 0, d[1][2] - d[0][2]).normalize()).orElseThrow();
+        Vec3 out = door.yRot(-w.a.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        // Facing the door, a little to one side.
+        p.setYRot((float) Math.toDegrees(Math.atan2(out.x, -out.z)) + 20);
+        helper.assertTrue(Interiors.enter(p, w.a), "In");
+        float inside = Rooms.of(w.a.design()).entry().yaw();
+        helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - inside - 20)) < 1, "They look on the way they did: " + p.getYRot() + " and " + inside);
+        p.setYRot(inside + 180);
+        Interiors.forTestsClick(p, Rooms.Piece.DOOR);
+        Interiors.forTestsClick(p, Rooms.Piece.DOOR);
+        helper.assertTrue(inside(p, record(p).plot()), "Not yet");
+        helper.runAfterDelay(12, () -> {
+            try {
+                Vec3 from = p.position().subtract(w.a.position());
+                helper.assertTrue(p.level() == w.y.level, "Out");
+                helper.assertTrue(from.dot(out) > 0 && p.getLookAngle().dot(out) > 0.9, "Before the door and looking away from it: " + from + " " + p.getLookAngle());
+            } finally {
+                w.cleanUp();
+            }
+            helper.succeed();
+        });
     }
 
     /** Players are creatures: the smallest body and the biggest both get from the bay door to every room, and up the ladder. */

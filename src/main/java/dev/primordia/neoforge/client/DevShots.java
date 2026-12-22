@@ -838,6 +838,13 @@ public final class DevShots {
         return new dev.primordia.core.voyage.FoodWeb.Count(name, name, n);
     }
 
+    /** Which loading screens a trip in and out of the rooms shows, in the log: none of the game's own. */
+    @SubscribeEvent
+    public static void opening(net.neoforged.neoforge.client.event.ScreenEvent.Opening e) {
+        if (ROOMS && e.getNewScreen() instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen s)
+            com.mojang.logging.LogUtils.getLogger().info("Shots: loading screen {} at tick {}", s.getClass().getName(), tick);
+    }
+
     static void rooms(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
@@ -875,6 +882,9 @@ public final class DevShots {
             case 170 -> shot(mc, "room-3-bay-door");
             case 175 -> look.accept(new int[]{2, 1, 4}, new double[]{1.6, 1, 1.5, -42, -12});
             case 205 -> shot(mc, "room-4-ladder");
+            case 206 -> RideClient.devDoor(3); // half way dark, as a door is on the way through
+            case 207 -> shot(mc, "room-7-door");
+            case 208 -> RideClient.airlock(false);
             case 210 -> look.accept(new int[]{2, 2, 4}, new double[]{4.2, 1, 4.2, 140, 14});
             case 240 -> shot(mc, "room-5-engine-station");
             // Two ships docked over the ground, stopped in time.

@@ -440,7 +440,11 @@ public class ShipEntity extends LivingEntity {
 
     /** Where its docking collar opens in the world, and a point farther out from it, if it has one. */
     public java.util.Optional<Vec3[]> collar() {
-        return ShipMesh.collar(design).map(at -> java.util.Arrays.stream(at)
+        return opening(ModuleKind.COLLAR);
+    }
+
+    private java.util.Optional<Vec3[]> opening(ModuleKind kind) {
+        return ShipMesh.opening(design, kind).map(at -> java.util.Arrays.stream(at)
                 .map(c -> position().add(new Vec3(c[0], c[1], c[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD))).toArray(Vec3[]::new));
     }
 
@@ -475,7 +479,7 @@ public class ShipEntity extends LivingEntity {
     }
 
     InteractionResult useDoor(Player player) {
-        if (player instanceof ServerPlayer p) Interiors.enter(p, this);
+        if (player instanceof ServerPlayer p) Interiors.door(p, this);
         return level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
@@ -641,20 +645,33 @@ public class ShipEntity extends LivingEntity {
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         if (onGround()) for (int turn : new int[]{90, -90, 180, 0}) {
             double out = (turn % 180 == 0 ? model.frame().hl() : model.frame().hw()) + 0.8;
-            Vec3 at = position().add(new Vec3(0, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD));
-            for (int dy = 1; dy >= -3; dy--) {
-                net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at.x, getY() + dy, at.z);
-                double floor = level().getBlockFloorHeight(pos);
-                if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
-                Vec3 stand = new Vec3(at.x, pos.getY() + floor, at.z);
-                for (Pose pose : e.getDismountPoses())
-                    if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level(), stand, e, pose)) {
-                        e.setPose(pose);
-                        return stand;
-                    }
-            }
+            Vec3 stand = stand(e, position().add(new Vec3(0, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD)));
+            if (stand != null) return stand;
         }
         return super.getDismountLocationForPassenger(e);
+    }
+
+    /** Where someone can stand at this place beside the ship, or null. */
+    @Nullable
+    private Vec3 stand(LivingEntity e, Vec3 at) {
+        for (int dy = 1; dy >= -3; dy--) {
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at.x, getY() + dy, at.z);
+            double floor = level().getBlockFloorHeight(pos);
+            if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
+            Vec3 stand = new Vec3(at.x, pos.getY() + floor, at.z);
+            for (Pose pose : e.getDismountPoses())
+                if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level(), stand, e, pose)) {
+                    e.setPose(pose);
+                    return stand;
+                }
+        }
+        return null;
+    }
+
+    /** Where someone who comes out by the bay door of a ship on the ground stands: before it, or beside the ship if that is blocked. */
+    Vec3 step(LivingEntity e) {
+        Vec3 before = opening(ModuleKind.BAY_DOOR).map(d -> stand(e, d[0].add(d[1].subtract(d[0]).normalize().scale(0.9)))).orElse(null);
+        return before != null ? before : getDismountLocationForPassenger(e);
     }
 
     @Override
@@ -844,7 +861,9 @@ public class ShipEntity extends LivingEntity {
         // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
         amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp() ? stats.shield() : 0);
         lastHit = tickCount;
-        return super.hurt(source, amount);
+        if (!super.hurt(source, amount)) return false;
+        Rides.hit(this, amount / getMaxHealth());
+        return true;
     }
 
     @Override

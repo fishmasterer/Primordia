@@ -247,7 +247,7 @@ public final class JournalGuide {
                     "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
                     "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
             new Page("ship_inside", "Inside your ship", List.of(
-                    "Use a ship's bay door to go inside. From your seat, press [key:inside], even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms, and they travel with the ship.",
+                    "Use a ship's bay door to go inside. From your seat, press [key:inside], even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, and the display by the door to see where you are.",
                     "Use the door to go out: beside a ship that stands, or to a free seat of one that flies. Sneak and use it to go to the owner's Launch Pad instead.",
                     "If the ship is wrecked, you are put at the wreck and what your chests held falls there. Your blocks are still in place when it is made again. Clear the rooms before you scrap a ship, and any room that a new design changes.")),

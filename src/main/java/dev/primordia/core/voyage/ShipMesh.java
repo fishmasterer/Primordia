@@ -218,7 +218,12 @@ public final class ShipMesh {
 
     /** Where a ship's docking collar opens, in blocks from its foot: the middle of that face, and then a point a cell farther out. Empty without one. */
     public static java.util.Optional<double[][]> collar(ShipLayout l) {
-        return l.of(ModuleKind.COLLAR).stream().filter(p -> p.open().isPresent()).findFirst().map(p -> {
+        return opening(l, ModuleKind.COLLAR);
+    }
+
+    /** The same of the first module of a kind that opens to one side. */
+    public static java.util.Optional<double[][]> opening(ShipLayout l, ModuleKind kind) {
+        return l.of(kind).stream().filter(p -> p.open().isPresent()).findFirst().map(p -> {
             var s = p.open().get();
             double[] in = middle(l, p), out = middle(l, p.to(p.x() + s.x, p.y() + s.y, p.z() + s.z, p.turn(), p.flip()));
             return new double[][]{{(in[0] + out[0]) / 2, (in[1] + out[1]) / 2, (in[2] + out[2]) / 2}, out};

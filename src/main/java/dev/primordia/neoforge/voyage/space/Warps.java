@@ -45,7 +45,7 @@ public final class Warps {
     static final String KEY = "wormhole_key";
 
     /** A ship on its way: which, to where, what to mark on arrival, and when. */
-    private record Warp(UUID ship, int star, String body, int at) {}
+    private record Warp(UUID ship, int star, String body, int at, int of) {}
 
     private static final ServerScoped<Map<UUID, Warp>> warps = ServerScoped.perPlayer(HashMap::new); // memory-only: ten seconds; one cut short costs nothing
     private static final ServerScoped<java.util.Set<UUID>> testKeys = ServerScoped.of(java.util.HashSet::new); // memory-only: pilots a test gave a key
@@ -54,6 +54,12 @@ public final class Warps {
 
     static boolean warping(ServerPlayer p) {
         return warps.get().containsKey(p.getUUID());
+    }
+
+    /** Ticks until this ship's warp goes and how many it takes to charge, or two zeros when it isn't warping. */
+    public static int[] charge(MinecraftServer server, UUID ship) {
+        for (Warp w : warps.get().values()) if (w.ship().equals(ship)) return new int[]{Math.max(1, w.at() - server.getTickCount()), Math.max(1, w.of())};
+        return new int[2];
     }
 
     /** The star a target on the map belongs to, or empty for one that isn't there. */
@@ -93,7 +99,7 @@ public final class Warps {
         Optional<String> no = refusal(p, target, ship.get(), from, to.get(), rec.get().fuel());
         if (no.isPresent()) return refuse(p, no.get());
         int wait = (int) Math.round(DeepRules.WARP * ship.get().powered().warp());
-        warps.get().put(p.getUUID(), new Warp(ship.get().getUUID(), to.get().address(), toStar ? "" : target, p.server.getTickCount() + wait));
+        warps.get().put(p.getUUID(), new Warp(ship.get().getUUID(), to.get().address(), toStar ? "" : target, p.server.getTickCount() + wait, wait));
         Grounds.Hook.current.prepare(p.server, to.get().address());
         tell(ship.get(), wait, known(p, to.get()));
         p.serverLevel().playSound(null, ship.get().blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 0.7f);
@@ -228,7 +234,7 @@ public final class Warps {
 
     /** Ends a warp's ten seconds now. */
     public static void forTestsHurry(ServerPlayer p) {
-        warps.get().computeIfPresent(p.getUUID(), (k, w) -> new Warp(w.ship(), w.star(), w.body(), 0));
+        warps.get().computeIfPresent(p.getUUID(), (k, w) -> new Warp(w.ship(), w.star(), w.body(), 0, w.of()));
         tick(p.server);
     }
 }

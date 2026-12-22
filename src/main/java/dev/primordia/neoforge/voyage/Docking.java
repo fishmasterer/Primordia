@@ -234,21 +234,34 @@ public final class Docking {
 
     // ---- the hatch --------------------------------------------------------------------------------------------
 
+    private static Optional<Link> at(int plot) {
+        return links.get().stream().filter(x -> x.plotA() == plot || x.plotB() == plot).findFirst();
+    }
+
+    /** Whether the way on from this plot leads someone back to the ship they came from. */
+    private static boolean home(ServerPlayer p, Link l, int plot) {
+        return Integer.valueOf(l.overPlot(plot)).equals(guests.get().get(p.getUUID()));
+    }
+
+    /** Why someone can't go over by the hatch of this plot, as a message. */
+    static Optional<String> shut(ServerPlayer p, int plot) {
+        Link l = at(plot).orElse(null);
+        ShipEntity other = l == null ? null : Jumps.find(p.server, l.over(plot)).orElse(null);
+        if (other == null) return Optional.of("voyage.dock.hatch_shut");
+        return home(p, l, plot) ? Optional.empty() : Voyage.strangerRefusal(p, other);
+    }
+
     /** Someone inside used the hatch: they go over to the other ship, or back. */
     static void through(ServerPlayer p, int plot) {
-        Link l = links.get().stream().filter(x -> x.plotA() == plot || x.plotB() == plot).findFirst().orElse(null);
-        ShipEntity other = l == null ? null : Jumps.find(p.server, l.over(plot)).orElse(null);
-        if (other == null) {
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.hatch_shut");
-            return;
-        }
-        int to = l.overPlot(plot);
-        boolean home = Integer.valueOf(to).equals(guests.get().get(p.getUUID()));
-        Optional<String> no = home ? Optional.empty() : Voyage.strangerRefusal(p, other);
+        Optional<String> no = shut(p, plot);
         if (no.isPresent()) {
-            Notify.bar(p, Notify.Tone.DANGER, no.get());
+            Notify.bar(p, Notify.Tone.NOTE, no.get());
             return;
         }
+        Link l = at(plot).orElseThrow();
+        ShipEntity other = Jumps.find(p.server, l.over(plot)).orElseThrow();
+        int to = l.overPlot(plot);
+        boolean home = home(p, l, plot);
         if (home) guests.get().remove(p.getUUID());
         else guests.get().put(p.getUUID(), plot);
         Interiors.toHatch(p, to);

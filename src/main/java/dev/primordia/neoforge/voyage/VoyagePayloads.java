@@ -215,6 +215,54 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: what the ship round a player inside it is doing ({@link Rides}).
+     *
+     * @param dim    the world it is in
+     * @param full   its full speed now, in blocks a tick; how fast it goes is seen from one of these to the next
+     * @param flags  {@link #GROUND} and the others, added up
+     * @param warp   ticks until its warp goes, or 0
+     * @param of     how long that warp takes to charge
+     * @param hit    the share of the hull lost since the last of these
+     * @param rain   how hard it rains on it, 0 to 1
+     */
+    public record Ride(ResourceLocation dim, double x, double y, double z, float yaw, float full, int flags,
+                       int warp, int of, float hit, float rain, float thunder) implements CustomPacketPayload {
+        public static final int GROUND = 1, SPACE = 2, DOCKED = 4, BOOST = 8, PILOT = 16;
+        public static final Type<Ride> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ride"));
+        public static final StreamCodec<ByteBuf, Ride> STREAM_CODEC = StreamCodec.of((b, r) -> {
+            ResourceLocation.STREAM_CODEC.encode(b, r.dim);
+            b.writeDouble(r.x).writeDouble(r.y).writeDouble(r.z);
+            b.writeFloat(r.yaw).writeFloat(r.full);
+            b.writeByte(r.flags);
+            ByteBufCodecs.VAR_INT.encode(b, r.warp);
+            ByteBufCodecs.VAR_INT.encode(b, r.of);
+            for (float f : new float[]{r.hit, r.rain, r.thunder}) b.writeFloat(f);
+        }, b -> new Ride(ResourceLocation.STREAM_CODEC.decode(b), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(),
+                b.readByte(), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readFloat()));
+
+        public boolean is(int flag) {
+            return (flags & flag) != 0;
+        }
+
+        /** How far a warp has charged, 0 to 1; 0 when there is none. */
+        public double warping() {
+            return warp <= 0 ? 0 : Math.max(0.001, 1 - warp / (double) Math.max(warp, of));
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: you are going through a ship's door ({@code shut}: the picture goes dark), or you are through and it clears. */
+    public record Airlock(boolean shut) implements CustomPacketPayload {
+        public static final Type<Airlock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_airlock"));
+        public static final StreamCodec<ByteBuf, Airlock> STREAM_CODEC = ByteBufCodecs.BOOL.map(Airlock::new, Airlock::shut);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
     public record AskDock() implements CustomPacketPayload {
         public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));

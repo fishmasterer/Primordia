@@ -23,6 +23,7 @@ import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
@@ -68,6 +69,7 @@ public final class ShipyardTests {
         models();
         records();
         rooms();
+        ride();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -746,6 +748,32 @@ public final class ShipyardTests {
         check("a ship with a hold works a colony route", ShipRules.routeLots(ShipStats.of(DART)) == 1);
         check("a deep hold works it twice over, and a cabin instead not at all", ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.DEEP_HOLD))) == 2
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);
+    }
+
+    /** What is heard, felt and seen inside of the ship's flight. */
+    static void ride() {
+        RideRules.Place a = new RideRules.Place(0, 100, 0, 350), b = new RideRules.Place(4, 100, 8, 10), mid = RideRules.between(a, b, 0.5);
+        check("half way is half way", mid.x() == 2 && mid.y() == 100 && mid.z() == 4);
+        check("and turns the short way round", Math.abs(mid.yaw() - 360) < 1e-3);
+        check("it never runs past the end", RideRules.between(a, b, 1.7).equals(b) && RideRules.between(a, b, -1).x() == 0);
+        check("a jump isn't smoothed", RideRules.between(a, new RideRules.Place(0, 100, 5000, 0), 0.1).z() == 5000);
+        double loud = -1, high = -1;
+        for (double t = 0; t <= 1.5; t += 0.05) {
+            check("engines are heard, and more so the harder they push: " + t, RideRules.hum(t) >= loud && RideRules.hum(t) > 0 && RideRules.hum(t) <= 1);
+            check("and higher: " + t, RideRules.pitch(t, false, 0) >= high && RideRules.pitch(t, true, 1) <= 2 && RideRules.pitch(t, false, 0) >= 0.5);
+            loud = RideRules.hum(t);
+            high = RideRules.pitch(t, false, 0);
+        }
+        check("no wind in space, nor standing", RideRules.wind(40, false) == 0 && RideRules.wind(0, true) == 0 && RideRules.wind(40, true) > 0.5);
+        check("a parked ship is still", RideRules.rumble(false, 0, 0) == 0 && RideRules.rumble(true, 0, 0) == 0);
+        check("a warp shakes more as it charges, and more than a boost", RideRules.rumble(false, 0, 1) > RideRules.rumble(false, 0, 0.2) && RideRules.rumble(false, 0, 1) > RideRules.rumble(true, 1, 0) && RideRules.rumble(true, 1, 0) > 0);
+        check("a bigger hit is felt harder", RideRules.jolt(0) == 0 && RideRules.jolt(0.02) > 0.2 && RideRules.jolt(0.2) > RideRules.jolt(0.02) && RideRules.jolt(1) == 1);
+        check("flying itself never shakes as hard as a hit", RideRules.rumble(true, 1, 1) <= RideRules.jolt(0.001));
+        double most = 0;
+        for (double t = -2; t < 20; t += 0.25) most = Math.max(most, RideRules.dark(t, 1));
+        check("lamps blink and come back", most > 0.3 && most <= 0.5 && RideRules.dark(RideRules.FLICKER, 1) == 0 && RideRules.dark(3, 0) == 0);
+        check("a door goes dark and clears", RideRules.shade(0, -1) == 0 && RideRules.shade(RideRules.FADE, -1) == 1 && RideRules.shade(100, -1) == 1
+                && RideRules.shade(100, 0) == 1 && RideRules.shade(100, RideRules.FADE) == 0 && RideRules.shade(3, -1) == 0.5);
     }
 
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */

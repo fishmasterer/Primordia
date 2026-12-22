@@ -57,8 +57,27 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Whoever may board may go in, also when every seat is taken.
-- **Out**: use the door. Beside the ship if it stands or is being built; into a free seat if it flies.
+- **Out**: use the door. Before the door if the ship stands or is being built, or beside it if that is blocked; into a free seat if it flies.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
+
+## How it feels to be aboard
+
+The rooms are a world apart, but it should not show (step 5b; how a ship's flight reaches its rooms is `Rides` on the server,
+`RideClient` on the client and `RideRules`, pure, for the numbers). All of it is what a client draws and plays: no rule on this
+page depends on it, and nothing of it is saved.
+
+- **Doors**: the bay door, the hatch, the helm and the console go dark over 6 ticks, take you through and clear again, with the
+  sound of a door. The game's loading screen never shows on the way in or out (`RideClient.Dark` stands in its place, and is
+  black for as long as the rooms take to arrive). A door that is shut says so and stays light.
+- You go on looking the way you did: into the ship as you came to its door, and away from it as you step out before it. From a
+  seat you come in by the door.
+- **What those inside are told**: where the ship is and which way it points, its full speed, whether it stands, is in space,
+  docked, boosting or has a pilot, how far a warp has charged, hits on its hull, and the rain and thunder there. One small
+  message (`VoyagePayloads.Ride`) every 4 ticks and on each hit, only to players in those rooms. The client smooths between.
+- **What you hear and feel**: the engines, louder and higher the faster it flies; wind in the air; rain and thunder on the hull;
+  a shake on a boost, a growing one as a warp charges, and one for each hit, when the lamps blink too. The shake and the blink
+  follow the Screen shake setting and the game's Damage Tilt.
+- Clocks work inside. Over a planet whose sun stands still they show the time of the worlds that turn.
 
 ## Docking
 
