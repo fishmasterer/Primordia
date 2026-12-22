@@ -153,6 +153,10 @@ public final class HelmClient {
         return s.getPosition(partial).add(v.x, v.y, v.z);
     }
 
+    /** How far behind the ship the view stood last, and when. */
+    private static double stands;
+    private static long stoodAt;
+
     /** Where the camera stands for someone in a ship, or null to leave it. Called by the camera itself once it has its angles. */
     public static Vec3 view(Camera camera, BlockGetter level, Entity viewer, boolean detached, float partial) {
         if (!(viewer.getVehicle() instanceof ShipEntity s) || s.work() != null) return null;
@@ -161,12 +165,17 @@ public final class HelmClient {
         Vec3 from = s.getPosition(partial).add(0, f.high() * 0.5 + 0.4, 0);
         Vec3 away = new Vec3(camera.getLookVector()).scale(-1);
         double far = SteerRules.behind(f.hl(), f.hw(), f.high());
+        double room = far;
         for (int i = 0; i < 8; i++) {
             Vec3 corner = from.add(((i & 1) * 2 - 1) * 0.15, ((i >> 1 & 1) * 2 - 1) * 0.15, ((i >> 2 & 1) * 2 - 1) * 0.15);
             HitResult hit = level.clip(new ClipContext(corner, corner.add(away.scale(far)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, s));
-            if (hit.getType() != HitResult.Type.MISS) far = Math.min(far, hit.getLocation().distanceTo(from));
+            if (hit.getType() != HitResult.Type.MISS) room = Math.min(room, hit.getLocation().distanceTo(from));
         }
-        return from.add(away.scale(far));
+        // In at once, so it is never inside a hill; back out at its ease, so that treetops going by don't make it jump.
+        long now = net.minecraft.Util.getMillis();
+        stands = room < stands || now - stoodAt > 250 ? room : stands + (room - stands) * (1 - Math.exp(-(now - stoodAt) / 350.0));
+        stoodAt = now;
+        return from.add(away.scale(stands));
     }
 
     /** In the cockpit the picture tips with the ship, less than the ship does. */

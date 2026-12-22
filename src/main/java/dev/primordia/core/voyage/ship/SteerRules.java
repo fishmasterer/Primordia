@@ -5,7 +5,9 @@ public final class SteerRules {
     private SteerRules() {}
 
     /** The share of what is left to turn that a ship means to turn in a tick, and how fast it takes up a new rate. */
-    static final double GAIN = 0.12, EASE = 0.35;
+    static final double GAIN = 0.1, EASE = 0.25;
+    /** How many ticks a ship takes to come from nothing to turning as fast as it can, or back: it has weight. */
+    static final double SWING = 14;
 
     /** An angle in degrees as the short way round, from -180 to 180. */
     public static double wrap(double deg) {
@@ -21,15 +23,37 @@ public final class SteerRules {
      * @param cap the most it turns in a tick
      */
     public static double turn(double was, double off, double cap) {
-        double want = Math.max(-cap, Math.min(cap, wrap(off) * GAIN));
-        double now = was + (want - was) * EASE;
+        double left = wrap(off), push = cap / SWING;
+        // Never faster than it can still stop from before it points past the look.
+        double want = Math.copySign(Math.min(Math.min(cap, Math.abs(left) * GAIN), 0.7 * Math.sqrt(2 * push * Math.abs(left))), left);
+        double now = taken(was, want, push);
         return Math.abs(now) < 1e-3 && Math.abs(off) < 0.05 ? 0 : now;
     }
 
     /** As above, at the rate the pilot's keys ask for, -1 to 1. */
     public static double keys(double was, double side, double cap) {
-        double now = was + (side * cap - was) * EASE;
+        double now = taken(was, side * cap, cap / SWING);
         return Math.abs(now) < 1e-3 ? 0 : now;
+    }
+
+    private static double taken(double was, double want, double push) {
+        return was + Math.max(-push, Math.min(push, (want - was) * EASE));
+    }
+
+    /** The most a ship leans, in degrees, and how hard it is drawn to its lean: it rolls into a turn and out of it. */
+    public static final double LEAN = 32;
+    static final double ROLL = 0.22;
+
+    /** How far a ship leans in a turn of so many degrees a tick, to its right. */
+    public static double lean(double turned) {
+        return Math.max(-LEAN, Math.min(LEAN, turned * 7));
+    }
+
+    /** One tick of a lean, or of a nose coming up: where it is and how fast it moves, a tick on, without ever swinging past. */
+    public static double[] roll(double at, double speed, double to) {
+        double[] next = Glide.spring(at - to, speed, ROLL);
+        next[0] += to;
+        return next;
     }
 
     /** How much faster than its rate a ship may turn in the pilot's messages, and for how many ticks at once after a pause. */

@@ -219,16 +219,20 @@ public final class NestWorkGameTests {
         CreatureEntity c = resident(helper, nest, owner, Roles.BUILDER);
         WorkGameTests.ensureWall();
         BlockPos o = helper.absolutePos(new BlockPos(1, 1, 6));
+        // An open order an earlier test left in a neighbouring arena lies in this Nest's ground too, and the Builder
+        // would go to the nearer one: close them, so the test doesn't hang on which tests ran before it.
+        var board = dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board();
+        String dim = helper.getLevel().dimension().location().toString();
+        for (var left : board.all())
+            if (left.status().open() && left.dimension().equals(dim) && left.distanceSq(o.getX(), o.getY(), o.getZ()) < 96 * 96) left.cancel();
         var order = new dev.primordia.core.work.WorkOrder(java.util.UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(owner.getUUID()), WorkGameTests.WALL,
                 helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, false);
         helper.assertTrue(dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "Order taken");
         helper.assertTrue(NestJobs.builds(c, o) && !NestJobs.builds(c, o.offset(200, 0, 0)), "Builds in the Nest's ground only");
         helper.succeedWhen(() -> {
-            // A wild creature wandering in would keep it fighting instead of building.
-            if (c.getTarget() != null) c.getTarget().discard();
-            for (int x = 1; x < 4; x++) helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.OAK_PLANKS),
-                    "The wall isn't up: " + c.position() + ", " + c.order() + ", role " + c.work.role() + ", downed " + c.isDowned() + ", time " + helper.getLevel().getDayTime() + ", order " + order.status() + " waits for " + order.waitingFor()
-                            + ", unfed " + nest.unfed() + ", land of " + dev.primordia.neoforge.claim.Claims.ownerAt(helper.getLevel().getServer(), helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 6))));
+            for (int x = 1; x < 4; x++)
+                helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.OAK_PLANKS), "Planks at " + x + ",1,6; the Builder is at " + helper.relativeVec(c.position())
+                        + " on " + board.assignment(c.getUUID()).flatMap(board::get).map(w -> w.x() + "," + w.y() + "," + w.z() + " " + w.status()).orElse("nothing") + ", target " + c.getTarget());
         });
     }
 
