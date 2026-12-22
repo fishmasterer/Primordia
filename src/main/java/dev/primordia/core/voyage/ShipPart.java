@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What goes in a ship's slots besides its hull (plan section 6): a drive, a tank, a bay, two fittings that work by
+ * The ship parts the game's rules ask for by name, each a module of the same id or a tool on the belt (plan section 6): a drive, a tank, a bay, two fittings that work by
  * themselves and a belt of tools the crew uses in flight ({@link BeltRules}), the way a vehicle is built from parts at
  * the Vehicle Workshop. Every part trades one thing for another, so no design is
  * simply the best. Parts with an {@link #unlock} are found on the planets; the rest come with the Launch Pad.

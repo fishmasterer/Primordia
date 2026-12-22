@@ -105,7 +105,13 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
-| Ship Editor | The screen the Launch Pad opens while your ship stands on it: laid out as the creature editor is, with a part list, the ship in 3D with a marker on each mount, the tool belt as a row under it, an inspector and paint for plates and trim | shipyard, ship workshop |
+| Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
+| Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
+| Cell (of a ship's grid) | One place in the Shipyard's 5 by 3 by 7 build space | slot, tile |
+| Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
+| Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
+| Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
+| Hardpoint, Tool mount | Modules that each add a tool belt slot | |
 | Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
 | Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
 | Climate device; Air Pump, Air Vent, Heater, Cooler | A block stood within 48 blocks of a colony that moves air or heat by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
@@ -116,10 +122,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
-| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
+| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
 | Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |
-| Tool belt; Tool | The row of tools a ship carries (Dart 4, Hauler 6, Ark 8), which the hotbar shows to its crew. A **weapon** fires with attack; any other tool works with use | weapon slots, hardpoints |
-| Fitting | A ship part that always works and sits on one of the hull's two fitting mounts: Hull plating, Afterburner, Star scoop, Cargo magnet, Floodlight | module, tool mount |
+| Tool belt; Tool | The row of tools a ship carries (two from the cockpit and one for each hardpoint or tool mount; 9 at most), which the hotbar shows to its crew. A **weapon** fires with attack; any other tool works with use | weapon slots |
+| Fitting | A module that always works, with no belt slot: Hull plating, Afterburner, Star scoop, Cargo magnet, Floodlight | tool mount |
 | Star scoop | The fitting that fills the tank above the clouds. It was called the Fuel scoop, and its saved id still is | fuel scoop |
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |

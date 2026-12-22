@@ -6,7 +6,7 @@ package dev.primordia.core.galaxy;
  * second. Levels four and five have ranges but no part yet.
  *
  * <p>A hop costs as many units as the level of the weakest drive that could make it. A ship's tank always holds at
- * least its drive's level ({@code ShipRules.problems}), so a full tank makes any hop its drive can.
+ * least its drive's level ({@code FlightCheck}), so a full tank makes any hop its drive can.
  */
 public final class DriveRange {
     private DriveRange() {}
