@@ -9,6 +9,8 @@ import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.space.Grounds;
+import dev.primordia.neoforge.voyage.space.Grounds.Opened;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,7 +23,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,21 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class Landings {
     private Landings() {}
+
+    /** Lets a ship that flies down to a planet ({@link Grounds}) land on it the way the map's Jump does. */
+    static void register() {
+        Grounds.Hook.set(new Grounds() {
+            @Override
+            public Opened open(ServerPlayer pilot, int star, int index) {
+                return Landings.open(pilot, star, index);
+            }
+
+            @Override
+            public void prepare(MinecraftServer server, int star) {
+                Landings.prepare(server, star);
+            }
+        });
+    }
 
     private static final Logger LOG = LogUtils.getLogger();
     private static final ServerScoped<Map<Integer, CompletableFuture<List<PlanetRecipe>>>> rolls = ServerScoped.of(HashMap::new); // memory-only: worked out from the stars, by address
@@ -63,6 +79,13 @@ public final class Landings {
         return prepare(server, star.getAsInt()).join().stream().filter(r -> r.id().equals(id.get())).findFirst();
     }
 
+    /** The same, but without waiting: empty while its star's planets are still being rolled. */
+    public static Optional<PlanetRecipe> rolled(MinecraftServer server, String planet) {
+        OptionalInt star = PlanetId.ofDimension(planet).map(StarPlanets::star).orElse(OptionalInt.empty());
+        boolean waiting = star.isPresent() && !prepare(server, star.getAsInt()).isDone();
+        return waiting ? RuntimePlanets.recipe(server, planet) : recipe(server, planet);
+    }
+
     static Optional<Planet> planet(MinecraftServer server, String planet) {
         return recipe(server, planet).map(PlanetRecipe::planet);
     }
@@ -74,10 +97,6 @@ public final class Landings {
     }
 
     // ---- landing ----------------------------------------------------------------------------------------------
-
-    /** @param level   the planet's level, or null if it can't be landed on now
-     *  @param refusal why not, as a message key for {@code Notify}; empty if it can */
-    public record Opened(@Nullable ServerLevel level, String refusal) {}
 
     /**
      * Opens a planet for a pilot to land on, keeping it if it is new. Refused when the server has as many open as it
@@ -102,7 +121,7 @@ public final class Landings {
         if (star.isEmpty()) return Optional.empty();
         if (Galaxies.at(p).address() == star.get().address()) return Optional.empty();
         if (!Galaxies.Data.get(p.server).charted(Galaxies.team(p)).contains(star.get().address())) return Optional.of("voyage.jump.unknown");
-        return DriveRange.reaches(Galaxies.reach(p), Galaxies.at(p).distance(star.get())) ? Optional.empty() : Optional.of("voyage.jump.star_far");
+        return DriveRange.reaches(Jumps.drive(p), Galaxies.at(p).distance(star.get())) ? Optional.empty() : Optional.of("voyage.jump.star_far");
     }
 
     // ---- reading a planet from orbit --------------------------------------------------------------------------

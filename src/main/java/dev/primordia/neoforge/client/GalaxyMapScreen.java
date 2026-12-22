@@ -364,15 +364,20 @@ public class GalaxyMapScreen extends Screen {
 
     // ---- what can be done -------------------------------------------------------------------------------------
 
+    /** Ships fly in space: picking a planet of this star sets a course to it, and any other star is a warp. */
+    private static boolean flies() {
+        return dev.primordia.neoforge.voyage.space.Deep.on();
+    }
+
     private int cost(World w) {
-        if (w.planet == null) return 0;
+        if (w.planet == null || flies() && star == at) return 0;
         if (w.read()) return orbit && at == star ? 0 : DriveRange.cost(stars.get(at).distance(stars.get(star)));
         return DriveRange.planetCost(PlanetRules.fuel(w.id, w.planet), stars.get(at).distance(stars.get(star)), orbit && at == star);
     }
 
     /** Why the picked jump can't happen, as far as the client can tell; null if it can. */
     private String refusal(World w) {
-        if (w.id.isEmpty()) return "no_world";
+        if (w.id.isEmpty()) return !flies() ? "no_world" : star == at ? null : hopRefusal();
         if (w.id.equals(here)) return orbit ? null : "already_there"; // from an orbit, back down is always open
         if (PlanetRules.HOME.equals(w.id)) return null;
         Planet p = w.planet;
@@ -395,7 +400,7 @@ public class GalaxyMapScreen extends Screen {
 
     /** Whether the main button lands on the picked planet; otherwise it hops to the star. */
     private boolean landing() {
-        return system && world != null && (!world.id.isEmpty() || star == at);
+        return system && world != null && (!world.id.isEmpty() || star == at || flies());
     }
 
     /** Whether the ship is on its way, or about to be: nothing else can be asked of it. */
@@ -447,6 +452,12 @@ public class GalaxyMapScreen extends Screen {
 
     private void go() {
         if (busy()) return;
+        if (flies()) { // the ship itself goes: the map is out of its way
+            PacketDistributor.sendToServer(new VoyagePayloads.Jump(!landing() ? Galaxies.STAR + star
+                    : world.id.isEmpty() ? new dev.primordia.core.galaxy.PlanetId(Integer.toString(star), world.stub).dimension() : world.id));
+            onClose();
+            return;
+        }
         if (!landing()) { // the server answers with the map again, at the new star
             asked = Util.getMillis();
             PacketDistributor.sendToServer(new VoyagePayloads.Jump(Galaxies.STAR + star));
@@ -499,7 +510,7 @@ public class GalaxyMapScreen extends Screen {
         lens();
         Tidepool.Rect f = panel();
         int x = f.x() + EDGE, w = f.w() - 2 * EDGE, half = (w - 4) / 2, y = f.bottom() - EDGE - Tidepool.BUTTON_H;
-        go = TidepoolButton.tide(Component.literal(Tidepool.tr(landing() ? "voyage.chart.jump" : "voyage.chart.hop")), b -> go())
+        go = TidepoolButton.tide(Component.literal(Tidepool.tr(flies() ? landing() && star == at ? "voyage.chart.course" : "voyage.chart.warp" : landing() ? "voyage.chart.jump" : "voyage.chart.hop")), b -> go())
                 .bounds(x + half + 4, y, half, Tidepool.BUTTON_H).theme(T).primary().build();
         addRenderableWidget(go);
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.chart.stay")), b -> onClose())
@@ -886,8 +897,8 @@ public class GalaxyMapScreen extends Screen {
     private void heading(GuiGraphics g) {
         Dot d = stars.get(star);
         g.drawString(font, Tidepool.title(system ? title(d) : getTitle().getString()), 10, 9, T.head(), true);
-        String under = flight != null ? "" : system && orbit && star == at ? Tidepool.tr("voyage.chart.in_orbit") : system ? kindName(d) : "";
-        if (!under.isEmpty()) g.drawString(font, under, 10, 23, orbit && star == at ? TEAL : T.muted(), true);
+        String under = flight != null ? "" : system && orbit && star == at && !flies() ? Tidepool.tr("voyage.chart.in_orbit") : system ? kindName(d) : "";
+        if (!under.isEmpty()) g.drawString(font, under, 10, 23, orbit && star == at && !flies() ? TEAL : T.muted(), true);
         String how = Tidepool.tr(system ? "voyage.chart.controls_star" : "voyage.chart.controls");
         g.drawString(font, Tidepool.fit(font, how, panel().x() - 16), 10, height - 15, DIM, true);
         if (system && !busy() && worlds(d).isEmpty())
@@ -1049,7 +1060,7 @@ public class GalaxyMapScreen extends Screen {
         if (star != at) {
             double far = stars.get(at).distance(d);
             y = wrap(g, Tidepool.tr("voyage.chart.away", Math.round(far)), x, y, w, T.muted());
-            if (DriveRange.reaches(drive, far)) y = wrap(g, Tidepool.tr("voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
+            if (DriveRange.reaches(drive, far)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
         }
         String why = hopRefusal();
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why_hop." + why), x, y + 3, w, why.equals("already_there") ? 0xFF7FE3D4 : WARN);
@@ -1088,7 +1099,7 @@ public class GalaxyMapScreen extends Screen {
                     y = wrap(g, Tidepool.tr("voyage.chart.cover", pct), x, y, w, pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);
                 }
             }
-            if (!world.id.equals(here) && !locked) y = wrap(g, Tidepool.tr("voyage.chart.cost", cost(world)), x, y, w, T.muted());
+            if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
         }
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why." + why, p == null ? 0 : p.ring()), x, y + 3, w, WARN);
     }

@@ -139,6 +139,8 @@ public final class Voyage {
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         Galaxies.register();
+        dev.primordia.neoforge.voyage.space.Deep.register(modBus);
+        Landings.register();
         PlanetLife.register();
         Deeds.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
@@ -189,7 +191,7 @@ public final class Voyage {
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
-                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.jump(p, msg.target()); }));
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.voyage.space.Warps.choose(p, msg.target()); }));
         ColonyDesk.payloads(r);
     }
 
@@ -361,16 +363,15 @@ public final class Voyage {
             // The ship is on the pad already: this is the Ship Editor. From anywhere else, the pad calls it back first.
             boolean parked = parkedAt(body.get(), level, pos);
             if (!parked) recall(body.get(), level, pos);
-            recharge(p);
-            ShipRecord now = Data.get(p.server).ship(p.getUUID()).orElseThrow();
-            if (parked) {
-                openEditor(p, pos);
+            if (!parked) {
+                recalled(p);
                 return;
             }
-            Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.recalled", now.design().name(), now.energy(), now.stats().tank());
-            Notify.chat(p, Notify.Tone.NOTE, "voyage.pad.editor_hint");
+            recharge(p);
+            openEditor(p, pos);
             return;
         }
+        if (dev.primordia.neoforge.voyage.space.Deep.fetch(p, level, pos)) return;
         ShipDesign design = rec.map(ShipRecord::design).orElse(ShipDesign.starter(Hull.DART));
         Hull hull = design.hull();
         Map<String, Integer> cost = rec.map(r -> r.wrecked() ? ShipRules.rebuildCost(design) : Map.<String, Integer>of()).orElse(hull.cost);
@@ -390,6 +391,14 @@ public final class Voyage {
         level.playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.9f, 0.8f);
         level.sendParticles(ParticleTypes.END_ROD, ship.getX(), ship.getY() + 0.8, ship.getZ(), 30, 1, 0.5, 1, 0.05);
         Notify.toast(p, "voyage.toast.ship_ready", Notify.text("voyage.pad.ship_ready", design.name()));
+    }
+
+    /** A ship has come back to a pad: the pad charges it and says so. */
+    public static void recalled(ServerPlayer p) {
+        recharge(p);
+        ShipRecord now = Data.get(p.server).ship(p.getUUID()).orElseThrow();
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.recalled", now.design().name(), now.energy(), now.stats().tank());
+        Notify.chat(p, Notify.Tone.NOTE, "voyage.pad.editor_hint");
     }
 
     // ---- the Ship Editor --------------------------------------------------------------------------------------
@@ -493,7 +502,7 @@ public final class Voyage {
     }
 
     /** Brings a body to a pad. Riders get off first; a body in another dimension is remade at the pad with its cargo. */
-    static void recall(ShipEntity ship, ServerLevel level, BlockPos pos) {
+    public static void recall(ShipEntity ship, ServerLevel level, BlockPos pos) {
         ship.ejectPassengers();
         if (ship.level() == level) {
             ship.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
@@ -548,7 +557,7 @@ public final class Voyage {
                 if (left.isEmpty()) it.discard();
                 else it.setItem(left);
             }
-        if (d.has(ShipPart.FUEL_SCOOP) && ship.owner() != null && ship.getControllingPassenger() != null && ship.getY() >= ShipRules.SCOOP_ALTITUDE) {
+        if (d.has(ShipPart.FUEL_SCOOP) && ship.owner() != null && ship.getControllingPassenger() != null && (ship.getY() >= ShipRules.SCOOP_ALTITUDE || dev.primordia.neoforge.voyage.space.Deep.is(level))) {
             Data data = Data.get(level.getServer());
             Optional<ShipRecord> r = data.ship(ship.owner());
             // An ion storm charges the scoop: it fills twice as fast.
@@ -757,7 +766,7 @@ public final class Voyage {
             return Optional.ofNullable(pads.get(town));
         }
 
-        void setPad(UUID town, Site s) {
+        public void setPad(UUID town, Site s) {
             pads.put(town, s);
             setDirty();
         }

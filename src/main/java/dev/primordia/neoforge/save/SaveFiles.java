@@ -68,6 +68,7 @@ public final class SaveFiles {
         world("primordia_voyage", SaveFormats.VOYAGE, dev.primordia.neoforge.voyage.Voyage.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Galaxies.Data.NAME, SaveFormats.GALAXY, dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY);
         world(dev.primordia.neoforge.worldgen.RuntimePlanetData.NAME, SaveFormats.RUNTIME_PLANETS, dev.primordia.neoforge.worldgen.RuntimePlanetData.FACTORY);
+        world(dev.primordia.neoforge.voyage.space.DeepShips.NAME, SaveFormats.DEEP, dev.primordia.neoforge.voyage.space.DeepShips.FACTORY);
         world(dev.primordia.neoforge.voyage.Deeds.Data.NAME, SaveFormats.DEEDS, dev.primordia.neoforge.voyage.Deeds.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.EmpireRealms.Data.NAME, SaveFormats.REALMS, dev.primordia.neoforge.voyage.EmpireRealms.Data.FACTORY);

@@ -1,0 +1,70 @@
+# The Deep: flying through space
+
+Phase 4 of the Galaxy. Ships fly in one shared space dimension, `primordia:deep`: up out of a planet's sky, across to
+another planet of the same star, or by warp to another star.
+
+No real game client has flown in it yet. The rules are tested by core and game tests, and the sky, the strip and the
+warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
+
+![A ship beside its home planet](deep-1-orbit.png)
+![A black hole](deep-5-black-hole.png)
+
+## How it plays
+
+- Climb past y 320 on any planet or at home and you come out beside that planet, facing away from it.
+- A ship cruises at 60 blocks a second in the Deep; each point of speed its parts give or take is worth 5 more or less
+  (an Afterburner is 15). There is no gravity and the pilot's look steers it.
+- The strip along the top shows which way each planet, the sun and any other ship is. Your course is the gold one.
+- Fly into a planet's air and you are over its land at y 300. Where you come in decides where you come down: round the
+  ball is east and west, up it is north. At home that is the 4,096 blocks round your Launch Pad.
+- **M** opens the galaxy map from the pilot's seat (also on the action wheel, for controllers). A planet of this star
+  becomes your course. Another star is a warp: the hop's range and fuel, ten seconds, and you come out at the edge of
+  that system. If the pilot leaves the helm the warp stops and costs nothing. Going home is free from anywhere.
+- Out of the ship there is no air. Jump and sneak push you up and down.
+- Near the sun the heat gets through the hull and hurts whoever is aboard. The ship itself takes no damage.
+- A black hole throws a ship with a Wormhole Key in its drive slot to the hole's pair. Without the key it holds you off.
+- About four stars in ten, and every young star, have a belt of asteroids: real blocks of stone, ore and ice.
+
+**Nobody is lost.** Falling out of the Deep, dying in it, or being out of reach of a ship for a minute puts you back in
+your own ship, else a ship of your team's that is flying there, else home. A ship left alone in the Deep stays where it
+is. The pad calls it back with its cargo, a moment later than usual if nobody was near it.
+
+**The switch.** `spaceFlight` in the server config, on by default. Off, everything is as in 0.27.0: the map opens above
+the clouds and ships jump. Turning it off brings home whoever is out there.
+
+## How it is built
+
+| Piece | Where | What it does |
+|---|---|---|
+| `SystemLayout` | `core/galaxy` | Where everything round a star is: 8,192-block cells by address, orbits, balls, belts. Pure, never saved |
+| `DeepRules` | `core/galaxy` | Speeds, heat, and the steering that keeps ships out of balls and inside a system |
+| `Asteroids` | `core/galaxy` | One lump of rock or none for each chunk of a belt |
+| `Deep` | `neoforge/voyage/space` | The dimension, going up and coming down, who is at which star, bringing people back |
+| `Warps` | `neoforge/voyage/space` | What picking something on the map does; warps and black holes |
+| `Grounds` | `neoforge/voyage/space` | Where a generated planet's level comes from. `Landings` sets it at start-up ([runtime-planets.md](runtime-planets.md)) |
+| `DeepChunks` | `neoforge/voyage/space` | The chunk generator: nothing but asteroids |
+| `DeepSky`, `DeepClient` | `neoforge/client` | The sky, the strip, the map's key, moving about outside |
+
+The dimension is opened in code as the server starts, so worlds from before it have it too. Its type and biome are in
+the data pack (`dimension_type/deep.json`, `worldgen/biome/deep.json`). A planet in the Deep is no block and no entity:
+the server sends each arrival the layout, the client draws it, and both sides measure distances to the same balls.
+
+Two things are saved: the dimension's own chunks (`dimensions/primordia/deep`), which only hold what players changed or
+passed through, and where each pilot's ship was last flown (`primordia_deep`), so the pad can find it. Courses and warps
+under way are kept in memory.
+
+A pilot's own game moves their ship, so the server checks it: only a warp or a black hole takes a ship to another star,
+and one that crosses over by itself is put back.
+
+**For other features:** `Deep.systemOf(player)`, `Deep.systemOf(level, pos)`, `Deep.bodies(server, star)`, and
+`SystemEvent.Arrived` / `Left` ([events.md](events.md)).
+
+## Known limits
+
+- The tank doesn't fill from daylight in the Deep, which has no sky light. A Fuel scoop fills it, and going home is free.
+- If the place a ship was left in doesn't load within 30 seconds, the pad says so and makes a new ship the next time it
+  is used, without the old one's cargo.
+- The server refuses a ship that moves far more in one tick than it should. At these speeds a client that freezes for a
+  moment may be pulled back a little when it catches up.
+- Balls are drawn behind blocks and entities, always. An asteroid in front of a planet is right; a planet in front of an
+  asteroid can't happen, as belts lie between the orbits.

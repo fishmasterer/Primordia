@@ -448,13 +448,13 @@ public final class RuntimePlanetGameTests {
             Star star = Galaxies.galaxy(server).stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty()).findFirst().orElseThrow();
             ServerPlayer p = TestPlayers.mock(helper);
             PlanetId seventh = StarPlanets.id(star.address(), 0);
-            Landings.Opened no = Landings.open(p, star.address(), 0);
+            dev.primordia.neoforge.voyage.space.Grounds.Opened no = Landings.open(p, star.address(), 0);
             helper.assertTrue(no.level() == null && no.refusal().equals("voyage.jump.planets_full"), "The seventh is refused: " + no);
             helper.assertTrue(!RuntimePlanets.isOpen(seventh) && RuntimePlanets.recipe(server, seventh.dimension()).isEmpty(), "And not kept");
             helper.assertTrue(RuntimePlanets.hasRoom(server, made.get(0)), "One that is open already can still be landed on");
             // One empties: it is told to close, and the next landing gets its place.
             ((ServerLevel) server.getLevel(RuntimePlanets.key(made.get(5)))).setChunkForced(0, 0, false);
-            Landings.Opened yes = Landings.open(p, star.address(), 0);
+            dev.primordia.neoforge.voyage.space.Grounds.Opened yes = Landings.open(p, star.address(), 0);
             helper.assertTrue(yes.level() != null && yes.refusal().isEmpty() && RuntimePlanets.recipe(server, seventh.dimension()).isPresent(), "With one empty there is room: " + yes);
             made.add(seventh);
             for (PlanetId id : made) RuntimePlanets.drop(server, id);

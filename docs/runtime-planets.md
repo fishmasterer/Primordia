@@ -64,6 +64,10 @@ and the Landing Beacon's respawn do.
    rolled again, so a later version that rolls differently does not change a planet someone has landed on.
 3. The rest is the ordinary jump: ship, riders, cargo, Landing Beacon. From orbit it costs no energy.
 
+With ships flying in space (`spaceFlight`, [the-deep.md](the-deep.md)) step 2 is a ship flying into the planet:
+`Landings.register` hands `open` and `prepare` to the Deep through `Grounds.Hook`. A warp rolls its star's planets while
+it charges. The Deep names and colours each ball from the same roll as the map, so a planet looks the same in both.
+
 A planet's id is `primordia:galaxy/<star address>/<index>`. Other code that lands ships should call `Landings.open(pilot,
 star, index)`; the refusal it returns is a `Notify` key.
 
