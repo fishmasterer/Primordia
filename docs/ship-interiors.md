@@ -36,12 +36,19 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | --- | --- | --- |
 | Bay Door | bay door | go out |
 | Ship Display | beside the door | read where the ship is. It also says so by itself when the ship lands, lifts off or gets somewhere new |
-| Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out |
-| Engine Console | engine station | sit down as the engineer |
+| Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out. Its screen shows speed, height, heading, hull and energy |
+| Dashboard | beside the helm, where the cockpit has a windscreen | sit down beside the pilot. Its screen is a map of the land and the ships round this one, with its nose up |
+| Engine Console | engine station | sit down as the engineer. Its screen shows thrust, the warp's charge, hull and energy |
+| Ship Seat | before each of these | the same as what it looks at. It is a low cradle, for any body |
 | Ship Hold | each hold | open the ship's own bay, for its owner |
 | Docking Hatch | docking collar | go over to the ship you are docked to |
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
 | Reactor Core, lamps | | look at |
+
+The walls have a dark skirting and cornice, the ceilings are dark, and the deck differs by the kind of room: cockpit, cabin and pen,
+hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the textures and models. Ships from before this get the new
+walls and pieces the next time someone goes in; a player's block that stands where a seat or the dashboard now goes is taken up with
+all it holds and lies by the door.
 
 The pieces and walls can't be broken, pushed or blown up, not even in creative, and have no items. Going in puts back
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night
@@ -67,6 +74,8 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 
 ![Hills by the sea from the same place](ship-window-land.png)
 
+![The same in a turn](ship-window-banking.png)
+
 The rooms are a world apart, but it should not show (step 5b; how a ship's flight reaches its rooms is `Rides` on the server,
 `RideClient` on the client and `RideRules`, pure, for the numbers). All of it is what a client draws and plays: no rule on this
 page depends on it, and nothing of it is saved.
@@ -76,7 +85,10 @@ page depends on it, and nothing of it is saved.
   black for as long as the rooms take to arrive). A door that is shut says so and stays light.
 - You go on looking the way you did: into the ship as you came to its door, and away from it as you step out before it. From a
   seat you come in by the door.
-- **What those inside are told**: where the ship is and which way it points, its full speed, whether it stands, is in space,
+- **It leans**: the whole view outside tips as the ship turns (up to 14 degrees), climbs and dives (up to 12), and comes back level bit by
+  bit (`RideRules.lean`). The client works it out from how the ship moves. `shipLeans = false` in `primordia-client.toml` turns it off.
+- **The screens** (`PanelRenderer`) are drawn by each client from what it is told of the flight and, for the map, from the land below.
+- **What those inside are told**: where the ship is, the name of that place and which way it points, its hull, its energy, its full speed, whether it stands, is in space,
   docked, boosting or has a pilot, how far a warp has charged, hits on its hull, and the rain and thunder there. One small
   message (`VoyagePayloads.Ride`) every 4 ticks and on each hit, only to players in those rooms. The client smooths between.
 - **What you hear and feel**: the engines, louder and higher the faster it flies; wind in the air; rain and thunder on the hull;
@@ -87,11 +99,12 @@ page depends on it, and nothing of it is saved.
   that planet's colours, for its time and weather, with its clouds. Away from the
   lamps the rooms are darker when it is night outside, and in the Deep.
 - **The land below** (`Land`, pure, for the numbers; `Outlook` on the server; `RideOutside` on the client): a model of the land,
-  not its blocks. Heights and map colours are taken every 4 blocks round the ship, every 16 farther out and every 64 out to
+  not its blocks: small floating islands and overhangs can be missing from it. Heights and map colours are taken every 4 blocks round the ship, every 16 farther out and every 64 out to
   the haze, in tiles, each sent once and again when it has changed. Trees and buildings are bumps in it. It lies where the
   real land does, seen from the place on the hull that the window has, so a ship that stands has the ground at its feet.
   Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, with the
-  colour that biome's ground had where it was seen. No chunk is ever loaded for it. It fills in from the ship outwards in a few seconds.
+  colour that biome's ground had where it was seen (`shipFarLand` in the server's settings turns that off, for world generation
+  that can't be asked from another thread; then there is haze past the loaded land). No chunk is ever loaded for it. It fills in from the ship outwards in a few seconds.
 - **Other ships** within 128 blocks, the 8 nearest, also hulks and Corsairs, from their designs at their places, and the tube to the
   ship you are docked to. Players, creatures, shots and fire outside aren't seen from the rooms: for those, take a seat.
 - **What it may cost**: 16 kB a second for each player inside, and 1 ms of the server's tick for all of them together

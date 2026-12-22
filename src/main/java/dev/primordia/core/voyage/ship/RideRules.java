@@ -30,6 +30,30 @@ public final class RideRules {
         return new Place(from.x + dx * k, from.y + dy * k, from.z + dz * k, (float) (from.yaw + turn * k));
     }
 
+    // ---- leaning ----------------------------------------------------------------------------------------------
+
+    /** How far the ship leans, seen from inside, in degrees: its nose up, and its right side down. */
+    public record Lean(double nose, double bank) {
+        public static final Lean NONE = new Lean(0, 0);
+
+        /** On the way to another, by a share of what is left. */
+        public Lean toward(Lean to, double k) {
+            return new Lean(nose + (to.nose - nose) * k, bank + (to.bank - bank) * k);
+        }
+    }
+
+    /** The share of the way to where it should lean that it goes each tick. */
+    public static final double LEAN = 0.12;
+
+    /**
+     * How a ship leans that turns by this many degrees a tick, to its right, and goes this far up and along in one. It is
+     * what those outside see, but gentler: the whole view tips with it.
+     */
+    public static Lean lean(double turn, double up, double along) {
+        double nose = Math.toDegrees(Math.atan2(up, Math.max(0.3, along))) * 0.3;
+        return new Lean(Math.max(-12, Math.min(12, nose)), Math.max(-14, Math.min(14, turn * 2.2)));
+    }
+
     // ---- sound ------------------------------------------------------------------------------------------------
 
     /** How loud the engines are inside, 0 to 1, for a thrust of 0 (nobody at the helm) to 1. */

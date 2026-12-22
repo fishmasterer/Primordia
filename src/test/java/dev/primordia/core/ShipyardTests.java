@@ -754,7 +754,7 @@ public final class ShipyardTests {
     }
 
     private static boolean free(Rooms.Shell r, Rooms.Entry e) {
-        return e != null && r.at((int) Math.floor(e.x()), (int) e.y(), (int) Math.floor(e.z())) == Rooms.Piece.FREE;
+        return e != null && r.at((int) Math.floor(e.x()), (int) e.y(), (int) Math.floor(e.z())) instanceof Rooms.Piece p && p.open();
     }
 
     private static boolean near(Rooms.Spot s, Rooms.Entry e, double far) {
@@ -767,6 +767,11 @@ public final class ShipyardTests {
         check("half way is half way", mid.x() == 2 && mid.y() == 100 && mid.z() == 4);
         check("and turns the short way round", Math.abs(mid.yaw() - 360) < 1e-3);
         check("it never runs past the end", RideRules.between(a, b, 1.7).equals(b) && RideRules.between(a, b, -1).x() == 0);
+        check("a ship that goes straight on is level", RideRules.lean(0, 0, 1).equals(RideRules.Lean.NONE));
+        check("one that climbs has its nose up", RideRules.lean(0, 0.5, 1).nose() > 3 && RideRules.lean(0, -0.5, 1).nose() < -3);
+        check("a turn to the right dips the right side", RideRules.lean(3, 0, 1).bank() > 3 && RideRules.lean(-3, 0, 1).bank() < -3);
+        check("never far", Math.abs(RideRules.lean(180, 9, 0).nose()) <= 12 && Math.abs(RideRules.lean(180, 9, 0).bank()) <= 14);
+        check("it gets there bit by bit", RideRules.Lean.NONE.toward(new RideRules.Lean(10, -10), 0.5).equals(new RideRules.Lean(5, -5)));
         check("a jump isn't smoothed", RideRules.between(a, new RideRules.Place(0, 100, 5000, 0), 0.1).z() == 5000);
         double loud = -1, high = -1;
         for (double t = 0; t <= 1.5; t += 0.05) {
@@ -890,6 +895,11 @@ public final class ShipyardTests {
             if (r.pieces().containsValue(Rooms.Piece.HELM)) {
                 check(s.name() + ": the pilot is seen at the helm", free(r, r.posts().helm()) && r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.HELM && near(x.getKey(), r.posts().helm(), 1.1)));
                 check(s.name() + ": and the others beside them", r.posts().beside().size() == 2 && r.posts().beside().stream().allMatch(b -> free(r, b)));
+                check(s.name() + ": the pilot has a seat, that looks at the helm", r.pieces().entrySet().stream().filter(x -> x.getValue() == Rooms.Piece.SEAT).allMatch(x -> {
+                    dev.primordia.core.voyage.ship.Side to = r.facing().get(x.getKey());
+                    Rooms.Piece before = r.at(x.getKey().x() + to.x, x.getKey().y(), x.getKey().z() + to.z);
+                    return before == Rooms.Piece.HELM || before == Rooms.Piece.DASH || before == Rooms.Piece.CONSOLE;
+                }) && r.pieces().containsValue(Rooms.Piece.SEAT));
                 check(s.name() + ": the smallest body sees out", r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.WINDOW && x.getKey().y() % Rooms.UP == 1));
             }
             check(s.name() + ": the engineer is seen where there is a station", r.pieces().containsValue(Rooms.Piece.CONSOLE) == (r.posts().console() != null));
@@ -907,7 +917,7 @@ public final class ShipyardTests {
                 for (dev.primordia.core.voyage.ship.Side side : dev.primordia.core.voyage.ship.Side.values()) next.add(new Rooms.Spot(at.x() + side.x, at.y() + side.y, at.z() + side.z));
             }
             check(s.name() + ": the shell has no holes", !leak);
-            check(s.name() + ": every room is reached", been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
+            check(s.name() + ": every room is reached", r.pieces().keySet().containsAll(r.facing().keySet()) && been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
             check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= 0 && p.y() >= 0 && p.z() >= 0 && p.x() < Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LONG));
             for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
         }

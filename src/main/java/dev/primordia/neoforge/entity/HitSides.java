@@ -30,6 +30,7 @@ public final class HitSides {
     /** How a hit from {@code from} lands on {@code victim}. */
     public static HitKind of(LivingEntity victim, Vec3 from) {
         var zone = MoveRules.zone(victim.yBodyRot, from.x - victim.getX(), from.z - victim.getZ());
+        if (victim instanceof CreatureEntity boss && boss.weakness().applies()) return boss.weakness().hit(zone);
         boolean open = victim instanceof CreatureEntity c && c.isOpen();
         boolean exposed = victim instanceof CreatureEntity c && c.rearExposed();
         return sidesOf(victim).hit(zone, open, exposed);
@@ -42,15 +43,19 @@ public final class HitSides {
         return of(victim, source.getSourcePosition());
     }
 
+    /** A clank and sparks off armour. */
+    static void clang(ServerLevel level, LivingEntity victim) {
+        double w = victim.getBbWidth() * 0.3;
+        level.playSound(null, victim.getX(), victim.getY(0.6), victim.getZ(), PrimordiaSounds.HIT_GUARDED.get(), SoundSource.HOSTILE, 0.35f, 1.7f);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY(0.6), victim.getZ(), 10, w, 0.25, w, 0.25);
+    }
+
     /** A clank and sparks off armour, a thud on the soft side, a crunch on an open body. Plain hits stay vanilla. */
     public static void feedback(LivingEntity victim, HitKind hit, DamageSource source) {
         if (hit == null || hit == HitKind.PLAIN || !(victim.level() instanceof ServerLevel sl)) return;
         double x = victim.getX(), y = victim.getY(0.6), z = victim.getZ(), w = victim.getBbWidth() * 0.3;
         switch (hit) {
-            case GUARDED -> {
-                sl.playSound(null, x, y, z, PrimordiaSounds.HIT_GUARDED.get(), SoundSource.HOSTILE, 0.35f, 1.7f);
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 10, w, 0.25, w, 0.25);
-            }
+            case GUARDED -> clang(sl, victim);
             case SOFT -> {
                 sl.playSound(null, x, y, z, PrimordiaSounds.HIT_SOFT.get(), SoundSource.HOSTILE, 1.0f, 0.7f);
                 sl.sendParticles(ParticleTypes.CRIT, x, y, z, 10, w, 0.25, w, 0.25);

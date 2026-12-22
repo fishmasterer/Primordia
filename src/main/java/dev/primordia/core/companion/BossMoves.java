@@ -54,8 +54,9 @@ public final class BossMoves {
      * @param behind   any foe stands where a tail slam would catch it
      * @param distance to its target, blocks
      * @param last     the move it made last, or null
+     * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}), so a move with a long rest comes first
      */
-    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last) {}
+    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last, boolean owes) {}
 
     /** The move to make now, or null to wait. {@code ready} says whether a move is recharged and could be made here. */
     public static Choice next(Fight f, Predicate<Kind> ready) {
@@ -63,6 +64,10 @@ public final class BossMoves {
         // Never the same move twice running.
         Predicate<Kind> can = k -> k != f.last() && f.moves().contains(k) && ready.test(k);
         if (f.crowd() >= CROWD) for (Kind k : AREA) if (can.test(k)) return new Choice(Why.CROWD, k);
+        if (f.owes()) {
+            Kind heavy = onTarget(f, can.and(BossHide::opens), ready.and(BossHide::opens));
+            if (heavy != null && BossHide.opens(heavy)) return new Choice(Why.TARGET, heavy);
+        }
         Kind k = onTarget(f, can, ready);
         return k == null ? null : new Choice(Why.TARGET, k);
     }

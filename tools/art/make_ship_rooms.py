@@ -1,0 +1,167 @@
+"""Writes what the rooms inside ships are made of: the textures, models and block states of their walls, decks, glass,
+dashboards and seats. Every wall and deck texture meets itself without a seam, so that a room reads as panels and not as
+single blocks.
+
+Usage: python3 tools/art/make_ship_rooms.py   (from the repository root)
+"""
+import json
+import os
+import random
+
+from PIL import Image
+
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "main", "resources", "assets", "primordia")
+
+CREAM, CREAM_LIGHT, CREAM_DARK, SEAM = 0xD9D4C6, 0xE6E1D4, 0xC4BEAE, 0x9C978A
+CHAR, CHAR_LIGHT, CHAR_DARK, INK = 0x3A3F4A, 0x4B515E, 0x2C3039, 0x1C1F26
+ORANGE, ORANGE_DARK, GLOW, TEAL = 0xD8942E, 0xA56B1E, 0xFFF2C8, 0x6AE8D8
+WOOD, WOOD_LIGHT, WOOD_DARK = 0x8A5F3C, 0x9C6E48, 0x6E4A2E
+HIDE, HIDE_LIGHT, HIDE_DARK = 0x7A4A32, 0x925C40, 0x5C3624
+
+
+def rgba(c, a=255):
+    return (c >> 16 & 255, c >> 8 & 255, c & 255, a)
+
+
+class Tile:
+    def __init__(self, base, grain=3, seed=1):
+        r = random.Random(seed)
+        self.img = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                d = r.randint(-grain, grain)
+                self.img.putpixel((x, y), tuple(max(0, min(255, v + d)) for v in rgba(base)[:3]) + (255,))
+
+    def box(self, x0, y0, x1, y1, c, a=255):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.img.putpixel((x, y), rgba(c, a))
+        return self
+
+    def save(self, name):
+        self.img.save(os.path.join(ASSETS, "textures", "block", name + ".png"))
+
+
+def clear():
+    t = Tile(0)
+    t.img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    return t
+
+
+def textures():
+    # Walls: a dark skirting with a line of light, a padded panel, and a dark cornice.
+    Tile(CREAM).box(0, 0, 0, 15, SEAM).box(1, 0, 1, 15, CREAM_LIGHT).box(15, 0, 15, 15, CREAM_DARK).box(4, 4, 11, 4, CREAM_DARK).box(4, 11, 11, 11, CREAM_LIGHT).save("ship_wall")
+    Tile(CREAM, seed=2).box(0, 0, 0, 8, SEAM).box(1, 0, 1, 8, CREAM_LIGHT).box(15, 0, 15, 8, CREAM_DARK).box(0, 8, 15, 8, ORANGE).box(0, 9, 15, 9, ORANGE_DARK) \
+        .box(0, 10, 15, 15, CHAR).box(0, 10, 15, 10, CHAR_LIGHT).box(0, 15, 15, 15, INK).save("ship_wall_low")
+    t = Tile(CREAM, seed=3).box(0, 0, 0, 15, SEAM).box(1, 0, 1, 15, CREAM_LIGHT).box(15, 0, 15, 15, CREAM_DARK).box(0, 0, 15, 4, CHAR).box(0, 0, 15, 0, INK).box(0, 5, 15, 5, SEAM)
+    for x in (3, 6, 9, 12):
+        t.box(x, 2, x + 1, 3, INK)
+    t.save("ship_wall_high")
+    # The ceiling: dark, ribbed, so that the lamps and the windows are what is bright.
+    t = Tile(CHAR, seed=4).box(0, 0, 15, 0, INK).box(0, 1, 15, 1, CHAR_LIGHT)
+    for y in (5, 9, 13):
+        t.box(2, y, 13, y, CHAR_DARK)
+    t.box(0, 0, 0, 15, CHAR_DARK).save("ship_ceiling")
+    # Decks, one for each kind of room.
+    t = Tile(CHAR_LIGHT, seed=5).box(0, 0, 15, 0, CHAR_DARK).box(0, 0, 0, 15, CHAR_DARK)
+    for y in range(3, 15, 4):
+        for x in range(3, 15, 4):
+            t.box(x, y, x + 1, y, 0x5E6573)
+    t.save("ship_deck")
+    t = Tile(CHAR_DARK, 2, 6)
+    for y in range(0, 16, 4):
+        t.box(0, y, 15, y, INK)
+    t.box(0, 0, 0, 15, INK).save("ship_deck_cockpit")
+    t = Tile(WOOD, 4, 7)
+    for y in range(0, 16, 4):
+        t.box(0, y, 15, y, WOOD_DARK).box(0, y + 1, 15, y + 1, WOOD_LIGHT)
+        t.box((y * 5 + 3) % 16, y, (y * 5 + 3) % 16, y + 3, WOOD_DARK)
+    t.save("ship_deck_cabin")
+    t = Tile(0x7C8088, 3, 8)
+    for i in range(16):
+        for j in range(16):
+            if (i + j) % 8 == 0 and i % 4 != 0:
+                t.box(i, j, i, j, 0x989CA4)
+            elif (i - j) % 8 == 4 and i % 4 != 0:
+                t.box(i, j, i, j, 0x686C74)
+    t.box(0, 0, 15, 0, 0x5A5E66).box(0, 0, 0, 15, 0x5A5E66).save("ship_deck_hold")
+    t = Tile(INK, 2, 9)
+    for i in range(0, 16, 4):
+        t.box(i, 0, i, 15, 0x5A606C).box(0, i, 15, i, 0x5A606C)
+    t.box(0, 0, 15, 0, ORANGE_DARK).save("ship_deck_engine")
+    # Glass: nearly nothing, but for a seam.
+    t = clear().box(0, 0, 0, 15, 0xBFE4EE, 34).box(0, 15, 15, 15, 0xBFE4EE, 34)
+    t.save("ship_window")
+    t = Tile(CHAR_DARK, 2, 10).box(1, 1, 14, 14, CREAM_DARK).box(2, 2, 13, 13, 0xF4F6EE).box(2, 7, 13, 8, 0xE4E8DC)
+    t.save("ship_lamp")
+    # The dashboard: its body, its top with keys, its dark screen and the grips.
+    Tile(CREAM_DARK, 3, 11).box(0, 0, 15, 1, ORANGE).box(0, 2, 15, 2, ORANGE_DARK).box(0, 3, 0, 15, SEAM).box(0, 12, 15, 15, CHAR).save("ship_dash_side")
+    t = Tile(CHAR, 2, 12)
+    keys = [ORANGE, TEAL, CREAM, CREAM, 0xC4483A, CREAM]
+    for i in range(6):
+        t.box(1 + i * 2 + i // 3 * 2, 10, 1 + i * 2 + i // 3 * 2, 10, keys[i]).box(1 + i * 2 + i // 3 * 2, 12, 1 + i * 2 + i // 3 * 2, 12, keys[(i * 5 + 2) % 6])
+    t.save("ship_dash_top")
+    Tile(INK, 1, 13).box(0, 0, 15, 0, CHAR_LIGHT).box(0, 15, 15, 15, CHAR_LIGHT).box(0, 0, 0, 15, CHAR_LIGHT).box(15, 0, 15, 15, CHAR_LIGHT).save("ship_dash_screen")
+    t = Tile(HIDE, 4, 14).box(0, 0, 15, 0, HIDE_LIGHT).box(0, 15, 15, 15, HIDE_DARK)
+    for y in (5, 10):
+        t.box(0, y, 15, y, HIDE_DARK).box(0, y + 1, 15, y + 1, HIDE_LIGHT)
+    t.save("ship_seat")
+
+
+def write(kind, name, what):
+    with open(os.path.join(ASSETS, kind, name + ".json"), "w") as f:
+        json.dump(what, f, indent=2)
+        f.write("\n")
+
+
+def tex(n):
+    return "primordia:block/" + n
+
+
+def element(a, b, t, turn=None, uv=None):
+    e = {"from": a, "to": b, "faces": {s: {"texture": t.get(s, t["all"]) if isinstance(t, dict) else t} for s in ("north", "south", "east", "west", "up", "down")}}
+    if uv:
+        for f in e["faces"].values():
+            f["uv"] = uv
+    if turn:
+        e["rotation"] = turn
+    return e
+
+
+def facing(name):
+    write("blockstates", name, {"variants": {"facing=" + d: ({"model": tex(name), "y": y} if y else {"model": tex(name)}) for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+
+
+def models():
+    for n in ("ship_wall", "ship_wall_low", "ship_wall_high"):
+        write("models/block", n, {"parent": "minecraft:block/cube_bottom_top", "textures": {"side": tex(n), "top": tex("ship_ceiling"), "bottom": tex("ship_ceiling")}})
+    for n in ("ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine"):
+        write("models/block", n, {"parent": "minecraft:block/cube_bottom_top", "textures": {"side": tex("ship_ceiling"), "top": tex(n), "bottom": tex("ship_ceiling")}})
+    lamp = element([0, 0, 0], [16, 16, 16], {"all": "#side", "up": "#top", "down": "#lamp"})
+    lamp["shade"] = False  # it is what shines
+    write("models/block", "ship_lamp", {"parent": "minecraft:block/block", "ambientocclusion": False, "elements": [lamp],
+                                        "textures": {"side": tex("ship_ceiling"), "top": tex("ship_deck"), "lamp": tex("ship_lamp"), "particle": tex("ship_lamp")}})
+    write("models/block", "ship_window", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent", "textures": {"all": tex("ship_window")}})
+    for n in ("ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine"):
+        write("blockstates", n, {"variants": {"": {"model": tex(n)}}})
+    # The glass is to the north, whoever sits there looks that way. PanelRenderer draws on the screen, where it is here.
+    body = {"all": "#side", "up": "#top", "down": "#top"}
+    screen = {"angle": -22.5, "axis": "x", "origin": [8, 11, 6]}
+    base = [element([0, 0, 0], [16, 8, 9], body), element([0, 8, 0], [16, 11, 13], body), element([0.5, 11, 5], [15.5, 20, 6], "#screen", screen, [0, 0, 16, 16])]
+    textures_ = {"side": tex("ship_dash_side"), "top": tex("ship_dash_top"), "screen": tex("ship_dash_screen"), "dark": tex("ship_deck_cockpit"), "particle": tex("ship_dash_side")}
+    yoke = [element([7.25, 11, 10], [8.75, 13.5, 11.5], "#dark"), element([4, 12.5, 10], [12, 13.5, 11.5], "#dark"), element([3.5, 12.5, 10], [5, 15, 11.5], "#dark"), element([11, 12.5, 10], [12.5, 15, 11.5], "#dark")]
+    levers = [element([x, 11, 10], [x + 1, 13.5, 11], "#dark") for x in (11, 13)]
+    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers)):
+        write("models/block", n, {"parent": "minecraft:block/block", "textures": textures_, "elements": base + more})
+        facing(n)
+    # A cradle that any body can lie or stand in: low, open before and at the sides.
+    pad, frame = "#pad", "#frame"
+    write("models/block", "ship_seat", {"parent": "minecraft:block/block", "textures": {"pad": tex("ship_seat"), "frame": tex("ship_deck_cockpit"), "particle": tex("ship_seat")}, "elements": [
+        element([4, 0, 4], [12, 2, 12], frame), element([1, 2, 1], [15, 5, 14], pad), element([3, 5, 12.5], [13, 11, 15], pad), element([5, 11, 12.75], [11, 14, 14.75], pad),
+        element([0, 4, 3], [2, 7, 13], frame), element([14, 4, 3], [16, 7, 13], frame)]})
+    facing("ship_seat")
+
+
+if __name__ == "__main__":
+    textures()
+    models()

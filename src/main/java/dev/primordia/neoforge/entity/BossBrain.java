@@ -82,7 +82,7 @@ public final class BossBrain {
         List<Kind> moves = moves();
         var look = new BossMoves.Fight(moves, shooter == null ? -1 : shooter.distanceTo(boss), crowd(t),
                 !boss.isNoAi() && boss.isWithinMeleeAttackRange(t) && boss.getSensing().hasLineOfSight(t),
-                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last);
+                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last, boss.weakness().owesOpening());
         var choice = BossMoves.next(look, k -> ready(k, shooter == null ? t : shooter));
         if (choice == null) return;
         LivingEntity at = choice.why() == BossMoves.Why.SHOOTER ? shooter
@@ -111,9 +111,11 @@ public final class BossBrain {
 
     private List<Kind> moves() {
         List<Kind> body = boss.fight().moves();
-        if (!boss.isApex() || body.contains(Kind.CHARGE)) return body;
+        // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
+        Kind own = boss.isApex() ? Kind.CHARGE : boss.isGiant() ? Kind.STOMP : null;
+        if (own == null || body.contains(own)) return body;
         var all = new ArrayList<>(body);
-        all.add(Kind.CHARGE); // the apex's rank gives it one
+        all.add(own);
         return all;
     }
 
