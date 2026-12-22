@@ -75,7 +75,8 @@ public final class LoopGoals {
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
             // Civilization's own line: every rival city won, then the last banner. It goes once the stage is done.
             if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return java.util.Optional.empty();
-            return dev.primordia.neoforge.civ.Towns.ledBy(p).flatMap(t -> dev.primordia.neoforge.civ.Towns.stageGoal(p.server, t.id()));
+            var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
+            if (town.isPresent()) return dev.primordia.neoforge.civ.Towns.stageGoal(p.server, town.get().id());
         }
         return FoundingSteps.stageGoal(p);
     }
@@ -87,7 +88,7 @@ public final class LoopGoals {
                 && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p)))
             return dev.primordia.neoforge.voyage.Voyage.goals(p);
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
-            var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+            var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) {
                 List<CreatureGoals.Goal> steps = dev.primordia.neoforge.civ.Towns.goals(p.server, town.get().id());
                 if (!steps.isEmpty()) return steps;

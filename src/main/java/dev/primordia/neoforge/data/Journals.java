@@ -121,7 +121,7 @@ public final class Journals {
         return new JournalPages.Chip(icon, label, String.valueOf(value));
     }
 
-    /** The You page's card for a Spawnling, a tribe's chief or a town's leader; NONE in the Creature stage. */
+    /** The You page's card for a Spawnling, a member of a tribe or a town (their team's counts); NONE in the Creature stage. */
     static JournalPages.YouCard youCard(ServerPlayer p) {
         String stage = dev.primordia.neoforge.stage.Stages.current(p);
         if (dev.primordia.core.stage.Stage.TIDE_POOL.equals(stage) && dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)) {
@@ -144,7 +144,7 @@ public final class Journals {
                     chip("parts", "parts", parts)), lean, false);
         }
         if (dev.primordia.core.stage.Stage.TRIBE.equals(stage)) {
-            var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+            var tribe = dev.primordia.neoforge.tribe.Tribes.teamTribe(p);
             if (tribe.isEmpty()) return JournalPages.YouCard.NONE;
             var t = tribe.get();
             java.util.Map<String, Integer> roles = new java.util.HashMap<>();
@@ -163,7 +163,7 @@ public final class Journals {
                     chip("role_guard", "guard", roles.getOrDefault(dev.primordia.core.sim.Roles.GUARD, 0))), today, raid.isPresent());
         }
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage)) {
-            var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+            var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isEmpty()) return JournalPages.YouCard.NONE;
             var t = town.get();
             var tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(t.id());
@@ -225,7 +225,7 @@ public final class Journals {
         if (d.level() >= 2) done.add("growing");
         if (d.goals().apexDealt()) done.add("apex");
         if (dev.primordia.core.stage.Stage.TRIBE.equals(stage)) {
-            var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+            var tribe = dev.primordia.neoforge.tribe.Tribes.teamTribe(p);
             if (tribe.isPresent()) {
                 done.add("tribe");
                 if (tribe.get().population() > dev.primordia.core.tribe.TribeRules.FREE_KIN) done.add("kin");
@@ -233,7 +233,7 @@ public final class Journals {
                         && dev.primordia.neoforge.tribe.Rivals.board(p.server, tribe.get().id()).rivalsWon()) done.add("rivals");
             }
         }
-        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage) && dev.primordia.neoforge.civ.Towns.ledBy(p).isPresent()) done.add("town");
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage) && dev.primordia.neoforge.civ.Towns.teamTown(p).isPresent()) done.add("town");
         return done;
     }
 
@@ -388,7 +388,7 @@ public final class Journals {
             return JournalPages.StageRoad.creature(d.level(), dev.primordia.core.progress.DnaRewards.MAX_LEVEL, d.goals().apexDealt());
         }
         if (dev.primordia.core.stage.Stage.TRIBE.equals(stage)) {
-            var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+            var tribe = dev.primordia.neoforge.tribe.Tribes.teamTribe(p);
             if (tribe.isEmpty()) return JournalPages.StageRoad.NONE;
             var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, tribe.get().id());
             List<JournalPages.Rival> rivals = new java.util.ArrayList<>();
@@ -399,7 +399,7 @@ public final class Journals {
                     tribe.get().peak(), dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS, rivals);
         }
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage)) {
-            var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+            var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isEmpty()) return JournalPages.StageRoad.NONE;
             var t = town.get();
             var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
@@ -425,10 +425,10 @@ public final class Journals {
 
     /**
      * The Tribe or Town tab (cohesion design, proposal D): what the Totem or Town Hall shows, read-only. The town page
-     * wins once the player leads one; a chief without a town sees the tribe page.
+     * wins once the player has one (their team's counts); a tribe without a town sees the tribe page.
      */
     public static dev.primordia.core.journal.HomePage home(ServerPlayer p) {
-        var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+        var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
         if (town.isPresent()) {
             var t = town.get();
             var tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(t.id());
@@ -464,7 +464,7 @@ public final class Journals {
                     new dev.primordia.core.journal.HomePage.Fact("cities", won + " / " + total),
                     new dev.primordia.core.journal.HomePage.Fact("raids", dev.primordia.neoforge.civ.war.TownRaids.line(p.server, t))), rivals);
         }
-        var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+        var tribe = dev.primordia.neoforge.tribe.Tribes.teamTribe(p);
         if (tribe.isEmpty()) return dev.primordia.core.journal.HomePage.NONE;
         var t = tribe.get();
         var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, t.id());

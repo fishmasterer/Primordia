@@ -279,6 +279,16 @@ public final class Voyage {
         if (town(p).map(t -> starFell(p.server, t.id())).orElse(false)) starCoreTaken(p);
     }
 
+    /**
+     * A town member moves on with their town: Civilization is done once its star fell, and Voyage starts once its pad
+     * stands, whoever took the Star Core and placed it ({@link dev.primordia.neoforge.stage.TeamStages}).
+     */
+    public static void followTown(ServerPlayer p) {
+        if (!Stage.CIVILIZATION.equals(Stages.current(p))) return;
+        if (!Stages.readyToEnter(p)) finishCivilizationIfStarFell(p);
+        if (Stages.readyToEnter(p) && town(p).flatMap(t -> Data.get(p.server).pad(t.id())).isPresent()) Stages.enter(p, Stage.VOYAGE);
+    }
+
     /** Why this player can't place a pad here, as a refusal, or empty. */
     static Optional<VoyageRules.PadRefusal> padRefusal(ServerPlayer p, Level level, BlockPos pos) {
         Optional<Town> t = town(p);
