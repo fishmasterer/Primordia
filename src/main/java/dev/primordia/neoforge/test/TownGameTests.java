@@ -141,6 +141,7 @@ public final class TownGameTests {
     @GameTest(template = "floor", batch = "town_found")
     public static void foundingATown(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
+        TribeGameTests.freeLand(helper); // other tests' claims, before the tribe makes its own
         Tribe tribe = chief(helper, p);
         TribeGameTests.ownNestsAround(helper, p);
         TownHallBlockEntity hall = hall(helper, p);
