@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [],
+    MetTowns: {
+        1aecb3df-00f2-4ded-a906-a6736736d5c3: [],
+        24898e59-7f64-410d-862f-5388965832fa: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    WantFilled: {
+        "0e455051-9540-dc5a-39bf-19b2dac68b7b|minecraft:sand": 0L,
+        "296d4c66-a444-48b5-0be7-553435d882f2|minecraft:sand": 0L
+    }
+}

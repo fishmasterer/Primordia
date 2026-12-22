@@ -125,7 +125,7 @@ public final class DevShots {
             return;
         }
         if (RELEASE) {
-            switch (releasePart) {
+            switch (RELEASE_ORDER[Math.min(releasePart, RELEASE_ORDER.length - 1)]) {
                 case 0 -> release(mc, c);
                 case 1 -> releaseTalks(mc, c);
                 case 2 -> fly(mc);
@@ -533,6 +533,8 @@ public final class DevShots {
     }
 
     private static int releasePart;
+    /** The release scene's parts in the order they run: the boss fights and the chief raid first, as the most wanted. */
+    private static final int[] RELEASE_ORDER = {7, 0, 1, 2, 3, 4, 5, 6, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
