@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
@@ -48,7 +50,7 @@ import java.util.TreeMap;
 public class GalaxyMapScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
     /** The side panel: its size, and the room inside its edge. */
-    private static final int SIDE_W = 150, SIDE_H = 212, EDGE = 11;
+    private static final int SIDE_W = 150, SIDE_H = 212, EDGE = 11, LISTED = 4;
     private static final int GOLD = 0xFFF2C14E, INK = 0xFF12263E, DIM = 0xFF5F7FA2, GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A, TEAL = 0xFF7FE3D4;
     /** Where your own world sits on its orbit, out of the way of its neighbours. */
     private static final int HOME_ANGLE = 215;
@@ -56,6 +58,8 @@ public class GalaxyMapScreen extends Screen {
     private static final double BESIDE = 8.5, NEAREST = 5, SYSTEM = 15, AMONG = 75;
     /** The innermost and outermost orbits; two stars are never nearer than 7. */
     private static final double ORBIT_IN = 1.35, ORBIT_OUT = 3.2;
+    /** How far from a star its holder's space goes: stars a short hop apart run together. */
+    private static final double SPACE = 7.5;
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
@@ -77,6 +81,12 @@ public class GalaxyMapScreen extends Screen {
     /** Something circling the star on show: home, a planet by id, or a stub ({@code id} empty) with no world yet. */
     private record World(String id, Planet planet, int stub, int orbit, int angle) {}
 
+    /** Whoever holds a star: an empire, or a town ({@code EmpireLand.TOWN} and its id). */
+    private record Holder(String id, String name, int colour, boolean core) {}
+
+    /** An edge of someone's space, in the galaxy. */
+    private record Edge(double[] from, double[] to, int colour) {}
+
     /** The ship crossing the map: from one place to another, and what happens when it arrives. */
     private record Flight(double[] from, double[] to, long start, long ms, Runnable then) {}
 
@@ -91,6 +101,10 @@ public class GalaxyMapScreen extends Screen {
     private boolean kilnLit;
     /** What the server sent of the empires ({@link Empires#chart}): stances, posts and news. */
     private CompoundTag empires;
+    private final Map<String, Holder> holders = new TreeMap<>();
+    private final List<Edge> borders = new ArrayList<>();
+    /** How far down the list of empires is scrolled, in rows, and how many rows it has beyond what fits. */
+    private int listed, more;
     private ShipDesign design;
     private double radius;
     private final Map<Integer, Dot> stars = new TreeMap<>();
@@ -153,8 +167,33 @@ public class GalaxyMapScreen extends Screen {
             stars.put(e.getInt("Address"), new Dot(e.getInt("Address"), e.getDouble("X"), e.getDouble("Y"), Star.Kind.byId(e.getString("Kind")), e.getString("Role"),
                     e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day")));
         }
+        holders.clear();
+        for (String list : new String[]{"Empires", "Teams"}) {
+            CompoundTag all = empires.getCompound(list);
+            for (String id : all.getAllKeys()) holders.put(id, new Holder(id, all.getCompound(id).getString("Name"), all.getCompound(id).getInt("Colour"), all.getCompound(id).getBoolean("Core")));
+        }
+        borders();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
         stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0));
+    }
+
+    /** Works out the outline of each holder's space: a circle round every star of theirs, less what falls in another. */
+    private void borders() {
+        borders.clear();
+        int parts = 40;
+        for (Dot d : stars.values()) {
+            Holder h = owner(d).orElse(null);
+            if (h == null || h.core()) continue;
+            List<Dot> near = stars.values().stream().filter(o -> o != d && o.empire.equals(d.empire) && d.distance(o) < 2 * SPACE).toList();
+            double[] last = null;
+            for (int i = 0; i <= parts; i++) {
+                double a = i * 2 * Math.PI / parts;
+                double[] p = {d.x + Math.cos(a) * SPACE, d.y + Math.sin(a) * SPACE, 0};
+                boolean inside = near.stream().anyMatch(o -> Math.hypot(p[0] - o.x, p[1] - o.y) < SPACE);
+                if (last != null && !inside) borders.add(new Edge(last, p, h.colour()));
+                last = inside ? null : p;
+            }
+        }
     }
 
     /** The server sent the map again, most often after a hop: the ship flies to where it is now, and the view with it. */
@@ -439,6 +478,15 @@ public class GalaxyMapScreen extends Screen {
                 showEmpires = !showEmpires;
                 rebuildWidgets();
             }).bounds(x + half + 4, y - 24, half, Tidepool.BUTTON_H).theme(T).build());
+        // Hail whoever holds the star the ship is at, or at home see what your own town wants done.
+        Dot here = stars.get(at);
+        boolean home = here.role.equals(Star.Role.HOME.id) && !orbit;
+        Holder held = owner(here).filter(h -> !h.id().startsWith(EmpireLand.TOWN)).orElse(null);
+        if (!showEmpires && star == at && (home || held != null)) {
+            String label = held == null ? Tidepool.tr("voyage.chart.town_jobs") : Tidepool.fit(font, Tidepool.tr("voyage.chart.hail", held.name()), w - 12);
+            addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
+                    PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
+        }
         go.active = !busy() && (landing() ? refusal(world) : hopRefusal()) == null;
     }
 
@@ -522,6 +570,10 @@ public class GalaxyMapScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sideways, double up) {
+        if (showEmpires && panel().contains(mx, my)) {
+            listed = Math.max(0, Math.min(more, listed - (int) Math.signum(up)));
+            return true;
+        }
         if (!onMap(mx, my) || up == 0) return super.mouseScrolled(mx, my, sideways, up);
         if (busy()) return true;
         double factor = Math.pow(0.78, up), next = camera.goal() * factor;
@@ -618,8 +670,8 @@ public class GalaxyMapScreen extends Screen {
         return colour & 0x00FFFFFF | a << 24;
     }
 
-    private Optional<Empire> owner(Dot d) {
-        Empire e = Empires.all().get(d.empire);
+    private Optional<Holder> owner(Dot d) {
+        Holder e = holders.get(d.empire);
         // The Gloam's stars are free once someone has rekindled the Kiln.
         return e == null || e.core() && kilnLit ? Optional.empty() : Optional.of(e);
     }
@@ -644,8 +696,9 @@ public class GalaxyMapScreen extends Screen {
         for (Dot d : stars.values()) owner(d).ifPresent(e -> {
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
-            space.glow(space.x(s), space.y(s), Math.min(height, 7 * camera.scale(s.depth())), e.colour(), 0.3 * fade(d, s) * (0.4 + 0.6 * out));
+            space.glow(space.x(s), space.y(s), Math.min(height, SPACE * 1.2 * camera.scale(s.depth())), e.colour(), 0.5 * fade(d, s) * (0.4 + 0.6 * out));
         });
+        if (out > 0.05) for (Edge b : borders) space.line(b.from, b.to, 0.8, alpha(b.colour, (int) (150 * out)));
         // How far the drive reaches, from where the ship is.
         Dot from = stars.get(at);
         double reach = DriveRange.of(drive);
@@ -869,31 +922,48 @@ public class GalaxyMapScreen extends Screen {
         return w.planet != null ? w.planet.name() : Tidepool.tr("voyage.chart.planet", w.stub + 1);
     }
 
-    /** The side panel as a list of the empires: how each stands with your town, its posts, and the latest news. */
+    static String starCount(int n) {
+        return n == 1 ? Tidepool.tr("voyage.chart.one_star") : Tidepool.tr("voyage.chart.stars", n);
+    }
+
+    /** The holders the panel lists: empires you have met by how you stand, then towns, then the rest by name. */
+    private List<Holder> list() {
+        CompoundTag met = empires.getCompound("Empires");
+        List<Holder> out = new ArrayList<>(holders.values());
+        out.sort(Comparator.comparingInt((Holder h) -> h.id().startsWith(EmpireLand.TOWN) ? 1 : met.getCompound(h.id()).getBoolean("Met") ? 0 : 2)
+                .thenComparingInt(h -> -met.getCompound(h.id()).getInt("Meter")).thenComparing(Holder::name));
+        return out;
+    }
+
+    /** The side panel as a list of who is out there: how each empire stands with your town, the towns with stars, and the latest news. */
     private void empires(GuiGraphics g, Tidepool.Rect f) {
         int x = f.x() + EDGE, y = f.y() + EDGE + 1, w = f.w() - 2 * EDGE;
-        CompoundTag list = empires.getCompound("Empires"), posts = empires.getCompound("Posts");
-        for (var e : new TreeMap<>(Empires.all()).entrySet()) {
-            CompoundTag st = list.getCompound(e.getKey());
-            g.fill(x, y + 1, x + 6, y + 7, 0xFF000000 | e.getValue().colour());
-            g.drawString(font, Tidepool.fit(font, e.getValue().name(), w - 9), x + 9, y, T.head(), false);
-            y += 10;
+        CompoundTag known = empires.getCompound("Empires"), teams = empires.getCompound("Teams");
+        List<Holder> list = list();
+        more = Math.max(0, list.size() - LISTED);
+        listed = Math.min(listed, more);
+        for (Holder h : list.subList(listed, Math.min(list.size(), listed + LISTED))) {
+            g.fill(x, y + 1, x + 6, y + 7, 0xFF000000 | h.colour());
+            g.drawString(font, Tidepool.fit(font, h.name(), w - 9), x + 9, y, T.head(), false);
+            y += 9;
+            CompoundTag st = known.getCompound(h.id());
+            boolean met = st.getBoolean("Met");
             String stance = st.getString("Stance").isEmpty() ? "NEUTRAL" : st.getString("Stance");
-            String stands = st.getBoolean("Met") ? Tidepool.tr("voyage.stance." + stance.toLowerCase(Locale.ROOT)) + " " + st.getInt("Meter") : Tidepool.tr("voyage.chart.not_met");
-            List<String> where = new ArrayList<>();
-            for (String planet : posts.getAllKeys()) if (posts.getString(planet).equals(e.getKey())) where.add(Planets.get(planet).map(Planet::name).orElse(planet));
-            where.sort(null);
-            String places = e.getValue().core() ? Tidepool.tr("voyage.chart.holds_kiln") : String.join(", ", where);
-            g.drawString(font, Tidepool.fit(font, stands + (places.isEmpty() ? "" : " · " + places), w - 9), x + 9, y, st.getBoolean("Met") ? EnvoyScreen.stanceColour(stance) : T.muted(), false);
-            y += 12;
+            String line = teams.contains(h.id()) ? Tidepool.tr("voyage.chart.your_kind") + " · " + starCount(teams.getCompound(h.id()).getInt("Stars"))
+                    : (met ? Tidepool.tr("voyage.stance." + stance.toLowerCase(Locale.ROOT)) + " " + st.getInt("Meter") : Tidepool.tr("voyage.chart.not_met"))
+                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait"));
+            g.drawString(font, Tidepool.fit(font, line, w - 9), x + 9, y, met ? HailScreen.stanceColour(stance) : T.muted(), false);
+            y += 11;
         }
+        if (more > listed) g.drawString(font, Tidepool.tr("voyage.chart.more", more - listed), x + 9, y, T.muted(), false);
+        y += 11;
         var news = empires.getList("News", Tag.TAG_COMPOUND);
-        int room = (f.bottom() - 56 - y) / 10;
+        int room = (f.bottom() - 58 - y) / 9;
         for (int i = news.size() - 1; i >= 0 && room > 0; i--) {
-            for (var line : font.split(Component.literal("· " + EnvoyScreen.newsLine(news.getCompound(i))), w)) {
+            for (var line : font.split(Component.literal("· " + HailScreen.newsLine(news.getCompound(i))), w)) {
                 if (room-- <= 0) break;
                 g.drawString(font, line, x, y, T.muted(), false);
-                y += 10;
+                y += 9;
             }
         }
     }
@@ -990,6 +1060,12 @@ public class GalaxyMapScreen extends Screen {
     /** Starts the dive at the picked planet. Close the map before it lands: there is no server to ask. */
     void devDive() {
         dive();
+    }
+
+    void devEmpires(int from) {
+        showEmpires = true;
+        listed = from;
+        rebuildWidgets();
     }
 
     /** Turns the view and picks a planet by its place in the list. */

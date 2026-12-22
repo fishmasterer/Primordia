@@ -65,6 +65,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.voyage.Galaxies.Data.NAME, SaveFormats.GALAXY, dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY);
         world(dev.primordia.neoforge.worldgen.RuntimePlanetData.NAME, SaveFormats.RUNTIME_PLANETS, dev.primordia.neoforge.worldgen.RuntimePlanetData.FACTORY);
         world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.EmpireRealms.Data.NAME, SaveFormats.REALMS, dev.primordia.neoforge.voyage.EmpireRealms.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownSavedData.NAME, SaveFormats.TOWNS, dev.primordia.neoforge.civ.TownSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.influence.InfluenceData.NAME, SaveFormats.INFLUENCE, dev.primordia.neoforge.civ.influence.InfluenceData.FACTORY);
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);

@@ -51,7 +51,7 @@ public final class TownGameTests {
     private static final BlockPos TOTEM = new BlockPos(4, 1, 4), HALL = new BlockPos(2, 1, 2);
 
     /** A chief in the tribe stage with a tribe of {@code members} on its 5x5 land. The tribe stage is not finished yet. */
-    private static Tribe chief(GameTestHelper helper, ServerPlayer p) {
+    static Tribe chief(GameTestHelper helper, ServerPlayer p) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
@@ -82,7 +82,7 @@ public final class TownGameTests {
         return t;
     }
 
-    private static TownHallBlockEntity hall(GameTestHelper helper, ServerPlayer p) {
+    static TownHallBlockEntity hall(GameTestHelper helper, ServerPlayer p) {
         helper.setBlock(HALL, Primordia.TOWN_HALL.get().defaultBlockState());
         TownHallBlockEntity h = (TownHallBlockEntity) helper.getBlockEntity(HALL);
         h.setPlacer(p.getUUID());
@@ -3737,7 +3737,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Empires.wakePost(level, hush, at);
             helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(6), c -> c.getPersistentData().contains("PrimordiaEnvoy")).size() == 1, "Waking it again adds no second envoy");
             var first = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId);
-            helper.assertTrue(first.meter() == empire.traitOrTrader().start && first.stance() == dev.primordia.core.faction.Stance.NEUTRAL, "They meet at the trait's meter: " + first.meter());
+            helper.assertTrue(first.meter() == empire.temperament().start() && first.stance() == dev.primordia.core.faction.Stance.NEUTRAL, "They meet at the trait's meter: " + first.meter());
 
             // Selling: the day's price, emeralds in hand, a glut after, DNA once.
             dev.primordia.neoforge.voyage.Empires.forTestsClearGlut(server, hush);
@@ -3784,7 +3784,7 @@ public final class TownGameTests {
             var r = dev.primordia.neoforge.faction.Relations.get(server, townSide, empireSide);
             dev.primordia.neoforge.faction.Relations.restore(server, townSide, empireSide, new dev.primordia.core.faction.Relation(r.meter(), dev.primordia.core.faction.Stance.NEUTRAL, 0, 0, 0));
             String devout = dev.primordia.neoforge.voyage.Empires.all().entrySet().stream()
-                    .filter(x -> x.getValue().traitOrTrader() == dev.primordia.core.voyage.Empire.Trait.DEVOUT && !x.getKey().equals(empireId)).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+                    .filter(x -> x.getValue().trait().equals("devout") && !x.getKey().equals(empireId)).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
             int devoutBefore = devout == null ? 0 : dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), devout).meter();
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "War is declared");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.WAR, "At war");
@@ -3891,6 +3891,7 @@ public final class TownGameTests {
             helper.succeed();
         } finally {
             p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), dev.primordia.neoforge.voyage.Empires.postEmpire(server, hush).orElseThrow());
             dev.primordia.neoforge.voyage.Empires.forTestsForget(server, town.id(), p.getUUID());
         }
     }

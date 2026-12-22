@@ -46,6 +46,7 @@ public final class VoyageTests {
         colonies();
         terraforming();
         spice();
+        loadTemperaments();
         empires();
         empirePolitics();
         shipPaint();
@@ -619,6 +620,32 @@ public final class VoyageTests {
         return new dev.primordia.core.voyage.Empire("the " + trait, trait, 0xFFFFFF, "", craves, List.of(posts), 0, "");
     }
 
+    /** The temperaments as the mod ships them, read from its own data files. */
+    static void loadTemperaments() {
+        var dir = java.nio.file.Path.of("src/main/resources/data/primordia/temperaments");
+        java.util.Map<String, dev.primordia.core.voyage.Temperament> all = new java.util.LinkedHashMap<>();
+        try (var files = java.nio.file.Files.list(dir)) {
+            for (var f : files.sorted().toList()) {
+                @SuppressWarnings("unchecked")
+                var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
+                java.util.Map<String, Integer> deeds = new java.util.HashMap<>();
+                ((java.util.Map<?, ?>) m.get("deeds")).forEach((k, v) -> deeds.put((String) k, ((Double) v).intValue()));
+                java.util.function.ToIntFunction<String> n = k -> ((Double) m.get(k)).intValue();
+                all.put(f.getFileName().toString().replace(".json", ""), new dev.primordia.core.voyage.Temperament((String) m.get("name"), (Boolean) m.get("common"),
+                        n.applyAsInt("start"), (Double) m.get("gifts"), n.applyAsInt("drift"), n.applyAsInt("war_at"), n.applyAsInt("declares_at"), (Boolean) m.get("fights"),
+                        (Boolean) m.get("brokers"), n.applyAsInt("bored_after"), strings(m.get("cools")), deeds, strings(m.get("titles")), (String) m.get("blurb")));
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        // The same ids the game's loader gives: the file's name, for the mod's own.
+        dev.primordia.core.voyage.Temperament.REGISTRY.load(all, List.of());
+    }
+
+    private static List<String> strings(Object list) {
+        return ((List<?>) list).stream().map(String.class::cast).toList();
+    }
+
     static void empires() {
         var R = dev.primordia.core.voyage.EmpireRules.class;
         dev.primordia.core.voyage.Empire trader = empire("trader", "moonsalt"), devout = empire("devout", ""), gloam = empire("hoarder", ""), warlike = empire("warlike", "");
@@ -626,7 +653,7 @@ public final class VoyageTests {
         var WAR = dev.primordia.core.faction.Stance.WAR;
         var ALLIED = dev.primordia.core.faction.Stance.ALLIED;
         check("an empire's ledger side round-trips its id", dev.primordia.core.voyage.Empire.idOf(dev.primordia.core.voyage.Empire.side("primordia:vashti")).equals("primordia:vashti") && R != null);
-        check("only the hoarder is the core power", gloam.core() && !trader.core() && gloam.traitOrTrader().start == -100);
+        check("only the hoarder is the core power", gloam.core() && !trader.core() && gloam.temperament().start() == -100);
         check("the craved spice is the better gift, and the devout love gifts", dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.MOONSALT, 1, trader) == 4
                 && dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.GLOWMACE, 1, trader) == 2
                 && dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.GLOWMACE, 2, devout) == 6);
@@ -701,8 +728,8 @@ public final class VoyageTests {
         all.forEach((id, e) -> e.posts().forEach(pl -> owners2.put(pl, id)));
         for (long day = 1; day <= 400; day++) dev.primordia.core.voyage.EmpirePolitics.dawn(again, all, owners2, day, 1234, day * 24000, 24000);
         check("the same seed tells the same history", owners.equals(owners2));
-        check("devout and warlike empires drift apart, traders toward everyone", dev.primordia.core.voyage.EmpirePolitics.drift(dev.primordia.core.voyage.Empire.Trait.DEVOUT, dev.primordia.core.voyage.Empire.Trait.WARLIKE) < 0
-                && dev.primordia.core.voyage.EmpirePolitics.drift(dev.primordia.core.voyage.Empire.Trait.TRADER, dev.primordia.core.voyage.Empire.Trait.BUILDER) > 0);
+        check("devout and warlike empires drift apart, traders toward everyone", dev.primordia.core.voyage.EmpirePolitics.drift(empire("devout", ""), empire("warlike", "")) < 0
+                && dev.primordia.core.voyage.EmpirePolitics.drift(empire("trader", ""), empire("builder", "")) > 0);
     }
 
     /** A generated planet's address and recipe (docs/runtime-planets.md). */

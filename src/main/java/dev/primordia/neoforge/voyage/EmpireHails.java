@@ -1,0 +1,364 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.api.event.DeedEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.galaxy.EmpireGen;
+import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.EmpirePolitics;
+import dev.primordia.core.voyage.EmpireRules;
+import dev.primordia.core.voyage.Spice;
+import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * What a town can do with an empire beyond selling and stances: meet it, sign a trade pact, open an embassy, demand
+ * tribute, gain a star and borrow a ship; and what each dawn does to all of that. The rules are in
+ * {@link EmpireRules}; {@link Empires#act} checks where the player is and passes on what isn't a sale or a stance.
+ */
+public final class EmpireHails {
+    private EmpireHails() {}
+
+    static List<ServerPlayer> online(MinecraftServer server, UUID town) {
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        List<ServerPlayer> out = new ArrayList<>();
+        if (t != null) for (UUID m : RivalCities.members(server, t)) if (server.getPlayerList().getPlayer(m) != null) out.add(server.getPlayerList().getPlayer(m));
+        return out;
+    }
+
+    /** Tells the badges of something done by these players. */
+    static void post(Iterable<ServerPlayer> by, String deed, String subject) {
+        for (ServerPlayer p : by) NeoForge.EVENT_BUS.post(new DeedEvent(p, deed, subject));
+    }
+
+    // ---- meeting, and what they hear of you -------------------------------------------------------------------
+
+    /** A player speaks to an empire. The first of their town to do so makes contact, and is written down. */
+    static void meet(ServerPlayer p, UUID town, String empireId, Empire e) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        Empires.relation(p.server, town, empireId);
+        String key = Empires.key(town, empireId);
+        if (!d.contacts.containsKey(key)) {
+            var c = new EmpireRealms.Contact(p.getGameProfile().getName(), WorldClock.day(p.server));
+            d.contacts.put(key, c);
+            var first = d.contacts.putIfAbsent(empireId, c);
+            if (first == null) Notify.toast(p, "voyage.toast.contact", Notify.text("voyage.empire.contact_first", e.name()));
+            Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
+            post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
+        }
+        deal(p.server, town, empireId);
+    }
+
+    /** A town had dealings with an empire: the first in a day is a visit. */
+    private static void deal(MinecraftServer server, UUID town, String empireId) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        long today = WorldClock.day(server);
+        Long before = d.dealt.put(Empires.key(town, empireId), today);
+        if (before != null && before == today) return;
+        feel(server, town, empireId, EmpireDeeds.VISIT);
+        d.setDirty();
+    }
+
+    /** Moves one empire's meter by how it feels about a deed. */
+    static void feel(MinecraftServer server, UUID town, String empireId, String deed) {
+        int by = Empires.get(empireId).map(e -> e.temperament().feels(deed)).orElse(0);
+        if (by != 0) Relations.change(server, Side.town(town), Empire.side(empireId), by);
+    }
+
+    /**
+     * A town did something the empires hear of ({@link EmpireDeeds}): every one it has met feels as its temperament
+     * says, once a day for each kind of deed.
+     */
+    public static void deed(MinecraftServer server, UUID town, String deed) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Long last = d.deeds.put(Empires.key(town, deed), WorldClock.day(server));
+        if (last != null && last == WorldClock.day(server)) return;
+        d.setDirty();
+        for (String id : EmpireRealms.realms(server).keySet()) if (Relations.ledger(server).known(Side.town(town), Empire.side(id))) feel(server, town, id, deed);
+    }
+
+    // ---- what can be asked ------------------------------------------------------------------------------------
+
+    static boolean pact(MinecraftServer server, UUID town, String empireId) {
+        return EmpireRealms.Data.get(server).pacts.containsKey(Empires.key(town, empireId));
+    }
+
+    private static boolean home(MinecraftServer server, String empireId, Star s) {
+        EmpireGen.Realm r = EmpireRealms.realms(server).get(empireId);
+        return r != null && r.home() == s.address();
+    }
+
+    /** The star that could be bought at this place: one the empire holds. */
+    private static Optional<Star> forSale(MinecraftServer server, String place, String empireId) {
+        return EmpireRealms.starOf(server, place).filter(s -> empireId.equals(EmpireRealms.land(server).get(s.address())));
+    }
+
+    /** Ships an ally lends this pilot. Track F: return {@code Deeds.fleet(p)} here. */
+    static int fleet(ServerPlayer p) {
+        return EmpireRules.FLEET;
+    }
+
+    /** Why each option is refused now, by the act that asks for it; "" for one that isn't. */
+    private static Map<String, String> refusals(ServerPlayer p, UUID town, String place, String empireId, Empire e) {
+        MinecraftServer server = p.server;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Relation r = Empires.relation(server, town, empireId);
+        String key = Empires.key(town, empireId);
+        int emeralds = Empires.count(p, Items.EMERALD);
+        Optional<Star> sale = forSale(server, place, empireId);
+        Long asked = d.demands.get(key);
+        return Map.of(
+                "pact", EmpireRules.pactRefusal(e, r.stance(), r.meter(), d.pacts.containsKey(key)).orElse(""),
+                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), emeralds).orElse(""),
+                "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
+                "star", sale.isEmpty() || r.stance() == Stance.WAR ? "not_offered" : EmpireRules.buyRefusal(d.pacts.containsKey(key), d.pacts.getOrDefault(key, 0),
+                        home(server, empireId, sale.get()), emeralds, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
+                "ship", r.stance() != Stance.ALLIED || fleet(p) < 1 ? "no_ally" : "");
+    }
+
+    /** Does one of the acts above, or hands in a job ({@code arg} is its place in the list). */
+    static boolean act(ServerPlayer p, UUID town, String place, String empireId, Empire e, String act, String arg) {
+        MinecraftServer server = p.server;
+        if (act.equals("job")) return !e.core() && Empires.relation(server, town, empireId).stance() != Stance.WAR && Jobs.handIn(p, town, empireId, index(arg));
+        Map<String, String> refusals = refusals(p, town, place, empireId, e);
+        if (!refusals.containsKey(act)) return false;
+        if (!refusals.get(act).isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.hail.no." + refusals.get(act), e.name());
+            return false;
+        }
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String key = Empires.key(town, empireId);
+        d.setDirty();
+        switch (act) {
+            case "pact" -> {
+                d.pacts.put(key, 0);
+                Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.pact", e.name(), EmpireRules.LOTS_FOR_STAR);
+            }
+            case "embassy" -> {
+                Empires.take(p, Items.EMERALD, EmpireRules.EMBASSY_PRICE);
+                d.embassies.add(key);
+                Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.embassy", e.name());
+            }
+            case "demand" -> {
+                d.demands.put(key, WorldClock.day(server));
+                int allies = (int) Relations.ledger(server).relationsOf(Side.town(town)).entrySet().stream()
+                        .filter(x -> x.getKey().is(Empire.SIDE) && x.getValue().stance() == Stance.ALLIED).count();
+                int theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
+                int ours = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count();
+                boolean met = EmpireRules.givesIn(e, theirs, ours, allies, d.wins.getOrDefault(town.toString(), 0));
+                Relations.change(server, Side.town(town), Empire.side(empireId), met ? EmpireRules.DEMAND_MET : EmpireRules.DEMAND_REFUSED);
+                if (met) {
+                    Spice s = Empires.tributeSpice(server, empireId);
+                    Empires.give(p, Empires.item(s), EmpireRules.DEMAND_LOTS * SpiceRules.LOT);
+                    Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.demand_met", e.name(), EmpireRules.DEMAND_LOTS * SpiceRules.LOT, Component.translatable(Empires.item(s).getDescriptionId()));
+                } else Notify.chat(p, Notify.Tone.DANGER, "voyage.hail.demand_refused", e.name());
+            }
+            case "star" -> {
+                Star s = forSale(server, place, empireId).orElseThrow();
+                Empires.take(p, Items.EMERALD, EmpireRules.starPrice(s.planets().size()));
+                d.pacts.put(key, d.pacts.get(key) - EmpireRules.LOTS_FOR_STAR);
+                gain(server, town, empireId, s.address(), "bought");
+            }
+            default -> {
+                if (d.lent.remove(p.getUUID().toString(), empireId)) {
+                    EmpireShips.sendHome(p);
+                    Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_home", e.name());
+                } else {
+                    EmpireShips.sendHome(p);
+                    d.lent.put(p.getUUID().toString(), empireId);
+                    Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.ship", e.name());
+                }
+            }
+        }
+        return true;
+    }
+
+    static int index(String arg) {
+        try {
+            return Integer.parseInt(arg);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** A star passes from an empire to a town: {@code how} is bought, given or ceded. */
+    private static void gain(MinecraftServer server, UUID town, String empireId, int star, String how) {
+        EmpireRealms.give(server, star, town);
+        Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
+        Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
+    }
+
+    /**
+     * An empire that has lost its third war party gives up a star: the one they fell at if it holds that, else its
+     * nearest to there. Never its home, so an empire with nothing else cedes nothing.
+     */
+    static boolean cede(MinecraftServer server, UUID town, String empireId, String place) {
+        EmpireGen.Realm realm = EmpireRealms.realms(server).get(empireId);
+        Star at = EmpireRealms.starOf(server, place).orElse(null);
+        if (realm == null || at == null) return false;
+        Optional<Integer> star = EmpireLand.border(Galaxies.galaxy(server), EmpireRealms.land(server), realm, List.of(at.address()));
+        star.ifPresent(s -> gain(server, town, empireId, s, "ceded"));
+        return star.isPresent();
+    }
+
+    /** War was declared between a town and an empire: what they had agreed is over. */
+    static void war(MinecraftServer server, UUID town, String empireId) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String key = Empires.key(town, empireId);
+        d.pacts.remove(key);
+        d.embassies.remove(key);
+        d.setDirty();
+    }
+
+    // ---- dawn -------------------------------------------------------------------------------------------------
+
+    /** A dawn for every town: embassies warm, long allies give, and the bored cool, but only while someone of the town is on. */
+    static void dawn(MinecraftServer server, long day) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Galaxy g = Galaxies.galaxy(server);
+        for (Town t : TownSavedData.get(server).all()) {
+            boolean on = !online(server, t.id()).isEmpty();
+            for (var x : EmpireRealms.realms(server).entrySet()) {
+                Side a = Side.town(t.id()), b = Empire.side(x.getKey());
+                if (!Relations.ledger(server).known(a, b)) continue;
+                Relation r = Relations.get(server, a, b);
+                String key = Empires.key(t.id(), x.getKey());
+                if (d.embassies.contains(key) && r.stance() != Stance.WAR) Relations.change(server, a, b, EmpireRules.EMBASSY_A_DAY);
+                if (!on) continue;
+                if (EmpireRules.bored(x.getValue().empire(), r.meter(), day - d.dealt.getOrDefault(key, day))) Relations.change(server, a, b, -1);
+                if (r.stance() == Stance.ALLIED && r.stanceSince() > 0 && !d.starGifts.contains(key)
+                        && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) {
+                    List<Integer> near = new ArrayList<>(List.of(g.home().address()));
+                    EmpireRealms.townStars(server).forEach((star, town) -> { if (town.equals(t.id())) near.add(star); });
+                    // An ally keeps at least one star beside its home.
+                    if (EmpireLand.of(EmpireRealms.land(server), x.getKey()).size() > 2)
+                        EmpireLand.border(g, EmpireRealms.land(server), x.getValue(), near).ifPresent(s -> {
+                            d.starGifts.add(key);
+                            gain(server, t.id(), x.getKey(), s, "given");
+                        });
+                }
+            }
+        }
+        // A town that is gone holds nothing.
+        EmpireRealms.land(server).values().removeIf(h -> h.startsWith(EmpireLand.TOWN) && TownSavedData.get(server).get(UUID.fromString(h.substring(EmpireLand.TOWN.length()))).isEmpty());
+        d.setDirty();
+    }
+
+    /** Once a second: the Gloam come for a pilot in orbit of a star by their border, once a day, while at war and the Kiln is dark. */
+    static void second(ServerPlayer p) {
+        EmpireShips.second(p);
+        Star at = Galaxies.orbiting(p).orElse(null);
+        var gloam = Empires.core().orElse(null);
+        Town town = Voyage.town(p).orElse(null);
+        if (at == null || gloam == null || town == null || p.isCreative()) return;
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        long today = WorldClock.day(p.server);
+        if (d.raided.getOrDefault(p.getUUID().toString(), -1L) == today || PlanetLife.kilnLit(p.server) || !EmpireLand.bordersGloam(Galaxies.galaxy(p.server), at)
+                || Empires.relation(p.server, town.id(), gloam.getKey()).stance() != Stance.WAR) return;
+        d.raided.put(p.getUUID().toString(), today);
+        d.setDirty();
+        if (Voids.spawnCorsairs(p, EmpireRules.GLOAM_RAID) > 0) Notify.chat(p, Notify.Tone.DANGER, "voyage.empire.gloam_raid", gloam.getValue().name(), at.name());
+    }
+
+    // ---- the screen -------------------------------------------------------------------------------------------
+
+    /** Adds what the hail screen shows beyond prices and stances. */
+    static void screen(CompoundTag t, ServerPlayer p, UUID town, String place, String empireId, Empire e) {
+        MinecraftServer server = p.server;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String key = Empires.key(town, empireId);
+        t.put("About", EmpireRealms.describe(e, EmpireLand.of(EmpireRealms.land(server), empireId).size()));
+        t.putString("Craves", e.craves());
+        EmpireRealms.starOf(server, place).ifPresent(s -> t.putString("Star", s.name()));
+        GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, EmpireRealms.body(server.overworld(), empireId)).result().ifPresent(g -> t.put("Body", g));
+        d.firstContact(empireId).ifPresent(c -> {
+            t.putString("MetBy", c.player());
+            t.putLong("MetDay", c.day());
+        });
+        CompoundTag no = new CompoundTag();
+        refusals(p, town, place, empireId, e).forEach(no::putString);
+        t.put("No", no);
+        if (d.pacts.containsKey(key)) t.putInt("Pact", d.pacts.get(key));
+        t.putBoolean("Embassy", d.embassies.contains(key));
+        t.putBoolean("Ship", empireId.equals(d.lent.get(p.getUUID().toString())));
+        forSale(server, place, empireId).filter(s -> !home(server, empireId, s)).ifPresent(s -> t.putInt("StarPrice", EmpireRules.starPrice(s.planets().size())));
+        if (!e.core()) t.put("Jobs", Jobs.rows(p, town, empireId));
+    }
+
+    /** The hail screen with no world open, for pictures: the first generated empire of a temperament, or a written one by id. */
+    public static CompoundTag devScreen(String who) {
+        java.util.Map<String, Empire> all = new java.util.LinkedHashMap<>(Empires.all());
+        Galaxy g = Galaxies.devGalaxy();
+        Map<Integer, String> land = EmpireRealms.devLand(g, 42, all);
+        String id = all.containsKey(who) ? who : all.entrySet().stream().filter(x -> x.getKey().startsWith(EmpireGen.ID) && x.getValue().trait().equals(who)).findFirst().orElseThrow().getKey();
+        Empire e = all.get(id);
+        List<Integer> stars = EmpireLand.of(land, id);
+        Star at = g.star(stars.get(stars.size() - 1)).orElseThrow();
+        CompoundTag t = new CompoundTag();
+        t.putString("Planet", EmpireLand.STAR + at.address());
+        t.putString("Empire", id);
+        t.putString("Star", at.name());
+        t.putInt("Meter", 46);
+        t.putString("Stance", "NEUTRAL");
+        t.putBoolean("Trades", true);
+        t.putBoolean("Gifts", true);
+        t.putInt("Emeralds", 64);
+        ListTag rows = new ListTag();
+        for (Spice s : Spice.values()) {
+            CompoundTag r = new CompoundTag();
+            r.putString("Spice", s.id);
+            r.putInt("Pays", s.base + (s.id.equals(e.craves()) ? 4 : 0));
+            r.putInt("Held", s.ordinal() * 5 % 13);
+            r.putInt("Glut", s.ordinal() == 2 ? 3 : 0);
+            rows.add(r);
+        }
+        t.put("Rows", rows);
+        t.putString("Native", "moonsalt");
+        t.putInt("Asks", 9);
+        t.putInt("Stock", 4);
+        t.putString("Craves", e.craves());
+        t.put("About", EmpireRealms.describe(e, stars.size()));
+        GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, EmpireRealms.devBody(e, id.hashCode())).result().ifPresent(b -> t.put("Body", b));
+        t.putString("MetBy", "Steve");
+        t.putLong("MetDay", 11);
+        CompoundTag no = new CompoundTag(), asks = new CompoundTag();
+        no.putString("star", "not_offered");
+        no.putString("ship", "no_ally");
+        asks.putString("ALLY", "too_cold");
+        t.put("No", no);
+        t.put("Asks?", asks);
+        t.putInt("Pact", 12);
+        t.putInt("StarPrice", EmpireRules.starPrice(at.planets().size()));
+        ListTag jobs = new ListTag();
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, "emberpepper", 8, 40, 5), "", 5));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, 18, 6), g.role(Star.Role.NEAR).name(), 3));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CONTACT, "primordia:lumen", 1, 20, 6), Empires.all().get("primordia:lumen").name(), 0));
+        t.put("Jobs", jobs);
+        return t;
+    }
+}

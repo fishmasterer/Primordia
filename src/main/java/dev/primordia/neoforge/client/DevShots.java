@@ -173,7 +173,7 @@ public final class DevShots {
                 });
                 c.sendCommand("tp @s 0 -60 1 180 15");
             }
-            case 490 -> shot(mc, "after-6-hud");
+            case 492 -> shot(mc, "after-6-hud");
             case 495 -> ClientState.socialStance = true;
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
@@ -490,8 +490,24 @@ public final class DevShots {
             case 330 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
             case 370 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devDive(); }
             case 381 -> shot(mc, "galaxy-8-dive");
-            case 383 -> mc.setScreen(new TitleScreen());
-            case 395 -> mc.stop();
+            // Whose space is whose, and who is out there.
+            case 385 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(true)));
+            case 388 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devShow(false, dev.primordia.neoforge.voyage.Galaxies.devLast(), 60); }
+            case 430 -> shot(mc, "empires-0-hail-button");
+            case 431 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devShow(false, 0, 1e9); }
+            case 465 -> shot(mc, "empires-1-territory");
+            case 466 -> { if (mc.screen instanceof GalaxyMapScreen s) { s.devShow(false, 2, 70); s.devEmpires(3); } }
+            case 490 -> shot(mc, "empires-2-list");
+            case 495 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar"), null));
+            case 510 -> shot(mc, "empires-3-hail-trade");
+            case 512 -> { if (mc.screen instanceof HailScreen s) s.devTab(1); }
+            case 520 -> shot(mc, "empires-4-hail-jobs");
+            case 522 -> { if (mc.screen instanceof HailScreen s) s.devTab(2); }
+            case 530 -> shot(mc, "empires-5-hail-relations");
+            case 532 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike"), null));
+            case 545 -> shot(mc, "empires-6-hail-warlike");
+            case 550 -> mc.setScreen(new TitleScreen());
+            case 565 -> mc.stop();
             default -> {}
         }
     }

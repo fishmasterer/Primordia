@@ -1,0 +1,26 @@
+{
+  "name": "Warden",
+  "common": true,
+  "start": 0,
+  "gifts": 1.0,
+  "drift": 1,
+  "war_at": -60,
+  "declares_at": -60,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [
+    "warlike"
+  ],
+  "deeds": {
+    "world_raised": 8,
+    "world_lowered": -15,
+    "herd_lifted": -12
+  },
+  "titles": [
+    "Wardens",
+    "Grove",
+    "Keeping"
+  ],
+  "blurb": "They tend worlds. Raise one and they are friends; strip one and they are not."
+}
