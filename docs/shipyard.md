@@ -154,6 +154,8 @@ Every variant is heavier and dearer than its plain module, and many want more po
 
 ![An empire's Shipyard](shipyard-empire-yard.png)
 ![A ship of each maker](shipyard-makers.png)
+- A Builder or Warden empire also licenses the ship's climate tools (`Yards.TOOLS`, 32 credits each, standing 20) to pilots
+  whose rank is too low for them. The find is `tool:<id>`.
 
 ## Hulks
 

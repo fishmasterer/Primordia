@@ -25,6 +25,8 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     public static final int STEP = 2, DRIFT = 2;
     /** Working devices that count on one planet. */
     public static final int MAX_DEVICES = 5;
+    /** How far one use of a ship's climate tool moves its gauge: two dawns of one device. */
+    public static final int PUSH = 2 * STEP;
     /** Dawns a level holds without its row before the climate slips. */
     public static final int GRACE = 3;
     /** The furthest either gauge may be from the middle for levels 1, 2 and 3. */
@@ -61,6 +63,43 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
             for (Device d : values()) if (d.id.equals(id)) return Optional.of(d);
             return Optional.empty();
         }
+    }
+
+    /** A ship's climate tools, each of which pushes one gauge one way. */
+    public enum Push {
+        CLOUD_SEEDER(ShipPart.CLOUD_SEEDER, true, 1), VAPORISER(ShipPart.VAPORISER, true, -1),
+        EMBER_STRIKE(ShipPart.EMBER_STRIKE, false, 1), FROST_COMET(ShipPart.FROST_COMET, false, -1);
+
+        public final ShipPart tool;
+        /** Whether it moves air; heat if not. */
+        public final boolean air;
+        final int way;
+
+        Push(ShipPart tool, boolean air, int way) {
+            this.tool = tool;
+            this.air = air;
+            this.way = way;
+        }
+
+        /** The gauge's name in saves. */
+        public String gauge() {
+            return air ? "air" : "heat";
+        }
+
+        public static Optional<Push> of(ShipPart tool) {
+            for (Push p : values()) if (p.tool == tool) return Optional.of(p);
+            return Optional.empty();
+        }
+    }
+
+    /** Why a push does nothing. */
+    public enum PushRefusal {
+        /** This team has pushed this gauge of this planet today. */
+        TODAY,
+        /** The gauge is at its end. */
+        END,
+        /** It would undo the work of another team that lives there. */
+        THEIRS
     }
 
     public static Climate start(int air, int heat) {
@@ -138,6 +177,35 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     private Climate moved(int a, int h) {
         return new Climate(air + a, heat + h, airStart, heatStart, unfilled, rooted, resting);
+    }
+
+    /**
+     * The climate after a ship's push. On its way to the middle a push stops there, so nobody overshoots; from the
+     * middle on it goes the whole way. What it does to the days counted and the devices' rest is nothing: life still
+     * has to hold what a tool pushed.
+     */
+    public Climate pushed(Push p) {
+        int gauge = p.air ? air : heat, left = (BEST - gauge) * p.way, by = p.way * (left > 0 ? Math.min(PUSH, left) : PUSH);
+        return moved(p.air ? by : 0, p.air ? 0 : by);
+    }
+
+    /**
+     * Whether a ship may push here now.
+     *
+     * @param lastDay the day this team last pushed this gauge here, or -1
+     * @param theirs  whether a team lives here whose work this one may not undo ({@link #spares})
+     */
+    public Optional<PushRefusal> refusal(Push p, long lastDay, long today, boolean theirs) {
+        if (lastDay == today) return Optional.of(PushRefusal.TODAY);
+        Climate next = pushed(p);
+        if (next.equals(this)) return Optional.of(PushRefusal.END);
+        int before = Math.abs((p.air ? air : heat) - BEST), after = Math.abs((p.air ? next.air : next.heat) - BEST);
+        return theirs && after > before ? Optional.of(PushRefusal.THEIRS) : Optional.empty();
+    }
+
+    /** Whether a team's work on a planet is safe from another's ship: always, but in a war while someone of theirs is online. */
+    public static boolean spares(boolean atWar, boolean anyOnline) {
+        return !atWar || !anyOnline;
     }
 
     /** One dawn of the devices alone. */

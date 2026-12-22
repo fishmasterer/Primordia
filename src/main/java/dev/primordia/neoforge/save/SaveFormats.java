@@ -200,6 +200,7 @@ public final class SaveFormats {
             .step(2, SaveFormats::voyageClimates)
             .step(3, SaveFormats::voyageModules)
             .step(4, SaveFormats::voyageHangars)
+            .step(5, SaveFormats::voyagePushes)
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -291,6 +292,13 @@ public final class SaveFormats {
             owners.add(owner);
         }
         in.put("Ships", owners);
+        return in;
+    }
+
+    /** v6 (climate tools): a planet's climate keeps the {@code Pushes} of teams' ships, a day for each team and gauge. */
+    static CompoundTag voyagePushes(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (!((CompoundTag) t).contains("Pushes")) ((CompoundTag) t).put("Pushes", new net.minecraft.nbt.ListTag());
         return in;
     }
 
