@@ -1395,6 +1395,7 @@ public class JournalScreen extends Screen {
             }
             drawWrapped(g, Tidepool.tr(e.biome().isEmpty() ? "journal.species.seen_text_nowhere" : "journal.species.seen_text", e.biome()),
                     x + (body != null ? 94 : 0), y, w - (body != null ? 94 : 0), T.text());
+            if (body != null) drawGoodAt(g, body, x, y + 72, w);
             return;
         }
         JournalPages.SpeciesRow s = met.get();
@@ -1460,6 +1461,7 @@ public class JournalScreen extends Screen {
         drawStudy(g, s.study(), ix, iy, iw);
         // Under the card: what each first still pays, and a pointer to the notes.
         y = Math.max(y + ph + 6, iy + 14);
+        if (body != null) y = drawGoodAt(g, body, x, y, w);
         if (body != null) y = drawOutline(g, body, s.pieces(), x, y, w);
         int left = dev.primordia.core.progress.StudyLadder.RUNGS - dev.primordia.core.progress.StudyLadder.count(s.study());
         if (left > 0) y = drawClipped(g, Tidepool.tr("journal.species.firsts_left", left), x, y, w, T.text(), pageBottom()) + 2;
@@ -1588,6 +1590,17 @@ public class JournalScreen extends Screen {
         if (studied < dev.primordia.core.progress.StudyLadder.RUNGS)
             tip.add(Tidepool.tr("journal.species.study.complete", dev.primordia.core.progress.StudyLadder.COMPLETE_DNA));
         studyTip = tip;
+    }
+
+    /** What this species' body would be good at, in work pips (Nest system design). */
+    private int drawGoodAt(GuiGraphics g, dev.primordia.core.genome.Genome body, int x, int y, int w) {
+        var good = dev.primordia.neoforge.client.ui.WorkPips.best(body);
+        if (good.isEmpty() || y + 9 > pageBottom()) return y;
+        if (dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) > w) good = good.subList(0, 1);
+        dev.primordia.neoforge.client.ui.WorkPips.row(g, font, good, x, y, T.text(), dev.primordia.neoforge.client.ui.WorkPips.CARD_ON,
+                dev.primordia.neoforge.client.ui.WorkPips.CARD_OFF);
+        if (mouseX >= x && mouseX < x + w && mouseY >= y - 1 && mouseY < y + 9) studyTip = List.of(Tidepool.tr("work.good_at"), Tidepool.tr("work.tip"));
+        return y + 12;
     }
 
     /**

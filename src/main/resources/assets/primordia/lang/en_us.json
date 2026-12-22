@@ -3425,5 +3425,11 @@
   "block.primordia.sleeping_nest": "Sleeping Nest",
   "primordia.msg.entity.nest_block.no_room_to_sleep": "No open ground round the Totem to sleep on. Clear a spot two blocks from the pole.",
   "primordia.msg.tribe.totem_block.took_from_stores": "Took %s from the Stores",
-  "primordia.ui.tribe.take_meal": "Take a meal"
+  "primordia.ui.tribe.take_meal": "Take a meal",
+  "primordia.ui.journal.pack.job.scout": "Scout",
+  "primordia.ui.work.good_at": "Good at",
+  "primordia.ui.work.tip": "Skill comes from the body. More pips, faster work.",
+  "primordia.ui.work.tip.kin": "Kin hatched in your tribe take your body, and its skills.",
+  "primordia.ui.work.cant.hunter": "needs a mouth that eats meat",
+  "primordia.ui.work.cant.builder": "needs arms"
 }

@@ -47,9 +47,8 @@ public final class WildSheet {
             {"Windswept hills", "minecraft:windswept_hills", "minecraft:is_hill c:is_windswept"},
     };
 
-    public static void main(String[] args) throws IOException {
-        String out = args.length > 0 ? args[0] : "wild.png";
-        long worldSeed = args.length > 1 ? Long.parseLong(args[1]) : 20261216L;
+    /** The first {@code count} wild species of biome {@code row}, generated the way WildSpawns does. */
+    static List<Genome> species(long worldSeed, int row, int count) throws IOException {
         Pattern tagP = Pattern.compile("\"biome_tag\"\\s*:\\s*\"([^\"]+)\""), typeP = Pattern.compile("\"unlock\"[^}]*\"type\"\\s*:\\s*\"(\\w+)\"");
         List<PartDefinition> starters = new ArrayList<>();
         Map<String, List<PartDefinition>> byTag = new java.util.HashMap<>();
@@ -66,18 +65,29 @@ public final class WildSheet {
                 if (type.equals("fossil") && m.find()) byTag.computeIfAbsent(m.group(1), k -> new ArrayList<>()).add(def.get());
             }
         }
+        String biomeId = BIOMES[row][1];
+        List<PartDefinition> natives = new ArrayList<>();
+        for (String tag : BIOMES[row][2].split(" ")) natives.addAll(byTag.getOrDefault(tag, List.of()));
+        List<Genome> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            long seed = worldSeed * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + i; // as WildSpawns.designFor
+            out.add(WildDesigns.generate(new Random(seed), BodyPlan.forSpecies(worldSeed, biomeId, i), starters, natives, LookPreview.PARTS));
+        }
+        return out;
+    }
+
+    public static void main(String[] args) throws IOException {
+        String out = args.length > 0 ? args[0] : "wild.png";
+        long worldSeed = args.length > 1 ? Long.parseLong(args[1]) : 20261216L;
         ArtLookup art = LookPreview.classpathArt();
         int cw = 380, ch = 300, cols = 4, rows = BIOMES.length;
         LookPreview r = new LookPreview(cw * cols, ch * rows);
         String[][] labels = new String[rows][cols];
         for (int row = 0; row < rows; row++) {
-            String biomeId = BIOMES[row][1];
-            List<PartDefinition> natives = new ArrayList<>();
-            for (String tag : BIOMES[row][2].split(" ")) natives.addAll(byTag.getOrDefault(tag, List.of()));
+            List<Genome> species = species(worldSeed, row, cols);
             for (int i = 0; i < cols; i++) {
-                long seed = worldSeed * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + i; // as WildSpawns.designFor
-                int plan = BodyPlan.forSpecies(worldSeed, biomeId, i);
-                Genome g = WildDesigns.generate(new Random(seed), plan, starters, natives, LookPreview.PARTS);
+                int plan = BodyPlan.forSpecies(worldSeed, BIOMES[row][1], i);
+                Genome g = species.get(i);
                 CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, new CreatureRig(g, LookPreview.PARTS), art);
                 LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, 0.5, 0.1), 145, 16, 4.6, i * cw, row * ch, cw, ch);
                 r.clear(0x9CC7F0, 0xD7E8F7, c);

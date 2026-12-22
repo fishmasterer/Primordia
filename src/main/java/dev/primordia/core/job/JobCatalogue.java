@@ -22,6 +22,8 @@ public final class JobCatalogue {
     public static final String HAULER = "hauler";
     /** The tribe's healer seat (was a hidden side effect of the Den), unlocked by the Mender's Hut. */
     public static final String HEALER = "healer";
+    /** The Nest's scout (Nest system design): walks the land beyond the Nest's ground and brings back leads. */
+    public static final String SCOUT = "scout";
     /** Town jobs (job system step 7): the Miner digs at a rock face by its board, the Crier plays in the square. */
     public static final String MINER = "miner", CRIER = "crier";
 
@@ -64,8 +66,12 @@ public final class JobCatalogue {
         put(m, new JobDef(CRIER, JobDef.TRIBE, "minecraft:note_block", JobDef.TOWN, Roles.IDLE, 7,
                 new RoleSkills.Weights(0.1, Map.of("size", 0.3, "speed", 0.2, "ability:primordia:intimidate", 0.2)),
                 List.of(Tasks.CRY)));
+        // Size and arms (carrying).
         put(m, new JobDef(HAULER, JobDef.CREATURE, "minecraft:chest", JobDef.ALWAYS, Roles.GATHERER, 100,
-                new RoleSkills.Weights(0, Map.of()), List.of(Tasks.HAUL)));
+                new RoleSkills.Weights(0.1, Map.of("size", 0.45, "arms", 0.3)), List.of(Tasks.HAUL)));
+        // Senses, speed, wings.
+        put(m, new JobDef(SCOUT, JobDef.CREATURE, "minecraft:spyglass", JobDef.ALWAYS, Roles.IDLE, 101,
+                new RoleSkills.Weights(0.1, Map.of("perception", 0.35, "speed", 0.3, "wings", 0.25)), List.of(Tasks.SCOUT)));
         BUILTIN = java.util.Collections.unmodifiableMap(m);
     }
 
