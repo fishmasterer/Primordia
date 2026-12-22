@@ -234,7 +234,8 @@ public final class TidePoolGameTests {
         ServerPlayer p = spawnling(helper);
         // Shedding samples random blocks, so try enough times to be sure (it was flaky at 20).
         for (int i = 0; i < 400; i++) DriftFood.shed(p);
-        int n = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(12)).size();
+        // As far as shedding itself counts: further out lie bits from the test next door.
+        int n = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(10)).size();
         helper.assertTrue(n > 0 && n <= 10, "Plant bits drift nearby, capped: " + n);
         helper.succeed();
     }

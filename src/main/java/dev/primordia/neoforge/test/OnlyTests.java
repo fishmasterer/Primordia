@@ -2,13 +2,19 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.gametest.framework.GameTestRegistry;
+import net.minecraft.gametest.framework.TestFunction;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
-/** {@code ./gradlew runGameTestServer -PgameTests=<regex>}: only the in-game tests whose name matches, to re-run failures. */
+/**
+ * {@code ./gradlew runGameTestServer -PgameTests=<regex>}: only the in-game tests whose name matches, to re-run failures.
+ * {@code -PgameTestRepeat=<n>} runs each of them n times, each time in a batch and an arena of its own, to look for
+ * flaky ones: every copy lands on other chunk borders and gets other entity ids and random numbers.
+ */
 @EventBusSubscriber(modid = Primordia.MODID)
 public final class OnlyTests {
     private OnlyTests() {}
@@ -17,8 +23,15 @@ public final class OnlyTests {
     @SubscribeEvent
     static void pick(AddReloadListenerEvent e) {
         String only = System.getProperty("primordia.gameTests", "");
-        if (only.isEmpty()) return;
-        Pattern p = Pattern.compile(only, Pattern.CASE_INSENSITIVE);
-        GameTestRegistry.getAllTestFunctions().removeIf(t -> !p.matcher(t.testName()).find());
+        var tests = GameTestRegistry.getAllTestFunctions();
+        if (!only.isEmpty()) {
+            Pattern p = Pattern.compile(only, Pattern.CASE_INSENSITIVE);
+            tests.removeIf(t -> !p.matcher(t.testName()).find());
+        }
+        int repeat = Integer.getInteger("primordia.gameTestRepeat", 1);
+        var once = List.copyOf(tests);
+        for (int i = 2; i <= repeat; i++) for (TestFunction t : once)
+            tests.add(new TestFunction(t.batchName() + "_run" + i, t.testName(), t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(),
+                    t.required(), t.manualOnly(), t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), t.function()));
     }
 }

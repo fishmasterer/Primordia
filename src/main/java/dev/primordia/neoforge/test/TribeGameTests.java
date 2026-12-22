@@ -68,11 +68,11 @@ public final class TribeGameTests {
 
     // Founding refuses land that would cover another player's Nest, so the tests that found run in batches of their own.
 
-    /** Hands any Nest left within the 5x5-chunk land by earlier tests to {@code p}, so founding isn't refused for it. */
+    /** Hands any Nest left within a town's 7x7-chunk land by earlier tests to {@code p}: founding is refused for it, or skips its chunk. */
     public static void ownNestsAround(GameTestHelper helper, ServerPlayer p) {
         BlockPos at = helper.absolutePos(TOTEM);
-        var lo = new net.minecraft.world.level.ChunkPos(at.offset(-40, 0, -40));
-        var hi = new net.minecraft.world.level.ChunkPos(at.offset(40, 0, 40));
+        var lo = new net.minecraft.world.level.ChunkPos(at.offset(-64, 0, -64));
+        var hi = new net.minecraft.world.level.ChunkPos(at.offset(64, 0, 64));
         for (int x = lo.x; x <= hi.x; x++) for (int z = lo.z; z <= hi.z; z++) {
             if (!helper.getLevel().hasChunk(x, z)) continue;
             for (var be : helper.getLevel().getChunk(x, z).getBlockEntities().values())
@@ -212,6 +212,11 @@ public final class TribeGameTests {
 
         two[1].setNoAi(true);
         level.setDayTime(level.getDayTime() / 24000 * 24000 + 2000);
+        // Food for days: under a day of it, the Hauler goes gathering instead, and whether it had that hung on the dusk before.
+        TribeSavedData.get(p.server).put(TribeSavedData.get(p.server).get(tribe.id()).orElseThrow().storeFood(200).tribe());
+        // Nothing else lying about: a Hauler goes for the nearest drop in its work range, even one behind the next arena's walls.
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(48))
+                .forEach(net.minecraft.world.entity.Entity::discard);
         var drop = new net.minecraft.world.entity.item.ItemEntity(level, helper.absoluteVec(new Vec3(5, 1, 2)).x, helper.absoluteVec(new Vec3(5, 1, 2)).y, helper.absoluteVec(new Vec3(5, 1, 2)).z,
                 new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLAY_BALL, 3));
         drop.setDeltaMovement(Vec3.ZERO);
