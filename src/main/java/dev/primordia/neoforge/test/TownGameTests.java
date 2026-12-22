@@ -142,6 +142,7 @@ public final class TownGameTests {
     public static void foundingATown(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
+        TribeGameTests.ownNestsAround(helper, p);
         TownHallBlockEntity hall = hall(helper, p);
 
         helper.assertTrue(Towns.foundingRefusal(p, hall).equals(Optional.of(TownFounding.Refusal.GATE)), "Refused before the tribe stage is done");

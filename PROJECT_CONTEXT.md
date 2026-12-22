@@ -20,6 +20,10 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   The game tests run once, with no retry: a flaky test is a bug to fix at its cause (fixed seeds, no wall-clock or
   tick-order guesses, only the test's own entities and players), never a reason to skip it. `TestPlayers.mock(helper)`
   makes a mock player that leaves when its test is done (vanilla's stay for the whole run).
+  `SteadyTests` keeps each tick waiting until all forced chunks (and three round each, in the overworld) are loaded and
+  ticking, and gives the arenas and entities a fixed seed, so a slow machine gives the same result as a fast one. A test that
+  needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
+  To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run
