@@ -78,7 +78,9 @@ public final class Planets {
             Codec.INT.listOf().listOf().optionalFieldOf("zones", List.of()).forGetter(Planet::zones),
             Codec.INT.optionalFieldOf("edge", 0).forGetter(Planet::edge),
             Codec.STRING.optionalFieldOf("blurb", "").forGetter(Planet::blurb),
-            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life)
+            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life),
+            Codec.STRING.optionalFieldOf("star", "").forGetter(Planet::star),
+            Codec.INT.optionalFieldOf("orbit", 0).forGetter(Planet::orbit)
     ).apply(i, Planet::new));
 
     static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_gravity");
@@ -93,6 +95,8 @@ public final class Planets {
     static void register() {
         REGISTRY.validator((id, p, all, problem) -> {
             if (p.ring() < 0 || p.ring() > 3) problem.accept("ring must be 0 to 3");
+            if (!p.star().isEmpty() && !p.starRole().id.equals(p.star())) problem.accept("star is home, near, far or centre, not " + p.star());
+            if (p.orbit() < 0 || p.orbit() > 8) problem.accept("orbit must be 0 to 8");
             if (p.gravity() <= 0 || p.gravity() > 3) problem.accept("gravity must be above 0 and at most 3");
             for (String h : p.hazards()) if (Hazard.byId(h).isEmpty()) problem.accept("unknown hazard " + h);
             for (List<Integer> z : p.zones()) if (z.size() != 2) problem.accept("a zone is an [x, z] pair");
@@ -124,12 +128,15 @@ public final class Planets {
         return REGISTRY.all();
     }
 
+    /** A planet by id: one in the catalogue, or one made while this server runs. */
     public static Optional<Planet> get(String id) {
-        return Optional.ofNullable(REGISTRY.all().get(id));
+        Planet planet = REGISTRY.all().get(id);
+        return planet != null ? Optional.of(planet) : dev.primordia.neoforge.worldgen.RuntimePlanets.planet(id);
     }
 
     /** The planet whose dimension this is, with its id. */
     public static Optional<Map.Entry<String, Planet>> entryAt(Level level) {
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel made) return Optional.of(Map.entry(dim(level), made.planet()));
         String d = dim(level);
         for (var e : REGISTRY.all().entrySet()) if (e.getValue().dimension().equals(d)) return Optional.of(e);
         return Optional.empty();
@@ -239,8 +246,7 @@ public final class Planets {
         String dim = diedOn.get().remove(p.getUUID());
         if (dim == null) return;
         Optional<BlockPos> b = Voyage.Data.get(p.server).beacon(p.getUUID(), dim);
-        ServerLevel level = p.server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-                ResourceLocation.parse(dim)));
+        ServerLevel level = Jumps.level(p.server, dim);
         if (b.isEmpty() || level == null) return;
         p.teleportTo(level, b.get().getX() + 0.5, b.get().getY() + 1, b.get().getZ() + 1.5, p.getYRot(), 0);
         Notify.bar(p, Notify.Tone.NOTE, "voyage.beacon.respawned");
@@ -263,7 +269,7 @@ public final class Planets {
     }
 
     /** Home: above your town's Launch Pad if it has one, else your own respawn point. */
-    static void sendHome(ServerPlayer p) {
+    public static void sendHome(ServerPlayer p) {
         MinecraftServer server = p.server;
         Optional<Voyage.Site> pad = Voyage.town(p).flatMap(t -> Voyage.Data.get(server).pad(t.id()));
         if (pad.isPresent()) {

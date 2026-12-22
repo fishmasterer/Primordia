@@ -2,6 +2,8 @@
   "name": "Loft",
   "ring": 3,
   "angle": 150,
+  "star": "far",
+  "orbit": 2,
   "dimension": "primordia:loft",
   "open": true,
   "gravity": 0.6,
@@ -21,7 +23,7 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Islands above an endless drop, 0.6 gravity. Fall and you fall forever. Needs a ring 3 drive.",
+  "blurb": "Islands above an endless drop, 0.6 gravity. Fall and you fall forever.",
   "life": {
     "family": "Aerial",
     "biome": "primordia:loft_islands",

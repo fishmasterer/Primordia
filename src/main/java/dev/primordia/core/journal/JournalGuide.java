@@ -205,18 +205,23 @@ public final class JournalGuide {
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad.",
                     "Use the pad with the materials to build a Dart, a small ship in your species' colours. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
+            new Page("galaxy", "The galaxy map", List.of(
+                    "Climb above the clouds in your ship to open the galaxy map. It opens on your star and its planets. Pick one and Jump. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
+                    "The circle round your ship is how far your drive hops. A longer hop costs more fuel, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
+                    "A dim star is one you have only seen. Hop there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map, and your first 10 pay DNA.",
+                    "After a hop you are in orbit, and further hops count from there. Only the planets of the Home Cluster can be landed on so far. To come back, fly down below the clouds.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
-                    "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. On ring 3 it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
+                    "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Fallow is a dead world with no apex. Found an outpost there and place Emitters until its land is Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(
-                    "When your team holds the Waymarks' marks, the Kiln at the centre of the Star Chart opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the chart.",
+                    "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
             new Page("shipyard", "Designing your ship", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, then click a part to fit it or drag it onto the ship, where it snaps onto its mount. Paint colours the plates and the trim. You pay only for what is new.",
-                    "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive decides which ring of planets you can reach.",
+                    "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive's level decides how far you can hop.",
                     "Tools do a job: Hull plating, an Afterburner, a Fuel scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, and a Floodlight. Greyed parts are found on the planets.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship refuels there for free.",
@@ -228,7 +233,7 @@ public final class JournalGuide {
                     "A Green outpost makes 1 more lot a day and a Living one makes 2 more. Inside a Living outpost's green the planet's hazards stop, so you can walk there with no gear. Use the Emitter to see how far along it is.")),
             new Page("empires", "Spice and empires", List.of(
                     "Every planet grows a spice. Your outpost gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
-                    "A post pays little for its own planet's spice, more for spice from further rings and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
+                    "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
@@ -281,7 +286,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

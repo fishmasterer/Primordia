@@ -265,6 +265,7 @@ public final class Primordia {
         dev.primordia.neoforge.util.Notices.register();
         dev.primordia.neoforge.clock.WorldClock.register();
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
+        dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.progress.BodyGrowthEvents.register();

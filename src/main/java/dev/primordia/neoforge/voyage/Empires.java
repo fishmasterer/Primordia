@@ -549,7 +549,7 @@ public final class Empires {
         return out;
     }
 
-    /** What the Star Chart shows of the empires: each one's stance and meter with the pilot's town, its posts, and the news. */
+    /** What the galaxy map shows of the empires: each one's stance and meter with the pilot's town, its posts, and the news. */
     public static CompoundTag chart(ServerPlayer p) {
         MinecraftServer server = p.server;
         CompoundTag t = new CompoundTag();

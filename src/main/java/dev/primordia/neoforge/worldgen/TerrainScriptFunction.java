@@ -64,12 +64,17 @@ public final class TerrainScriptFunction implements DensityFunction {
             Codec.INT.optionalFieldOf("min_y", -64).forGetter(TerrainScript.Pad::minY)
     ).apply(i, TerrainScript.Pad::new));
 
+    /** A whole terrain script. The one place its fields are listed: a planet's data file and a saved {@code PlanetRecipe} both use it. */
+    public static final MapCodec<TerrainScript> SCRIPT = RecordCodecBuilder.mapCodec(i -> i.group(
+            LAYER.listOf().optionalFieldOf("layers", List.of()).forGetter(TerrainScript::layers),
+            PAD.listOf().optionalFieldOf("pads", List.of()).forGetter(TerrainScript::pads)
+    ).apply(i, TerrainScript::new));
+
     public static final MapCodec<TerrainScriptFunction> DATA_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("plain").forGetter(f -> f.plain),
             DensityFunction.NoiseHolder.CODEC.fieldOf("seed").forGetter(f -> f.seed),
-            LAYER.listOf().optionalFieldOf("layers", List.of()).forGetter(f -> f.script.layers()),
-            PAD.listOf().optionalFieldOf("pads", List.of()).forGetter(f -> f.script.pads())
-    ).apply(i, (plain, seed, layers, pads) -> new TerrainScriptFunction(plain, seed, new TerrainScript(layers, pads))));
+            SCRIPT.forGetter(f -> f.script)
+    ).apply(i, TerrainScriptFunction::new));
 
     public static final KeyDispatchDataCodec<TerrainScriptFunction> CODEC = KeyDispatchDataCodec.of(DATA_CODEC);
 

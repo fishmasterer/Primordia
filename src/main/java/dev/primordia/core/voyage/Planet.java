@@ -3,12 +3,12 @@ package dev.primordia.core.voyage;
 import java.util.List;
 
 /**
- * A stop on the star chart, read from {@code data/<ns>/planets/<id>.json} (space-stage-plan.md section 5). Datapacks
+ * A planet with a world of its own, on the galaxy map, read from {@code data/<ns>/planets/<id>.json} (space-stage-plan.md section 5). Datapacks
  * add planets the same way. Names are placeholders.
  *
  * @param name      shown on the chart
- * @param ring      1 to 3 counting out from home; 0 for the Kiln at the centre
- * @param angle     where on its ring the chart draws it, degrees clockwise from the top
+ * @param ring      the drive it takes, 1 to 3; 0 for the Kiln at the centre, which needs marks and no drive
+ * @param angle     where on its orbit the map draws it, degrees clockwise from the top
  * @param dimension the dimension you land in ("primordia:hush"), or "" for one not built yet
  * @param open      whether it can be reached in this version (planets ship in batches)
  * @param gravity   1 is the overworld's
@@ -17,13 +17,22 @@ import java.util.List;
  * @param edge      half the width of the charted area; 0 for none (the End keeps its own shape)
  * @param blurb     one line for the chart
  * @param life      what lives there ({@link Life}), or {@link Life#NONE}
+ * @param star      which star it circles: "home", "near", "far" or "centre"; "" goes by its ring
+ *                  ({@link dev.primordia.core.galaxy.Star.Role#of})
+ * @param orbit     its place counting out from the star, from 1; 0 for wherever there is room
  */
 public record Planet(String name, int ring, int angle, String dimension, boolean open, double gravity,
-                     List<String> hazards, List<List<Integer>> zones, int edge, String blurb, Life life) {
+                     List<String> hazards, List<List<Integer>> zones, int edge, String blurb, Life life, String star, int orbit) {
     public Planet {
         hazards = List.copyOf(hazards);
         zones = List.copyOf(zones);
         if (life == null) life = Life.NONE;
+    }
+
+    /** A planet at its ring's star. */
+    public Planet(String name, int ring, int angle, String dimension, boolean open, double gravity,
+                  List<String> hazards, List<List<Integer>> zones, int edge, String blurb, Life life) {
+        this(name, ring, angle, dimension, open, gravity, hazards, zones, edge, blurb, life, "", 0);
     }
 
     /** A planet with nothing living on it. */
@@ -69,6 +78,11 @@ public record Planet(String name, int ring, int angle, String dimension, boolean
      */
     public boolean silent() {
         return ring != 0 && hazards.contains(Hazard.NO_AIR.id);
+    }
+
+    /** The star it circles. */
+    public dev.primordia.core.galaxy.Star.Role starRole() {
+        return dev.primordia.core.galaxy.Star.Role.of(star, ring);
     }
 
     public List<Hazard> hazardList() {
