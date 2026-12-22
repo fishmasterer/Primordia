@@ -60,7 +60,10 @@ public class CreaturesScreen extends Screen {
 
     private static final int SW = 48, SH = 44, P = 51, CELL = 21, CELL_H = 25, PITCH = 22, PITCH_H = 26, COLS = 10, NEST_PLACES = 6,
             LEFT_W = 150, STORAGE_W = 219, GRID_H = PAGE / COLS * PITCH_H;
-    /** The role storage is sorted by, or null for the order they came; kept while the game runs. */
+    /** The first mark of the "Best at" row: strongest first. */
+    private static final String MIGHT = "might";
+    private static final List<String> SORTS = java.util.stream.Stream.concat(java.util.stream.Stream.of(MIGHT), NestRoles.ALL.stream()).toList();
+    /** The role storage is sorted by ({@link #MIGHT} for the strongest first), or null for the order they came; kept while the game runs. */
     @Nullable private static String bestRole;
     /** Each place's creatures in the order shown, and each body's ratings, until the view or the sort changes. */
     private final List<List<Row>> lists = new ArrayList<>();
@@ -102,10 +105,17 @@ public class CreaturesScreen extends Screen {
             for (int p = 0; p < 3; p++) {
                 List<Row> out = new ArrayList<>();
                 for (Row r : view.rows()) if (r.place() == p) out.add(r);
-                lists.add(p == STORAGE && bestRole != null ? NestRoles.bestAt(out, this::ratings, bestRole) : out);
+                lists.add(p == STORAGE && bestRole != null ? sorted(out) : out);
             }
         }
         return lists.get(place);
+    }
+
+    private List<Row> sorted(List<Row> rows) {
+        if (!bestRole.equals(MIGHT)) return NestRoles.bestAt(rows, this::ratings, bestRole);
+        List<Row> out = new ArrayList<>(rows);
+        out.sort(java.util.Comparator.comparingInt((Row r) -> r.might()).reversed());
+        return out;
     }
 
     private Map<String, NestRoles.Rating> ratings(Row r) {
@@ -165,7 +175,7 @@ public class CreaturesScreen extends Screen {
 
     /** The mark for role {@code i} in the "Best at" row. */
     private Tidepool.Rect bestMedal(int i) {
-        return new Tidepool.Rect(storageX() + font.width(Tidepool.tr("creatures.best_at")) + 6 + i * 21, top() + 12, 15, 15);
+        return new Tidepool.Rect(storageX() + font.width(Tidepool.tr("creatures.best_at")) + 6 + i * 18, top() + 12, 15, 15);
     }
 
     private Tidepool.Rect strip() {
@@ -266,9 +276,9 @@ public class CreaturesScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         NestFrame.camp = view.shell().camp();
         if (NestFrame.clickTab(font, frame(), mx, my, NestFrame.TAB_CREATURES, view.pos())) return true;
-        for (int i = 0; i < NestRoles.ALL.size(); i++) {
+        for (int i = 0; i < SORTS.size(); i++) {
             if (!bestMedal(i).contains(mx, my)) continue;
-            String role = NestRoles.ALL.get(i);
+            String role = SORTS.get(i);
             bestRole = role.equals(bestRole) ? null : role;
             lists.clear();
             storagePage = 0;
@@ -388,7 +398,7 @@ public class CreaturesScreen extends Screen {
 
         int top = top(), lx = left();
         List<Row> pack = rows(PACK), nest = rows(NEST), stored = rows(STORAGE);
-        NestFrame.heading(g, font, Tidepool.tr("creatures.pack"), Tidepool.tr("of", pack.size(), view.packLimit()), lx, top, LEFT_W);
+        NestFrame.heading(g, font, Tidepool.tr("creatures.pack"), packNote(pack), lx, top, LEFT_W);
         for (int i = 0; i < view.packLimit(); i++) drawSlot(g, packSlot(i), i < pack.size() ? pack.get(i) : null, PACK, i == pack.size(), "", mouseX, mouseY);
 
         NestFrame.heading(g, font, Tidepool.tr("creatures.nest"), view.owner() ? Tidepool.tr("of", nest.size(), view.nestCapacity()) : "", lx, top + 62, LEFT_W);
@@ -413,9 +423,9 @@ public class CreaturesScreen extends Screen {
         NestFrame.heading(g, font, Tidepool.tr("creatures.storage"), note, sx, top, STORAGE_W);
         g.drawString(font, Tidepool.tr("creatures.best_at"), sx, top + 16, T.muted(), false);
         String roleHover = null;
-        for (int i = 0; i < NestRoles.ALL.size(); i++) {
+        for (int i = 0; i < SORTS.size(); i++) {
             Tidepool.Rect m = bestMedal(i);
-            String role = NestRoles.ALL.get(i);
+            String role = SORTS.get(i);
             boolean hot = m.contains(mouseX, mouseY);
             if (role.equals(bestRole)) NestFrame.ellipse(g, m.x() - 2, m.y() - 2, m.right() + 1, m.bottom() + 1, T.head());
             else if (hot) NestFrame.ellipse(g, m.x() - 1, m.y() - 1, m.right(), m.bottom(), NestFrame.SOFT);
@@ -433,6 +443,7 @@ public class CreaturesScreen extends Screen {
                 portrait(g, r, c.x() + 2, c.y() + 2, c.right() - 2, c.y() + 17);
                 int pips = cellPips(r);
                 if (r.recovers()) Tidepool.centred(g, font, clock(r), c.cx(), c.y() + 16, T.head(), false);
+                else if (MIGHT.equals(bestRole)) Tidepool.centred(g, font, r.might() > 0 ? Integer.toString(r.might()) : "", c.cx(), c.y() + 16, T.head(), false);
                 else if (pips > 0) WorkPips.draw(g, pips, c.x() + 2, c.y() + 18, T.head(), 0xFF2E4C58);
                 if (hot) hover = r;
             } else {
@@ -461,7 +472,8 @@ public class CreaturesScreen extends Screen {
         }
         if (hover == null) hover = hovered(PACK, pack, mouseX, mouseY);
         if (hover == null && view.owner()) hover = hovered(NEST, nest, mouseX, mouseY);
-        if (roleHover != null) T.tooltip(g, font, List.of(WorkPips.name(roleHover), Tidepool.tr(roleHover.equals(bestRole) ? "creatures.best_off" : "creatures.best_tip")),
+        if (roleHover != null) T.tooltip(g, font, List.of(roleHover.equals(MIGHT) ? Tidepool.tr("creatures.might_sort") : WorkPips.name(roleHover),
+                        Tidepool.tr(roleHover.equals(bestRole) ? "creatures.best_off" : roleHover.equals(MIGHT) ? "creatures.might_tip" : "creatures.best_tip")),
                 mouseX, mouseY, width, height);
         else if (hover != null) T.tooltip(g, font, tip(hover), mouseX, mouseY, width, height);
     }
@@ -481,6 +493,20 @@ public class CreaturesScreen extends Screen {
         return s >= 60 ? Tidepool.tr("creatures.minutes", (s + 59) / 60) : Tidepool.tr("seconds", s);
     }
 
+    /** "Might 38 · 3 of 3": what the pack comes to together, and its places. */
+    private String packNote(List<Row> pack) {
+        String places = Tidepool.tr("of", pack.size(), view.packLimit());
+        int might = pack.stream().filter(Row::here).mapToInt(r -> r.might()).sum();
+        return might == 0 ? places : Tidepool.tr("creatures.might", might) + " · " + places;
+    }
+
+    /** "Might 12 · Runner"; "" when its body isn't known. */
+    private static String mightLine(Row r) {
+        if (r.might() <= 0 || r.genome().isEmpty()) return "";
+        var word = dev.primordia.core.companion.Might.word(dev.primordia.core.part.StatCalculator.profile(r.genome().get(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+        return Component.translatable("primordia.look.might", r.might(), Component.translatable("primordia.look.fights." + word.id())).getString();
+    }
+
     /** A creature's hover: its name and its species, and in the tribe stage its stats. */
     private List<String> tip(Row r) {
         List<String> out = new ArrayList<>();
@@ -488,6 +514,7 @@ public class CreaturesScreen extends Screen {
         if (r.recovers()) out.add(Tidepool.tr(r.clock() < 0 ? "creatures.recovers_hungry" : "creatures.recovers", clock(r)));
         r.genome().ifPresent(g -> {
             out.add(Tidepool.tr("creatures.species", g.name()));
+            if (r.might() > 0) out.add(mightLine(r));
             String work = WorkPips.words(NestRoles.shown(ratings(r)));
             if (!work.isEmpty()) out.add(Tidepool.tr("creatures.good_at", work));
             if (!view.shell().tribe()) return;
@@ -532,6 +559,7 @@ public class CreaturesScreen extends Screen {
         if (s.w() >= 30) Tidepool.centred(g, font, Tidepool.fit(font, r.name(), s.w() - 6), s.cx(), s.y() + 28, r.here() ? T.cardText() : T.cardMuted(), false);
         if (!r.here()) Tidepool.centred(g, font, r.recovers() ? clock(r) : Tidepool.tr("creatures.away"), s.cx(), s.y() + 35, T.cardMuted(), false);
         else if (r.health() >= 0) NestFrame.thinBar(g, s.x() + 6, s.y() + 38, s.w() - 12, r.health(), NestFrame.HEALTH, 0xFFD9CAA8);
+        if (r.might() > 0) g.drawString(font, Integer.toString(r.might()), s.x() + 4, s.y() + 3, r.here() ? NestFrame.RUST : T.cardMuted(), false);
         if (!r.role().isEmpty()) NestFrame.medal(g, r.role(), s.right() - 13, s.y() - 3, !r.here());
     }
 
@@ -575,6 +603,7 @@ public class CreaturesScreen extends Screen {
         Component name = Tidepool.title(Tidepool.fitTitle(font, r.name(), room));
         g.drawString(font, name, tx, s.y() + 6, CARD_TITLE, false);
         String where = Tidepool.tr(isKin(r) ? "creatures.kin_short" : r.here() ? WHERE_KEY[selectedPlace] : r.recovers() ? "creatures.recovering" : "creatures.away");
+        if (r.here() && r.might() > 0) where = mightLine(r); // which list it is lit in says where it is
         List<NestRoles.Rating> best = NestRoles.best(ratings(r), 2);
         g.drawString(font, Tidepool.fit(font, where, room), tx, s.y() + 16, T.cardMuted(), false);
         for (int i = 0; i < best.size(); i++) {
