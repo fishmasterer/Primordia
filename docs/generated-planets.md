@@ -200,7 +200,7 @@ has a landmark of the look's own kind (a butte, a sea stack, a volcano) standing
 
 Sky, ores, creatures and landing are in [Runtime planets](runtime-planets.md). A rolled planet's biome is picked by what
 lives there (`rolled_mycel`, `rolled_barren`), not by its kind. A feature added for every rolled planet has to be added to
-all 21 `rolled_*` biomes.
+all 22 `rolled_*` biomes (`rolled_home` is the hidden home's; see the end of this page).
 
 ## Looking at them
 
@@ -214,3 +214,13 @@ java tools/planet-samples/Render.java build/planet-samples <textures> build/plan
 
 `<textures>` is `assets/minecraft/textures/block` out of the game's client jar. The last command draws each planet from
 its first pad, from the air and out of the middle of each region, and all of them on sheets.
+
+## One more thing
+
+Every galaxy hides one quiet world (`HiddenHome`, Spore parity C3). It is the first planet of the yellow star farthest
+from the centre that has planets and no part in the story, so the same seed always hides it at the same star. In place
+of its rolled planet it is small, blue and made of the overworld's own ground: grass, oak and birch, a sea of water, a
+blue sky and nothing alive. A few blocks from its landing pad stands an empty camp: a tent, a campfire gone out, a
+jukebox and a sign. Coming within a few blocks of the camp gives the Homecoming badge and a line on the planet's
+Journal page, and nothing more. Nothing points to it: no map mark, no guide page. A world that already kept that
+star's first planet keeps it as it was.

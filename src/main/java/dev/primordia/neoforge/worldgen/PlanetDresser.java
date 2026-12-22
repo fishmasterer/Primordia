@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.worldgen;
 
+import dev.primordia.core.galaxy.HiddenHome;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.PlanetSites;
 import dev.primordia.core.galaxy.Site;
@@ -80,10 +81,44 @@ final class PlanetDresser {
             });
         }
         for (Site site : sites) raise(site);
+        if (recipe != null && HiddenHome.is(recipe)) camp();
+    }
+
+    /** The hidden home's campsite, the part of it in this chunk. */
+    private void camp() {
+        int cx = HiddenHome.CAMP_X, cz = HiddenHome.CAMP_Z;
+        if (cx + 8 < x0 || cx - 8 > x0 + 15 || cz + 8 < z0 || cz - 8 > z0 + 15) return;
+        int foot = Math.max(HiddenHome.SEA + 1, generator.getBaseHeight(cx, cz, Heightmap.Types.OCEAN_FLOOR_WG, level, random));
+        HiddenHome.camp((dx, dy, dz, part) -> {
+            int x = cx + dx, y = foot + dy, z = cz + dz;
+            if (x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) return;
+            BlockState block = switch (part) {
+                case GROUND -> Blocks.GRASS_BLOCK.defaultBlockState();
+                case CANVAS -> Blocks.WHITE_WOOL.defaultBlockState();
+                case POLE -> Blocks.OAK_FENCE.defaultBlockState();
+                case FIRE -> Blocks.CAMPFIRE.defaultBlockState().setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false);
+                case SEAT -> Blocks.STRIPPED_OAK_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X);
+                case JUKEBOX -> Blocks.JUKEBOX.defaultBlockState();
+                case SIGN -> Blocks.OAK_SIGN.defaultBlockState();
+                case AIR -> Blocks.AIR.defaultBlockState();
+            };
+            level.setBlock(pos.set(x, y, z), block, Block.UPDATE_CLIENTS);
+            if (part == HiddenHome.Part.GROUND)
+                for (int down = 1; down <= DEEPEST && level.getBlockState(pos.set(x, y - down, z)).canBeReplaced(); down++) level.setBlock(pos, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (part == HiddenHome.Part.SIGN && level.getBlockEntity(pos.set(x, y, z)) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+                var text = sign.getFrontText();
+                for (int i = 0; i < 4; i++) text = text.setMessage(i, net.minecraft.network.chat.Component.translatable("primordia.ui.home.sign." + (i + 1)));
+                // Read in, not set: setting it would tell a level that isn't there yet.
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.put("front_text", net.minecraft.world.level.block.entity.SignText.DIRECT_CODEC.encodeStart(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), text).getOrThrow());
+                sign.loadCustomOnly(tag, level.registryAccess());
+            }
+        });
     }
 
     /** Whether a spot is within a site, or {@code more} blocks of one. */
     private boolean onSite(int x, int z, int more) {
+        if (recipe != null && HiddenHome.is(recipe) && Math.hypot(HiddenHome.CAMP_X - x, HiddenHome.CAMP_Z - z) <= 7 + more) return true;
         for (Site s : sites) if (Math.hypot(s.x() - x, s.z() - z) <= s.kind().radius + more) return true;
         return false;
     }

@@ -343,7 +343,7 @@ public final class Galaxies {
         empires.put("News", news);
         t.put("Empires", empires);
         CompoundTag scan = new CompoundTag();
-        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
+        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
         t.put("Scan", scan);
         t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false));
         return t;

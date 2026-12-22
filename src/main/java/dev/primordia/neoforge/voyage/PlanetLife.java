@@ -232,6 +232,11 @@ public final class PlanetLife {
 
     /** A player at one of a generated planet's sites has found it: its journal line, what it tells, and its DNA. */
     private static void reach(ServerPlayer p, PlanetLevel level, String id, Planet planet) {
+        if (dev.primordia.core.galaxy.HiddenHome.is(level.recipe()) && dev.primordia.core.galaxy.HiddenHome.atCamp(p.getX(), p.getZ())
+                && first(p, id, planet, dev.primordia.core.galaxy.HiddenHome.FIRST)) {
+            Notify.Toast.of("planet_firsts").title("voyage.home.found").detail(Notify.text("voyage.home.found.1")).icon(net.minecraft.world.item.Items.JUKEBOX).send(p);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(p, dev.primordia.api.event.DeedEvent.HIDDEN_HOME, id));
+        }
         List<Site> sites = level.recipe().sites();
         int at = SurveyRules.siteAt(sites, p.getX(), p.getZ());
         if (at >= 0) RelicHunt.site(p, id, at); // a relic there is the team's, found once
