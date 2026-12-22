@@ -2927,7 +2927,7 @@
   "primordia.msg.tribe.tribe_roles.msg": "%s: %s (%s)",
   "primordia.msg.tribe.tribe_roles.now": "%s is now a %s: it %s.",
   "primordia.msg.tribe.tribe_upgrade_data.mastery_for_every_role": "Mastery %s of %s for every %s: +%s%% role skill.",
-  "primordia.msg.tribe.tribe_upgrade_data.they_leave_genetic_sample": "They leave you a Genetic Sample of a part from their bodies.",
+  "primordia.msg.tribe.tribe_upgrade_data.they_leave_genetic_sample": "They teach you a part from their bodies. It is in your editor now.",
   "primordia.msg.tribe.tribes.chunks_around_totem_stay": "%s chunks around the Totem stay yours or your team's; the tribe shares them.",
   "primordia.msg.tribe.tribes.founded_first_kin_will": "You founded the %s. Your first kin will hatch at the Totem soon.",
   "primordia.msg.tribe.tribes.creatures_joined_tribe": "%s of your creatures joined the tribe.",

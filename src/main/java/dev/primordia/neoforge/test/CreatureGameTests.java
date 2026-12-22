@@ -384,6 +384,40 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    private static boolean holdsSample(ServerPlayer p) {
+        return p.getInventory().hasAnyMatching(s -> s.is(Primordia.GENETIC_SAMPLE.get()));
+    }
+
+    /** Sky, Dec 2026: finds go straight to the part list. Old samples in the inventory or a chest turn into finds. */
+    @GameTest(template = "floor")
+    public static void oldSamplesTurnIntoFinds(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        // Not hatched yet: a find is kept as an item for later.
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.empty());
+        dev.primordia.neoforge.progress.Samples.give(player, "primordia:spikes_back", null);
+        helper.assertTrue(holdsSample(player), "A human keeps the sample as an item");
+        dev.primordia.neoforge.progress.Samples.forTestsSweep(player);
+        helper.assertTrue(holdsSample(player), "and it stays until they hatch");
+        // Hatched: the held sample becomes a find, and new finds skip the item.
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID())));
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        dev.primordia.neoforge.progress.Samples.forTestsSweep(player);
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "The held sample is now a find");
+        helper.assertTrue(!holdsSample(player), "and the item is gone");
+        dev.primordia.neoforge.progress.Samples.give(player, "primordia:spikes_back", null);
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_2"), "A new find refines it at once");
+        helper.assertTrue(!holdsSample(player), "with no item");
+        // A sample in a chest becomes a find for the creature that opens it.
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        chest.setItem(4, GeneticSampleItem.of("primordia:spikes_back"));
+        var menu = net.minecraft.world.inventory.ChestMenu.threeRows(1, player.getInventory(), chest);
+        dev.primordia.neoforge.progress.Samples.forTestsSweep(player, menu);
+        helper.assertTrue(chest.getItem(4).isEmpty(), "The chest's sample is gone");
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_3"), "and refined the part again");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void geneticSampleUnlocksThenPaysDna(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
@@ -2348,7 +2382,8 @@ public final class CreatureGameTests {
         helper.assertTrue(alpha.isAlpha() && alpha.alphaPart().equals(parts.get(0).id()), "The alpha carries an extra biome part");
         dev.primordia.neoforge.progress.Goals.alphaDealt(p, alpha);
         var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, alpha.getBoundingBox().inflate(3));
-        helper.assertTrue(drops.size() == 1, "The first alpha of a species always leaves a sample (" + drops.size() + ")");
+        helper.assertTrue(Evolution.get(p).unlockedParts().contains(parts.get(0).id()), "The first alpha of a species always gives its part");
+        helper.assertTrue(drops.isEmpty(), "Straight into the part list, with nothing dropped (" + drops.size() + ")");
         helper.assertTrue(Evolution.get(p).goals().alphaSpecies().contains(dev.primordia.neoforge.social.Social.species(alpha)), "The species is remembered");
         helper.succeed();
     }
@@ -2513,11 +2548,13 @@ public final class CreatureGameTests {
         helper.assertFalse(giant.dominatedBy(p), "A giant never backs down");
         helper.assertTrue(dev.primordia.neoforge.progress.Giants.count(helper.getLevel()) >= 1, "It counts toward the world cap");
         int before = Evolution.get(p).dna();
+        var had = java.util.Set.copyOf(Evolution.get(p).unlockedParts());
         dev.primordia.neoforge.progress.Giants.felled(p, giant);
         helper.assertTrue(Evolution.get(p).dna() - before >= dev.primordia.core.progress.GiantRules.DNA, "Felling it pays DNA");
         var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, giant.getBoundingBox().inflate(4));
         helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BONE)), "It leaves bones");
-        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(Primordia.GENETIC_SAMPLE.get())), "It leaves a part sample");
+        helper.assertTrue(!had.containsAll(Evolution.get(p).unlockedParts()), "It gives a part, straight into the part list");
+        helper.assertTrue(drops.stream().noneMatch(i -> i.getItem().is(Primordia.GENETIC_SAMPLE.get())), "and drops no sample item");
         giant.discard();
         helper.succeed();
     }
