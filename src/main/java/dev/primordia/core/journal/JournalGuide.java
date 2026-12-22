@@ -157,7 +157,8 @@ public final class JournalGuide {
             new Page("fighting", "Fighting", List.of(
                     "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
-                    "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.")),
+                    "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
+                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.")),
             new Page("stealth", "Stealth", List.of(
                     "Some parts let you hide, such as padded feet. Crouch and keep still to fade from sight.",
                     "Your next strike from hiding is an ambush and hits twice as hard. Sprinting, swimming, an ability key or being hurt gives you away.",

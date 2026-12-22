@@ -171,6 +171,7 @@ public final class PackSkills {
             if (!FieldSkills.mends(now, own.fought, own.mended, skill(c).strong())) continue;
             LivingEntity hurt = mostHurt(p, c);
             if (hurt == null) continue;
+            dev.primordia.neoforge.entity.BossThreat.healed(c, hurt, FieldSkills.MENDS);
             hurt.heal(FieldSkills.MENDS);
             own.mended = now;
             p.serverLevel().sendParticles(ParticleTypes.HEART, hurt.getX(), hurt.getY() + hurt.getBbHeight(), hurt.getZ(), 1, 0.2, 0.1, 0.2, 0);

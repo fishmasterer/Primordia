@@ -94,6 +94,35 @@ public final class BossUnstick {
 
     public boolean leaping() { return leapTo != null; }
 
+    /** It has got no nearer its target for a while and is trying ways out. */
+    boolean stuck() { return stuck.stalled() >= BossStuck.FIRST_TRY; }
+
+    /** An answer to {@link #canReach} holds this long; a new one is worked out no more often than this. */
+    private static final int REACH_HOLDS = 60, REACH_EVERY = 20;
+    /** Past this it is too far to tell, so it goes and sees. */
+    private static final double REACH_RANGE = 24;
+
+    private record Reach(boolean ok, long at) {}
+
+    private final java.util.Map<LivingEntity, Reach> reach = new java.util.WeakHashMap<>();
+    private long lastReach;
+
+    /** Whether it can get at {@code t}: on foot, or with one leap. When it can't tell yet it says yes. */
+    boolean canReach(LivingEntity t) {
+        if (!(boss.level() instanceof ServerLevel level) || !applies() || boss.inStrikeReach(t, 0) || boss.distanceTo(t) > REACH_RANGE) return true;
+        long now = level.getGameTime();
+        Reach known = reach.get(t);
+        boolean guess = known == null || known.ok;
+        if (known != null && now - known.at < REACH_HOLDS || leaping() || !grounded() || now - lastReach < REACH_EVERY) return guess;
+        // In the air: jumping, or flying within a leap's height.
+        if (!t.onGround() && !t.isInWater()) return guess && t.getY() - boss.getY() <= BossStuck.LEAP_UP;
+        lastReach = now;
+        Area area = walk(level, boss.blockPosition(), t);
+        boolean ok = area.reached || exit(level, area, t.blockPosition(), t) != null;
+        reach.put(t, new Reach(ok, now));
+        return ok;
+    }
+
     // ---- drops -----------------------------------------------------------------------------------------------
 
     /** Whether it minds ledges now. */

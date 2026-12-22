@@ -1,12 +1,14 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -37,21 +39,37 @@ final class PartMoves {
         return MoveRules.chooseMelee(c.fight().moves(), zone, last, this::ready);
     }
 
-    private boolean ready(Kind k) {
+    boolean ready(Kind k) {
         Long at = lastUsed.get(k);
         return at == null || c.level().getGameTime() - at >= MoveRules.PART_MOVE_COOLDOWN;
     }
 
     /** Starts a part move's tell; the strike lands on whatever is in its shape when the tell ends. */
-    void start(Kind k) {
-        if (!c.combat().slotFree(c.getTarget())) return; // two others are already winding up on its target
+    void start(Kind k, LivingEntity at) {
+        if (!c.combat().slotFree(at)) return; // two others are already winding up on its target
         lastUsed.put(k, c.level().getGameTime());
         last = k;
-        c.combat().tell(k, () -> strike(k));
+        c.combat().tell(k, at, () -> strike(k));
     }
 
-    /** A plain snap also counts as the last move, so two heavy moves can be back to back only with a snap between. */
-    void snapped() { last = Kind.SNAP; }
+    /** A plain bite. It also counts as the last move, so two heavy moves can be back to back only with a snap between. */
+    void snapAt(LivingEntity target) {
+        last = Kind.SNAP;
+        c.combat().tell(Kind.SNAP, () -> {
+            snap(target);
+            c.combat().strikeDone();
+        });
+    }
+
+    /** The strike: lands only if the target is still in reach (plus a small grace) and inside the cone in front. */
+    private void snap(LivingEntity target) {
+        if (!target.isAlive() || !c.inStrikeReach(target, CombatRules.WINDUP_REACH_GRACE)
+                || !c.getSensing().hasLineOfSight(target)) return;
+        if (!MoveRules.inCone(c.combat().lockedYaw(), target.getX() - c.getX(), target.getZ() - c.getZ(),
+                MoveRules.SNAP_CONE, target.getBbWidth() / 2, c.getBbWidth() / 2)) return;
+        c.swing(InteractionHand.MAIN_HAND);
+        c.doHurtTarget(target);
+    }
 
     /** True for a moment after a tail slam: its rear is soft even when armoured. */
     boolean rearExposed() { return c.level().getGameTime() < rearSoftUntil; }
@@ -67,27 +85,30 @@ final class PartMoves {
             c.combat().strikeDone();
         }
         if (c.combat().phase() == MoveRules.Phase.TELL) tellMarks();
-        else if (!c.combat().busy() && !c.isTame() && dev.primordia.neoforge.util.Ticks.every(c, 5)) tailWatch();
+        else if (!c.combat().busy() && !c.isTame() && !c.brain().runs() && dev.primordia.neoforge.util.Ticks.every(c, 5)) tailWatch();
     }
 
     /** Something hit it from behind: a body with a tail weapon answers with a slam (after its tell), not instantly. */
     void hitFromBehind() {
-        if (!c.isTame() && !c.combat().busy() && c.fight().has(Kind.TAIL_SLAM) && ready(Kind.TAIL_SLAM)) start(Kind.TAIL_SLAM);
+        if (!c.isTame() && !c.brain().runs() && !c.combat().busy() && c.fight().has(Kind.TAIL_SLAM) && ready(Kind.TAIL_SLAM)) start(Kind.TAIL_SLAM, c.getTarget());
     }
 
     /** A wild body with a tail weapon slams anyone lingering behind it. */
     private void tailWatch() {
-        if (c.getTarget() == null || !c.fight().has(Kind.TAIL_SLAM) || !ready(Kind.TAIL_SLAM)) return; // only in a fight
+        if (lurker() != null) start(Kind.TAIL_SLAM, c.getTarget());
+    }
+
+    /** Someone a tail slam would catch behind it, or null; it only looks in a fight and with the slam ready. */
+    @org.jetbrains.annotations.Nullable LivingEntity lurker() {
+        if (c.getTarget() == null || !c.fight().has(Kind.TAIL_SLAM) || !ready(Kind.TAIL_SLAM)) return null;
         var shape = MoveRules.shape(Kind.TAIL_SLAM);
         double r = c.getBbWidth() / 2 + shape.reach();
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r), this::isFoe)) {
             if (MoveRules.zone(c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ()) == MoveRules.Zone.REAR
                     && MoveRules.hits(Kind.TAIL_SLAM, c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ(), e.getY() - c.getY(),
-                    c.getBbWidth() / 2, e.getBbWidth() / 2, e.onGround())) {
-                start(Kind.TAIL_SLAM);
-                return;
-            }
+                    c.getBbWidth() / 2, e.getBbWidth() / 2, e.onGround())) return e;
         }
+        return null;
     }
 
     private void strike(Kind k) {

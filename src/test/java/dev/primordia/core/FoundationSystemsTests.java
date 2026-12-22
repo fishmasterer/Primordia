@@ -1,5 +1,9 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.ThreatRules;
 import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
@@ -48,6 +52,9 @@ public final class FoundationSystemsTests {
         ladderTrustsADetourAlongThePath();
         stuckBossTriesThenGoesHome();
         ribcageHasADoor();
+        threatAddsUpAndFades();
+        threatPicksAndSwitches();
+        bossPicksItsMoveInOrder();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -115,6 +122,77 @@ public final class FoundationSystemsTests {
             back &= dev.primordia.core.wild.NetherRules.ribStands(-across * side, up, side);
         }
         check("the Nether lair's ribs are broken off along one side only", open && back);
+    }
+
+    // ---- the boss's brain --------------------------------------------------------------------------------
+
+    static void threatAddsUpAndFades() {
+        var s = new ThreatRules.Score(100);
+        s.did(80, 100);
+        check("a score stands for ten seconds, then halves, and halves again", s.at(299) == 80 && s.at(300) == 40 && s.at(500) == 20);
+        s.did(10, 310);
+        check("doing something starts the ten seconds again", s.at(509) == 50 && s.at(510) == 25);
+        var owner = new ThreatRules.Score(0);
+        for (int t = 0; t <= 190; t += 10) owner.shared(1, t);
+        check("a creature's blows count for its owner but don't keep the owner's score up", owner.at(199) == 20 && owner.at(200) == 10);
+        owner.shared(1, 250);
+        check("and the halving keeps its own time", owner.at(399) == 11 && owner.at(400) == 5.5);
+        var m = new ThreatRules.Score(0);
+        check("a meal counts a tenth of its health, once in six seconds", m.meal(300, 0) && m.at(0) == 30 && !m.meal(300, 119) && m.at(119) == 30 && m.meal(300, 120));
+        check("distance: full to 6 blocks, half from 16", ThreatRules.distanceFactor(6) == 1 && ThreatRules.distanceFactor(11) == 0.75
+                && ThreatRules.distanceFactor(16) == 0.5 && ThreatRules.distanceFactor(50) == 0.5);
+        check("shares the pain after two heavy moves, with a partner on half the score",
+                ThreatRules.sharesPain(2, 100, 50) && !ThreatRules.sharesPain(1, 100, 90) && !ThreatRules.sharesPain(2, 100, 49));
+    }
+
+    private static ThreatRules.Fighter<String> foe(String who, double score, double distance) { return new ThreatRules.Fighter<>(who, score, distance); }
+
+    static void threatPicksAndSwitches() {
+        var close = List.of(foe("a", 100, 3), foe("b", 129, 3));
+        check("the highest score is picked first", "b".equals(ThreatRules.pick(close, null, w -> true)));
+        check("29% more doesn't turn it", "a".equals(ThreatRules.pick(close, "a", w -> true)));
+        check("31% more does", "b".equals(ThreatRules.pick(List.of(foe("a", 100, 3), foe("b", 131, 3)), "a", w -> true)));
+        check("someone far off counts half", "a".equals(ThreatRules.pick(List.of(foe("a", 100, 3), foe("b", 200, 20)), "a", w -> true)));
+        check("someone it can't reach is passed over", "a".equals(ThreatRules.pick(List.of(foe("a", 1, 3), foe("b", 500, 3)), "a", w -> w.equals("a"))));
+        check("and let go of", "a".equals(ThreatRules.pick(List.of(foe("a", 1, 3), foe("b", 500, 3)), "b", w -> w.equals("a"))));
+        check("reaching nobody, it keeps to the one it has", "a".equals(ThreatRules.pick(List.of(foe("a", 1, 3), foe("b", 500, 3)), "a", w -> false)));
+        check("a target who left the fight is replaced", "a".equals(ThreatRules.pick(List.of(foe("a", 1, 3)), "gone", w -> true)));
+        check("no fighters, no target", ThreatRules.pick(List.<ThreatRules.Fighter<String>>of(), "a", w -> true) == null);
+    }
+
+    private static BossMoves.Fight fight(List<Kind> moves, double shooter, int crowd, boolean inReach, boolean behind, double distance, Kind last) {
+        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last);
+    }
+
+    static void bossPicksItsMoveInOrder() {
+        var all = List.of(Kind.SNAP, Kind.SPIT, Kind.ROAR, Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.TAIL_SLAM);
+        var plain = List.of(Kind.SNAP, Kind.CRUNCH);
+        var c = BossMoves.next(fight(all, 12, 4, true, false, 2, null), k -> true);
+        check("a shooter comes before a crowd, answered with a shot", c.why() == BossMoves.Why.SHOOTER && c.move() == Kind.SPIT);
+        check("with no shot, or too far for one, by a charge", BossMoves.next(fight(plain, 12, 0, true, false, 2, null), k -> true).move() == Kind.CHARGE
+                && BossMoves.next(fight(all, 30, 0, true, false, 2, null), k -> true).move() == Kind.CHARGE);
+        c = BossMoves.next(fight(all, -1, 3, true, false, 2, null), k -> true);
+        check("three foes close by are a crowd: an area move", c.why() == BossMoves.Why.CROWD && c.move() == Kind.STOMP);
+        check("two aren't", BossMoves.next(fight(all, -1, 2, true, false, 2, null), k -> k != Kind.ROAR).why() == BossMoves.Why.TARGET);
+        c = BossMoves.next(fight(plain, -1, 5, true, false, 2, null), k -> true);
+        check("a body with no area move fights its target", c.why() == BossMoves.Why.TARGET && c.move() == Kind.CRUNCH);
+        check("someone behind gets the tail", BossMoves.next(fight(all, -1, 1, true, true, 2, null), k -> true).move() == Kind.TAIL_SLAM);
+        check("from afar it charges, or spits while that recharges", BossMoves.next(fight(all, -1, 1, false, false, 8, null), k -> true).move() == Kind.CHARGE
+                && BossMoves.next(fight(all, -1, 1, false, false, 8, null), k -> k != Kind.CHARGE).move() == Kind.SPIT);
+        check("too far for anything, it comes closer", BossMoves.next(fight(all, -1, 1, false, false, 30, null), k -> true) == null);
+        boolean repeats = false;
+        Kind last = null;
+        for (int i = 0; i < 200; i++) {
+            boolean near = i % 7 > 2;
+            var n = BossMoves.next(fight(all, -1, i % 4, near, i % 5 == 0, near ? 2 : 8, last), k -> true);
+            if (n == null) continue;
+            repeats |= n.move() == last;
+            last = n.move();
+        }
+        check("never the same move twice running", !repeats);
+        check("but a plain snap fills in while the rest recharges", BossMoves.next(fight(plain, -1, 1, true, false, 2, Kind.SNAP), k -> k == Kind.SNAP).move() == Kind.SNAP);
+        check("and a body that can only spit from afar may spit again",
+                BossMoves.next(fight(List.of(Kind.SNAP, Kind.SPIT), -1, 1, false, false, 8, Kind.SPIT), k -> true).move() == Kind.SPIT);
     }
 
     // ---- stuck ladder ------------------------------------------------------------------------------------

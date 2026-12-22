@@ -62,6 +62,11 @@ recap card at each stage change.
   out of holes up to 12 deep, break thin walls when shut in, and after 20 seconds with no way to their target go back to
   their lair at full health (`core/companion/BossStuck`, `neoforge/entity/BossUnstick`). New boss spawns go through
   `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
+- Boss brain: once blows are exchanged, a wild alpha, giant or apex goes for the fighter with the most threat
+  (`core/companion/ThreatRules`, `neoforge/entity/BossThreat`), which stands in for its target goals until the fight is
+  over. All its moves start in `neoforge/entity/BossBrain`, by the ordered checks in `core/companion/BossMoves`; other
+  creatures' moves still go off by themselves (`PartMoves`, `CreatureMoves`, the pounce and the charge). New sources
+  of healing or getting someone up call `BossThreat.healed` / `gotUp`.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
