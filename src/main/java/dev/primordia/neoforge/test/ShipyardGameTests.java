@@ -219,6 +219,7 @@ public final class ShipyardGameTests {
     }
 
     private static void mended(GameTestHelper helper, Yard y, ServerPlayer p, ShipEntity s, double fast) {
+        s.setHealth(1); // the deck has been mending it while the pilot got on
         for (int i = 0; i < 11; i++) Voyage.forTestsSecond(y.level, s);
         helper.assertTrue(s.crippled(), "A fifth isn't enough: " + s.getHealth() + " of " + s.getMaxHealth());
         for (int i = 0; i < 3; i++) Voyage.forTestsSecond(y.level, s);
