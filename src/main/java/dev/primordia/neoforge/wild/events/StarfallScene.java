@@ -156,9 +156,13 @@ final class StarfallScene implements Scene {
     }
 
     private void land(WildEventDirector.Live live, StarfallRules.Streak s) {
+        land(live, s, groundY(live.level, s.x(), s.z()));
+    }
+
+    /** A star lands at {@code y}: the ground under the open sky, or (game tests, under the test's barrier roof) the floor. */
+    void land(WildEventDirector.Live live, StarfallRules.Streak s, int y) {
         ServerLevel level = live.level;
         streak(live, s.x(), s.z(), true);
-        int y = groundY(level, s.x(), s.z());
         BlockPos at = new BlockPos(s.x(), y, s.z());
         level.sendParticles(ParticleTypes.EXPLOSION, at.getX() + 0.5, y + 0.5, at.getZ() + 0.5, 3, 0.6, 0.3, 0.6, 0);
         level.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, y + 0.5, at.getZ() + 0.5, 30, 0.8, 0.8, 0.8, 0.15);
@@ -167,7 +171,8 @@ final class StarfallScene implements Scene {
         double r = StarfallRules.BLAST;
         Vec3 c = Vec3.atBottomCenterOf(at);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r, 3, r))) {
-            if (e instanceof Player p && (p.getAbilities().invulnerable || p.isSpectator())) continue;
+            // Never a villager, a tribe's or town's member, or an owned creature whose owner is away.
+            if (!WildEventDirector.mayHurt(e)) continue;
             float dmg = StarfallRules.damageAt(Math.sqrt(e.distanceToSqr(c)));
             if (dmg > 0) e.hurt(level.damageSources().explosion(null, null), dmg);
         }

@@ -249,7 +249,7 @@ final class TidemawScene implements Scene {
     @Nullable
     private LivingEntity target(ServerLevel level, WildEventDirector.Live live) {
         List<LivingEntity> near = new ArrayList<>();
-        for (ServerPlayer p : live.audience()) if (live.allows(p) && WildEventDirector.prey(p)) near.add(p);
+        for (ServerPlayer p : live.audience()) if (live.mayHunt(p)) near.add(p);
         near.addAll(level.getEntitiesOfClass(CreatureEntity.class, new AABB(rest).inflate(24),
                 x -> x != maw && live.allows(x) && x.isAlive() && !WildEventDirector.isEventCreature(x) && !x.isApex() && !x.isGiant()
                         && (!x.isTame() || x.getOwner() instanceof ServerPlayer o && o.distanceToSqr(x) < 32 * 32)));
@@ -294,9 +294,9 @@ final class TidemawScene implements Scene {
             Vec3 to = e.position().subtract(from).multiply(1, 0, 1);
             double along = to.dot(dir), across = to.subtract(dir.scale(along)).length();
             boolean inLine = to.length() <= 2 || along >= 0 && along <= reach && across <= 2;
-            if (!inLine || WildEventDirector.isEventCreature(e) || !live.allows(e)) continue;
+            if (!inLine || WildEventDirector.isEventCreature(e) || !live.allows(e) || !WildEventDirector.mayHurt(e)) continue;
             if (e instanceof ServerPlayer p) {
-                if (!WildEventDirector.prey(p)) continue;
+                if (!live.mayHunt(p)) continue;
                 boolean dodged = Evade.isDodging(p), braced = !dodged && Evade.isBracing(p);
                 if (dodged || braced) {
                     live.takers.add(p.getUUID());

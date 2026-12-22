@@ -173,7 +173,21 @@ final class WildEventTests {
         check("starfall: 6 damage within 2.5 blocks", StarfallRules.damageAt(2.5) == 6 && StarfallRules.damageAt(2.6) == 0);
 
         // ---- the creatures ------------------------------------------------------------------------------------
-        check("lurker: 1.3 times the strongest player", EventCreatureRules.lurkerMight(10, EventCreatureRules.MIGHT_FACTOR) == 13);
+        check("lurker: 1.3 times the median player", Math.abs(EventCreatureRules.lurkerMight(java.util.List.of(10.0), EventCreatureRules.MIGHT_FACTOR) - 13) < 1e-9);
+        check("lurker: one strong player doesn't set it", Math.abs(EventCreatureRules.lurkerMight(java.util.List.of(4.0, 100.0, 6.0), 1.0) - 6) < 1e-9);
+        check("lurker: even count takes the middle two", Math.abs(EventCreatureRules.lurkerMight(java.util.List.of(4.0, 8.0), 1.0) - 6) < 1e-9);
+        check("lurker: no one to hunt, its body's might stands", EventCreatureRules.lurkerMight(java.util.List.of(), 1.3) == 1.3);
+        check("hunt: a listed stage may be hunted", EventCreatureRules.mayHunt(true, false));
+        check("hunt: another stage is left alone", !EventCreatureRules.mayHunt(false, false));
+        check("hunt: anyone who struck it first may be", EventCreatureRules.mayHunt(false, true));
+        for (var b : EventCreatureRules.Bystander.values()) {
+            boolean away = EventCreatureRules.mayHurt(b, false), near = EventCreatureRules.mayHurt(b, true);
+            switch (b) {
+                case PLAYER, WILD, EVENT -> check("hurt: " + b + " always", away && near);
+                case OWNED -> check("hurt: owned only with its owner near", !away && near);
+                case MEMBER -> check("hurt: villagers and members never", !away && !near);
+            }
+        }
         check("lurker: scaled to its target, never weaker than its body", EventCreatureRules.strengthFactor(13, 6.5) == 2
                 && EventCreatureRules.strengthFactor(3, 6) == 1 && EventCreatureRules.strengthFactor(1000, 1) == 8);
         check("lurker: a torch-lit spot or a fire holds it off", EventCreatureRules.heldOff(10, false) && EventCreatureRules.heldOff(0, true)
@@ -187,8 +201,8 @@ final class WildEventTests {
                 !EventCreatureRules.mayLift(false, false, false, false, false, false) && !EventCreatureRules.mayLift(true, true, false, false, false, false)
                         && !EventCreatureRules.mayLift(true, false, true, false, false, false) && !EventCreatureRules.mayLift(true, false, false, true, false, false)
                         && !EventCreatureRules.mayLift(true, false, false, false, true, false) && !EventCreatureRules.mayLift(true, false, false, false, false, true));
-        check("event creatures: 60% more for each player after the first", EventCreatureRules.toughness(1) == 0
-                && Math.abs(EventCreatureRules.toughness(3) - 1.2) < 1e-9);
+        check("event creatures: as much tougher for each player after the first as a boss", EventCreatureRules.toughness(1) == 0
+                && Math.abs(EventCreatureRules.toughness(3) - 2 * dev.primordia.core.companion.BossPhases.PLAYER_ADDS) < 1e-9);
 
         // ---- Downpour -------------------------------------------------------------------------------------------
         check("downpour: herds under the sky seek cover in rain or under falling stars", HerdWeatherRules.wantsCover(true, true, false)

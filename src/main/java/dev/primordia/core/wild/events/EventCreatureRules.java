@@ -20,16 +20,63 @@ public final class EventCreatureRules {
     public static final int FIRE_RANGE = 6;
     /** It only comes to a player this far from any Nest. */
     public static final int NEST_DISTANCE = 48;
-    /** Its Might is this many times the strongest Creature-stage player's in the area ({@code might_factor}). */
+    /**
+     * Its Might is this many times the middle one of the players it may hunt ({@code might_factor}): the median, so one
+     * strong player standing by doesn't make it too much for the rest. Until brief M's grades replace this.
+     */
     public static final double MIGHT_FACTOR = 1.3;
     /** It grows a third bigger than its body. */
     public static final double LURKER_SCALE = 0.35;
     /** DNA for each player who took part when it falls: an alpha's hunt. */
     public static final int LURKER_DNA = 40;
 
-    /** The Might it should have, against the strongest player in the area. */
-    public static double lurkerMight(double strongestPlayer, double factor) {
-        return Math.max(1, strongestPlayer) * factor;
+    /** The Might it should have, against the median Might of the players it may hunt. */
+    public static double lurkerMight(java.util.List<Double> huntable, double factor) {
+        if (huntable.isEmpty()) return factor;
+        double[] m = huntable.stream().mapToDouble(Double::doubleValue).sorted().toArray();
+        int n = m.length;
+        double median = n % 2 == 1 ? m[n / 2] : (m[n / 2 - 1] + m[n / 2]) / 2;
+        return Math.max(1, median) * factor;
+    }
+
+    // ---- who an event may touch ----------------------------------------------------------------------------------
+
+    /**
+     * Whether a hunting event's creature may go for a player: one whose stage the event lists, or one who struck it
+     * first. Anyone else may watch, or join in by choice.
+     */
+    public static boolean mayHunt(boolean stageListed, boolean struckIt) {
+        return stageListed || struckIt;
+    }
+
+    /** What stands where an event's blow lands. */
+    public enum Bystander {
+        /** A player (whose own rules, such as stage and creative, are checked first). */
+        PLAYER,
+        /** A wild creature or animal no one owns. */
+        WILD,
+        /** A creature of the event itself. */
+        EVENT,
+        /** A pack, Nest or tamed creature. */
+        OWNED,
+        /** A villager, or a tribe's or town's member. */
+        MEMBER
+    }
+
+    /** An owned creature counts as with its owner while they are this close. */
+    public static final double OWNER_NEAR = 32;
+
+    /**
+     * Whether a blow that hits everything in its reach (a falling star, a lunge) may hurt this: never a villager or a
+     * tribe's or town's member, and an owned creature only while its owner is near, so nothing of an absent team's
+     * is hurt.
+     */
+    public static boolean mayHurt(Bystander b, boolean ownerNear) {
+        return switch (b) {
+            case PLAYER, WILD, EVENT -> true;
+            case OWNED -> ownerNear;
+            case MEMBER -> false;
+        };
     }
 
     /**

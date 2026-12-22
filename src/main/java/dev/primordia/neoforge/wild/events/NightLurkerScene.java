@@ -145,12 +145,12 @@ final class NightLurkerScene implements Scene {
         return true;
     }
 
-    /** As strong as the area asks: 1.3 times its strongest Creature-stage player, and a third bigger. */
+    /** As strong as the area asks: 1.3 times the median of the players it may hunt, and a third bigger. */
     private static void strengthen(CreatureEntity c, WildEventDirector.Live live) {
-        double strongest = 1;
+        List<Double> mights = new java.util.ArrayList<>();
         for (ServerPlayer p : live.audience())
-            if (WildEventDirector.eligible(p, live.def)) strongest = Math.max(strongest, Mights.of(p));
-        double target = EventCreatureRules.lurkerMight(strongest, live.def.number("might_factor", EventCreatureRules.MIGHT_FACTOR));
+            if (live.mayHunt(p)) mights.add(Mights.of(p));
+        double target = EventCreatureRules.lurkerMight(mights, live.def.number("might_factor", EventCreatureRules.MIGHT_FACTOR));
         double k = EventCreatureRules.strengthFactor(target, c.might());
         for (var attr : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
             var inst = c.getAttribute(attr);
@@ -185,7 +185,7 @@ final class NightLurkerScene implements Scene {
         boolean claimed = dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), c.blockPosition()).isPresent();
         LivingEntity target = c.getTarget();
         if (target != null && (!target.isAlive() || target.distanceToSqr(c) > 48 * 48 || heldOff(level, target.blockPosition())
-                || target instanceof ServerPlayer p && !WildEventDirector.prey(p))) {
+                || target instanceof ServerPlayer p && !live.mayHunt(p))) {
             c.setTarget(null);
             target = null;
         }
@@ -216,7 +216,7 @@ final class NightLurkerScene implements Scene {
         LivingEntity best = null;
         double bestD = 40 * 40;
         for (ServerPlayer p : live.audience()) {
-            if (!live.allows(p) || !WildEventDirector.prey(p) || !WildEventDirector.awake(p) || heldOff(level, p.blockPosition())) continue;
+            if (!live.mayHunt(p) || !WildEventDirector.awake(p) || heldOff(level, p.blockPosition())) continue;
             double d = p.distanceToSqr(c);
             if (d < bestD) { best = p; bestD = d; }
         }

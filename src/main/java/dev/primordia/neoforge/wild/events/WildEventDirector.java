@@ -147,6 +147,14 @@ public final class WildEventDirector {
             return only == null || only.contains(e.getUUID());
         }
 
+        /**
+         * Whether its creatures may go for {@code p}: someone it may touch at all ({@link #prey}) whose stage the event
+         * lists, or who struck it first. A Tribe-stage player watching a Night Lurker is left alone unless they join in.
+         */
+        public boolean mayHunt(ServerPlayer p) {
+            return allows(p) && prey(p) && EventCreatureRules.mayHunt(def.counts(Stages.current(p)), takers.contains(p.getUUID()));
+        }
+
         /** Ends it early, from inside its scene. */
         public void finish() {
             endsAt = Math.min(endsAt, WorldClock.now(level.getServer()));
@@ -276,8 +284,9 @@ public final class WildEventDirector {
         Map<Long, List<ServerPlayer>> byArea = new LinkedHashMap<>();
         for (ServerPlayer p : level.players())
             if (!p.isSpectator()) byArea.computeIfAbsent(WildEvents.area(p.getBlockX(), p.getBlockZ()), k -> new ArrayList<>()).add(p);
-        List<WildEvent> events = new ArrayList<>(REGISTRY.all().isEmpty() ? DEFAULTS.values() : REGISTRY.all().values());
-        events.sort(Comparator.comparing(e -> e.kind().ordinal()));
+        // Every kind asks, from its file or, with none (a data pack that ships only some files), from its default.
+        List<WildEvent> events = new ArrayList<>();
+        for (WildEventKind k : WildEventKind.values()) events.add(event(k));
         for (var a : byArea.entrySet()) {
             if (LIVE.get().containsKey(a.getKey())) continue;
             for (WildEvent e : events) {
@@ -435,6 +444,14 @@ public final class WildEventDirector {
 
         /** The creature the Visitors came for, while they still have hold of it. */
         @Nullable
+        /** A Starfall for {@code anchor} alone, with one star landing at once at {@code at}. */
+        public static Live starfallLand(ServerPlayer anchor, BlockPos at) {
+            Live l = start(anchor, WildEventKind.STARFALL);
+            if (l != null && l.scene instanceof StarfallScene s)
+                s.land(l, new dev.primordia.core.wild.events.StarfallRules.Streak(0, true, at.getX(), at.getZ()), at.getY());
+            return l;
+        }
+
         public static CreatureEntity visitorsTarget(Live l) {
             return l.scene instanceof VisitorsScene v ? v.target() : null;
         }
@@ -570,6 +587,29 @@ public final class WildEventDirector {
             if (p != null) out.add(p);
         }
         return out;
+    }
+
+    /** What {@code e} counts as when an event's blow lands on it. */
+    static EventCreatureRules.Bystander bystander(Entity e) {
+        if (e instanceof Player) return EventCreatureRules.Bystander.PLAYER;
+        if (isEventCreature(e)) return EventCreatureRules.Bystander.EVENT;
+        if (e instanceof net.minecraft.world.entity.npc.Npc) return EventCreatureRules.Bystander.MEMBER;
+        if (e instanceof CreatureEntity c && (c.groupOwner().isPresent() || c.getPersistentData().contains("PrimordiaWarParty")))
+            return EventCreatureRules.Bystander.MEMBER;
+        if (e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null) return EventCreatureRules.Bystander.OWNED;
+        return EventCreatureRules.Bystander.WILD;
+    }
+
+    /**
+     * Whether a blow that hits all in its reach may hurt {@code e}: never a villager or a tribe's or town's member, an
+     * owned creature only while its owner is within 32 blocks, a player only as {@link #prey} allows.
+     */
+    static boolean mayHurt(LivingEntity e) {
+        var b = bystander(e);
+        if (b == EventCreatureRules.Bystander.PLAYER) return prey((Player) e);
+        boolean ownerNear = e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwner() instanceof Player owner
+                && owner.level() == e.level() && owner.distanceToSqr(e) <= EventCreatureRules.OWNER_NEAR * EventCreatureRules.OWNER_NEAR;
+        return EventCreatureRules.mayHurt(b, ownerNear);
     }
 
     /** Whether {@code p} is someone an event's creature may go for: alive, in survival, and not a Spawnling. */

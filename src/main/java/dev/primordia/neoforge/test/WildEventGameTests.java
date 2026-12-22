@@ -172,4 +172,33 @@ public final class WildEventGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A falling star hurts the wild creatures where it lands, never a villager, and never a pack creature whose owner is
+     * away. (Players it hurts as an explosion does, which the test server's peaceful world turns to nothing.)
+     */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 100)
+    public static void starfallSparesVillagersAndAbsentOwnersPets(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 3.5, 4.5);
+        CreatureEntity wild = wild(helper, 4.5, 3.5);
+        CreatureEntity pet = wild(helper, 2.5, 3.5);
+        ServerPlayer away = creature(helper, 3.5, 3.5);
+        pet.tame(away);
+        away.moveTo(away.getX() + 60, away.getY(), away.getZ()); // the owner is off over the hills
+        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(helper.getLevel());
+        villager.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 2.5)));
+        villager.setNoAi(true);
+        helper.getLevel().addFreshEntity(villager);
+        float wH = wild.getHealth(), petH = pet.getHealth(), vH = villager.getHealth();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
+        helper.runAfterDelay(2, () -> {
+            WildEventDirector.Live live = WildEventDirector.ForTests.starfallLand(p, at);
+            helper.assertTrue(live != null, "The Starfall starts");
+            helper.assertTrue(wild.getHealth() < wH, "It hurts a wild creature where it lands");
+            helper.assertTrue(villager.getHealth() >= vH, "It never hurts a villager");
+            helper.assertTrue(pet.getHealth() >= petH, "It never hurts a pack creature whose owner is away");
+            WildEventDirector.ForTests.end(live);
+            helper.succeed();
+        });
+    }
 }
