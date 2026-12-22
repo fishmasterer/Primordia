@@ -11,3 +11,5 @@ Each script imports `kit` from its own folder.
 `spices.py` draws the seven star-trade spices and the creature egg (shell and tinted spot layer):
 
     python3 spices.py src/main/resources/assets/primordia/textures/item
+
+`voyage_items.py` draws the Outpost Kit (a strapped steel crate with a marker flag).
