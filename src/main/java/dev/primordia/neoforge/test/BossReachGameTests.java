@@ -87,16 +87,18 @@ public final class BossReachGameTests {
         prey.setOrderedToSit(true);
         prey.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
         prey.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity below = BossBrainGameTests.ally(a, p, 0, x);
         boolean[] quaked = {false};
         helper.onEachTick(() -> {
             if (prey.isAlive()) giant.setTarget(prey);
             quaked[0] |= giant.brain().lastMove() == Kind.QUAKE;
+            helper.assertFalse(quaked[0] && below.packFight().answers(), "One on the ground has nothing to run from");
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(quaked[0], "It made a " + giant.brain().lastMove());
             helper.assertTrue(prey.getY() < a.mid().getY() + 1, "Still up there: " + a.where(prey));
             for (int y = 0; y < 5; y++) helper.assertTrue(a.level().getBlockState(a.at(x, y, 0)).is(Blocks.STONE), "The column stands");
-            a.done(giant, prey);
+            a.done(giant, prey, below);
         });
     }
 
