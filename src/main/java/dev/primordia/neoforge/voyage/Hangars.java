@@ -296,6 +296,31 @@ public final class Hangars {
         return c.mayRebuild(p.getUUID(), owner, together(p.server, owner, p.getUUID()));
     }
 
+    /**
+     * Whether someone else is out in a player's ship, so that it can't be called back from under them: a friend at its helm, or
+     * anyone aboard on another world. Says who.
+     */
+    public static boolean inUse(ServerPlayer owner, ShipEntity ship) {
+        ServerPlayer by = ship.getControllingPassenger() instanceof ServerPlayer pilot && pilot != owner ? pilot : null;
+        if (by == null && ship.level() != owner.level()) by = ship.getPassengers().stream().filter(e -> e instanceof ServerPlayer && e != owner).map(ServerPlayer.class::cast).findFirst().orElse(null);
+        if (by == null) return false;
+        Notify.bar(owner, Notify.Tone.NOTE, "voyage.pad.in_use", by.getGameProfile().getName());
+        return true;
+    }
+
+    /**
+     * Someone leaves the server aboard a ship that isn't theirs. The game keeps a ship with its only rider and takes it out
+     * of the world, so they get off first: a ship stays where its owner can find it. They float down when they are back.
+     */
+    static void leftServer(ServerPlayer p) {
+        if (!(p.getVehicle() instanceof ShipEntity ship) || p.getUUID().equals(ship.owner())) return;
+        p.stopRiding();
+        if (!p.onGround()) p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, FLOAT, 0, false, false));
+    }
+
+    /** Ticks of slow falling: enough from the top of any sky. */
+    private static final int FLOAT = 20 * 240;
+
     /** Whether a ship's owner has named this player, who may then come aboard whatever team they are on. */
     static boolean named(ServerPlayer p, ShipEntity ship) {
         return rights(p.server, ship).named().containsKey(p.getUUID());

@@ -120,7 +120,9 @@ The owner sets both for each ship: only me, my team, or named players (up to 16,
 added). Whoever has the helm flies on the owner's ship: its energy, drive, unlocks and pad. The Deep keeps ships by owner
 too. Charting and first landings still go to the people aboard. A friend who may rebuild sneaks and uses the ship on its pad;
 they pay, and what comes off goes to the chests or to them. They can't start, swap or scrap ships. When a right is taken
-back in flight, the helm goes to the owner, or to the next one aboard who may fly.
+back in flight, the helm goes to the owner, or to the next one aboard who may fly. The pad doesn't call a ship back from
+under a friend who has the helm, or from another world with anyone aboard. A friend who leaves the server gets off first,
+so the ship stays in the world and doesn't go with them.
 
 ## Adding a module
 

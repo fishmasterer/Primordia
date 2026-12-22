@@ -366,6 +366,11 @@ public class DryDockGameTests {
             helper.assertTrue(d.ship(friend.getUUID()).isEmpty(), "The friend's own hangar never changes");
             helper.assertTrue(next.getControllingPassenger() == friend && next.seatOf(t.y.p) == 2 && next.seatOf(other) == 1, "Everyone has the seat they had");
 
+            t.y.p.stopRiding();
+            t.y.p.teleportTo(t.y.pad.getX() + 0.5, t.y.pad.getY() + 1, t.y.pad.getZ() + 3.5);
+            Voyage.forTestsUsePad(t.y.p, t.y.level, t.y.pad);
+            helper.assertTrue(next.isAlive() && friend.getVehicle() == next && next.getY() > t.y.pad.getY() + 30, "The pad doesn't call it back from under them");
+            t.y.p.startRiding(next, true);
             Hangars.setCrew(t.y.p, rec.crew().without(friend.getUUID()));
             helper.assertTrue(next.getControllingPassenger() == t.y.p && friend.getVehicle() == next, "The right taken back, the helm goes to the owner");
             next.ejectPassengers();
@@ -380,6 +385,12 @@ public class DryDockGameTests {
             helper.assertTrue(Voyage.build(friend, t.y.pad, t.me(), more.encode(), false) && friend.getInventory().isEmpty()
                     && t.ship().design().equals(more), "With the right they rebuild it, and pay for it");
             helper.assertTrue(!Voyage.build(friend, t.y.pad, t.me(), DART.encode(), true), "But never start a new one for the owner");
+
+            ShipEntity left = t.ship();
+            left.bay().setItem(0, new ItemStack(Items.DIAMOND, 3));
+            helper.assertTrue(friend.startRiding(left, true), "Aboard once more");
+            server.getPlayerList().remove(friend);
+            helper.assertTrue(left.isAlive() && t.ship() == left && left.bay().getItem(0).getCount() == 3 && left.getPassengers().isEmpty(), "Leaving the server they leave the ship behind");
         } finally {
             t.cleanUp();
             Teams.leave(friend);

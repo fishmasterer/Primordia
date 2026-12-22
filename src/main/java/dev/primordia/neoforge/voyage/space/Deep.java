@@ -17,6 +17,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.Planets;
@@ -366,6 +367,7 @@ public final class Deep {
             ServerLevel to = server.getLevel(f.dim());
             if (to == null) return true;
             if (deep.getEntity(f.body()) instanceof ShipEntity s && s.isAlive()) {
+                if (p != null && Hangars.inUse(p, s)) return true; // a friend got to it first
                 Voyage.recall(s, to, f.pad());
                 if (p != null) Voyage.recalled(p);
                 return true;

@@ -174,6 +174,9 @@ public final class Voyage {
             }
         });
         // Players who took the Star Core before Voyage shipped finish Civilization on their next login.
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Hangars.leftServer(p);
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) finishCivilizationIfStarFell(p);
         });
@@ -382,8 +385,9 @@ public final class Voyage {
         if (body.isPresent()) {
             // The ship is on the pad already: this is the Shipyard. From anywhere else, the pad calls it back first.
             boolean parked = parkedAt(body.get(), level, pos);
-            if (!parked) recall(body.get(), level, pos);
             if (!parked) {
+                if (Hangars.inUse(p, body.get())) return;
+                recall(body.get(), level, pos);
                 recalled(p);
                 return;
             }

@@ -61,6 +61,8 @@ public final class DryDock {
         final Voyage.Site pad;
         ShipJob job;
         int wait;
+        /** Whether it has said that what is aboard no longer fits. */
+        private boolean full;
         /** What it said it was short of last, so it says so once. */
         Map<String, Integer> told = Map.of();
 
@@ -231,7 +233,11 @@ public final class DryDock {
         }
         Optional<ShipEntity> body = Voyage.findBody(server, rec.get());
         ServerPlayer builder = server.getPlayerList().getPlayer(job.builder());
-        if (body.isPresent() && !Voyage.aboard(body.get()).fits(dev.primordia.core.voyage.ship.ShipStats.of(job.to()))) return false;
+        if (body.isPresent() && !Voyage.aboard(body.get()).fits(dev.primordia.core.voyage.ship.ShipStats.of(job.to()))) {
+            if (builder != null && !j.full) Notify.bar(builder, Notify.Tone.NOTE, "voyage.dock.no_room", job.to().name());
+            j.full = true;
+            return false;
+        }
         d.jobs.remove(owner);
         ShipJob.End end = job.end(rec.get().owed());
         ShipRecord r = rec.get().withDesign(job.to()).withOwed(end.owed());
