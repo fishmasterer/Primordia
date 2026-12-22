@@ -156,8 +156,19 @@ public final class WaterPowers {
             powerHit = false;
         }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 24, 0.6, 0.4, 0.6, 0.3);
+        MicroSwimmer.wakeNear(level, c, 8); // a zap is loud: sleepers nearby wake
         level.playSound(null, p.blockPosition(), SoundEvents.BEEHIVE_SHEAR, SoundSource.PLAYERS, 0.5f, 2.0f);
         level.playSound(null, p.blockPosition(), SoundEvents.COPPER_BULB_TURN_ON, SoundSource.PLAYERS, 0.7f, 1.6f);
+    }
+
+    /** Damage dealt for a Spawnling (a knocked Pebbleshell): credited to them, outside the bite cap. */
+    static void hitAs(ServerPlayer by, LivingEntity victim, float amount) {
+        powerHit = true;
+        try {
+            victim.hurt(by != null ? by.damageSources().playerAttack(by) : victim.damageSources().generic(), amount);
+        } finally {
+            powerHit = false;
+        }
     }
 
     /** The ink sac: a cloud where you are, 2 blocks across, for 5 seconds. */

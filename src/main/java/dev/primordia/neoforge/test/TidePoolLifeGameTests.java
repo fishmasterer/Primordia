@@ -158,4 +158,75 @@ public final class TidePoolLifeGameTests {
             done(helper, keep);
         });
     }
+
+    // ---- part 2: Spore's full roster ---------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aPopbladderBurstsIntoPlantBits(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(1.5, 1.2, 1.5));
+        MicroSwimmer pop = micro(helper, Kind.POPBLADDER, new Vec3(4.5, 1.5, 4.5));
+        var box = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 0, 3))).inflate(3);
+        int before = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, box, m -> !m.isMeat()).size();
+        pop.hurt(p.damageSources().playerAttack(p), 5);
+        helper.assertTrue(pop.isDeadOrDying(), "One bite bursts it");
+        int after = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, box, m -> !m.isMeat()).size();
+        helper.assertTrue(after - before >= TidePoolLife.POP_MORSELS, "It bursts into plant bits (" + (after - before) + ")");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aPebbleshellCantBeHurtButFlies(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 0, new Vec3(1.5, 1.2, 3.5));
+        MicroSwimmer pebble = micro(helper, Kind.PEBBLESHELL, new Vec3(2.2, 1.2, 3.5));
+        float hp = pebble.getHealth();
+        helper.assertFalse(pebble.hurt(p.damageSources().playerAttack(p), 10), "It can't be hurt");
+        helper.assertTrue(pebble.getHealth() == hp && pebble.isFlying(), "A bite knocks it flying instead");
+        helper.assertTrue(pebble.getDeltaMovement().x > 0, "Away from the Spawnling");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void onlyALinkwormsLastSegmentCanBeBitten(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 3, new Vec3(1.5, 1.2, 1.5));
+        var chain = MicroSwimmer.spawnLinkworm(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.5, 4.5)), 4);
+        helper.runAfterDelay(2, () -> {
+            MicroSwimmer head = chain.get(0), mid = chain.get(2), tail = chain.get(4);
+            helper.assertFalse(head.hurt(p.damageSources().playerAttack(p), 2), "The head is guarded by its chain");
+            helper.assertFalse(mid.hurt(p.damageSources().playerAttack(p), 2), "A middle segment can't be bitten");
+            helper.assertTrue(tail.hurt(p.damageSources().playerAttack(p), 2), "The last segment can");
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aZapWakesASleepingLurkjaw(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 3, new Vec3(2.5, 1.2, 2.5));
+        wear(p, "primordia:spark_gland");
+        MicroSwimmer lurk = micro(helper, Kind.LURKJAW, new Vec3(5.5, 1.2, 5.5));
+        lurk.sleepNow();
+        helper.assertTrue(lurk.isAsleep(), "It dozes on its cycle");
+        WaterPowers.recharge(p);
+        WaterPowers.use(p, TidePoolLife.Power.SPARK.key);
+        helper.assertFalse(lurk.isAsleep(), "The zap woke it");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aSeeplingSurvivesABiteAndLeaks(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(1.5, 1.2, 1.5));
+        MicroSwimmer seep = micro(helper, Kind.SEEPLING, new Vec3(4.5, 1.5, 4.5));
+        seep.hurt(p.damageSources().playerAttack(p), 50);
+        helper.assertTrue(seep.isAlive() && seep.getHealth() >= 1, "It lives through any bite");
+        helper.runAfterDelay(25, () -> {
+            var box = seep.getBoundingBox().inflate(4);
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, box, dev.primordia.neoforge.tidepool.DriftMorsel::isMeat).isEmpty(),
+                    "It leaks meat as it goes");
+            done(helper, p);
+        });
+    }
 }

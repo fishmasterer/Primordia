@@ -4857,6 +4857,7 @@
  "primordia.ui.editor.water.spark_gland": "In water: press your first ability key for a burst that stuns everything close by (8 s recharge) and shakes off a Leechling. On land: your next bite stuns. Found on Ringfins.",
  "primordia.ui.editor.water.ink_sac": "In water: press your second ability key to leave an ink cloud that stings and hides you (12 s recharge). On land: a puff when hurt makes the chaser lose you. Found on Bloatfins.",
  "primordia.ui.editor.water.mouth_sucker": "In water: swim into the side of something bigger to ride it and drain growth, counted as meat. On land: bites heal you a little. Found on Leechlings.",
+ "primordia.ui.editor.water.cilia": "In water: much sharper turns (bites miss 10% more often), but 15% slower. Found on Nippers.",
  "primordia.ui.kiln.title": "The Forgeheart",
  "primordia.ui.kiln.speaker": "The Forgeheart",
  "primordia.ui.kiln.next": "Next",

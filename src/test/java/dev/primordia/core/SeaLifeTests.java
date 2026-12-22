@@ -40,8 +40,8 @@ public final class SeaLifeTests {
         boolean each = true;
         for (int s = 1; s < TidePoolRules.STEPS; s++) each &= !MicroSwimmers.newAt(s).isEmpty();
         check("each growth step from 1 to 4 brings a new kind", each);
-        check("a hatchling meets only Glimmerfry and Needlemaws", MicroSwimmers.kindsAt(0).equals(List.of(Kind.GRAZER, Kind.HUNTER)));
-        check("by step 4 all seven kinds live in the water", MicroSwimmers.kindsAt(4).size() == Kind.values().length);
+        check("a hatchling meets Glimmerfry, Needlemaws, Driftjaws and Pebbleshells", MicroSwimmers.kindsAt(0).equals(List.of(Kind.GRAZER, Kind.HUNTER, Kind.DRIFTJAW, Kind.PEBBLESHELL)));
+        check("by step 4 every kind lives in the water (segments come with their Linkworm)", MicroSwimmers.kindsAt(4).size() == Kind.values().length - 1);
         check("the water fills up as you grow", MicroSwimmers.maxNearby(4) > MicroSwimmers.maxNearby(0));
         Set<Role> threats = EnumSet.noneOf(Role.class);
         for (Kind k : Kind.values()) if (k.threat()) threats.add(k.role);
@@ -93,9 +93,9 @@ public final class SeaLifeTests {
             at0.merge(MicroSwimmers.roll(0, rng), 1, Integer::sum);
             at4.merge(MicroSwimmers.roll(4, rng), 1, Integer::sum);
         }
-        check("a hatchling's water has only its two kinds", at0.keySet().equals(EnumSet.of(Kind.GRAZER, Kind.HUNTER)));
+        check("a hatchling's water has only its four kinds", at0.keySet().equals(EnumSet.of(Kind.GRAZER, Kind.HUNTER, Kind.DRIFTJAW, Kind.PEBBLESHELL)));
         check("Glimmerfry stay the commonest", at4.get(Kind.GRAZER) > at4.get(Kind.HUNTER));
-        check("Gulpers are rare (" + at4.getOrDefault(Kind.GULPER, 0) + " of 2000)", at4.getOrDefault(Kind.GULPER, 0) > 100 && at4.getOrDefault(Kind.GULPER, 0) < 300);
+        check("Gulpers are rare (" + at4.getOrDefault(Kind.GULPER, 0) + " of 2000)", at4.getOrDefault(Kind.GULPER, 0) > 50 && at4.getOrDefault(Kind.GULPER, 0) < 300);
         int schools = 0;
         for (int i = 0; i < 200; i++) if (MicroSwimmers.groupSize(Kind.GRAZER, rng) > 1) schools++;
         check("Glimmerfry come in schools", schools > 100 && MicroSwimmers.groupSize(Kind.GULPER, rng) == 1);

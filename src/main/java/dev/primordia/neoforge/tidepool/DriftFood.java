@@ -306,6 +306,12 @@ public final class DriftFood {
             case LEECHLING -> "It latches onto your back and drains your growth. Dash, scrape it off on kelp, or zap it.";
             case SPITFRY -> "It keeps its distance and fires slow spines. Dodge them, or put kelp between you.";
             case BLOATFIN -> "Harmless until crowded or bitten, then it swells and shoves. Bite it when it shrinks back.";
+            case DRIFTJAW -> "Slow, and it never gives up. You can always outswim it.";
+            case PEBBLESHELL -> "It can't be eaten or hurt. Swim into it and it flies, hitting whatever is in the way.";
+            case POPBLADDER -> "A drifting sac. Bite it and it bursts into plant bits, with a shove.";
+            case SEEPLING -> "Bite it and it lives, leaking meat as it flees. Follow it to keep feeding.";
+            case NIPPER -> "It darts in, bites once, flees and comes back. One bite kills it, if you catch it.";
+            case LINKWORM -> "A chain of segments with a biting head. Only the last segment can be bitten off, and each one lost makes it faster.";
             default -> "";
         };
     }

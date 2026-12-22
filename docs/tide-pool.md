@@ -13,7 +13,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
-| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin |
+| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin, cilia from a Nipper |
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
 
@@ -52,6 +52,12 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | 2 | Leechling (parasite) | Small and fast. Latches onto your back and drains 1 growth every 2 seconds, never health and never below the step you have reached. A sprint-swim dash, brushing a block or weeds at speed, a zap or a friend's bite knocks it off, stunned for 3 seconds. At most one on you; back spikes keep it off. 1 meat, and 3 growth back when eaten. Wears the sucker mouth |
 | 2 | Spitfry (shooter) | Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds (half a heart). Spines fly straight, can be dodged and break on kelp, seagrass and blocks. Backs off inside 5 blocks and flees inside 3.5. 2 meat |
 | 3 | Bloatfin (puffer) | Grazes and is harmless until bitten or crowded (3 others within 1.2 blocks), then swells to twice its size for 4 seconds: it can't be hurt and shoves everything about 2 blocks back. Bite it when it shrinks. 5 seconds before it can swell again. 4 meat. Wears the ink sac |
+| 0 | Driftjaw (slow seeker) | Slow and never gives up (it follows from 32 blocks), but anything outswims it; it teaches fleeing. Chases Spawnlings below step 3. 2 meat |
+| 0 | Pebbleshell (pool ball) | Can't be eaten or hurt. Swim into it or bite it and it flies 1 second the way it was pushed, hitting each swimmer in its path for half a heart (credited to you, so a kill pays). Rests on the bottom. A toy and a weapon |
+| 1 | Popbladder (water balloon) | A drifting sac. Bite it and it bursts: a shove about 2 blocks out, 3 plant bits, and a noise that wakes sleepers. Harmless food with a kick |
+| 1 | Seepling (leak) | Grazes and flees you. A Spawnling's bite never kills it: it leaks a meat bit every half second for 4 seconds as it flees, so you can follow it and feed without killing |
+| 2 | Nipper (mosquito) | Darts in, bites once for half a heart, flees for 6 seconds, comes back. One bite kills it. Wears cilia |
+| 3 | Linkworm (caterpillar) | A head and a chain of 4 to 6 segments. Only the last piece can be bitten: each segment bitten off is 2 meat and makes it 15% faster; the head is last. Its head bites (1 heart) |
 | 4 | Kelpcoil (apex) | 0.8 blocks, ribbon-thin. Lives in kelp and seagrass and sees you there (hiding no longer saves you at step 4), but lets go the moment you swim out of the weeds and drifts back to its bed. Only spawns in a weed bed. At most one nearby. 6 meat, 20 DNA |
 
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
@@ -59,6 +65,25 @@ seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 s
 
 Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step,
 and one more again at steps 2 and 4 so the new kinds don't crowd out the old ones (`MicroSwimmers.maxNearby`).
+
+**Every Spore cell mind has a swimmer** (decomp `eCellAI.h`): straight swimmer and eater (Glimmerfry), slow seeker
+(Driftjaw), chomper (Needlemaw), orbiter (Ringfin), cannon (Spitfry), parasite (Leechling), caterpillar (Linkworm),
+huff and puff (Bloatfin), sleeper (Lurkjaw), water balloon (Popbladder), mosquito (Nipper), pool ball (Pebbleshell),
+leak (Seepling), and the dragon (the Old One, in its own pull request). The rest of each mind is data on the kind
+(`Kind.mind()`): whether it schools (flocking: Glimmerfry), whether it ever attacks a Spawnling, whether it spares
+Spawnlings below its own step (Spore's "won't attack the player while small"), and a sleep cycle.
+
+**The sleeper.** A Lurkjaw is awake 30 seconds and asleep 20, from a random point in its cycle. Asleep, it lies on
+the bottom trailing bubbles and ignores everything; a zap or a bursting Popbladder within 8 blocks, or a bite, wakes
+it for a whole awake stretch.
+
+**Parts-based minds.** Every swimmer acts by the parts it wears, so a datapack that gives one a part changes how it
+plays: a spark gland zaps a Spawnling it is on (half a heart and a 1-second slow, 8-second recharge), an ink sac puffs
+ink when bitten (Spawnlings close by are blinded 2 seconds), back spikes prick a Spawnling that bites it (half a heart),
+jet fins and cilia change its speed, and cilia sharpen its turns.
+
+At most two pure hazards (Pebbleshells, Popbladders) live around one Spawnling, and the nearby cap rises by one more
+at step 3.
 
 **Fears.** Each kind has a list of what it fears, as data (`MicroSwimmers.Kind.fears`: zap, poison, mouths,
 spikes). A hunter within 3 blocks of a Spawnling that shows one breaks off for 4 seconds: a spark gland for zap,
@@ -74,6 +99,7 @@ one (`core/tidepool/TidePoolLife`, `neoforge/tidepool/WaterPowers`).
 | --- | --- | --- |
 | Spark gland | A burst 1.5 blocks round you: 1 heart and a 2-second stun to every swimmer, and a Leechling knocked off. 8-second recharge; sparks crawl over the body as it charges | Touch shock: the next bite stuns for 1 second, 12-second recharge |
 | Ink sac | A cloud 2 blocks across for 5 seconds: half a heart a second to swimmers inside, and they lose you while you are in it. 12-second recharge | A puff when a mob hurts you, once every 20 seconds: it loses you for 3 seconds |
+| Cilia (no key, found on Nippers) | Much sharper turns: bites miss 10% more often; 15% slower | Senses and swimming, like other fins |
 | Sucker mouth (no key) | Swim into the side of a swimmer, fish or squid bigger than you: you ride it and gain 2 growth a second for up to 5 seconds, each meat's worth logged as meat; then 5 seconds' rest. It eats its host: half a heart off the host with each gain (a kill this way pays as any kill), and the host thrashes to throw you | Drain bite: a bite heals you for a quarter of its damage |
 
 Zap, ink and sucker never touch another player unless the server's `creaturePvp` is on (and never an ally); with

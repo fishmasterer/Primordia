@@ -181,6 +181,41 @@ public final class TidePoolLife {
         return Math.max(floor, growth - Math.max(0, amount));
     }
 
+    // ---- Spore's full roster (part 2) -----------------------------------------------------------------------------
+
+    /** Seepling: ticks it leaks after a bite (a meat bit every half second), and how long each bit lasts. */
+    public static final int LEAK_TICKS = 80, LEAK_MORSEL_LIFE = 300;
+    /** Nipper: ticks it flees after its one bite (6 seconds) before coming back. */
+    public static final int NIP_FLEE_TICKS = 120;
+    /** Pebbleshell: how fast a knock sends it, how long it flies, and what it hits for (half a heart). */
+    public static final double PEBBLE_SPEED = 0.45;
+    public static final int PEBBLE_FLY_TICKS = 20;
+    public static final float PEBBLE_DAMAGE = 1f;
+    /** Popbladder: plant bits it bursts into, and how far its burst shoves. */
+    public static final int POP_MORSELS = 3;
+    public static final double POP_PUSH = 2.0;
+    /** Linkworm: segments in a chain, and how much faster it swims for each one bitten off. */
+    public static final int LINK_MIN = 4, LINK_MAX = 6;
+    public static final double LINK_SPEED_PER_SEGMENT = 0.15;
+    /** Parts-based minds: a wild swimmer's spikes prick a biting Spawnling, and its spark gland zaps one it is on. */
+    public static final float WILD_SPIKE = 1f, WILD_ZAP = 1f;
+    public static final int WILD_ZAP_STUN = 20;
+
+    /** A Linkworm's speed, as a multiple of its kind's, with this many segments lost. */
+    public static double linkSpeed(int lost) {
+        return 1 + LINK_SPEED_PER_SEGMENT * Math.max(0, lost);
+    }
+
+    /** Whether a bite on a Linkworm piece lands: only on the last piece of the chain. */
+    public static boolean linkBitable(boolean hasFollower) {
+        return !hasFollower;
+    }
+
+    /** A Seepling's health after a Spawnling's bite: it always survives with at least 1. */
+    public static float seepAfterBite(float health, float bite) {
+        return health <= 1 ? health - bite : Math.max(1, health - bite);
+    }
+
     // ---- keys in the water ---------------------------------------------------------------------------------------
 
     /** The parts with a key in the water, in key order: the spark gland on the first key, the ink sac on the second. */
