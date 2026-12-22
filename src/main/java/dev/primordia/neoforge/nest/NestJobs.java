@@ -52,6 +52,8 @@ public final class NestJobs {
     public static final String UNFED = "unfed";
     /** The Nest's item store is full and there is no chest or barrel near it for the overflow. */
     public static final String NO_CHEST = "no_chest";
+    /** The planet is Barren and the resident isn't from there: it rests until the planet is Sheltered. */
+    public static final String BARREN = "barren";
 
     // ---- who is who ----------------------------------------------------------------------------------------------
 
@@ -81,7 +83,7 @@ public final class NestJobs {
 
     /** Whether a Nest's Builder may work on a plan at {@code at} now. */
     public static boolean builds(CreatureEntity c, BlockPos at) {
-        return does(c, Roles.BUILDER) && nestOf(c).map(n -> inGround(n, at, 0)).orElse(false);
+        return does(c, Roles.BUILDER) && (nestOf(c).map(n -> inGround(n, at, 0)).orElse(false) || dev.primordia.neoforge.voyage.PlanetNests.buildsFor(c, at));
     }
 
     /** What the day asks of a resident now ({@link DayRoutine}, the tribe's own day). */
@@ -115,7 +117,7 @@ public final class NestJobs {
     public static void assign(NestBlockEntity nest) {
         if (nest.isCamp()) return;
         List<Resident> all = List.copyOf(nest.residents().values());
-        Map<UUID, String> roles = NestWork.assign(all.stream().map(NestJobs::worker).toList(), nest.nestLevel(), nest.auto());
+        Map<UUID, String> roles = NestWork.assign(all.stream().filter(r -> !barred(nest, r)).map(NestJobs::worker).toList(), nest.nestLevel(), nest.auto());
         for (Resident r : all) {
             // A pin to a role that isn't open yet is kept for when it is; a body not known yet keeps what it had.
             if (r.body().isEmpty()) continue;
@@ -125,12 +127,17 @@ public final class NestJobs {
             for (Resident r : all) if (level.getEntity(r.id()) instanceof CreatureEntity c && lives(c)) sync(nest, c);
     }
 
+    /** Whether a resident can't work where this Nest stands ({@code PlanetNests}). Its pin is kept for when it can. */
+    static boolean barred(NestBlockEntity nest, Resident r) {
+        return nest.getLevel() instanceof ServerLevel level && dev.primordia.neoforge.voyage.PlanetNests.barred(level, r);
+    }
+
     /** Puts the Nest's word on a loaded resident: its role, and the building or guarding job that runs it. */
     public static void sync(NestBlockEntity nest, CreatureEntity c) {
         if (!lives(c) || nest.isCamp()) return;
         Resident r = nest.residents().get(c.getUUID());
         if (r == null) return;
-        if (c.work.role().isEmpty() && c.work.job() != Job.NONE && !r.pinned()) {
+        if (c.work.role().isEmpty() && c.work.job() != Job.NONE && !r.pinned() && !barred(nest, r)) {
             // Given a job before Nests had roles: that was its owner's pick.
             nest.setPin(r.id(), c.work.job().id());
             if (NestWork.open(nest.nestLevel()).contains(c.work.job().id())) nest.setWorking(r.id(), c.work.job().id());

@@ -242,7 +242,7 @@ public final class JournalGuide {
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
-                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's colony there. A new planet holds one, and a Living one holds 3. Two kin step out, and your ship charges there for free.",
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint. A Workshop within 48 blocks of a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop: below 0 cheer the colony makes half.",
                     "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(

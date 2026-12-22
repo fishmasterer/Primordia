@@ -189,6 +189,8 @@ public class NestBlock extends BaseEntityBlock {
         // Holding the Totem: place it on the Nest (step 4) rather than opening the Nest screen.
         if (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof dev.primordia.neoforge.tribe.TotemBlock)
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        // The Outpost Kit makes this Nest a colony; its own checks say why not.
+        if (stack.is(dev.primordia.neoforge.voyage.Outposts.KIT.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         var food = stack.get(DataComponents.FOOD);
         if (food == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer sp) || !(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return ItemInteractionResult.SUCCESS;

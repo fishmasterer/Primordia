@@ -950,6 +950,10 @@ public final class Empires {
     }
 
     /** Sets what waits in a colony's store as of today. */
+    public static void forTestsStored(MinecraftServer server, Outpost o, int n) {
+        setStored(server, o, n);
+    }
+
     static void setStored(MinecraftServer server, Outpost o, int n) {
         Data.get(server).stores.put(key(o.town(), o.key()), new long[]{Math.max(0, n), WorldClock.day(server)});
         Data.get(server).setDirty();

@@ -393,4 +393,58 @@ public final class DeedGameTests {
             helper.assertTrue(moved > 0, "Some empire takes to a Merchant");
         }, M, M, M, M);
     }
+
+    /** A Nest on a planet: natives first, a little spice until the town has a colony there, and its Guard stands by the colony. */
+    @GameTest(template = "floor", batch = "voyage_deeds_10")
+    public static void aNestOnAPlanet(GameTestHelper helper) {
+        with(helper, t -> {
+            var server = t.p.server;
+            // A made planet with life and a spice that grows on Barren ground.
+            var recipe = RuntimePlanetGameTests.look("Fungal hollows", "nest", 5, new dev.primordia.core.galaxy.PlanetRecipe.Life(dev.primordia.core.galaxy.PlanetFamily.MYCEL.id, 3, false, 0, 0));
+            for (int i = 1; dev.primordia.neoforge.voyage.Climates.spice(server, recipe.id().dimension()).orElseThrow() == dev.primordia.core.voyage.Spice.DUSTROOT; i++)
+                recipe = RuntimePlanetGameTests.look("Fungal hollows", "nest" + i, 5, recipe.life());
+            var made = recipe.id();
+            var level = dev.primordia.neoforge.worldgen.RuntimePlanets.make(server, recipe);
+            String id = made.dimension();
+            var planet = dev.primordia.neoforge.voyage.Planets.at(level).orElseThrow();
+            var at = net.minecraft.core.GlobalPos.of(level.dimension(), new BlockPos(10, 64, 0));
+            var town = new java.util.ArrayList<dev.primordia.neoforge.nest.Resident>();
+            for (String role : List.of(dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.GUARD))
+                town.add(new dev.primordia.neoforge.nest.Resident(java.util.UUID.randomUUID(), role, java.util.Optional.of(NestWorkGameTests.worker(t.p.getUUID())), role, true, role));
+            var own = new dev.primordia.neoforge.nest.Resident(java.util.UUID.randomUUID(), "Native",
+                    java.util.Optional.of(dev.primordia.neoforge.voyage.PlanetLife.species(level, planet).get(0)), "", false, "");
+            dev.primordia.neoforge.nest.NestLedger.enter(server, at, new dev.primordia.neoforge.nest.NestLedger.Entry(t.p.getUUID(), 100, 3, "nest", town, 4, ""));
+            var yard = dev.primordia.neoforge.nest.NestLedger.yard(server, at);
+            var spice = Empires.item(dev.primordia.neoforge.voyage.Climates.spice(server, id).orElseThrow());
+            Runnable dawn = () -> {
+                yard.set(dev.primordia.core.nest.NestDawn.Land.UNSEEN, dev.primordia.core.nest.NestWork.mealDay(level.getDayTime()) - 1);
+                dev.primordia.neoforge.nest.NestDawnPay.pass(server);
+            };
+            try {
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, id);
+                helper.assertTrue(dev.primordia.neoforge.voyage.PlanetNests.barred(level, town.get(0)), "Imported, it can't work on a Barren planet");
+                helper.assertFalse(dev.primordia.neoforge.voyage.PlanetNests.barred(level, own), "One of the planet's own can");
+                helper.assertFalse(dev.primordia.neoforge.voyage.PlanetNests.barred(t.level, town.get(0)), "And at home anyone can");
+                dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, id, 1);
+                helper.assertFalse(dev.primordia.neoforge.voyage.PlanetNests.barred(level, town.get(0)), "Sheltered, anyone can");
+
+                dawn.run();
+                int found = yard.store().countItem(spice);
+                helper.assertTrue(found == dev.primordia.core.voyage.SpiceRules.GATHERED, "Its Builders find as much as a colony's kin by hand: " + found);
+                var o = dev.primordia.core.voyage.Outpost.found(t.town.id(), id, planet.dimension(), 0, 64, 0, 0);
+                Voyage.Data.get(server).putOutpost(o);
+                dawn.run();
+                helper.assertTrue(yard.store().countItem(spice) == found, "With a colony there, the colony gathers it");
+
+                Empires.forTestsStored(server, o, 16);
+                dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, o, dev.primordia.core.voyage.Threats.Kind.RAID);
+                helper.assertTrue(Empires.stored(server, t.town.id(), o.key()) == 14, "A fed Guard there halves what a raid takes: " + Empires.stored(server, t.town.id(), o.key()));
+            } finally {
+                dev.primordia.neoforge.nest.NestLedger.forget(level, at.pos());
+                Voyage.Data.get(server).forTestsRemoveOutpost(t.town.id(), id);
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, id);
+                dev.primordia.neoforge.worldgen.RuntimePlanets.drop(server, made);
+            }
+        }, M, M, M, M);
+    }
 }

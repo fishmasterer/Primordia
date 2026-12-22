@@ -96,13 +96,17 @@ public final class NestWorkGameTests {
     private static ServerPlayer owner;
 
     /** A creature of {@code p}'s in the pack whose body can do {@code role}. */
-    private static CreatureEntity pack(GameTestHelper helper, ServerPlayer p, String role) {
-        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+    static dev.primordia.core.genome.Genome worker(java.util.UUID author) {
         // The starter body with a grasping arm, so it can do every role: it eats anything, and Builders need arms.
-        var g = Presets.ALL.get("starter").apply(p.getUUID());
+        var g = Presets.ALL.get("starter").apply(author);
         var parts = new java.util.ArrayList<>(g.parts());
         parts.add(new dev.primordia.core.genome.PartPlacement("primordia:arm_grasper", 0.8, 90, dev.primordia.core.anim.Vec3.ZERO, 1.0, true));
-        c.setGenome(new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), parts, g.paint(), 1, 0));
+        return new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), parts, g.paint(), 1, 0);
+    }
+
+    private static CreatureEntity pack(GameTestHelper helper, ServerPlayer p, String role) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        c.setGenome(worker(p.getUUID()));
         helper.assertTrue(c.genome().map(b -> Jobs.rate(b).get(role).pips()).orElse(0) > 0, "The sample body can be a " + role);
         c.tame(p);
         c.setHealth(c.getMaxHealth()); // a hurt creature or a hungry player would eat from the Nest
