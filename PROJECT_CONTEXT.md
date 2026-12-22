@@ -13,10 +13,17 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Project folder on the owner's Mac: ~/Projects/primordia. The owner tests in Prism Launcher (NeoForge 1.21.1 instance).
 - Build: in the cloud workspace (build hosts are allowed in the Default environment). `./gradlew build` → build/libs/primordia-<version>.jar. Core tests: `./gradlew coreTests`.
   In-game tests (headless server): `./gradlew runGameTestServer`.
-- CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer` on every PR and push to main. Wait for the green Tests check before merging.
+- CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer` on PRs, and once a day on main. Wait for the green Tests check before merging.
+  A PR with only docs (`*.md`, `docs/`, `tools/`; not `docs/glossary.md`, which a test reads) gets no Tests check and can merge without one. Merges to main are not tested
+  again, to save Actions minutes: if main moved a lot since your last push, merge it in and run `./gradlew build` first.
+  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run of about five minutes.
   The game tests run once, with no retry: a flaky test is a bug to fix at its cause (fixed seeds, no wall-clock or
   tick-order guesses, only the test's own entities and players), never a reason to skip it. `TestPlayers.mock(helper)`
   makes a mock player that leaves when its test is done (vanilla's stay for the whole run).
+  `SteadyTests` keeps each tick waiting until all forced chunks (and three round each, in the overworld) are loaded and
+  ticking, and gives the arenas and entities a fixed seed, so a slow machine gives the same result as a fast one. A test that
+  needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
+  To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run

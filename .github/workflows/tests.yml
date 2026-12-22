@@ -1,13 +1,22 @@
 name: Tests
 
-# Runs on every pull request and every push to main:
+# Runs on pull requests that change more than docs, and once a day on main if anything was merged that day:
 #   1. ./gradlew build             compiles the mod and runs every plain-Java test suite wired into `check`
 #                                  (core, journal, nest, civ, ... including the missing-lang-key check in CoreTests).
 #   2. ./gradlew runGameTestServer starts a headless NeoForge server and runs all in-game (GameTest) tests.
+# It does not run on each merge: that took a third of the month's Actions minutes to repeat what the PR had just run.
+# The daily run catches two PRs that only break together, and refreshes the Gradle cache the PRs read.
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!tools/**'
+      - '!.gitignore'
+      - 'docs/glossary.md' # CoreTests checks it against the code
+  schedule:
+    - cron: '23 19 * * *' # 03:23 in Singapore
   workflow_dispatch:
 
 # A newer push to the same PR cancels the run still going for the older one.
@@ -21,11 +30,22 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20 # about 5 as a rule; a hung run shouldn't cost half an hour
     steps:
       - uses: actions/checkout@v5
 
+      - name: Anything merged since yesterday's run?
+        id: news
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 90000 ]; then
+            echo "Nothing new on main, so nothing to test."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-java@v5
+        if: steps.news.outputs.run == 'true'
         with:
           distribution: temurin
           java-version: '21'
@@ -33,14 +53,17 @@ jobs:
       # Caches the Gradle wrapper, dependencies and the decompiled/patched Minecraft that ModDevGradle sets up,
       # so later runs skip the slow first-time setup. Only main writes the cache; PRs read it.
       - uses: gradle/actions/setup-gradle@v5
+        if: steps.news.outputs.run == 'true'
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build and run plain tests (includes lang-key check)
+        if: steps.news.outputs.run == 'true'
         run: ./gradlew build --console=plain
 
       # Runs once. Flaky tests are fixed at their cause, not retried (see PROJECT_CONTEXT.md).
       - name: In-game tests (headless GameTest server)
+        if: steps.news.outputs.run == 'true'
         shell: bash  # runs with -eo pipefail, so a failing Gradle run is not masked by tee
         run: ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest.log
 
