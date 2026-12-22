@@ -333,8 +333,13 @@ public final class EmpireRealms {
         private Map<String, EmpireGen.Realm> mended;
         /** The first player of a town to meet each empire, and the first of anyone (keyed by the empire alone). */
         final Map<String, Contact> contacts = new TreeMap<>();
-        /** Lots sold along each trade pact; a pact is there while its key is. */
+        /**
+         * Each trade pact's bar toward buying a star, in hundredths of {@link dev.primordia.core.voyage.Deals#BAR_FULL}
+         * (0 to 10000); a pact is there while its key is. Before brief H this was lots sold (realms v4 turns it).
+         */
         final Map<String, Integer> pacts = new TreeMap<>();
+        /** The day of a town's last ask of a kind, by town|empire|kind (ally, star|address, sale): one a day. */
+        final Map<String, Long> offers = new TreeMap<>();
         final Set<String> embassies = new java.util.TreeSet<>();
         /** The allies whose gift of a star has been given. */
         final Set<String> starGifts = new java.util.TreeSet<>();
@@ -411,6 +416,7 @@ public final class EmpireRealms {
             tag.put("StarGifts", strings(starGifts));
             tag.put("Demands", longs(demands));
             tag.put("Dealt", longs(dealt));
+            tag.put("Offers", longs(offers));
             tag.put("Wins", ints(wins));
             tag.put("Lent", strings(lent));
             tag.put("ShipLost", longs(shipLost));
@@ -484,6 +490,7 @@ public final class EmpireRealms {
             for (Tag t : tag.getList("StarGifts", Tag.TAG_STRING)) d.starGifts.add(t.getAsString());
             longs(tag.getCompound("Demands"), d.demands);
             longs(tag.getCompound("Dealt"), d.dealt);
+            longs(tag.getCompound("Offers"), d.offers);
             ints(tag.getCompound("Wins"), d.wins);
             longs(tag.getCompound("ShipLost"), d.shipLost);
             longs(tag.getCompound("Raided"), d.raided);
@@ -567,7 +574,7 @@ public final class EmpireRealms {
     public static void forTestsForget(MinecraftServer server, UUID town, UUID player, String holder) {
         Data d = Data.get(server);
         String t = town.toString();
-        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards);
+        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards, d.offers);
         maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
         d.embassies.removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));

@@ -95,6 +95,16 @@ public final class TalkRules {
             case "tone_plain" -> Say.OPENING_PLAIN;
             case "plea_yes" -> Say.PLEA_YES;
             case "plea_no" -> Say.PLEA_NO;
+            case "offer_yes" -> Say.OFFER_YES;
+            case "offer_no" -> Say.OFFER_NO;
+            case "giftmoney" -> Say.GIFT;
+            case "ally_no" -> Say.ALLY_NO;
+            case "star_refused" -> Say.STAR_REFUSED;
+            case "star_insulted" -> Say.STAR_INSULTED;
+            case "peace_honoured" -> Say.PEACE_HONOURED;
+            case "peace_accepted" -> Say.PEACE_ACCEPTED;
+            case "peace_unmoved" -> Say.PEACE_UNMOVED;
+            case "peace_insulted" -> Say.PEACE_INSULTED;
             case "compliment" -> Say.COMPLIMENT;
             case "insult" -> Say.INSULT;
             default -> Say.DONE;

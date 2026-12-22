@@ -256,6 +256,13 @@ tasks.register('talkTests', JavaExec) {
     mainClass = 'dev.primordia.core.TalkTests'
 }
 tasks.named('check') { dependsOn 'talkTests' }
+tasks.register('dealTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the comm screen deals: prices, the alliance roll, offers and the pact cap.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DealTests'
+}
+tasks.named('check') { dependsOn 'dealTests' }
 tasks.register('memoryTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of standing made of memories: caps, repeats, fading, peace and old worlds.'

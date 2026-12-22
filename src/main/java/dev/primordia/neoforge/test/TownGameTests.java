@@ -3960,7 +3960,9 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId);
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), empireId, dev.primordia.core.voyage.EmpireRules.Ask.WAR).isEmpty(), "War is declared");
             p.getInventory().clearContent();
-            for (int round = 1; round <= dev.primordia.core.voyage.EmpireRules.PARTIES_TO_PEACE; round++) {
+            // From the third beaten party they may sue; by the fifth they always do, on a call the town answers.
+            for (int round = 1; round <= dev.primordia.core.voyage.EmpireRules.PARTIES_TO_PEACE + 2
+                    && !dev.primordia.neoforge.voyage.Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == dev.primordia.core.voyage.talk.Calls.Kind.OFFER); round++) {
                 var party = dev.primordia.neoforge.voyage.Empires.forTestsMuster(p, level, empireId, hush, false, anchor).orElseThrow();
                 var members = dev.primordia.neoforge.voyage.Empires.forTestsMembers(party);
                 helper.assertTrue(members.size() == dev.primordia.core.voyage.EmpireRules.PARTY + 1, "A war party on a ring 1 world is four: " + members.size());
@@ -3972,8 +3974,13 @@ public final class TownGameTests {
                 if (round < dev.primordia.core.voyage.EmpireRules.PARTIES_TO_PEACE)
                     helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), empireId) == round, "Beaten parties are counted: " + round);
             }
+            var offer = dev.primordia.neoforge.voyage.Talks.forTestsCalls(p).stream().filter(c -> c.kind() == dev.primordia.core.voyage.talk.Calls.Kind.OFFER).findFirst();
+            helper.assertTrue(offer.isPresent(), "Beaten, they sue for peace on a call");
+            int purse = dev.primordia.neoforge.money.Money.balance(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, dev.primordia.neoforge.voyage.Talks.CALL + empireId, "offer_yes", "", true), "The town takes it");
             var after = dev.primordia.neoforge.faction.Relations.get(server, townSide, empireSide);
-            helper.assertTrue(after.stance() == dev.primordia.core.faction.Stance.NEUTRAL && after.meter() >= dev.primordia.core.faction.RelationRules.PEACE_MIN, "Three beaten parties and they ask for peace: " + after);
+            helper.assertTrue(after.stance() == dev.primordia.core.faction.Stance.NEUTRAL && after.meter() >= dev.primordia.core.faction.RelationRules.PEACE_MIN, "Beaten parties and they ask for peace: " + after);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) > purse, "And pay their sum: " + purse + " to " + dev.primordia.neoforge.money.Money.balance(p));
             int tribute = p.getInventory().items.stream().filter(st -> dev.primordia.neoforge.voyage.Empires.spiceOf(st).isPresent()).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
             helper.assertTrue(tribute == dev.primordia.core.voyage.EmpireRules.TRIBUTE_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "And pay a tribute of spice: " + tribute);
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), empireId) == 0, "The count starts again with the next war");

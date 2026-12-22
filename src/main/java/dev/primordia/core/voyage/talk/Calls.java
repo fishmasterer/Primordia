@@ -28,6 +28,10 @@ public final class Calls {
         WARNING(4, Say.CALL_WARNING),
         /** They have asked for peace and paid for it. */
         PEACE(5, Say.CALL_PEACE),
+        /** Losing, they sue for peace with a sum of their own; the town accepts or refuses ({@code arg} is sum|planet). */
+        OFFER(5, Say.CALL_OFFER),
+        /** A pact's bar has filled: a star of theirs is for sale. */
+        SALE(3, Say.CALL_SALE),
         /** They have declared war. */
         WAR(6, Say.CALL_WAR);
 

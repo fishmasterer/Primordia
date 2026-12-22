@@ -337,10 +337,10 @@ public final class JournalGuide {
                     "Three jobs are open at once, and a job never runs out: it waits until it is done. The four empires that run the Trade Posts each ask three favours of their own first, one at a time.",
                     "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
-                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
-                    "At 70 you can ally. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",
-                    "Sell 30 lots of spice along a pact and you can buy one of their stars that isn't their home. A star where your town has the most colonies is yours too, and your stars and colonies are never taken.",
-                    "War ends the pact and the embassy. Beat three of their war parties and they cede the star, or their nearest one. Make peace under Diplomacy. Your weapons hurt another team's ship only while your towns are at war.")),
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
+                    "From 40 you can ask to ally: they may say no, and you can ask once a day. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",
+                    "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
+                    "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs are raiders in the sky, more often round far stars. They circle and shoot. Bring them down with your weapons, or fly off until they give up. Your first one leaves its Ward shield for your Shipyard.",
                     "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is offline. Get there within 5 minutes and keep them off the Outpost block. Two Watchtowers settle it without you.",

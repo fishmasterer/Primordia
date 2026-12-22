@@ -222,7 +222,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
 | Lost Cargo; Ship's Log | What a hunt brings back: from a sealed case on a planet, or from a drifting ship in the Deep. Sealed to the town that hunts it | quest item, loot |
-| Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
+| Trade pact | An agreement that an empire pays a tenth more, and whose bar, filling each day, lets you make an offer for a star | treaty |
+| Offer | A sum you name for a star or for peace, one of five; an empire weighs it against its own price | bid |
 | Embassy | Bought with credits; raises your standing with an empire by one a day, up to 20 | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |

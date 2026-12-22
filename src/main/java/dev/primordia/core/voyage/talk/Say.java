@@ -26,9 +26,13 @@ public enum Say {
     // Something was asked about.
     ASK_SELF, ASK_NEIGHBOURS, ASK_WARS, ASK_CRAVES, ASK_STARS,
     // They call you.
-    CALL_GREET, CALL_THANKS(Claim.UP), CALL_ANGER(Claim.DOWN), CALL_PLEA, CALL_WARNING, CALL_WAR(Claim.DOWN), CALL_PEACE(Claim.UP), CALL_GIFT,
+    CALL_GREET, CALL_THANKS(Claim.UP), CALL_ANGER(Claim.DOWN), CALL_PLEA, CALL_WARNING, CALL_WAR(Claim.DOWN), CALL_PEACE(Claim.UP), CALL_GIFT, CALL_OFFER, CALL_SALE,
     // What you answer to a plea.
-    PLEA_YES(Claim.UP), PLEA_NO;
+    PLEA_YES(Claim.UP), PLEA_NO,
+    // What you answer to their peace offer.
+    OFFER_YES, OFFER_NO,
+    // The comm screen's deals (brief H): an alliance turned down, offers for a star and for peace.
+    ALLY_NO, STAR_REFUSED, STAR_INSULTED(Claim.DOWN), PEACE_HONOURED, PEACE_ACCEPTED, PEACE_UNMOVED, PEACE_INSULTED(Claim.DOWN);
 
     /** What a line of this case says about the town's standing with the speaker. */
     public enum Claim { NONE, UP, DOWN }

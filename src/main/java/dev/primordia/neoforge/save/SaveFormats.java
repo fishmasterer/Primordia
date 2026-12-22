@@ -183,7 +183,20 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, tag -> tag)
             .step(2, SaveFormats::realmsMemories)
+            .step(3, SaveFormats::realmsPactBars)
             .build();
+
+    /**
+     * v4 (deals and demands): a pact's number was lots sold toward a star ({@code 30} bought one); it is now a bar that
+     * fills a little each day, in hundredths. What was sold carries over as that share of the bar, full at most.
+     */
+    static CompoundTag realmsPactBars(CompoundTag in) {
+        CompoundTag pacts = in.getCompound("Pacts"), out = new CompoundTag();
+        for (String k : pacts.getAllKeys())
+            out.putInt(k, (int) Math.max(0, Math.min(10000, Math.round(pacts.getInt(k) * 10000.0 / dev.primordia.core.voyage.EmpireRules.LOTS_FOR_STAR))));
+        if (in.contains("Pacts")) in.put("Pacts", out);
+        return in;
+    }
 
     /**
      * v3 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
