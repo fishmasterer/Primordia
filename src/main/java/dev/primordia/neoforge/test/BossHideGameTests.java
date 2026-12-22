@@ -176,6 +176,11 @@ public final class BossHideGameTests {
         helper.onEachTick(() -> {
             long t = helper.getTick();
             if (t % 20 == 1 && t < 260) BossBrainGameTests.hit(giant, foe, 20);
+            if (t % 40 == 10 && t < 240) { // a light move over and over: its short rests are no opening
+                giant.strikeForTest(Kind.SNAP);
+                giant.strikeDoneForTest();
+                helper.assertTrue(giant.isOpen(), "Setup: it rests a little");
+            }
             if (t == 260) foe.moveTo(giant.getX(), giant.getY(), giant.getZ() + 2.5);
             if (t < 260) helper.assertTrue(giant.brain().lastMove() == null, "Setup: it can reach nobody, but made a " + giant.brain().lastMove());
         });

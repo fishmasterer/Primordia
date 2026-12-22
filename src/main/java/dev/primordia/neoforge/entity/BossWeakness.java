@@ -37,8 +37,10 @@ public final class BossWeakness {
     }
 
     private final CreatureEntity boss;
-    /** Game time it was last open, or had nobody to fight. */
+    /** Game time of its last opening, or when it last had nobody to fight. */
     private long lastOpen;
+    /** The rest it is having is long enough to punish. */
+    private boolean longRest;
 
     BossWeakness(CreatureEntity boss) { this.boss = boss; }
 
@@ -87,10 +89,11 @@ public final class BossWeakness {
 
     int rest(Kind k) { return applies() ? BossHide.rest(body(), k) : k.weight.recovery; }
 
-    /** It is spent, for this long: a long breath out, so an opening is heard as well as seen. */
+    /** It is spent, for this long. A long rest starts with a breath out, so an opening is heard as well as seen. */
     void spent(int ticks) {
-        if (applies() && ticks >= MoveRules.Weight.HEAVY.recovery)
-            boss.level().playSound(null, boss.getX(), boss.getY(0.8), boss.getZ(), PrimordiaSounds.BOSS_SPENT.get(), SoundSource.HOSTILE, 1.4f, 0.7f);
+        if (longRest || ticks < MoveRules.Weight.HEAVY.recovery) return;
+        longRest = true;
+        if (applies()) boss.level().playSound(null, boss.getX(), boss.getY(0.8), boss.getZ(), PrimordiaSounds.BOSS_SPENT.get(), SoundSource.HOSTILE, 1.4f, 0.7f);
     }
 
     /** Whether its next move should be one with a long rest: it has given no opening for a while. */
@@ -98,6 +101,8 @@ public final class BossWeakness {
 
     /** Every server tick. */
     void tick() {
-        if (boss.isOpen() || !boss.recovery().fighting()) lastOpen = boss.level().getGameTime();
+        longRest &= boss.combat().phase() == Phase.RECOVERY;
+        // The short rest after a light move is over too soon to count as an opening.
+        if (longRest || boss.combat().phase() == Phase.STUNNED || !boss.recovery().fighting()) lastOpen = boss.level().getGameTime();
     }
 }

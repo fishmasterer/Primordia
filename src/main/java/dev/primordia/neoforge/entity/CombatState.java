@@ -251,7 +251,7 @@ final class CombatState {
     }
 
     private void set(Phase p, int ticks) {
-        if (p == Phase.RECOVERY && phase != p) c.weakness().spent(ticks);
+        if (p == Phase.RECOVERY) c.weakness().spent(ticks);
         phase = p;
         left = ticks;
         c.syncCombat(kind, phase, ticks);
