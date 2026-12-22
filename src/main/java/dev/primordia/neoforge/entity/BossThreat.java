@@ -154,6 +154,13 @@ public final class BossThreat {
         return e == null ? 0 : e.score.at(now());
     }
 
+    /** Every fighter's score now, for the debug overlay. */
+    public Map<LivingEntity, Double> scores() {
+        Map<LivingEntity, Double> out = new HashMap<>();
+        fighters.forEach((who, e) -> out.put(who, e.score.at(now())));
+        return out;
+    }
+
     boolean fighting(LivingEntity who) { return fighters.containsKey(who); }
 
     /** Up, near, in sight of its nose, and someone it may attack at all. */
