@@ -184,6 +184,14 @@ final class CreatureMoves {
         return true;
     }
 
+    /** An apex's fan of quills, whatever shot its own parts give it. */
+    void fan(LivingEntity t) {
+        c.combat().tell(MoveRules.Kind.QUILL_FAN, t, () -> {
+            if (t.isAlive() && c.canAttack(t)) loose(Shot.QUILLS, t);
+            c.combat().strikeDone();
+        });
+    }
+
     private void loose(Shot s, LivingEntity t) {
         SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.HOSTILE, 1.0f,
@@ -353,6 +361,12 @@ final class CreatureMoves {
             lastUsed.put(Move.TAKE_OFF, now);
             takeOff(owner.position());
         }
+    }
+
+    /** Spreads its wings in the middle of a leap and comes down at {@code to}. */
+    void glideTo(Vec3 to) {
+        glideTo = to;
+        c.setGliding(true);
     }
 
     void stopGlide() {

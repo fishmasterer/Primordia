@@ -92,6 +92,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(10).build("acid"));
 
+    /** The earth a worn-down giant throws (core.companion.BossPhases). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.EarthClod>> EARTH_CLOD = ENTITIES.register("earth_clod",
+            () -> EntityType.Builder.<dev.primordia.neoforge.form.EarthClod>of(dev.primordia.neoforge.form.EarthClod::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f).clientTrackingRange(4).updateInterval(10).build("earth_clod"));
+
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
             () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f, 1200.0f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);

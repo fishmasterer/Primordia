@@ -52,10 +52,12 @@ public final class DevShots {
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
+    static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -132,6 +134,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (PARTS) {
+            parts(mc);
             return;
         }
         if (FLY) {
@@ -1274,6 +1280,30 @@ public final class DevShots {
     private static boolean aboard;
 
     /** At the helm: from the cockpit and from behind, straight on and in a turn, in a small ship and a long one. */
+    private static void parts(Minecraft mc) {
+        int t = tick - 40;
+        if (t < 0) return;
+        if (t == 0) {
+            var server = mc.getSingleplayerServer();
+            var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+            server.execute(() -> {
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(wearing("mouth_beak", "body_fur", "leg_fast")));
+                dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().keySet().forEach(id -> dev.primordia.neoforge.progress.Progression.unlockPart(p, id));
+                if (System.getenv("SHOT_SPACE") != null) dev.primordia.neoforge.stage.Stages.enter(p, dev.primordia.core.stage.Stage.VOYAGE);
+            });
+        }
+        if (t == 40) mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("mouth_beak", "body_fur", "leg_fast")));
+        if (!(mc.screen instanceof dev.primordia.neoforge.client.editor.EditorScreen s)) return;
+        if (t == 119) shot(mc, "parts-1");
+        if (t > 120 && t < 180) s.mouseScrolled(100, 200, 0, -1);
+        if (t == 179) shot(mc, "parts-2-scrolled");
+        if (t > 180 && t < 240) s.forTestsBody(0.3 + t % 20 * 0.01);
+        if (t == 239) shot(mc, "parts-3-body");
+        if (t == 241) s.forTestsList(dev.primordia.core.part.PartCategories.Category.KITS);
+        if (t == 260) shot(mc, "parts-4-after");
+        if (t == 270) mc.stop();
+    }
+
     static void fly(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;

@@ -42,7 +42,7 @@ public final class BossMoves {
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
 
     /** Which of its checks led to a move. */
-    public enum Why { HEALER, PERCH, TURTLE, SHOOTER, CROWD, TARGET }
+    public enum Why { PHASE, HEALER, PERCH, TURTLE, SHOOTER, SIGNATURE, CROWD, TARGET }
 
     public record Choice(Why why, Kind move) {}
 
@@ -74,9 +74,17 @@ public final class BossMoves {
         if (f.owes()) {
             Kind heavy = onTarget(f, can.and(BossHide::opens), ready.and(BossHide::opens));
             if (heavy != null && BossHide.opens(heavy)) return new Choice(Why.TARGET, heavy);
+            // Any body can shove, so one with no big move ready for close up still gives its opening.
+            if (f.inReach() && f.last() != Kind.SHOVE && ready.test(Kind.SHOVE)) return new Choice(Why.TARGET, Kind.SHOVE);
         }
         Kind k = onTarget(f, can, ready);
         return k == null ? null : new Choice(Why.TARGET, k);
+    }
+
+    /** The move that follows {@code first} in a chain, or null if none is ready that fits where its target is now. */
+    public static Choice chain(Fight f, Kind first, Predicate<Kind> ready) {
+        Choice c = next(f, k -> BossPhases.follows(first, k) && ready.test(k));
+        return c == null || !BossPhases.follows(first, c.move()) ? null : c;
     }
 
     /** How it gets at a healer: a blow if they are in reach, else a leap or a charge, horns or not. */
