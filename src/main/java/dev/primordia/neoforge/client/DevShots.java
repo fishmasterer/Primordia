@@ -93,7 +93,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -859,6 +859,11 @@ public final class DevShots {
             int[] o = cell.apply(at);
             c.sendCommand(in + "tp @s " + (o[0] + to[0]) + " " + (o[1] + to[1]) + " " + (o[2] + to[2]) + " " + to[3] + " " + to[4]);
         };
+        // With SHOT_VIEWS=land only the views whose name begins so are taken, and none of the rooms.
+        if (ONLY != null && tick == 60) {
+            tick = 355;
+            server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, ship));
+        }
         if (tick > 355) {
             views(mc, server, c, ship, look);
             return;
@@ -917,18 +922,61 @@ public final class DevShots {
     }
 
     /** What the windows of a ship show, by name: from the cockpit or a cabin, over a planet at a time of day or in the Deep, and the ship's heading. */
-    private record View(String name, boolean cabin, boolean deep, long time, float yaw, double warp, float rain) {}
+    private record View(String name, boolean cabin, boolean deep, long time, float yaw, double warp, float rain, int up, int others) {
+        View(String name, boolean cabin, boolean deep, long time, float yaw, double warp, float rain) {
+            this(name, cabin, deep, time, yaw, warp, rain, 0, 0);
+        }
+    }
 
+    private static final String ONLY = System.getenv("SHOT_VIEWS");
     private static final java.util.List<View> VIEWS = java.util.List.of(
             new View("deep", false, true, 0, 0, 0, 0), new View("deep-turned", false, true, 0, 60, 0, 0), new View("deep-cabin", true, true, 0, 0, 0, 0), new View("warp", false, true, 0, 0, 0.8, 0),
             new View("day", false, false, 100, -90, 0, 0), new View("day-turned", false, false, 100, -30, 0, 0), new View("day-cabin", true, false, 1500, 180, 0, 0),
+            new View("land", false, false, 3000, 0, 0, 0, 30, 0), new View("land-turned", false, false, 3000, 120, 0, 0, 30, 0), new View("land-high", true, false, 9000, 60, 0, 0, 170, 0),
+            new View("land-evening", false, false, 13200, 90, 0, 0, 45, 0), new View("landed", false, false, 6000, 0, 0, 0, 0, 1), new View("docked", true, true, 0, 0, 0, 0, 0, 2),
             new View("rain", false, false, 6000, 0, 0, 1), new View("night", false, false, 17000, -90, 0, 0), new View("night-turned", false, false, 17000, 0, 0, 0));
+    /** Where the ship is over land in these pictures: by a coast with hills, on the ground. */
+    private static volatile net.minecraft.world.phys.Vec3 landAt = new net.minecraft.world.phys.Vec3(0, 70, 0);
+    private static volatile java.util.List<dev.primordia.neoforge.voyage.VoyagePayloads.LandSeen> landSeen = java.util.List.of();
+
+    /** Looks for a coast with hills near the middle of the world, and reads the land round it. */
+    private static void findLand(net.minecraft.server.MinecraftServer server) {
+        var in = server.overworld();
+        var gen = in.getChunkSource().getGenerator();
+        var random = in.getChunkSource().randomState();
+        int n = 40, best = -1;
+        int[] high = new int[n * n];
+        for (int i = 0; i < n * n; i++) high[i] = gen.getBaseHeight((i % n - n / 2) * 64, (i / n - n / 2) * 64, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, in, random);
+        for (int x = 4; x < n - 4; x++) for (int z = 4; z < n - 4; z++) {
+            int here = high[z * n + x], wet = 0, top = 0;
+            if (here <= 64 || here > 80) continue;
+            for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) {
+                int h = high[(z + b) * n + x + a];
+                if (h <= 63) wet++;
+                top = Math.max(top, h);
+            }
+            int worth = Math.min(wet, 25) * 3 + Math.min(top, 130);
+            if (worth > best) {
+                best = worth;
+                landAt = new net.minecraft.world.phys.Vec3((x - n / 2) * 64, here, (z - n / 2) * 64);
+            }
+        }
+        long t = System.nanoTime();
+        landSeen = dev.primordia.neoforge.voyage.Outlook.forTestsLand(in, landAt.x, landAt.z);
+        com.mojang.logging.LogUtils.getLogger().info("Shots: land at {}, {} tiles, {} bytes, {} ms", landAt, landSeen.size(), landSeen.stream().mapToInt(l -> l.tile().length).sum(), (System.nanoTime() - t) / 1_000_000);
+    }
+
     /** Where the ship is in the Deep in these pictures: before a planet. */
     private static volatile net.minecraft.world.phys.Vec3 shotAt = net.minecraft.world.phys.Vec3.ZERO;
 
     private static void views(Minecraft mc, net.minecraft.server.MinecraftServer server, net.minecraft.client.multiplayer.ClientPacketListener c,
                               dev.primordia.core.voyage.ship.ShipLayout ship, java.util.function.BiConsumer<int[], double[]> look) {
         int t = tick - 400, n = Math.floorDiv(t, 30);
+        if (t == -20) new Thread(() -> findLand(server), "Shots: land").start();
+        if (t == -11 && landSeen.isEmpty()) {
+            tick--;
+            return;
+        }
         if (t == -10) server.execute(() -> {
             var home = dev.primordia.neoforge.voyage.Galaxies.galaxy(server).home();
             var bodies = dev.primordia.neoforge.voyage.space.Deep.bodies(server, home);
@@ -942,13 +990,36 @@ public final class DevShots {
             return;
         }
         View v = VIEWS.get(n);
-        var at = v.deep ? shotAt : new net.minecraft.world.phys.Vec3(0, 150, 0);
+        if (ONLY != null && !v.name.startsWith(ONLY)) {
+            tick += 29 - t % 30;
+            return;
+        }
+        var hatched = ship.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 0, 1, 4, 2, false));
+        boolean overLand = v.name.startsWith("land");
+        var at = v.deep ? shotAt : overLand ? landAt.add(0, v.up, 0) : new net.minecraft.world.phys.Vec3(0, 150, 0);
         RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
                 (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, v.rain, 0, v.time,
                 net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
         DeepClient.devWarp(v.warp > 0 ? new double[]{0, 0, 1} : null, v.warp, "");
         if (t % 30 == 0) {
-            look.accept(v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep ? 2 : -9});
+            RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(1, (v.others == 2 ? hatched : ship).encode(), 0x368CA0));
+            var seen = new java.util.ArrayList<dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen>();
+            if (v.others == 2) {
+                // Its collar six blocks from ours, over the cabin's side.
+                var other = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 3, 2, 3));
+                double[] a = dev.primordia.core.voyage.ShipMesh.collar(hatched).orElseThrow()[0], b = dev.primordia.core.voyage.ShipMesh.collar(other).orElseThrow()[0];
+                RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(4, other.encode(), 0xD8942E));
+                seen.add(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen(4, at.x + a[0] - 6 - b[0], at.y + a[1] - b[1], at.z + a[2] - b[2], 0, false));
+            }
+            if (v.others == 1) {
+                RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(2, ship.encode(), 0xB02A22));
+                RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(3, dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).encode(), 0x60A040));
+                seen.add(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen(2, at.x + 3, at.y, at.z + 30, 130, true));
+                seen.add(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen(3, at.x - 14, at.y + 12, at.z + 45, 80, false));
+            }
+            RideOutside.ships(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipsSeen(1, v.others == 2 ? 4 : 0, seen));
+            if (overLand) landSeen.forEach(RideOutside::land);
+            look.accept(v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
             var posts = dev.primordia.core.voyage.ship.Rooms.of(ship).posts();
             var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
             var p = posts.helm();
