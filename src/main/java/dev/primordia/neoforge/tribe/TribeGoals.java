@@ -216,7 +216,7 @@ public final class TribeGoals {
     // ---- gatherer ---------------------------------------------------------------------------------------------
 
     /** Food points one harvest of this block gives before skill and diet, or 0 if it isn't ripe food. */
-    static int harvestValue(ServerLevel level, BlockPos pos, BlockState s) {
+    public static int harvestValue(ServerLevel level, BlockPos pos, BlockState s) {
         Block b = s.getBlock();
         if (b instanceof CropBlock crop) {
             if (!crop.isMaxAge(s)) return 0;
@@ -250,7 +250,7 @@ public final class TribeGoals {
      * Food a gatherer gets foraging here when nothing is ripe: fishing at a water source open to the sky above it,
      * roots and seeds at grass or ferns. Nothing is broken or changed.
      */
-    static int forageValue(ServerLevel level, BlockPos p) {
+    public static int forageValue(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && s.getFluidState().isSource()
                 && level.getBlockState(p.above()).isAir()) return TribeWorkRules.FISH_FOOD;
@@ -260,7 +260,7 @@ public final class TribeGoals {
     }
 
     /** Harvests and replants: crops go back to age 0, bushes and vines keep growing, stem fruit is taken. */
-    static void harvest(ServerLevel level, BlockPos pos, BlockState s, CreatureEntity by) {
+    public static void harvest(ServerLevel level, BlockPos pos, BlockState s, CreatureEntity by) {
         Block b = s.getBlock();
         if (b instanceof CropBlock crop) level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
         else if (b instanceof SweetBerryBushBlock) level.setBlock(pos, s.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_ALL);
@@ -418,7 +418,7 @@ public final class TribeGoals {
     }
 
     /** May the hunter take this animal: food, grown, wild, and above the breeding floor. */
-    static boolean prey(CreatureEntity hunter, Animal a) {
+    public static boolean prey(CreatureEntity hunter, Animal a) {
         if (!a.isAlive() || a.isBaby() || meatValue(a) == 0) return false;
         if (a instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame()) return false;
         int nearby = a.level().getEntitiesOfClass(Animal.class, new AABB(a.blockPosition()).inflate(TribeWorkRules.BREEDING_FLOOR_RANGE),

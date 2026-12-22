@@ -72,6 +72,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
+        key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");
         orders = key(api, category, "orders", PlayerFormClient.ORDERS, "team");
         actions = key(api, category, "actions", PlayerFormClient.ACTIONS, "ability_style");
         keyWithIcon(api, category, "journal", PlayerFormClient.JOURNAL, ResourceLocation.withDefaultNamespace("item/writable_book"));

@@ -1,0 +1,391 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.api.event.DeedEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.journal.DeedPage;
+import dev.primordia.core.lineage.Path;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.Badges.Badge;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Philosophy;
+import dev.primordia.core.voyage.Ranks;
+import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.RecapPayload;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.stage.Lineage;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * Each player's philosophy, badges and rank (Galaxy phase 8). Rules: {@link Philosophy}, {@link Badges},
+ * {@link Ranks}; the ship powers are in {@link ShipPowers}.
+ *
+ * <p>Badges count {@link DeedEvent}s. Deeds the world already keeps (a planet's firsts, outposts, alliances) are read
+ * from there every few seconds instead, so older saves get their badges too. Those deeds count each subject once, so
+ * an event for the same thing adds nothing.
+ */
+public final class Deeds {
+    private Deeds() {}
+
+    /** How often the kept deeds are read, in ticks. */
+    static final int EVERY = 100;
+    /** Ticks between entering Voyage and its recap card: the length of the stage title. */
+    static final int RECAP_DELAY = 100;
+
+    static void register(IEventBus modBus) {
+        modBus.addListener(Deeds::payloads);
+        NeoForge.EVENT_BUS.addListener((DeedEvent e) -> count(e.getServerPlayer(), e.getDeed(), e.getSubject(), e.getAmount()));
+        NeoForge.EVENT_BUS.addListener(Deeds::corsairDown);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) send(p);
+        });
+        WorldClock.everyPlayer(EVERY, Deeds::catchUp);
+        ShipPowers.register();
+    }
+
+    private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
+        var r = e.registrar("1");
+        r.playToClient(DeedPayloads.Page.TYPE, DeedPayloads.Page.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.deedPage(msg.page())));
+        r.playToServer(DeedPayloads.UsePower.TYPE, DeedPayloads.UsePower.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) ShipPowers.use(p); }));
+    }
+
+    // ---- philosophy --------------------------------------------------------------------------------------------
+
+    public static Optional<Philosophy> philosophy(ServerPlayer p) {
+        return Data.get(p.server).peek(p.getUUID()).flatMap(r -> Philosophy.byId(r.philosophy));
+    }
+
+    /** Settles a player's philosophy from their four earlier stages, the first time they are in Voyage. */
+    static void settle(ServerPlayer p) {
+        if (philosophy(p).isPresent()) return;
+        List<HeldKind> cities = new ArrayList<>();
+        RivalCityData held = RivalCityData.get(p.server);
+        Voyage.town(p).map(Town::id).ifPresent(t -> held.citiesOf(t).forEach(c ->
+                held.existing(c, t).flatMap(s -> s.held()).ifPresent(h -> cities.add(h.kind()))));
+        settle(p, Philosophy.paths(Lineage.rows(p), cities));
+    }
+
+    static void settle(ServerPlayer p, List<Path> paths) {
+        Data d = Data.get(p.server);
+        Philosophy f = Philosophy.of(paths);
+        d.of(p.getUUID()).philosophy = f.id();
+        d.of(p.getUUID()).paths = List.copyOf(paths);
+        d.setDirty();
+        send(p);
+        Notify.event(p, "voyage", "voyage.philosophy.settled", name(f));
+        WorldClock.later(p.server, RECAP_DELAY, () -> {
+            if (!p.hasDisconnected()) Net.send(p, new RecapPayload(RecapPayload.PHILOSOPHY + f.id(), ""));
+        });
+    }
+
+    static Component name(Philosophy f) {
+        return Component.translatable("primordia.ui.philosophy." + f.id());
+    }
+
+    /**
+     * How empires take to a philosophy, once for each town and empire: the first of the town's players to be seen
+     * after they meet moves the meter, if nothing else has yet.
+     */
+    private static void lean(ServerPlayer p, Philosophy f, UUID town) {
+        Data d = Data.get(p.server);
+        for (var e : Empires.all().entrySet()) {
+            Side a = Side.town(town), b = Empire.side(e.getKey());
+            if (!Relations.ledger(p.server).known(a, b) || !d.leaned.add(town + "|" + e.getKey())) continue;
+            d.setDirty();
+            var r = Relations.get(p.server, a, b);
+            int by = f.standing(e.getValue().trait());
+            if (by != 0 && r.stance() == Stance.NEUTRAL && r.meter() == e.getValue().traitOrTrader().start) Relations.change(p.server, a, b, by);
+        }
+    }
+
+    // ---- counting ----------------------------------------------------------------------------------------------
+
+    /** Counts a deed toward its badge and pays any tier it reaches. */
+    static void count(ServerPlayer p, String deed, String subject, int amount) {
+        if (add(p, deed, subject, amount)) settled(p);
+    }
+
+    private static boolean add(ServerPlayer p, String deed, String subject, int amount) {
+        Badge b = Badges.get(deed).filter(x -> !x.id().equals(Badges.ALL_ROUND)).orElse(null);
+        if (b == null || amount <= 0) return false;
+        Data d = Data.get(p.server);
+        Row r = d.of(p.getUUID());
+        if (r.count(b) >= b.top()) return false;
+        if (b.distinct()) {
+            if (!r.subjects.computeIfAbsent(deed, k -> new LinkedHashSet<>()).add(subject)) return false;
+        } else r.sums.put(deed, (int) Math.min(b.top(), (long) r.count(b) + amount));
+        d.setDirty();
+        return true;
+    }
+
+    /** After a count changed: the client hears, and new tiers are paid. */
+    private static void settled(ServerPlayer p) {
+        pay(p);
+        send(p);
+    }
+
+    /** Pays each tier reached and not yet paid. One who can't earn DNA now (unhatched, or a Spawnling) is paid later. */
+    private static void pay(ServerPlayer p) {
+        if (!Forms.isEvolved(p) || Stages.isSpawnling(p)) return;
+        Data d = Data.get(p.server);
+        Row r = d.of(p.getUUID());
+        int before = Ranks.rank(r.points());
+        for (Badge b : Badges.ALL) { // the all-round badge is last, so it sees the others' new tiers
+            int tier = b.tier(r.count(b));
+            for (int t = r.paid.getOrDefault(b.id(), 0) + 1; t <= tier; t++) {
+                r.paid.put(b.id(), t); // first, so nothing that hears of the DNA can pay it again
+                d.setDirty();
+                Notify.Toast.of("badge").title("voyage.toast.badge").icon(Voyage.SURVEY_LENS.get())
+                        .detail(Notify.text("voyage.badge.earned", Component.translatable("primordia.ui.badge." + b.id()), t)).send(p);
+                Progression.giveDna(p, Badges.dna(t), "badge");
+            }
+        }
+        int rank = Ranks.rank(r.points());
+        if (rank > before) Notify.Toast.of("rank").title("voyage.toast.rank").icon(Voyage.SURVEY_LENS.get())
+                .detail(Notify.text("voyage.rank.reached", rank, Component.translatable("primordia.ui.rank." + rank))).send(p);
+    }
+
+    /** A player's rank, 1 to 10. */
+    public static int rank(ServerPlayer p) {
+        return Ranks.rank(Data.get(p.server).peek(p.getUUID()).map(Row::points).orElse(0));
+    }
+
+    /** How many allied ships may follow this player: 1 to 4, by rank. */
+    public static int fleet(ServerPlayer p) {
+        return Ranks.fleet(rank(p));
+    }
+
+    /** Every few seconds: the philosophy of a pilot from before it existed, and the deeds the world keeps. */
+    static void catchUp(ServerPlayer p) {
+        if (Stage.VOYAGE.equals(Stages.current(p))) settle(p);
+        boolean any = false;
+        Voyage.Data v = Voyage.Data.get(p.server);
+        for (String planet : v.planetsOf(p.getUUID())) {
+            for (String first : v.firsts(p.getUUID(), planet)) {
+                if (first.startsWith(SurveyRules.SPECIES))
+                    any |= add(p, DeedEvent.SPECIES_SURVEYED, planet + "|" + first.substring(SurveyRules.SPECIES.length()), 1);
+                else switch (first) {
+                    case SurveyRules.LANDED -> any |= add(p, DeedEvent.PLANET_LANDED, planet, 1);
+                    case SurveyRules.ALL_SPECIES -> any |= add(p, DeedEvent.PLANET_SURVEYED, planet, 1);
+                    case SurveyRules.APEX -> any |= add(p, DeedEvent.APEX_DEALT, planet, 1);
+                    case SurveyRules.WAYMARK -> any |= add(p, DeedEvent.WAYMARK_TAKEN, planet, 1);
+                    default -> { }
+                }
+            }
+        }
+        for (int star : Galaxies.Data.get(p.server).paidBefore(p.getUUID())) any |= add(p, DeedEvent.STAR_CHARTED, String.valueOf(star), 1);
+        UUID town = Voyage.town(p).map(Town::id).orElse(null);
+        if (town != null) {
+            for (Outpost o : v.outposts(town).values()) {
+                any |= add(p, DeedEvent.COLONY_FOUNDED, o.planet(), 1);
+                var stage = Climates.stage(p.server, o.planet());
+                for (int level = 1; level <= stage.ordinal(); level++) any |= add(p, DeedEvent.WORLD_RAISED, o.planet() + "|" + level, 1);
+                if (stage == dev.primordia.core.voyage.TerraRules.Stage.LIVING) any |= add(p, DeedEvent.WORLD_LIVING, o.planet(), 1);
+            }
+            for (String empire : Empires.all().keySet())
+                if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) any |= add(p, DeedEvent.ALLIANCE, empire, 1);
+            philosophy(p).ifPresent(f -> lean(p, f, town));
+        }
+        if (any) settled(p);
+        else if (Data.get(p.server).peek(p.getUUID()).isPresent()) pay(p);
+    }
+
+    /** A Corsair brought down counts for whoever did it and everyone aboard with them. */
+    private static void corsairDown(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof Voids.CorsairEntity) || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
+        Set<ServerPlayer> crew = new LinkedHashSet<>(List.of(by));
+        if (by.getVehicle() instanceof ShipEntity s) for (Entity r : s.getPassengers()) if (r instanceof ServerPlayer sp) crew.add(sp);
+        for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.CORSAIR_BEATEN, ""));
+    }
+
+    /** How many Trade Posts a player has sold at. */
+    static int posts(ServerPlayer p) {
+        return Data.get(p.server).peek(p.getUUID()).map(r -> r.subjects.getOrDefault(DeedEvent.TRADE_POST, Set.of()).size()).orElse(0);
+    }
+
+    // ---- the Deeds tab -----------------------------------------------------------------------------------------
+
+    public static DeedPage page(ServerPlayer p) {
+        Row r = Data.get(p.server).peek(p.getUUID()).orElse(null);
+        if (r == null) return DeedPage.NONE;
+        return new DeedPage(r.philosophy, r.paths, Philosophy.ready(r.powerDay, WorldClock.day(p.server)), r.points(),
+                Badges.ALL.stream().map(r::count).toList());
+    }
+
+    public static void send(ServerPlayer p) {
+        Net.send(p, new DeedPayloads.Page(page(p)));
+    }
+
+    // ---- for tests ---------------------------------------------------------------------------------------------
+
+    public static void forTestsSettle(ServerPlayer p, List<Path> paths) {
+        settle(p, paths);
+    }
+
+    public static void forTestsCatchUp(ServerPlayer p) {
+        catchUp(p);
+    }
+
+    public static void forTestsForget(MinecraftServer server, UUID player, UUID town) {
+        Data d = Data.get(server);
+        d.players.remove(player);
+        d.leaned.removeIf(k -> k.startsWith(town + "|"));
+        d.setDirty();
+    }
+
+    /** The saved data written out and read back, as a server restart would. */
+    public static CompoundTag forTestsReload(MinecraftServer server) {
+        var reg = server.registryAccess();
+        return Data.load(Data.get(server).save(new CompoundTag(), reg), reg).save(new CompoundTag(), reg);
+    }
+
+    public static CompoundTag forTestsSave(MinecraftServer server) {
+        return Data.get(server).save(new CompoundTag(), server.registryAccess());
+    }
+
+    // ---- saved state -------------------------------------------------------------------------------------------
+
+    /** One player's philosophy and deeds. */
+    static final class Row {
+        String philosophy = "";
+        List<Path> paths = List.of();
+        /** The day the ship power was last used, or -1. */
+        long powerDay = -1;
+        /** What each count-once badge has counted, up to its top tier. */
+        final Map<String, Set<String>> subjects = new TreeMap<>();
+        final Map<String, Integer> sums = new TreeMap<>();
+        /** The highest tier of each badge that has paid. */
+        final Map<String, Integer> paid = new TreeMap<>();
+
+        int count(Badge b) {
+            if (b.id().equals(Badges.ALL_ROUND)) {
+                int n = 0;
+                for (Badge o : Badges.ALL) if (o != b && o.tier(count(o)) > 0) n++;
+                return n;
+            }
+            return b.distinct() ? subjects.getOrDefault(b.id(), Set.of()).size() : sums.getOrDefault(b.id(), 0);
+        }
+
+        /** Points come from the tiers paid, so rank, DNA and toasts always move together. */
+        int points() {
+            int n = 0;
+            for (Badge b : Badges.ALL) n += Badges.points(paid.getOrDefault(b.id(), 0));
+            return n;
+        }
+    }
+
+    /** World data {@code primordia_deeds}. */
+    public static final class Data extends SavedData {
+        public static final String NAME = "primordia_deeds";
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+
+        final Map<UUID, Row> players = new LinkedHashMap<>();
+        /** Town|empire pairs a philosophy has already moved the meter of. */
+        final Set<String> leaned = new LinkedHashSet<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        }
+
+        Row of(UUID player) {
+            return players.computeIfAbsent(player, k -> new Row());
+        }
+
+        Optional<Row> peek(UUID player) {
+            return Optional.ofNullable(players.get(player));
+        }
+
+        private static CompoundTag ints(Map<String, Integer> m) {
+            CompoundTag t = new CompoundTag();
+            m.forEach(t::putInt);
+            return t;
+        }
+
+        private static ListTag strings(Iterable<String> l) {
+            ListTag t = new ListTag();
+            for (String s : l) t.add(StringTag.valueOf(s));
+            return t;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
+            CompoundTag all = new CompoundTag();
+            players.forEach((id, r) -> {
+                CompoundTag t = new CompoundTag();
+                t.putString("Philosophy", r.philosophy);
+                t.put("Paths", strings(r.paths.stream().map(Path::name).toList()));
+                t.putLong("PowerDay", r.powerDay);
+                CompoundTag subjects = new CompoundTag();
+                r.subjects.forEach((k, v) -> subjects.put(k, strings(v)));
+                t.put("Subjects", subjects);
+                t.put("Sums", ints(r.sums));
+                t.put("Paid", ints(r.paid));
+                all.put(id.toString(), t);
+            });
+            tag.put("Players", all);
+            tag.put("Leaned", strings(leaned));
+            return Versioned.stamp(tag, SaveFormats.DEEDS);
+        }
+
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.DEEDS);
+            Data d = new Data();
+            CompoundTag all = tag.getCompound("Players");
+            for (String id : all.getAllKeys()) {
+                CompoundTag t = all.getCompound(id);
+                Row r = d.of(UUID.fromString(id));
+                r.philosophy = t.getString("Philosophy");
+                r.paths = t.getList("Paths", Tag.TAG_STRING).stream().map(x -> Path.valueOf(x.getAsString())).toList();
+                r.powerDay = t.getLong("PowerDay");
+                CompoundTag subjects = t.getCompound("Subjects"), sums = t.getCompound("Sums"), paid = t.getCompound("Paid");
+                for (String k : subjects.getAllKeys()) {
+                    Set<String> s = new LinkedHashSet<>();
+                    for (Tag x : subjects.getList(k, Tag.TAG_STRING)) s.add(x.getAsString());
+                    r.subjects.put(k, s);
+                }
+                for (String k : sums.getAllKeys()) r.sums.put(k, sums.getInt(k));
+                for (String k : paid.getAllKeys()) r.paid.put(k, paid.getInt(k));
+            }
+            for (Tag x : tag.getList("Leaned", Tag.TAG_STRING)) d.leaned.add(x.getAsString());
+            return d;
+        }
+    }
+}

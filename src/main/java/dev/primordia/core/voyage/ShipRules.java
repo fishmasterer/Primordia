@@ -76,6 +76,8 @@ public final class ShipRules {
             case "ring2" -> "Learned by landing on two planets of your home star.";
             case "ring3" -> "Learned by landing on both planets of the next star.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
+            case "rank3" -> "Opens at pilot rank 3. Badges raise your rank.";
+            case "rank6" -> "Opens at pilot rank 6. Badges raise your rank.";
             default -> "Found on the planets.";
         };
     }

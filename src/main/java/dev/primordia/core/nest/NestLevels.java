@@ -39,6 +39,12 @@ public final class NestLevels {
         return RADIUS[clamp(level) - 1];
     }
 
+    /** Slots in the Nest's item store at this level: one row, two from level 3, three at the highest. */
+    public static int storeSlots(int level) {
+        int l = clamp(level);
+        return l >= MAX ? 27 : l >= 3 ? 18 : 9;
+    }
+
     /** The evolution level needed to buy this Nest level. */
     public static int evolutionNeeded(int level) {
         return clamp(level);

@@ -1,11 +1,14 @@
 package dev.primordia.neoforge.job;
 
+import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleSkills;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.nest.NestJobs;
 import dev.primordia.neoforge.network.JobWheelPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.TribeRoles;
@@ -20,8 +23,9 @@ import java.util.Optional;
 
 /**
  * The Bone Whistle's job wheel (job system redesign, "Whistle"): sneak-use on a tribe member opens a wheel of the jobs
- * it may take, with its skill in each, instead of cycling blind; picking one pins it. On a pack creature the wheel
- * holds its creature jobs.
+ * it may take, with its skill in each, instead of cycling blind; picking one pins it. On your own creature the wheel
+ * holds the Nest roles its body can do, with its work pips, whether it is in your pack or lives at a Nest (Nest system
+ * design, step 3).
  */
 public final class JobWheel {
     private JobWheel() {}
@@ -47,8 +51,19 @@ public final class JobWheel {
             return Optional.of(new JobWheelPayload(c.getId(), name, TribeRoles.roleOf(t.get(), c.getUUID()), pinned, out));
         }
         if (!c.isOwnedBy(p) || c.isDowned()) return Optional.empty();
-        for (Job j : Job.values()) out.add(new JobWheelPayload.Option(j.id(), 0));
-        return Optional.of(new JobWheelPayload(c.getId(), name, c.work.job().id(), false, out));
+        // One wheel for pack and Nest: a resident's Nest says which roles are open; a pack creature may be given any.
+        Optional<NestBlockEntity> nest = NestJobs.nestOf(c);
+        List<String> roles = nest.map(n -> NestWork.open(n.nestLevel())).orElse(NestWork.WORKING);
+        var ratings = c.genome().map(Jobs::rate).orElse(java.util.Map.of());
+        if (nest.isEmpty()) out.add(new JobWheelPayload.Option(Roles.IDLE, 0));
+        for (String r : roles) if (ratings.containsKey(r) && ratings.get(r).pips() > 0)
+            out.add(new JobWheelPayload.Option(r, (float) ratings.get(r).skill(), ratings.get(r).pips()));
+        String now = nest.isPresent() ? c.work.role() : !c.work.pin().isEmpty() ? c.work.pin() : c.work.job().id();
+        return Optional.of(new JobWheelPayload(c.getId(), name, now, nest.isPresent() && !c.work.pin().isEmpty(), out));
+    }
+
+    private static net.minecraft.network.chat.Component roleName(String role) {
+        return net.minecraft.network.chat.Component.translatable("primordia.ui.journal.pack.job." + role);
     }
 
     /** Opens the wheel on the player's screen. Returns false if there is no wheel for this creature. */
@@ -67,11 +82,27 @@ public final class JobWheel {
             boolean ok = TribeRoles.pin(p, t.get().id(), c.getUUID(), job);
             if (ok) p.displayClientMessage(job.isEmpty() ? Notify.text("job.job_wheel.unpinned", c.getName().getString())
                     : Notify.text("job.job_wheel.pinned", c.getName().getString(),
-                    net.minecraft.network.chat.Component.translatable("primordia.ui.journal.pack.job." + job)), true);
+                    roleName(job)), true);
             return ok;
         }
         if (!c.isOwnedBy(p) || c.isDowned()) return false;
-        Job j = Job.parse(job);
+        var nest = NestJobs.nestOf(c);
+        if (nest.isPresent()) {
+            String role = job.equals(Roles.IDLE) ? "" : job;
+            if (!nest.get().isOwner(p) || !NestJobs.pin(nest.get(), c.getUUID(), role)) return false;
+            p.displayClientMessage(role.isEmpty() ? Notify.text("job.job_wheel.nest_auto", c.getName().getString())
+                    : Notify.text("job.job_wheel.nest_pinned", c.getName().getString(), roleName(role)), true);
+            return true;
+        }
+        boolean role = NestWork.WORKING.contains(job);
+        if (role && c.genome().map(g -> Jobs.rate(g).get(job).pips()).orElse(0) == 0) return false;
+        Job j = role ? Job.forNest(job) : Job.NONE;
+        c.work.setPin(role ? job : "");
+        if (role && j == Job.NONE) { // gathering and hunting are a Nest's work: it takes them up when it lives at one
+            dev.primordia.neoforge.work.Work.setJob(c, Job.NONE);
+            p.displayClientMessage(Notify.text("job.job_wheel.at_nest", c.getName().getString(), roleName(job)), true);
+            return true;
+        }
         dev.primordia.neoforge.work.Work.setJob(c, j);
         p.displayClientMessage(Notify.text("progress.bone_whistle_item.msg", c.getName().getString())
                 .append(dev.primordia.neoforge.work.Work.describe(j)).withStyle(ChatFormatting.GOLD), true);

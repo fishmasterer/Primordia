@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, TEAM, CAMERA }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, SHIP_POWER, TEAM, CAMERA }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -34,6 +34,8 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         if (formed || mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) entries.add(Action.STANCE);
         if (formed) entries.add(Action.STYLE);
         if (formed && !ClientState.socialStance && PlayerFormClient.hasHeavy(ClientForms.self().get().genome)) entries.add(Action.HEAVY);
+        if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s && s.getControllingPassenger() == mc.player
+                && !ShipClient.deeds().philosophy().isEmpty()) entries.add(Action.SHIP_POWER);
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
     }
@@ -70,6 +72,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
             case STYLE -> Tidepool.glyph(g, "ability_style", x, y);
             case HEAVY -> Tidepool.glyph(g, "ability_heavy", x, y);
+            case SHIP_POWER -> Tidepool.glyph(g, "display_glow", x, y);
             case TEAM -> Tidepool.glyph(g, "team", x, y);
         }
     }
@@ -143,6 +146,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case STANCE -> PlayerFormClient.toggleStance();
             case STYLE -> PlayerFormClient.useStyleAbility();
             case HEAVY -> PlayerFormClient.useHeavy();
+            case SHIP_POWER -> PlayerFormClient.useShipPower();
             case TEAM -> PlayerFormClient.openTeam();
             case CAMERA -> cycleCamera();
         }

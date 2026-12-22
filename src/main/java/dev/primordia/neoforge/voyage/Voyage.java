@@ -140,6 +140,7 @@ public final class Voyage {
         Jumps.register();
         Galaxies.register();
         PlanetLife.register();
+        Deeds.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
@@ -285,6 +286,7 @@ public final class Voyage {
                 .withStyle(net.minecraft.ChatFormatting.GOLD), false);
         p.serverLevel().sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2, p.getZ(), 60, 1.5, 2, 1.5, 0.1);
         dev.primordia.neoforge.stage.Transitions.award(p, LAUNCHED);
+        Deeds.settle(p);
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */
@@ -402,6 +404,9 @@ public final class Voyage {
     public static java.util.Set<String> found(ServerPlayer p) {
         java.util.Set<String> out = new java.util.HashSet<>(Data.get(p.server).drives(p.getUUID()));
         if (town(p).map(t -> !Data.get(p.server).outposts(t.id()).isEmpty()).orElse(false)) out.add(ShipRules.OUTPOST_FIND);
+        // The tools a rank opens are asked for here, when they are fitted; a gunner of any rank may then fire them.
+        for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
+            if (t.unlock.startsWith("rank") && ToolTiers.allowed(p, t.id)) out.add(t.unlock);
         return out;
     }
 

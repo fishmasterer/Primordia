@@ -1,17 +1,14 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.voyage.Ranks;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * Whether a player has earned a belt tool. Every use asks this ({@link ShipTools}).
- *
- * <p>HOOK for the ranks track (F): answer from the player's badges and rank here. Until then every tool is open.
- */
+/** Which ship tools a pilot's rank opens ({@link Ranks}). Ask before a tool is crafted or fitted, never before it is used. */
 public final class ToolTiers {
     private ToolTiers() {}
 
-    /** {@code toolId} is the {@code ShipPart}'s id. */
-    public static boolean allowed(ServerPlayer player, String toolId) {
-        return true;
+    /** @param tool the ship part's id; one the ranks don't know is open to everyone */
+    public static boolean allowed(ServerPlayer p, String tool) {
+        return Ranks.allowsTool(Deeds.rank(p), tool);
     }
 }

@@ -943,7 +943,11 @@ public final class VoyageTests {
         check("a tool on an old ship's mount moves to its belt", old.belt().equals(List.of(ShipPart.PULSE_CANNON)) && old.tools().equals(List.of(ShipPart.PLATING)));
         check("a fitting isn't read on a belt", ShipDesign.decode("s3|x|dart|star_drive|tank|hold||plating|-,-").isEmpty());
         ShipDesign four = dart.with(ShipPart.PULSE_CANNON).with(ShipPart.BEAM).with(ShipPart.SEEKER).with(ShipPart.GROUND_BOMB);
-        Set<String> all = Set.of(ShipRules.OUTPOST_FIND, VoidRules.CORSAIR_FIND);
+        Set<String> all = Set.of(ShipRules.OUTPOST_FIND, VoidRules.CORSAIR_FIND, "rank3", "rank6");
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) {
+            int rank = dev.primordia.core.voyage.Ranks.toolRank(p.id);
+            check(p.id + " is locked in the editor by the rank that opens it", rank == 1 ? !p.unlock.startsWith("rank") : p.unlock.equals("rank" + rank));
+        }
         check("four tools fit a Dart, five don't", ShipRules.valid(four, all) && !ShipRules.valid(four.with(ShipPart.LIFT_BEAM), all));
         check("five fit a Hauler", ShipRules.valid(four.with(ShipPart.LIFT_BEAM).withHull(Hull.HAULER), all));
         check("a belt holds one of each", !ShipRules.valid(dart.with(ShipPart.BEAM).with(ShipPart.BEAM), all));
@@ -957,11 +961,10 @@ public final class VoyageTests {
         check("an owner who can't fly yet does nothing", !BeltRules.mayUse(ShipPart.BEAM, false, 0, true));
 
         ShipPart b = ShipPart.BEAM;
-        check("a ready tool works", BeltRules.refusal(b, true, true, 100, 50, 50).isEmpty());
-        check("an empty slot doesn't", BeltRules.refusal(null, true, true, 100, 0, 0).equals(Optional.of(BeltRules.Refusal.NO_TOOL)));
-        check("a tool not earned doesn't", BeltRules.refusal(b, true, false, 100, 0, 0).equals(Optional.of(BeltRules.Refusal.LOCKED)));
-        check("a dry tank doesn't", BeltRules.refusal(b, true, true, BeltRules.tool(b).energy() - 1, 0, 0).equals(Optional.of(BeltRules.Refusal.NO_ENERGY)));
-        check("a cooling tool doesn't", BeltRules.refusal(b, true, true, 100, 49, 50).equals(Optional.of(BeltRules.Refusal.COOLING)));
+        check("a ready tool works", BeltRules.refusal(b, true, 100, 50, 50).isEmpty());
+        check("an empty slot doesn't", BeltRules.refusal(null, true, 100, 0, 0).equals(Optional.of(BeltRules.Refusal.NO_TOOL)));
+        check("a dry tank doesn't", BeltRules.refusal(b, true, BeltRules.tool(b).energy() - 1, 0, 0).equals(Optional.of(BeltRules.Refusal.NO_ENERGY)));
+        check("a cooling tool doesn't", BeltRules.refusal(b, true, 100, 49, 50).equals(Optional.of(BeltRules.Refusal.COOLING)));
         check("a bomb fades with distance", BeltRules.bombDamage(0) == BeltRules.tool(ShipPart.GROUND_BOMB).damage() && BeltRules.bombDamage(4) == 9f && BeltRules.bombDamage(4.1) == 0);
         check("weapons hurt another team only in a war with PvP on", BeltRules.mayHurtOwned(false, true, true) && !BeltRules.mayHurtOwned(false, true, false)
                 && !BeltRules.mayHurtOwned(false, false, true) && !BeltRules.mayHurtOwned(true, true, true));
