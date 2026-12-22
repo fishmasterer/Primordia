@@ -23,6 +23,7 @@ import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
@@ -68,6 +69,7 @@ public final class ShipyardTests {
         models();
         records();
         rooms();
+        ride();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -81,7 +83,7 @@ public final class ShipyardTests {
         check("every module file is listed, and no other", files.equals(new HashSet<>(Modules.BUNDLED)));
         for (ModuleKind k : ModuleKind.values()) {
             boolean any = Modules.all().values().stream().anyMatch(v -> v.kind() == k);
-            check("there is a " + k.id() + (k == ModuleKind.COLLAR ? ", later" : ""), any == (k != ModuleKind.COLLAR));
+            check("there is a " + k.id(), any);
             if (k.needed) check("a " + k.id() + " comes with the pad", Modules.all().values().stream().anyMatch(v -> v.kind() == k && v.unlock().isEmpty()));
         }
         for (var e : Modules.all().entrySet()) {
@@ -748,6 +750,40 @@ public final class ShipyardTests {
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);
     }
 
+    private static boolean free(Rooms.Shell r, Rooms.Entry e) {
+        return e != null && r.at((int) Math.floor(e.x()), (int) e.y(), (int) Math.floor(e.z())) == Rooms.Piece.FREE;
+    }
+
+    private static boolean near(Rooms.Spot s, Rooms.Entry e, double far) {
+        return Math.hypot(s.x() + 0.5 - e.x(), s.z() + 0.5 - e.z()) <= far && s.y() == (int) e.y();
+    }
+
+    /** What is heard, felt and seen inside of the ship's flight. */
+    static void ride() {
+        RideRules.Place a = new RideRules.Place(0, 100, 0, 350), b = new RideRules.Place(4, 100, 8, 10), mid = RideRules.between(a, b, 0.5);
+        check("half way is half way", mid.x() == 2 && mid.y() == 100 && mid.z() == 4);
+        check("and turns the short way round", Math.abs(mid.yaw() - 360) < 1e-3);
+        check("it never runs past the end", RideRules.between(a, b, 1.7).equals(b) && RideRules.between(a, b, -1).x() == 0);
+        check("a jump isn't smoothed", RideRules.between(a, new RideRules.Place(0, 100, 5000, 0), 0.1).z() == 5000);
+        double loud = -1, high = -1;
+        for (double t = 0; t <= 1.5; t += 0.05) {
+            check("engines are heard, and more so the harder they push: " + t, RideRules.hum(t) >= loud && RideRules.hum(t) > 0 && RideRules.hum(t) <= 1);
+            check("and higher: " + t, RideRules.pitch(t, false, 0) >= high && RideRules.pitch(t, true, 1) <= 2 && RideRules.pitch(t, false, 0) >= 0.5);
+            loud = RideRules.hum(t);
+            high = RideRules.pitch(t, false, 0);
+        }
+        check("no wind in space, nor standing", RideRules.wind(40, false) == 0 && RideRules.wind(0, true) == 0 && RideRules.wind(40, true) > 0.5);
+        check("a parked ship is still", RideRules.rumble(false, 0, 0) == 0 && RideRules.rumble(true, 0, 0) == 0);
+        check("a warp shakes more as it charges, and more than a boost", RideRules.rumble(false, 0, 1) > RideRules.rumble(false, 0, 0.2) && RideRules.rumble(false, 0, 1) > RideRules.rumble(true, 1, 0) && RideRules.rumble(true, 1, 0) > 0);
+        check("a bigger hit is felt harder", RideRules.jolt(0) == 0 && RideRules.jolt(0.02) > 0.2 && RideRules.jolt(0.2) > RideRules.jolt(0.02) && RideRules.jolt(1) == 1);
+        check("flying itself never shakes as hard as a hit", RideRules.rumble(true, 1, 1) <= RideRules.jolt(0.001));
+        double most = 0;
+        for (double t = -2; t < 20; t += 0.25) most = Math.max(most, RideRules.dark(t, 1));
+        check("lamps blink and come back", most > 0.3 && most <= 0.5 && RideRules.dark(RideRules.FLICKER, 1) == 0 && RideRules.dark(3, 0) == 0);
+        check("a door goes dark and clears", RideRules.shade(0, -1) == 0 && RideRules.shade(RideRules.FADE, -1) == 1 && RideRules.shade(100, -1) == 1
+                && RideRules.shade(100, 0) == 1 && RideRules.shade(100, RideRules.FADE) == 0 && RideRules.shade(3, -1) == 0.5);
+    }
+
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
     static void rooms() {
         Set<Rooms.Corner> seen = new HashSet<>();
@@ -761,11 +797,19 @@ public final class ShipyardTests {
         for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
         for (String m : dev.primordia.core.voyage.ship.Makers.ids()) for (int seed = 0; seed < 8; seed++)
             if (dev.primordia.core.voyage.ship.Makers.get(m).orElseThrow().sold()) ships.addAll(dev.primordia.core.voyage.ship.Yards.offers(seed, "e" + seed, m, 0x336699));
+        ShipLayout collared = ShipLayout.starter(Hull.DART).withName("Collared").place(new Placed("docking_collar", 3, 2, 3));
+        ships.add(collared);
         for (ShipLayout s : ships) {
             Rooms.Shell r = Rooms.of(s);
             if (Boolean.getBoolean("rooms")) System.out.println(s.name() + " " + r.rooms() + " rooms of " + s.modules().size() + " " + s.encode());
             check(s.name() + ": the same ship has the same inside", r.equals(Rooms.of(ShipLayout.decode(s.encode()).orElseThrow())));
             check(s.name() + ": it has rooms", !r.none() && r.rooms() >= 1);
+            if (r.pieces().containsValue(Rooms.Piece.HELM)) {
+                check(s.name() + ": the pilot is seen at the helm", free(r, r.posts().helm()) && r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.HELM && near(x.getKey(), r.posts().helm(), 1.1)));
+                check(s.name() + ": and the others beside them", r.posts().beside().size() == 2 && r.posts().beside().stream().allMatch(b -> free(r, b)));
+                check(s.name() + ": the smallest body sees out", r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.WINDOW && x.getKey().y() % Rooms.UP == 1));
+            }
+            check(s.name() + ": the engineer is seen where there is a station", r.pieces().containsValue(Rooms.Piece.CONSOLE) == (r.posts().console() != null));
             Rooms.Entry e = r.entry();
             // Walk, climb and jump from the door: every free place is reached, and nothing free touches the outside.
             java.util.Deque<Rooms.Spot> next = new java.util.ArrayDeque<>();
@@ -784,6 +828,12 @@ public final class ShipyardTests {
             check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= 0 && p.y() >= 0 && p.z() >= 0 && p.x() < Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LONG));
             for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
         }
+        Rooms.Shell c = Rooms.of(collared);
+        check("a collar has a hatch, and you come in beside it", c.pieces().containsValue(Rooms.Piece.HATCH) && c.at((int) Math.floor(c.hatch().x()), (int) c.hatch().y(), (int) Math.floor(c.hatch().z())) == Rooms.Piece.FREE);
+        check("no collar, no hatch", Rooms.of(ShipLayout.starter(Hull.DART)).hatch() == null);
+        check("nor with one that can't be walked to", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 1, 2, 1))).hatch() == null);
+        double[][] mouth = dev.primordia.core.voyage.ShipMesh.collar(collared).orElseThrow();
+        check("the collar opens to the side", Math.abs(mouth[1][0]) > Math.abs(mouth[0][0]) && mouth[0][1] == mouth[1][1] && mouth[0][2] == mouth[1][2]);
         check("no door, no inside", Rooms.of(ShipLayout.empty("x")).none());
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         var door = dart.of(ModuleKind.BAY_DOOR).get(0);

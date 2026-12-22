@@ -215,6 +215,20 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LAUNCHER_FIRE = register("vehicle.launch");
     /** Shot lands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LAUNCHER_HIT = register("vehicle.shot_lands");
+    /** Engines hum. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHIP_HUM = register("ship.hum");
+    /** Air rushes past the hull. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHIP_WIND = register("ship.wind");
+    /** Rain on the hull. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHIP_RAIN = register("ship.rain");
+    /** Muffled thunder. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHIP_THUNDER = register("ship.thunder");
+    /** Hull is hit. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHIP_HIT = register("ship.hit");
+    /** Ship door shuts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AIRLOCK_OUT = register("ship.airlock_shut");
+    /** Ship door opens. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AIRLOCK_IN = register("ship.airlock_open");
     /** Part added. */
     public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_PLACE = register("editor.place");
     /** Part removed. */

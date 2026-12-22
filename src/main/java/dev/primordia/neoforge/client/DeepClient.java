@@ -121,7 +121,7 @@ public final class DeepClient {
     static double[] forward() {
         if (shotWay != null) return shotWay;
         LocalPlayer p = Minecraft.getInstance().player;
-        double yaw = Math.toRadians(p == null ? 0 : p.getVehicle() != null ? p.getVehicle().getYRot() : p.getYRot());
+        double yaw = Math.toRadians(p == null ? 0 : RideClient.place(0) != null ? RideClient.place(0).yaw() : p.getVehicle() != null ? p.getVehicle().getYRot() : p.getYRot());
         return new double[]{-Math.sin(yaw), 0, Math.cos(yaw)};
     }
 
