@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "no_effect", "temperament": ["trader"], "lines": ["That's on the books already, friend. No more credit for it.", "We've priced that in. It won't move the scale.", "Same goods, same price. Nothing changes."]},
     {"say": "greet_first", "temperament": ["trader"], "lines": ["New customers! We are {empire}. Whatever {town} sells, we buy; whatever you need, we have.", "A new ship means a new market. {empire} is delighted to meet {town}.", "Welcome, welcome. Before anything else: what are you carrying?"]},
     {"say": "greet", "temperament": ["trader"], "mood": ["warm", "pleased"], "lines": ["{player}! Our favourite customer. The scales are ready.", "Ah, {town}. Business has been slow without you.", "Come in, come in. For you, the good prices."]},
     {"say": "greet", "temperament": ["trader"], "mood": ["wary"], "lines": ["{town}. We do not know your credit yet. Let us find out.", "A buyer or a seller today, {player}?", "We deal with anyone once. Show us you are worth a second time."]},

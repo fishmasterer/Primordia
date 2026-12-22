@@ -259,8 +259,11 @@ public class ColonyScreen extends Screen {
                 : Tidepool.tr("voyage.colony.vent", vent[2], vent[0], vent[1]), rx, ry, rw, data.getInt("Fed") > 0 ? GOOD : T.muted());
         g.drawString(font, Tidepool.tr("voyage.colony.route"), rx, f.y() + 148, T.muted(), false);
         int at = sellingTo(), by = f.y() + 160;
-        String to = at < 0 ? Tidepool.tr("voyage.colony.keep") : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), posts().getCompound(at).getInt("Pays"));
-        Tidepool.centred(g, font, Tidepool.fit(font, to, rw - 42), rx + rw / 2, by + 6, at < 0 ? T.text() : GOOD, false);
+        // A post that no longer buys this spice pays nothing: the spice waits in the store until the route is moved.
+        boolean stalled = at >= 0 && posts().getCompound(at).getInt("Pays") == 0;
+        String to = at < 0 ? Tidepool.tr("voyage.colony.keep") : stalled ? Tidepool.tr("voyage.colony.sells_none", posts().getCompound(at).getString("Name"))
+                : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), posts().getCompound(at).getInt("Pays"));
+        Tidepool.centred(g, font, Tidepool.fit(font, to, rw - 42), rx + rw / 2, by + 6, at < 0 ? T.text() : stalled ? BAD : GOOD, false);
         if (over(mx, my, rx + 20, by, rw - 40, 20)) tip = List.of(Tidepool.tr("voyage.colony.sell_tip"), Tidepool.tr("voyage.colony.sell_tip2"));
         return tip;
     }
@@ -306,7 +309,7 @@ public class ColonyScreen extends Screen {
         }
         y += 27;
         g.drawString(font, Tidepool.tr("voyage.colony.devices", data.getInt("Working"), Climate.MAX_DEVICES), x, y, T.text(), false);
-        Tidepool.right(g, font, Tidepool.tr("voyage.colony.colonies", data.getInt("Colonies"), stage().colonies), x + w, y, T.text(), false);
+        Tidepool.right(g, font, Tidepool.tr("voyage.colony.colonies", data.getInt("Colonies"), stage().colonies, stage().buildings), x + w, y, T.text(), false);
         y += 13;
 
         // The food web: a row for each level, a place in it for each kind of life.

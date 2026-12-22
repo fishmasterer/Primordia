@@ -1,0 +1,20 @@
+{
+  "default": {
+    "base": -6,
+    "repeat": 1,
+    "min": -24,
+    "max": 0,
+    "decay": 0.25,
+    "size": 1
+  },
+  "by_temperament": {
+    "trader": {
+      "base": -12,
+      "repeat": 1,
+      "min": -48,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    }
+  }
+}

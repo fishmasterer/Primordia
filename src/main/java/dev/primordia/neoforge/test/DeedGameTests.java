@@ -373,6 +373,8 @@ public final class DeedGameTests {
         with(helper, t -> {
             var server = t.p.server;
             String hush = "primordia:hush";
+            var starts = new java.util.HashMap<String, Integer>();
+            for (String id : Empires.all().keySet()) starts.put(id, Empires.relation(server, t.town.id(), id).meter());
             Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(t.town.id(), hush, hush, 0, 64, 0, 0));
             try {
                 Deeds.forTestsCatchUp(t.p);
@@ -382,12 +384,12 @@ public final class DeedGameTests {
             }
             int moved = 0;
             for (var e : Empires.all().entrySet()) {
-                int start = Empires.relation(server, t.town.id(), e.getKey()).meter(), by = Philosophy.MERCHANT.standing(e.getValue().trait());
-                boolean neutral = Empires.relation(server, t.town.id(), e.getKey()).stance() == dev.primordia.core.faction.Stance.NEUTRAL;
+                int start = starts.get(e.getKey());
+                int by = dev.primordia.core.voyage.talk.TalkRules.fit(Philosophy.MERCHANT, e.getValue().trait(), e.getValue().temperament());
                 Deeds.forTestsCatchUp(t.p);
                 Deeds.forTestsCatchUp(t.p);
                 int now = Empires.relation(server, t.town.id(), e.getKey()).meter();
-                helper.assertTrue(now == start + (neutral ? by : 0), e.getKey() + " went from " + start + " to " + now);
+                helper.assertTrue(now == Math.max(-100, Math.min(100, start + by)), e.getKey() + " went from " + start + " to " + now + " (fit " + by + ")");
                 if (now != start) moved++;
             }
             helper.assertTrue(moved > 0, "Some empire takes to a Merchant");

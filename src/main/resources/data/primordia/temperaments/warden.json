@@ -12,12 +12,8 @@
   "cools": [
     "warlike"
   ],
-  "deeds": {
-    "world_raised": 8,
-    "world_lowered": -15,
-    "herd_lifted": -12,
-    "greet_warm": 2,
-    "greet_proud": -2
+  "likes": {
+    "conqueror": -5
   },
   "titles": [
     "Wardens",

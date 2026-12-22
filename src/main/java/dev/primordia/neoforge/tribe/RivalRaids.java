@@ -164,6 +164,7 @@ public final class RivalRaids {
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.get().put(tribe.id(), raid);
+        TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
             Notify.alert(chief, Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)

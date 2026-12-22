@@ -10,12 +10,6 @@
   "brokers": false,
   "bored_after": 0,
   "cools": [],
-  "deeds": {
-    "chart_star": 2,
-    "survey_species": 2,
-    "greet_warm": 1,
-    "greet_proud": -1
-  },
   "titles": [
     "Archive",
     "Institute",

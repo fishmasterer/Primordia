@@ -1,0 +1,36 @@
+{
+  "default": {
+    "base": 2,
+    "repeat": 0.5,
+    "min": 0,
+    "max": 8,
+    "decay": 0.5,
+    "size": 1
+  },
+  "by_temperament": {
+    "envoy": {
+      "base": 3,
+      "repeat": 0.5,
+      "min": 0,
+      "max": 12,
+      "decay": 0.5,
+      "size": 1
+    },
+    "minstrel": {
+      "base": 4,
+      "repeat": 0.5,
+      "min": 0,
+      "max": 16,
+      "decay": 0.5,
+      "size": 1
+    },
+    "warlike": {
+      "base": 1,
+      "repeat": 0.5,
+      "min": 0,
+      "max": 4,
+      "decay": 0.5,
+      "size": 1
+    }
+  }
+}

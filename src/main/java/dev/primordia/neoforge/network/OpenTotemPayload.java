@@ -18,11 +18,12 @@ import java.util.List;
  * @param style     the trait from the play style ("Kindred"), and {@code ability} the carried-over ability
  * @param joining   pack and herd creatures that would join (before founding)
  * @param nestFood  food that would move from the Nest (before founding)
+ * @param show      the tribe's Show in tenths (brief T6), worked out on the server
  */
 public record OpenTotemPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String ability,
                                int dna, int cost, int joining, int nestFood,
                                int population, int cap, int food, int foodCap, boolean starving, int freeLeft, long foundedDay,
-                               boolean chief, int hatchFood, int hatchDna, List<Member> members, Card card) implements CustomPacketPayload {
+                               boolean chief, int hatchFood, int hatchDna, List<Member> members, Card card, int show) implements CustomPacketPayload {
     public static final Type<OpenTotemPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_totem"));
 
     /** One member row: kin or companion, and its health. */
@@ -68,6 +69,7 @@ public record OpenTotemPayload(BlockPos pos, boolean founded, String name, Strin
         b.writeUtf(m.card.ability);
         b.writeUtf(m.card.effect);
         b.writeBoolean(m.card.ready);
+        b.writeVarInt(m.show);
     }
 
     static OpenTotemPayload read(FriendlyByteBuf b) {
@@ -85,8 +87,9 @@ public record OpenTotemPayload(BlockPos pos, boolean founded, String name, Strin
         List<Member> members = new ArrayList<>();
         for (int i = 0; i < n; i++) members.add(new Member(b.readUtf(), b.readBoolean(), b.readFloat(), b.readFloat()));
         Card card = new Card(b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean());
+        int show = b.readVarInt();
         return new OpenTotemPayload(pos, founded, name, refusal, style, ability, dna, cost, joining, nestFood, population, cap, food,
-                foodCap, starving, freeLeft, day, chief, hatchFood, hatchDna, members, card);
+                foodCap, starving, freeLeft, day, chief, hatchFood, hatchDna, members, card, show);
     }
 
     @Override

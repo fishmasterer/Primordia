@@ -1,10 +1,13 @@
 package dev.primordia.core.voyage.talk;
 
+import dev.primordia.core.faction.Bands;
 import dev.primordia.core.faction.RelationRules;
+import dev.primordia.core.social.Reputation;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Philosophy;
+import dev.primordia.core.voyage.Temperament;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,12 +95,25 @@ public final class TalkRules {
             case "tone_plain" -> Say.OPENING_PLAIN;
             case "plea_yes" -> Say.PLEA_YES;
             case "plea_no" -> Say.PLEA_NO;
+            case "compliment" -> Say.COMPLIMENT;
+            case "insult" -> Say.INSULT;
             default -> Say.DONE;
         };
         return honest(say, delta);
     }
 
+    /** As {@link #reply}, saying "no effect" when the deed's kind could move them no further. */
+    public static Say reply(String act, boolean done, int delta, boolean craved, boolean yes, boolean noEffect) {
+        if (done && noEffect && delta == 0) return act.equals("gift") ? Say.GIFT_SHRUG : Say.NO_EFFECT;
+        return reply(act, done, delta, craved, yes);
+    }
+
     /** The occasion that may be spoken with this change of standing: itself, or a plain one if its claim would be false. */
+    public static Say honest(Say say, int delta, boolean noEffect) {
+        if (noEffect && delta == 0 && say.claim != Say.Claim.NONE) return say == Say.GIFT || say == Say.GIFT_CRAVED ? Say.GIFT_SHRUG : Say.NO_EFFECT;
+        return honest(say, delta);
+    }
+
     public static Say honest(Say say, int delta) {
         boolean ok = switch (say.claim) {
             case NONE -> true;
@@ -140,30 +156,23 @@ public final class TalkRules {
         return out.size() > 2 ? new ArrayList<>(out.subList(0, 2)) : out;
     }
 
-    // ---- what they have heard of you ---------------------------------------------------------------------------
+    // ---- standing -------------------------------------------------------------------------------------------
+
+    /** The furthest the fit of a philosophy moves standing, either way. */
+    public static final int FIT_MOST = 10;
+
+    /** The band a standing is read in, for the label on the bar: the same five as every meter ({@link Bands}). */
+    public static Reputation.Band band(int meter) {
+        return Bands.current().band(meter);
+    }
 
     /**
-     * Something an empire remembers of a town.
-     *
-     * @param what  a deed ({@link dev.primordia.core.voyage.EmpireDeeds}) or one of gift, pact, embassy, allied,
-     *              alliance_ended, war, they_declared, peace, demand_met, demand_refused, job, sided, stayed_out
-     * @param delta how far it moved the meter
+     * How a town's philosophy sits with an empire's temperament (Spore's personality term): what the philosophy likes
+     * or dislikes ({@link Philosophy#standing}), and what the temperament itself likes of it, between -10 and 10.
      */
-    public record Heard(String what, long day, int delta) {}
-
-    /** How much an empire keeps in mind of one town. */
-    public static final int HEARD_KEPT = 8;
-
-    /** Adds something heard: the same thing on the same day is one memory, and the oldest go first. */
-    public static void remember(List<Heard> list, Heard h) {
-        for (int i = 0; i < list.size(); i++) {
-            Heard old = list.get(i);
-            if (old.what().equals(h.what()) && old.day() == h.day()) {
-                list.set(i, new Heard(h.what(), h.day(), old.delta() + h.delta()));
-                return;
-            }
-        }
-        list.add(h);
-        while (list.size() > HEARD_KEPT) list.remove(0);
+    public static int fit(Philosophy p, String trait, Temperament t) {
+        if (p == null) return 0;
+        int by = p.standing(trait) + t.likes().getOrDefault(p.id(), 0);
+        return Math.max(-FIT_MOST, Math.min(FIT_MOST, by));
     }
 }

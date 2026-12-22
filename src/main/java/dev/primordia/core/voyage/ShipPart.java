@@ -103,6 +103,38 @@ public enum ShipPart {
             "Hold use to paint the land under the ship with another biome: its grass, water, sky and wild creatures follow. The scroll wheel goes through those the planet's level allows.",
             Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4));
 
+    /**
+     * How far using this tool near an empire's post moves that empire's standing with the town: the size of a
+     * {@code tool_good} (or, for a climate tool pushing a world away from life, a {@code tool_bad}); below 0 for a
+     * tool that only ever harms. Most tools are 0.
+     */
+    public int standing() {
+        return switch (this) {
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> 2;
+            case PULSE_CANNON, BEAM -> -1;
+            case SEEKER, GROUND_BOMB -> -2;
+            default -> 0;
+        };
+    }
+
+    /** How near an empire's post the tool must be used for {@link #standing} to count, in blocks. */
+    public int standingReach() {
+        return EmpireDeeds.TOOL_REACH;
+    }
+
+    /**
+     * A tool heard across the galaxy: every empire holding a star within {@link #galacticRadius} of the town's home
+     * star feels this ({@code tool_good} above 0, {@code galactic_bad} below). None of today's tools has one; the
+     * super weapons will.
+     */
+    public int galactic() {
+        return 0;
+    }
+
+    public double galacticRadius() {
+        return 0;
+    }
+
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");
 

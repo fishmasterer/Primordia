@@ -10,9 +10,6 @@
   "brokers": false,
   "bored_after": 0,
   "cools": [],
-  "deeds": {
-    "greet_warm": 1
-  },
   "titles": [
     "Concord",
     "Foundry",

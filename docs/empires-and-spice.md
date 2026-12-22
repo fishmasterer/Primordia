@@ -21,9 +21,12 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   store of 16 (see `docs/colonies.md`). Use the Outpost block to collect it or to set its route to a post.
 - Every made planet grows one of the seven spices, rolled from the world seed and its address; dearer ones on fewer.
 - A Trade Post also sells 4 lots a day of its own planet's spice.
-- A post pays `base x demand x drift x glut` (`SpiceRules`): half on the planet where it grows, a quarter more for
-  each ring between, half as much again if its empire craves it, a daily drift of a quarter either way, a tenth
-  less for each lot sold there lately (floor 40%, clearing by a third each dawn), a quarter more for an ally.
+- As in Spore, each post buys only three spices, never its own, each at one of ten steps from 0.6 to 3 times its
+  worth, drawn from the world seed and fixed for the world (`SpiceRules.wants`). Shop around for the post that pays
+  three times. On top of Spore: the craved spice is always one of the three, at half as much again; a daily drift of
+  a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
+  quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
+- A colony's route can only be set to a post that buys its spice.
 - The first sale of each spice pays 40 DNA. Later sales pay credits only.
 
 ## Credits
@@ -78,7 +81,7 @@ the same world always has the same ones: name, colour, temperament, craved spice
 generator, a home star outside the Home Cluster and the Gloam's seventh, and 1 to 4 stars to begin with. Nothing of
 this is saved. What is saved (`primordia_realms`) is who holds which star now and each town's dealings.
 
-| Temperament | Starts at | A gift is worth | Goes to war at | Hears of |
+| Temperament | Nature | A gift is worth | Goes to war at | Feels most |
 | --- | --- | --- | --- | --- |
 | Trader | +10 | 1 | -60 | |
 | Warlike | -10 | 3/4 | -35 | you beat its war party +5 |
@@ -86,10 +89,74 @@ this is saved. What is saved (`primordia_realms`) is who holds which star now an
 | Builder | 0 | 3/4 | -60 | |
 | Scholar | 0 | 3/4 | -60 | a star charted +2, a species surveyed +2 |
 | Warden | 0 | 1 | -60 | a world raised +8, lowered -15, a herd lifted -12 |
-| Minstrel | +5 | 1 1/4 | -80 | a rare gift +4, a visit +2; cools after 5 days without one |
+| Minstrel | +5 | 1 1/4 | -80 | a rare gift +4, a visit +2 |
 | Envoy | +5 | 1 | -80 | you declare a war -8, make peace +8; ends other empires' wars early |
 
-Each kind of deed is heard once a day, and only by empires your town has met.
+The deeds column gives what one event is worth to that temperament; the full rows are in `empire_deeds/`.
+
+### Standing that fades (brief G)
+
+An empire's standing with a town is not a running total any more. It is made of what the empire remembers, as
+Spore's empires keep it (`core/faction/Memories`, game side `voyage/Standing`):
+
+    standing = nature + fit + the sum of memories, clamped to -100..100
+
+- **Nature** is the temperament's `start`. **Fit** is how the town's philosophy sits with the temperament
+  (`TalkRules.fit`, -10 to 10: what the philosophy likes or dislikes, plus the temperament's own `likes`). It is
+  settled once, from the first member of the town (in the town's order) who has a philosophy. Neither fades.
+- **A memory** is one row per kind of deed for each town and empire (`EmpireDeeds`, about 60 kinds). A new event of
+  the same kind adds to its row. Each kind's tuning is data, `data/<ns>/empire_deeds/<kind>.json`: a `default` row
+  and a full row for each temperament that feels it its own way (`by_temperament`), each of the six numbers Spore
+  keeps: `base` (what one event is worth), `repeat` (each further event the same day is worth this share of the one
+  before; 0 means once a day), `min` and `max` (the furthest the kind can ever move standing), `decay` (points a day
+  back toward 0; 0 never fades) and `size` (a multiplier of an event's own size: a gift's worth, a job's standing, a
+  tool's number). A data pack temperament feels every kind by its default row.
+- **Caps.** An event that would pass its kind's cap adds only what fits. When nothing fits, the act still happens,
+  the floating number on the hail screen says "no effect", and the speaker says so (`Say.NO_EFFECT`, `GIFT_SHRUG`).
+- **Fading** runs at dawn. Every memory moves toward 0 by its row's decay, so a grudge is forgiven and a gift
+  forgotten. **For a town with nobody on, good memories do not fade** (grudges still do): a town never loses a pact
+  or an alliance it did nothing to lose.
+- **Peace wipes the slate**, as the decomp shows: every memory goes, even one that never decays, and the war is left
+  as one `was_at_war` grudge. That holds for peace asked at a hail and peace an empire sues for. Unlike Spore, the
+  grudge is softened so standing never ends below the peace floor (-9): otherwise a warlike empire would go straight
+  back to war over the last one. A star ceded when an empire sues for peace is part of the treaty, so it is wiped too.
+- **Fit** is taken from the town's first member with a philosophy, the first time it is known, and never changes.
+- **Who did it.** Each row names the member who did its latest deed, and a deed that costs standing tells every
+  member of the town who is on, by name (once a day for each player, empire and kind).
+- **Bands.** The meter is read in five bands from four thresholds in `data/<ns>/empire_bands/standing.json`. They carry
+  the glossary's names (Hostile to Allied) and only label the standing bar; stances read the meter itself.
+- **Old worlds.** The first time a town and empire from before memories are looked at, their whole meter (less nature
+  and fit) becomes one memory, `old_standing` (fading a quarter a day) or `old_grudge` (half a day), so nothing
+  changes on the day a world updates. A meter set from outside (the debug command) is kept as a `decree`, which
+  fades slowly (a tenth a day) and goes at peace. Any other code that moves an empire's meter directly is logged as
+  a warning: it should feel a kind through `Standing.feel` instead.
+
+Where each kind is fired today:
+
+| Kind | Fired by |
+| --- | --- |
+| `chart_star`, `survey_species`, `world_raised`, `world_lowered` | as before, now with who did it; every empire met hears |
+| `greet_warm`, `greet_proud` | first words, once |
+| `compliment`, `insult` | new choices on the Diplomacy topic, once a day each |
+| `spoke`, `visit` | the first dealing in a day: a hail (answered or made), or a landing at their post |
+| `ignored_hail` | a call of theirs that lapses unanswered (not a greeting) |
+| `gift`, `rare_gift`, `trade_done` | a gift of spice (sized by its worth), a rare one, a lot bought or sold |
+| `job_done` | a job handed in, sized by its standing |
+| `embassy` | each dawn while the embassy stands and you are not at war (max 20) |
+| `demanded`, `pushed_too_far` | a demand for tribute (more if they gave in), and a third in 30 days |
+| `allied`, `alliance_broken`, `declared_war`, `was_at_war` | stance changes, and the grudge after peace |
+| `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
+| `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
+| `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
+| `took_star` | a star ceded to you after three beaten war parties (never decays) |
+| `deal_broken` | a lent ship lost |
+| `building_broken` | a block of their post broken (once a day) |
+| `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
+| `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `be_nice`, `be_nasty`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `uplifted`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
+
+The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
+meeting are gone: repeats, fading and fit do their work.
 
 **Territory** (`core/galaxy/EmpireLand`). Each dawn an empire may settle a free star within a level 2 drive's reach
 of its own, up to 8. In a war between two generated empires the stronger takes a border star every second day, up
@@ -169,16 +236,17 @@ hail before can still be done, by the same acts and the same server checks; the 
   temperament in its own voice. **Nothing is said that the rules don't back**: an occasion that claims your standing
   rose or fell is only spoken when it did (`TalkRules.honest`), and a test reads every line for such claims.
 - **First words.** The first time your town speaks to an empire it chooses how: friendly, proud or plain. Each
-  temperament feels that in its own way (`greet_warm` and `greet_proud` in its `deeds`).
+  temperament feels that in its own way (`greet_warm` and `greet_proud` in `empire_deeds/`).
 - **Topics** on the right: Trade (the board; the local spice is bought on its own row), Jobs, Diplomacy (pact,
   embassy, alliance, a lent ship, a star, a demand, war and peace; each says what it does and why it is refused), the
   Shipyard, and Ask.
 - **Ask** them about their people (what they honour and what they don't forgive, from their temperament), their
   neighbours and how they stand with each, their wars and treaties, what they crave, and where their stars are, which
   puts their home and their three nearest stars on your town's map as stars not yet flown to.
-- **Standing you can read.** Under the speaker: the meter, with marks where a pact, an alliance, peace or war lie, a
-  line saying how far the next one is, and what they last heard of your town. They remember the last eight things
-  that moved them, each with its day and what it moved.
+- **Standing you can read.** Under the speaker: the meter and its band, with marks where a pact, an alliance, peace
+  or war lie, a line saying how far the next one is, and what their standing is made of: the fit of your philosophy
+  and their nature first, then every memory, strongest first, with an arrow when it is fading, "at its limit" when
+  capped, and who did it. The list scrolls, and hovering shows it all.
 - **They hail you** (`Calls`): on first flying into their space; to thank or blame your town for a deed they heard
   of (if it moved them by three or more); to ask your town to stand with them when another empire declares war on
   them (a real choice: +8 with them and -8 with the attacker, or nothing); to say an ally has given you a star; to
