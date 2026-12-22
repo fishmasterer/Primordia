@@ -197,7 +197,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
-| Credits | Voyage's money: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
+| Credits | The money of Civilization and Voyage: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
 | Purse | The credits a player has | wallet, account, bank |
 | Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |

@@ -178,7 +178,11 @@ public final class Tidepool {
      * becomes the money's name, which stands in the lang file once.
      */
     public static String tr(String key, Object... args) {
-        String s = net.minecraft.client.resources.language.I18n.get("primordia.ui." + key, args);
+        return named(net.minecraft.client.resources.language.I18n.get("primordia.ui." + key, args));
+    }
+
+    /** Text with the money's name in place of {@code [money]}. */
+    public static String named(String s) {
         return s.contains("[money]") ? s.replace("[money]", net.minecraft.client.resources.language.I18n.get("primordia.ui.money.name")) : s;
     }
 

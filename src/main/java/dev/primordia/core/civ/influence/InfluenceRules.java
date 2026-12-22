@@ -146,7 +146,7 @@ public final class InfluenceRules {
         FEAST("Feast", "Food variety is worth double. No performance."),
         SONG("Song", "The crowd asks for displays and you answer them."),
         GAMES("Games", "Spar three of their champions in the ring. Nobody is hurt: the loser yields."),
-        FAIR("Fair", "Stock the stalls by the stage. Buyers come one by one for goods, and pay in emeralds.");
+        FAIR("Fair", "Stock the stalls by the stage. Buyers come one by one for goods, and pay the town.");
 
         public final String displayName, description;
 
@@ -317,7 +317,7 @@ public final class InfluenceRules {
     public static final int FAIR_BUYERS = 6, BUYER_TICKS = 400;
     /** The share of buyers after the guests' market wants; the rest want everyday goods. */
     public static final double WANTED_BUYER = 0.6;
-    /** Emeralds a sale pays into the stall, and the extra for a good the city's board wants. */
+    /** Money a sale pays into the town's fund, and the extra for a good the city's board wants. */
     public static final int FAIR_PAY = 2, FAIR_WANT_PAY = 1;
 
     /** A buyer's order: an item id, how many, and whether the city's board wants it. */
