@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from kit import BASE, ACCENT, DETAIL  # noqa: E402
-from sculpt import Kit, material, over, mirror, ramp, hash2, scale_rows, GUM, DARK  # noqa: E402
+from sculpt import Kit, material, over, mirror, ramp, hash2, scale_rows, fur_stroke, GUM, DARK  # noqa: E402
 from alien_bodies import PL, furry, tendril  # noqa: E402
 
 D, A, B = DETAIL, ACCENT, BASE
@@ -61,7 +61,7 @@ def ears(k, g, at, size, tilt=20, name=""):
 BODY = ("chest", "hips", "neck", "tail1", "tail2", "tail3", "head")
 
 
-def hide(kind, rows=3, belly_at=0.2):
+def hide(kind, rows=3, belly_at=0.2, skin="scales"):
     """A hide painted the way the best-loved creature mods paint theirs: three zones with hard, wavy edges (a pale
     underside, the flank, and bold markings that hang down from the back), rows of scales over all of it, and every
     face lit from above: its top row a touch lighter and its bottom row darker, so each box reads as a rounded mass."""
@@ -80,6 +80,12 @@ def hide(kind, rows=3, belly_at=0.2):
             return z % 5 < 2 and (top or c.ly > c.size[1] * 0.5 - reach)
         if kind == "saddle":                                            # a dark back with a ragged lower edge
             return top or c.ly > c.size[1] * 0.2 + math.sin(c.z * 1.3) * 1.5
+        if kind == "spots":                                             # dark rosettes over the back and sides
+            a, b = z // 3, int(math.floor(c.x if top else c.y)) // 3
+            return hash2(a, b, 11) < 0.38 and z % 3 != 2 and int(math.floor(c.x if top else c.y)) % 3 != 2 and (top or c.ly > -c.size[1] * 0.2)
+        if kind == "patches":                                           # big blocks of colour with pale seams between
+            v = int(math.floor(c.x if top else c.y))
+            return z % 5 != 0 and v % 4 != 0 and hash2(z // 5, v // 4, 13) < 0.8 and (top or c.ly > -c.size[1] * 0.3)
         if kind == "rings":                                             # ringed spots high on the sides
             a, b = z // 4, int(math.floor(c.x if top else c.y)) // 4
             u, v = z % 4, int(math.floor(c.x if top else c.y)) % 4
@@ -87,7 +93,14 @@ def hide(kind, rows=3, belly_at=0.2):
         return False
 
     def tex(c, ch):
-        t = scale_rows(c, rows) * 0.5 if c.tag == "skin" else 0
+        if skin == "fur":                                               # short strokes of hair, never rows
+            t = fur_stroke(c) if c.tag in ("skin", "belly", "mark") else 0
+        elif skin == "feather":                                         # small overlapping tips, like roof tiles
+            t = scale_rows(c, 2) * 0.5 if c.tag == "skin" and hash2(math.floor(c.z) // 2, math.floor(c.y) // 2, 21) < 0.6 else 0
+        elif skin == "smooth":
+            t = 0
+        else:
+            t = scale_rows(c, rows) * 0.5 if c.tag == "skin" else 0
         if c.tag in ("skin", "belly", "mark") and abs(c.n[1]) < 0.5 and c.fh > 2:
             t += 0.5 if c.fy == c.fh - 1 else (-0.5 if c.fy == 0 else 0)
         return t
@@ -252,7 +265,7 @@ def kit_home_crawler():
 def kit_home_runner():
     """A terror bird, after Phorusrhacos: a round feathered body carried high, stub wings, a strong S of a neck,
     a huge hooked beak, a crest of plumes and a fan of tail feathers."""
-    m = hide("saddle", rows=3)
+    m = hide("saddle", skin="feather")
     k = Kit("home_runner", m)
     t = tail(k, ((3, 3, 3), (2, 2, 3), (1, 1, 3)), y=7, z0=6)
     k.plane(t[1], (0, -3, 0), (0, 8, 10), ["......mmm.", "...mmmmmdm", ".mmmmdmmmm", "mmmmmmmmmd", "mmmdmmmmmm", ".mmmmmmdmm", "...mmmmmm.", "......mm.."], PL)   # tail feathers
@@ -452,7 +465,7 @@ def kit_home_skitter():
 def kit_home_strider():
     """A fleet browser, after the first small horses and the ostrich dinosaurs: a light body carried high, a long
     slim neck with a short mane, a small skull and a tufted tail."""
-    m = hide("rings", rows=3, belly_at=0.2)
+    m = hide("spots", belly_at=0.2, skin="fur")
     k = Kit("home_strider", m)
     t = tail(k, ((3, 3, 3), (2, 2, 3), (1, 1, 2)), y=8, z0=7)
     k.plane(t[2], (0, -3, 0), (0, 5, 5), ["..mm.", ".mmmd", "mmmmm", ".mmmd", "..mm."], PL)
@@ -469,6 +482,312 @@ def kit_home_strider():
     k.eye((0, -2.5, -3), name="at_mouth")
     ears(k, g, (2.5, 2.5, 1.5), (2, 4), tilt=30)
     k.eye((4.05, 0.5, -0.5), rot=(0, -90, 0))
+    k.finish(glow=True)
+
+
+# ================================================================================================ more bodies
+# A second body for each plan, so the home planet is not all reptiles: furred mammals, a primate that walks upright,
+# a bird, an amphibian and two insects. Each sits on the same plan as the first and wears the same real parts.
+
+SHAG = ["bbsbbsbbsbbsbb", "bsbbsbbkbsbbsb", "sb.bs.bsb.sb.s", "k..s..k.s..k.."]
+
+
+def skull(k, at, size=(7, 6, 6), eye=None, top=False):
+    """The head every home body ends in: a rounded skull, the place its mouth part goes, and its eyes."""
+    g = k.group("head", at)
+    w, h, d = size
+    bean(k, g, (-w / 2, -h / 2, -d / 2), size)
+    k.eye((0, -h / 2, -d / 2), name="at_mouth")
+    if top:
+        k.eye((w / 2 - 1.5, h / 2 + 1.05, -1), rot=(-90, 0, 0))
+    else:
+        k.eye(eye or (w / 2 + 1.05, 0.5, -0.5), rot=(0, -90, 0))
+    return g
+
+
+def kit_home_woolly():
+    """A woolly grazer, after the mammoths: a high hump of shoulder under long shaggy hair, small ears and a tufted tail."""
+    m = hide("saddle", belly_at=0.3, skin="fur")
+    k = Kit("home_woolly", m)
+    t = tail(k, ((3, 3, 4), (2, 2, 4), (1, 1, 3)), y=9, z0=11)
+    k.plane(t[2], (0, -3, 0), (0, 5, 4), [".ss.", "sbbs", "bbbb", "sbbs", ".ss."], PL)
+    g = k.group("hips", (0, 8, 5))
+    bean(k, g, (-5, -5, -5), (10, 10, 9))
+    for s in (1, -1):
+        k.plane(g, (s * 6.1, -8, -5), (0, 4, 14), SHAG, PL)                # a skirt of long hair
+    g = k.group("chest", (0, 8, -5))
+    bean(k, g, (-6, -6, -4.5), (12, 12, 9))
+    k.box(g, (-4, 7, -4), (8, 3, 7))                                     # the hump
+    k.box(g, (-3, 10, -3), (6, 1, 5))
+    for s in (1, -1):
+        k.plane(g, (s * 7.1, -9, -5), (0, 4, 14), SHAG, PL)
+    g = k.group("neck", (0, 12, -12))
+    k.box(g, (-3, -4, -3.5), (6, 8, 7))
+    g = skull(k, (0, 14, -16), (7, 7, 6))
+    k.box(g, (-2.5, 3.5, -2), (5, 2, 4))                                 # a domed crown with a top-knot
+    k.plane(g, (0, 5.5, -2), (0, 2, 4), ["s.ss", "bsbb"], PL)
+    ears(k, g, (3.5, 1, 2), (3, 3), tilt=70)
+    k.finish(glow=True)
+
+
+def kit_home_sabrecat():
+    """A great cat, after Smilodon: deep shoulders, a short back and bobbed tail, round ears, a ruff and a spotted coat."""
+    m = hide("spots", belly_at=0.3, skin="fur")
+    k = Kit("home_sabrecat", m)
+    tail(k, ((3, 3, 3), (2, 2, 3), (2, 2, 2)), y=6, z0=12)
+    g = k.group("hips", (0, 5.5, 6))
+    bean(k, g, (-3.5, -3.5, -5), (7, 7, 10))
+    mirror(k, g, (4.5, -3.5, -1), (1, 6, 5))
+    g = k.group("chest", (0, 6, -5))
+    bean(k, g, (-4.5, -5, -5), (9, 10, 10))
+    k.box(g, (-3, 6, -4), (6, 1, 6))
+    g = k.group("neck", (0, 7, -12))
+    k.box(g, (-3, -3.5, -3), (6, 7, 6))
+    g = skull(k, (0, 7.5, -15.5), (7, 6, 6))
+    for s in (1, -1):
+        k.plane(g, (s * 4.6, -5, -1), (0, 5, 5), ["bbbbb", "bsbbs", "s.bs.", "..s..", "....."], PL)   # a cheek ruff
+    ears(k, g, (2.5, 3.5, 1.5), (3, 2), tilt=12)
+    k.finish(glow=True)
+
+
+def kit_home_ape():
+    """A knuckle walker, after the great apes: huge shoulders that slope to small hips, a pale chest, a crest of
+    hair on a domed skull and ears at its sides. No tail to speak of."""
+    def chest_patch(c):
+        return c.tag == "skin" and c.group in ("chest", "neck") and c.n[2] < -0.5
+
+    m = over(hide("plain", belly_at=0.35, skin="fur"), lambda c: (c.tone + 0.5, A) if chest_patch(c) else None)
+    k = Kit("home_ape", m)
+    tail(k, ((2, 2, 1), (1, 1, 1), (1, 1, 1)), y=7, z0=8)
+    g = k.group("hips", (0, 8, 4))
+    bean(k, g, (-4.5, -4.5, -4), (9, 9, 8))
+    g = k.group("chest", (0, 10, -3.5))
+    bean(k, g, (-7, -6, -3.5), (14, 12, 7))                              # shoulders twice as wide as the hips
+    k.box(g, (-5, 7, -3), (10, 1, 5))
+    g = k.group("neck", (0, 9, -8.5))
+    k.box(g, (-4, -4, -2.5), (8, 8, 5))
+    g = skull(k, (0, 9, -12), (8, 7, 6), eye=(2, 1, -4.05))
+    k.eye((2, 1, -4.05))                                                 # eyes that look forward
+    k.box(g, (-4.5, 2, -4.5), (9, 2, 2), "mark")                         # a heavy brow
+    k.box(g, (-1.5, 4.5, -2), (3, 2, 5))                                 # a crest of hair
+    ears(k, g, (4.5, 0, 1), (2, 3), tilt=80)
+    k.finish(glow=True)
+
+
+def kit_home_glypto():
+    """A shell walker, after Glyptodon: a great dome of bony rosettes over a furred body, a capped head with small
+    ears and a ringed tail."""
+    def tex(c, ch):
+        if c.tag == "mark":                                              # rosettes: a pale ring round each plate
+            u, v = int(math.floor(c.z)) % 3, int(math.floor(c.x if c.n[1] > 0.5 else c.y)) % 3
+            return -0.5 if u == 1 and v == 1 else (0.5 if u == 0 or v == 0 else 0)
+        return fur_stroke(c) if c.tag in ("skin", "belly") else 0
+
+    m = material(under, None, tex)
+    k = Kit("home_glypto", m)
+    tail(k, ((5, 4, 4), (4, 3, 4), (2, 2, 4)), tags=("mark", "skin", "mark"), y=6, z0=11)
+    for name, z, w in (("hips", 5, 16), ("chest", -5, 17)):
+        g = k.group(name, (0, 7, z))
+        k.box(g, (-w / 2 + 1, -6, -5), (w - 2, 9, 10))
+        k.box(g, (-w / 2, -1, -5.5), (w, 7, 11), "mark")                 # the dome, in three steps
+        k.box(g, (-w / 2 + 1.5, 6, -5), (w - 3, 2, 10), "mark")
+        k.box(g, (-w / 2 + 4, 8, -4.5), (w - 8, 1, 9), "mark")
+    g = k.group("neck", (0, 7, -12))
+    k.box(g, (-3, -3.5, -2), (6, 6, 4))
+    g = skull(k, (0, 7, -15), (7, 6, 6))
+    k.box(g, (-3, 3, -3), (6, 1, 5), "mark")                             # a cap of bone
+    ears(k, g, (3.5, 1.5, 2), (2, 2), tilt=60)
+    k.finish(glow=True)
+
+
+def kit_home_newt():
+    """A giant newt, after the first amphibians: smooth wet skin in bright spots, feathery gills behind a wide
+    flat head, and a tail flattened into a paddle."""
+    m = hide("spots", belly_at=0.25, skin="smooth")
+    k = Kit("home_newt", m)
+    t = tail(k, ((4, 4, 5), (2, 5, 5), (1, 4, 5)), y=4, z0=13)
+    k.plane(t[1], (0, 2.5, -2.5), (0, 2, 10), ["mmmmmmmm..", "ammmammmam"], PL)
+    g = k.group("hips", (0, 4, 6.5))
+    bean(k, g, (-3.5, -3, -6), (7, 6, 12), ends=False)
+    k.plane(g, (0, 4, -6), (0, 2, 12), ["m.mm.mm.mm.m", "ammammammamm"], PL)   # a low crest of skin
+    g = k.group("chest", (0, 4, -5.5))
+    bean(k, g, (-4, -3, -6), (8, 6, 12), ends=False)
+    g = k.group("neck", (0, 4, -14))
+    k.box(g, (-3.5, -2.5, -3), (7, 5, 6))
+    for s in (1, -1):
+        for i, ry in enumerate((25, 50, 75)):                            # three feathery gills a side
+            b = k.bone(f"whip0g{i}{'r' if s > 0 else 'l'}", g, pivot=(s * 3.5, 1, 1 - i), rot=(0, s * ry, 0))
+            k.plane(b, (s * 3.5, -1, 1 - i), (0, 3, 4), ["aaa.", "caaa", "aa.."], PL)
+    g = skull(k, (0, 4.5, -19), (8, 5, 6), top=True)
+    k.finish(glow=True)
+
+
+def kit_home_walker():
+    """An upright walker, after the first hominids: a furred torso carried straight up, wide shoulders, a pale
+    chest, a round head with a brow and ears, and no tail."""
+    def chest_patch(c):
+        return c.tag == "skin" and c.group in ("chest", "hips") and c.n[2] < -0.5
+
+    m = over(hide("plain", belly_at=0.4, skin="fur"), lambda c: (c.tone + 0.5, A) if chest_patch(c) else None)
+    k = Kit("home_walker", m)
+    tail(k, ((2, 2, 1), (1, 1, 1), (1, 1, 1)), y=7, z0=6)
+    g = k.group("hips", (0, 7, 3))
+    bean(k, g, (-3.5, -3.5, -3), (7, 7, 6))
+    g = k.group("chest", (0, 9, -3))
+    bean(k, g, (-5, -4.5, -3), (10, 9, 6))                               # shoulders
+    g = k.group("neck", (0, 14, -5))
+    k.box(g, (-2, -3, -2), (4, 6, 4))
+    g = skull(k, (0, 17, -7), (7, 7, 6), eye=(2, 0.5, -4.05))
+    k.eye((2, 0.5, -4.05))
+    k.box(g, (-4, 1.5, -4.5), (8, 2, 2), "mark")                         # a brow
+    k.box(g, (-3, 4.5, -2.5), (6, 1, 5))                                 # a cap of hair
+    k.plane(g, (0, -2, 3.1), (0, 5, 2), ["bs", "bb", "sb", "b.", "s."], PL)
+    ears(k, g, (4.5, -0.5, 0.5), (2, 3), tilt=85)
+    k.finish(glow=True)
+
+
+def kit_home_bounder():
+    """A bounder, after the great kangaroos: a pear of a furred body, a small head with ears as long as it is, and
+    a heavy tail to balance on."""
+    m = hide("plain", belly_at=0.15, skin="fur")
+    k = Kit("home_bounder", m)
+    t = tail(k, ((5, 5, 3), (4, 4, 3), (3, 3, 3)), y=5, z0=5)
+    g = k.group("hips", (0, 6, 2.5))
+    bean(k, g, (-5.5, -5, -2.5), (11, 10, 5), ends=False)
+    k.box(g, (-4.5, -4, 2.5), (9, 8, 1))
+    g = k.group("chest", (0, 7, -2.5))
+    bean(k, g, (-4.5, -4.5, -2.5), (9, 9, 5), ends=False)
+    g = k.group("neck", (0, 8, -5.5))
+    k.box(g, (-3, -3, -1), (6, 6, 2))
+    g = skull(k, (0, 9, -8), (6, 6, 6))
+    ears(k, g, (2, 3, 1.5), (2, 6), tilt=14)
+    k.finish(glow=True)
+
+
+def kit_home_tallneck():
+    """A tall browser, after the giraffes: high shoulders, a long neck with a stiff mane, a patchwork coat, two
+    knobbed horns and ears held out sideways."""
+    m = hide("patches", belly_at=0.25, skin="fur")
+    k = Kit("home_tallneck", m)
+    t = tail(k, ((3, 3, 5), (1, 1, 5), (1, 1, 6)), y=8, z0=12)
+    k.plane(t[2], (0, -3, 2), (0, 5, 4), [".ss.", "skks", "kkkk", "skks", ".ss."], PL)
+    g = k.group("hips", (0, 9, 6))
+    bean(k, g, (-5, -5.5, -6), (10, 11, 11))
+    g = k.group("chest", (0, 10, -5))
+    bean(k, g, (-5.5, -6.5, -5), (11, 13, 10))
+    k.box(g, (-3.5, 7.5, -4.5), (7, 2, 6))                               # withers
+    g = k.group("neck", (0, 20, -12))
+    k.box(g, (-2, -2.5, -9), (4, 5, 18))
+    k.box(g, (-3, -3.5, 3), (6, 7, 6))
+    k.plane(g, (0, 2.5, -9), (0, 2, 18), ["ksksksksksksksksks", "kkkkkkkkkkkkkkkkkk"], PL)   # a stiff mane
+    g = skull(k, (0, 27, -16), (6, 5, 6))
+    for s in (1, -1):
+        h = k.bone(f"knob{s}", g, pivot=(s * 1.5, 3.5, 1), rot=(-10, 0, -s * 8))
+        k.box(h, (s * 1.5 - 0.5, 3.5, 0.5), (1, 3, 1))
+        k.box(h, (s * 1.5 - 1, 6.5, 0), (2, 1, 2), "dark")
+    ears(k, g, (3.5, 1.5, 2), (3, 2), tilt=80)
+    k.finish(glow=True)
+
+
+def kit_home_otter():
+    """A river runner, after the otters: a long supple furred body, a thick tapering tail, a broad flat head with
+    whiskers and small round ears."""
+    m = hide("plain", belly_at=0.3, skin="fur")
+    k = Kit("home_otter", m)
+    tail(k, ((5, 4, 5), (4, 3, 5), (2, 2, 5)), y=4, z0=12)
+    g = k.group("hips", (0, 4, 6))
+    bean(k, g, (-3.5, -3, -5.5), (7, 6, 11), ends=False)
+    g = k.group("chest", (0, 4, -5))
+    bean(k, g, (-4, -3.5, -5.5), (8, 7, 11), ends=False)
+    g = k.group("neck", (0, 4, -12))
+    k.box(g, (-3.5, -3, -2.5), (7, 6, 5))
+    g = skull(k, (0, 4.5, -16), (7, 5, 6), eye=(2, 1, -4.05))
+    k.eye((2, 1, -4.05))
+    for s in (1, -1):
+        k.plane(g, (s * 4.6, -3, -4), (0, 3, 4), ["h.h.", ".h.h", "h..."], PL)   # whiskers
+    ears(k, g, (3, 2.5, 1.5), (2, 2), tilt=40)
+    k.finish(glow=True)
+
+
+def kit_home_beetle():
+    """A horn beetle, after the giants of the coal forests: two glossy wing cases split down the middle, a
+    plated thorax and a head that carries a forked horn."""
+    def tex(c, ch):
+        if c.tag == "mark":
+            if abs(c.x) < 0.5 and c.n[1] > 0.5:
+                return 1.5                                               # the seam between the wing cases
+            return -1 if c.n[1] > 0.5 and c.fy == 1 else (0.5 if c.fy == c.fh - 1 else 0)   # a line of shine
+        return 0
+
+    m = material(under, None, tex)
+    k = Kit("home_beetle", m)
+    tail(k, ((3, 2, 2), (2, 1, 1), (1, 1, 1)), tags=("mark", "mark", "mark"), y=3, z0=4)
+    g = k.group("hips", (0, 3, 2))
+    k.box(g, (-2.5, -2, -2), (5, 3, 4))
+    k.box(g, (-3, 0, -2.5), (6, 3, 5), "mark")                           # wing cases
+    g = k.group("chest", (0, 3.5, -2))
+    k.box(g, (-2.5, -2.5, -2), (5, 3, 4))
+    k.box(g, (-3, -0.5, -2), (6, 3, 4), "mark")
+    g = k.group("neck", (0, 3.5, -4.5))
+    k.box(g, (-2, -2, -1), (4, 4, 2), "mark")
+    g = k.group("head", (0, 4, -6.5))
+    k.box(g, (-2, -2, -2), (4, 4, 4))
+    k.eye((0, -2, -2), name="at_mouth")
+    k.eye((2.05, 0.5, -0.5), rot=(0, -90, 0))
+    h = k.bone("horn0", g, pivot=(0, 2, -1), rot=(35, 0, 0))             # the horn, forked at its tip
+    k.box(h, (-0.5, 2, -1.5), (1, 5, 1), "horn")
+    mirror(k, h, (0.5, 6, -1.5), (1, 2, 1), "horn")
+    k.finish(glow=True)
+
+
+def kit_home_ant():
+    """A soldier ant, after the giant insects: three parts pinched at two waists (a swollen abdomen, a humped
+    thorax, a broad head), a hard shine and elbowed feelers."""
+    def tex(c, ch):
+        return (-1 if c.n[1] > 0.5 and c.fy == 1 else (0.5 if abs(c.n[1]) < 0.5 and c.fy == c.fh - 1 else 0)) if c.tag in ("skin", "mark") else 0
+
+    m = material(lambda c: False, None, tex)
+    k = Kit("home_ant", m)
+    t = tail(k, ((7, 6, 3), (5, 4, 2), (2, 2, 2)), tags=("mark", "mark", "horn"), y=6, z0=7)
+    g = k.group("hips", (0, 6, 3.5))
+    bean(k, g, (-4.5, -4, -3), (9, 8, 7), "mark")                        # the abdomen
+    g = k.group("chest", (0, 5, -3))
+    k.box(g, (-1.5, -1.5, 1.5), (3, 3, 2))                               # a waist
+    bean(k, g, (-3, -2.5, -3), (6, 6, 4))                                # the thorax
+    g = k.group("neck", (0, 5, -6.5))
+    k.box(g, (-1.5, -1.5, -1), (3, 3, 2))                                # a second waist
+    g = k.group("head", (0, 5, -9))
+    bean(k, g, (-3.5, -3, -2.5), (7, 6, 5), "mark")
+    k.eye((0, -3, -2.5), name="at_mouth")
+    k.eye((4.55, 1, 0), rot=(0, -90, 0))
+    for s in (1, -1):
+        side = "r" if s > 0 else "l"
+        a0 = k.bone(f"whip0{side}", g, pivot=(s * 2, 3, -1.5), rot=(40, 0, -s * 20))   # elbowed feelers
+        k.box(a0, (s * 2 - 0.5, 3, -2), (1, 4, 1), "dark")
+        a1 = k.bone(f"whip1{side}", a0, pivot=(s * 2, 7, -1.5), rot=(60, 0, 0))
+        k.box(a1, (s * 2 - 0.5, 7, -2), (1, 4, 1), "dark")
+    k.finish(glow=True)
+
+
+def kit_home_moa():
+    """A plume strider, after the moas and ostriches: a round feathered body carried high, a long bare neck, a
+    small head with a tuft, and a fountain of tail plumes."""
+    m = hide("saddle", belly_at=0.2, skin="feather")
+    k = Kit("home_moa", m)
+    t = tail(k, ((3, 3, 3), (2, 2, 3), (1, 1, 2)), y=8, z0=7)
+    for i, rz in enumerate((0, 35, -35)):
+        b = k.bone(f"plume{i}", t[0], pivot=(0, 1, 0), rot=(-35, 0, rz))
+        k.plane(b, (0, 0, 0), (0, 6, 9), ["...mmmm..", ".mmmmdmmm", "mmmdmmmmd", "mmmmmmdm.", ".mmdmmm..", "...mm...."], PL)
+    g = k.group("hips", (0, 8, 3.5))
+    bean(k, g, (-4, -4, -3.5), (8, 8, 7))
+    for s in (1, -1):
+        k.plane(g, (s * 5.1, -3, -4), (0, 6, 9), ["mmmmmmm..", "mdmmmmmm.", "mmmmdmmmd", ".mmmmmmmm", "..dmmmmd.", "....mmd.."], PL)   # folded wings
+    g = k.group("chest", (0, 9, -3.5))
+    bean(k, g, (-4, -4, -3.5), (8, 8, 7))
+    g = k.group("neck", (0, 14, -7))
+    k.box(g, (-1.5, -2, -4), (3, 4, 9), "belly")                         # a bare neck
+    g = skull(k, (0, 18, -10), (5, 5, 5))
+    k.plane(g, (0, 3.5, -1), (0, 3, 4), [".m.m", "mmdm", "dmmm"], PL)     # a tuft
     k.finish(glow=True)
 
 
@@ -533,4 +852,6 @@ def kit_crownback():
 
 
 KITS = [kit_home_grazer, kit_home_tank, kit_home_stalker, kit_home_crawler, kit_home_runner, kit_home_swimmer, kit_home_hopper,
-        kit_home_critter, kit_home_longneck, kit_home_brute, kit_home_skitter, kit_home_strider, kit_crownback]
+        kit_home_critter, kit_home_longneck, kit_home_brute, kit_home_skitter, kit_home_strider, kit_crownback,
+        kit_home_woolly, kit_home_sabrecat, kit_home_ape, kit_home_glypto, kit_home_newt, kit_home_walker, kit_home_bounder,
+        kit_home_tallneck, kit_home_otter, kit_home_beetle, kit_home_ant, kit_home_moa]

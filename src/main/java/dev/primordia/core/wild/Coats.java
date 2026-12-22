@@ -28,16 +28,35 @@ public final class Coats {
             coat(0xC9A227, 0xF3E6B8, 0x2E6E8E, "calm"),            // gold and blue
             coat(0x8F2F3C, 0xE8B8A0, 0xF2C14E, "calm_gradient"));  // crimson and gold
 
-    /** The coats of the home planet: the earths, mosses and rusts of an old Earth, each with a pale belly and one warm or dark marking. */
-    public static final List<Paint> HOME = List.of(
-            coat(0x6B7A3A, 0xE2D9A8, 0x3E4424, "calm"),            // olive, marked in dark moss
-            coat(0x9A5B2E, 0xEFD9A7, 0x4A2A18, "calm"),            // rust and umber
-            coat(0x5B6770, 0xD9D4C2, 0x2C3238, "calm"),            // slate and charcoal
-            coat(0xB89A5A, 0xF2E8C8, 0x7A4A22, "calm"),            // sand, marked in bark
-            coat(0x4F6B4A, 0xD6DDB0, 0xB5642A, "calm"),            // fern and burnt orange
-            coat(0x7A4638, 0xE6C9A8, 0xD9A441, "calm"),            // red earth and ochre
-            coat(0x3F5560, 0xC9D6CF, 0xA8572E, "calm"),            // river blue-grey and clay
-            coat(0x8A7B52, 0xEDE3BF, 0x39462B, "calm"));           // dry grass and pine
+    /** The coats of the home planet, by the kind of animal a body is: each a hide, a pale belly and one marking, all of them colours an old Earth wore. */
+    public static final java.util.Map<String, List<Paint>> HOME = java.util.Map.of(
+            "mammal", List.of(
+                    coat(0x7A5234, 0xE8D6B0, 0x3A2416, "calm"),    // chestnut, marked in dark brown
+                    coat(0xB98A52, 0xF3E7C8, 0x5E3A1E, "calm"),    // tawny and bark
+                    coat(0x6E6A66, 0xDCD6CC, 0x2E2B2A, "calm"),    // wolf grey and charcoal
+                    coat(0x3B302A, 0xB89F84, 0x17120F, "calm"),    // near black with a tan belly
+                    coat(0xA3542A, 0xF1DDB8, 0xF4EEDF, "calm"),    // fox red, marked in white
+                    coat(0xD8C9A8, 0xF6F0E0, 0x7A5A3A, "calm")),   // cream, marked in brown
+            "reptile", List.of(
+                    coat(0x6B7A3A, 0xE2D9A8, 0x3E4424, "calm"),    // olive, marked in dark moss
+                    coat(0x4F6B4A, 0xD6DDB0, 0xB5642A, "calm"),    // fern and burnt orange
+                    coat(0xB89A5A, 0xF2E8C8, 0x7A4A22, "calm"),    // sand, marked in bark
+                    coat(0x3F5560, 0xC9D6CF, 0xA8572E, "calm")),   // river blue-grey and clay
+            "bird", List.of(
+                    coat(0x8A4B2E, 0xEAD9B8, 0x2B2622, "calm"),    // russet with black
+                    coat(0x4A5560, 0xE4E2DA, 0xC98A2E, "calm"),    // slate with ochre
+                    coat(0x2C2A2E, 0xEDEAE2, 0xB23A2A, "calm"),    // black and white, a red crown
+                    coat(0xA88A52, 0xF0E6C6, 0x3E5A6A, "calm")),   // buff with blue-grey
+            "amphibian", List.of(
+                    coat(0x2B2A28, 0xE0A22E, 0xE87A1E, "calm"),    // black with orange spots
+                    coat(0x5E7A2E, 0xE9E0A0, 0x2A2A24, "calm"),    // leaf green, spotted black
+                    coat(0x8A3A22, 0xF0C98A, 0x2A1A14, "calm"),    // brick red, spotted dark
+                    coat(0x3A5A78, 0xD8E0D0, 0xE8C83A, "calm")),   // blue with yellow spots
+            "insect", List.of(
+                    coat(0x2A2420, 0x6A5A48, 0x8A2A1E, "calm"),    // black with a red shell
+                    coat(0x6A4420, 0xC9A45A, 0x2E1E12, "calm"),    // amber and dark brown
+                    coat(0x24402E, 0x8AA06A, 0x12241A, "calm"),    // deep green
+                    coat(0x7A2A1E, 0xD8A070, 0x1E1614, "calm")));  // red, marked in black
 
     private static Paint coat(int hide, int belly, int marks, String pattern) {
         return new Paint(hide, belly, marks, pattern);
