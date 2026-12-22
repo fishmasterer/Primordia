@@ -1912,6 +1912,7 @@ public class CreatureEntity extends TamableAnimal {
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
         }
         if (!level().isClientSide && staggers() && BossRecovery.down(target)) return false; // a boss leaves the fallen be
+        if (isApex() && bossUnstick.ring().outside(target)) return false; // its fight stays in its lair
         return super.canAttack(target);
     }
 
@@ -2144,6 +2145,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (isApex() && bossUnstick.ring().turns(source)) return false;
         // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
         // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
         if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
@@ -2330,6 +2332,12 @@ public class CreatureEntity extends TamableAnimal {
     public void startMoveForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.start(k, getTarget()); }
 
     public void resetCombatForTest() { combat.cancel(); }
+
+    /** Lands {@code k} on everything in its shape now, for tests. */
+    public void landForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.area(k); }
+
+    /** Winds up a charge at {@code at} now, for tests. */
+    public void chargeForTest(LivingEntity at) { startCharge(at, dev.primordia.core.progress.StageGoals.CHARGE_TICKS); }
 
     public void stunForTest(int ticks) { combat.stun(ticks); }
 

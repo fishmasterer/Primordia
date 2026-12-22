@@ -69,6 +69,13 @@ recap card at each stage change.
   out of holes up to 12 deep, break thin walls when shut in, and after 20 seconds with no way to their target go back to
   their lair at full health (`core/companion/BossStuck`, `neoforge/entity/BossUnstick`). New boss spawns go through
   `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
+- Arena lairs: a new Overworld lair is a levelled floor 14 blocks out to a ring two high with four gaps
+  (`core/companion/ArenaRules`, `neoforge/progress/Arenas`), with stone pillars (badlands), trunks and tall ferns
+  (jungle) or ice ridges (snow) inside. It leaves claimed land and anything people built, and two blocks round that. Rings
+  7 blocks out from before keep standing (`LairSites.ringNear` tells the two apart). New Waymarks have the same floor. The
+  fight stays within 6 blocks of the ring (`neoforge/entity/LairRing`): past that the apex turns back, targets nobody, and
+  takes no harm from a player's side. The ring is saved on the apex when it is put down (`PrimordiaRing`), so an apex
+  already out in an older save has none. Giants and alphas never have one. A stomp's ring stops at anything two blocks high.
 - Boss brain: once blows are exchanged, a wild alpha, giant or apex goes for the fighter with the most threat
   (`core/companion/ThreatRules`, `neoforge/entity/BossThreat`), which stands in for its target goals until the fight is
   over. All its moves start in `neoforge/entity/BossBrain`, by the ordered checks in `core/companion/BossMoves`; other

@@ -560,7 +560,7 @@ public final class RivalCityWorld {
     static final int HILL_ABOVE = 64;
 
     /** The land's own blocks: earth, stone, sand, snow, ice, trees and plants, ores and water. */
-    static boolean natural(BlockState s) {
+    public static boolean natural(BlockState s) {
         return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(net.minecraft.tags.BlockTags.LOGS)
                 || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.SNOW) || s.is(net.minecraft.tags.BlockTags.ICE)
@@ -595,7 +595,7 @@ public final class RivalCityWorld {
         return n;
     }
 
-    static boolean made(BlockState s) {
+    public static boolean made(BlockState s) {
         return s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.WOODEN_SLABS)
                 || s.is(net.minecraft.tags.BlockTags.WOODEN_STAIRS) || s.is(net.minecraft.tags.BlockTags.FENCES)
                 || s.is(net.minecraft.tags.BlockTags.FENCE_GATES) || s.is(net.minecraft.tags.BlockTags.WALLS)
