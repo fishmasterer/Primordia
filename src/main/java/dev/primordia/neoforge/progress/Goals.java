@@ -3,6 +3,7 @@ package dev.primordia.neoforge.progress;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.progress.StageGoals.Style;
 import dev.primordia.core.progress.UnlockRule;
@@ -192,7 +193,8 @@ public final class Goals {
                 .inflate(StageGoals.LAIR_WAKE_RANGE, level.getHeight(), StageGoals.LAIR_WAKE_RANGE), CreatureEntity::isApex);
         // An apex from an older save doesn't know its lair, and its ring may still shut it in.
         if (here.stream().allMatch(a -> a.bossUnstick().lair() != null) && !here.isEmpty()) return;
-        BlockPos centre = lair(level, g.lairX(), g.lairZ());
+        Lair lair = lair(level, g.lairX(), g.lairZ());
+        BlockPos centre = lair.centre();
         for (CreatureEntity a : here) if (a.bossUnstick().lair() == null) a.bossUnstick().setLair(centre);
         if (!here.isEmpty()) return;
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
@@ -200,7 +202,7 @@ public final class Goals {
         apex.setGenome(ApexDesigns.forLair(level, centre));
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
-        LairSites.settle(level, apex, centre, centre);
+        LairSites.settle(level, apex, centre, centre, centre, lair.ring());
         level.addFreshEntity(apex);
         Notify.alert(player, "progress.goals.something_huge_stirs_in");
     }
@@ -208,52 +210,22 @@ public final class Goals {
     /** How far from the map's mark the lair may lie, to find level ground away from ravines. */
     private static final int LAIR_SEARCH = 24;
 
-    /** The lair at a map's mark: the one standing there, its ring opened if it is an old one, or a new one on the best ground. */
-    static BlockPos lair(ServerLevel level, int x, int z) {
-        BlockPos standing = LairSites.ringNear(level, x, z, LAIR_SEARCH, StageGoals.LAIR_RADIUS);
-        if (standing != null) {
-            LairSites.openRing(level, standing, StageGoals.LAIR_RADIUS, ringStone(ApexDesigns.Lair.of(level.getBiome(standing))));
-            return standing;
-        }
-        BlockPos centre = LairSites.near(level, x, z, LAIR_SEARCH, StageGoals.LAIR_RADIUS);
-        buildLair(level, centre);
-        return centre;
-    }
-
-    private static net.minecraft.world.level.block.state.BlockState ringStone(ApexDesigns.Lair kind) {
-        return kind == ApexDesigns.Lair.JUNGLE ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
-                : kind == ApexDesigns.Lair.SNOWY ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.RED_TERRACOTTA.defaultBlockState();
-    }
+    /** A lair's middle, and how far out its ring stands. */
+    public record Lair(BlockPos centre, int ring) {}
 
     /**
-     * A ring of bones and the biome's own stone around a cleared floor, with four gaps the apex can walk out of. Holes
-     * in the floor are filled. Only replaces air and plants.
+     * The lair at a map's mark: the one standing there (its gaps opened if it is an old ring that had none), or a new
+     * arena on the best ground. A ring found before lairs were arenas stays as it is.
      */
-    public static void buildLair(ServerLevel level, BlockPos centre) {
-        int r = StageGoals.LAIR_RADIUS;
-        ApexDesigns.Lair kind = ApexDesigns.Lair.of(level.getBiome(centre));
-        var ring = ringStone(kind);
-        var floorPatch = kind == ApexDesigns.Lair.JUNGLE ? Blocks.ROOTED_DIRT.defaultBlockState()
-                : kind == ApexDesigns.Lair.SNOWY ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState();
-        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
-            double d = Math.sqrt(x * x + z * z);
-            if (d > r + 0.5) continue;
-            BlockPos floor = new BlockPos(centre.getX() + x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centre.getX() + x, centre.getZ() + z) - 1, centre.getZ() + z);
-            for (int low = centre.getY() - 2; floor.getY() < low && low - floor.getY() <= 6; ) {
-                floor = floor.above();
-                if (level.getBlockState(floor).canBeReplaced()) level.setBlock(floor, ring, 3);
-            }
-            for (int up = 1; up <= 4; up++) {
-                BlockPos above = floor.above(up);
-                var state = level.getBlockState(above);
-                if (state.canBeReplaced() && !state.isAir()) level.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
-            }
-            if (LairSites.ring(x, z, r)) {
-                if (!LairSites.gap(x, z)) level.setBlock(floor.above(), LairSites.bone(x, z) ? Blocks.BONE_BLOCK.defaultBlockState() : ring, 3);
-            } else if (level.getRandom().nextInt(9) == 0) {
-                level.setBlock(floor, floorPatch, 3);
-            }
+    public static Lair lair(ServerLevel level, int x, int z) {
+        BlockPos arena = LairSites.ringNear(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS);
+        if (arena != null) return new Lair(arena, ArenaRules.RADIUS);
+        BlockPos old = LairSites.ringNear(level, x, z, LAIR_SEARCH, StageGoals.OLD_LAIR_RADIUS);
+        if (old != null) {
+            LairSites.openRing(level, old, StageGoals.OLD_LAIR_RADIUS, Arenas.ringStone(level, old));
+            return new Lair(old, StageGoals.OLD_LAIR_RADIUS);
         }
+        return new Lair(Arenas.build(level, LairSites.near(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS, true)), ArenaRules.RADIUS);
     }
 
     // ---- play style ----------------------------------------------------------------------------------------

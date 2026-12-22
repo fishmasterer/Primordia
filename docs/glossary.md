@@ -58,7 +58,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| DNA | The one currency in every stage | points, genes, XP |
+| DNA | What your body grows with, in every stage. Never spent on goods: that is what credits are for | points, genes, XP |
 | Body | Your creature's design | form, model |
 | Part | One piece of a body, from `data/primordia/parts` | limb (unless it is one), organ |
 | Evolve, the editor | Changing your body at a Nest | customise |
@@ -173,7 +173,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
-| Lair | Where a generated planet's apex lives; the Survey Lens points to it | den, boss arena |
+| Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
 | Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
@@ -190,9 +190,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy | call, contact |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
-| Job | Work an empire or your home town offers a pilot, for emeralds and standing. It waits until it is done | quest, mission, favour |
+| Credits | Voyage's money: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
+| Purse | The credits a player has | wallet, account, bank |
+| Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
+| Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
 | Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
-| Embassy | Bought with emeralds; raises your standing with an empire by one a day | consulate |
+| Embassy | Bought with credits; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |

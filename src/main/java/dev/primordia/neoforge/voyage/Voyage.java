@@ -152,6 +152,7 @@ public final class Voyage {
         Landings.register();
         PlanetLife.register();
         Deeds.register(modBus);
+        dev.primordia.neoforge.money.Money.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
@@ -225,7 +226,7 @@ public final class Voyage {
     // ---- who may do what --------------------------------------------------------------------------------------
 
     /** The town a player belongs to, if any. */
-    static Optional<Town> town(ServerPlayer p) {
+    public static Optional<Town> town(ServerPlayer p) {
         return RivalCities.townOf(p.server, p.getUUID());
     }
 

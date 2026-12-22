@@ -12,9 +12,10 @@ import dev.primordia.core.voyage.Ranks;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Skyfall;
 import dev.primordia.neoforge.civ.Towns;
-import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.Empires;
@@ -203,9 +204,8 @@ public final class DeedGameTests {
         with(helper, t -> {
             t.keeps("No posts, nothing to collect");
             for (String post : List.of("a", "b", "b", "c")) NeoForge.EVENT_BUS.post(new DeedEvent(t.p, DeedEvent.TRADE_POST, post));
-            t.p.getInventory().clearContent();
             t.use();
-            helper.assertTrue(t.p.getInventory().countItem(Items.EMERALD) == Philosophy.emeralds(3), "Paid for three posts: " + t.p.getInventory().countItem(Items.EMERALD));
+            helper.assertTrue(Money.balance(t.p) == Philosophy.merchantPays(3) && t.p.getInventory().countItem(Items.EMERALD) == 0, "Paid for three posts, with no item: " + Money.balance(t.p));
         }, M, M, M, M);
     }
 

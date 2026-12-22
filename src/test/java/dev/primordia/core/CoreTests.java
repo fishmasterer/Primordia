@@ -1401,6 +1401,7 @@ public final class CoreTests {
                 && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.CRUNCH, 0, 1.5, 0.8, 0, 0.6, 0.3, true));
         check("tail slam hits behind, not in front", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 0, 0.5, -2, 0, 0.6, 0.3, true)
                 && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 0, 0, 2, 0, 0.6, 0.3, true));
+        arenas();
         check("stomp: a jump clears the ring", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 2, 2, 0, 0.6, 0.3, true)
                 && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 2, 2, 0.8, 0.6, 0.3, false));
         check("stomp: outside the ring is safe", !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 4, 3, 0, 0.6, 0.3, true));
@@ -3530,5 +3531,30 @@ public final class CoreTests {
                 && dev.primordia.core.progress.StageGoals.Style.HUNTER.ability.equals("Dread Roar"));
         check("complete needs level 5 and the apex", dev.primordia.core.progress.StageGoals.complete(5, true)
                 && !dev.primordia.core.progress.StageGoals.complete(5, false) && !dev.primordia.core.progress.StageGoals.complete(4, true));
+    }
+
+    /** What stands in an apex's lair, and how far out its fight goes. */
+    private static void arenas() {
+        int r = dev.primordia.core.companion.ArenaRules.RADIUS, ridges = 0, ferns = 0;
+        boolean inside = true, middle = true, apart = true, gaps = true;
+        var pillars = dev.primordia.core.companion.ArenaRules.PILLARS;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            boolean ridge = dev.primordia.core.companion.ArenaRules.ridge(x, z), pillar = dev.primordia.core.companion.ArenaRules.pillar(x, z);
+            if (ridge) ridges++;
+            if (dev.primordia.core.companion.ArenaRules.fern(x, z)) ferns++;
+            if (!ridge && !pillar) continue;
+            double d = Math.hypot(x, z);
+            inside &= d < r - 3;
+            middle &= d > dev.primordia.core.companion.ArenaRules.CLEAR;
+            gaps &= !ridge || Math.min(Math.abs(x), Math.abs(z)) > 2;
+        }
+        for (int[] a : pillars) for (int[] b : pillars) apart &= a == b || Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) >= 5;
+        check("arenas: six pillars, with room for an apex between any two", pillars.size() == 6 && apart);
+        check("arenas: nothing stands against the ring or in the middle", inside && middle);
+        check("arenas: an ice ridge in each quarter, clear of the gaps", ridges > 0 && ridges % 4 == 0 && gaps);
+        check("arenas: a jungle floor is full of ferns, not solid with them", ferns > 60 && ferns < 200);
+        check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
+                && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
+                && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));
     }
 }
