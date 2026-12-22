@@ -67,6 +67,7 @@ public final class ClientJournal {
             case "powermore" -> ShipPowerClient.MORE;
             case "powerless" -> ShipPowerClient.LESS;
             case "seat" -> ShipPowerClient.SEAT;
+            case "inside" -> ShipPowerClient.INSIDE;
             default -> null;
         };
         if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;

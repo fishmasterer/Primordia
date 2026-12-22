@@ -116,6 +116,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Licence | Bought from an empire: the right to build one of its maker's modules | permit, blueprint |
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck (that is your own) |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a wreck, or take it apart to learn a module | loot, dismantle |
+| Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |

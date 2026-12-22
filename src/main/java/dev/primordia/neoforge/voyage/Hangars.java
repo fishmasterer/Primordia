@@ -70,6 +70,7 @@ public final class Hangars {
             e.put("Owed", owed);
         }
         if (!r.crew().equals(CrewRights.MINE)) e.put("Crew", write(r.crew()));
+        if (r.plot() > 0) e.putInt("Plot", r.plot());
         e.putString("Design", r.design().encode());
         return e;
     }
@@ -79,7 +80,7 @@ public final class Hangars {
         Map<String, Integer> owed = new LinkedHashMap<>();
         for (String item : owes.getAllKeys()) owed.put(item, owes.getInt(item));
         return new ShipRecord(owner, e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Energy"),
-                ShipLayout.decode(e.getString("Design")).orElseGet(() -> ShipLayout.starter(dev.primordia.core.voyage.Hull.DART)), e.getInt("Charge"), owed, readCrew(e.getCompound("Crew")));
+                ShipLayout.decode(e.getString("Design")).orElseGet(() -> ShipLayout.starter(dev.primordia.core.voyage.Hull.DART)), e.getInt("Charge"), owed, readCrew(e.getCompound("Crew")), Math.max(0, e.getInt("Plot")));
     }
 
     static List<Specimens.Specimen> readCreatures(CompoundTag e) {
@@ -225,6 +226,7 @@ public final class Hangars {
         if (d.jobs.containsKey(p.getUUID())) return Optional.of("voyage.ship.being_built");
         Optional<ShipRecord> r = d.ship(p.getUUID());
         if (r.isEmpty() || r.get().wrecked()) return Optional.empty();
+        if (Interiors.anyone(p.server, r.get().plot())) return Optional.of("voyage.inside.someone");
         return Voyage.findBody(p.server, r.get()).filter(b -> Voyage.parkedAt(b, p.level(), pos)).isPresent() ? Optional.empty() : Optional.of("voyage.editor.not_parked");
     }
 
@@ -262,6 +264,11 @@ public final class Hangars {
         if (s.isEmpty()) return false;
         if (!s.get().empty()) {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.hangar.not_empty");
+            return false;
+        }
+        Optional<String> left = Interiors.leftInside(p.server, s.get().ship().plot());
+        if (left.isPresent()) {
+            Notify.bar(p, Notify.Tone.DANGER, left.get());
             return false;
         }
         List<Stowed> away = d.away.get(p.getUUID());
@@ -328,9 +335,11 @@ public final class Hangars {
     /**
      * Someone leaves the server aboard a ship that isn't theirs. The game keeps a ship with its only rider and takes it out
      * of the world, so they get off first: a ship stays where its owner can find it. They float down when they are back.
+     * Its owner gets off too while anyone is inside, who would lose the ship round them.
      */
     static void leftServer(ServerPlayer p) {
-        if (!(p.getVehicle() instanceof ShipEntity ship) || p.getUUID().equals(ship.owner())) return;
+        if (!(p.getVehicle() instanceof ShipEntity ship)
+                || p.getUUID().equals(ship.owner()) && !ShipTools.record(ship).map(r -> Interiors.anyone(p.server, r.plot())).orElse(false)) return;
         p.stopRiding();
         if (!p.onGround()) p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, FLOAT, 0, false, false));
     }
@@ -427,6 +436,10 @@ public final class Hangars {
     }
 
     /** The designs in a player's hangar, without the ship that is out. */
+    public static Optional<String> forTestsStuck(ServerPlayer p, BlockPos pos) {
+        return stuck(p, pos);
+    }
+
     public static List<ShipLayout> forTestsAway(MinecraftServer server, UUID owner) {
         return Voyage.Data.get(server).away.getOrDefault(owner, List.of()).stream().map(s -> s.ship().design()).toList();
     }

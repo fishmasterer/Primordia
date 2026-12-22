@@ -50,7 +50,9 @@ public final class DevShots {
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP;
+    /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
+    static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -117,6 +119,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (ROOMS) {
+            rooms(mc, c);
             return;
         }
         if (COLONY) {
@@ -659,7 +665,7 @@ public final class DevShots {
             case 440 -> shot(mc, "shipyard-13-half-built");
             case 442 -> mc.setScreen(new LineShot());
             case 470 -> shot(mc, "shipyard-14-lines");
-            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor")));
+            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor", 272)));
             case 485 -> shot(mc, "shipyard-15-hulk");
             case 487 -> {
                 dev.primordia.neoforge.voyage.Galaxies.devContent();
@@ -805,6 +811,34 @@ public final class DevShots {
 
     private static dev.primordia.core.voyage.FoodWeb.Count life(String name, int n) {
         return new dev.primordia.core.voyage.FoodWeb.Count(name, name, n);
+    }
+
+    static void rooms(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
+        String in = "execute in primordia:aboard run ";
+        switch (tick) {
+            case 20 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(mc.player.getUUID()), 1));
+            }
+            case 40 -> {
+                String[][] put = {{"1 1 3", "red_bed[facing=south,part=foot]"}, {"1 1 4", "red_bed[facing=south,part=head]"}, {"4 1 4", "chest[facing=west]"}, {"4 1 3", "furnace[facing=west]"},
+                        {"4 2 3", "potted_fern"}, {"4 1 1", "barrel[facing=up]"}, {"4 2 1", "lantern"}, {"2 1 4", "bookshelf"}, {"3 1 4", "crafting_table"}};
+                for (String[] p : put) {
+                    String[] d = p[0].split(" ");
+
+                    c.sendCommand(in + "setblock " + (k.x() + Integer.parseInt(d[0])) + " " + (k.y() + Integer.parseInt(d[1])) + " " + (k.z() + Integer.parseInt(d[2])) + " minecraft:" + p[1]);
+                }
+                c.sendCommand(in + "tp @s " + (k.x() + 1.3) + " " + (k.y() + 1) + " " + (k.z() + 1.3) + " -35 14");
+            }
+            case 100 -> shot(mc, "room-1-from-the-door");
+            case 105 -> c.sendCommand(in + "tp @s " + (k.x() + 3.4) + " " + (k.y() + 1) + " " + (k.z() + 3.6) + " 160 6");
+            case 140 -> shot(mc, "room-2-the-door");
+            case 150 -> mc.stop();
+            default -> {}
+        }
     }
 
     static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
