@@ -118,4 +118,44 @@ public final class TidePoolLifeGameTests {
         helper.assertFalse(WaterPowers.use(p, TidePoolLife.Power.INK.key), "No ink sac, no cloud");
         done(helper, p);
     }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void powersLeaveOtherSpawnlingsAloneWithoutPvp(GameTestHelper helper) {
+        helper.assertFalse(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP.get(), "Creature fighting is off by default");
+        pool(helper, 5);
+        ServerPlayer a = spawnling(helper, 1, new Vec3(3.5, 1.2, 3.5));
+        ServerPlayer b = spawnling(helper, 4, new Vec3(4.1, 1.2, 3.5));
+        wear(a, "primordia:spark_gland", "primordia:ink_sac", "primordia:mouth_sucker");
+        float hp = b.getHealth();
+        WaterPowers.recharge(a);
+        helper.assertTrue(WaterPowers.use(a, TidePoolLife.Power.SPARK.key), "The zap fires");
+        helper.assertTrue(WaterPowers.use(a, TidePoolLife.Power.INK.key), "The ink fires");
+        helper.assertFalse(WaterPowers.suckable(a, b), "A sucker won't take hold of another Spawnling");
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(b.getHealth() == hp, "The other Spawnling is unhurt by zap and ink");
+            helper.assertFalse(b.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "And not stunned");
+            helper.assertFalse(b.isPassenger() || a.isPassenger(), "Nobody rides anybody");
+            helper.getLevel().getServer().getPlayerList().remove(b);
+            done(helper, a);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aSpinePassesThroughALandPlayer(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer keep = spawnling(helper, 2, new Vec3(5.5, 1.2, 5.5));
+        ServerPlayer land = TestPlayers.mock(helper);
+        land.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        land.moveTo(helper.absoluteVec(new Vec3(3.5, 1.0, 1.5)));
+        helper.assertFalse(TidePool.isSpawnling(land), "A land-stage player");
+        MicroSwimmer spit = micro(helper, Kind.SPITFRY, new Vec3(5.5, 1.5, 3.5));
+        float hp = land.getHealth();
+        SwimSpine spine = SwimSpine.fireAlong(spit, helper.absoluteVec(new Vec3(4.8, 1.5, 1.5)), new Vec3(-TidePoolLife.SPINE_SPEED, 0, 0));
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(land.getHealth() == hp, "The land player feels nothing");
+            helper.assertTrue(spine.getX() < land.getX(), "The spine flew on past them");
+            helper.getLevel().getServer().getPlayerList().remove(land);
+            done(helper, keep);
+        });
+    }
 }

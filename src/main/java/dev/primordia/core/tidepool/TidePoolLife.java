@@ -150,6 +150,8 @@ public final class TidePoolLife {
 
     /** Sucker mouth in water: growth a second while riding, the longest ride, and the rest before the next one. */
     public static final int SUCK_GROWTH = 2, SUCK_TICKS = 100, SUCK_REST = 100;
+    /** Health a ridden swimmer or fish loses with each gain (half a heart): a sucker eats its host, it doesn't graze it. */
+    public static final float SUCK_HARM = 1f;
     /** Sucker mouth on land: a bite heals this share of its damage. */
     public static final float DRAIN_SHARE = 0.25f;
 

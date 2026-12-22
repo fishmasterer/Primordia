@@ -74,7 +74,7 @@ one (`core/tidepool/TidePoolLife`, `neoforge/tidepool/WaterPowers`).
 | --- | --- | --- |
 | Spark gland | A burst 1.5 blocks round you: 1 heart and a 2-second stun to every swimmer, and a Leechling knocked off. 8-second recharge; sparks crawl over the body as it charges | Touch shock: the next bite stuns for 1 second, 12-second recharge |
 | Ink sac | A cloud 2 blocks across for 5 seconds: half a heart a second to swimmers inside, and they lose you while you are in it. 12-second recharge | A puff when a mob hurts you, once every 20 seconds: it loses you for 3 seconds |
-| Sucker mouth (no key) | Swim into the side of a swimmer bigger than you: you ride it and gain 2 growth a second for up to 5 seconds, each meat's worth logged as meat; then 5 seconds' rest | Drain bite: a bite heals you for a quarter of its damage |
+| Sucker mouth (no key) | Swim into the side of a swimmer, fish or squid bigger than you: you ride it and gain 2 growth a second for up to 5 seconds, each meat's worth logged as meat; then 5 seconds' rest. It eats its host: half a heart off the host with each gain (a kill this way pays as any kill), and the host thrashes to throw you | Drain bite: a bite heals you for a quarter of its damage |
 
 Zap, ink and sucker never touch another player unless the server's `creaturePvp` is on (and never an ally); with
 it on, a sucker clings to a bigger Spawnling and drains it, but never below the start of its growth step.

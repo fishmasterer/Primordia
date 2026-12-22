@@ -53,7 +53,12 @@ public final class WaterPowers {
     private static final ServerScoped<List<Cloud>> clouds = ServerScoped.of(ArrayList::new); // memory-only: clouds last 5 seconds
 
     /** True while a power deals its damage, so the Spawnling bite cap ({@code TidePool.incomingDamage}) leaves it alone. */
-    public static boolean powerHit;
+    private static boolean powerHit;
+
+    /** Whether a power is dealing its damage right now (read by {@code TidePool.incomingDamage}). */
+    static boolean powerHit() {
+        return powerHit;
+    }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(WaterPowers::tick);
@@ -232,12 +237,17 @@ public final class WaterPowers {
         }
     }
 
-    /** Whether a sucker can take hold of this: a swimmer (or, with creature fighting on, another Spawnling) bigger than you. */
-    static boolean suckable(ServerPlayer p, LivingEntity host) {
+    /**
+     * Whether a sucker can take hold of this: a swimmer, a fish or a squid bigger than you (or, with creature fighting
+     * on, another Spawnling who isn't an ally).
+     */
+    public static boolean suckable(ServerPlayer p, LivingEntity host) {
         boolean weak = host instanceof SuckerHost h && h.weakSpotAt(p.position());
         if (!TidePoolLife.canSuck(host.getBbHeight(), p.getBbHeight(), weak)) return false;
         if (host instanceof MicroSwimmer m) return !m.isMate() && !m.isPuffed() && !m.isLatched() && m.getPassengers().isEmpty();
         if (host instanceof SuckerHost h) return h.takesSucker(p);
+        if (host instanceof net.minecraft.world.entity.animal.AbstractFish || host instanceof net.minecraft.world.entity.animal.Squid)
+            return host.getPassengers().isEmpty();
         return host instanceof ServerPlayer o && TidePool.isSpawnling(o) && pvp() && !dev.primordia.neoforge.team.Teams.allied(p, o);
     }
 
@@ -258,6 +268,12 @@ public final class WaterPowers {
             return;
         }
         rides.get().put(p.getUUID(), new Ride(ride.host, t));
+        // A ridden swimmer or fish thrashes and bolts to throw you off.
+        if (!(host instanceof Player) && !(host instanceof SuckerHost) && t % 10 == 0) {
+            var r = host.getRandom();
+            host.setDeltaMovement(host.getDeltaMovement().add((r.nextDouble() - 0.5) * 0.3, (r.nextDouble() - 0.5) * 0.12, (r.nextDouble() - 0.5) * 0.3));
+            host.hurtMarked = true;
+        }
         int gain = TidePoolLife.suckGain(t);
         if (gain <= 0) return;
         if (host instanceof ServerPlayer o) {
@@ -267,6 +283,15 @@ public final class WaterPowers {
             TidePool.set(o, od.withGrowth(after));
             TidePool.syncProgress(o);
         } else if (host instanceof SuckerHost h) h.suckedBy(p, gain);
+        else {
+            // It is eating, not a free meal: the host loses health for each gain, and a kill this way pays as any kill.
+            powerHit = true;
+            try {
+                host.hurt(p.damageSources().playerAttack(p), TidePoolLife.SUCK_HARM);
+            } finally {
+                powerHit = false;
+            }
+        }
         SpawnlingData d = TidePool.data(p);
         DriftFood.growBy(p, gain, TidePoolLife.logsMeat(d.growth(), d.growth() + gain));
         p.serverLevel().sendParticles(ParticleTypes.DAMAGE_INDICATOR, host.getX(), host.getY() + host.getBbHeight() * 0.6, host.getZ(), 1, 0.1, 0.1, 0.1, 0);
