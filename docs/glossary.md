@@ -91,6 +91,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
+| Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
@@ -237,7 +238,7 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | R | `style_ability` | Play-style ability |
 | Left Alt | `evade` | Evade: tap to sidestep, hold to brace, hold just in time to parry |
 | J | `journal` | The journal |
-| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization |
+| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
 | (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
 Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had

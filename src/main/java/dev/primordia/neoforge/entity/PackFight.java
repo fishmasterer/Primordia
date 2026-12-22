@@ -10,6 +10,7 @@ import dev.primordia.core.companion.PackAnswers;
 import dev.primordia.core.companion.PackAnswers.Answer;
 import dev.primordia.core.companion.PackPlaces;
 import dev.primordia.core.companion.PackPlaces.Place;
+import dev.primordia.core.companion.PackPlays.Command;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.part.StatCalculator;
@@ -38,6 +39,7 @@ public final class PackFight {
     private long bodyKey;
     private boolean known;
 
+    private boolean fallingBack;
     @Nullable private Place forced;
     @Nullable private CreatureEntity attacker;
     private Answer answer = Answer.NONE;
@@ -190,6 +192,26 @@ public final class PackFight {
     CreatureEntity boss() {
         return c.isTame() && c.groupOwner().isEmpty() && !c.isDowned() && c.getOwner() != null && c.getTarget() instanceof CreatureEntity t
                 && t.isAlive() && t.staggers() && t.groupOwner().isEmpty() ? t : null;
+    }
+
+    /** The same, while the pack keeps its places: not once its owner has sent it all in or called it back. */
+    @Nullable
+    CreatureEntity placeBoss() {
+        Command told = PackPlan.command(c);
+        return told == Command.ALL_IN || told == Command.FALL_BACK ? null : boss();
+    }
+
+    /** Badly hurt and on its way out of the fight ({@link RetreatGoal}), not merely called back. */
+    boolean fallingBack() { return fallingBack; }
+
+    void fallingBack(boolean on) { fallingBack = on; }
+
+    boolean calledBack() { return PackPlan.command(c) == Command.FALL_BACK; }
+
+    /** Every server tick of a pack creature: called back, it lets go of anything that isn't at its owner's throat. */
+    void tick() {
+        LivingEntity t = c.getTarget();
+        if (t != null && calledBack() && !PackPlan.defends(c, t)) c.setTarget(null);
     }
 
     Place place() {

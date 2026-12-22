@@ -192,6 +192,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.teammates = msg);
     }
 
+    public static void packFight(dev.primordia.neoforge.network.PackFightPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.packFight = msg);
+    }
+
     public static void evadeState(dev.primordia.neoforge.network.EvadeStatePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> EvadeClient.state = msg);
     }
