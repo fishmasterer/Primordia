@@ -13,10 +13,19 @@ import java.util.List;
  * @param role    its part in the story, or {@link Role#NONE}
  * @param link    the other end of a black hole's pair, or -1
  * @param planets stubs for the planets later releases will build here; the story planets are not among them
+ * @param turn    how many planets the stars nearer home have, counting the stars with planets out from the home
+ *                star; -1 for a star with none. What a planet is dealt ({@link PlanetCharacters}) goes round by it, so
+ *                the planets a pilot meets one after another differ
+ * @param living  the same, counting only the planets with life ({@link PlanetLives#alive}); -1 for a star with none
  */
-public record Star(int address, double x, double y, String name, Kind kind, Role role, int link, List<Stub> planets) {
+public record Star(int address, double x, double y, String name, Kind kind, Role role, int link, List<Stub> planets, int turn, int living) {
     public Star {
         planets = List.copyOf(planets);
+    }
+
+    /** A star with no place in the deal. */
+    public Star(int address, double x, double y, String name, Kind kind, Role role, int link, List<Stub> planets) {
+        this(address, x, y, name, kind, role, link, planets, -1, -1);
     }
 
     public enum Kind {

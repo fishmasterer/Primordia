@@ -6,7 +6,6 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
-import dev.primordia.core.progress.StageGoals.Rank;
 import dev.primordia.neoforge.form.SpitGlob;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -47,8 +46,8 @@ public final class BossWeakness {
 
     BossWeakness(CreatureEntity boss) { this.boss = boss; }
 
-    /** Whether it has the hide: a giant or apex on its own. */
-    public boolean applies() { return boss.rank() != Rank.ALPHA && boss.recovery().applies(); }
+    /** Whether it has the hide: a giant or apex on its own. An alpha or champion has none. */
+    public boolean applies() { return (boss.isGiant() || boss.isApex()) && boss.recovery().applies(); }
 
     private BossHide.Body body() {
         if (boss.isGiant()) return BossHide.Body.GIANT;

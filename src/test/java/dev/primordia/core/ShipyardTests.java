@@ -484,7 +484,6 @@ public final class ShipyardTests {
         check("moving a module, a name and paint are free", ShipCost.refit(plated, moved.withName("New").withPaint(1, 2)).equals(free));
         check("a tool on the belt is paid for too", ShipCost.refit(DART, DART.with(ShipPart.SURVEY_SCANNER)).pay().equals(ShipPart.SURVEY_SCANNER.cost));
         check("the Ward shield is paid for once", ShipCost.refit(DART, DART.with(ShipPart.WARD_SHIELD)).pay().equals(ShipPart.WARD_SHIELD.cost));
-        check("a wreck is made again for half of everything, rounded up", ShipCost.rebuild(plated).equals(Map.of("minecraft:iron_ingot", 13, "minecraft:copper_ingot", 6, "minecraft:glass", 4)));
         // There and back through any ships leaves a player with exactly what they had.
         Random rnd = new Random(5);
         List<ShipDesign> old = everyOldDesign();
@@ -499,29 +498,22 @@ public final class ShipyardTests {
         }
         check("two hundred refits and home again make and lose nothing", purse.values().stream().allMatch(n -> n == 0));
 
-        // Wrecked, made again at half price and refitted, over and over: nobody ever has more back than they put in.
+        // What nobody paid for in items never comes back as items, however often it is refitted.
         purse.clear();
-        ShipRecord r = ShipRecord.fresh(new UUID(1, 1), DART);
-        ShipCost.of(DART).forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+        ShipRecord r = ShipRecord.fresh(new UUID(1, 1), plated).withOwed(ShipCost.of(plated));
         boolean never = true;
         for (int i = 0; i < 2000; i++) {
-            if (rnd.nextInt(4) == 0) {
-                ShipCost.rebuild(r.design()).forEach((k, n) -> purse.merge(k, -n, Integer::sum));
-                r = r.wreck().withBody(new UUID(2, i));
-            } else {
-                ShipLayout to = rnd.nextInt(3) == 0 ? ShipLayout.empty("Stripped") : ShipLayout.from(old.get(rnd.nextInt(old.size())));
-                ShipCost.Change c = ShipCost.refit(r.design(), to, r.owed());
-                c.pay().forEach((k, n) -> purse.merge(k, -n, Integer::sum));
-                c.back().forEach((k, n) -> purse.merge(k, n, Integer::sum));
-                r = r.withDesign(to).withOwed(c.owed());
-            }
+            ShipLayout to = rnd.nextInt(3) == 0 ? ShipLayout.empty("Stripped") : ShipLayout.from(old.get(rnd.nextInt(old.size())));
+            ShipCost.Change c = ShipCost.refit(r.design(), to, r.owed());
+            c.pay().forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+            c.back().forEach((k, n) -> purse.merge(k, n, Integer::sum));
+            r = r.withDesign(to).withOwed(c.owed());
             never &= purse.values().stream().allMatch(n -> n <= 0);
         }
-        check("wrecking and rebuilding never makes items", never);
-        ShipRecord again = ShipRecord.fresh(new UUID(1, 1), plated).wreck().withBody(new UUID(2, 2));
-        check("a rebuilt ship gives back only what was paid for it", ShipCost.refit(plated, ShipLayout.empty("x"), again.owed()).back().equals(ShipCost.rebuild(plated)));
-        check("what is added after that comes back in full", ShipCost.refit(plated.with(ShipPart.SURVEY_SCANNER), ShipLayout.empty("x"), again.owed()).back().entrySet().stream()
-                .allMatch(e -> e.getValue() == ShipCost.rebuild(plated).getOrDefault(e.getKey(), 0) + ShipPart.SURVEY_SCANNER.cost.getOrDefault(e.getKey(), 0)));
+        check("a claimed ship never makes items", never);
+        ShipLayout more = plated.with(ShipPart.SURVEY_SCANNER);
+        check("what is added to one comes back in full", ShipCost.refit(more, ShipLayout.empty("x"), ShipCost.of(plated)).back().equals(ShipPart.SURVEY_SCANNER.cost));
+        check("mending costs by what is missing and by class", Yards.mendPrice(DART, 1) == Yards.MEND && Yards.mendPrice(DART, 0.5) == Yards.MEND / 2 && Yards.mendPrice(DART, 0) == 0);
     }
 
     // ---- the dry dock and the hangar --------------------------------------------------------------------------
@@ -641,14 +633,14 @@ public final class ShipyardTests {
         check("what comes off comes off first, then it goes up from the bottom, the back and the middle", order);
         check("the ship shown goes one step at a time from the old one to the new", shows);
 
-        // Jobs of every kind, finished, stopped halfway, short of items and wrecked: the purse always agrees with ShipCost.
+        // Jobs of every kind, finished, stopped halfway, and short of items: the purse always agrees with ShipCost.
         boolean exact = true, stopped = true, never = true;
         Map<String, Integer> purse = new HashMap<>();
         ShipRecord r = null;
         for (int i = 0; i < 1500; i++) {
             Map<String, Integer> before = new HashMap<>(purse), want = new HashMap<>();
-            ShipLayout to = r != null && r.wrecked() ? r.design() : anyShip(rnd);
-            ShipJob j = r == null ? ShipJob.fresh(to, me) : r.wrecked() ? ShipJob.wreck(to, me) : ShipJob.refit(r.design(), to, me);
+            ShipLayout to = anyShip(rnd);
+            ShipJob j = r == null ? ShipJob.fresh(to, me) : ShipJob.refit(r.design(), to, me);
             Map<String, Integer> owed = r == null ? Map.of() : r.owed();
             boolean stop = rnd.nextInt(4) == 0;
             int until = stop ? rnd.nextInt(j.steps().size() + 1) : Integer.MAX_VALUE;
@@ -664,7 +656,7 @@ public final class ShipyardTests {
                 ShipJob.End e = j.end(owed);
                 e.back().forEach((k, n) -> purse.merge(k, n, Integer::sum));
                 ShipCost.Change c = r == null ? new ShipCost.Change(ShipCost.of(to), Map.of(), Map.of())
-                        : r.wrecked() ? new ShipCost.Change(ShipCost.rebuild(to), Map.of(), ShipCost.owed(to)) : ShipCost.refit(r.design(), to, owed);
+                        : ShipCost.refit(r.design(), to, owed);
                 c.pay().forEach((k, n) -> want.merge(k, -n, Integer::sum));
                 c.back().forEach((k, n) -> want.merge(k, n, Integer::sum));
                 exact &= e.owed().equals(c.owed());
@@ -675,8 +667,7 @@ public final class ShipyardTests {
             }
             before.forEach((k, n) -> want.merge(k, n, Integer::sum));
             exact &= sameItems(want, purse);
-            if (r != null && rnd.nextInt(6) == 0) r = r.wreck();
-            else if (r != null && rnd.nextInt(10) == 0) {
+            if (r != null && rnd.nextInt(10) == 0) {
                 HangarRules.scrap(r).forEach((k, n) -> purse.merge(k, n, Integer::sum));
                 r = null;
             }
@@ -684,8 +675,8 @@ public final class ShipyardTests {
         }
         check("a finished job takes and gives what the refit costs, to the item", exact);
         check("a stopped one gives back everything it took", stopped);
-        check("jobs, wrecks and scrapping never make items", never);
-        check("a wreck scraps for nothing", HangarRules.scrap(ShipRecord.fresh(me, plated).wreck()).isEmpty());
+        check("jobs and scrapping never make items", never);
+        check("a ship nobody paid for scraps for nothing", HangarRules.scrap(ShipRecord.fresh(me, plated).withOwed(ShipCost.of(plated))).isEmpty());
         check("a ship scraps for what it cost", HangarRules.scrap(ShipRecord.fresh(me, plated)).equals(ShipCost.of(plated)));
         check("three ships, four at rank 5, five at rank 8", HangarRules.slots(1) == 3 && HangarRules.slots(4) == 3 && HangarRules.slots(5) == 4 && HangarRules.slots(8) == 5 && HangarRules.slots(12) == 5);
 
@@ -801,7 +792,7 @@ public final class ShipyardTests {
         ShipLayout scout = DART.with(ShipPart.SPRINT_DRIVE).with(ShipPart.LIGHT_TANK);
         ShipRecord r = ShipRecord.fresh(UUID.randomUUID(), Hull.DART).withFuel(3).withDesign(scout);
         check("a refit to smaller cells lets the extra energy go", r.fuel() == 1 && r.design().equals(scout));
-        check("the layout rides through a new body and a wreck", r.withBody(UUID.randomUUID()).wreck().design().equals(scout));
+        check("the layout rides through a new body and a beating", r.withBody(UUID.randomUUID()).withCrippled(true).design().equals(scout));
         check("a ship with a hold works a colony route", ShipRules.routeLots(ShipStats.of(DART)) == 1);
         check("a deep hold works it twice over, and a cabin instead not at all", ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.DEEP_HOLD))) == 2
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);

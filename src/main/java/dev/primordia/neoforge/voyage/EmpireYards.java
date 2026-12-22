@@ -110,6 +110,27 @@ public final class EmpireYards {
         return true;
     }
 
+    /** The player's own hurt ship at this empire's post, if the post would mend it for pay: allies mend for nothing. */
+    private static Optional<ShipEntity> hurt(ServerPlayer p, String empireId) {
+        return Jumps.body(p).filter(s -> s.level() == p.level() && s.getHealth() < s.getMaxHealth() && !s.paidMending() && !ShipTools.atDock(p.serverLevel(), s)
+                && ShipTools.postAt(p.serverLevel(), s).filter(empireId::equals).isPresent());
+    }
+
+    private static int price(ShipEntity s) {
+        return Yards.mendPrice(s.design(), 1 - (s.crippled() ? 0 : s.getHealth() / s.getMaxHealth()));
+    }
+
+    /** Pays for the ship at the post to be mended, all of it. */
+    static boolean mend(ServerPlayer p, String empireId, Empire e) {
+        Optional<ShipEntity> s = hurt(p, empireId);
+        Optional<dev.primordia.core.civ.Town> town = Voyage.town(p);
+        if (s.isEmpty() || town.isEmpty() || !dev.primordia.core.voyage.EmpireRules.trades(Empires.relation(p.server, town.get().id(), empireId).stance())) return false;
+        if (refused(p, e, Money.balance(p) < price(s.get()) ? Optional.of("no_money") : Optional.empty()) || !Money.pay(p, price(s.get()), MoneyRules.MEND)) return false;
+        s.get().paidMending(true);
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.mending", s.get().design().name());
+        return true;
+    }
+
     private static boolean refused(ServerPlayer p, Empire e, Optional<String> no) {
         no.ifPresent(code -> Notify.bar(p, Notify.Tone.NOTE, "voyage.hail.no." + code, e.name()));
         return no.isPresent();
@@ -121,6 +142,12 @@ public final class EmpireYards {
         int money = Money.balance(p);
         CompoundTag t = goods(maker(e), offers(p.server, empireId, e), id -> licence(p, id, found, money).orElse(""), l -> ship(p, l, found, money).orElse(""));
         t.putString("Shut", shut(p, town, place, empireId, e).orElse(""));
+        hurt(p, empireId).ifPresent(s -> {
+            CompoundTag m = new CompoundTag();
+            m.putInt("Price", price(s));
+            m.putString("No", money < price(s) ? "no_money" : "");
+            t.put("Mend", m);
+        });
         t.put("Tools", tools(e.trait(), part -> tool(p, town, place, empireId, part, found, money).orElse("")));
         return t;
     }

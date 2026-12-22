@@ -43,6 +43,7 @@ to another loader only needs a new `neoforge`-style layer.
   writing player-facing text; the tests enforce its banned words.
 - `PROJECT_CONTEXT.md`: architecture and handoff notes.
 - `ROADMAP.md`: design rules, where things stand and what comes next.
+- `docs/rival-chiefs.md`: how rival chiefs fight, and what war parties and vehicles do to them.
 - `docs/shipyard.md`: ships built from modules, and how to add one.
 - `docs/ui-kit.md`: how every screen and the HUD are drawn.
 - `docs/events.md`: events for add-ons.

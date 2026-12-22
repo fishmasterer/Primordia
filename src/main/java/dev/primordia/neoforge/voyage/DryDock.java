@@ -141,7 +141,7 @@ public final class DryDock {
             }
         }
         if (job.kind() != ShipJob.Kind.REFIT) {
-            boolean room = job.kind() == ShipJob.Kind.WRECK || Hangars.makeRoom(d, level.getServer(), owner);
+            boolean room = Hangars.makeRoom(d, level.getServer(), owner);
             ShipRecord r = d.ship(owner).orElse(ShipRecord.fresh(owner, job.to()));
             if (!room || Hangars.body(d, level, pos, r, builder.getYRot()) == null) {
                 if (!free) give(level, pos, builder, job.taken());
@@ -266,7 +266,7 @@ public final class DryDock {
 
     /**
      * Ends a job early: everything taken comes back and the ship is what it was. A new ship is gone again, and the one it
-     * replaced comes back out; a wreck is a wreck again.
+     * replaced comes back out.
      */
     static void stop(ServerLevel level, Voyage.Data d, UUID owner, Job j) {
         MinecraftServer server = level.getServer();
@@ -280,8 +280,7 @@ public final class DryDock {
                 b.spillBay(); // nothing can have been put in it, but nothing is ever lost with it either
                 b.discard();
             });
-            if (j.job.kind() == ShipJob.Kind.WRECK) d.ship(owner).ifPresent(r -> d.putShip(r.wreck()));
-            else Hangars.newestOut(d, level, j.pad.pos(), owner);
+            Hangars.newestOut(d, level, j.pad.pos(), owner);
         }
         give(level, j.pad.pos(), builder, j.job.taken());
         if (builder != null) Notify.bar(builder, Notify.Tone.NOTE, "voyage.dock.stopped", j.job.to().name());
@@ -293,14 +292,6 @@ public final class DryDock {
         Voyage.Data d = Voyage.Data.get(level.getServer());
         Voyage.Site site = new Voyage.Site(Voyage.dim(level), pos.immutable());
         for (var e : List.copyOf(d.jobs.entrySet())) if (e.getValue().pad.equals(site)) stop(level, d, e.getKey(), e.getValue());
-    }
-
-    /** The ship being built was destroyed all the same: its job ends, and its record is left to say what became of it. */
-    static void wrecked(ServerLevel level, ShipEntity ship) {
-        Voyage.Data d = Voyage.Data.get(level.getServer());
-        Job j = ship.owner() == null ? null : d.jobs.get(ship.owner());
-        ServerLevel at = j == null ? null : Jumps.level(level.getServer(), j.pad.dim());
-        if (at != null) stop(at, d, ship.owner(), j);
     }
 
     // ---- the screen at the pad --------------------------------------------------------------------------------

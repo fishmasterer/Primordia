@@ -634,6 +634,12 @@ public final class ShipMesh {
                 raw(b, -1, 0.5f, -1, 1, 2, 1, Mat.HULL);
                 raw(b, -3.5f, -0.5f, -3, 3.5f, 0.5f, 3, Mat.TRIM);
             }
+            case REPAIR_PACK -> {
+                raw(b, -2, 0, -2.5f, 2, 3, 2.5f, Mat.HULL);
+                raw(b, -2.2f, 1.2f, -0.5f, 2.2f, 1.9f, 0.5f, Mat.TRIM);
+                raw(b, -0.5f, 3, -1.5f, 0.5f, 3.4f, 1.5f, Mat.TRIM);
+                raw(b, -1.5f, 3, -0.5f, 1.5f, 3.4f, 0.5f, Mat.TRIM);
+            }
             case RIVER_LINE -> {
                 raw(b, -2, 1.5f, -4, 2, 3, 3, Mat.HULL);
                 raw(b, -0.5f, -0.5f, -3.5f, 0.5f, 1.5f, 2.5f, Mat.TRIM);

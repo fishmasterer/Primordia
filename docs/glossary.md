@@ -141,8 +141,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
 | Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |
 | Licence | Bought from an empire: the right to build one of its maker's modules | permit, blueprint |
-| Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck (that is your own) |
-| Salvage; Claim, Strip | What you do with a hulk: keep it as a wreck, or take it apart to learn a module | loot, dismantle |
+| Crippled; Tow | A player's ship with no hull left: slow and out of the fight until a dock mends it, with everything aboard. A tow brings it to one | wrecked, destroyed |
+| Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
+| Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Ship door | The bay door, hatch or helm you go through between a ship and its rooms; the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
@@ -188,12 +189,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Quake | A giant's or stout-legged apex's stomp that shakes anyone off a narrow column | earthquake, shockwave |
 | Shaken | Caught healing by a boss: no healing, given or taken, for 6 seconds | silenced, cursed, wounded |
 | Shield breaker | The red move a boss makes at someone who keeps bracing | guard break |
-| Phase | A part of a giant's or apex's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
+| Phase | A part of a giant's, apex's or city chief's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
+| Champion | A rival chief who has been struck: it fights as a boss, in its camp or by its bell. A chief you befriend, trade with or have won is never one | captain, mini-boss, elite |
+| Last stand | A besieged city's chief by its bell, with two honour guards, once the square is taken | final phase, boss room |
+| Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
 | Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
-| Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
+| Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
@@ -201,6 +205,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
 | Tide pool, sandbar (Selke), arch, catch ledge (Loft) | What stands round the Waymark on those two planets: water and dry spots to beach Undertow on, and cover from Highwing's dive with a ledge below the edge for whoever is thrown off | lagoon, platform |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
+| People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
+| Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
+| Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |

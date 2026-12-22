@@ -28,12 +28,18 @@ public final class PlanetLives {
     public static PlanetRecipe.Life roll(long seed, Climate climate, List<String> hazards, boolean sea) {
         SplittableRandom r = new SplittableRandom(seed ^ 0x3C6EF372FE94F82BL);
         if (r.nextDouble() < DEAD) return PlanetRecipe.Life.NONE;
+        // alive(seed) reads the same first draw: keep the two together.
         List<PlanetFamily> fit = families(climate, hazards, sea);
         PlanetFamily family = fit.get(r.nextInt(fit.size()));
         int species = FEWEST + r.nextInt(MOST - FEWEST + 1);
         boolean apex = r.nextDouble() < APEX;
         double turn = r.nextDouble() * 2 * Math.PI, far = LAIR_NEAR + r.nextDouble() * (LAIR_FAR - LAIR_NEAR);
         return new PlanetRecipe.Life(family.id, species, apex, (int) Math.round(StrictMath.cos(turn) * far), (int) Math.round(StrictMath.sin(turn) * far));
+    }
+
+    /** Whether a planet of this seed has life, known from the seed alone, so the galaxy can count living planets without rolling any. */
+    public static boolean alive(long seed) {
+        return new SplittableRandom(seed ^ 0x3C6EF372FE94F82BL).nextDouble() >= DEAD;
     }
 
     public static List<PlanetFamily> families(Climate climate, List<String> hazards, boolean sea) {

@@ -59,7 +59,7 @@ public final class SiegeGameTests {
     private static final int RING = RivalCityLayout.wallRing(CitySize.TOWN);
 
     /** A town, and a walled rival town it besieges, its record placed on open ground far off the test grid. */
-    private record Field(MinecraftServer server, ServerLevel level, ServerPlayer p, Town town, UUID city, BlockPos centre, BlockPos banner) {
+    record Field(MinecraftServer server, ServerLevel level, ServerPlayer p, Town town, UUID city, BlockPos centre, BlockPos banner) {
         static Field of(GameTestHelper helper, int away) {
             ServerPlayer p = TestPlayers.mock(helper);
             p.setGameMode(GameType.SURVIVAL);

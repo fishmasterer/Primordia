@@ -123,6 +123,8 @@ public final class JournalGuide {
             new Page("rivals", "Rival tribes", List.of(
                     "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
                     "Win each rival one of two ways. Befriend it: play music at its Totem. Or conquer it: break its Totem and beat its chief.",
+                    "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
+                    "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. A team shares one town, on your home planet.",
@@ -237,6 +239,10 @@ public final class JournalGuide {
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. By day the crews shoot at vehicles only, so bring catapults and knock out what you can. An engine still standing at dusk is in the fight.",
                     "A ram or tower at the wall brings out the city's war wagon, once a night, from a side gate. Knock it out or bring down its crew. A crewed war vehicle in the square stops guards from winning the siege meter back.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home when the fighting is over. Use it by a Vehicle Workshop to mend it for a quarter of its cost.")),
+            new Page("last_stand", "A city's last stand", List.of(
+                    "With the square yours, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
+                    "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
+                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
@@ -245,7 +251,7 @@ public final class JournalGuide {
             new Page("voyage", "Launch Pad and your ship", List.of(
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
-                    "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.",
+                    "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
                     "The gold line at the top of your screen is the stage's goal: take the Waymarks' marks, then rekindle the Kiln. Under it are your next steps. They count for your whole team, so a crew reads the same road.")),
             new Page("flight", "Flying your ship", List.of(
                     "The ship comes round to where you look, as fast as it can turn. W goes, S backs off, A and D swing the view and jump climbs. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
@@ -287,13 +293,13 @@ public final class JournalGuide {
             new Page("ship_makers", "Makers, licences and hulks", List.of(
                     "At a star an empire holds, hail it from the galaxy map and open Shipyard. Each empire's makers have their own modules: better at one thing, but heavier and dearer.",
                     "A licence lets you build one of their modules. It costs [money] and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
-                    "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
+                    "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar, crippled: take it out and your pad mends it. Strip it and it teaches you one of its modules.",
                     "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
             new Page("ship_inside", "Inside your ship", List.of(
                     "Use a ship's bay door to go inside. In your seat, press [key:inside] to get up, even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
                     "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
-                    "If the ship is wrecked, you are put at the wreck and what your chests held falls there. Your blocks are still in place when it is made again. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
+                    "If the ship is crippled, everyone and everything inside stays where it is. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",
                     "At the helm, press [key:dock] to ask. The other pilot presses [key:dock] to agree. Neither ship can move until one of you presses it again to undock.",
@@ -411,7 +417,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "orders", "spire")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal")));

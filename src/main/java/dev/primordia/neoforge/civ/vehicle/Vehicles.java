@@ -494,6 +494,21 @@ public final class Vehicles {
         return false;
     }
 
+    /** A crewed ram on the move runs into the chief making its last stand: that shakes it, and takes no health. */
+    public static boolean ramChampion(ServerLevel level, VehicleEntity v) {
+        if (v.knockedOut() || v.town() == null || !(v.getFirstPassenger() instanceof net.minecraft.world.entity.LivingEntity by)
+                || Math.hypot(v.getX() - v.xo, v.getZ() - v.zo) < dev.primordia.core.companion.ChampionRules.RAM_SPEED) return false;
+        for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), 0, v.town())) {
+            var chief = dev.primordia.neoforge.civ.war.Sieges.captainFor(level, v.town(), c.id())
+                    .filter(e -> e.getBoundingBox().intersects(v.getBoundingBox().inflate(SiegeHooks.RAM_REACH, 0, SiegeHooks.RAM_REACH)));
+            if (chief.isEmpty() || !dev.primordia.neoforge.civ.war.Sieges.inParty(level, v) || !chief.get().champion().rammed(by)) continue;
+            level.playSound(null, chief.get().blockPosition(), PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);
+            level.broadcastEntityEvent(v, VehicleEntity.EVENT_RAM);
+            return true;
+        }
+        return false;
+    }
+
     /** A crewed, parked catapult lobs at the nearest wall post in range. Returns whether it threw. */
     public static boolean throwCatapult(ServerLevel level, VehicleEntity v) {
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), SiegeHooks.CATAPULT_RANGE, v.town())) {

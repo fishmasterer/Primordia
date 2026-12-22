@@ -1,5 +1,5 @@
 {
-    DataVersion: 9,
+    DataVersion: 10,
     Beacons: [],
     Depots: {},
     Drives: {

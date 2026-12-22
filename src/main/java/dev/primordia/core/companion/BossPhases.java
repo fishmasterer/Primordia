@@ -22,7 +22,11 @@ public final class BossPhases {
         /** The same from start to end. */
         PLAIN,
         /** One phase, and a call to the herd. */
-        ALPHA, GIANT, APEX
+        ALPHA, GIANT, APEX,
+        /** The chief of a rival tribe: one phase, and a call to its guards ({@link ChampionRules}). */
+        TRIBE_CHAMPION,
+        /** The chief of a rival city: two phases, with chains in the second. */
+        CITY_CHAMPION
     }
 
     /** Health at which a giant's second phase starts, and an apex's second and third. */
@@ -34,6 +38,7 @@ public final class BossPhases {
     public static int phase(Plan plan, double health) {
         return switch (plan) {
             case GIANT -> health <= GIANT_SECOND ? 2 : 1;
+            case CITY_CHAMPION -> health <= ChampionRules.CITY_SECOND ? 2 : 1;
             case APEX -> health <= APEX_THIRD ? 3 : health <= APEX_SECOND ? 2 : 1;
             default -> 1;
         };
@@ -63,7 +68,7 @@ public final class BossPhases {
     /** The shortest rest a heavy move can end in, which still counts as an opening. */
     public static final int SHORTEST_OPENING_TICKS = (int) Math.round(Weight.HEAVY.recovery * LAST_REST);
 
-    public static boolean chains(Plan plan, int phase) { return plan == Plan.APEX && phase >= 2; }
+    public static boolean chains(Plan plan, int phase) { return (plan == Plan.APEX || plan == Plan.CITY_CHAMPION) && phase >= 2; }
 
     /** Whether {@code second} may follow {@code first} in a chain: another move, and no second red one. */
     public static boolean follows(Kind first, Kind second) { return first != second && !(red(first) && red(second)); }

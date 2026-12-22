@@ -40,7 +40,7 @@ import java.util.UUID;
 
 /**
  * Salvage: an enemy ship that is brought down is sometimes left adrift as a hulk. Whoever beat it, or one of their team,
- * claims it as a wreck for their hangar or strips it for what it teaches. The first to choose decides.
+ * claims it, crippled, for their hangar or strips it for what it teaches. The first to choose decides.
  */
 public final class Hulks {
     private Hulks() {}
@@ -109,7 +109,7 @@ public final class Hulks {
         ServerLevel level = p.serverLevel();
         h.discard();
         if (claim) {
-            Hangars.arrive(p, ShipRecord.fresh(p.getUUID(), h.design()).wreck());
+            Hangars.arrive(p, ShipRecord.fresh(p.getUUID(), h.design()).withCrippled(true).withOwed(dev.primordia.core.voyage.ship.ShipCost.of(h.design()))); // nobody paid for it, so it scraps for nothing
             Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.claimed", h.design().name());
             level.playSound(null, h.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
         } else {

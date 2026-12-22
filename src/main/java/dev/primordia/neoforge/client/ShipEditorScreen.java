@@ -218,7 +218,7 @@ public class ShipEditorScreen extends Screen {
             design = l;
             nameValue = l.name();
         });
-        if (yard.getBoolean("Wrecked") || !yard.getList("Hangar", Tag.TAG_COMPOUND).isEmpty()) group = Group.SHIPS;
+        if (!yard.getList("Hangar", Tag.TAG_COMPOUND).isEmpty()) group = Group.SHIPS;
     }
 
     /** Works on the ship on the pad, from how it is now. */
@@ -267,9 +267,8 @@ public class ShipEditorScreen extends Screen {
         PacketDistributor.sendToServer(new VoyagePayloads.Yard(msg.pos(), yard.getUUID("Owner"), act, text, n));
     }
 
-    /** What Build takes and gives back. A wreck is made again as it was, for half. */
+    /** What Build takes and gives back. */
     private ShipCost.Change cost() {
-        if (yard.getBoolean("Wrecked") && !fresh) return new ShipCost.Change(ShipCost.rebuild(from), Map.of(), owed);
         return ShipCost.refit(from, current(), owed);
     }
 
@@ -451,10 +450,10 @@ public class ShipEditorScreen extends Screen {
         }
         if (group == Group.SHIPS && want.isEmpty()) {
             if (mine() && !yard.getBoolean("None")) {
-                out.add(Entry.of(new Own(Own.Kind.OUT, ShipLayout.decode(msg.design()).orElse(from), -1, Tidepool.tr(yard.getBoolean("Wrecked") ? "voyage.hangar.wreck" : "voyage.hangar.on_pad"))));
+                out.add(Entry.of(new Own(Own.Kind.OUT, ShipLayout.decode(msg.design()).orElse(from), -1, Tidepool.tr(yard.getBoolean("Crippled") ? "voyage.hangar.crippled" : "voyage.hangar.on_pad"))));
                 for (int i = 0; i < hangar().size(); i++) {
                     CompoundTag t = hangar().getCompound(i);
-                    String about = t.getBoolean("Wrecked") ? Tidepool.tr("voyage.hangar.wreck") : t.getInt("Stacks") + t.getInt("Creatures") > 0
+                    String about = t.getBoolean("Crippled") ? Tidepool.tr("voyage.hangar.crippled") : t.getInt("Stacks") + t.getInt("Creatures") > 0
                             ? loaded(t.getInt("Stacks"), t.getInt("Creatures")) : Tidepool.tr("voyage.hangar.away");
                     int row = i;
                     ShipLayout.decode(t.getString("Design")).ifPresent(l -> out.add(Entry.of(new Own(Own.Kind.HANGAR, l, row, about))));
@@ -903,14 +902,14 @@ public class ShipEditorScreen extends Screen {
     /** In the bar at the bottom: Build, and Board and Close under it. */
     private void buildBar() {
         int x = width - 12 - BUTTONS_W, half = (BUTTONS_W - 2) / 2;
-        refitButton = tb(Tidepool.tr(fresh ? "voyage.editor.build_new" : yard.getBoolean("Wrecked") ? "voyage.editor.rebuild" : "voyage.editor.refit"), b -> refit()).bounds(x, barY + 7, BUTTONS_W, 18).primary().tooltip(tip("voyage.editor.refit.tip")).build();
+        refitButton = tb(Tidepool.tr(fresh ? "voyage.editor.build_new" : "voyage.editor.refit"), b -> refit()).bounds(x, barY + 7, BUTTONS_W, 18).primary().tooltip(tip("voyage.editor.refit.tip")).build();
         refitButton.active = canRefit();
         addRenderableWidget(refitButton);
         Button board = tb(Tidepool.tr("voyage.editor.board"), b -> {
             PacketDistributor.sendToServer(new VoyagePayloads.Board(msg.pos()));
             onClose();
         }).bounds(x, barY + 27, half, 15).tooltip(tip("voyage.editor.board.tip")).build();
-        board.active = mine() && !yard.getBoolean("None") && !yard.getBoolean("Wrecked");
+        board.active = mine() && !yard.getBoolean("None");
         addRenderableWidget(board);
         addRenderableWidget(tb(Tidepool.tr("voyage.editor.cancel"), b -> onClose()).bounds(x + half + 2, barY + 27, half, 15).build());
     }
@@ -986,7 +985,7 @@ public class ShipEditorScreen extends Screen {
         if (checked != design) {
             issues = FlightCheck.of(design, found, from, aboard);
             // The deck comes after what is wrong with the ship and before the warnings.
-            String deck = yard.getBoolean("Wrecked") && !fresh ? "" : dev.primordia.core.voyage.ship.DeckRules.says(design.shipClass(), deckState());
+            String deck = dev.primordia.core.voyage.ship.DeckRules.says(design.shipClass(), deckState());
             if (!deck.isEmpty()) {
                 issues = new ArrayList<>(issues);
                 int at = (int) issues.stream().filter(Issue::error).count();
@@ -1347,7 +1346,6 @@ public class ShipEditorScreen extends Screen {
 
     /** What it costs doesn't matter here: the dry dock takes it from the chests by the pad, and waits for what is missing. */
     private boolean canRefit() {
-        if (yard.getBoolean("Wrecked") && !fresh) return mine();
         return !current().equals(from) && FlightCheck.error(issues()).isEmpty() && fits();
     }
 
@@ -2006,7 +2004,7 @@ public class ShipEditorScreen extends Screen {
             T.heading(g, font, Tidepool.fit(font, l.name(), w), x, y, w);
             ShipStats s = ShipStats.of(l);
             y = lines(g, Tidepool.tr("voyage.hangar.ship", l.shipClass().toString(), s.seats(), s.cargo()), x, y + 12, w, bottom, T.text());
-            lines(g, Tidepool.tr(t.getBoolean("Wrecked") ? "voyage.hangar.row_wreck" : t.getInt("Stacks") + t.getInt("Creatures") > 0 ? "voyage.hangar.row_loaded" : "voyage.hangar.row_empty"), x, y, w, bottom, T.muted());
+            lines(g, Tidepool.tr(t.getBoolean("Crippled") ? "voyage.hangar.row_crippled" : t.getInt("Stacks") + t.getInt("Creatures") > 0 ? "voyage.hangar.row_loaded" : "voyage.hangar.row_empty"), x, y, w, bottom, T.muted());
             return;
         }
         if (e == null) return;

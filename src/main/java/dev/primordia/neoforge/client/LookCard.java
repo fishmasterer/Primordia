@@ -183,6 +183,7 @@ public final class LookCard {
         else if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
         else if (c.isTame() && known != null && !known.owner().isEmpty()) line = Component.translatable("primordia.look.owned_by", known.owner());
         else line = Component.translatable(c.isTame() ? "primordia.look.tamed" : "primordia.look.wild");
+        if (c.isChampion() || c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL && known != null && !known.odds().isEmpty()) return Component.translatable("primordia.look.champion").append(" · ").append(line);
         String rank = c.rank().title;
         return rank.isEmpty() ? line : Component.literal(rank + " · ").append(line);
     }

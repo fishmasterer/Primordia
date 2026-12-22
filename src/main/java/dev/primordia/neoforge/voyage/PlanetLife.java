@@ -755,7 +755,9 @@ public final class PlanetLife {
             Planet planet = Planets.get(id).orElse(null);
             if (planet == null) continue;
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
-            out.add(SurveyRules.page(id, planet, species, RuntimePlanets.recipe(p.server, id).map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
+            Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
+            out.add(SurveyRules.page(id, planet, species, recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
+                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of())));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
     }
@@ -789,6 +791,9 @@ public final class PlanetLife {
                 lines.add(lt);
             }
             t.put("Lines", lines);
+            ListTag traits = new ListTag();
+            for (String line : e.traits()) traits.add(net.minecraft.nbt.StringTag.valueOf(line));
+            t.put("Traits", traits);
             list.add(t);
         }
         tag.put("Planets", list);
@@ -804,7 +809,8 @@ public final class PlanetLife {
                 CompoundTag lt = (CompoundTag) y;
                 lines.add(new PlanetPage.Line(lt.getString("Key"), lt.getString("Arg"), lt.getBoolean("Done"), lt.getInt("Dna")));
             }
-            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines));
+            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines,
+                    t.getList("Traits", Tag.TAG_STRING).stream().map(Tag::getAsString).toList()));
         }
         return new PlanetPage(out, tag.getInt("Waymarks"), tag.getInt("Needed"));
     }
