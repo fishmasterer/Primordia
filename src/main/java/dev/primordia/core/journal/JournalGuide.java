@@ -254,7 +254,7 @@ public final class JournalGuide {
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
                     "The gold line at the top of your screen is the stage's goal: take the Waymarks' marks, then rekindle the Kiln. Under it are your next steps. They count for your whole team, so a crew reads the same road.")),
             new Page("flight", "Flying your ship", List.of(
-                    "The ship comes round to where you look, as fast as it can turn. W and S set the throttle, A and D slide, jump climbs and sprint sinks. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
+                    "The ship comes round to where you look. W and S set the throttle, A and D slide, jump climbs and sprint sinks. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
                     "In first person you sit in a real cockpit, with live screens and open glass. In third person you watch from behind the ship. A heavy ship turns slower: more engines, or more power to them, turn it faster.",
                     "Only the pilot steers: the owner, or a friend Crew lets fly who sits down first. Everyone else takes the next free seat. [key:seat] moves you along, and [key:inside] gets you up to walk about the ship, even in flight.",
                     "Climb past the clouds to y 320 and you leave the sky for the Deep. Fly into a planet's air to come down over its land.",

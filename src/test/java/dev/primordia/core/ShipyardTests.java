@@ -1181,6 +1181,30 @@ public final class ShipyardTests {
     }
 
     /** Engines against mass, a throttle that stays, a drift in the Deep, and never a tick that jumps. */
+    /** Speed you can feel: wind, a wider view, bent light and the engines' sound all follow the ship, within their limits. */
+    static void feels() {
+        check("no wind past a slow ship, and most at top speed", dev.primordia.core.voyage.ship.SpeedFeel.wind(0.3, false) == 0
+                && dev.primordia.core.voyage.ship.SpeedFeel.wind(1, false) > dev.primordia.core.voyage.ship.SpeedFeel.wind(0.7, false)
+                && dev.primordia.core.voyage.ship.SpeedFeel.wind(1, true) <= 1);
+        boolean wider = true;
+        for (double v = 0; v <= 1.4; v += 0.05) for (boolean b : new boolean[]{false, true})
+            wider &= dev.primordia.core.voyage.ship.SpeedFeel.wider(v, b) <= dev.primordia.core.voyage.ship.SpeedFeel.MOST_WIDER + 1e-9 && dev.primordia.core.voyage.ship.SpeedFeel.wider(v, b) >= 0;
+        check("the view never widens past eight degrees", wider && dev.primordia.core.voyage.ship.SpeedFeel.wider(1.35, true) > 7.9);
+        check("the stars keep still under 60% of top speed", dev.primordia.core.voyage.ship.SpeedFeel.bend(0.59, false, 0) == 0
+                && dev.primordia.core.voyage.ship.SpeedFeel.bend(1, true, 1) < 0.7);
+        double ahead = dev.primordia.core.voyage.ship.SpeedFeel.seen(0.5, 0.4), behind = dev.primordia.core.voyage.ship.SpeedFeel.seen(-0.5, 0.4);
+        check("stars ahead bunch toward the nose, and behind spread out", ahead > 0.5 && behind > -0.5 && dev.primordia.core.voyage.ship.SpeedFeel.seen(1, 0.4) == 1
+                && Math.abs(dev.primordia.core.voyage.ship.SpeedFeel.seen(-1, 0.4) + 1) < 1e-9 && dev.primordia.core.voyage.ship.SpeedFeel.seen(0.3, 0) == 0.3);
+        int blue = dev.primordia.core.voyage.ship.SpeedFeel.tint(0xC8C8C8, dev.primordia.core.voyage.ship.SpeedFeel.shift(1, 0.4)),
+                red = dev.primordia.core.voyage.ship.SpeedFeel.tint(0xC8C8C8, dev.primordia.core.voyage.ship.SpeedFeel.shift(-1, 0.4));
+        check("ahead is bluer and behind redder", (blue & 255) > (blue >> 16 & 255) && (red >> 16 & 255) > (red & 255));
+        check("a ship coming sounds higher than one going", dev.primordia.core.voyage.ship.SpeedFeel.passing(-20) > 1 && dev.primordia.core.voyage.ship.SpeedFeel.passing(20) < 1
+                && dev.primordia.core.voyage.ship.SpeedFeel.passing(0) == 1 && dev.primordia.core.voyage.ship.SpeedFeel.passing(-1e9) <= 2);
+        check("the burn rises with the throttle, and there is no wind in the Deep", dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(1, 1) > dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(0.2, 0.2)
+                && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, false, true) == 0 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, true) >= dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, false)
+                && dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(1) < dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(0));
+    }
+
     static void flies() {
         List<ShipLayout> ships = new ArrayList<>(List.of(DART, classB(), classC()));
         for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
@@ -1481,6 +1505,7 @@ public final class ShipyardTests {
                 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 90, west)) == 0 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 180, west)) == -90);
         check("distances fit a small screen", dev.primordia.core.voyage.ship.Places.far(340.4).equals("340") && dev.primordia.core.voyage.ship.Places.far(1234).equals("1.2k"));
         flies();
+        feels();
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);

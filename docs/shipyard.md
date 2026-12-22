@@ -396,6 +396,39 @@ the pad again the next time its owner uses it.
   `FlightRules.sink`. A touch-down over 7 blocks a second costs up to a twentieth of the hull, never the last tenth.
 - **What the server allows.** 1.2 times what the ship can do now (with its boost if it has one), saved up for two seconds
   (`FlightRules.refill`). A message past that is refused and the ship set back.
+- **No boost while crippled.** The server refuses it and says why.
+
+## Moving parts
+
+A ship has channels that say what it is doing (`ShipAnim.On`): throttle, boost, turn, climb, drift, brake, speed, gear,
+ramp, collar, spool, load, shield, hit and energy. Each module's file says what its boxes do with them (`ShipAnim.Does`):
+glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without code of its own.
+
+- Every game works the channels out for itself from what the ship already sends (`ShipEntity.animate`) and eases them a
+  little each tick (`ShipAnim.Running`). The only new synced value is the star drive's charge, `ShipEntity.setSpool`, in
+  twentieths, which the star travel work feeds while a jump charges.
+- Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
+  Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
+  dim as the cells run low.
+- The small jets puff on the side away from a slide, a climb, a brake or a hard turn (`ShipMesh.jets`).
+- The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
+
+## Speed you can feel
+
+All drawn and played on each player's own game from the ship's speed (`SpeedFeel`, pure, and `client/ShipFeel`,
+`client/ShipSounds`). The server sends nothing for it. Each part has a client setting: `shipFlames`, `shipWind`, `shipLight`
+and `shipSound`.
+
+- **Wind, in air.** From 40% of top speed streaks run past the glass, thicker and longer with speed, bluer in rain.
+  Vapour comes off the wing tips in a hard turn or a steep climb, and a wake through cloud height. Within 6 blocks of the
+  ground the ship blows up dust from the block below, snow, spray off water or leaves. At top speed and on a boost a pale
+  cone flickers at the nose. The view widens up to 8 degrees, scaled by the game's FOV effects.
+- **Bent light, in the Deep.** From 60% of top speed the stars ahead bunch toward the nose and turn blue and those behind
+  spread and redden, the way light really does it (`SpeedFeel.seen`, `shift`). On a boost each draws out into a short line.
+  As a jump charges, lines run in from the edges of the picture toward its middle. Off with another mod's shaders.
+- **Sound.** Layers, not one loop: an idle hum, a burn whose pitch and loudness follow the throttle, a roar on a boost, wind
+  in air (louder from the cockpit), the hull's deep hum in the Deep, the spool's rising tone and a boom at the jump, and
+  gear moving. Others hear a ship where it is, higher coming and lower going. The files are made by `tools/sounds/synth.py`.
 
 ## Power in flight
 

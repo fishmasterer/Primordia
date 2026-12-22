@@ -21,7 +21,7 @@ public final class SpeedFeel {
 
     /** How much wind runs past the hull, 0 to 1, at a share of top speed. A boost adds to it. */
     public static double wind(double speed, boolean boost) {
-        return clamp((speed - WIND_FROM) / (1 - WIND_FROM)) * (boost ? 1 : 0.85) + (boost ? 0.15 : 0);
+        return clamp(clamp((speed - WIND_FROM) / (1 - WIND_FROM)) * 0.85 + (boost ? 0.15 : 0));
     }
 
     /** How many degrees wider the view is, before the game's own "FOV effects" setting scales it. */
