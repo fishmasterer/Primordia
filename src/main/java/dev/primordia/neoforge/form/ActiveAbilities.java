@@ -73,6 +73,8 @@ public final class ActiveAbilities {
 
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
+        // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);
         if (slot == PlayerHeavy.SLOT) return !PlayerShots.busy(p) && PlayerHeavy.use(p); // the Heavy key (plan C3)
         if (PlayerShots.busy(p)) return false; // a shot being wound up commits you
         var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);

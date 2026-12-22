@@ -1,0 +1,161 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.tidepool.MicroSwimmers.Kind;
+import dev.primordia.core.tidepool.TidePoolLife;
+import dev.primordia.core.tidepool.TidePoolRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.tidepool.Leeches;
+import dev.primordia.neoforge.tidepool.MicroSwimmer;
+import dev.primordia.neoforge.tidepool.SwimSpine;
+import dev.primordia.neoforge.tidepool.TidePool;
+import dev.primordia.neoforge.tidepool.WaterPowers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Brief O in a real world: the Leechling's latch, the Spitfry's spine on kelp, and the spark gland's zap. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TidePoolLifeGameTests {
+    private TidePoolLifeGameTests() {}
+
+    private static final BlockPos NEST = new BlockPos(0, 1, 0);
+
+    /** Water from (1,1,1) to (size,2,size) with a Nest at the corner. */
+    private static void pool(GameTestHelper helper, int size) {
+        for (int x = 0; x <= size + 1; x++) for (int y = 1; y < 4; y++) for (int z = 0; z <= size + 1; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        for (int x = 1; x <= size; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= size; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
+        helper.setBlock(NEST, Primordia.NEST.get());
+    }
+
+    private static ServerPlayer spawnling(GameTestHelper helper, int step, Vec3 at) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        helper.assertTrue(TidePool.startInSea(p, helper.absolutePos(NEST)), "Sea start by a pool");
+        TidePool.set(p, TidePool.data(p).withGrowth(TidePoolRules.growthFor(step)));
+        p.moveTo(helper.absoluteVec(at));
+        return p;
+    }
+
+    private static void done(GameTestHelper helper, ServerPlayer p) {
+        helper.getLevel().getServer().getPlayerList().remove(p);
+        helper.succeed();
+    }
+
+    private static MicroSwimmer micro(GameTestHelper helper, Kind kind, Vec3 at) {
+        MicroSwimmer m = MicroSwimmer.create(helper.getLevel(), helper.absoluteVec(at), kind);
+        helper.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    /** Swaps the mock Spawnling's body for its own plus these parts. */
+    private static void wear(ServerPlayer p, String... ids) {
+        var body = dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow();
+        var parts = new java.util.ArrayList<>(body.parts());
+        for (String id : ids) parts.add(new dev.primordia.core.genome.PartPlacement(id, 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
+        p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withBody(java.util.Optional.of(body.withParts(parts))));
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aDashShakesOffALeechling(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 3, new Vec3(3.5, 1.2, 3.5));
+        int growth = TidePool.data(p).growth();
+        MicroSwimmer leech = micro(helper, Kind.LEECHLING, new Vec3(3.5, 1.4, 3.0));
+        helper.assertTrue(Leeches.latch(leech, p), "Latches onto a swimming Spawnling");
+        helper.assertTrue(leech.isLatched() && Leeches.carried(p) == leech, "Rides its back");
+        MicroSwimmer second = micro(helper, Kind.LEECHLING, new Vec3(3.0, 1.4, 3.5));
+        helper.assertFalse(Leeches.latch(second, p), "At most one on you");
+        helper.assertFalse(Leeches.shakes(leech, p, 0.05, false, false), "A slow swim doesn't shake it");
+        helper.assertTrue(TidePool.data(p).growth() == growth, "Its step's floor holds: nothing to drain at the start of a step");
+        helper.assertTrue(Leeches.shakes(leech, p, 0.3, true, false), "A dash shakes it off");
+        helper.assertTrue(!leech.isLatched() && leech.isStunned(), "Shaken off, it is stunned: an easy meal");
+        // An idle player is never latched onto.
+        WaterPowers.setStillTicks(p, TidePoolLife.STILL_TICKS);
+        helper.assertFalse(Leeches.mayLatch(p), "Never onto a player standing still for 30 seconds");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aSpineBreaksOnKelp(GameTestHelper helper) {
+        pool(helper, 5);
+        helper.setBlock(new BlockPos(2, 0, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(2, 1, 1), Blocks.KELP_PLANT);
+        helper.setBlock(new BlockPos(2, 2, 1), Blocks.KELP);
+        ServerPlayer p = spawnling(helper, 2, new Vec3(1.5, 1.2, 1.5));
+        MicroSwimmer spit = micro(helper, Kind.SPITFRY, new Vec3(5.5, 1.5, 4.5));
+        float health = p.getHealth();
+        SwimSpine spine = SwimSpine.fireAlong(spit, helper.absoluteVec(new Vec3(4.5, 1.5, 1.5)), new Vec3(-TidePoolLife.SPINE_SPEED, 0, 0));
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(spine.isRemoved(), "The spine is gone");
+            helper.assertTrue(spine.getX() > helper.absoluteVec(new Vec3(2.0, 0, 0)).x, "It broke on the kelp, not past it");
+            helper.assertTrue(p.getHealth() == health, "The Spawnling behind the kelp is unhurt");
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aZapStunsANeedlemaw(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(3.5, 1.2, 3.5));
+        wear(p, "primordia:spark_gland");
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(4.3, 1.3, 3.5));
+        float hp = needle.getHealth();
+        WaterPowers.recharge(p);
+        helper.assertTrue(WaterPowers.use(p, TidePoolLife.Power.SPARK.key), "The first key zaps");
+        helper.assertTrue(needle.isStunned(), "The Needlemaw is stunned");
+        helper.assertTrue(needle.getHealth() < hp, "And hurt");
+        helper.assertFalse(WaterPowers.use(p, TidePoolLife.Power.SPARK.key), "Then it recharges");
+        helper.assertTrue(WaterPowers.rechargeLeft(p, TidePoolLife.Power.SPARK) > 0, "Recharge running");
+        helper.assertFalse(WaterPowers.use(p, TidePoolLife.Power.INK.key), "No ink sac, no cloud");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void powersLeaveOtherSpawnlingsAloneWithoutPvp(GameTestHelper helper) {
+        helper.assertFalse(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP.get(), "Creature fighting is off by default");
+        pool(helper, 5);
+        ServerPlayer a = spawnling(helper, 1, new Vec3(3.5, 1.2, 3.5));
+        ServerPlayer b = spawnling(helper, 4, new Vec3(4.1, 1.2, 3.5));
+        wear(a, "primordia:spark_gland", "primordia:ink_sac", "primordia:mouth_sucker");
+        float hp = b.getHealth();
+        WaterPowers.recharge(a);
+        helper.assertTrue(WaterPowers.use(a, TidePoolLife.Power.SPARK.key), "The zap fires");
+        helper.assertTrue(WaterPowers.use(a, TidePoolLife.Power.INK.key), "The ink fires");
+        helper.assertFalse(WaterPowers.suckable(a, b), "A sucker won't take hold of another Spawnling");
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(b.getHealth() == hp, "The other Spawnling is unhurt by zap and ink");
+            helper.assertFalse(b.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "And not stunned");
+            helper.assertFalse(b.isPassenger() || a.isPassenger(), "Nobody rides anybody");
+            helper.getLevel().getServer().getPlayerList().remove(b);
+            done(helper, a);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aSpinePassesThroughALandPlayer(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer keep = spawnling(helper, 2, new Vec3(5.5, 1.2, 5.5));
+        ServerPlayer land = TestPlayers.mock(helper);
+        land.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        land.moveTo(helper.absoluteVec(new Vec3(3.5, 1.0, 1.5)));
+        helper.assertFalse(TidePool.isSpawnling(land), "A land-stage player");
+        MicroSwimmer spit = micro(helper, Kind.SPITFRY, new Vec3(5.5, 1.5, 3.5));
+        float hp = land.getHealth();
+        SwimSpine spine = SwimSpine.fireAlong(spit, helper.absoluteVec(new Vec3(4.8, 1.5, 1.5)), new Vec3(-TidePoolLife.SPINE_SPEED, 0, 0));
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(land.getHealth() == hp, "The land player feels nothing");
+            helper.assertTrue(spine.getX() < land.getX(), "The spine flew on past them");
+            helper.getLevel().getServer().getPlayerList().remove(land);
+            done(helper, keep);
+        });
+    }
+}

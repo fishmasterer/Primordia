@@ -40,6 +40,12 @@ public final class SwimParts {
     public static final String BARB = "primordia:snout_barb";
     /** The speed part: a jet fin that makes a Spawnling swim faster. */
     public static final String JET = "primordia:fin_jet";
+    /** The zap part: a spark gland ({@link TidePoolLife}), found on Ringfins. */
+    public static final String SPARK = "primordia:spark_gland";
+    /** The poison-cloud part: an ink sac ({@link TidePoolLife}), found on Bloatfins. */
+    public static final String INK = "primordia:ink_sac";
+    /** The drain part: a sucker mouth ({@link TidePoolLife}), found on Leechlings. */
+    public static final String SUCKER = "primordia:mouth_sucker";
 
     /**
      * Swim parts that are found, not grown into: each comes only from a micro-swimmer that wears it, as 9 of Spore's 12
@@ -54,6 +60,9 @@ public final class SwimParts {
         m.put("primordia:detail_quills", MicroSwimmers.Kind.STINGBELL);
         m.put("primordia:spikes_back", MicroSwimmers.Kind.SHELLMITE);
         m.put(BARB, MicroSwimmers.Kind.LURKJAW);
+        m.put(SPARK, MicroSwimmers.Kind.RINGFIN);
+        m.put(INK, MicroSwimmers.Kind.BLOATFIN);
+        m.put(SUCKER, MicroSwimmers.Kind.LEECHLING);
         FOUND_ON = java.util.Collections.unmodifiableMap(m);
     }
 

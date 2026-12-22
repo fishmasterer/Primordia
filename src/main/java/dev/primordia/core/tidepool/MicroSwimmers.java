@@ -32,28 +32,79 @@ public final class MicroSwimmers {
         /** Lies still on the seabed and lunges at what passes close. */
         AMBUSH,
         /** Bigger than any Spawnling: hunts everything, and everything small flees it. */
-        APEX
+        APEX,
+        /** Circles its quarry, closing a little each lap, then darts through for a nip and swims off to circle again. */
+        ORBITER,
+        /** Latches onto a Spawnling's back and drains its growth until it is shaken off ({@link TidePoolLife}). */
+        PARASITE,
+        /** Keeps its distance and fires slow spines; flees when you close. */
+        SHOOTER,
+        /** Grazes and is harmless until hurt or crowded, then swells up: untouchable, and it pushes everything back. */
+        PUFFER
+    }
+
+    /**
+     * What a kind of swimmer fears, as the decomp's cell minds list it (mouths, weapons, electricity, poison): a
+     * hunter breaks off from a Spawnling that shows it ({@link TidePoolLife#shows}). This is what makes a part a choice
+     * against particular neighbours.
+     */
+    public enum Fear {
+        /** A spark gland. */
+        ZAP,
+        /** Quills or an ink sac. */
+        POISON,
+        /** Fangs or a snout barb: a mouth that can crack it. */
+        MOUTHS,
+        /** Back spikes. */
+        SPIKES;
+
+        /** The id used in the fears list ("zap", "poison", "mouths", "spikes"). */
+        public String id() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        /** The fears named in a list like {@code ["zap", "poison"]}; unknown names are skipped. */
+        public static java.util.Set<Fear> parse(String... ids) {
+            java.util.Set<Fear> out = java.util.EnumSet.noneOf(Fear.class);
+            for (String id : ids) for (Fear f : values()) if (f.id().equals(id)) out.add(f);
+            return out;
+        }
     }
 
     public enum Kind {
         /** Small and harmless, eats plant bits and swims in schools; prey for hunters and meat for you. */
-        GRAZER("Glimmerfry", Role.PREY, 0, 99, 0.16, 3, 0, 3, 2, 7),
+        GRAZER("Glimmerfry", Role.PREY, 0, 99, 0.16, 3, 0, 3, 2, 7, new String[]{}),
         /** Bigger, bites; leaves Spawnlings alone once they reach {@link #HUNTER_FEARS_STEP}. */
-        HUNTER("Needlemaw", Role.HUNTER, 0, HUNTER_FEARS_STEP, 0.30, 6, 2, 6, 2, 3),
+        HUNTER("Needlemaw", Role.HUNTER, 0, HUNTER_FEARS_STEP, 0.30, 6, 2, 6, 2, 3, new String[]{"zap", "spikes"}),
         /** Step 1: a slow pulsing bell with quills. It never chases, but touching it stings. */
-        STINGBELL("Stingbell", Role.DRIFTER, 1, 99, 0.26, 4, 1, 4, 1, 2),
+        STINGBELL("Stingbell", Role.DRIFTER, 1, 99, 0.26, 4, 1, 4, 1, 2, new String[]{}),
         /** Step 2: an armoured grazer that creeps along the seabed. Tough, slow, and a lot of meat. */
-        SHELLMITE("Shellmite", Role.PREY, 2, 99, 0.22, 10, 0, 5, 4, 3),
+        SHELLMITE("Shellmite", Role.PREY, 2, 99, 0.22, 10, 0, 5, 4, 3, new String[]{}),
         /** Step 3: an ambush hunter half buried on the bottom, lunging at Spawnlings that pass close. */
-        LURKJAW("Lurkjaw", Role.AMBUSH, 3, TidePoolRules.STEPS, 0.45, 12, 3, 9, 3, 2),
+        LURKJAW("Lurkjaw", Role.AMBUSH, 3, TidePoolRules.STEPS, 0.45, 12, 3, 9, 3, 2, new String[]{"poison"}),
         /** Step 4: the top predator, always bigger than you. Rare, slow to turn, and best swum away from. */
-        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 2),
+        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 2, new String[]{}),
         /**
          * Step 4: the second apex, the weed hunter. It lives in kelp and seagrass and sees you there, so cover is no
          * longer perfectly safe at the top step, but it never leaves the weeds: open water is safe from it, where the
          * Gulper hunts. Its weak point is its leash (research/spore-density-check.md, gap 5: one apex against six).
          */
-        KELPCOIL("Kelpcoil", Role.APEX, 4, 99, 0.8, 24, 3, 20, 6, 2);
+        KELPCOIL("Kelpcoil", Role.APEX, 4, 99, 0.8, 24, 3, 20, 6, 2, new String[]{"zap"}),
+        /**
+         * Step 1: the orbiter. It circles the nearest Spawnling or school at 2 blocks, closing a little each lap, then
+         * darts through for half a heart and swims off to circle again. Easy to bite as it passes: it teaches timing.
+         * Wears the spark gland. Leaves Spawnlings alone once they reach step 4.
+         */
+        RINGFIN("Ringfin", Role.ORBITER, 1, HUNTER_FEARS_STEP, 0.22, 4, 1, 5, 2, 2, new String[]{"poison"}),
+        /**
+         * Step 2: the parasite. Small and fast, it latches onto a Spawnling's back and drains growth (never health, never
+         * below the current step) until it is shaken off. Wears the sucker mouth. Back spikes keep it off.
+         */
+        LEECHLING("Leechling", Role.PARASITE, 2, TidePoolRules.STEPS, 0.14, 3, 0, 4, 1, 2, new String[]{"spikes"}),
+        /** Step 2: the shooter. Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds; flees when you close. */
+        SPITFRY("Spitfry", Role.SHOOTER, 2, TidePoolRules.STEPS, 0.2, 4, 1, 5, 2, 2, new String[]{"mouths"}),
+        /** Step 3: the puffer. Harmless until hurt or crowded, then it swells to twice its size. Wears the ink sac. */
+        BLOATFIN("Bloatfin", Role.PUFFER, 3, 99, 0.3, 10, 0, 7, 4, 2, new String[]{});
 
         public final String name;
         public final Role role;
@@ -65,8 +116,10 @@ public final class MicroSwimmers {
         public final int dna;
         /** Meat bits it leaves when killed, and how often it turns up among the kinds of its step. */
         public final int meat, weight;
+        /** What makes it break off from a Spawnling ({@link Fear}), as data: {@code ["zap", "spikes"]}. */
+        public final java.util.Set<Fear> fears;
 
-        Kind(String name, Role role, int fromStep, int fearsStep, double height, float health, float attack, int dna, int meat, int weight) {
+        Kind(String name, Role role, int fromStep, int fearsStep, double height, float health, float attack, int dna, int meat, int weight, String[] fears) {
             this.name = name;
             this.role = role;
             this.fromStep = fromStep;
@@ -77,16 +130,17 @@ public final class MicroSwimmers {
             this.dna = dna;
             this.meat = meat;
             this.weight = weight;
+            this.fears = java.util.Collections.unmodifiableSet(Fear.parse(fears));
         }
 
         /** Whether it eats plant bits (and so races you for them). */
         public boolean grazes() {
-            return role == Role.PREY || role == Role.DRIFTER;
+            return role == Role.PREY || role == Role.DRIFTER || role == Role.PUFFER;
         }
 
         /** Whether it flees a Spawnling at this growth step (prey always do; hunters once you outgrow them). */
         public boolean flees(int spawnlingStep) {
-            return role == Role.PREY || role == Role.HUNTER && spawnlingStep >= fearsStep;
+            return role == Role.PREY || (role == Role.HUNTER || role == Role.ORBITER) && spawnlingStep >= fearsStep;
         }
 
         /** Whether it chases or strikes a Spawnling at this growth step. */
@@ -103,7 +157,9 @@ public final class MicroSwimmers {
             // Never a Spawnling too small for its own step: a grown friend's predators don't wreck a hatchling.
             if (spawnlingStep < fromStep) return false;
             return switch (role) {
-                case HUNTER, AMBUSH -> apparentStep < fearsStep;
+                case HUNTER, AMBUSH, ORBITER, SHOOTER -> apparentStep < fearsStep;
+                // A parasite goes by real size: a big outline doesn't stop something that wants your back.
+                case PARASITE -> spawnlingStep < fearsStep;
                 case APEX -> true;
                 default -> false;
             };
@@ -116,7 +172,7 @@ public final class MicroSwimmers {
 
         /** Whether it is a threat a Spawnling at this step should know about (for the "new in the water" message). */
         public boolean threat() {
-            return role != Role.PREY;
+            return role != Role.PREY && role != Role.PUFFER;
         }
 
     }
@@ -141,9 +197,25 @@ public final class MicroSwimmers {
         return Kind.HUNTER.chases(spawnlingStep);
     }
 
-    /** Micro-swimmers kept around a Spawnling at this step: the water fills up as you grow and see further. */
+    /**
+     * Micro-swimmers kept around a Spawnling at this step: the water fills up as you grow and see further, with one
+     * more at steps {@value #ROOM_STEP_A} and {@value #ROOM_STEP_B}, so the kinds that arrive there don't crowd out the old ones.
+     */
     public static int maxNearby(int spawnlingStep) {
-        return MAX_NEARBY + Math.max(0, Math.min(TidePoolRules.STEPS, spawnlingStep));
+        int s = Math.max(0, Math.min(TidePoolRules.STEPS, spawnlingStep));
+        return MAX_NEARBY + s + (s >= ROOM_STEP_A ? 1 : 0) + (s >= ROOM_STEP_B ? 1 : 0);
+    }
+
+    /** The steps that make room for one more swimmer. */
+    public static final int ROOM_STEP_A = 2, ROOM_STEP_B = 4;
+
+    /**
+     * The cap for micro-swimmers in one stretch of water with this many Spawnlings in it: counted per area, not per
+     * player, so a crowded pool is not a soup. One Spawnling has the cap; each one more adds half of it (rounded up).
+     */
+    public static int areaCap(int base, int spawnlings) {
+        int extra = Math.max(0, spawnlings - 1);
+        return base + (extra * base + 1) / 2;
     }
 
     /** The kinds living in the water at this growth step, in roster order. */
@@ -211,6 +283,22 @@ public final class MicroSwimmers {
     static final List<double[]> COIL_SHAPES = List.of(
             new double[]{0.06, 0.1, 0.13, 0.14, 0.12, 0.16, 1.6},
             new double[]{0.05, 0.09, 0.12, 0.12, 0.15, 1.4});
+    /** Ringfin silhouettes: a round disc made for circling. */
+    static final List<double[]> RING_SHAPES = List.of(
+            new double[]{0.08, 0.2, 0.22, 0.12, 0.5},
+            new double[]{0.1, 0.22, 0.18, 0.45});
+    /** Leechling silhouettes: small, slim and quick. */
+    static final List<double[]> LEECH_SHAPES = List.of(
+            new double[]{0.06, 0.1, 0.12, 0.11, 0.6},
+            new double[]{0.07, 0.12, 0.13, 0.5});
+    /** Spitfry silhouettes: a dart with a fat spine-pouch head. */
+    static final List<double[]> SPIT_SHAPES = List.of(
+            new double[]{0.08, 0.14, 0.2, 0.18, 0.6},
+            new double[]{0.09, 0.16, 0.21, 0.55});
+    /** Bloatfin silhouettes: a round sack that can double in size. */
+    static final List<double[]> BLOAT_SHAPES = List.of(
+            new double[]{0.12, 0.28, 0.32, 0.22, 0.55},
+            new double[]{0.14, 0.3, 0.26, 0.5});
     /** Gulper silhouettes: all mouth. */
     static final List<double[]> GULPER_SHAPES = List.of(
             new double[]{0.12, 0.24, 0.36, 0.42, 0.38, 1.4},
@@ -256,6 +344,28 @@ public final class MicroSwimmers {
                     new PartPlacement("primordia:eyes_stalk", 0.9, 40, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.2, true),
                     new PartPlacement("primordia:fin_dorsal", 0.3, 0, Vec3.ZERO, 1.2 + rng.nextDouble() * 0.3, false),
                     new PartPlacement("primordia:fin_dorsal", 0.65, 0, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.3, false)));
+            case RINGFIN -> build(kind, RING_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.9 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_basic", 0.82, 40, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.3, true),
+                    new PartPlacement(SwimParts.SPARK, 0.55 + rng.nextDouble() * 0.15, 0, Vec3.ZERO, 0.9 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement("primordia:fin_side", 0.5, 90, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.3, true)));
+            case LEECHLING -> build(kind, LEECH_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement(SwimParts.SUCKER, 1.0, 0, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_basic", 0.8, 50, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, true)));
+            case SPITFRY -> build(kind, SPIT_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_stalk", 0.85, 35, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.2, true),
+                    new PartPlacement("primordia:fin_dorsal", 0.45, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement(SwimParts.JET, 0.2, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.2, false)));
+            case BLOATFIN -> build(kind, BLOAT_SHAPES, rng, false, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:mouth_filter", 1.0, 0, Vec3.ZERO, 0.9 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_basic", 0.8, 45, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.3, true),
+                    new PartPlacement(SwimParts.INK, 0.35 + rng.nextDouble() * 0.15, 180, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement("primordia:fin_side", 0.5, 90, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, true)));
         };
     }
 
