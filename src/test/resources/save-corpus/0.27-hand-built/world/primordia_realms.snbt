@@ -1,0 +1,39 @@
+{
+    Boards: {
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": {
+            Done: 2,
+            Open: [
+                {
+                    Base: 0,
+                    Done: 0,
+                    Kind: "chart",
+                    Need: 1,
+                    Pay: 16,
+                    Standing: 5,
+                    Target: "57",
+                    Text: ""
+                },
+                {
+                    Base: 0,
+                    Done: 1,
+                    Kind: "corsairs",
+                    Need: 3,
+                    Pay: 24,
+                    Standing: 6,
+                    Target: "near",
+                    Text: ""
+                }
+            ],
+            Serial: 4
+        }
+    },
+    Contacts: {
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": {
+            Day: 3L,
+            Player: "hand-built"
+        }
+    },
+    Land: {
+        "57": "primordia:vashti"
+    }
+}

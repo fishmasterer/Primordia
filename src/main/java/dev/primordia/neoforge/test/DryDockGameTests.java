@@ -373,8 +373,8 @@ public class DryDockGameTests {
             var server = t.y.p.server;
             var d = Voyage.Data.get(server);
             for (ServerPlayer p : List.of(friend, other)) {
-                Teams.useCharm(t.y.p, p);
-                Teams.useCharm(p, t.y.p);
+                Teams.offer(t.y.p, p);
+                Teams.offer(p, t.y.p);
                 Stages.markCompleted(p, Stage.CIVILIZATION);
                 NestBlock.hatch(p);
                 helper.assertTrue(Teams.allied(t.y.p, p) && Voyage.mayPilot(p), "A pilot of the same town");

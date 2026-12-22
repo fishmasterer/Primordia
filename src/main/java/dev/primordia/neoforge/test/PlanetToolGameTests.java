@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.PlanetTint;
 import dev.primordia.core.voyage.Sculpt;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.TerraRules.Stage;
@@ -22,15 +23,19 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.ClimateTools;
 import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.Sculpting;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.TerraChunks;
+import dev.primordia.neoforge.voyage.Tinting;
 import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.wild.HerdNestBlockEntity;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -213,7 +218,7 @@ public final class PlanetToolGameTests {
     private static void hold(Over o, Sculpt.Mode mode, int ticks) {
         var r = o.rig;
         ShipTools.forTestsReady(r.ship);
-        ShipTools.press(r.p, r.ship.design().belt().indexOf(ShipPart.SHAPER), false, mode);
+        ShipTools.press(r.p, r.ship.design().belt().indexOf(ShipPart.SHAPER), false, mode.ordinal());
         Sculpting.forTestsTicks(r.ship, ticks);
         ShipTools.release(r.p);
     }
@@ -365,8 +370,7 @@ public final class PlanetToolGameTests {
             // The arenas lie close enough for a Nest that another test left in the next one to rule this out.
             for (BlockPos b : BlockPos.betweenClosed(home.offset(-16, -8, -16), home.offset(16, 16, 16))) {
                 var left = r.level.getBlockEntity(b);
-                if (left instanceof dev.primordia.neoforge.entity.NestBlockEntity || left instanceof dev.primordia.neoforge.wild.HerdNestBlockEntity)
-                    r.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+                if (left instanceof NestBlockEntity || left instanceof HerdNestBlockEntity) r.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
             }
             for (int d = 0; d < 4; d++) r.level.setBlockAndUpdate(home.above(d), Blocks.DIRT.defaultBlockState());
             refused(helper, r.level, r.p, home.getX(), home.getZ(), null, "Your own claim at home");
@@ -465,6 +469,139 @@ public final class PlanetToolGameTests {
             helper.assertTrue(Sculpting.ground(wet.level, X, Z) > 98 && wet.level.getFluidState(new BlockPos(X, 97, Z)).isEmpty(), "And goes as it rises");
         } finally {
             wet.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    // ---- colouring ------------------------------------------------------------------------------------------------
+
+    private static void paint(Over o, int choice, int ticks) {
+        var r = o.rig;
+        ShipTools.forTestsReady(r.ship);
+        ShipTools.press(r.p, r.ship.design().belt().indexOf(ShipPart.TINTER), false, choice);
+        Sculpting.forTestsTicks(r.ship, ticks);
+        ShipTools.release(r.p);
+    }
+
+    private static String air(ServerLevel level, int x, int y, int z) {
+        return level.getChunk(x >> 4, z >> 4).getNoiseBiome(x >> 2, y >> 2, z >> 2).unwrapKey().orElseThrow().location().toString();
+    }
+
+    private static String wild(ServerLevel level, int x, int z) {
+        return TerraChunks.nativeBiome(level, new BlockPos(x, 100, z)).unwrapKey().orElseThrow().location().toString();
+    }
+
+    /** The Tinter paints what the planet's level allows, wild creatures follow it there alone, and it outlasts a new level and a prune. */
+    @GameTest(template = "floor", batch = "planet_tools_tinter", timeoutTicks = 1200, skyAccess = true)
+    public static void theTinterPaintsAirThatStays(GameTestHelper helper) {
+        Over o = new Over(helper, "tinter", 57, ShipPart.TINTER);
+        var r = o.rig;
+        ServerLevel level = o.level;
+        PlanetId pid = o.recipe.id();
+        ChunkPos at = new ChunkPos(OVER);
+        String want;
+        Claimant theirs = new Claimant(Claimant.SETTLEMENT, UUID.randomUUID());
+        try {
+            land(level, X - 12, X + 12, 12, x -> 100);
+            String first = wild(level, X, Z);
+            paint(o, 1, 30);
+            helper.assertTrue(Tinting.forTestsPainted(level, X, Z).isEmpty() && Tinting.forTestsChoices(level).isEmpty(), "Nothing takes on a Barren planet");
+            Climates.forTestsLevel(o.server, o.id, 1);
+            int few = Tinting.forTestsChoices(level).size();
+            Climates.forTestsLevel(o.server, o.id, 3);
+            var choices = Tinting.forTestsChoices(level);
+            helper.assertTrue(choices.size() > few && few > 1 && choices.get(0).isEmpty(), "A higher level allows more: " + few + ", " + choices);
+            for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) TerraChunks.forTestsTurn(level, new ChunkPos(at.x + cx, at.z + cz));
+            String planets = air(level, X, 100, Z);
+            int pick = planets.equals(choices.get(1)) ? 2 : 1;
+            want = choices.get(pick);
+            BlockState[] ground = ColonyGameTests.blocks(level, at);
+            int full = r.energy();
+            paint(o, pick, 1);
+            int cells = 0;
+            for (int x = X - 16; x < X + 16; x += 4) for (int z = Z - 16; z < Z + 16; z += 4) if (Tinting.forTestsPainted(level, x, z).equals(want)) cells++;
+            helper.assertTrue(cells >= 1 && cells <= 2, "A square at a time: " + cells);
+            paint(o, pick, 60);
+            helper.assertTrue(air(level, X, 100, Z).equals(want) && air(level, X, 250, Z).equals(want), "Painted from the ground to the sky: " + air(level, X, 100, Z));
+            helper.assertTrue(air(level, X + 12, 100, Z).equals(planets) && Tinting.forTestsPainted(level, X + 12, Z).isEmpty(), "And only under the ship");
+            helper.assertTrue(wild(level, X, Z).equals(want) && wild(level, X + 12, Z).equals(first), "Wild creatures follow it there alone: " + wild(level, X, Z) + ", " + wild(level, X + 12, Z));
+            helper.assertTrue(TerraChunks.firstBiome(level, new BlockPos(X, 100, Z)).unwrapKey().orElseThrow().location().toString().equals(first), "What grew here first is not forgotten");
+            helper.assertTrue(ColonyGameTests.differences(ground, ColonyGameTests.blocks(level, at)) == 0, "No block changes");
+            helper.assertTrue(r.energy() < full, "It costs energy");
+
+            // Every refusal the Shaper has.
+            var may = Tinting.forTestsRefusal(level, r.p, X, Z);
+            helper.assertTrue(may.isEmpty(), "Bare ground may be painted: " + may);
+            Sculpting.forTestsOn = false;
+            helper.assertTrue(Tinting.forTestsRefusal(level, r.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.OFF)), "The server's option");
+            Sculpting.forTestsOn = null;
+            Claims.claim(o.server, new ChunkRef(o.id, X >> 4, Z >> 4), theirs, 0, null);
+            helper.assertTrue(Tinting.forTestsRefusal(level, r.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.CLAIMED)), "Another team's claim");
+            paint(o, 0, 30);
+            helper.assertTrue(air(level, X, 100, Z).equals(want), "Which the tool leaves as it is");
+            Claims.releaseAll(o.server, theirs);
+            UUID town = UUID.randomUUID();
+            Voyage.Data.get(o.server).putOutpost(Outpost.found(town, o.id, o.id, X + 40, 100, Z, 0));
+            helper.assertTrue(Tinting.forTestsRefusal(level, r.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.COLONY)), "Another team's colony");
+            Outposts.forTestsForget(o.server, town);
+            Sculpting.forTestsStands(o.server, o.id, true, new Voyage.Site(o.id, new BlockPos(X, 101, Z + 6)));
+            helper.assertTrue(Tinting.forTestsRefusal(level, r.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.STRUCTURE)), "A Trade Post");
+            Sculpting.forTestsStands(o.server, o.id, true, null);
+            BlockPos chest = new BlockPos(X + 1, 101, Z + 1);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            helper.assertTrue(Tinting.forTestsRefusal(level, r.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.BUILT)), "A chest in the square");
+            level.setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
+            NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(BlockSnapshot.create(level.dimension(), level, chest), Blocks.SMOOTH_BASALT.defaultBlockState(), r.p));
+            helper.assertTrue(Tinting.forTestsRefusal(level, r.p, X, Z).equals(java.util.Optional.of(Sculpt.Refusal.BUILT)), "A block somebody placed in the square");
+
+            Climates.forTestsLevel(o.server, o.id, 2);
+            TerraChunks.forTestsTurn(level, at);
+            helper.assertTrue(air(level, X, 100, Z).equals(want), "A new level turns the air round it");
+            r.cleanUp();
+        } catch (RuntimeException e) {
+            Sculpting.forTestsOn = null;
+            Claims.releaseAll(o.server, theirs);
+            o.cleanUp();
+            throw e;
+        }
+        helper.assertTrue(RuntimePlanets.prune(o.server, pid) == RuntimePlanets.Answer.STARTED, "The prune starts");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(pid) && !RuntimePlanets.isFiling(pid), "Waiting for the planet to close")).thenExecute(() -> {
+            ServerLevel again = RuntimePlanets.open(o.server, pid);
+            String now = air(again, X, 100, Z), kept = Tinting.forTestsPainted(again, X, Z);
+            Climates.forTestsForget(o.server, o.id);
+            RuntimePlanets.drop(o.server, pid);
+            helper.assertTrue(now.equals(want) && kept.equals(want), "Saved, and kept through a prune: " + now + ", " + kept);
+        }).thenSucceed();
+    }
+
+    /** A Living planet's sky and water are its team's to choose while nobody else lives there, and the choice is saved with the climate. */
+    @GameTest(template = "floor", batch = "planet_tools_tint", timeoutTicks = 100, skyAccess = true)
+    public static void aTeamAloneOnALivingPlanetChoosesItsSky(GameTestHelper helper) {
+        Over o = new Over(helper, "tint", 58, ShipPart.TINTER);
+        var r = o.rig;
+        UUID other = UUID.randomUUID();
+        try {
+            BlockPos desk = r.p.blockPosition();
+            Outpost own = Outpost.found(r.town.id(), o.id, o.id, desk.getX(), desk.getY(), desk.getZ(), 0);
+            Voyage.Data.get(o.server).putOutpost(own);
+            Climates.forTestsSet(o.server, o.id, 50, 50, 2);
+            helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "285,160,70") && !ColonyDesk.screen(o.server, own).contains("Tint"), "Not before it is Living");
+            Climates.forTestsSet(o.server, o.id, 50, 50, 3);
+            helper.assertTrue(ColonyDesk.screen(o.server, own).getString("TintNo").isEmpty() && ColonyDesk.screen(o.server, own).contains("Tint") && !ColonyDesk.act(r.p, desk, "tint", "blue"), "Offered on a Living planet, for colours alone");
+            helper.assertTrue(ColonyDesk.act(r.p, desk, "tint", "285,160,70") && Tinting.forTestsShown(o.server, o.id).equals(new PlanetTint(285, 160, 70)), "Chosen");
+            Voyage.forTestsReload(o.server);
+            helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "10,10,100") && ColonyDesk.screen(o.server, own).getString("TintNo").equals("TODAY"), "Once a day, and that is saved");
+            helper.assertTrue(Tinting.forTestsShown(o.server, o.id).equals(new PlanetTint(285, 160, 70)), "Saved with the climate: " + Tinting.forTestsShown(o.server, o.id));
+            Voyage.Data.get(o.server).putOutpost(Outpost.found(other, o.id, o.id, desk.getX() + 200, 100, desk.getZ(), 1));
+            helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "10,10,100") && ColonyDesk.screen(o.server, own).getString("TintNo").equals("SHARED")
+                    && Tinting.forTestsShown(o.server, o.id).sky() == 285, "Not while another team lives there, and what was chosen stays");
+            Outposts.forTestsForget(o.server, other);
+            Climates.forTestsSet(o.server, o.id, 50, 50, 2);
+            helper.assertTrue(Tinting.forTestsShown(o.server, o.id).none() == (Climates.stage(o.server, o.id) != Stage.LIVING), "It shows only while the planet is Living");
+        } finally {
+            Outposts.forTestsForget(o.server, other);
+            Outposts.forTestsForget(o.server, r.town.id());
+            o.cleanUp();
         }
         helper.succeed();
     }

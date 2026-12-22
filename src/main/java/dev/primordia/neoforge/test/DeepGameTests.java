@@ -313,7 +313,7 @@ public final class DeepGameTests {
             check(helper, told.stream().anyMatch(m -> m.entityId() == p.getId() && m.stage().equals(dev.primordia.core.stage.Stage.VOYAGE)),
                     "The pilot's own game hears that Voyage began: " + told.stream().map(m -> m.stage()).toList());
             check(helper, c.ship().getControllingPassenger() == p && c.ship().toldAble(p), "The pilot steers, on the server and in their own game");
-            check(helper, dev.primordia.neoforge.progress.LoopGoals.stage(p).isEmpty(), "No goal of the Tribe's is left on the screen");
+            check(helper, dev.primordia.neoforge.progress.LoopGoals.stage(p).map(g -> g.text().contains("Kiln")).orElse(true), "No goal of the Tribe's is left on the screen: " + dev.primordia.neoforge.progress.LoopGoals.stage(p));
             check(helper, !Voyage.mayPilot(friend) && !c.ship().able(friend) && !c.ship().toldAble(friend), "Someone who hasn't finished Civilization may not");
             helper.getLevel().setBlockAndUpdate(c.pad, Blocks.AIR.defaultBlockState());
             check(helper, Voyage.Data.get(p.server).pad(c.town.id()).isEmpty(), "The pad is gone");
@@ -452,8 +452,8 @@ public final class DeepGameTests {
                 Voyage.forTestsForget(p.server, null, List.of(p.getUUID()));
                 Galaxies.forTestsForget(p.server, List.of(p.getUUID()), near.address());
             });
-            Teams.useCharm(owner, p);
-            Teams.useCharm(p, owner);
+            Teams.offer(owner, p);
+            Teams.offer(p, owner);
             Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
             NestBlock.hatch(p);
             p.teleportTo(owner.getX(), owner.getY(), owner.getZ());

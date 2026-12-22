@@ -39,6 +39,7 @@ public final class SaveFiles {
     /** Chunk attachments, listed as a player's are. The corpus keeps each as {@code <set>/chunks/<name>.snbt}. */
     public static final Map<String, PlayerFile> CHUNK = Map.of(
             "turned_ground", new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()),
+            "painted_biomes", new PlayerFile("painted_biomes", SaveFormats.PAINTED_BIOMES, dev.primordia.neoforge.voyage.Tinting.savedAs()),
             "planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC));
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {

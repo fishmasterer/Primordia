@@ -171,8 +171,7 @@ public final class TribeUpgradeData extends SavedData {
         List<String> missing = species.get().body().parts().stream().map(pl -> pl.partId()).filter(id -> !have.contains(id)).distinct().toList();
         if (missing.isEmpty()) return Optional.empty();
         String part = missing.get(chief.getRandom().nextInt(missing.size()));
-        var stack = GeneticSampleItem.of(part);
-        if (!chief.getInventory().add(stack)) chief.drop(stack, false);
+        dev.primordia.neoforge.progress.Samples.give(chief, part, null);
         Notify.event(chief, "tribe", "tribe.tribe_upgrade_data.they_leave_genetic_sample");
         return Optional.of(part);
     }

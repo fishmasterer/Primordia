@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The server checks every move and answers with fresh lists.
  */
 public class SpecimenScreen extends Screen {
-    private static final Theme T = Theme.POOL;
+    private static final Theme T = Theme.CREATURE;
     private static final int W = 320, H = 206, ROW = 19, ROWS = 7;
 
     private CompoundTag list;

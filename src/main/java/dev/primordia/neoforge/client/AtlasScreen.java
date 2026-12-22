@@ -17,7 +17,7 @@ import java.util.List;
  * for its card, where every number has its reason beside it.
  */
 public class AtlasScreen extends Screen {
-    private static final Theme T = Theme.ATLAS;
+    private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226;
     private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, POST = 0xFF7A4A1E,
             NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10;

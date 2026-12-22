@@ -3635,5 +3635,25 @@ public final class CoreTests {
         check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
                 && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
                 && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));
+        int bars = 0, archs = 0, steepest = 0;
+        boolean turned = true, wet = true;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            int depth = dev.primordia.core.companion.ArenaRules.depth(x, z);
+            boolean bar = dev.primordia.core.companion.ArenaRules.sandbar(x, z);
+            var arch = dev.primordia.core.companion.ArenaRules.arch(x, z);
+            if (bar) bars++;
+            if (arch != dev.primordia.core.companion.ArenaRules.Arch.NONE) archs++;
+            turned &= depth == dev.primordia.core.companion.ArenaRules.depth(-z, x) && arch == dev.primordia.core.companion.ArenaRules.arch(-z, x);
+            for (int[] by : new int[][]{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}) {
+                int beside = dev.primordia.core.companion.ArenaRules.depth(x + by[0], z + by[1]);
+                if (x * x + z * z > 0 && (x + by[0] != 0 || z + by[1] != 0) && !bar && !dev.primordia.core.companion.ArenaRules.sandbar(x + by[0], z + by[1])) steepest = Math.max(steepest, Math.abs(depth - beside));
+                if (bar && !dev.primordia.core.companion.ArenaRules.sandbar(x + by[0], z + by[1])) wet &= beside > 0;
+            }
+        }
+        check("arenas: a tide pool has a sandbar in each quarter with water all round it", bars == 36 && wet);
+        check("arenas: a pool's bed goes down a block at a time, so nothing is shut in it", steepest == 1);
+        check("arenas: an arch in each quarter of a sky shelf, the same turned", archs == 4 * 16 && turned);
+        check("arenas: a ledge lies three below an edge, or a stair down to it", dev.primordia.core.companion.ArenaRules.ledgeBelow(1, false) == 3
+                && dev.primordia.core.companion.ArenaRules.ledgeBelow(1, true) == 1 && dev.primordia.core.companion.ArenaRules.ledgeBelow(4, true) == 3);
     }
 }

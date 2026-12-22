@@ -1,18 +1,18 @@
 # Tidepool UI kit
 
 Every Primordia screen and HUD element draws through one kit: shared fonts, icons, medallions, slots and gauges,
-with a skin (a `Theme`) per menu so each one fits its context. The HUD and anything without a skin of its own use the
+with one skin (a `Theme`) per stage, the way Spore gives each stage its own interface. The HUD and anything without a skin of its own use the
 ornate sea-stone and gold. The rules come from the "Interface style"
 section of the art style guide (https://claude.ai/artifact/CGWmU4X4CBh652VyS1fwkV).
 
 | Piece | Where |
 | --- | --- |
 | Palette, layout constants, drawing helpers | `client/ui/Tidepool.java` |
-| Menu skins: sprite family plus colours | `client/ui/Theme.java` |
+| Stage kits: sprite family plus colours | `client/ui/Theme.java` |
 | Buttons (normal, primary, part palette rows with a DNA cost) | `client/ui/TidepoolButton.java` |
 | Live creature portrait in a GUI rectangle | `client/ui/CreaturePortrait.java` |
 | Sprites (GUI atlas, `primordia:tidepool/<name>`) | `assets/primordia/textures/gui/sprites/tidepool/` |
-| Sprite generators (run from the repo root) | `tools/art/make_ui.py` (calls `make_ui_ornate.py`, `make_ui_themes.py`, `make_ui_nest.py`) |
+| Sprite generators (run from the repo root) | `tools/art/make_ui.py` (calls `make_ui_ornate.py`, `make_ui_kits.py`, `make_ui_nest.py`, `make_ui_contexts.py`) |
 | Fonts | `assets/primordia/font/{title,body}.json`, made by `tools/art/make_title_font.py` and `make_body_font.py` |
 
 Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by hand: change the script and run it.
@@ -26,7 +26,7 @@ Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by h
 - Screens draw a centred frame: `Tidepool.frame(width, height, w, h)` caps it at 400x230. Bigger GUI spaces get more
   margin, not wider screens.
 - Override `renderBackground` to call `Tidepool.scrim(g, width, height)` instead of the vanilla blur.
-- Pick the `Theme` that fits the menu and draw panels, cards, buttons, bars, title plates, headings and tooltips
+- Use the `Theme` of the menu's stage (`Theme.forStage(stage)`, or the stage constant) and draw panels, cards, buttons, bars, title plates, headings and tooltips
   through it. Text colours come from the theme (`text`, `muted`, `head`, `dna`, `cardText`, `cardMuted`, `title`).
 - All visible text comes from the lang file: `Tidepool.tr("nest.evolve")` reads `primordia.ui.nest.evolve` from
   `assets/primordia/lang/en_us.json`, with `%s` arguments. Part names use `part.<namespace>.<path>` when present.
@@ -77,15 +77,11 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | Theme | Used by | Look |
 | --- | --- | --- |
 | `STONE` | HUD, fallback | sea-stone, gilded trim, rivets |
-| `SPECIMEN` | status card (B) | cream paper, sepia rules, rust title plate, "Fig. 1" sketch frame |
+| `CREATURE` | Tide Pool and Creature stages: status card, body editor, specimen and hatch screens, the journal | sea-slate, gold hairline, teal plate |
+| `TRIBE` | Tribe stage: Totem, team screen, vehicle workshop, the journal | smoked wood, lighter carved-wood cards, painted teal and red band, ochre plate |
+| `CIV` | Civilization stage: Town Hall, towns, offers, Atlas, the journal | dressed sandstone, cream cards, brass rule, navy plate |
+| `VOYAGE` | Voyage stage: ship editor, galaxy map, colonies, hails | blueprint glass, cyan dashed rule, sky plate |
 | `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
-| `CAMP` | team screen (K) | tanned hide, lacing, painted band |
-| `POOL` | body editor | basalt rim, teal water, glassy cards |
-| `JOURNAL` | creature journal | stitched leather, ruled pages |
-| `TOTEM` | Totem | carved pole wood, painted triangle band, eye bosses |
-| `HALL` | Town Hall | dressed sandstone, brass trim, navy civic plate |
-| `DRAFT` | vehicle workshop (blueprint card) | blueprint paper, white drafting rules |
-| `ATLAS` | Atlas | map vellum, contour lines, scale-bar border |
 | `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
 
 HUD plates follow the stage (`Tidepool.hudPanel(g, skin, ...)`): `pool` in the tide pool, the stone `hud_panel` for
@@ -93,7 +89,7 @@ the creature stage, `camp` (laced hide) for a tribe and `town` (timber and iron)
 `Tidepool.hudAlert` lays an ember rim over a plate during a raid. Made by `tools/art/make_ui_contexts.py`.
 
 ```java
-private static final Theme T = Theme.JOURNAL;
+private static final Theme T = Theme.CREATURE;
 
 @Override protected void init() {
     this.font = Tidepool.font();
@@ -114,7 +110,11 @@ private static final Theme T = Theme.JOURNAL;
 ```
 
 The title face's caps are 9px tall and sit 2px above the body face's 7px caps, on the same baseline, so a heading
-drawn at the same `y` as body text lines up. Sprites for a skin are `<prefix>_panel`, `_card`, `_card_selected`,
+drawn at the same `y` as body text lines up.
+
+The four stage kits share one frame grammar (`tools/art/make_ui_kits.py`): a 1 px outline and 2 px cut corners, a
+top-left bevel, flat faces, the stage motif once along the panel's top edge, the same gold primary button in every
+kit, and a gold ring (brass on the light civ kit) for hover and selection. Sprites for a skin are `<prefix>_panel`, `_card`, `_card_selected`,
 `_button`, `_button_hover`, `_button_primary`, `_button_primary_hover`, `_button_disabled`, `_tab`, `_tab_selected`
 and `_plate`.
 
