@@ -3894,4 +3894,122 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Empires.forTestsForget(server, town.id(), p.getUUID());
         }
     }
+
+    // ---- Voyage: the galaxy ------------------------------------------------------------------------------------
+
+    /**
+     * A pilot hops from star to star: the drive's range and the fuel hold, a star with no world yet is charted and
+     * credited, the hop is over once they go back down, and another team that finds the star sees who was first.
+     */
+    @GameTest(template = "floor", batch = "voyage_galaxy", timeoutTicks = 100)
+    public static void aPilotHopsToAnEmptyStarAndIsCredited(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        ServerPlayer other = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos h = helper.absolutePos(HALL);
+        int x = h.getX() + 400, z = h.getZ();
+        BlockPos core = null;
+        int credited = -1, near = dev.primordia.core.galaxy.Star.Role.NEAR.ring;
+        try {
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+            BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+            core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
+            dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad).isEmpty(), "The pad goes down in town");
+            p.getInventory().clearContent();
+            give(p, dev.primordia.core.voyage.Hull.DART.cost);
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            var ship = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A ship is made"));
+            p.startRiding(ship, true);
+            ship.teleportTo(ship.getX(), 215, ship.getZ());
+            helper.assertTrue(ship.getControllingPassenger() == p, "At the helm");
+            var record = V.ship(p.getUUID()).orElseThrow();
+
+            // A new team knows its own star, and sees the neighbours and the centre as the old chart showed them.
+            var fresh = stars(p);
+            helper.assertTrue(fresh.size() == 4 && fresh.get(1).contains("Name") && !fresh.get(near).contains("Name"), "Home charted, the neighbours seen: " + fresh.keySet());
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "The first drive stays at home");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#9999") && !dev.primordia.neoforge.voyage.Jumps.jump(p, "#x"), "No such star");
+
+            var deep = record.withDesign(record.design().with(dev.primordia.core.voyage.ShipPart.DEEP_DRIVE));
+            V.putShip(deep.withFuel(1));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "Not without the fuel");
+            V.putShip(deep.withFuel(3));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "The hop to the first neighbour");
+            helper.assertTrue(V.ship(p.getUUID()).orElseThrow().fuel() == 1, "It costs two");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Galaxies.forTestsAt(p).address() == near && stars(p).get(near).contains("Name"), "In orbit, and charted");
+
+            // On to a star with no world on it: charted, credited and paid, with the ship still in its own sky.
+            var empty = dev.primordia.neoforge.voyage.Galaxies.forTestsEmptyStar(p);
+            credited = empty.address();
+            helper.assertTrue(stars(p).containsKey(credited) && !stars(p).get(credited).contains("Name"), "Seen from here, with no name");
+            helper.assertTrue(!stars(p).get(credited).contains("Orbits"), "Nor its planets");
+            V.putShip(deep.withFuel(3));
+            int dna = Evolution.get(p).dna();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "The hop to " + empty);
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "Charting pays");
+            helper.assertTrue(p.level() == level && p.getVehicle() == ship && ship.isAlive(), "The ship hasn't gone anywhere yet");
+            var tag = stars(p).get(credited);
+            String name = p.getGameProfile().getName();
+            helper.assertTrue(tag.getString("Name").equals(empty.name()) && tag.getString("By").equals(name)
+                    && tag.getIntArray("Orbits").length == empty.planets().size(), "On the map, with who was first: " + tag);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "Already there");
+
+            // Back and forth pays nothing more.
+            V.putShip(deep.withFuel(3));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "Back to the neighbour");
+            V.putShip(deep.withFuel(3));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "And there again");
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "A star pays once");
+
+            // Home is free with an empty tank, and here it only means going back down.
+            V.putShip(deep.withFuel(0));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "home"), "Home from orbit");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Galaxies.forTestsAt(p).address() == 1 && p.getVehicle() == ship, "Out of orbit, in the same ship");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "home"), "And then you are home");
+
+            // Another team doesn't have the star until it finds it, and then sees who was first.
+            helper.assertTrue(!stars(other).containsKey(credited), "Another team's map is its own");
+            dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(other, credited);
+            helper.assertTrue(stars(other).get(credited).getString("By").equals(name), "The first charter, on every map");
+
+            // Saved, and read back the same. A world from before the galaxy starts its pilots with the Home Cluster.
+            var back = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsReload(server);
+            var now = dev.primordia.neoforge.voyage.Galaxies.Data.get(server);
+            helper.assertTrue(back.size() == now.size() && back.charted(town.id()).equals(now.charted(town.id()))
+                    && back.charted(town.id()).containsAll(List.of(near, credited)) && back.first(credited).equals(now.first(credited)), "It survives a restart");
+            var old = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsOldWorld(town.id());
+            helper.assertTrue(old.charted(town.id()).equals(java.util.Set.of(1, 2, 3)) && old.charted(p.getUUID()).isEmpty(), "An old world's pilots know the Home Cluster");
+            SaveCorpusWriter.snapshot(server);
+            helper.succeed();
+        } finally {
+            p.stopRiding();
+            dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, List.of(town.id(), p.getUUID(), other.getUUID()), credited);
+            dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, List.of(), near);
+            level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+            if (core != null) level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+            dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+            cleanUp(helper, tribe);
+        }
+    }
+
+    /** The stars on a player's map, by address. */
+    private static Map<Integer, net.minecraft.nbt.CompoundTag> stars(ServerPlayer p) {
+        Map<Integer, net.minecraft.nbt.CompoundTag> out = new java.util.TreeMap<>();
+        for (var t : dev.primordia.neoforge.voyage.Galaxies.forTestsChart(p).getList("Stars", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var e = (net.minecraft.nbt.CompoundTag) t;
+            out.put(e.getInt("Address"), e);
+        }
+        return out;
+    }
 }

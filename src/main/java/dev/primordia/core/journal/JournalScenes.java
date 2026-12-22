@@ -226,13 +226,18 @@ public final class JournalScenes {
                     step("Use the pad to build a Dart.", "Iron, glass and more.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)),
                     step("Step in and fly.", "W where you look. Jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("Use the pad to call it back.", "A wreck is rebuilt for half.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+            new Scene("galaxy", List.of(
+                    step("Climb above the clouds.", "The galaxy map opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:elytra", Spot.ABOVE_LEFT)),
+                    step("Pick a planet and Jump.", "Scroll out to see the stars.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:compass", Spot.RIGHT)),
+                    step("Hop to a dim star to chart it.", "Your first 10 pay DNA.", you(Spot.LEFT), item("minecraft:nether_star", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Fly back down to end an orbit.", "Going home is free.", item("minecraft:nether_star", Spot.LEFT), you(Spot.MID), item("primordia:launch_pad", Spot.RIGHT)))),
             new Scene("planets", List.of(
                     step("Look at a creature and use the lens.", "Each species pays DNA once.", you(Spot.LEFT), item("primordia:survey_lens", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use it on nothing to find the Waymark.", "The planet's apex guards it.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), wild(Spot.RIGHT)),
                     step("Survey every species to calm the apex.", "Each apex answers one display.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Take the Waymark's mark.", "The apex leaves the planet's parts.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("kiln", List.of(
-                    step("Take the Waymarks' marks.", "They open the Kiln on the chart.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
+                    step("Take the Waymarks' marks.", "They open the Kiln on the galaxy map.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),

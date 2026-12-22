@@ -16,7 +16,7 @@ import dev.primordia.neoforge.client.JobWheelScreen;
 import dev.primordia.neoforge.client.JournalScreen;
 import dev.primordia.neoforge.client.ReadoutScreen;
 import dev.primordia.neoforge.client.ShipEditorScreen;
-import dev.primordia.neoforge.client.StarChartScreen;
+import dev.primordia.neoforge.client.GalaxyMapScreen;
 import dev.primordia.neoforge.client.TeamScreen;
 import dev.primordia.neoforge.client.TotemScreen;
 import dev.primordia.neoforge.client.TownsScreen;
@@ -90,7 +90,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);
         pointer(ReadoutScreen.class);
-        pointer(StarChartScreen.class);
+        pointer(GalaxyMapScreen.class);
         pointer(TownsScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);

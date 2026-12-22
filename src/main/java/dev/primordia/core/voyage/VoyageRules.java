@@ -47,7 +47,7 @@ public final class VoyageRules {
     public static final double CLIMB = 0.5;
     /** With nobody at the helm a ship sinks to the ground this fast (blocks a tick), and never falls hard. */
     public static final double SETTLE = 0.12;
-    /** The ship stops climbing this far below the top of the world. In the next release the star chart opens here. */
+    /** The ship stops climbing this far below the top of the world. The galaxy map opens on the way there. */
     public static final int CEILING_MARGIN = 8;
 
     /**

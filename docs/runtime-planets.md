@@ -76,10 +76,19 @@ iron). Phase 3 needs ore and plant features that hold to this rule before it add
 | Making a chunk, one at a time | 23 ms |
 | Closing all four, 441 chunks each | 139 ticks |
 | Levels still in memory once closed | 0 of 4 |
+| Kept by a prune after a landing where nobody touched anything | 140 chunks |
+| The same after a quick flight of 320 blocks | 194 chunks |
 
 So a planet costs what its chunks cost, and an empty one costs almost nothing. The same command run a second time
 checks a real restart: the server was stopped with a planet open, and on the next start its recipe, a placed block and
 the fingerprint of a whole chunk were the same.
+
+**Prune keeps too much.** The game counts time in every ticking chunk within 128 blocks of a player, not only the ones
+they stood in (`ServerChunkCache.tickChunks`), so one landing keeps up to about 200 chunks and a flight keeps a strip
+about 256 blocks wide. The figures above are lower because that time is only written when a chunk is saved for some
+other reason, and the test flight moved on as soon as the ground was made. Nothing a player built is lost, but little
+is saved either. Before planets are pruned for real (phase 3), keep our own record of the chunks players changed, and
+prune by that.
 
 ## Nether portals
 
@@ -99,13 +108,14 @@ Our own code was chosen: it is small, it needs no mixins, and neither library of
 
 | | Infiniverse | DynamicDimensions (Team Galacticraft) |
 |---|---|---|
-| Licence | MIT (its CurseForge page and repository) | Not found: the pages read don't state it |
-| Build for 1.21.1 | Not confirmed. A 1.20.4 NeoForge file was seen | It has a `minecraft/1.21` branch and a NeoForge artifact; the exact version was not confirmed |
+| Licence | MIT (its CurseForge page) | MIT (its `LICENSE` file) |
+| Build for 1.21.1 | 2.0.1.0, published for 1.21 in June 2024; not tried on 1.21.1 | Its `minecraft/1.21` branch is version 0.10.0 for 1.21.1 and NeoForge 21.1; its Maven listing could not be read |
 | After a restart | Kept in the level file and loaded at start | Left to the mod using it |
-| Unload without deleting | Not mentioned | Yes |
+| Unload without deleting | Yes, but the dimension is then forgotten until it is made again | Yes |
 
-**Neither library's source could be read from here**, and their Maven servers are blocked too, so this table is from
-their public pages. Nothing in our code is taken from either.
+Infiniverse's source was read: it opens a level by the same steps as ours, but always with the overworld's seed, which
+would make every planet's noise the same. DynamicDimensions' source was not read. Nothing in our code is taken from
+either.
 
 ## Known limits
 
@@ -114,6 +124,12 @@ their public pages. Nothing in our code is taken from either.
 - **One biome a planet.** Regions, as on the story planets, are not wired to recipes yet.
 - **No life, and no landing reward.** Landing on one pays no DNA and tunes no drive, so an op can't farm it.
 - **Outposts on a closed planet** are not opened for their daily work. Look at this before outposts are allowed there.
+- **Time and weather are home's.** Every planet's level data is derived from the overworld's, so a planet can't have its
+  own day length or weather yet.
+- **A respawn point on a closed planet** is opened when its owner dies, but not when they leave the End by its exit
+  portal. They come out at the overworld's spawn instead. The respawn point itself is kept. From code reading.
+- **Opening a planet while it is being pruned** makes the server wait for the prune to finish. That is short on the
+  test moon, but on a much-visited planet it could be felt as a stall.
 - **Force-loaded chunks** hold a planet open but do not open it after a restart; a visit does.
 - **An unknown block id** in a recipe becomes stone, as in the story planets' scripts.
 - **A crash before the first save** can leave a new planet's folder with no recipe in the world data. A planet made at

@@ -8,13 +8,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** Voyage's messages: the star chart and the exposure meter. The server checks every jump again. */
+/** Voyage's messages: the galaxy map and the exposure meter. The server checks every jump again. */
 public final class VoyagePayloads {
     private VoyagePayloads() {}
 
     /**
-     * Server → client: open the star chart. {@code chart} holds the fuel, tank, drive ring, where the ship is, and
-     * each planet's cover against the pilot's body ({@link Jumps#chart}). The planets themselves are synced content.
+     * Server → client: open the galaxy map. {@code chart} holds the fuel, tank, drive level, where the ship is, each
+     * planet's cover against the pilot's body ({@link Jumps#chart}) and the stars the pilot's team knows
+     * ({@link Galaxies#chart}). The planets themselves are synced content.
      */
     public record Chart(CompoundTag chart) implements CustomPacketPayload {
         public static final Type<Chart> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "star_chart"));
@@ -33,7 +34,7 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: jump to this planet id, or "home". */
+    /** Client → server: jump to this planet id, "home", or a star as "#" and its address ({@link Galaxies#STAR}). */
     public record Jump(String target) implements CustomPacketPayload {
         public static final Type<Jump> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "jump"));
         public static final StreamCodec<ByteBuf, Jump> STREAM_CODEC = ByteBufCodecs.stringUtf8(128).map(Jump::new, Jump::target);

@@ -40,9 +40,11 @@ public final class ShipClient {
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }
 
-    /** The server opened the star chart: the pilot reached the clouds. */
+    /** The server opened the galaxy map: the pilot reached the clouds. */
     public static void openChart(dev.primordia.neoforge.voyage.VoyagePayloads.Chart msg) {
-        Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
+        // An open map keeps its view and flies the ship to where it is now.
+        if (Minecraft.getInstance().screen instanceof GalaxyMapScreen open) open.refresh(msg.chart());
+        else Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
     }
 
     /** A planet made while the server runs opened or closed: the client's list of dimensions, which commands suggest from, follows. */
