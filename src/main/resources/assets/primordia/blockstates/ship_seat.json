@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/ship_seat"
+    },
+    "facing=east": {
+      "model": "primordia:block/ship_seat",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/ship_seat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/ship_seat",
+      "y": 270
+    }
+  }
+}
