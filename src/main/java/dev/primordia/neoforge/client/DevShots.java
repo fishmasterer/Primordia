@@ -462,7 +462,8 @@ public final class DevShots {
         if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
         var design = dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART)
                 .with(dev.primordia.core.voyage.ShipPart.SPRINT_DRIVE).with(dev.primordia.core.voyage.ShipPart.LONG_TANK)
-                .withTool(0, dev.primordia.core.voyage.ShipPart.PLATING);
+                .withTool(0, dev.primordia.core.voyage.ShipPart.PLATING)
+                .with(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).with(dev.primordia.core.voyage.ShipPart.LIFT_BEAM);
         switch (++tick) {
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, design.encode(), java.util.List.of("outpost"), 3)));
@@ -479,9 +480,62 @@ public final class DevShots {
                 if (mc.screen instanceof ShipEditorScreen s) s.devShow(5, -1);
             }
             case 190 -> shot(mc, "ship-editor-scale-2");
-            case 200 -> mc.stop();
+            case 195 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(6, -1); }
+            case 220 -> shot(mc, "ship-editor-belt");
+            case 225 -> mc.setScreen(new BeltShot());
+            case 250 -> shot(mc, "ship-belt-hud");
+            case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
+            case 280 -> shot(mc, "ship-specimens");
+            case 290 -> mc.stop();
             default -> {}
         }
+    }
+
+    /** The belt as a Dart's, a Hauler's and an Ark's crew see it, one above the other on a plain sky: no world is open here. */
+    private static final class BeltShot extends net.minecraft.client.gui.screens.Screen {
+        BeltShot() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            g.fillGradient(0, 0, width, height, 0xFF20304C, 0xFF6A88A0);
+            var P = dev.primordia.core.voyage.ShipPart.of(dev.primordia.core.voyage.ShipPart.Slot.BELT);
+            var hulls = dev.primordia.core.voyage.Hull.values();
+            for (int i = 0; i < hulls.length; i++) {
+                var d = dev.primordia.core.voyage.ShipDesign.starter(hulls[i]);
+                for (int k = 0; k < Math.min(P.size(), dev.primordia.core.voyage.BeltRules.slots(hulls[i])); k++) d = d.with(P.get(k));
+                g.pose().pushPose();
+                g.pose().translate(0, -i * 40, 0);
+                BeltClient.draw(g, d, i, java.util.Map.of(d.belt().get(2), 0.6f), i == 2 ? 80 : 245, 300, i != 1, i * 6, 27, 0x368CA0);
+                g.pose().popPose();
+            }
+        }
+    }
+
+    private static net.minecraft.nbt.CompoundTag devSpecimens() {
+        var t = new net.minecraft.nbt.CompoundTag();
+        var aboard = new net.minecraft.nbt.ListTag();
+        var stored = new net.minecraft.nbt.ListTag();
+        for (String[] s : new String[][]{{"Pig", "3", ""}, {"Mossback", "6", "mine"}}) {
+            var c = new net.minecraft.nbt.CompoundTag();
+            c.putUUID("Id", java.util.UUID.randomUUID());
+            c.putString("Name", s[0]);
+            c.putInt("Slots", Integer.parseInt(s[1]));
+            c.putBoolean("Mine", !s[2].isEmpty());
+            aboard.add(c);
+        }
+        for (String n : new String[]{"Thistle", "Burr", "Old Long-tooth"}) {
+            var c = new net.minecraft.nbt.CompoundTag();
+            c.putUUID("Id", java.util.UUID.randomUUID());
+            c.putString("Name", n);
+            stored.add(c);
+        }
+        t.put("Aboard", aboard);
+        t.put("Stored", stored);
+        t.putInt("Used", 12);
+        t.putInt("Slots", 27);
+        return t;
     }
 
     static void galaxy(Minecraft mc) {

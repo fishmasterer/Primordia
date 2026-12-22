@@ -176,7 +176,22 @@ public final class SaveFormats {
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::voyageEnergyAndBelt)
             .build();
+
+    /**
+     * v2 (the ship's tool belt): a ship's {@code Fuel} is called {@code Energy}, the same number, and the tools its design
+     * had on a mount move to its belt.
+     */
+    static CompoundTag voyageEnergyAndBelt(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.putInt("Energy", c.getInt("Fuel"));
+            c.remove("Fuel");
+            dev.primordia.core.voyage.ShipDesign.decode(c.getString("Design")).ifPresent(d -> c.putString("Design", d.encode()));
+        }
+        return in;
+    }
 
     /** World data {@code primordia_spire} (Spire). */
     public static final Migrations<CompoundTag> SPIRE = Versioned.nbt("spire")
