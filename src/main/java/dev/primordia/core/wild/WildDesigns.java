@@ -201,7 +201,7 @@ public final class WildDesigns {
         Genome worn = g.withParts(parts);
         if (!valid(worn, lookup)) return g;
         // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
-        Paint coat = climate.coat(Coats.ALL.get(Math.floorMod(g.id().hashCode(), Coats.ALL.size())));
+        Paint coat = climate.coat(Coats.HOME.get(Math.floorMod(g.id().hashCode(), Coats.HOME.size())));
         return new Genome(worn.format(), worn.id(), worn.name(), worn.author(), worn.segments(), worn.spineLength(), worn.parts(), coat,
                 worn.generation(), worn.dnaSpent(), worn.build());
     }

@@ -108,40 +108,54 @@ def bean(k, g, at, size, tag="skin", ends=True):
         k.box(g, (x + 1, y + 1, z + d), (w - 2, h - 2, 1), tag)
 
 
+def sail(heights, tall, lit=True):
+    """Rows for a sail: a bone ray every fourth pixel with a banded web between the rays. lit tips it with light."""
+    tip = "g" if lit else "l"
+    rows = []
+    for r in range(tall):
+        up = tall - r
+        row = ""
+        for i, h in enumerate(heights):
+            ray = i % 4 == 0
+            if up > h + (1 if ray else 0):
+                row += "."
+            elif ray:
+                row += tip if up >= h else "j"
+            elif up == h:
+                row += tip if h > 6 and i % 4 == 2 else "d"
+            else:
+                row += "a" if (up + i // 4) % 5 == 0 else ("l" if up > h * 0.6 else "m")
+        rows.append(row)
+    return rows
+
+
 # ================================================================================================ grazer
 # A deer or a cow: a deep barrel, a sloping neck, a long face with a dark muzzle, and a stripe down its back.
 
 def kit_home_grazer():
+    """A crested browser, after the duck-billed dinosaurs: a deep barrel that slopes up to high shoulders, a
+    strong neck, a long face ending in a broad bill, a hollow crest swept back from its skull and a deep flat tail."""
     m = hide("saddle", rows=4)
     k = Kit("home_grazer", m)
-    t = tail(k, ((3, 3, 4), (2, 2, 4), (1, 1, 4)), y=9, z0=11)
-    k.plane(t[2], (0, -4, -1), (0, 9, 8), ["...ag...", "..aaag..", ".aacaaa.", "aaaaacaa", "aacaaaaa", "aaaaacaa", ".aacaaa.", "..aaag..", "...ag..."], PL)   # a tail fan
+    t = tail(k, ((3, 6, 4), (2, 5, 4), (1, 3, 4)), y=9, z0=11)
     g = k.group("hips", (0, 8, 5))
     bean(k, g, (-5, -5, -5), (10, 10, 9))
     g = k.group("chest", (0, 8, -5))
     bean(k, g, (-6, -6, -4.5), (12, 12, 9))
-    k.plane(g, (0, 6.5, -5), (0, 6, 15), ["..a...a....a...", ".aa..aa...aa..a", ".aa..aaa..aa.aa", "aaa.aaaa.aaa.aa", "aacaaacaaaacaaa", "aaaaaaaaaaaaaaa"], PL)   # a sail of quills down the back
+    k.plane(g, (0, 7, -5), (0, 3, 15), ["m..m..m..m..m..", "mm.mm.mm.mm.mm.", "dmmdmmdmmdmmdmm"], PL)   # a low frill down the spine
     g = k.group("neck", (0, 12, -12))
-    k.box(g, (-2.5, -3.5, -3.5), (5, 7, 7))                              # a neck far thinner than the barrel
+    k.box(g, (-2.5, -3.5, -3.5), (5, 7, 7))
     g = k.group("head", (0, 14, -17))
-    bean(k, g, (-3, -2.5, -2.5), (6, 6, 6))                              # a round skull
-    k.box(g, (-2, -3.5, -8.5), (4, 4, 5))                                # a face that droops
-    k.box(g, (-3, -4.5, -10.5), (6, 2, 3), "mark")                       # to a spade of a lip for cropping
+    bean(k, g, (-3, -2.5, -2.5), (6, 6, 6))
+    k.box(g, (-2, -3.5, -8.5), (4, 5, 5))                                # a long face
+    k.box(g, (-3, -4.5, -11), (6, 2, 4), "horn")                         # a broad bill
     jaw = k.bone("jaw", g, pivot=(0, -2.5, 0))
-    k.box(jaw, (-1, -4.5, -7), (2, 1, 6), "belly", mat=lip(m))
-    for s in (1, -1):                                                    # cheek frills in place of ears
-        b = k.bone(f"ear_{'r' if s > 0 else 'l'}", g, pivot=(s * 4, 0, 2), rot=(0, s * 35, 0))
-        k.plane(b, (s * 4, -4, 2), (0, 8, 6), ["a.....", "aaa...", "acaag.", "aaaaag", "acaag.", "aaa...", "aa....", "a....."], PL)
-    k.eye((4.05, 1, 0), rot=(0, -90, 0))
-    k.eye((2.05, -1, -6), rot=(0, -90, 0), name="at_eye2")             # four eyes: a second pair down the face
-    c0 = k.bone("altA0_crest", g, pivot=(0, 2.5, 0), rot=(-30, 0, 0))    # a tall hollow crest swept back over the neck
-    k.box(c0, (-1, 2.5, -1.5), (2, 7, 3), "horn")
-    k.plane(c0, (0, 2.5, 1.5), (0, 9, 5), ["aag..", "aaag.", "acaa.", "aaaa.", "aaca.", "aaa..", "aca..", "aa...", "a...."], PL)
-    c1 = k.bone("altA1_horns", g)
-    for s in (1, -1):
-        h = k.bone(f"nub{s}", c1, pivot=(s * 1.5, 2.5, 1), rot=(-45, 0, -s * 18))
-        k.box(h, (s * 1.5 - 0.5, 2.5, 0.5), (1, 8, 1), "horn")
-        k.box(h, (s * 1.5 - 0.5, 10.5, 0.5), (1, 1, 1), "glow")
+    k.box(jaw, (-2, -5.5, -8), (4, 1, 7), "belly", mat=lip(m))
+    k.eye((4.05, 1, -0.5), rot=(0, -90, 0))
+    c0 = k.bone("crest", g, pivot=(0, 3.5, 0), rot=(-38, 0, 0))          # the crest: a hollow tube swept back
+    k.box(c0, (-1, 3.5, -1.5), (2, 7, 3), "mark")
+    k.box(c0, (-0.5, 10.5, -1), (1, 4, 2), "mark")
+    k.plane(c0, (0, 3.5, 1.5), (0, 8, 4), ["mm..", "mml.", "amm.", "mmm.", "mma.", "mm..", "ml..", "m..."], PL)   # skin webbed from crest to neck
     k.finish(glow=True)
 
 
@@ -149,42 +163,41 @@ def kit_home_grazer():
 # A tortoise or an ankylosaur: a wide low shell of plates over stout sides, a small beaked head and a stub of a tail.
 
 def kit_home_tank():
+    """An armoured grazer, after the ankylosaurs: a wide low body under bands of plate, rows of knobs and side
+    spikes, a small beaked head with horns at the corners of its skull, and a club for a tail."""
     def tex(c, ch):
-        if c.tag == "mark":
-            rim = c.fy in (0, c.fh - 1) or c.fx in (0, c.fw - 1)
-            return 1 if rim else (-0.5 if (math.floor(c.x) // 3 + math.floor(c.z) // 3) % 2 == 0 and c.n[1] > 0.5 else 0)
-        return 0.5 if c.tag == "skin" and abs(c.n[1]) < 0.5 and int(math.floor(c.z + c.y * 0.5)) % 4 == 0 else 0
+        if c.tag == "mark":                                              # plates: a pale rim round each band
+            return -0.5 if int(math.floor(c.z)) % 4 == 0 else (0.5 if c.fy == c.fh - 1 else 0)
+        return scale_rows(c, 3) * 0.5 if c.tag == "skin" else 0
 
     m = material(under, None, tex)
     k = Kit("home_tank", m)
-    t = tail(k, ((6, 5, 4), (4, 4, 4), (3, 3, 4)), y=6, z0=11)
-    g = k.group("hips", (0, 7, 5))
-    k.box(g, (-9, -6, -5), (18, 11, 10))
-    k.box(g, (-10, 0, -5.5), (20, 6, 6), "mark")
-    k.box(g, (-8.5, 5, -5), (17, 3, 9), "mark")
-    k.box(g, (-9, 0, 0.5), (18, 6, 5.5), "mark")
-    g = k.group("chest", (0, 7, -5))
-    k.box(g, (-9.5, -6, -5), (19, 11, 10))
-    k.box(g, (-10.5, 0, -5), (21, 6, 5), "mark")
-    k.box(g, (-9, 5.5, -4.5), (18, 4, 9), "mark")
-    k.box(g, (-10, 0, 0), (20, 7, 5.5), "mark")
-    c0 = k.bone("altB0_studs", g)
-    for z in (-3, 2):
-        mirror(k, c0, (3, 9.5, z), (2, 2, 2), "horn")
-    c1 = k.bone("altB1_ridge", g)
-    k.box(c1, (-1, 9.5, -4), (2, 2, 8), "horn")
-    k.bone("altB2_smooth", g)
+    t = tail(k, ((5, 4, 4), (3, 3, 4), (2, 2, 4)), y=6, z0=11)
+    k.box(t[2], (-3, -2, 1), (6, 4, 4), "horn")                          # the club
+    k.box(t[2], (-2, -1.5, 5), (4, 3, 1), "horn")
+    for name, y, z, w in (("hips", 7, 5, 18), ("chest", 7, -5, 19)):
+        g = k.group(name, (0, y, z))
+        k.box(g, (-w / 2, -6, -5), (w, 10, 10))
+        k.box(g, (-w / 2 + 1, -7, -4), (w - 2, 1, 8), "belly")
+        k.box(g, (-w / 2 - 0.5, 0, -5.5), (w + 1, 5, 11), "mark")        # the shell: banded plate over the back
+        k.box(g, (-w / 2 + 1.5, 5, -4.5), (w - 3, 1, 9), "mark")
+        for zz in (-4, 0, 3):
+            for x in (1.5, 5):
+                mirror(k, g, (x, 6, zz), (2, 1, 2), "horn")              # rows of knobs
+            mirror(k, g, (w / 2 + 0.5, 1, zz), (2, 1, 1), "horn")        # side spikes
     g = k.group("neck", (0, 7, -12))
-    k.box(g, (-4, -4, -2.5), (8, 7, 5))
-    k.box(g, (-5, -3, 0), (10, 6, 3), "belly")                           # a collar of loose skin
-    g = k.group("head", (0, 8, -16))
-    k.box(g, (-4.5, -3.5, -3), (9, 7, 7))
-    k.box(g, (-3.5, -3.5, -6.5), (7, 5, 4))
-    k.box(g, (-2.5, -2, -7.5), (5, 3, 1), "horn")                        # a beak
-    k.box(g, (-4, 3.5, -2), (8, 1, 5), "mark")
-    jaw = k.bone("jaw", g, pivot=(0, -3.5, 1))
-    k.box(jaw, (-3.5, -5, -6.5), (7, 2, 7), "belly", mat=lip(m))
-    k.eye((4.55, 0.8, -0.5), rot=(0, -90, 0))
+    k.box(g, (-3.5, -3.5, -2), (7, 7, 4))
+    k.box(g, (-4.5, 0.5, -2.5), (9, 4, 4), "mark")
+    g = k.group("head", (0, 7, -16))
+    k.box(g, (-3.5, -3, -3), (7, 6, 5))
+    k.box(g, (-4, 1.5, -3.5), (8, 2, 5), "mark")                         # a plated skull
+    k.box(g, (-2.5, -3, -6.5), (5, 4, 4))
+    k.box(g, (-2, -3.5, -8), (4, 3, 2), "horn")                          # a beak
+    mirror(k, g, (3.5, 1.5, 0.5), (2, 2, 2), "horn")                     # horns at the corners of the skull
+    mirror(k, g, (3.5, -3, 0), (2, 2, 2), "horn")
+    jaw = k.bone("jaw", g, pivot=(0, -3, 1))
+    k.box(jaw, (-2, -4, -6), (4, 1, 6), "belly", mat=lip(m))
+    k.eye((3.55, 0, -1.5), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -192,34 +205,31 @@ def kit_home_tank():
 # A big cat: narrow hips, a deep chest, a long tail with a dark tip, a short broad muzzle and stripes over its back.
 
 def kit_home_stalker():
+    """A sabre hunter, after the gorgonopsids: a deep chest on a narrow waist, a long heavy skull, two sabres
+    that hang past the jaw, a short mane of bristles and a striped hide."""
     m = hide("stripes", rows=3, belly_at=0.3)
     k = Kit("home_stalker", m)
     t = tail(k, ((3, 3, 5), (2, 2, 5), (1, 1, 5)), y=6, z0=12)
-    k.plane(t[2], (0, -3, 0), (0, 7, 7), ["....hh.", "..hhhj.", "hhhjjh.", "ghhhhhh", "hhhjjh.", "..hhhj.", "....hh."], PL)   # a tail blade
     g = k.group("hips", (0, 5.5, 6))
-    bean(k, g, (-3, -3, -5), (6, 6, 10))                                 # a waist: far narrower than the chest
-    mirror(k, g, (4, -3.5, -1), (1, 6, 5))                               # under heavy haunches
+    bean(k, g, (-3, -3, -5), (6, 6, 10))
+    mirror(k, g, (4, -3.5, -1), (1, 6, 5))                               # haunches
     g = k.group("chest", (0, 6, -5))
-    bean(k, g, (-4.5, -5, -5), (9, 10, 10))                              # a deep chest
-    k.box(g, (-2.5, 6, -3.5), (5, 1, 6))                                 # and a hump of shoulder
-    k.plane(g, (0, 6, -5), (0, 5, 16), ["g...g...g...g...", "h...h...h...h...", "hh..hh..hh..hh..", "hhj.hhj.hhj.hhj.", "jhjjjhjjjhjjjhjj"], PL)   # lit spines down the back
+    bean(k, g, (-4.5, -5, -5), (9, 10, 10))
+    k.box(g, (-2.5, 6, -3.5), (5, 1, 6))                                 # a hump of shoulder
+    k.plane(g, (0, 7, -5), (0, 3, 10), ["m.m..m.m.m", "mmm.mmmmmm", "dmmmmdmmmd"], PL)   # bristles
     g = k.group("neck", (0, 7, -12))
     k.box(g, (-2.5, -3, -3), (5, 6, 6))
+    k.plane(g, (0, 3, -3), (0, 3, 6), ["m..m.m", "mm.mmm", "dmmmdm"], PL)
     g = k.group("head", (0, 7.5, -17))
-    bean(k, g, (-3.5, -3, -3), (7, 6, 6))                                # a round skull
-    k.box(g, (-2, -3, -9), (4, 4, 5))                                    # a blunt muzzle
-    k.box(g, (-1.5, 1, -8.5), (3, 1, 4.5))
-    k.box(g, (-4, 2.5, -4.5), (8, 2, 3), "mark")                           # a heavy brow
+    bean(k, g, (-3, -3, -2.5), (6, 6, 5))
+    k.box(g, (-2.5, -3, -9), (5, 5, 6))                                  # a long, deep muzzle
+    k.box(g, (-1.5, 2, -8.5), (3, 1, 5))
+    k.box(g, (-3.5, 2.5, -4), (7, 1, 3), "mark")                         # a brow
+    mirror(k, g, (1.5, -5, -8.7), (1, 2.5, 1), "tooth")                  # sabres
+    mirror(k, g, (0, -4, -9.2), (1, 1, 1), "tooth")
     jaw = k.bone("jaw", g, pivot=(0, -3, 0))
-    k.box(jaw, (-2, -4, -8.5), (4, 1, 8), "belly", mat=lip(m))
-    mirror(k, jaw, (1, -3, -8.5), (1, 2, 1), "tooth")                    # lower fangs that stand outside the lip
-    fang = k.bone("meat_fangs", g)
-    mirror(k, fang, (1.5, -6, -8.5), (1, 3, 1), "tooth")                 # and sabres that hang past the jaw
-    k.eye((2, 0.5, -4.05))                                               # two big eyes forward
-    k.eye((4.55, -0.5, 0.5), rot=(0, -90, 0), name="at_eye2")            # and a pair that watches its flanks
-    for i, rz in enumerate((-55, 0, 55)):                                # a fan of quills that stands behind the shield
-        b = k.bone(f"quill{i}", g, pivot=(0, 3, 2), rot=(-50, 0, rz))
-        k.plane(b, (0, 3, -1), (0, 10, 5), ["..g..", "..a..", ".aaa.", ".aca.", "aaaaa", "aacaa", ".aaa.", ".aca.", "..a..", "..a.."], PL)
+    k.box(jaw, (-2, -4.5, -8), (4, 1.5, 8), "belly", mat=lip(m))
+    k.eye((3.05, 0.5, -3), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -227,37 +237,29 @@ def kit_home_stalker():
 # A lizard: long and low, a wedge of a head, a row of small spines down its back and a thick banded tail.
 
 def kit_home_crawler():
-    def marks(c):
-        z = int(math.floor(c.z))
-        return c.tag == "skin" and c.group != "head" and c.n[1] > -0.5 and z % 6 < 2 and c.ly > 0
-
-    def tex(c, ch):
-        return scale_rows(c, 3) * 0.5 if c.tag == "skin" else 0
-
-    m = material(under, marks, tex)
+    """A sailback, after Dimetrodon: long and low on sprawled legs, a tall sail of skin on bone rays, a deep
+    narrow skull with a grin of mixed teeth and a heavy tail."""
+    m = hide("stripes", rows=3, belly_at=0.25)
     k = Kit("home_crawler", m)
-    t = tail(k, ((5, 4, 5), (4, 3, 5), (2, 2, 5)), y=4, z0=13)
+    t = tail(k, ((5, 4, 5), (3, 3, 5), (2, 2, 5)), y=4, z0=13)
     g = k.group("hips", (0, 4, 6.5))
-    k.box(g, (-4, -3, -6), (8, 6, 12))
-    k.box(g, (-3, 3, -5.5), (6, 1, 11))
-    k.plane(g, (0, 4, -6), (0, 2, 12), ["h..h..h..h..", "jh.jh.jh.jh."], PL)
+    bean(k, g, (-3.5, -3, -6), (7, 6, 12))
+    k.plane(g, (0, 4, -6.5), (0, 11, 13), sail([11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], 11, lit=False), PL)
     g = k.group("chest", (0, 4, -5.5))
-    k.box(g, (-4.5, -3, -6), (9, 6, 12))
-    k.box(g, (-3.5, 3, -5.5), (7, 1, 11))
-    k.plane(g, (0, 4, -6), (0, 3, 12), ["h..h..h..h..", "hh.hh.hh.hh.", "jh.jh.jh.jh."], PL)
+    bean(k, g, (-4, -3, -6), (8, 6, 12))
+    k.plane(g, (0, 4, -6.5), (0, 12, 13), sail([2, 4, 6, 7, 9, 10, 11, 11, 12, 12, 12, 12, 11], 12, lit=False), PL)   # the sail peaks over the shoulders
     g = k.group("neck", (0, 4, -14))
-    k.box(g, (-3, -2.5, -2.5), (6, 5, 5))
-    k.box(g, (-2, -3.2, -2), (4, 1, 4), "belly")                         # a dewlap
-    g = k.group("head", (0, 4.5, -19))
-    k.box(g, (-3.5, -2.5, -3), (7, 5, 6))
-    k.box(g, (-2.5, -2.5, -7), (5, 4, 4))
-    k.box(g, (-1.5, -2.5, -8), (3, 3, 1))
-    mirror(k, g, (2, 2.5, -2), (2, 1, 4), mat=lambda c: (c.tone + 1, B))  # ridges over the eyes
+    k.box(g, (-2.5, -2.5, -4), (5, 5, 8))
+    g = k.group("head", (0, 5, -19))
+    k.box(g, (-2.5, -2.5, -2), (5, 6, 5))                                # a deep, narrow skull
+    k.box(g, (-2, -2.5, -8), (4, 5, 6))
+    k.box(g, (-1.5, 2.5, -7), (3, 1, 5))                                 # a ridge down the snout
+    k.box(g, (-3, 2, -2.5), (6, 2, 3), "mark")                           # a brow
+    mirror(k, g, (0.5, -3.5, -8.2), (1, 2, 1), "tooth")                  # long teeth at the front
+    mirror(k, g, (2, -3.5, -5), (0.5, 1, 3), "tooth")
     jaw = k.bone("jaw", g, pivot=(0, -2.5, 2))
-    k.box(jaw, (-2.5, -3.5, -7.5), (5, 1, 9), "belly", mat=lip(m))
-    for s in (1, -1):
-        k.plane(g, (s * 2.6, -3.5, -7), (0, 1, 5), ["h.h.h"], PL)
-    k.eye((3.55, 1, -1), rot=(0, -90, 0))
+    k.box(jaw, (-1.5, -4, -7.5), (3, 2, 9), "belly", mat=lip(m))
+    k.eye((2.55, 1, -1.5), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -546,26 +548,6 @@ def kit_home_strider():
 # ================================================================================================ crownback
 # A new creature, drawn whole: a tall grazer of another world that carries a lit sail down its back like a crown,
 # four eyes on a long drooping face, swept horns with burning tips, a frilled throat and a lantern fan for a tail.
-
-def sail(heights, tall):
-    """Rows for a sail: a bone ray every third pixel, lit at its tip, with a banded web between the rays."""
-    rows = []
-    for r in range(tall):
-        up = tall - r
-        row = ""
-        for i, h in enumerate(heights):
-            ray = i % 4 == 0
-            if up > h + (1 if ray else 0):
-                row += "."
-            elif ray:
-                row += "g" if up >= h else "j"
-            elif up == h:
-                row += "g" if h > 6 and i % 4 == 2 else "d"
-            else:
-                row += "a" if (up + i // 4) % 5 == 0 else ("l" if up > h * 0.6 else "m")
-        rows.append(row)
-    return rows
-
 
 def kit_crownback():
     m = hide("saddle", rows=4, belly_at=0.15)
