@@ -63,7 +63,9 @@ final class CityGuards {
         GuardRules.Line line;
         BlockPos post;
         boolean charge, fellBack, sally;
-        long duckUntil;
+        /** Crew of one of the city's engines: stays by it, and shoots its own bow only while the engine has no work. */
+        boolean engine;
+        long duckUntil, busyUntil;
 
         Duty(UUID city, Sieges.Geo geo, SiegeRules.Gate gate, GuardRules.Line line, BlockPos post) {
             this.city = city;
@@ -101,7 +103,11 @@ final class CityGuards {
         java.util.List<int[]> posts = dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(g.size());
         dev.primordia.core.civ.CityKit kit = RivalCityWorld.kit(level, c);
         int[][] shift = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-        for (int i = 0; i < split.wall() && !posts.isEmpty(); i++) {
+        // The wall's guards go to the engines first; the rest take the posts no engine stands on.
+        int onEngines = CityEngines.raise(level, s, c, g, n, kit, split.wall(), guards);
+        List<CityEngines.Engine> engines = n.engines;
+        posts = posts.stream().filter(p -> engines.stream().noneMatch(e -> e.place.dx() == p[0] && e.place.dz() == p[1])).toList();
+        for (int i = 0; i < split.wall() - onEngines && !posts.isEmpty(); i++) {
             int[] p = posts.get(i % posts.size()), d = shift[(i / posts.size()) % shift.length];
             SiegeRules.Gate gate = SiegeRules.gateToward(p[0], p[1]);
             int up = dev.primordia.core.civ.CityBuilder.perch(kit.look(), kit.wallHeight(), g.size(),
@@ -202,6 +208,17 @@ final class CityGuards {
         return e;
     }
 
+    /** Makes a posted guard the crew of the engine beside it. */
+    static void toEngine(CreatureEntity e) {
+        duties.get().get(e.getUUID()).engine = true;
+    }
+
+    /** An engine's crew has loaded and aimed: it has no hands for its bow until {@code until}. */
+    static void busy(CreatureEntity e, long until) {
+        Duty d = duties.get().get(e.getUUID());
+        if (d != null) d.busyUntil = until;
+    }
+
     // ---- the night's beats -------------------------------------------------------------------------------------------
 
     /** Half meter: every guard still up charges the square, with a militia of citizens at half health and strength. */
@@ -214,7 +231,7 @@ final class CityGuards {
                 gettingUp.get().remove(e.getUUID());
                 e.getUp((float) GuardRules.RECOVER_HEALTH);
             }
-            d.charge = true;
+            d.charge = !d.engine;
         }
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
         for (int i = 0; i < GuardRules.militia(n.garrison); i++) {
@@ -318,6 +335,7 @@ final class CityGuards {
             }
         }
         n.guards.clear();
+        CityEngines.lower(level, n);
     }
 
     static List<CreatureEntity> all(ServerLevel level, Sieges.Night n) {
@@ -423,7 +441,7 @@ final class CityGuards {
             ServerLevel level = (ServerLevel) c.level();
             boolean yielded = c.getUUID().equals(chiefOf(d)) && Sieges.nights().get(d.city) != null && Sieges.nights().get(d.city).yielded;
             if (yielded) { c.getNavigation().stop(); taken.get().remove(c.getUUID()); return; }
-            if (!d.sally && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
+            if (!d.sally && !d.engine && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);
                 d.post = postOn(level, d, d.line);
@@ -447,7 +465,7 @@ final class CityGuards {
             c.getLookControl().setLookAt(t, 30, 30);
             if (!holds && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 10))) c.getNavigation().moveTo(t, 1.15);
             if (kit == GuardRules.Kit.WATCHER && !d.charge) {
-                if (cooldown == 0 && WorldClock.now(c.getServer()) >= d.duckUntil && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
                     cooldown = 30;
                 }

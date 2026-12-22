@@ -202,7 +202,7 @@ public final class Vehicles {
     /** The town's vehicle parked nearest the Workshop, within refit range, with no one aboard and not already in a refit. */
     static Optional<VehicleEntity> refitCandidate(ServerLevel level, BlockPos workshop, UUID town) {
         AABB box = new AABB(workshop).inflate(VehicleRules.REFIT_RANGE);
-        return level.getEntitiesOfClass(VehicleEntity.class, box, v -> v.isAlive() && town.equals(v.town()) && !v.isVehicle() && !v.refitting())
+        return level.getEntitiesOfClass(VehicleEntity.class, box, v -> v.isAlive() && town.equals(v.town()) && !v.isVehicle() && !v.refitting() && !v.knockedOut())
                 .stream().min(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(workshop.getCenter())));
     }
 
@@ -344,6 +344,7 @@ public final class Vehicles {
         Direction facing = level.getBlockState(workshop).getOptionalValue(VehicleWorkshopBlock.FACING).orElse(Direction.NORTH);
         VehicleEntity v = spawn(level, workshop.relative(facing, 3), d, town, facing.toYRot());
         if (v == null) return;
+        v.setHome(workshop);
         if (town != null) VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
@@ -390,6 +391,10 @@ public final class Vehicles {
     // ---- once a second: arriving, the ram ---------------------------------------------------------------------
 
     static void secondTick(ServerLevel level, VehicleEntity v) {
+        if (v.knockedOut()) {
+            KnockOuts.lying(level, v);
+            return;
+        }
         MinecraftServer server = level.getServer();
         Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), v.blockPosition());
         UUID city = owner.filter(o -> Claimant.CITY.equals(o.kind())).map(Claimant::id).orElse(null);
@@ -460,7 +465,7 @@ public final class Vehicles {
 
     /** A crewed ram's report, once a second. Returns whether it was against a gate. */
     public static boolean ram(ServerLevel level, VehicleEntity v) {
-        if (!v.stats().ram() || v.getPassengers().isEmpty()) return false;
+        if (!v.stats().ram() || v.knockedOut() || v.getPassengers().isEmpty()) return false;
         AABB box = v.getBoundingBox();
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), 4, v.town())) {
             CitySize size = c.size();
@@ -481,7 +486,9 @@ public final class Vehicles {
     /** A crewed, parked catapult lobs at the nearest wall post in range. Returns whether it threw. */
     public static boolean throwCatapult(ServerLevel level, VehicleEntity v) {
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), SiegeHooks.CATAPULT_RANGE, v.town())) {
-            int[] post = SiegeHooks.catapultTarget(c.size(), v.getX() - c.x(), v.getZ() - c.z());
+            // In a siege the city's engines come first, then its watchers.
+            int[] post = dev.primordia.neoforge.civ.war.Sieges.catapultAim(level.getServer(), c.id(), v.getX() - c.x(), v.getZ() - c.z())
+                    .orElseGet(() -> SiegeHooks.catapultTarget(c.size(), v.getX() - c.x(), v.getZ() - c.z()));
             if (post == null) continue;
             int px = c.x() + post[0], pz = c.z() + post[1];
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
@@ -510,15 +517,26 @@ public final class Vehicles {
 
     /** Throws a stone from {@code from} to {@code to}; it lands with a puff and a thud. */
     static void launchStone(ServerLevel level, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
+        var stone = missile(level, from, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), new net.minecraft.world.phys.Vec3(0.4, 0.4, 0.4), null);
+        if (stone != null) flights.get().add(new Flight(stone, from, to, STONE_FLIGHT_TICKS, new int[]{0}));
+    }
+
+    /** A block shown in flight, {@code scale} big, its length turned along {@code way} if given. Whoever throws it moves it and takes it away. */
+    @Nullable
+    public static net.minecraft.world.entity.Display.BlockDisplay missile(ServerLevel level, net.minecraft.world.phys.Vec3 from,
+            net.minecraft.world.level.block.state.BlockState block, net.minecraft.world.phys.Vec3 scale, @Nullable net.minecraft.world.phys.Vec3 way) {
         var stone = EntityType.BLOCK_DISPLAY.create(level);
-        if (stone == null) return;
+        if (stone == null) return null;
+        var turn = new org.joml.Quaternionf();
+        if (way != null && way.lengthSqr() > 1e-6) turn.rotationTo(0, 0, 1, (float) way.x, (float) way.y, (float) way.z);
+        var mid = turn.transform(new org.joml.Vector3f((float) scale.x / -2, (float) scale.y / -2, (float) scale.z / -2));
         net.minecraft.nbt.CompoundTag tag = stone.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        tag.put("block_state", net.minecraft.nbt.NbtUtils.writeBlockState(net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState()));
+        tag.put("block_state", net.minecraft.nbt.NbtUtils.writeBlockState(block));
         tag.putInt("teleport_duration", 1);
         net.minecraft.nbt.CompoundTag tr = new net.minecraft.nbt.CompoundTag();
-        tr.put("translation", floats(-0.2f, -0.2f, -0.2f));
-        tr.put("scale", floats(0.4f, 0.4f, 0.4f));
-        tr.put("left_rotation", floats(0, 0, 0, 1));
+        tr.put("translation", floats(mid.x, mid.y, mid.z));
+        tr.put("scale", floats((float) scale.x, (float) scale.y, (float) scale.z));
+        tr.put("left_rotation", floats(turn.x, turn.y, turn.z, turn.w));
         tr.put("right_rotation", floats(0, 0, 0, 1));
         tag.put("transformation", tr);
         tag.putFloat("shadow_radius", 0.2f);
@@ -526,7 +544,7 @@ public final class Vehicles {
         stone.moveTo(from.x, from.y, from.z);
         stone.addTag("primordia_catapult_stone");
         level.addFreshEntity(stone);
-        flights.get().add(new Flight(stone, from, to, STONE_FLIGHT_TICKS, new int[]{0}));
+        return stone;
     }
 
     /** The catapult stones in the air now. */
@@ -605,7 +623,7 @@ public final class Vehicles {
 
     /** One parked Banner mast's day. Returns the loyalty it added. {@code done} holds the town and city pairs already paid. */
     public static int bannerMast(ServerLevel level, VehicleEntity v, Set<String> done) {
-        if (!v.stats().bannerMast() || v.town() == null || v.getControllingPassenger() != null) return 0;
+        if (!v.stats().bannerMast() || v.knockedOut() || v.town() == null || v.getControllingPassenger() != null) return 0;
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
             double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
