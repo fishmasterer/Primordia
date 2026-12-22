@@ -41,6 +41,7 @@ public final class BossStuckGameTests {
             Arena a = new Arena(helper, helper.getLevel(), helper.absolutePos(BlockPos.ZERO).above(80));
             a.chunks(true);
             a.fill(-R, 0, -R, R, AIR, R, Blocks.AIR); // whatever a failed test left
+            a.level.getEntitiesOfClass(CreatureEntity.class, new AABB(a.mid).inflate(R + 16, 100, R + 16)).forEach(net.minecraft.world.entity.Entity::discard); // and whoever
             a.fill(-R, -THICK, -R, R, -1, R, Blocks.STONE);
             return a;
         }

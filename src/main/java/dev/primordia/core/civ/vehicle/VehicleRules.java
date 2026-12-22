@@ -56,8 +56,10 @@ public final class VehicleRules {
             if (motion == 0) out.add("A boat needs a sail or oars.");
             if (d.count(VehiclePart.SAIL) > 1 || d.count(VehiclePart.OARS) > 1) out.add("One sail and one set of oars at most.");
         }
-        if (d.has(VehiclePart.RAM) && d.has(VehiclePart.CATAPULT)) out.add("A ram or a catapult, not both: they do different jobs.");
-        for (VehiclePart one : List.of(VehiclePart.RAM, VehiclePart.CATAPULT, VehiclePart.BANNER_MAST, VehiclePart.SPRING_ENGINE))
+        if (d.parts().stream().filter(VehiclePart::siegeJob).distinct().count() > 1)
+            out.add("One siege job per vehicle: a ram, a catapult, a bolt thrower or a siege tower.");
+        if (d.has(VehiclePart.SIEGE_TOWER) && !c.heavy()) out.add("A siege tower needs a wagon under it.");
+        for (VehiclePart one : List.of(VehiclePart.RAM, VehiclePart.CATAPULT, VehiclePart.BOLT_THROWER, VehiclePart.SIEGE_TOWER, VehiclePart.BANNER_MAST, VehiclePart.SPRING_ENGINE))
             if (d.count(one) > 1) out.add("One " + one.title.toLowerCase() + " per vehicle.");
         if (d.has(VehiclePart.SPRING_ENGINE) && !c.heavy()) out.add("A light chassis needs no engine.");
         for (VehicleDesign.Fitted f : d.fitted())
@@ -99,6 +101,11 @@ public final class VehicleRules {
         return f;
     }
 
+    /** A vehicle built for war, by its siege job or its plating: these fill the war party's places, carts and boats don't. */
+    public static boolean warVehicle(VehicleDesign d) {
+        return d.parts().stream().anyMatch(p -> p.siegeJob() || p.plating());
+    }
+
     public static boolean valid(VehicleDesign d) {
         return problems(d).isEmpty();
     }
@@ -114,7 +121,7 @@ public final class VehicleRules {
      * @param needsPull a heavy chassis with no engine: only a large body can drive it
      */
     public record Stats(double speed, double seaSpeed, int cargo, int hull, int seats, double stepHeight, boolean needsPull,
-                        boolean ram, boolean catapult, boolean bannerMast, int buildTicks) {}
+                        boolean ram, boolean catapult, boolean boltThrower, boolean siegeTower, boolean bannerMast, int buildTicks) {}
 
     public static Stats stats(VehicleDesign d) {
         VehiclePart c = d.chassis();
@@ -136,6 +143,7 @@ public final class VehicleRules {
         if (d.has(VehiclePart.OARS)) seats = Math.max(1, seats - 1);
         return new Stats(land, sea, cargo, hull, seats, d.has(VehiclePart.LEGS) ? 1.0 : 0.6,
                 c.heavy() && !d.has(VehiclePart.SPRING_ENGINE), d.has(VehiclePart.RAM), d.has(VehiclePart.CATAPULT),
+                d.has(VehiclePart.BOLT_THROWER), d.has(VehiclePart.SIEGE_TOWER),
                 d.has(VehiclePart.BANNER_MAST), c.heavy() ? HEAVY_BUILD_TICKS : LIGHT_BUILD_TICKS);
     }
 

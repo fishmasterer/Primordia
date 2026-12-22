@@ -101,13 +101,50 @@ are free. A wrecked ship is made again for half its worth, as before.
 Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
 given back. Without it, wrecking and stripping a ship over and over would make items.
 
+## Learning it: First ship, goals and what is new
+
+![The First ship guide step by step, and the lists for Tougher and Farther](first-ship.png)
+
+- **First ship** (`FirstShip`, pure; `ShipGuide` on the screen): nine steps, each done by doing it: pick Faster, take a
+  module, join it, take the landing gear off, mend what the flight check says, point at a number, paint, have a deck, press
+  Build. What to press is lit. The ? beside Paint puts the guide away and takes it out again where it was left. Once it is
+  over, ? or the link on the Journal's Shipyard page starts it again.
+- **What do you want?** (`ShipGoals`, pure): Faster, Tougher, More cargo, Farther, More crew or Fight. The list then has what
+  helps from every group, best first, with what each would do on this ship or what it needs first. It never changes the
+  ship. A module a ship has only one of is offered in the old one's place.
+- **The flight check** has a second line under each issue on why it matters (`ShipFixes.why`), or in its tip where there is
+  no room.
+- **New**: when a rank, a licence or a find opens modules, opening the Shipyard says so once and the list marks them until
+  they are pointed at. What a player could build already when they first get here isn't new.
+- `ShipLessons` keeps the steps and the marks with the player's ships (`Learnt` in `primordia_voyage`).
+- Your own creature sits in the cockpit while you build.
+
+## The landing deck
+
+![A ship on its deck, a deck with plates missing and a tree in the way, a class C deck, and the Shipyard's Lay button](landing-deck.png)
+
+Ships are built and refitted over a deck: a square of deck plates with the Launch Pad in its middle, at the pad's height.
+`DeckRules` (pure) has the sizes and what is painted where, and `Decks` looks at the world.
+
+- 7 by 7 blocks for class A, 11 by 11 for B, 15 by 15 for C. A bigger deck serves smaller classes.
+- Every place on it is a plate on the town's own land, with nothing solid over it for the height of the class's tallest hull
+  and 16 blocks more. Open sky isn't needed. Plates may hang in the air. A water or lava
+  source counts as in the way, so a deck never drains a lake.
+- The first 48 plates of a town are free. They are laid as the pad is placed, or when a pad from before decks is next used,
+  wherever there is room. More are made from 8 stone and an iron ingot, 16 at a time.
+- The flight check says what is wanted for the class being built. Lay puts down the plates in chests by the pad and in the
+  player's pockets. Show closes the Shipyard and draws ghosts for missing plates and red outlines round what is in the way,
+  for a minute. The game never breaks a block for the player.
+- Only building and refitting need the deck. Calling a ship back, mending a wreck and landing never do, and neither does an
+  outpost's Workshop: a class B or C ship is built there with no deck at all. A plate broken under a ship changes nothing until the next build.
+
 ## The dry dock
 
 Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, steps done, items taken, who pressed Build).
 
 - One module every 2 seconds (`dryDockSeconds` in the config, 0 to 60; 0 builds at once and only with everything at hand).
   What comes off goes first, then the rest goes on from the bottom, the back and the middle outwards, then the belt.
-- Items come from containers within 4 blocks of the pad, nearest first, then from the builder within reach. Any block with
+- Items come from containers within 9 blocks of the pad (so beside the biggest landing deck) and on the same owner's land, nearest first, then from the builder within reach. Any block with
   NeoForge's item handler and more than 9 slots counts, so furnaces, hoppers and crafters are left alone, and so is every
   item with a name, an enchantment or other data of its own.
 - Short of something, the job waits, tells the builder once, and looks again every second.
@@ -238,12 +275,26 @@ gives the same ship every time, so a body in an unloaded chunk and its record ag
 - **Up to 16 boxes to be hit and clicked by** (`ShipHitBox`, a NeoForge `PartEntity`), each round the modules in 2 by 2 by
   2 cells. They follow the ship round every tick. A hit or a click on one is one on the ship.
 
-The biggest ship covers 14 by 18 blocks. A body that has come to stand in blocks (called to a roofed pad, refitted into
-something bigger, loaded from an older save) goes straight up to the first free place, at most 24 blocks, and the owner is
-told how much room to clear (`ShipEntity.settle`). It still counts as on the pad there, and the owner gets in with the Shipyard's Board button (`Voyage.board`). Nothing aboard is lost.
+The biggest ship covers 14 by 18 blocks. A ship called to a pad with no room over it comes down on the nearest open ground
+instead, within the town's reach, and the owner is told how far and which way (`ShipEntity.settleAt`). With no such ground,
+or when an older save loads it inside blocks, it goes straight up to the first free place, at most 24 blocks
+(`ShipEntity.settle`). Either way it still counts as on the pad, the owner gets in with the Shipyard's Board button
+(`Voyage.board`), and nothing aboard is lost. No block is ever broken to make room.
 
 Boxes marked `gear` fold into the cell above once the ship is 6 blocks up, and those marked `ramp` lie down only when it
 stands on the ground. Each client works that out for itself; it changes nothing but looks.
+
+## Flying smoothly
+
+- **The view.** The game takes a rider's view from their head, which follows the mouse once a tick. `LocalPlayerMixin` takes it
+  from the mouse itself for anyone aboard a ship. The chase view comes in at once when something is behind it and goes back out slowly.
+- **Someone else's ship.** `Glide` (pure) is a spring that follows the server's messages, for place and heading, about four ticks
+  behind. The game's own way lurches when a message is late, and shows headings in steps of 1.4 degrees.
+- **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to a second
+  (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
+- **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
+  (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
+- **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
 
 ## Power in flight
 
@@ -277,7 +328,7 @@ engine station.
 ![From behind](ship-chase-view.png)
 
 - **Steering**: the ship comes round to where the pilot looks, at its Turn at most (`SteerRules`). A and D swing the view, W and S
-  go and back off, jump climbs. Hold Left Alt to look about without steering; the view swings back when it is let go. On the
+  go and back off, jump climbs. Hold Left Alt (Evade's key on foot) to look about without steering; the view swings back when it is let go. On the
   ground the pilot looks round freely until they take off. `steerByLooking = false` in `primordia-client.toml` turns the ship with
   A and D only, and the view goes with the nose. `lookAroundToggle` makes the key a switch.
 - Only the pilot's own view goes with the ship. Everyone else's stays where they turn it (a game test holds it to that).
@@ -288,6 +339,9 @@ engine station.
 - A body is drawn smaller in its seat if it wouldn't fit, and tips with the ship. What it can be hit by stays as it is.
 - The pilot's own game moves and turns the ship and tells the server, as with any ridden thing. Who that is, the server decides
   and writes on the ship (`ShipEntity.able`).
+
+The pilot's own game turns the ship and tells the server, which holds it to half again its turning rate, with a second's worth
+saved up for a late message (`ShipEntity.holdTurn`, `SteerRules.allow`). Past that the heading is set back.
 
 ## Seats
 

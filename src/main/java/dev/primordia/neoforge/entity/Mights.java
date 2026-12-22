@@ -34,12 +34,20 @@ public final class Mights {
         return body.map(g -> Might.of(g, PartDataLoader.INSTANCE, Might.ownerBonus(Evolution.get(p).level()) + (bond == null ? 0 : bond.statBonus()))).orElse(0.0);
     }
 
+    private static List<CreatureEntity> pack(ServerPlayer p) {
+        return p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SIDE),
+                c -> c.isAlive() && c.ownCompanion() && c.isOwnedBy(p) && c.order().inPack() && !c.isDowned());
+    }
+
+    private static double might(List<CreatureEntity> pack) { return pack.stream().mapToDouble(CreatureEntity::might).sum(); }
+
     /** For a wild boss: {@code p}'s odds against it with the pack at hand, and the companion most likely to go down; "" for anything else. */
     public static String odds(ServerPlayer p, CreatureEntity boss) {
         if (boss.isTame() || boss.rank() == StageGoals.Rank.NORMAL) return "";
-        List<CreatureEntity> pack = p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SIDE),
-                c -> c.isAlive() && c.ownCompanion() && c.isOwnedBy(p) && c.order().inPack() && !c.isDowned());
-        double yours = of(p) + pack.stream().mapToDouble(CreatureEntity::might).sum();
+        List<CreatureEntity> pack = pack(p);
+        // It is tougher for each friend who has hurt it, so they and their packs count too.
+        double yours = of(p) + might(pack);
+        for (ServerPlayer friend : p.serverLevel().players()) if (friend != p && friend.isAlive() && boss.coop().fought(friend)) yours += of(friend) + might(pack(friend));
         String frail = pack.stream().min(Comparator.comparingDouble(c -> Might.staying(c.getHealth(), c.getAttributeValue(Attributes.ARMOR), 0, List.of())))
                 .map(c -> c.getName().getString()).orElse("");
         return Might.odds(yours, boss.might()).id() + "|" + frail;

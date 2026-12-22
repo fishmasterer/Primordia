@@ -125,6 +125,11 @@ public final class PlayerSieges {
         return Optional.ofNullable(Fights.get(server).get().get(defender));
     }
 
+    /** Whether two towns are the two sides of a siege being fought now. */
+    public static boolean opposed(MinecraftServer server, UUID a, UUID b) {
+        return active(server, a).filter(x -> x.attacker().equals(b)).isPresent() || active(server, b).filter(x -> x.attacker().equals(a)).isPresent();
+    }
+
     /** Whether a siege between towns that this town is a side of is being fought round here. */
     public static boolean around(MinecraftServer server, UUID town, net.minecraft.world.level.Level level, net.minecraft.world.phys.Vec3 at) {
         for (Active a : Fights.get(server).get().values())

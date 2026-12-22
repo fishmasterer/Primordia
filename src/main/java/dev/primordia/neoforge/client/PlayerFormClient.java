@@ -207,6 +207,12 @@ public final class PlayerFormClient {
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
+                    if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+                        // In the Tide Pool the keys work the water parts (spark gland, ink sac); the server checks them.
+                        TidePoolHud.pressed(i);
+                        PacketDistributor.sendToServer(new UseAbilityPayload(i));
+                        continue;
+                    }
                     var ability = ActiveAbility.slot(i, selfAbilities()).orElse(null);
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();

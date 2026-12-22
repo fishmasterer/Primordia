@@ -73,6 +73,8 @@ public final class ActiveAbilities {
 
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
+        // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);
         if (slot == PlayerHeavy.SLOT) return !PlayerShots.busy(p) && PlayerHeavy.use(p); // the Heavy key (plan C3)
         if (PlayerShots.busy(p)) return false; // a shot being wound up commits you
         var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);
@@ -223,7 +225,7 @@ public final class ActiveAbilities {
         // Big creatures in range take a chunk of stagger, even the apex the roar can't push.
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(radius),
                 c -> c.staggers() && c.distanceTo(p) <= radius))
-            c.addStagger(dev.primordia.core.companion.StaggerRules.ROAR_SHARE * dev.primordia.core.companion.StaggerRules.capacity(c.getMaxHealth()));
+            c.addStagger(dev.primordia.core.companion.StaggerRules.ROAR_SHARE * c.staggerCapacity());
         for (ServerPlayer o : level.players()) {
             double d = o.distanceTo(p);
             double shake = CombatRules.roarShake(scale, d, radius);

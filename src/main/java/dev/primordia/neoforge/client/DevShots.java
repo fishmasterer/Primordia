@@ -54,10 +54,12 @@ public final class DevShots {
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
-    static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
+    static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
+    static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
+    static final boolean FLY = java.util.Set.of("fly", "smooth").contains(System.getProperty("primordia.shots", ""));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -128,6 +130,10 @@ public final class DevShots {
                 case 1 -> releaseTalks(mc, c);
                 case 2 -> fly(mc);
                 case 3 -> releaseAboard(mc, c);
+                case 4 -> parts(mc);
+                case 5 -> first(mc);
+                case 6 -> { if (ReleaseShots.screens(mc, c, tick)) releaseNext(mc); }
+                case 7 -> { if (ReleaseShots.fights(mc, c, tick)) releaseNext(mc); }
                 default -> rooms(mc, c);
             }
             return;
@@ -138,6 +144,14 @@ public final class DevShots {
         }
         if (PARTS) {
             parts(mc);
+            return;
+        }
+        if (FIRST) {
+            first(mc);
+            return;
+        }
+        if (DECK) {
+            deck(mc);
             return;
         }
         if (FLY) {
@@ -520,12 +534,20 @@ public final class DevShots {
 
     private static int releasePart;
 
+    /** The end of a scene that is also a part of the release one. */
+    private static void done(Minecraft mc) {
+        if (RELEASE) releaseNext(mc);
+        else mc.stop();
+    }
+
     /** On to the next part of the release scene, with the keys, the camera and the screen as at the start. */
     private static void releaseNext(Minecraft mc) {
         mc.setScreen(null);
         mc.options.keyUp.setDown(false);
         mc.options.hideGui = false;
         mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        mc.options.guiScale().set(0);
+        mc.resizeDisplay();
         releasePart++;
         tick = 0;
     }
@@ -1301,7 +1323,198 @@ public final class DevShots {
         if (t == 239) shot(mc, "parts-3-body");
         if (t == 241) s.forTestsList(dev.primordia.core.part.PartCategories.Category.KITS);
         if (t == 260) shot(mc, "parts-4-after");
-        if (t == 270) mc.stop();
+        if (t == 262) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null);
+        if (t == 290) shot(mc, "parts-5-heavy-chest");
+        if (t == 292) s.forTestsLook(null, dev.primordia.core.genome.HideIdeas.IDEAS.get(1).paint());
+        if (t == 320) shot(mc, "parts-6-hide-ideas");
+        if (t == 322) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.HIPS, dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(5)));
+        if (t == 350) shot(mc, "parts-7-surprise");
+        if (t == 352) { s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null); s.forTestsSilhouette(true); }
+        if (t == 380) shot(mc, "parts-8-outline");
+        if (t == 382) s.forTestsSilhouette(false);
+        if (t == 390) done(mc);
+    }
+
+    /** {@code -Pshots=first}: the First ship guide played step by step, then each goal's list on a Dart. */
+    static void first(Minecraft mc) {
+        mc.getToasts().clear();
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+        var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
+        if (tick == 5) {
+            var server = mc.getSingleplayerServer();
+            var me = mc.player.getUUID();
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(me);
+                dev.primordia.neoforge.entity.NestBlock.hatch(p);
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars")));
+            });
+        }
+        if (tick == 20) {
+            mc.options.guiScale().set(3);
+            mc.resizeDisplay();
+            var yard = devYard();
+            var learn = new net.minecraft.nbt.CompoundTag();
+            var fresh = new net.minecraft.nbt.ListTag();
+            fresh.add(net.minecraft.nbt.StringTag.valueOf("gale_engine"));
+            learn.put("New", fresh);
+            learn.putBoolean("Off", false);
+            yard.put("Learn", learn);
+            var deck = new net.minecraft.nbt.CompoundTag();
+            deck.putIntArray("A", new int[]{3, 0, 0});
+            deck.putInt("Plates", 48);
+            yard.put("Deck", deck);
+            mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(new net.minecraft.core.BlockPos(0, -60, 0), dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
+            if (mc.screen instanceof ShipEditorScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
+            return;
+        }
+        if (!(mc.screen instanceof ShipEditorScreen s) || tick < 40) return;
+        int n = (tick - 40) / 16, t = (tick - 40) % 16;
+        if (n < 11) {
+            if (t == 10) shot(mc, "first-" + (n + 1) + "-step");
+            if (t == 12) {
+                String step = s.devTeach();
+                com.mojang.logging.LogUtils.getLogger().info("Shots: first {} did {}", n + 1, step);
+                if (step.equals("deck")) { // no server here to lay it
+                    var ready = new net.minecraft.nbt.CompoundTag();
+                    s.deck(ready);
+                }
+            }
+        } else if (n < 17) {
+            if (t == 0) {
+                if (n == 11) s.devShow(dart, "ENGINES", null, 0, 0, 0);
+                s.devGoal(n - 11);
+            }
+            if (t == 10) shot(mc, "first-" + (n + 1) + "-goal");
+        } else done(mc);
+    }
+
+    /** {@code -Pshots=deck}: a landing deck with a ship on it, one with plates missing and a tree in the way, and what the Shipyard says of it. */
+    static void deck(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var me = mc.player.getUUID();
+        var a = dev.primordia.core.voyage.ship.ShipClass.A;
+        var b = dev.primordia.core.voyage.ship.ShipClass.B;
+        var pad = new net.minecraft.core.BlockPos(0, -60, 40);
+        var ship = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
+        java.util.function.BiConsumer<double[], float[]> look = (at, to) -> server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(me);
+            p.getAbilities().mayfly = p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(p.serverLevel(), pad.getX() + at[0], pad.getY() + at[1], pad.getZ() + at[2], to[0], to[1]);
+        });
+        mc.options.hideGui = tick < 230;
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+        switch (tick) {
+            case 20 -> {
+                server.execute(() -> {
+                    server.overworld().setDayTime(3000);
+                    server.overworld().setBlockAndUpdate(pad, dev.primordia.neoforge.voyage.Voyage.LAUNCH_PAD.get().defaultBlockState());
+                    dev.primordia.neoforge.voyage.Decks.forTestsLay(server.overworld(), pad, a);
+                });
+                look.accept(new double[]{6.5, 5, 9.5}, new float[]{145, 32});
+            }
+            case 80 -> shot(mc, "deck-1-empty");
+            case 82 -> server.execute(() -> dev.primordia.neoforge.voyage.ShipTools.forTestsShip(server.getPlayerList().getPlayer(me), server.overworld(), pad.above(), ship));
+            case 120 -> shot(mc, "deck-2-ship");
+            case 122 -> server.execute(() -> server.overworld().setDayTime(18000));
+            case 150 -> shot(mc, "deck-3-night");
+            case 152 -> {
+                server.execute(() -> {
+                    var level = server.overworld();
+                    level.setDayTime(3000);
+                    for (var at : new int[][]{{2, 3}, {3, 3}, {1, 3}}) level.removeBlock(pad.offset(at[0], 0, at[1]), false);
+                    for (int i = 0; i < 4; i++) level.setBlockAndUpdate(pad.offset(-5, i, 2), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+                });
+                look.accept(new double[]{8.5, 7, 11.5}, new float[]{145, 34});
+            }
+            case 180 -> {
+                java.util.List<net.minecraft.core.BlockPos> missing = new java.util.ArrayList<>(), wrong = new java.util.ArrayList<>();
+                for (var at : net.minecraft.core.BlockPos.betweenClosed(pad.offset(-5, 0, -5), pad.offset(5, 0, 5)))
+                    if (mc.level.getBlockState(at).isAir()) missing.add(at.immutable());
+                for (int i = 0; i < 4; i++) wrong.add(pad.offset(-5, i, 2));
+                DeckPreview.show(new dev.primordia.neoforge.voyage.VoyagePayloads.DeckView(pad, missing, wrong));
+            }
+            case 200 -> shot(mc, "deck-4-ghosts");
+            case 202 -> {
+                server.execute(() -> dev.primordia.neoforge.voyage.Decks.forTestsLay(server.overworld(), pad, dev.primordia.core.voyage.ship.ShipClass.C));
+                look.accept(new double[]{10.5, 10, 14.5}, new float[]{145, 36});
+            }
+            case 228 -> shot(mc, "deck-5-class-c");
+            case 230 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                var yard = devYard();
+                var deck = new net.minecraft.nbt.CompoundTag();
+                deck.putIntArray("A", new int[]{3, 0, 0});
+                deck.putIntArray("B", new int[]{72, 4, 0});
+                deck.putInt("Plates", 48);
+                yard.put("Deck", deck);
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(pad, ship.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(ship, "ENGINES", null, 0, 0, 0);
+            }
+            case 260 -> shot(mc, "deck-6-lay");
+            case 262 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(GUNSHIP, "ENGINES", null, 0, 0, 0); }
+            case 285 -> shot(mc, "deck-7-show");
+            case 290 -> mc.stop();
+            default -> { }
+        }
+    }
+
+    /** Every picture of a flight as time, partial tick, how far the view is from where the hand has turned it, the ship's heading, and where it is: {@code -Pshots=smooth} writes them down. */
+    private static final java.util.List<double[]> FRAMES = new java.util.ArrayList<>();
+    private static double lastFrame, hand;
+
+    @SubscribeEvent
+    public static void smooth(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
+        if (!"smooth".equals(System.getProperty("primordia.shots"))) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        // The game's own clock, so that a slow computer's late pictures don't count as uneven ones.
+        double now = (mc.player.tickCount + e.getPartialTick()) / 20, dt = Math.max(0, Math.min(0.2, now - lastFrame));
+        lastFrame = now;
+        if (mc.player == null || !(mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s) || !mc.options.keyUp.isDown()) return;
+        float partial = (float) e.getPartialTick();
+        var at = s.getPosition(partial);
+        FRAMES.add(new double[]{now, partial, e.getYaw() - hand, s.yRotO + (s.getYRot() - s.yRotO) * partial, at.x, at.y, at.z});
+        // The hand moves on at an even 40 degrees a second; it counts from the next picture.
+        mc.player.turn(40 * dt / 0.15, 0);
+        hand += 40 * dt;
+    }
+
+    /** How even the pictures of {@link #smooth} were: the share by which the turn and the way between two of them stray from an even one. */
+    private static void told() {
+        double[] yaw = new double[3], ship = new double[3], way = new double[3];
+        for (int i = 40; i + 1 < FRAMES.size(); i++) {
+            double[] a = FRAMES.get(i), b = FRAMES.get(i + 1);
+            double dt = b[0] - a[0];
+            if (dt < 1e-3) continue;
+            for (Object[] x : new Object[][]{{yaw, 40 * dt + b[2] - a[2]}, {ship, b[3] - a[3]}, {way, Math.sqrt(Math.pow(b[4] - a[4], 2) + Math.pow(b[5] - a[5], 2) + Math.pow(b[6] - a[6], 2))}}) {
+                double rate = (Double) x[1] / dt;
+                ((double[]) x[0])[0]++;
+                ((double[]) x[0])[1] += rate;
+                ((double[]) x[0])[2] += rate * rate;
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        String[] names = {"view turn", "ship turn", "ship way"};
+        double[][] all = {yaw, ship, way};
+        for (int i = 0; i < 3; i++) {
+            double mean = all[i][1] / all[i][0], off = Math.sqrt(Math.max(0, all[i][2] / all[i][0] - mean * mean));
+            out.append(String.format(java.util.Locale.ROOT, "; %s %.2f a second, uneven by %.0f%%", names[i], mean, 100 * off / Math.abs(mean)));
+        }
+        com.mojang.logging.LogUtils.getLogger().info("Smooth: {} pictures in {} s{}", FRAMES.size(), String.format("%.1f", FRAMES.isEmpty() ? 0 : FRAMES.getLast()[0] - FRAMES.getFirst()[0]), out);
+        try {
+            java.nio.file.Files.write(mc().gameDirectory.toPath().resolve("smooth.csv"), FRAMES.stream().map(f -> java.util.Arrays.stream(f).mapToObj(Double::toString).collect(java.util.stream.Collectors.joining(","))).toList());
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+    }
+
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
     }
 
     static void fly(Minecraft mc) {
@@ -1334,6 +1547,13 @@ public final class DevShots {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             mc.player.setXRot(8);
         }
+        if ("smooth".equals(System.getProperty("primordia.shots"))) {
+            if (t == 200) {
+                told();
+                mc.stop();
+            }
+            return;
+        }
         boolean turns = t > 70 && t < 101 || t > 150 && t < 181;
         if (turns) mc.player.turn(4 / 0.15, 0);
         String to = part == 0 ? "small" : "long";
@@ -1348,10 +1568,7 @@ public final class DevShots {
         if (t > 202 && t < 220) mc.player.turn(-7 / 0.15, 0);
         if (t == 206) mc.player.setXRot(35);
         if (t == 212) shot(mc, "fly-" + (part * 6 + 6) + "-dash-" + to);
-        if (part == 1 && t == 230) {
-            if (RELEASE) releaseNext(mc);
-            else mc.stop();
-        }
+        if (part == 1 && t == 230) done(mc);
     }
 
     /** The way a player does it: the command, a click on the ship, the keys. What each step comes to goes in the log. */

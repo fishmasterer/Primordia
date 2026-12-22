@@ -27,6 +27,7 @@ Voyage's planets, once somebody lives on them. Rules without Minecraft are in `c
 - Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards.
 - The Air Pump, Air Vent, Heater and Cooler each move a gauge 2 a dawn, loaded or not. The first 5 that have
   something to do count. A device rests at 50.
+- Ground a ship shaped (`docs/planet-tools.md`) is left as it is when a planet's level turns the rest, like ground somebody dug.
 - A ship's climate tools push a gauge 4 at once, a team once a day for each gauge: `docs/planet-tools.md`. The devices
   are what work while you are away.
 - A planet rises to the lower of what its climate and its rows allow. When the climate has stood higher than its rows

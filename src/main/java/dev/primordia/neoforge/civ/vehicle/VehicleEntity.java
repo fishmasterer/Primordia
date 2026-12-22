@@ -86,6 +86,9 @@ public class VehicleEntity extends LivingEntity {
     /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
     @Nullable private net.minecraft.core.GlobalPos home;
     private long knockedAt;
+    /** Server: the besieged city whose war wagon this is, for its one sortie, and the point it drives at. */
+    @Nullable private UUID sortie;
+    @Nullable private Vec3 way;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
         super(type, level);
@@ -251,6 +254,7 @@ public class VehicleEntity extends LivingEntity {
         }
         if (home != null) net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, home).result().ifPresent(x -> tag.put("Home", x));
         if (crewLeader != null) tag.putUUID("CrewLeader", crewLeader);
+        if (sortie != null) tag.putUUID("Sortie", sortie);
     }
 
     @Override
@@ -271,6 +275,7 @@ public class VehicleEntity extends LivingEntity {
         crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
         entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
         knockedAt = tag.getLong("KnockedAt");
+        sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
         home = tag.contains("Home") ? net.minecraft.core.GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
     }
 
@@ -281,6 +286,29 @@ public class VehicleEntity extends LivingEntity {
     void setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode mode, @Nullable UUID leader) {
         crewMode = mode;
         crewLeader = leader;
+    }
+
+    /** The city whose war wagon this is, on its sortie; null for every other vehicle. */
+    @Nullable
+    public UUID sortie() {
+        return sortie;
+    }
+
+    /** Sends a city's war wagon out. */
+    public void sendOut(UUID city) {
+        sortie = city;
+        setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE, null);
+    }
+
+    /** Where a war wagon drives next; null stops it. */
+    public void driveAt(@Nullable Vec3 at) {
+        way = at;
+    }
+
+    /** Whoever aboard can work its parts: on their feet, the driver first. */
+    java.util.stream.Stream<LivingEntity> crew() {
+        return getPassengers().stream().filter(e -> e instanceof LivingEntity l && l.isAlive()
+                && !(l instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.isDowned())).map(e -> (LivingEntity) e);
     }
 
     /** Whoever sits in the driver's seat: a player, or a guard under a crew order. */
@@ -313,6 +341,10 @@ public class VehicleEntity extends LivingEntity {
         }
         if (player.isSecondaryUseActive()) {
             openHold(sp);
+            return InteractionResult.CONSUME;
+        }
+        if (stats.siegeTower() && dev.primordia.neoforge.civ.war.Sieges.climb(sp, this)) {
+            level().broadcastEntityEvent(this, EVENT_THROW); // the bridge drops
             return InteractionResult.CONSUME;
         }
         if (!canAddPassenger(player)) {
@@ -446,6 +478,8 @@ public class VehicleEntity extends LivingEntity {
                         : dev.primordia.core.civ.vehicle.CrewOrders.follow(leader.getX() - getX(), leader.getZ() - getZ(), getYRot());
             }
             case WORK -> dev.primordia.core.civ.vehicle.CrewOrders.work(stats.ram(), horizontalCollision, getYRot());
+            case SORTIE -> way == null || crew().findAny().isEmpty() ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0)
+                    : dev.primordia.core.civ.vehicle.CrewOrders.charge(way.x - getX(), way.z - getZ(), getYRot());
             case NONE -> new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0);
         };
         setYRot(order.yaw());
@@ -496,6 +530,8 @@ public class VehicleEntity extends LivingEntity {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
             else reload = 20;
         }
+        if (stats.boltThrower() && !knockedOut() && reload == 0 && !getPassengers().isEmpty())
+            reload = BoltThrowers.shoot((ServerLevel) level(), this) ? dev.primordia.core.civ.vehicle.SiegeHooks.BOLT_RELOAD_TICKS : 5;
     }
 
     @Override

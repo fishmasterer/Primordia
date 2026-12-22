@@ -217,7 +217,9 @@ final class CreatureMoves {
             // Players get a short slow and the push; mobs the full weaken and slow a player's roar gives.
             int ticks = e instanceof Player ? CombatRules.ROAR_EFFECT_TICKS / 2 : CombatRules.ROAR_EFFECT_TICKS;
             if (takes >= 1) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, e instanceof Player ? 0 : 1), c);
-            if (!(e instanceof Player)) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 1), c);
+            // A boss roars often, and the full weakness would leave most companions' bites doing nothing.
+            int weak = c.brain().runs() && e instanceof CreatureEntity pet && pet.ownCompanion() ? 0 : 1;
+            if (!(e instanceof Player)) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, weak), c);
             e.knockback(takes * CombatRules.roarPush(scale, d, radius), c.getX() - e.getX(), c.getZ() - e.getZ());
             e.hurtMarked = true;
             if (e instanceof net.minecraft.world.entity.monster.Creeper cr) cr.setSwellDir(-1);
