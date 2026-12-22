@@ -175,7 +175,7 @@ public record LandForm(Kind kind, double a, double b, double c) {
             case BASIN -> Math.max(FLOOR, Math.min(low, land.mid() - b - 0.4 * (land.high() - land.low()) - land.hills()));
             case SHELVES, SPINE -> low;
             case SINKS -> Math.max(FLOOR, Math.min(low, low - 2 * a * b * 1.35));
-            case NEEDLES -> Math.min(low, land.mid() - 14 - 0.4 * (land.mid() - land.low()) - land.hills());
+            case NEEDLES -> Math.max(FLOOR, Math.min(low, land.mid() - 14 - 0.4 * (land.mid() - land.low()) - land.hills()));
             case MAZE -> Math.max(FLOOR, low - a - 2);
         };
     }
