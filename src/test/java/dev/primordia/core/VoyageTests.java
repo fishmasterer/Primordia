@@ -121,13 +121,15 @@ public final class VoyageTests {
     static void shipRecords() {
         UUID me = UUID.randomUUID(), a = UUID.randomUUID(), b = UUID.randomUUID();
         var r = ShipRecord.fresh(me, Hull.DART);
-        check("a fresh record has no body", r.body() == null && !r.wrecked() && r.generation() == 0);
+        check("a fresh record has no body", r.body() == null && !r.crippled() && r.towed() == -1 && r.generation() == 0);
         var one = r.withBody(a);
         check("a body is generation 1", one.generation() == 1 && one.current(1, a));
-        var wreck = one.wreck();
-        check("a wreck forgets the body", wreck.wrecked() && wreck.body() == null && !wreck.current(1, a));
-        var two = wreck.withBody(b);
-        check("remade: a new generation, no longer wrecked", two.generation() == 2 && !two.wrecked() && two.current(2, b));
+        var beaten = one.withCrippled(true);
+        check("a crippled ship keeps its body", beaten.crippled() && beaten.current(1, a));
+        var two = beaten.withTowed(7).withBody(b);
+        check("another body: a new generation, as crippled as the last", two.generation() == 2 && two.crippled() && two.towed() == 7 && two.current(2, b));
+        check("a quarter of the hull is enough to fight", ShipRules.stillCrippled(0.24) && !ShipRules.stillCrippled(0.25));
+        check("one tow a day, for a crippled ship", ShipRules.mayTow(true, -1, 0) && ShipRules.mayTow(true, 3, 4) && !ShipRules.mayTow(true, 4, 4) && !ShipRules.mayTow(false, -1, 4));
         check("the old body is stale", !two.current(1, a));
         check("fuel never goes below zero", two.withFuel(-5).fuel() == 0);
     }
@@ -885,7 +887,7 @@ public final class VoyageTests {
         check("a tool takes part of a unit", used.energy() == 2 && used.charge() == 95 && used.hundredths() == 295);
         check("a hop then takes whole units and leaves the rest", used.withEnergy(1).hundredths() == 195);
         check("the tank never holds more than it can, or less than nothing", r.withHundredths(99999).hundredths() == full && r.withHundredths(-4).hundredths() == 0);
-        check("a part unit rides through a new body, a wreck and a refit", used.withBody(UUID.randomUUID()).wreck()
+        check("a part unit rides through a new body, a beating and a refit", used.withBody(UUID.randomUUID()).withCrippled(true)
                 .withDesign(dev.primordia.core.voyage.ship.ShipLayout.starter(Hull.ARK)).hundredths() == 295);
         check("a port fills it at once", BeltRules.recharge(12, full, true, false, 1) == full);
         int day = 0, night = 0;

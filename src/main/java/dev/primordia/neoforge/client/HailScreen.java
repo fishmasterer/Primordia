@@ -270,6 +270,12 @@ public class HailScreen extends Screen {
     private record Good(String id, @Nullable dev.primordia.core.voyage.ship.ShipLayout ship, int price, String no) {
         /** A line of its own between two kinds of goods, with nothing to buy. */
         static final Good TOOLS = new Good("", null, 0, "");
+        /** Mending the hurt ship that stands at the post. */
+        static final String MEND = "mend";
+
+        boolean mends() {
+            return MEND.equals(id);
+        }
 
         /** The tool this is a licence for, or null. */
         @Nullable
@@ -280,7 +286,7 @@ public class HailScreen extends Screen {
 
     /** Whether something may be bought now. Tools have rules of their own, so a yard shut for its modules still sells them. */
     private boolean open(Good q) {
-        return q.no.isEmpty() && (q.tool() != null || yard().getString("Shut").isEmpty());
+        return q.no.isEmpty() && (q.mends() || q.tool() != null || yard().getString("Shut").isEmpty());
     }
 
     private CompoundTag yard() {
@@ -289,6 +295,7 @@ public class HailScreen extends Screen {
 
     private List<Good> goods() {
         List<Good> out = new ArrayList<>();
+        if (yard().contains("Mend")) out.add(new Good(Good.MEND, null, yard().getCompound("Mend").getInt("Price"), yard().getCompound("Mend").getString("No")));
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
@@ -407,7 +414,7 @@ public class HailScreen extends Screen {
                     int y = goodY(goods, i);
                     if (y < 0 || q == Good.TOOLS) continue;
                     var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.money(q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
-                            open(q), false, () -> send(q.ship == null ? "licence" : "buyship", arg));
+                            open(q), false, () -> send(q.mends() ? Good.MEND : q.ship == null ? "licence" : "buyship", arg));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q))));
                 }
             }
@@ -971,7 +978,7 @@ public class HailScreen extends Screen {
 
     /** What a thing for sale is, and why it can't be bought now. */
     private String tip(Good q) {
-        String about = q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        String about = q.mends() ? Tidepool.tr("voyage.yard.mend_tip") : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
         return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, name());
     }
 
@@ -994,6 +1001,8 @@ public class HailScreen extends Screen {
             boolean ok = open(q) || q.no.equals("yard_had") && (q.tool() != null || shut.isEmpty());
             if (q == Good.TOOLS) {
                 g.drawString(font, Tidepool.tr("voyage.yard.tools"), x, y + 3, T.head(), false);
+            } else if (q.mends()) {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard.mend"), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.tool() != null) {
                 BeltClient.thumb(g, q.tool(), x + 7, y + 6, 12, trim, 0xFFFFFF);
                 g.drawString(font, Tidepool.fit(font, q.tool().title, w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);

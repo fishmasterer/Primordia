@@ -97,9 +97,9 @@ numbers and the price along the bottom.
 
 `ShipCost.refit(saved, wanted)` nets the two ships item by item: you pay for what is added and get back, in full, what is
 taken off. The server works it out from the layout it saved, never from the client. Paint, the name and moving modules
-are free. A wrecked ship is made again for half its worth, as before.
-Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
-given back. Without it, wrecking and stripping a ship over and over would make items.
+are free.
+A ship nobody paid for (a claimed hulk) keeps what it is worth on its record (`ShipRecord.owed`), and modules that come off
+settle that before anything is given back. Without it, claiming and stripping hulks would make items.
 
 ## Learning it: First ship, goals and what is new
 
@@ -135,7 +135,7 @@ Ships are built and refitted over a deck: a square of deck plates with the Launc
 - The flight check says what is wanted for the class being built. Lay puts down the plates in chests by the pad and in the
   player's pockets. Show closes the Shipyard and draws ghosts for missing plates and red outlines round what is in the way,
   for a minute. The game never breaks a block for the player.
-- Only building and refitting need the deck. Calling a ship back, mending a wreck and landing never do, and neither does an
+- Only building and refitting need the deck. Calling a ship back, mending and landing never do, and neither does an
   outpost's Workshop: a class B or C ship is built there with no deck at all. A plate broken under a ship changes nothing until the next build.
 - **Dock Panel** (`DockPanel`): a post that does what using the Launch Pad does, for a pad that has a ship standing on it.
   It works for the nearest Launch Pad or Outpost within 12 blocks. The recipe is learned with the first use of a pad.
@@ -153,11 +153,11 @@ Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, s
 - Until it is done the record keeps the old design; the body only shows how far it is. Nobody can board, fly, recall or
   harm it. The pad opens a screen with the progress and Stop.
 - Stop, or a broken pad, puts the ship back as it was and gives back everything taken: chests, then the builder, then on
-  the pad. A new ship that is stopped is gone, and the one it replaced comes out again. A wreck is a wreck again.
+  the pad. A new ship that is stopped is gone, and the one it replaced comes out again.
 - What comes off a ship is counted against what goes on, and the rest is given back when the job ends, not on the way.
 - Jobs are saved. A job whose pad isn't loaded waits.
 
-Items are never made or lost: `ShipyardTests.dryDock` runs 1500 random jobs, some stopped, short or of a wreck, and checks
+Items are never made or lost: `ShipyardTests.dryDock` runs 1500 random jobs, some stopped, or short, and checks
 the balance against `ShipCost` each time. The arm is drawn with the ship (`DryDockArm`), so the pad needs no renderer.
 
 ![A ship half built](shipyard-half-built.png)
@@ -170,13 +170,13 @@ The code in an item is never trusted: `ShipPlans.read` decodes it like a pasted 
 
 ## The hangar
 
-A player owns up to 3 ships, 4 from rank 5 and 5 from rank 8, wrecks included. One is out.
+A player owns up to 3 ships, 4 from rank 5 and 5 from rank 8, crippled ones included. One is out.
 
 - `Voyage.Data.ship(player)` is the ship that is out, so the rest of the game knows nothing of hangars. The others are
   `Hangars.Stowed`: the record, the cargo, the specimens, the hull and the power sharing.
-- Swapping needs the ship that is out on your own pad with nobody aboard, or a wreck. A new ship is a job, and the one that
+- Swapping needs the ship that is out on your own pad with nobody aboard. A new ship is a job, and the one that
   is out goes to the hangar when it starts.
-- Scrapping gives back what the ship is worth less what it owes, nothing for a wreck, and is refused while anything is aboard.
+- Scrapping gives back what the ship is worth less what it owes, so nothing for a claimed hulk, and is refused while anything is aboard.
 - The screen names a ship by its place and its code, and the server refuses when they no longer agree.
 
 ![The Ships list](shipyard-hangar.png)
@@ -230,7 +230,7 @@ a planet. Nothing harms it. It lasts 5 minutes and is never saved, so it is gone
 
 Whoever beat it, or one of their team, decides once, from within 12 blocks of its hull:
 
-- **Claim**: it joins the hangar as a wreck, if there is room. Making it again costs half, and it owes the other half.
+- **Claim**: it joins the hangar crippled, if there is room. Your pad mends it, and it owes all it is made of (see Paying).
 - **Strip**: it teaches one of its modules they can't build yet, or gives Corsair loot when there is nothing left to learn.
 
 A pilot who comes alongside is asked by itself; on foot, use the hulk. Each choice fires a `DeedEvent`.
@@ -313,8 +313,36 @@ A ship is solid to players: they can walk, jump and stand on it, and go along wi
 
 ## Mending
 
-A ship that stands at its own pad, an outpost or a friendly Trade Post mends 2% of its hull a second (`Voyage.mend`), and
-the screen says when it starts and when it is whole. On any other ground it mends 1 every 5 seconds.
+A ship that stands at a dock mends 2% of its hull a second (`Voyage.mend`), and the screen says when it starts and when it
+is whole. Nothing mends it anywhere else but its own Repair pack.
+
+| Dock (`ShipTools.atDock`) | Price |
+| --- | --- |
+| Its town's pad | free |
+| Its town's outpost | free |
+| The Trade Post of an ally | free |
+| The Trade Post of an empire that trades with the town | credits, by the share of the hull that is missing and the ship's class (`Yards.mendPrice`), asked for on the yard page of the empire's screen |
+
+The **Repair pack** is a belt tool: a quarter of the hull for 0.9 energy, then two minutes before the next. It does nothing for a
+crippled ship.
+
+## Crippled
+
+A player's ship is never destroyed. At no hull it is crippled (`ShipEntity.cripple`, `ShipRecord.crippled`), smokes, and everyone
+aboard is told once. It stays where it is with everyone and everything aboard: cargo, creatures, rooms.
+
+- It can't fight: weapons, the Ward shield and every other tool are off, but the Lift beam still sets creatures down.
+- It flies at 40% of its speed, turns at 60%, and its drive takes twice as long. Energy still comes back.
+- Nothing hurts it further. Corsairs and empire ships leave it, and nobody else can board it or open it.
+- With a quarter of its hull back it is fit again (`ShipRules.stillCrippled`).
+- **Tow** (`Tows`): the pilot presses the ship power key (N) at the helm. After 60 seconds, called off with the same key, the ship and
+  everyone aboard are set down on the town's pad, or at an outpost if one is nearer. It is free, once a game day for each ship,
+  and still leaves it to mend. With no pad and no outpost there is no tow.
+
+![A crippled ship and what its pilot reads](ship-crippled.png)
+
+Ships saved as wrecks before this load as crippled, with what they owed for the rebuilding cancelled. One that has no body stands on
+the pad again the next time its owner uses it.
 
 ## Power in flight
 

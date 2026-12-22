@@ -254,6 +254,27 @@ public final class ShipTools {
         return false;
     }
 
+    /**
+     * Somewhere that mends a ship: the owner's town's Launch Pad, one of its outposts or an ally's Trade Post, for nothing, or
+     * the post of an empire that was paid to.
+     */
+    static boolean atDock(ServerLevel level, ShipEntity ship) {
+        Optional<Town> town = ship.owner() == null ? Optional.empty() : RivalCities.townOf(level.getServer(), ship.owner());
+        if (town.isEmpty()) return false;
+        if (parkedHome(level, ship, town.get())) return true;
+        return postAt(level, ship).map(e -> Empires.relation(level.getServer(), town.get().id(), e).stance())
+                .filter(s -> s == Stance.ALLIED || ship.paidMending() && dev.primordia.core.voyage.EmpireRules.trades(s)).isPresent();
+    }
+
+    /** The empire whose Trade Post a ship is parked at. */
+    static Optional<String> postAt(ServerLevel level, ShipEntity ship) {
+        Empires.Data d = Empires.Data.get(level.getServer());
+        for (Voyage.Site site : d.sites.values())
+            if (site.dim().equals(Voyage.dim(level)) && Voyage.parkedAt(ship, level, site.pos()))
+                return d.planetOfPost(site.dim(), site.pos()).flatMap(p -> Empires.postEmpire(level.getServer(), p));
+        return Optional.empty();
+    }
+
     /** On the town's own pad or at one of its outposts. */
     static boolean parkedHome(ServerLevel level, ShipEntity ship, Town town) {
         Voyage.Data d = Voyage.Data.get(level.getServer());
@@ -307,6 +328,12 @@ public final class ShipTools {
         }
     }
 
+    /** Every hand comes off the ship's tools. */
+    static void letGoAll(ShipEntity ship) {
+        if (ship.level() instanceof ServerLevel level) ship.belt.held.values().forEach(h -> letGo(level, h));
+        ship.belt.held.clear();
+    }
+
     private static void letGo(ServerLevel level, Held h) {
         if (h.tint != null) Tinting.show(level, h.tint); // what was painted before a pass was through
         if (h.target != null) Specimens.drop(h.target);
@@ -330,6 +357,7 @@ public final class ShipTools {
         boolean setDown = part == ShipPart.LIFT_BEAM && attack;
         if (t.weapon() != attack && !setDown) return;
         Optional<BeltRules.Refusal> no = refusal(p, ship, part);
+        if (ship.crippled() && !setDown) no = Optional.of(BeltRules.Refusal.CRIPPLED);
         // A held tool that is still cooling starts by itself when it is ready.
         if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown)) {
             refuse(p, no.get(), part);
@@ -366,10 +394,23 @@ public final class ShipTools {
             case KINDLING -> Kiln.use(p, ship);
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case RIVER_LINE -> Sculpting.point(p, ship);
+            case REPAIR_PACK -> patch(p, ship);
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
             default -> false;
         };
         if (used) spend(ship, part);
+    }
+
+    /** The Repair pack: a quarter of the hull at once, for a ship that lacks any. */
+    private static boolean patch(ServerPlayer p, ShipEntity ship) {
+        if (ship.getHealth() >= ship.getMaxHealth()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.pack_whole");
+            return false;
+        }
+        ship.heal((float) (ship.getMaxHealth() * dev.primordia.core.voyage.ShipRules.PACK_MENDS));
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.pack", Math.round(100 * ship.getHealth() / ship.getMaxHealth()));
+        sound(ship, SoundEvents.ANVIL_USE, 1.3f);
+        return true;
     }
 
     /** The button came up. */
@@ -389,6 +430,7 @@ public final class ShipTools {
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
         switch (why) {
             case WRONG_SEAT -> Notify.bar(p, Notify.Tone.NOTE, BeltRules.tool(part).weapon() ? "voyage.tool.seat.weapon" : "voyage.tool.seat.tool");
+            case CRIPPLED -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.crippled");
             case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", part.title);
             default -> { } // the belt shows the cooldown
         }

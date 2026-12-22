@@ -18,24 +18,6 @@ public final class ShipCost {
         return m;
     }
 
-    /** Making a wrecked ship again: half of everything, rounded up (plan rule 10: no ship is lost). */
-    public static Map<String, Integer> rebuild(ShipLayout l) {
-        Map<String, Integer> m = new LinkedHashMap<>();
-        of(l).forEach((k, v) -> m.put(k, (v + 1) / 2));
-        return m;
-    }
-
-    /**
-     * What a ship made again from a wreck is worth beyond what was paid for it: the other half. It is held back when
-     * modules come off ({@link #refit(ShipLayout, ShipLayout, Map)}), or wrecking a ship and stripping it would make items.
-     */
-    public static Map<String, Integer> owed(ShipLayout l) {
-        Map<String, Integer> m = of(l);
-        rebuild(l).forEach((k, n) -> m.merge(k, -n, Integer::sum));
-        m.values().removeIf(n -> n <= 0);
-        return m;
-    }
-
     /**
      * The items a refit takes and the items it gives back: what the new ship is worth against the old one, item by item, so
      * iron from a module taken off pays for iron in one put on.
@@ -44,12 +26,12 @@ public final class ShipCost {
      */
     public record Change(Map<String, Integer> pay, Map<String, Integer> back, Map<String, Integer> owed) {}
 
-    /** For a ship that was never wrecked: everything that comes off comes back. */
+    /** For a ship that owes nothing: everything that comes off comes back. */
     public static Change refit(ShipLayout from, ShipLayout to) {
         return refit(from, to, Map.of());
     }
 
-    /** @param owed what the ship still owes from being made again at half price; what comes off settles that first */
+    /** @param owed what the ship still owes; what comes off settles that first */
     public static Change refit(ShipLayout from, ShipLayout to, Map<String, Integer> owed) {
         Map<String, Integer> net = of(to), pay = new LinkedHashMap<>(), back = new LinkedHashMap<>(), left = new LinkedHashMap<>(owed);
         of(from).forEach((k, n) -> net.merge(k, -n, Integer::sum));

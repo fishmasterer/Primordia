@@ -101,7 +101,11 @@ public enum ShipPart {
             Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4)),
     TINTER("tinter", "Tinter", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Hold use to paint the land under the ship with another biome: its grass, water, sky and wild creatures follow. The scroll wheel goes through those the planet's level allows.",
-            Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4));
+            Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4)),
+    /** Ship repairs away from a dock. A crippled ship is past it. */
+    REPAIR_PACK("repair_pack", "Repair pack", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use to mend a quarter of the hull anywhere, for 0.9 energy, once in 2 minutes. A crippled ship needs a dock.",
+            Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 4, "minecraft:slime_ball", 4));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");
