@@ -1,0 +1,115 @@
+{
+    DataVersion: 3,
+    Beacons: [],
+    Climates: [],
+    Depots: {},
+    Drives: {},
+    Firsts: [],
+    Outposts: [],
+    Pads: {
+        42f008b7-a35b-48e5-8a97-a0526fefd783: {
+            Dim: "minecraft:overworld",
+            Pos: 3817407585774587845L
+        }
+    },
+    Ships: [
+        {
+            Body: [I; -519973648, 960120064, -1317189446, -504768248],
+            Charge: 97,
+            Design: "s3|Dart|dart|star_drive|tank|hold||lift_beam|-,-",
+            Energy: 2,
+            Generation: 1,
+            Hull: "dart",
+            Owner: [I; -1583888577, -578336676, -2015515743, 1845984292],
+            Specimens: [
+                {
+                    Entity: {
+                        AbsorptionAmount: 0.0f,
+                        Age: 0,
+                        Air: 300s,
+                        ArmorDropChances: [
+                            0.085f,
+                            0.085f,
+                            0.085f,
+                            0.085f
+                        ],
+                        ArmorItems: [
+                            {},
+                            {},
+                            {},
+                            {}
+                        ],
+                        Brain: {
+                            memories: {}
+                        },
+                        CanPickUpLoot: 0b,
+                        DeathTime: 0s,
+                        FallDistance: 0.0f,
+                        FallFlying: 0b,
+                        Fire: -1s,
+                        ForcedAge: 0,
+                        HandDropChances: [
+                            0.085f,
+                            0.085f
+                        ],
+                        HandItems: [
+                            {},
+                            {}
+                        ],
+                        Health: 10.0f,
+                        HurtByTimestamp: 0,
+                        HurtTime: 0s,
+                        InLove: 0,
+                        Invulnerable: 0b,
+                        LeftHanded: 0b,
+                        Motion: [
+                            0.0d,
+                            0.0d,
+                            0.0d
+                        ],
+                        NeoForgeData: {},
+                        OnGround: 0b,
+                        PersistenceRequired: 1b,
+                        PortalCooldown: 0,
+                        Pos: [
+                            1.38876445E7d,
+                            -56.64999999999999d,
+                            -7041120.5d
+                        ],
+                        Rotation: [
+                            4.0952272f,
+                            0.0f
+                        ],
+                        Saddle: 0b,
+                        UUID: [I; 1340487920, -1903869270, -1271249166, 1009244461],
+                        attributes: [
+                            {
+                                base: 0.08d,
+                                id: "minecraft:generic.gravity"
+                            },
+                            {
+                                base: 0.25d,
+                                id: "minecraft:generic.movement_speed"
+                            },
+                            {
+                                base: 1.0d,
+                                id: "minecraft:generic.fall_damage_multiplier"
+                            },
+                            {
+                                base: 0.0d,
+                                id: "minecraft:generic.oxygen_bonus"
+                            }
+                        ],
+                        id: "minecraft:pig"
+                    },
+                    From: "",
+                    Id: [I; 1340487920, -1903869270, -1271249166, 1009244461],
+                    Name: "Pig",
+                    Slots: 3
+                }
+            ],
+            Wrecked: 0b
+        }
+    ],
+    Waymarks: {}
+}

@@ -32,7 +32,7 @@ are in the merged pull requests.
 | Stage | Built | Played in a real client |
 | --- | --- | --- |
 | Tide Pool | Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Not yet |
-| Creature | 83 parts, editor, diet, abilities, social stance, standing, pack and bond, Nest herd and raids, migration, alphas, apex, giants, Daily Instincts, play style, Nether life | Parts of it, at several releases |
+| Creature | 83 parts, editor, diet, abilities, social stance, standing, pack and bond, a working Nest (0.28.0: five levels with goals, residents in seven roles, needs, Stores, raids with warning, screens under five tabs; `docs/nest.md`), migration, alphas, apex, giants, Daily Instincts, play style, Nether life | Parts of it, at several releases |
 | Tribe | Totem, kin, roles, huts, food, rival tribes befriended by music (three instruments) or conquered, a carving on the Totem for each one won, tribe marks | Not yet |
 | Civilization | Town Hall, goods, streets and buildings, jobs, vehicles, rival cities won by influence, trade or force, charters, Unity Spire, Star Core | Not yet |
 
@@ -69,7 +69,8 @@ recap card at each stage change.
   `SaveGameTests.goldenSavesLoad` loads every file through its upgrade chain and loader and fails on a decode
   error, a newer version or any field lost on saving again; `goldenSavesCoverEveryFormat` needs the newest release
   to have a file for every format in `neoforge/save/SaveFiles.java` and a hand-built file for every older version
-  an upgrade step reads. **Each release adds its folder**: run `./gradlew runGameTestServer -PwriteSaveCorpus`
+  an upgrade step reads. **Each release adds its folder**: delete `run/world` (a world left from
+  earlier runs swells the species file), run `./gradlew runGameTestServer -PwriteSaveCorpus`
   (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
   A new saved format must be added to `SaveFiles` and to the corpus.
