@@ -59,6 +59,7 @@ import java.util.UUID;
  */
 public class VehicleEntity extends LivingEntity {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
     /** Entity event: the ram struck a gate. */
@@ -82,6 +83,9 @@ public class VehicleEntity extends LivingEntity {
     /** Server: the design a refit turns it into, and the game time it's done. */
     @Nullable private VehicleDesign refitTo;
     private long refitDone;
+    /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
+    @Nullable private net.minecraft.core.GlobalPos home;
+    private long knockedAt;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
         super(type, level);
@@ -119,6 +123,30 @@ public class VehicleEntity extends LivingEntity {
         return VehicleRules.holdSlots(stats.cargo());
     }
 
+    // ---- knocked out --------------------------------------------------------------------------------------------
+
+    /** Beaten in a siege or a raid: it lies there, can't be boarded, and is mended at the Workshop ({@link KnockOuts}). */
+    public boolean knockedOut() {
+        return entityData.get(DATA_KNOCKED);
+    }
+
+    void setKnockedOut(boolean out) {
+        entityData.set(DATA_KNOCKED, out);
+        if (out) knockedAt = level().getGameTime();
+    }
+
+    long knockedAt() {
+        return knockedAt;
+    }
+
+    public Optional<net.minecraft.core.GlobalPos> home() {
+        return Optional.ofNullable(home);
+    }
+
+    void setHome(BlockPos workshop) {
+        home = net.minecraft.core.GlobalPos.of(level().dimension(), workshop.immutable());
+    }
+
     // ---- refits ------------------------------------------------------------------------------------------------
 
     /** Whether it is parked at a Workshop being refitted (it can't be boarded or opened until done). */
@@ -147,6 +175,7 @@ public class VehicleEntity extends LivingEntity {
         if (refitTo == null || !(level() instanceof ServerLevel sl)) return;
         VehicleDesign to = refitTo;
         refitTo = null;
+        setKnockedOut(false);
         setDesign(to, town, true);
         for (int i = holdSlots(); i < hold.getContainerSize(); i++) {
             ItemStack s = hold.removeItemNoUpdate(i);
@@ -179,6 +208,7 @@ public class VehicleEntity extends LivingEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_DESIGN, "");
+        b.define(DATA_KNOCKED, false);
     }
 
     @Override
@@ -215,6 +245,11 @@ public class VehicleEntity extends LivingEntity {
             tag.putLong("RefitDone", refitDone);
         }
         tag.putString("Crew", crewMode.id);
+        if (knockedOut()) {
+            tag.putBoolean("KnockedOut", true);
+            tag.putLong("KnockedAt", knockedAt);
+        }
+        if (home != null) net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, home).result().ifPresent(x -> tag.put("Home", x));
         if (crewLeader != null) tag.putUUID("CrewLeader", crewLeader);
     }
 
@@ -234,6 +269,9 @@ public class VehicleEntity extends LivingEntity {
         refitDone = tag.getLong("RefitDone");
         crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId(tag.getString("Crew"));
         crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
+        entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
+        knockedAt = tag.getLong("KnockedAt");
+        home = tag.contains("Home") ? net.minecraft.core.GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
     }
 
     public dev.primordia.core.civ.vehicle.CrewOrders.Mode crewMode() {
@@ -263,6 +301,10 @@ public class VehicleEntity extends LivingEntity {
         }
         if (refitting()) {
             sp.displayClientMessage(Notify.text("civ.vehicle_entity.being_refitted_into_min", refitTo.name(), Math.max(1, (refitTicksLeft() + 1199) / 1200)), true);
+            return InteractionResult.CONSUME;
+        }
+        if (knockedOut() && !player.isSecondaryUseActive()) {
+            KnockOuts.repair(sp, this);
             return InteractionResult.CONSUME;
         }
         if (!player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem) {
@@ -307,7 +349,7 @@ public class VehicleEntity extends LivingEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().size() < stats.seats();
+        return !knockedOut() && getPassengers().size() < stats.seats();
     }
 
     @Nullable
@@ -450,7 +492,7 @@ public class VehicleEntity extends LivingEntity {
         if (reload > 0) reload--;
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
-        if (stats.catapult() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
+        if (stats.catapult() && !knockedOut() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
             else reload = 20;
         }
@@ -478,6 +520,7 @@ public class VehicleEntity extends LivingEntity {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         return super.hurt(source, (float) (amount * armour(source)));
     }
 
@@ -511,6 +554,11 @@ public class VehicleEntity extends LivingEntity {
 
     @Override
     public void die(DamageSource source) {
+        if (!level().isClientSide && !isRemoved() && !dead && !knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && KnockOuts.spared((ServerLevel) level(), this)) {
+            KnockOuts.knockOut((ServerLevel) level(), this);
+            return;
+        }
         if (!level().isClientSide && !isRemoved() && !dead) Vehicles.wrecked((ServerLevel) level(), this);
         super.die(source);
     }

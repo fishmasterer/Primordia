@@ -75,6 +75,11 @@ public final class VehicleMeshExport {
         sample("war-barge", v("War barge", BARGE, trims(RED, F, VehicleLooks.Trim.FIGUREHEAD, R, VehicleLooks.Trim.SHIELDS, B, VehicleLooks.Trim.LANTERN),
                 f(OARS, Mount.SIDES), f(BANNER_MAST, Mount.MAST), f(IRON_PLATING, Mount.FRONT), f(SPRING_ENGINE, Mount.DECK)), t, 0);
         sample("catapult-thrown", v("Catapult", CART, trims(SLATE, R, VehicleLooks.Trim.BUNTING), f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK)), 0, 1);
+        for (var k : dev.primordia.core.civ.war.EngineRules.Kind.values()) { // the city's engines: loaded, thrown, knocked out
+            dump("engine-" + k.id, dev.primordia.core.civ.war.EngineMesh.pieces(k, 0, false), PLAIN, CART);
+            dump("engine-" + k.id + "-thrown", dev.primordia.core.civ.war.EngineMesh.pieces(k, 1, false), PLAIN, CART);
+            dump("engine-" + k.id + "-out", dev.primordia.core.civ.war.EngineMesh.pieces(k, 0, true), PLAIN, CART);
+        }
         for (double arm : new double[]{0.0, 0.7, 1.0})
             sample("ram-strike-" + (int) (arm * 10), v("War wagon", WAGON, RED, f(WHEELS, Mount.UNDER), f(RAM, Mount.FRONT), f(IRON_PLATING, Mount.SIDES),
                     f(SPRING_ENGINE, Mount.DECK)), 0, arm);
