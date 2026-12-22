@@ -183,6 +183,7 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, tag -> tag)
             .step(2, SaveFormats::realmsMemories)
+            .step(3, SaveFormats::realmsMinds)
             .build();
 
     /**
@@ -194,6 +195,18 @@ public final class SaveFormats {
     static CompoundTag realmsMemories(CompoundTag in) {
         in.remove("Heard");
         in.remove("Deeds");
+        return in;
+    }
+
+    /**
+     * v4 (empires with minds): optional {@code Raw} (stars of empires settled and not yet developed), {@code Minds}
+     * (what one empire remembers of another, keyed {@code who>of}, rows as in {@code Memories}), {@code Treasury},
+     * {@code Means} (each empire's quirk, arms and what follows from them) and {@code Raids}. An older world has none of
+     * them: every empire's means and treasury come from the seed the first time it is asked for, its stars all count as
+     * developed, and a pair of empires brings its meter in as one memory each way the first time it is touched, so the
+     * step changes nothing.
+     */
+    static CompoundTag realmsMinds(CompoundTag in) {
         return in;
     }
 
