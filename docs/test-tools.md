@@ -62,7 +62,7 @@ Older commands the menu also uses: `/primordia help` lists them (DNA, parts, sto
 - `reset` keeps creatures stored away, and any Nest on a planet that is closed.
 - The first landing on a generated planet takes a few seconds, and only so many planets can be open at once.
 - Peaceful difficulty stops bosses and raids from fighting.
-- The overlay shows who a boss is after, who is fighting it and the damage each has done.
+- The overlay shows who a boss is after, who is fighting it, the damage each has done and each one's threat.
 
 ## Adding to it
 

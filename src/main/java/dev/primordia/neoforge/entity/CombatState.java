@@ -32,6 +32,8 @@ final class CombatState {
     private Runnable strike = () -> {};
     /** What the running move was started on (its attack slot is on this one). */
     @org.jetbrains.annotations.Nullable private LivingEntity aimedAt;
+    /** Whom the running move is aimed at when that isn't its target (a boss answering a shooter), else null. */
+    @org.jetbrains.annotations.Nullable private LivingEntity at;
     /** The move running is a pack creature's signature move (tame creatures keep it; others are dropped). */
     private boolean ally;
     /** Pinned by an ally's pincers: no turning or walking for this many ticks. */
@@ -73,14 +75,17 @@ final class CombatState {
         return SignatureMoves.slotFree(attacking);
     }
 
+    /** Whom the move is aimed at now. */
+    @org.jetbrains.annotations.Nullable LivingEntity aim() { return at != null ? at : c.getTarget(); }
+
     /**
      * Starts a shot's tell at {@code target}, or returns false: a move is running, or another creature is already winding
      * up a shot at the same target ({@link Shot#tokenFree}). Any creature may use it on any target, tame, wild or boss.
      */
     boolean shoot(Shot s, LivingEntity target, Runnable onStrike) {
         if (busy() || !shotFree(target)) return false;
-        allyTell(s.kind, onStrike);
-        aimedAt = target;
+        tell(s.kind, target, onStrike);
+        ally = c.isTame();
         return true;
     }
 
@@ -126,10 +131,14 @@ final class CombatState {
     }
 
     /** Starts a move's tell; {@code onStrike} runs when it ends. The strike must call {@link #strikeDone} or {@link #stun}. */
-    void tell(Kind k, Runnable onStrike) {
+    void tell(Kind k, Runnable onStrike) { tell(k, null, onStrike); }
+
+    /** As above, at someone who may not be its target (null: its target, whoever that is as the tell runs). */
+    void tell(Kind k, @org.jetbrains.annotations.Nullable LivingEntity at, Runnable onStrike) {
+        this.at = at == c.getTarget() ? null : at;
         ally = false;
         parried = 0;
-        aimedAt = c.getTarget();
+        aimedAt = aim();
         kind = k;
         strike = onStrike;
         lockedYaw = c.getYRot();
@@ -198,7 +207,7 @@ final class CombatState {
         switch (phase) {
             case TELL -> {
                 c.getNavigation().stop();
-                LivingEntity t = c.getTarget();
+                LivingEntity t = aim();
                 if (!MoveRules.aimLocked(kind.weight, tempo, left) && t != null && pinLeft <= 0) {
                     double want = MoveRules.yawToward(t.getX() - c.getX(), t.getZ() - c.getZ());
                     // A move that strikes behind (the tail slam) aims its rear at the target, not its face.

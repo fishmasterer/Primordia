@@ -163,7 +163,8 @@ public final class JournalGuide {
                     "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",
                     "Just before a creature strikes at you, its head glints. White can be braced or parried. Red can't, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
-                    "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.")),
+                    "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
+                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",

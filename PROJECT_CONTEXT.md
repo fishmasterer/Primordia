@@ -69,6 +69,11 @@ recap card at each stage change.
   out of holes up to 12 deep, break thin walls when shut in, and after 20 seconds with no way to their target go back to
   their lair at full health (`core/companion/BossStuck`, `neoforge/entity/BossUnstick`). New boss spawns go through
   `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
+- Boss brain: once blows are exchanged, a wild alpha, giant or apex goes for the fighter with the most threat
+  (`core/companion/ThreatRules`, `neoforge/entity/BossThreat`), which stands in for its target goals until the fight is
+  over. All its moves start in `neoforge/entity/BossBrain`, by the ordered checks in `core/companion/BossMoves`; other
+  creatures' moves still go off by themselves (`PartMoves`, `CreatureMoves`, the pounce and the charge). New sources
+  of healing or getting someone up call `BossThreat.healed` / `gotUp`.
 - Wind-ups (`core/companion/MoveRules`): wild moves warn for 10, 20 or 30 ticks (light, heavy, signature), a boss's (wild
   alpha, giant or apex) for 14, 24 or 36, a pack creature's signature move for 8, 16 or 24. When the aim locks (4 ticks
   before a light strike, 6 before a heavier one) the head glints (`neoforge/entity/Glints`): white for a move whose

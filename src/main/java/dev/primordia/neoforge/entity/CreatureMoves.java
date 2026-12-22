@@ -4,6 +4,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CreatureTactics;
 import dev.primordia.core.companion.CreatureTactics.Move;
+import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.neoforge.form.SpitGlob;
@@ -55,6 +56,7 @@ final class CreatureMoves {
         if (lungeUntil > now) { lungeTick(t, now); return; }
         if (lungeRecovers) endLunge();
         if (c.combat().busy()) return; // a move's tell, strike or recovery is running
+        if (c.brain().runs()) return; // a boss picks its moves in one place
         if (!dev.primordia.neoforge.util.Ticks.every(c, 5)) return;
         if (t == null) {
             followGlide(now);
@@ -78,6 +80,44 @@ final class CreatureMoves {
         } else {
             run(m, t, now);
         }
+    }
+
+    private static Move move(MoveRules.Kind k) {
+        return switch (k) {
+            case SPIT, QUILL_FAN, ACID_LOB -> Move.SPIT;
+            case ROAR -> Move.ROAR;
+            case LUNGE -> Move.LUNGE;
+            default -> Move.NONE;
+        };
+    }
+
+    /** Whether a boss could make this one of its shot, roar and lunge at {@code t} now (its distance is checked elsewhere). */
+    boolean ready(MoveRules.Kind k, LivingEntity t) {
+        if (!c.onGround() || !ready(move(k), c.level().getGameTime())) return false;
+        if (Shot.isShot(k) && !c.combat().shotFree(t)) return false;
+        if (k != MoveRules.Kind.ROAR) return c.getSensing().hasLineOfSight(t) && (k != MoveRules.Kind.LUNGE || Math.abs(c.getY() - t.getY()) < 2);
+        var s = situation(t);
+        return s.distance() <= CreatureTactics.ROAR_RANGE && (s.enemies() >= CreatureTactics.ROAR_CROWD || s.health() < CreatureTactics.ROAR_HEALTH);
+    }
+
+    /** A boss's roar or lunge at {@code at}: the tell first, then the move. */
+    void start(MoveRules.Kind k, LivingEntity at) {
+        Move m = move(k);
+        lastUsed.put(CreatureTactics.cooldownGroup(m), c.level().getGameTime());
+        c.combat().tell(k, at, () -> {
+            if (at.isAlive() && c.canAttack(at)) run(m, at, c.level().getGameTime());
+            if (m != Move.LUNGE || lungeUntil <= c.level().getGameTime()) c.combat().strikeDone();
+        });
+    }
+
+    /** A winged boss on a ledge glides down at {@code t}, if it can now. */
+    boolean takesOff(LivingEntity t) {
+        long now = c.level().getGameTime();
+        if (!c.abilities().contains(dev.primordia.core.companion.Abilities.GLIDE)
+                || CreatureTactics.choose(situation(t), mv -> mv == Move.TAKE_OFF && ready(mv, now)) != Move.TAKE_OFF) return false;
+        lastUsed.put(Move.TAKE_OFF, now);
+        takeOff(t.position());
+        return true;
     }
 
     CreatureTactics.Situation situation(LivingEntity t) {

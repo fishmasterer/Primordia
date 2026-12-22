@@ -1754,6 +1754,7 @@
  "primordia.ui.journal.guide.fighting.1": "Just before a creature strikes at you, its head glints. White can be braced or parried. Red can't, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
  "primordia.ui.journal.guide.fighting.2": "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
  "primordia.ui.journal.guide.fighting.3": "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
+ "primordia.ui.journal.guide.fighting.4": "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.",
  "primordia.ui.journal.scene.fighting.0.caption": "It winds up.",
  "primordia.ui.journal.scene.fighting.0.sub": "Then it strikes.",
  "primordia.ui.journal.scene.fighting.1.caption": "Step aside.",

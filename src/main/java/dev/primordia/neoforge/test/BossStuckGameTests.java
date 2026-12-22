@@ -35,7 +35,7 @@ public final class BossStuckGameTests {
     private static final int R = 24, THICK = 14, AIR = 12;
 
     /** A stone slab; positions are from the middle of its top (y 0 is the first air). */
-    private record Arena(GameTestHelper helper, ServerLevel level, BlockPos mid) {
+    record Arena(GameTestHelper helper, ServerLevel level, BlockPos mid) {
         static Arena make(GameTestHelper helper) {
             Arena a = new Arena(helper, helper.getLevel(), helper.absolutePos(BlockPos.ZERO).above(80));
             a.chunks(true);

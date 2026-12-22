@@ -86,6 +86,8 @@ public final class TestToolsGameTests {
             List<CreatureEntity> here = tagged(helper, p);
             helper.assertTrue(here.size() == 1, b + ": " + here.size() + " here");
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.BOSS)).stream().anyMatch(l -> l.contains("hp ")), b + " is on the overlay");
+            here.get(0).hurt(p.damageSources().playerAttack(p), 5);
+            helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.BOSS)).stream().anyMatch(l -> l.contains("threat: ")), b + "'s threat is on the overlay");
             TestTools.clear(p);
             helper.assertTrue(tagged(helper, p).isEmpty(), b + " is gone");
         }
