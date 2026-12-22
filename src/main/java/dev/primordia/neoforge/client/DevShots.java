@@ -54,10 +54,11 @@ public final class DevShots {
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
+    static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
     static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -138,6 +139,10 @@ public final class DevShots {
         }
         if (PARTS) {
             parts(mc);
+            return;
+        }
+        if (DECK) {
+            deck(mc);
             return;
         }
         if (FLY) {
@@ -1308,6 +1313,80 @@ public final class DevShots {
         if (t == 322) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.HIPS, dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(5)));
         if (t == 350) shot(mc, "parts-7-surprise");
         if (t == 360) mc.stop();
+    }
+
+    /** {@code -Pshots=deck}: a landing deck with a ship on it, one with plates missing and a tree in the way, and what the Shipyard says of it. */
+    static void deck(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var me = mc.player.getUUID();
+        var a = dev.primordia.core.voyage.ship.ShipClass.A;
+        var b = dev.primordia.core.voyage.ship.ShipClass.B;
+        var pad = new net.minecraft.core.BlockPos(0, -60, 40);
+        var ship = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
+        java.util.function.BiConsumer<double[], float[]> look = (at, to) -> server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(me);
+            p.getAbilities().mayfly = p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(p.serverLevel(), pad.getX() + at[0], pad.getY() + at[1], pad.getZ() + at[2], to[0], to[1]);
+        });
+        mc.options.hideGui = tick < 230;
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+        switch (tick) {
+            case 20 -> {
+                server.execute(() -> {
+                    server.overworld().setDayTime(3000);
+                    server.overworld().setBlockAndUpdate(pad, dev.primordia.neoforge.voyage.Voyage.LAUNCH_PAD.get().defaultBlockState());
+                    dev.primordia.neoforge.voyage.Decks.forTestsLay(server.overworld(), pad, a);
+                });
+                look.accept(new double[]{6.5, 5, 9.5}, new float[]{145, 32});
+            }
+            case 80 -> shot(mc, "deck-1-empty");
+            case 82 -> server.execute(() -> dev.primordia.neoforge.voyage.ShipTools.forTestsShip(server.getPlayerList().getPlayer(me), server.overworld(), pad.above(), ship));
+            case 120 -> shot(mc, "deck-2-ship");
+            case 122 -> server.execute(() -> server.overworld().setDayTime(18000));
+            case 150 -> shot(mc, "deck-3-night");
+            case 152 -> {
+                server.execute(() -> {
+                    var level = server.overworld();
+                    level.setDayTime(3000);
+                    for (var at : new int[][]{{2, 3}, {3, 3}, {1, 3}}) level.removeBlock(pad.offset(at[0], 0, at[1]), false);
+                    for (int i = 0; i < 4; i++) level.setBlockAndUpdate(pad.offset(-5, i, 2), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+                });
+                look.accept(new double[]{8.5, 7, 11.5}, new float[]{145, 34});
+            }
+            case 180 -> {
+                java.util.List<net.minecraft.core.BlockPos> missing = new java.util.ArrayList<>(), wrong = new java.util.ArrayList<>();
+                for (var at : net.minecraft.core.BlockPos.betweenClosed(pad.offset(-5, 0, -5), pad.offset(5, 0, 5)))
+                    if (mc.level.getBlockState(at).isAir()) missing.add(at.immutable());
+                for (int i = 0; i < 4; i++) wrong.add(pad.offset(-5, i, 2));
+                DeckPreview.show(new dev.primordia.neoforge.voyage.VoyagePayloads.DeckView(pad, missing, wrong));
+            }
+            case 200 -> shot(mc, "deck-4-ghosts");
+            case 202 -> {
+                server.execute(() -> dev.primordia.neoforge.voyage.Decks.forTestsLay(server.overworld(), pad, dev.primordia.core.voyage.ship.ShipClass.C));
+                look.accept(new double[]{10.5, 10, 14.5}, new float[]{145, 36});
+            }
+            case 228 -> shot(mc, "deck-5-class-c");
+            case 230 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                var yard = devYard();
+                var deck = new net.minecraft.nbt.CompoundTag();
+                deck.putIntArray("A", new int[]{3, 0, 0});
+                deck.putIntArray("B", new int[]{72, 4, 0});
+                deck.putInt("Plates", 48);
+                yard.put("Deck", deck);
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(pad, ship.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(ship, "ENGINES", null, 0, 0, 0);
+            }
+            case 260 -> shot(mc, "deck-6-lay");
+            case 262 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(GUNSHIP, "ENGINES", null, 0, 0, 0); }
+            case 285 -> shot(mc, "deck-7-show");
+            case 290 -> mc.stop();
+            default -> { }
+        }
     }
 
     static void fly(Minecraft mc) {

@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock");
+            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -230,9 +230,9 @@ public final class JournalGuide {
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("voyage", "Launch Pad and ships", List.of(
-                    "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad.",
+                    "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly: the ship turns to where you look, W goes, jump climbs, sneak gets out. Sneak and use it for its cargo.",
-                    "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
+                    "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost. Hold [key:look] to look round without turning the ship. On foot the same key evades.")),
             new Page("galaxy", "The galaxy map", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
@@ -259,7 +259,7 @@ public final class JournalGuide {
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
-                    "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 4 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
+                    "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 9 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
                     "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",
                     "Write plan in the Shipyard puts a ship on a sheet of paper. Craft a plan with more paper to copy it. Use one on your pad, or pick it in the Ships list, to work on that ship. A plan builds nothing until you press Build.",
                     "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. In the Ships list, take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
@@ -278,7 +278,7 @@ public final class JournalGuide {
                     "At the helm, press [key:dock] to ask. The other pilot presses [key:dock] to agree. Neither ship can move until one of you presses it again to undock.",
                     "While you are docked, go inside and use the hatch in the collar to walk into your friend's ship. When the ships come apart you are put back in your own.")),
             new Page("ship_power", "Ship classes and power", List.of(
-                    "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. Keep 7 by 7 blocks clear above your pad, or a big ship is lifted. Press Board in the Shipyard to get in.",
+                    "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. A higher class needs a bigger landing deck: 7, 11 or 15 blocks a side. Press Board to get in.",
                     "At the helm, [key:powerleft] and [key:powerright] pick a system, and [key:powermore] and [key:powerless] move a pip of the reactor's power. One short of pips runs slower but never stops. Two past full are a boost.",
                     "More to the engines flies and turns faster. More to the drive shortens the wait before a warp. The shield mends faster, weapons fire more often, and the Lift beam and scanner reach further.",
                     "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The owner sets who may fly, and can take the helm back so.")),

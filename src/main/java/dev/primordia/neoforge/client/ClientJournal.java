@@ -63,6 +63,7 @@ public final class ClientJournal {
             case "map" -> DeepClient.MAP;
             case "orders" -> PlayerFormClient.ORDERS;
             case "power" -> PlayerFormClient.SHIP_POWER;
+            case "look" -> HelmClient.LOOK;
             case "powerleft" -> ShipPowerClient.LEFT;
             case "powerright" -> ShipPowerClient.RIGHT;
             case "powermore" -> ShipPowerClient.MORE;

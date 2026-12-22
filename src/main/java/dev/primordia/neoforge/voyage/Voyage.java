@@ -128,6 +128,7 @@ public final class Voyage {
     static final double REACH = 6;
 
     public static void register(IEventBus modBus) {
+        Decks.register();
         Voids.register(modBus);
         Hulks.register(modBus);
         Interiors.register(modBus);
@@ -159,6 +160,7 @@ public final class Voyage {
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(LAUNCH_PAD_ITEM.get());
+                e.accept(Decks.PLATE_ITEM.get());
                 e.accept(Outposts.KIT.get());
                 for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
             }
@@ -214,6 +216,10 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Hangars.act(p, msg); }));
         r.playToClient(VoyagePayloads.Dock.TYPE, VoyagePayloads.Dock.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.dock(msg)));
+        r.playToClient(VoyagePayloads.DeckView.TYPE, VoyagePayloads.DeckView.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeckPreview.show(msg)));
+        r.playToClient(VoyagePayloads.DeckNow.TYPE, VoyagePayloads.DeckNow.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.deck(msg)));
         r.playToClient(VoyagePayloads.Hulk.TYPE, VoyagePayloads.Hulk.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.hulk(msg)));
         r.playToServer(VoyagePayloads.Salvage.TYPE, VoyagePayloads.Salvage.STREAM_CODEC,
@@ -330,6 +336,7 @@ public final class Voyage {
         level.playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 1.0f, 0.8f);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 1.5, 0.6, 1.5, 0.05);
         if (!entered) Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.placed", t.name());
+        Decks.gift(p, level, pos);
     }
 
     /** The pad was broken: the town has none until one is placed again. Ships stay. */
@@ -412,13 +419,14 @@ public final class Voyage {
             return;
         }
         Data d = Data.get(p.server);
+        Decks.gift(p, level, pos);
         Outposts.unloadDepot(level, t.get().id(), pos, p);
         if (DryDock.open(p, p.getUUID())) return;
         Optional<ShipRecord> rec = d.ship(p.getUUID());
         Optional<ShipEntity> body = rec.flatMap(r -> findBody(p.server, r));
         if (body.isPresent()) {
             // The ship is on the pad already: this is the Shipyard. From anywhere else, the pad calls it back first.
-            boolean parked = parkedAt(body.get(), level, pos);
+            boolean parked = parkedAt(body.get(), level, pos) && !body.get().besideButFits(pos);
             if (!parked) {
                 if (Hangars.inUse(p, body.get())) return;
                 recall(body.get(), level, pos);
@@ -438,6 +446,7 @@ public final class Voyage {
             openEditor(p, pos);
             return;
         }
+        if (rec.isEmpty() && Decks.refused(p, pos, dev.primordia.core.voyage.ship.ShipClass.A)) return;
         DryDock.start(p, level, pos, p.getUUID(), rec.map(r -> dev.primordia.core.voyage.ship.ShipJob.wreck(r.design(), p.getUUID()))
                 .orElseGet(() -> dev.primordia.core.voyage.ship.ShipJob.fresh(ShipLayout.starter(Hull.DART), p.getUUID())));
     }
@@ -457,8 +466,9 @@ public final class Voyage {
 
     static boolean parkedAt(ShipEntity ship, Level level, BlockPos pos) {
         if (ship.level() != level) return false;
+        if (pos.equals(ship.beside())) return true;
         double dx = ship.getX() - pos.getX() - 0.5, dy = ship.getY() - pos.getY() - 1, dz = ship.getZ() - pos.getZ() - 0.5;
-        // One that had no room on the pad stands on the roof over it, and still counts.
+        // One that was lifted over what is on the pad still counts.
         if (dy > 0 && dy <= ShipEntity.LIFT + 1 && ship.getControllingPassenger() == null) dy = 0;
         return dx * dx + dy * dy + dz * dz <= PARK * PARK;
     }
@@ -508,6 +518,7 @@ public final class Voyage {
         yard.putBoolean("None", rec.isEmpty());
         yard.putBoolean("Wrecked", rec.map(ShipRecord::wrecked).orElse(false));
         yard.putString("Plan", plan);
+        yard.put("Deck", Decks.write(p, pos));
         if (mine) {
             yard.put("Hangar", Hangars.list(d, owner));
             yard.putInt("Slots", Hangars.slots(p));
@@ -610,6 +621,8 @@ public final class Voyage {
             Notify.bar(p, Notify.Tone.DANGER, inside.get());
             return false;
         }
+        if (Decks.refused(p, pos, to.shipClass())) return false;
+        if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
         return DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()));
     }
 
@@ -637,6 +650,7 @@ public final class Voyage {
             return false;
         }
         if (refused(p, FlightCheck.of(to, found(p), ShipLayout.empty(to.name()), FlightCheck.Aboard.NOTHING))) return false;
+        if (Decks.refused(p, pos, to.shipClass())) return false;
         return DryDock.start(p, p.serverLevel(), pos, p.getUUID(), dev.primordia.core.voyage.ship.ShipJob.fresh(to, p.getUUID()));
     }
 
@@ -675,7 +689,7 @@ public final class Voyage {
         if (ship.level() == level) {
             ship.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
             ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-            ship.settle();
+            ship.settleAt(pos);
             return;
         }
         Data d = Data.get(level.getServer());
@@ -690,6 +704,7 @@ public final class Voyage {
         ship.discard();
         d.putShip(r);
         level.addFreshEntity(fresh);
+        fresh.settleAt(pos);
     }
 
     static boolean stale(MinecraftServer server, ShipEntity s) {
@@ -846,6 +861,7 @@ public final class Voyage {
         var no = padRefusal(p, level, pos);
         if (no.isPresent()) return no;
         level.setBlockAndUpdate(pos, LAUNCH_PAD.get().defaultBlockState());
+        p.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5); // whoever places it stands by it
         padPlaced(p, level, pos);
         return Optional.empty();
     }
@@ -993,6 +1009,8 @@ public final class Voyage {
         final Map<String, Climates.World> climates = new LinkedHashMap<>();
         /** Each town's outposts, by {@link dev.primordia.core.voyage.Outpost#key}: the planet's id for the first there. */
         final Map<UUID, Map<String, dev.primordia.core.voyage.Outpost>> outposts = new LinkedHashMap<>();
+        /** Deck plates each town has had for nothing ({@link Decks}). */
+        final Map<UUID, Integer> plates = new HashMap<>();
         /** What the colony routes have brought each town and its pad hasn't yet put in a chest, by item id. */
         final Map<UUID, Map<String, Integer>> depots = new HashMap<>();
 
@@ -1156,6 +1174,9 @@ public final class Voyage {
                 if (!m.isEmpty()) dp.put(town.toString(), e);
             });
             tag.put("Depots", dp);
+            CompoundTag free = new CompoundTag();
+            plates.forEach((town, n) -> free.putInt(town.toString(), n));
+            tag.put("Plates", free);
             tag.putInt("LastPlot", lastPlot);
             ListTag pl = new ListTag();
             plots.forEach((n, x) -> pl.add(x.write(n)));
@@ -1196,6 +1217,8 @@ public final class Voyage {
                 for (String item : dp.getCompound(k).getAllKeys()) m.put(item, dp.getCompound(k).getInt(item));
                 d.depots.put(UUID.fromString(k), m);
             }
+            CompoundTag free = tag.getCompound("Plates");
+            for (String k : free.getAllKeys()) d.plates.put(UUID.fromString(k), free.getInt(k));
             for (Tag t : tag.getList("Plots", Tag.TAG_COMPOUND)) d.plots.put(((CompoundTag) t).getInt("Plot"), Interiors.Plot.read((CompoundTag) t));
             d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
             CompoundTag dr = tag.getCompound("Drives");

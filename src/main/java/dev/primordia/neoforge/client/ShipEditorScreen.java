@@ -583,6 +583,7 @@ public class ShipEditorScreen extends Screen {
     private int adviceW() {
         int w = 0;
         for (ShipFixes.How h : ShipFixes.How.values()) w = Math.max(w, font.width(advice(h)));
+        for (String k : new String[]{"lay", "show"}) w = Math.max(w, font.width(Tidepool.tr("voyage.editor.deck." + k)));
         return w + 8;
     }
 
@@ -618,6 +619,7 @@ public class ShipEditorScreen extends Screen {
             addRenderableWidget(second);
         }
         layRows();
+        for (Row r : rows) if (r.issue.code() == FlightCheck.Code.DECK) addRenderableWidget(deckButton(x + w - adviceW(), r.y - 3));
         for (Row r : rows) if (r.fix != null)
             addRenderableWidget(tb(advice(r.fix.how()), b -> take(r)).bounds(x + w - adviceW(), r.y - 3, adviceW(), 14).tooltip(Tooltip.create(Component.literal(r.fix.says()))).build());
     }
@@ -839,9 +841,40 @@ public class ShipEditorScreen extends Screen {
     private List<Issue> issues() {
         if (checked != design) {
             issues = FlightCheck.of(design, found, from, aboard);
+            // The deck comes after what is wrong with the ship and before the warnings.
+            String deck = yard.getBoolean("Wrecked") && !fresh ? "" : dev.primordia.core.voyage.ship.DeckRules.says(design.shipClass(), deckState());
+            if (!deck.isEmpty()) {
+                issues = new ArrayList<>(issues);
+                int at = (int) issues.stream().filter(Issue::error).count();
+                issues.add(at, new Issue(FlightCheck.Code.DECK, deck, null, null));
+            }
             checked = design;
         }
         return issues;
+    }
+
+    /** How the landing deck at this pad stands for the ship's class; ready where none is needed. */
+    private dev.primordia.core.voyage.ship.DeckRules.State deckState() {
+        int[] n = yard.getCompound("Deck").getIntArray(design.shipClass().name());
+        return n.length < 3 ? dev.primordia.core.voyage.ship.DeckRules.State.READY : new dev.primordia.core.voyage.ship.DeckRules.State(n[0], n[1], n[2]);
+    }
+
+    /** The server laid some plates: the flight check is worked out again. */
+    void deck(CompoundTag now) {
+        yard.put("Deck", now);
+        checked = null;
+        rebuildWidgets();
+    }
+
+    /** The button beside the deck's line: lays the plates there are, or closes the screen and shows what is wanted in the world. */
+    private Button deckButton(int x, int y) {
+        var stands = deckState();
+        boolean lay = stands.blocked() + stands.away() == 0 && yard.getCompound("Deck").getInt("Plates") > 0;
+        String key = lay ? "voyage.editor.deck.lay" : "voyage.editor.deck.show";
+        return tb(Tidepool.tr(key), b -> {
+            act("lay", design.shipClass().name(), lay ? 1 : 0);
+            if (!lay) onClose();
+        }).bounds(x, y, adviceW(), 14).tooltip(tip(key + ".tip")).build();
     }
 
     /** Every change goes through here, so each is one undo step. */
