@@ -86,6 +86,7 @@ public final class Voyage {
     private Voyage() {}
 
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Primordia.MODID);
+    static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Primordia.MODID);
     static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
 
@@ -134,6 +135,7 @@ public final class Voyage {
         Empires.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         ITEMS.register(modBus);
         Planets.register();
         Outposts.register(modBus);

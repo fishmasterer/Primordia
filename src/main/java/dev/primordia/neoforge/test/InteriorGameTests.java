@@ -103,6 +103,24 @@ public class InteriorGameTests {
             Interiors.forTestsSecond(p);
             helper.assertTrue(inside(p, plot) && Interiors.pieceAt(p.server, p.blockPosition()) == Rooms.Piece.FREE, "Outside the walls is back by the door");
 
+            // Rooms from before they had decks, seats and screens are brought up to date, and what stood in the way is by the door.
+            java.util.function.Function<Rooms.Spot, BlockPos> place = q -> new BlockPos(c.x() + q.x(), c.y() + q.y(), c.z() + q.z());
+            java.util.function.Function<Rooms.Piece, BlockPos> one = piece -> place.apply(shell.pieces().entrySet().stream().filter(e -> e.getValue() == piece).findFirst().orElseThrow().getKey());
+            BlockPos seat = one.apply(Rooms.Piece.SEAT), deck = one.apply(Rooms.Piece.DECK_COCKPIT);
+            in.setBlockAndUpdate(seat, Blocks.CHEST.defaultBlockState());
+            ((ChestBlockEntity) in.getBlockEntity(seat)).setItem(0, new ItemStack(Items.EMERALD, 7));
+            in.setBlockAndUpdate(deck, Interiors.WALL.get().defaultBlockState());
+            s.setOnGround(true);
+            helper.assertTrue(Interiors.leave(p, true) && Interiors.enter(p, s), "Out and in again");
+            helper.assertTrue(in.getBlockState(seat).is(Interiors.SEAT.get()) && in.getBlockState(deck).is(Interiors.DECK_COCKPIT.get()), "The new pieces are there");
+            helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(6), e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 7).size() == 1, "And what the chest held is by the door");
+            shell.facing().forEach((q, side) -> helper.assertTrue(in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepX() == side.x
+                    && in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepZ() == side.z, "It looks " + side));
+            helper.assertTrue(in.getBlockEntity(one.apply(Rooms.Piece.HELM)) instanceof Interiors.PanelBlockEntity, "The helm has a screen");
+            p.teleportTo(in, seat.getX() + 0.5, seat.getY() + 0.4, seat.getZ() + 0.5, 0, 0);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(p.blockPosition().equals(seat), "One can stand in a seat");
+
             s.setOnGround(true);
             helper.assertTrue(Interiors.leave(p, false) && p.level() == y.level && p.distanceTo(s) < 8 && !p.isPassenger(), "Out beside a ship that stands");
 

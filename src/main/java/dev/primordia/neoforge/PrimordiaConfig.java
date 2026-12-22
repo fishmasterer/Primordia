@@ -32,6 +32,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
+    public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -83,6 +84,9 @@ public final class PrimordiaConfig {
                 .define("colonyFullStakes", false);
         SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
                 .define("shipWeaponsBreakBlocks", false);
+        SHIP_FAR_LAND = b.comment("Show the land beyond the loaded chunks from inside a ship, worked out from the world's terrain function on another thread.",
+                        "Turn it off if a mod or data pack's world generation can't be asked from there: then there is haze past the loaded land.")
+                .define("shipFarLand", true);
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);

@@ -122,6 +122,24 @@ public final class RideOutside {
         if (under != null) under.stale = true;
     }
 
+    /** The colour of the land at a place, or -1 where none is known. */
+    static int groundAt(double x, double z) {
+        for (int ring = 0; ring < Land.RINGS; ring++) {
+            int step = Land.step(ring), wide = Land.wide(ring);
+            Land.Spot at = new Land.Spot(ring, Mth.floor(x / wide), Mth.floor(z / wide));
+            Patch p = land.get(at);
+            if (p == null) continue;
+            int i = Mth.clamp(Mth.floor((x - at.x0()) / step), 0, Land.SIDE - 1), k = Mth.clamp(Mth.floor((z - at.z0()) / step), 0, Land.SIDE - 1);
+            if (p.tile.high(i, k) != Land.NOTHING) return p.tile.rgb(i, k);
+        }
+        return -1;
+    }
+
+    /** Where the ships near this one are. */
+    static java.util.List<RideRules.Place> near() {
+        return others.values().stream().map(Other::to).toList();
+    }
+
     /** Each tick inside. */
     static void tick() {
         boolean want = PrimordiaConfig.get(PrimordiaClientConfig.SHIP_OUTLOOK);
@@ -285,6 +303,10 @@ public final class RideOutside {
 
     /** A square's colour with light from high in the north-west, and a little of its own so that plains aren't one sheet. */
     private static int lit(int rgb, float dx, float dz, int x, int z) {
+        // Muted, as things far off are; water most of all.
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255, grey = (r * 3 + g * 5 + b) / 9;
+        double calm = b > r + 40 && b > g ? 0.35 : 0.2;
+        rgb = (int) Mth.lerp(calm, r, grey) << 16 | (int) Mth.lerp(calm, g, grey * 1.1) << 8 | (int) Mth.lerp(calm, b, grey);
         double len = Math.sqrt(dx * dx + dz * dz + 1), k = 0.42 + 0.62 * (1 + 0.55 * dx + 0.4 * dz) / (len * 1.05);
         k *= 0.975 + 0.05 * ((x * 73856093 ^ z * 19349663) >>> 9 & 7) / 7;
         k = Mth.clamp(k, 0.35, 1.05);

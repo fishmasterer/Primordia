@@ -42,13 +42,21 @@ public final class Rooms {
 
     /** One block of an inside. All but {@link #FREE} is the shell, which nobody breaks. */
     public enum Piece {
-        WALL, LIGHT, WINDOW, LADDER,
+        /** A wall, by how high up it is. */
+        WALL, WALL_LOW, WALL_HIGH,
+        /** What is walked on, by the room above it; from below it is a ceiling. */
+        DECK, DECK_COCKPIT, DECK_CABIN, DECK_HOLD, DECK_ENGINE,
+        LIGHT, WINDOW, LADDER,
         /** The way out. */
         DOOR,
         /** Beside the door: says where the ship is. */
         DISPLAY,
         /** In the cockpit: takes you to the helm. */
         HELM,
+        /** Beside the helm: a map of what is round the ship. Takes you to a seat beside the pilot. */
+        DASH,
+        /** Behind a dashboard. It does what that does. */
+        SEAT,
         /** In the engine station: takes you to the engineer's seat. */
         CONSOLE,
         /** In each hold: opens the ship's own hold. */
@@ -58,7 +66,12 @@ public final class Rooms {
         /** In the reactor's room. For looks. */
         CORE,
         /** Where players put blocks of their own. */
-        FREE
+        FREE;
+
+        /** Whether someone may stand in it. */
+        public boolean open() {
+            return this == FREE || this == LADDER || this == SEAT;
+        }
     }
 
     /** The lowest, north-western corner of a plot. */
@@ -85,9 +98,10 @@ public final class Rooms {
      * A ship's inside: every block of it that is there, counted from its plot's corner. Empty for a ship with no bay door.
      *
      * @param hatch where someone who comes over from another ship stands, or null with no docking collar to walk to
+     * @param facing which way the dashboards and seats look
      * @param posts where the ship's crew is seen at work
      */
-    public record Shell(Map<Spot, Piece> pieces, Entry entry, Entry hatch, int rooms, Posts posts) {
+    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts) {
         /** What is at a place, or null outside every room. */
         public Piece at(int dx, int dy, int dz) {
             return pieces.get(new Spot(dx, dy, dz));
@@ -101,15 +115,18 @@ public final class Rooms {
     /** Where whoever sits at the helm, beside it and at the engine station is seen, looking ahead. Any of them may be missing. */
     public record Posts(Entry helm, List<Entry> beside, Entry console) {}
 
+    /** How high the pad of a seat is. */
+    private static final double PAD = 5 / 16.0;
+
     private record Cell(Placed module, ModuleKind kind) {
         Spot at(int dx, int dy, int dz) {
             return new Spot((module.x() - ShipClass.C.x0) * ACROSS + dx, module.y() * UP + dy, (module.z() - ShipClass.C.z0) * ACROSS + dz);
         }
 
-        /** Someone at a wall of it, a step back and looking at it. */
-        Entry facing(Side wall, int along) {
+        /** Someone at a wall of it, a step back and looking at it, {@code up} from the floor. */
+        Entry facing(Side wall, int along, double up) {
             Spot s = by(wall, 2, along, 1);
-            return new Entry(s.x + 0.5, s.y, s.z + 0.5, switch (wall) {
+            return new Entry(s.x + 0.5, s.y + up, s.z + 0.5, switch (wall) {
                 case BACK -> 180;
                 case RIGHT -> -90;
                 case LEFT -> 90;
@@ -148,9 +165,11 @@ public final class Rooms {
         for (Cell c : cells.values())
             for (int x = 0; x <= ACROSS; x++) for (int y = 0; y <= UP; y++) for (int z = 0; z <= ACROSS; z++) {
                 boolean edge = x == 0 || y == 0 || z == 0 || x == ACROSS || y == UP || z == ACROSS;
-                if (edge) out.putIfAbsent(c.at(x, y, z), Piece.WALL);
+                if (y == 0) out.put(c.at(x, y, z), deck(c.kind)); // over the ceiling of a room below
+                else if (edge) out.putIfAbsent(c.at(x, y, z), y == UP ? Piece.DECK : y == 1 ? Piece.WALL_LOW : y == UP - 1 ? Piece.WALL_HIGH : Piece.WALL);
                 else out.put(c.at(x, y, z), Piece.FREE);
             }
+        Map<Spot, Side> facing = new HashMap<>();
         Entry helm = null, console = null;
         List<Entry> beside = new ArrayList<>();
         for (Cell c : cells.values()) {
@@ -173,17 +192,19 @@ public final class Rooms {
             if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
             switch (c.kind) {
                 case COCKPIT -> {
-                    out.put(ahead == null ? c.at(1, 1, 1) : c.by(ahead, 1, 2, 1), Piece.HELM);
+                    panel(out, facing, c, ahead == null ? Side.LEFT : ahead, ahead == null ? 1 : 2, Piece.HELM);
+                    // To each side of the two there is room to walk up to the glass: the smallest body can't see over them.
+                    if (ahead != null) panel(out, facing, c, ahead, 3, Piece.DASH);
                     if (helm == null) {
                         Side to = ahead == null ? Side.LEFT : ahead;
-                        helm = ahead == null ? c.facing(to, 1) : c.facing(to, 2);
-                        beside.addAll(ahead == null ? List.of(c.facing(to, 2), c.facing(to, 3)) : List.of(c.facing(to, 3), c.facing(to, 1)));
+                        helm = c.facing(to, ahead == null ? 1 : 2, PAD);
+                        beside.addAll(ahead == null ? List.of(c.facing(to, 2, 0), c.facing(to, 3, 0)) : List.of(c.facing(to, 3, PAD), c.facing(to, 1, 0)));
                     }
                 }
                 case STATION -> {
                     Side wall = bare(all, c);
-                    out.put(wall == null ? c.at(1, 1, 1) : c.by(wall, 1, 2, 1), Piece.CONSOLE);
-                    if (console == null) console = wall == null ? c.facing(Side.LEFT, 1) : c.facing(wall, 2);
+                    panel(out, facing, c, wall == null ? Side.LEFT : wall, wall == null ? 1 : 2, Piece.CONSOLE);
+                    if (console == null) console = wall == null ? c.facing(Side.LEFT, 1, PAD) : c.facing(wall, 2, PAD);
                 }
                 case HOLD -> out.put(c.at(1, 1, 1), Piece.BAY);
                 case REACTOR -> out.put(c.at(1, 1, 1), Piece.CORE);
@@ -199,7 +220,26 @@ public final class Rooms {
         }
         Entry hatch = null;
         for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
-        return new Shell(Map.copyOf(out), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
+        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
+    }
+
+    /** Puts a dashboard at a wall of a room, with a seat before it. */
+    private static void panel(Map<Spot, Piece> out, Map<Spot, Side> facing, Cell c, Side wall, int along, Piece piece) {
+        Spot at = c.by(wall, 1, along, 1), seat = c.by(wall, 2, along, 1);
+        out.put(at, piece);
+        out.put(seat, Piece.SEAT);
+        facing.put(at, wall);
+        facing.put(seat, wall);
+    }
+
+    private static Piece deck(ModuleKind kind) {
+        return switch (kind) {
+            case COCKPIT -> Piece.DECK_COCKPIT;
+            case CABIN, PEN -> Piece.DECK_CABIN;
+            case HOLD, BAY_DOOR -> Piece.DECK_HOLD;
+            case REACTOR, STATION -> Piece.DECK_ENGINE;
+            default -> Piece.DECK;
+        };
     }
 
     /** Puts a way out, two wide and two high, in a wall of a room. Returns where someone who comes in by it stands. */
