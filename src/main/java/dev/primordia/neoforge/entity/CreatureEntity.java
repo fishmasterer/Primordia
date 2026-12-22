@@ -784,8 +784,9 @@ public class CreatureEntity extends TamableAnimal {
         return Optional.ofNullable(genome);
     }
 
-    /** Server side: replace the genome, re-sync it and recompute stats. */
+    /** Server side: replace the genome, re-sync it and recompute stats. Its first body starts at full health. */
     public void setGenome(Genome g) {
+        boolean first = genome == null;
         GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().ifPresent(tag -> {
             if (tag instanceof CompoundTag ct) {
                 genomeTag = ct;
@@ -793,6 +794,7 @@ public class CreatureEntity extends TamableAnimal {
             }
         });
         applyGenome(g);
+        if (first && !level().isClientSide) setHealth(getMaxHealth());
         // The design goes out now; the key follows with the next entity data sync, so clients already have it.
         if (!level().isClientSide) dev.primordia.neoforge.species.GenomeSync.changed(this);
     }
@@ -1062,7 +1064,9 @@ public class CreatureEntity extends TamableAnimal {
         // before the bond is applied, or they come back wild and stop saving their bond and pouch.
         if (groupOwner != null && !isTame()) setTame(true, false);
         setTribeTool(r.tribeTool());
+        float saved = getHealth();
         r.genome().flatMap(CreatureEntity::decode).ifPresent(this::setGenome);
+        setHealth(saved);
         order = Order.parse(r.order());
         if (order == Order.NEST) {
             if (r.keptAt().isPresent()) {
@@ -1189,7 +1193,7 @@ public class CreatureEntity extends TamableAnimal {
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
             // Never fights one its owner is winning over.
-            if (isTame() && getTarget() instanceof CreatureEntity t && !canAttack(t)) setTarget(null);
+            if (ownerIsWooing(getTarget())) setTarget(null);
             if (noRoomFor > 0) noRoomFor--;
             // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
             if ((tickCount <= 2 || dev.primordia.neoforge.util.Ticks.every(this, 20)) && entityData.get(SETTLED) != livesAmongBuildings())
@@ -1795,12 +1799,18 @@ public class CreatureEntity extends TamableAnimal {
         return dev.primordia.core.companion.MoveRules.biteMultiplier(true, HitSides.of(victim, attacker.position()));
     }
 
+    /** Its owner is impressing this one right now (server). */
+    private boolean ownerIsWooing(LivingEntity target) {
+        return !level().isClientSide && isTame() && target instanceof CreatureEntity wooed && wooed.impress().active()
+                && getOwner() instanceof Player o && wooed.impress().includes(o);
+    }
+
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
-        if (!level().isClientSide && isTame() && target instanceof CreatureEntity wooed && wooed.impress().active() && getOwner() instanceof Player o && wooed.impress().includes(o)) return false;
+        if (ownerIsWooing(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP) && isTame()) {
             if (target instanceof Player) return false;
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
