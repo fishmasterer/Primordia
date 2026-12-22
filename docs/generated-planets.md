@@ -16,7 +16,7 @@ roller judged, so a planet can be judged, and tested, with no world running.
 
 | Piece | What it does |
 |---|---|
-| `PlanetLooks` | The 32 looks: eight kinds of world, four looks to a kind. Each is a short recipe with a range for every number |
+| `PlanetLooks` | The 32 looks, eight kinds of world with four looks to a kind, and four rare ones. Each is a short recipe with a range for every number |
 | `Draft` | What a look writes itself on. Rolls each number near the one the look gives |
 | `PlanetRoller` | `roll(seed, climate, near, turn)`: up to 12 tries, keeping the first with no fault |
 | `PlanetScore` | Measures the ground round the landing pads and names what is wrong with it |
@@ -43,6 +43,24 @@ with `Draft.region`, giving it a palette, an air to lean towards, where it lies,
   `rolled_mycel_3` its regions (`RegionBiomes`). The three files differ in nothing, and all are in the family's tag, so
   one set of species lives in all of them. A client is told each one's colours on arrival.
 - **A planet saved before there were regions has none**, and stays one biome all over.
+
+## Anomalies
+
+One planet in 24, and at most one round a star, is an anomaly: Candy hills, Monolith plain, Lantern dark or Hive world.
+They are looks like any other, of the kind "Anomaly", which is what a pilot reads from orbit. They are left out of the
+deck the rest are dealt from.
+
+## Made alive by a colony
+
+Terraforming ([Colonies](colonies.md)) has to work on every look, however strange its ground.
+
+- **Its own ground turns.** On a generated planet, whatever its recipe lays as ground turns to soil and grass
+  (`PlanetLevel.ownGround`), beside the blocks that turn anywhere. Its rocks' and plants' blocks stay.
+- **Regions stay.** Each has a landscape of its own at every level (`TerraLook.at(level, region)`). Nothing that counts
+  in a food web may be a level's cover, or the ground would fill a colony's row by itself.
+- **The kind says what it becomes.** Volcanoes, dunes and badlands turn as hot worlds do and start too hot, so they want
+  coolers. A planet saved before there were regions goes on as it began.
+- **No free metal.** A look's blocks are never ore, raw metal or anything else worth mining a planet flat for.
 
 ## What makes a planet pass
 

@@ -181,7 +181,7 @@ public final class ColonyGameTests {
     public static void generatedPlanetsComeAliveRegionByRegion(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         for (String look : List.of("Salt pans", "Glow woods", "Candy hills")) {
-            PlanetRecipe recipe = RuntimePlanetGameTests.look(look, "alive-" + look.charAt(0), 5, PlanetRecipe.Life.NONE);
+            PlanetRecipe recipe = RuntimePlanetGameTests.look(look, "alive-" + look.substring(0, 4).toLowerCase(java.util.Locale.ROOT), 5, PlanetRecipe.Life.NONE);
             String id = recipe.id().dimension();
             PlanetLevel level = (PlanetLevel) RuntimePlanets.make(server, recipe);
             try {
