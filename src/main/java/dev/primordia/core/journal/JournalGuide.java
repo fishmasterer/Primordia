@@ -215,7 +215,7 @@ public final class JournalGuide {
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
-                    "Fallow is a dead world with no apex. Found an outpost there and place Emitters until its land is Living: then its Waymark wakes and gives you its mark.")),
+                    "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
@@ -230,15 +230,15 @@ public final class JournalGuide {
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
-                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship charges there for free.",
-                    "Hold your Town Blueprint there and place Houses, a Market, a Granary and a Workshop on the plots round the Outpost block. They are paid from your town's stockpile at home and your kin build them.",
-                    "Every dawn the outpost sends its planet's goods to the chests by your Launch Pad. Park your ship at either end and it carries more. Jumps to that planet land at the outpost, and it can never be lost.")),
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's colony there. A new planet holds one, and a Living one holds 3. Two kin step out, and your ship charges there for free.",
+                    "Place buildings on its plots with your Town Blueprint. A Workshop within 48 blocks of a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop: below 0 cheer the colony makes half.",
+                    "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
-                    "Founding an outpost teaches the Emitter. Stand one within 48 blocks of your Outpost block. Every dawn each Emitter moves the land one point towards Living. Three Emitters is the most that count.",
-                    "The land goes from Barren to Stirring, Green and Living. Each stage reaches further from the outpost. Bare ground turns to soil, then grass, then flowers and young trees, and the air itself changes.",
-                    "A Green outpost makes 1 more lot a day and a Living one makes 2 more. Inside a Living outpost's green the planet's hazards stop, so you can walk there with no gear. Use the Emitter to see how far along it is.")),
+                    "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
+                    "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
+                    "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.")),
             new Page("empires", "Spice and empires", List.of(
-                    "Every planet grows a spice. Your outpost gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+                    "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(

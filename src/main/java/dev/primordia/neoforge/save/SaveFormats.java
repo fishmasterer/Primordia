@@ -177,6 +177,12 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::voyageEnergyAndBelt)
+            .step(2, SaveFormats::voyageClimates)
+            .build();
+
+    /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
+    public static final Migrations<Dynamic<?>> TURNED_GROUND = Versioned.dynamic("turned_ground")
+            .step(0, Versioned.introduced())
             .build();
 
     /**
@@ -190,6 +196,43 @@ public final class SaveFormats {
             c.remove("Fuel");
             dev.primordia.core.voyage.ShipDesign.decode(c.getString("Design")).ifPresent(d -> c.putString("Design", d.encode()));
         }
+        return in;
+    }
+
+    /**
+     * v3 (planet climates): the land round one outpost becomes the planet's own level, shared by all teams. Each
+     * outpost's {@code Terra} and {@code Emitters} move to a list of {@code Climates}, one for a planet, at the best
+     * level any outpost there had reached and rooted at it, so nobody's green land dies for want of a food web. The
+     * gauges are left out: they are worked out from the planet when it is first looked at.
+     */
+    static CompoundTag voyageClimates(CompoundTag in) {
+        java.util.Map<String, CompoundTag> planets = new java.util.LinkedHashMap<>();
+        for (net.minecraft.nbt.Tag t : in.getList("Outposts", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag o = (CompoundTag) t;
+            String planet = o.getString("Planet");
+            CompoundTag c = planets.computeIfAbsent(planet, k -> {
+                CompoundTag n = new CompoundTag();
+                n.putString("Planet", k);
+                n.putLong("Day", o.getLong("Day"));
+                n.put("Devices", new net.minecraft.nbt.ListTag());
+                return n;
+            });
+            c.putInt("Level", Math.max(c.getInt("Level"), dev.primordia.core.voyage.TerraRules.oldStage(o.getInt("Terra"))));
+            for (long pos : o.getLongArray("Emitters")) {
+                CompoundTag d = new CompoundTag();
+                d.putLong("Pos", pos);
+                d.putString("Kind", "emitter");
+                if (o.hasUUID("Town")) d.putUUID("Town", o.getUUID("Town"));
+                c.getList("Devices", net.minecraft.nbt.Tag.TAG_COMPOUND).add(d);
+            }
+            o.remove("Terra");
+            o.remove("Emitters");
+            o.remove("Shifted");
+            o.putInt("Number", 1);
+        }
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        list.addAll(planets.values());
+        in.put("Climates", list);
         return in;
     }
 

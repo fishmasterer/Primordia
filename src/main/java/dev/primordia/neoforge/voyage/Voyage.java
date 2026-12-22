@@ -133,6 +133,9 @@ public final class Voyage {
         Planets.register();
         Outposts.register(modBus);
         Terraform.register();
+        Climates.register();
+        TerraChunks.register(modBus);
+        ColonyThreats.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         Galaxies.register();
@@ -143,7 +146,7 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(LAUNCH_PAD_ITEM.get());
                 e.accept(Outposts.KIT.get());
-                e.accept(Terraform.EMITTER_ITEM.get());
+                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(SURVEY_LENS.get());
@@ -183,6 +186,7 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.jump(p, msg.target()); }));
+        ColonyDesk.payloads(r);
     }
 
     // ---- who may do what --------------------------------------------------------------------------------------
@@ -314,7 +318,7 @@ public final class Voyage {
                     dev.primordia.core.voyage.SurveyRules.surveyed(firsts, ids), ids.size()));
             if (e.getValue().life().hasWaymark() && !e.getValue().life().hasApex()) { // a dead world: no species, no apex
                 out.clear();
-                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Found an outpost on " + name + " and make its land Living with Emitters",
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Found an outpost on " + name + " and raise the planet to Living",
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.LIVING) ? 1 : 0, 1));
                 out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the mark from " + name + "'s Waymark",
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
@@ -800,7 +804,9 @@ public final class Voyage {
 
         /** The drive parts a player has found ("ring2", "ring3"). */
         final Map<UUID, java.util.Set<String>> drives = new HashMap<>();
-        /** Each town's outposts, by planet id. */
+        /** Every planet's climate, by planet id. */
+        final Map<String, Climates.World> climates = new LinkedHashMap<>();
+        /** Each town's outposts, by {@link dev.primordia.core.voyage.Outpost#key}: the planet's id for the first there. */
         final Map<UUID, Map<String, dev.primordia.core.voyage.Outpost>> outposts = new LinkedHashMap<>();
         /** What the colony routes have brought each town and its pad hasn't yet put in a chest, by item id. */
         final Map<UUID, Map<String, Integer>> depots = new HashMap<>();
@@ -816,7 +822,7 @@ public final class Voyage {
         }
 
         public void putOutpost(dev.primordia.core.voyage.Outpost o) {
-            outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.planet(), o);
+            outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.key(), o);
             setDirty();
         }
 
@@ -958,6 +964,7 @@ public final class Voyage {
             ListTag ol = new ListTag();
             for (dev.primordia.core.voyage.Outpost o : allOutposts()) ol.add(Outposts.write(o));
             tag.put("Outposts", ol);
+            tag.put("Climates", Climates.write(climates));
             CompoundTag dp = new CompoundTag();
             depots.forEach((town, m) -> {
                 CompoundTag e = new CompoundTag();
@@ -986,7 +993,8 @@ public final class Voyage {
                     d.specimens.computeIfAbsent(e.getUUID("Owner"), k -> new java.util.ArrayList<>()).add(Specimens.Specimen.read((CompoundTag) s));
             }
             for (Tag t : tag.getList("Outposts", Tag.TAG_COMPOUND)) Outposts.read((CompoundTag) t).ifPresent(o ->
-                    d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.planet(), o));
+                    d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.key(), o));
+            Climates.read(tag.getList("Climates", Tag.TAG_COMPOUND), d.climates);
             CompoundTag dp = tag.getCompound("Depots");
             for (String k : dp.getAllKeys()) {
                 Map<String, Integer> m = new LinkedHashMap<>();

@@ -104,6 +104,10 @@ public final class SaveCorpus {
                 checkPlayer(pf, all.get(id), problems);
             }
         }
+        for (SaveFiles.PlayerFile cf : SaveFiles.CHUNK.values()) {
+            Path chunk = set.resolve("chunks").resolve(cf.name() + ".snbt");
+            if (Files.exists(chunk)) checkPlayer(cf, read(chunk), problems);
+        }
         return problems;
     }
 
