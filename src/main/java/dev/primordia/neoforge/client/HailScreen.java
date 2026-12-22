@@ -54,7 +54,7 @@ public class HailScreen extends Screen {
     private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
     /** The yard: a row for each licence, then one for each ship. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;
-    private static final int JOB_H = 37, OPTION_H = 23, ASK_W = 96, ASK_H = 21;
+    private static final int JOB_H = 37, OPTION_H = 23, ASK_W = 96, ASK_H = 21, END_W = 66;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A;
     /** Milliseconds a letter takes to be said, and how long a farewell is heard before the call closes. */
     private static final int LETTER_MS = 22, FAREWELL_MS = 1300;
@@ -70,6 +70,7 @@ public class HailScreen extends Screen {
     /** The galaxy map this was opened over, or null. */
     @Nullable private final GalaxyMapScreen map;
     private CompoundTag data;
+    private long hushedAt;
     @Nullable private Genome body;
     private Topic topic = Topic.TRADE;
     private String picked = "";
@@ -94,12 +95,21 @@ public class HailScreen extends Screen {
         data = next;
         body = data.contains("Body") ? GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, data.get("Body")).result().orElse(null) : null;
         CompoundTag talk = talk();
+        boolean quiet = Util.getMillis() - hushedAt < 1500;
+        hushedAt = 0;
+        if (quiet) return; // back from the purse: the numbers are new, the talk is where it was
         speak(talk.getString("Line"));
         if (talk.getInt("Delta") != 0) {
             moved = talk.getInt("Delta");
             movedAt = Util.getMillis();
         }
         if (talk.contains("Told")) topic = Topic.ASK;
+    }
+
+    /** Back from the purse: asks for the screen as it stands now, without a second greeting. */
+    void again() {
+        hushedAt = Util.getMillis();
+        send("open", "");
     }
 
     /** The server answered an act with the call as it stands now. */
@@ -244,11 +254,11 @@ public class HailScreen extends Screen {
         if (data.contains("Pact")) out.add(new Option("", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.hail.pact_done", data.getInt("Pact"), EmpireRules.LOTS_FOR_STAR), ""));
         else out.add(new Option("pact", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.hail.pact_line"), whyNo(no.getString("pact"))));
         out.add(data.getBoolean("Embassy") ? new Option("", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.hail.embassy_done"), "")
-                : new Option("embassy", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.talk.embassy_line", EmpireRules.EMBASSY_PRICE), whyNo(no.getString("embassy"))));
+                : new Option("embassy", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.talk.embassy_line", Tidepool.money(EmpireRules.EMBASSY_PRICE)), whyNo(no.getString("embassy"))));
         out.add(allied ? new Option("end", Tidepool.tr("voyage.envoy.end"), Tidepool.tr("voyage.hail.end_line"), whyNo(asks.getString("END_ALLIANCE")))
                 : new Option("ally", Tidepool.tr("voyage.envoy.ally"), Tidepool.tr("voyage.hail.ally_line"), whyNo(asks.getString("ALLY"))));
         out.add(new Option("ship", Tidepool.tr(data.getBoolean("Ship") ? "voyage.hail.ship_send" : "voyage.hail.ship"), Tidepool.tr("voyage.hail.ship_line"), whyNo(no.getString("ship"))));
-        out.add(data.contains("StarPrice") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.talk.star_line", data.getInt("StarPrice"), EmpireRules.LOTS_FOR_STAR), whyNo(no.getString("star")))
+        out.add(data.contains("StarPrice") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.talk.star_line", Tidepool.money(data.getInt("StarPrice")), EmpireRules.LOTS_FOR_STAR), whyNo(no.getString("star")))
                 : new Option("", Tidepool.tr("voyage.hail.star_none"), Tidepool.tr("voyage.hail.star_none_line"), ""));
         out.add(new Option("demand", Tidepool.tr("voyage.hail.demand"), Tidepool.tr("voyage.hail.demand_line"), whyNo(no.getString("demand"))));
         out.add(war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), Tidepool.tr("voyage.hail.peace_line"), whyNo(asks.getString("PEACE")))
@@ -317,7 +327,9 @@ public class HailScreen extends Screen {
         this.font = Tidepool.font();
         optionButtons.clear();
         int x = right(), w = rightW(), bottom = foot(), top = top();
-        button(Tidepool.tr(town() ? "voyage.hail.close" : "voyage.talk.end"), left(), bottom, LEFT, true, false, this::onClose);
+        button(Tidepool.tr(town() ? "voyage.hail.close" : "voyage.talk.end"), left(), bottom, END_W, true, false, this::onClose);
+        // The purse, and a way into it, beside the way out.
+        button(Tidepool.money(town() ? MoneyClient.balance() : data.getInt("Balance")), left() + END_W + 3, bottom, LEFT - END_W - 3, true, false, () -> MoneyScreen.ask(this));
         if (town()) {
             jobButtons(x, w, top);
             return;
@@ -352,10 +364,10 @@ public class HailScreen extends Screen {
                 List<Row> rows = rows();
                 for (int i = 0; i < rows.size(); i++) {
                     if (!rows.get(i).spice.id.equals(data.getString("Native"))) continue;
-                    var b = button(Tidepool.tr("voyage.talk.buy", data.getInt("Asks")), x + w - 62, top + 10 + i * ROW, 62, ROW - 1,
-                            trades && data.getInt("Stock") > 0 && data.getInt("Emeralds") >= data.getInt("Asks"), false, () -> send("buy", ""));
-                    b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Tidepool.tr("voyage.envoy.buy", data.getInt("Asks")) + "\n"
-                            + Tidepool.tr("voyage.envoy.stock", data.getInt("Stock"), data.getInt("Emeralds")))));
+                    var b = button(Tidepool.tr("voyage.talk.buy", Tidepool.money(data.getInt("Asks"))), x + w - 62, top + 10 + i * ROW, 62, ROW - 1,
+                            trades && data.getInt("Stock") > 0 && data.getInt("Balance") >= data.getInt("Asks"), false, () -> send("buy", ""));
+                    b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Tidepool.tr("voyage.envoy.buy", Tidepool.money(data.getInt("Asks"))) + "\n"
+                            + Tidepool.tr("voyage.talk.stock", data.getInt("Stock"), Tidepool.money(data.getInt("Balance"))))));
                 }
             }
             case MISSIONS -> jobButtons(x, w, top);
@@ -379,7 +391,7 @@ public class HailScreen extends Screen {
                     String arg = q.ship == null ? q.id : String.valueOf(ships++);
                     int y = goodY(goods, i);
                     if (y < 0) continue;
-                    var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.tr("voyage.yard.price", q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
+                    var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.money(q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
                             open && q.no.isEmpty(), false, () -> send(q.ship == null ? "licence" : "buyship", arg));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q))));
                 }
@@ -862,12 +874,17 @@ public class HailScreen extends Screen {
         Option shown = null;
         for (var e : optionButtons.entrySet()) if (e.getKey().isHoveredOrFocused()) shown = e.getValue();
         int y = top() + 4 * OPTION_H + 1;
+        // A star and an embassy are the town's, so its fund pays for them when whoever asks may spend it.
+        String fund = data.getString("TownName").isEmpty() ? "" : Tidepool.tr(data.getBoolean("Spends") ? "voyage.hail.fund_pays" : "voyage.hail.fund", Tidepool.money(data.getInt("Fund")));
         if (shown == null) {
-            wrap(g, Tidepool.tr("voyage.talk.point"), x, y, w, T.muted(), 2);
+            y = wrap(g, Tidepool.tr("voyage.talk.point"), x, y, w, T.muted(), fund.isEmpty() ? 2 : 1);
+            if (!fund.isEmpty()) g.drawString(font, Tidepool.fit(font, fund, w), x, y, T.muted(), false);
             return;
         }
-        y = wrap(g, shown.line, x, y, w, T.text(), shown.why.isEmpty() ? 2 : 1);
+        boolean towns = !fund.isEmpty() && shown.why.isEmpty() && (shown.act.equals("embassy") || shown.act.equals("star"));
+        y = wrap(g, shown.line, x, y, w, T.text(), shown.why.isEmpty() && !towns ? 2 : 1);
         if (!shown.why.isEmpty()) wrap(g, shown.why, x, y, w, WARN, 1);
+        else if (towns) g.drawString(font, Tidepool.fit(font, fund, w), x, y, T.muted(), false);
     }
 
     /** What they answered to the last question, beside the questions. */
@@ -944,7 +961,7 @@ public class HailScreen extends Screen {
             return;
         }
         g.drawString(font, Tidepool.fit(font, shut.isEmpty() ? Tidepool.tr("voyage.yard.licences", maker.get().name()) : I18n.get("primordia.msg.voyage.hail.no." + shut, name()), w - 70), x, top(), shut.isEmpty() ? T.head() : WARN, false);
-        Tidepool.right(g, font, Tidepool.tr("voyage.yard.emeralds", data.getInt("Emeralds")), x + w, top(), T.muted(), false);
+        Tidepool.right(g, font, Tidepool.tr("money.have", Tidepool.money(data.getInt("Balance"))), x + w, top(), T.muted(), false);
         var skin = dev.primordia.core.voyage.ship.ModuleSkin.current();
         int trim = data.getCompound("About").getInt("Colour");
         for (int i = 0; i < goods.size(); i++) {
@@ -977,7 +994,7 @@ public class HailScreen extends Screen {
             String text = j.getString("Text");
             g.drawString(font, Tidepool.fit(font, jobLine(j), w - 78), x + 7, y + 6, T.cardHead(), false);
             g.drawString(font, have + " / " + need, x + 7, y + 18, have >= need ? 0xFF2F7A3A : T.cardText(), false);
-            String pay = town() ? Tidepool.tr("voyage.hail.pay", j.getInt("Pay")) : Tidepool.tr("voyage.hail.pay_standing", j.getInt("Pay"), j.getInt("Standing"));
+            String pay = town() ? Tidepool.money(j.getInt("Pay")) : Tidepool.tr("voyage.hail.pay_standing", Tidepool.money(j.getInt("Pay")), j.getInt("Standing"));
             g.drawString(font, Tidepool.fit(font, pay, w - 118), x + 44, y + 18, T.cardMuted(), false);
             if (!text.isEmpty()) wrap(g, text, x + 2, y + JOB_H + 1, w - 4, T.text(), 7); // a written favour comes alone, with room under it
         }

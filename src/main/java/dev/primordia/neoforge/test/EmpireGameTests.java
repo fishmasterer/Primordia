@@ -18,6 +18,7 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.EmpireShips;
@@ -128,8 +129,8 @@ public final class EmpireGameTests {
 
             // An embassy is paid for and warms them each dawn.
             helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "No embassy for nothing");
-            give(p, Items.EMERALD, EmpireRules.EMBASSY_PRICE);
-            helper.assertTrue(Empires.act(p, place, "embassy", "", false) && p.getInventory().countItem(Items.EMERALD) == 0, "An embassy is paid for");
+            Money.earn(p, EmpireRules.EMBASSY_PRICE, "test");
+            helper.assertTrue(Empires.act(p, place, "embassy", "", false) && Money.balance(p) == 0, "An embassy is paid for");
             int m = meter(p, town, id);
             Empires.dawn(server, WorldClock.day(server) + 1);
             helper.assertTrue(meter(p, town, id) == m + EmpireRules.EMBASSY_A_DAY, "And warms them each dawn: " + m + " to " + meter(p, town, id));
@@ -138,16 +139,16 @@ public final class EmpireGameTests {
             give(p, Empires.item(sold), EmpireRules.LOTS_FOR_STAR * SpiceRules.LOT);
             helper.assertTrue(Empires.act(p, place, "sellall", sold.id, false), "Thirty lots are sold");
             helper.assertTrue(Empires.screen(p, place).getInt("Pact") == EmpireRules.LOTS_FOR_STAR, "And counted: " + Empires.screen(p, place).getInt("Pact"));
-            p.getInventory().clearContent();
+            helper.assertTrue(Money.balance(p) > 0 && Money.pay(p, Money.balance(p), "test"), "And paid for");
             helper.assertTrue(!Empires.act(p, place, "star", "", false), "A star isn't given away");
-            give(p, Items.EMERALD, 640);
+            Money.earn(p, 640, "test");
             helper.assertTrue(!Empires.act(p, home, "star", "", false), "Nor is a home star ever sold");
             var screen = Empires.screen(p, place);
-            int price = screen.getInt("StarPrice"), had = p.getInventory().countItem(Items.EMERALD);
+            int price = screen.getInt("StarPrice"), had = Money.balance(p);
             helper.assertTrue(price > 0 && screen.contains("Body") && screen.getCompound("About").getString("Name").equals(e.name()) && screen.getList("Jobs", 10).size() == EmpireJob.OPEN,
                     "The hail screen has the envoy, the price and three jobs");
             helper.assertTrue(Empires.act(p, place, "star", "", false), "The star is bought");
-            helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)) && p.getInventory().countItem(Items.EMERALD) == had - price, "It is the town's, for " + price);
+            helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)) && Money.balance(p) == had - price, "It is the town's, for " + price);
             helper.assertTrue(Empires.postEmpire(server, place).isEmpty(), "Nobody else is hailed there now");
             p.getInventory().clearContent();
 
@@ -248,9 +249,9 @@ public final class EmpireGameTests {
                 helper.assertTrue(!Empires.act(p, place, "job", "0", false), "It isn't done yet: " + f.kind());
                 if (f.kind() == EmpireJob.Kind.CONTACT) Empires.act(p, EmpireLand.STAR + EmpireRealms.realms(server).get(f.target()).home(), "gift", "", false);
                 else give(p, Empires.item(Spice.byId(f.target()).orElseThrow()), f.need());
-                int m = meter(p, town, id);
+                int m = meter(p, town, id), had = Money.balance(p);
                 helper.assertTrue(Empires.act(p, place, "job", "0", false), "Handed in: " + f);
-                helper.assertTrue(p.getInventory().countItem(Items.EMERALD) == f.pay() && meter(p, town, id) == m + f.standing(), "Paid " + f.pay() + " and thought better of");
+                helper.assertTrue(Money.balance(p) == had + f.pay() && p.getInventory().countItem(Items.EMERALD) == 0 && meter(p, town, id) == m + f.standing(), "Paid " + f.pay() + " and thought better of");
                 if (f.kind() == EmpireJob.Kind.DELIVER) helper.assertTrue(p.getInventory().countItem(Empires.item(Spice.byId(f.target()).orElseThrow())) == 0, "The spice is handed over");
             }
             var open = Jobs.forTestsOpen(server, town.id(), id);

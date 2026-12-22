@@ -94,6 +94,12 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         return start(air, heat);
     }
 
+    /** The same, on a world that is hot by nature: it has as far to go, and wants cooling where another wants warming. */
+    public static Climate beginHot(String planetId, List<String> hazards) {
+        Climate c = begin(planetId, hazards);
+        return c.heat < BEST ? start(c.air, 100 - c.heat) : c;
+    }
+
     /** The level this climate allows, 0 to 3. */
     public int level() {
         int off = Math.max(Math.abs(air - BEST), Math.abs(heat - BEST));

@@ -182,7 +182,7 @@ final class CombatState {
 
     /** The strike is over (hit or miss): the creature is spent for its move's recovery. */
     void strikeDone() {
-        if (phase == Phase.STRIKE) set(Phase.RECOVERY, kind.weight.recovery + parried);
+        if (phase == Phase.STRIKE) set(Phase.RECOVERY, c.weakness().rest(kind) + parried);
     }
 
     /** Ran into a wall (or worse): stunned and open for {@code ticks}. */
@@ -260,6 +260,7 @@ final class CombatState {
     }
 
     private void set(Phase p, int ticks) {
+        if (p == Phase.RECOVERY) c.weakness().spent(ticks);
         phase = p;
         left = length = ticks;
         c.syncCombat(kind, phase, ticks);

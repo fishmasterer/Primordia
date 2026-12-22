@@ -952,7 +952,9 @@ public class ShipEditorScreen extends Screen {
         }
         if (carried != null && !devHeld) snap = carried.module() != null ? snapAt(mouseX, mouseY) : null;
         super.render(g, mouseX, mouseY, partialTick);
-        T.heading(g, font, Tidepool.tr("voyage.editor.modules"), 8, 8, 0);
+        String modules = Tidepool.tr("voyage.editor.modules");
+        T.heading(g, font, modules, 8, 8, 0);
+        Tidepool.right(g, font, Tidepool.fit(font, Tidepool.money(MoneyClient.balance()), leftW - font.width(modules) - 8), 8 + leftW, 8, T.muted(), false);
         T.titlePlate(g, font, Tidepool.fit(font, current().name(), prevX1 - prevX0 - 40), (prevX0 + prevX1) / 2, 6);
         renderPreview(g, partialTick);
         g.pose().pushPose();

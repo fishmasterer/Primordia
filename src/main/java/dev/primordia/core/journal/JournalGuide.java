@@ -166,7 +166,8 @@ public final class JournalGuide {
                     "Just before a creature strikes at you, its head glints. White can be braced or parried. Red can't, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
-                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.")),
+                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.",
+                    "Giants and the apex have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
@@ -254,7 +255,7 @@ public final class JournalGuide {
                     "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. In the Ships list, take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
             new Page("ship_makers", "Makers, licences and hulks", List.of(
                     "At a star an empire holds, hail it from the galaxy map and open Shipyard. Each empire's makers have their own modules: better at one thing, but heavier and dearer.",
-                    "A licence lets you build one of their modules. It costs emeralds and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
+                    "A licence lets you build one of their modules. It costs [money] and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
                     "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
                     "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
             new Page("ship_inside", "Inside your ship", List.of(
@@ -288,6 +289,11 @@ public final class JournalGuide {
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
+            new Page("money", "Your purse", List.of(
+                    "Everything in space is priced in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page or at any envoy.",
+                    "You earn them by selling spice, doing jobs and from some ship powers. You spend them on spice, licences, ships, embassies and stars.",
+                    "Your town has a fund that lists every move. Anyone in town pays in, and spice routes pay into it. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
+                    "Space used to be paid for in emeralds. Nothing you own was changed: carry your emeralds to a Trade Post and change them there, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
@@ -343,7 +349,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "money", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

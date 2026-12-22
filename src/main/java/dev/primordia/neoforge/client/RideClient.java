@@ -46,6 +46,9 @@ public final class RideClient {
     private static int age, hitAge = 1000;
     private static double jolt, speed, warp;
     private static Loop hum, wind;
+    private static RideRules.Lean leaned = RideRules.Lean.NONE, leans = RideRules.Lean.NONE;
+    /** Holds the ship at a lean for a picture. */
+    private static RideRules.Lean devLean;
 
     // ---- what the ship does -----------------------------------------------------------------------------------
 
@@ -87,6 +90,25 @@ public final class RideClient {
         return from == null ? to : RideRules.between(from, to, (age + partial) / RideRules.EVERY);
     }
 
+    /** How that ship leans in this frame. */
+    static RideRules.Lean lean() {
+        if (devLean != null) return devLean;
+        if (!PrimordiaConfig.get(PrimordiaClientConfig.SHIP_LEANS)) return RideRules.Lean.NONE;
+        return leaned.toward(leans, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** How fast that ship goes, in blocks a second. */
+    static double speed() {
+        return speed * 20;
+    }
+
+    private static void leaning() {
+        RideRules.Place a = place(-1), b = place(0);
+        leaned = leans;
+        boolean flies = a != null && now != null && !now.is(VoyagePayloads.Ride.GROUND);
+        leans = leans.toward(!flies ? RideRules.Lean.NONE : RideRules.lean(Mth.wrapDegrees(b.yaw() - a.yaw()), b.y() - a.y(), Math.hypot(b.x() - a.x(), b.z() - a.z())), RideRules.LEAN);
+    }
+
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         forget();
@@ -100,6 +122,7 @@ public final class RideClient {
         now = null;
         from = to = null;
         speed = warp = 0;
+        leaned = leans = RideRules.Lean.NONE;
     }
 
     @SubscribeEvent
@@ -117,6 +140,7 @@ public final class RideClient {
         RideOutside.tick();
         hitAge++;
         if (now != null && ++age > RideRules.STALE) forget();
+        leaning();
         warp = now == null ? 0 : now.warping();
         double shake = now == null ? 0 : RideRules.rumble(now.is(VoyagePayloads.Ride.BOOST), thrust(), warp);
         if (shake > 0 && mc.level.getGameTime() % 3 == 0) CameraShake.start(shake);
@@ -132,8 +156,8 @@ public final class RideClient {
     }
 
     /** How hard the engines push, 0 to 1. */
-    private static double thrust() {
-        return !now.is(VoyagePayloads.Ride.PILOT) ? 0 : Mth.clamp(0.2 + speed / Math.max(0.01, now.full()), 0, 1);
+    static double thrust() {
+        return now == null || !now.is(VoyagePayloads.Ride.PILOT) ? 0 : Mth.clamp(0.2 + speed / Math.max(0.01, now.full()), 0, 1);
     }
 
     private static void sound(SoundEvent s, float volume, float pitch) {
@@ -253,6 +277,11 @@ public final class RideClient {
     }
 
     // ---- for development screenshots (DevShots) ---------------------------------------------------------------
+
+    static void devLean(RideRules.Lean l, double fast) {
+        devLean = l;
+        speed = fast;
+    }
 
     /** Holds the picture this far into the dark of a door: ticks since it began, until {@link #airlock} clears it. */
     static void devDoor(int ticks) {

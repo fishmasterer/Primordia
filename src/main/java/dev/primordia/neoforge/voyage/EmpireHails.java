@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
@@ -20,6 +21,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.GenomeCodecs;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,7 +29,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
@@ -137,15 +138,15 @@ public final class EmpireHails {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         Relation r = Empires.relation(server, town, empireId);
         String key = Empires.key(town, empireId);
-        int emeralds = Empires.count(p, Items.EMERALD);
+        int money = Money.reach(p, town); // the town's fund or their own purse
         Optional<Star> sale = forSale(server, place, empireId);
         Long asked = d.demands.get(key);
         return Map.of(
                 "pact", EmpireRules.pactRefusal(e, r.stance(), r.meter(), d.pacts.containsKey(key)).orElse(""),
-                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), emeralds).orElse(""),
+                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", sale.isEmpty() || r.stance() == Stance.WAR ? "not_offered" : EmpireRules.buyRefusal(d.pacts.containsKey(key), d.pacts.getOrDefault(key, 0),
-                        home(server, empireId, sale.get()), emeralds, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
+                        home(server, empireId, sale.get()), money, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
                 "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "");
     }
 
@@ -169,7 +170,7 @@ public final class EmpireHails {
                 Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.pact", e.name(), EmpireRules.LOTS_FOR_STAR);
             }
             case "embassy" -> {
-                Empires.take(p, Items.EMERALD, EmpireRules.EMBASSY_PRICE);
+                if (!Money.payForTown(p, town, EmpireRules.EMBASSY_PRICE, MoneyRules.EMBASSY)) return false;
                 d.embassies.add(key);
                 Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.embassy", e.name());
             }
@@ -190,7 +191,7 @@ public final class EmpireHails {
             }
             case "star" -> {
                 Star s = forSale(server, place, empireId).orElseThrow();
-                Empires.take(p, Items.EMERALD, EmpireRules.starPrice(s.planets().size()));
+                if (!Money.payForTown(p, town, EmpireRules.starPrice(s.planets().size()), MoneyRules.STAR)) return false;
                 d.pacts.put(key, d.pacts.get(key) - EmpireRules.LOTS_FOR_STAR);
                 gain(server, town, empireId, s.address(), "bought");
             }
@@ -376,7 +377,10 @@ public final class EmpireHails {
         t.put("Talk", talk);
         t.putBoolean("Trades", true);
         t.putBoolean("Gifts", true);
-        t.putInt("Emeralds", 64);
+        t.putInt("Balance", 64);
+        t.putInt("Fund", 210);
+        t.putBoolean("Spends", true);
+        t.putString("TownName", "Saltmere");
         ListTag rows = new ListTag();
         for (Spice s : Spice.values()) {
             CompoundTag r = new CompoundTag();

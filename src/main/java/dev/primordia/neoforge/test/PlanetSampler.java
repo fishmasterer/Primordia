@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.PlanetScore;
@@ -37,7 +38,7 @@ public final class PlanetSampler {
     private PlanetSampler() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int RADIUS = 10, HEIGHT = 384, STAR = 5;
+    private static final int RADIUS = 16, HEIGHT = 384, STAR = 5;
 
     public static void registerIfAsked() {
         String asked = System.getProperty("primordia.planetSamples");
@@ -67,7 +68,8 @@ public final class PlanetSampler {
             RolledPlanet p = looks ? PlanetRoller.ofLook(i, StampField.mix(seed * 1000003 + i)) : PlanetRoller.roll(StampField.mix(seed * 1000003 + i), RolledPlanet.Climate.values()[Math.min(3, i % STAR)], near, i / STAR);
             planets.add(p);
             index.add(String.join("\t", String.format(Locale.ROOT, "p%02d", i), p.kind(), p.look(), p.palette(), p.climate().name(), String.format("#%06x", p.sky()),
-                    String.format("#%06x", p.fog()), String.valueOf(p.air()), PlanetScore.of(p).toString()));
+                    String.format("#%06x", p.fog()), String.valueOf(p.air()), PlanetScore.of(p).toString(),
+                    String.join(";", p.script().regions().stream().map(r -> r.name() + String.format("=#%06x=#%06x", r.sky(), r.fog())).toList())));
         }
         Files.write(dir.resolve("planets.tsv"), index);
         // A star of its own for every run: an address the test world knows from the last one would open that planet again.
@@ -75,8 +77,9 @@ public final class PlanetSampler {
         for (int i = from; i < count; i++) {
             long start = System.nanoTime();
             PlanetId id = new PlanetId(star, i);
-            ServerLevel level = RuntimePlanets.make(server, planets.get(i).recipe(id, "Sample " + i, "cratered_moon"));
+            ServerLevel level = RuntimePlanets.make(server, planets.get(i).recipe(id, "Sample " + i, PlanetFamily.BARREN));
             save(level, dir, String.format(Locale.ROOT, "p%02d", i));
+            regions(level, dir, String.format(Locale.ROOT, "p%02d", i));
             // No tick may pass, or the game tests would start. So let go of its chunks by hand, for their memory.
             var chunks = level.getChunkSource();
             for (int k = 0; k < 400 && chunks.getLoadedChunksCount() > 0; k++) {
@@ -87,6 +90,17 @@ public final class PlanetSampler {
             LOG.info("PlanetSampler: {} of {}, {}, in {} s; {} chunks still held, {} MB in use", i + 1, count, planets.get(i).look(), (System.nanoTime() - start) / 1000000000L,
                     chunks.getLoadedChunksCount(), (memory.totalMemory() - memory.freeMemory()) >> 20);
         }
+    }
+
+    /** Which region each four blocks by four are in, by the biome the game gave them: 0 for the planet's own ground. */
+    private static void regions(ServerLevel level, Path dir, String name) throws IOException {
+        int n = RADIUS * 8;
+        byte[] out = new byte[n * n];
+        for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) {
+            String biome = level.getChunk((x >> 2) - RADIUS, (z >> 2) - RADIUS).getNoiseBiome(x - n / 2, 20, z - n / 2).unwrapKey().orElseThrow().location().getPath();
+            out[z * n + x] = (byte) (biome.endsWith("_2") ? 1 : biome.endsWith("_3") ? 2 : 0);
+        }
+        Files.write(dir.resolve(name + ".regions"), out);
     }
 
     /** Every block of the square of chunks round 0, 0, as numbers into a list of names; y, then z, then x. */

@@ -263,11 +263,14 @@ public final class Progression {
         // New biomes count once you can walk to them as a land creature; a human's travels don't use them up.
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player) || dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return;
         player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
-            String id = key.location().toString();
+            // A generated planet is one place to discover, whichever of its regions you walk in.
+            ResourceLocation at = player.serverLevel() instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet
+                    ? ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, planet.recipe().archetype()) : key.location();
+            String id = at.toString();
             EvolutionData d = Evolution.get(player);
             if (d.visitedBiomes().contains(id)) return;
             Evolution.set(player, d.visit(id));
-            giveDna(player, dev.primordia.neoforge.stage.Lineage.biomeDna(player), "discovered " + prettyBiome(key.location()));
+            giveDna(player, dev.primordia.neoforge.stage.Lineage.biomeDna(player), "discovered " + prettyBiome(at));
             DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.BIOME);
         });
     }

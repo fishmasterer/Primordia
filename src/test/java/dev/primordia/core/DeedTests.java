@@ -68,8 +68,8 @@ public final class DeedTests {
         check("not twice in a day", !Philosophy.ready(4, 4));
         check("ready the next day", Philosophy.ready(4, 5));
         check("ready if the day was set back", Philosophy.ready(9, 5));
-        check("the Merchant is paid by the post", Philosophy.emeralds(0) == 0 && Philosophy.emeralds(3) == 3 * Philosophy.POST_EMERALDS);
-        check("up to a limit", Philosophy.emeralds(1000) == Philosophy.MOST_EMERALDS);
+        check("the Merchant is paid by the post", Philosophy.merchantPays(0) == 0 && Philosophy.merchantPays(3) == 3 * Philosophy.POST_PAYS);
+        check("up to a limit", Philosophy.merchantPays(1000) == Philosophy.MOST_PAID);
         VoyageTests.loadTemperaments();
         Set<String> traits = dev.primordia.core.voyage.Temperament.REGISTRY.all().keySet();
         for (Philosophy p : Philosophy.values()) {

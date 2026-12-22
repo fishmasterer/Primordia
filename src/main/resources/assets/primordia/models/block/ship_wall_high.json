@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "primordia:block/ship_wall_high",
+    "top": "primordia:block/ship_ceiling",
+    "bottom": "primordia:block/ship_ceiling"
+  }
+}

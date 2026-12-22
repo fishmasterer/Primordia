@@ -906,6 +906,7 @@ public class GalaxyMapScreen extends Screen {
         g.drawString(font, Tidepool.title(system ? title(d) : getTitle().getString()), 10, 9, T.head(), true);
         String under = flight != null ? "" : system && orbit && star == at && !flies() ? Tidepool.tr("voyage.chart.in_orbit") : system ? kindName(d) : "";
         if (!under.isEmpty()) g.drawString(font, under, 10, 23, orbit && star == at && !flies() ? TEAL : T.muted(), true);
+        g.drawString(font, Tidepool.money(MoneyClient.balance()), 10, 37, T.head(), true);
         String how = Tidepool.tr(system ? "voyage.chart.controls_star" : "voyage.chart.controls");
         g.drawString(font, Tidepool.fit(font, how, panel().x() - 16), 10, height - 15, DIM, true);
         if (system && !busy() && worlds(d).isEmpty())
