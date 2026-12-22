@@ -58,6 +58,7 @@ final class PartMoves {
 
     /** Once per server tick, after the combat state. */
     void tick() {
+        if (secondSwipe == MoveRules.AIM_LOCK_LIGHT) c.combat().glint();
         if (secondSwipe > 0 && --secondSwipe == 0) {
             // Second swipe: a short step forward along the locked aim, then the same arc again.
             double yaw = Math.toRadians(c.combat().lockedYaw());
@@ -92,7 +93,7 @@ final class PartMoves {
 
     private void strike(Kind k) {
         area(k);
-        if (k == Kind.DOUBLE_SWIPE) {
+        if (k == Kind.DOUBLE_SWIPE && !c.combat().parried()) { // a parry ends it there
             secondSwipe = MoveRules.SWIPE_GAP_TICKS; // the combat state waits in its strike phase for the second
             return;
         }
@@ -120,7 +121,7 @@ final class PartMoves {
             if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
             away = away.normalize();
             e.knockback(shape.knockback(), -away.x, -away.z);
-            if (shape.lift() > 0) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
+            if (shape.lift() > 0 && !dev.primordia.neoforge.form.Evade.steady(e)) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
             e.hurtMarked = true;
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT && !c.isTame()) BondFights.cover(p, c); // Trusted allies step in
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT) {
