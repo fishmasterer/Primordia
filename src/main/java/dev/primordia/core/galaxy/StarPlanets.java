@@ -44,8 +44,13 @@ public final class StarPlanets {
         return star.name() + " " + (index < NUMERALS.length ? NUMERALS[index] : Integer.toString(index + 1));
     }
 
-    /** Every planet of a star, nearest first. Slow (tens of milliseconds each): keep it off the server thread. */
-    public static List<PlanetRecipe> roll(Star star) {
+    /**
+     * Every planet of a star, nearest first. Slow (tens of milliseconds each): keep it off the server thread.
+     *
+     * @param galaxy the star's galaxy, which says where its planets come in the deal of finds ({@link Galaxy#deal})
+     */
+    public static List<PlanetRecipe> roll(Galaxy galaxy, Star star) {
+        int deal = galaxy.deal(star);
         List<PlanetRecipe> out = new ArrayList<>();
         List<RolledPlanet> near = new ArrayList<>();
         for (Star.Stub stub : star.planets()) {
@@ -55,7 +60,7 @@ public final class StarPlanets {
             PlanetRecipe ground = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
             PlanetRecipe.Life life = PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
             PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
-            out.add(planet.withSites(PlanetSites.roll(planet)));
+            out.add(planet.withSites(PlanetSites.roll(planet, deal + stub.index())));
         }
         return out;
     }

@@ -259,6 +259,8 @@ public final class PlanetNatives {
     /** Its colours: the planet's species share out {@link Coats}, each one that shows up on the ground it lives on. */
     static Paint coat(PlanetRecipe planet, Native who) {
         List<Native> all = of(planet);
+        // One that no longer lives here (a find's) has a coat of its own, from no share of the living's.
+        if (!all.contains(who)) return Coats.deal(planet.seed() ^ who.index() * 0x9E3779B97F4A7C15L, List.of(GroundTints.of(ground(planet, who.home())))).get(0);
         List<Integer> grounds = all.stream().map(n -> GroundTints.of(ground(planet, n.home()))).toList();
         return Coats.deal(planet.seed(), grounds).get(all.indexOf(who));
     }

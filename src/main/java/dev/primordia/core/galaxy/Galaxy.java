@@ -61,6 +61,31 @@ public final class Galaxy {
 
     public Star home() { return role(Star.Role.HOME); }
 
+    /** Each star's first place in the deal of finds, by address; worked out once. */
+    private int[] deal;
+
+    /**
+     * Where a star's first planet comes in the deal of finds ({@link PlanetSites#cards}): count every planet of every
+     * star nearer home, nearest first. A pilot going out from home meets planets about in this order, so the planets
+     * they meet one after another are dealt cards one after another, and kinds don't come back for a while.
+     */
+    public synchronized int deal(Star star) {
+        if (deal == null) {
+            Star home = home();
+            List<Star> out = new ArrayList<>(stars);
+            out.sort(Comparator.comparingDouble((Star s) -> s.distance(home)).thenComparingInt(Star::address));
+            int[] d = new int[stars.size()];
+            int n = 0;
+            for (Star s : out) {
+                d[s.address()] = n;
+                n += s.planets().size();
+            }
+            deal = d;
+        }
+        return deal[star.address()];
+    }
+
+
     public Star centre() { return role(Star.Role.CENTRE); }
 
     /** Whether the Gloam hold this star. */

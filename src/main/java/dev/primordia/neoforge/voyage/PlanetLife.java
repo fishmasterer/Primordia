@@ -333,6 +333,7 @@ public final class PlanetLife {
         }
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
+        if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
         // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
         if (p.level() instanceof PlanetLevel made) {
             Set<String> firsts = firsts(p, here.get().getKey());

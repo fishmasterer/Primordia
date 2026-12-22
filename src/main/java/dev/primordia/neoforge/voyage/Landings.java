@@ -62,7 +62,7 @@ public final class Landings {
     public static CompletableFuture<List<PlanetRecipe>> prepare(MinecraftServer server, int star) {
         Optional<Star> s = Galaxies.galaxy(server).star(star);
         if (s.isEmpty() || s.get().planets().isEmpty()) return CompletableFuture.completedFuture(List.of());
-        return rolls.get().computeIfAbsent(star, k -> CompletableFuture.supplyAsync(() -> StarPlanets.roll(s.get()), Util.backgroundExecutor()).exceptionally(e -> {
+        return rolls.get().computeIfAbsent(star, k -> CompletableFuture.supplyAsync(() -> StarPlanets.roll(Galaxies.galaxy(server), s.get()), Util.backgroundExecutor()).exceptionally(e -> {
             LOG.error("Primordia could not roll the planets of star {}", star, e);
             return List.of();
         }));
@@ -155,6 +155,7 @@ public final class Landings {
         t.put("Hazards", hazards);
         t.putString("Life", r.life().isNone() ? "none" : r.life().apex() ? "apex" : "life");
         t.putBoolean("Sea", r.sea());
+        t.putInt("Signals", r.sites().size()); // how many finds, as a scan tells it: never what they are
         String top = r.script().dressing() == null ? "" : r.script().dressing().top();
         t.putInt("Land", colour(top.isEmpty() ? r.palette().surface() : top));
         t.putInt("Low", r.fluid().equals("minecraft:air") ? colour(r.palette().rock()) : colour(r.fluid()));

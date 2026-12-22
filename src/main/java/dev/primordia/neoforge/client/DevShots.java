@@ -690,7 +690,7 @@ public final class DevShots {
                 level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, new net.minecraft.world.phys.AABB(-20, 150, -20, 0, 160, 0)).forEach(net.minecraft.world.entity.Entity::discard);
                 search:
                 for (var star : dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars())
-                    for (var planet : dev.primordia.core.galaxy.StarPlanets.roll(star))
+                    for (var planet : dev.primordia.core.galaxy.StarPlanets.roll(dev.primordia.neoforge.voyage.Galaxies.galaxy(server), star))
                         for (var who : dev.primordia.core.wild.PlanetNatives.of(planet)) {
                             if (seen.size() >= 8) break search; // rolling every star's planets takes many seconds
                             if (!seen.add(who.plan())) continue;

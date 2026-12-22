@@ -78,22 +78,73 @@ A recipe with no `homes` is from before this. Its two to four species are the ha
 
 ## Sites
 
-Three to five things were left on most planets, dead ones too: standing stones, a ruined hall, a crashed ship, a buried
-vault, giant bones or a broken tower. No planet has two of a kind.
+Something was left on most planets for players to come upon: a **find** (code calls them sites). There are eighteen
+kinds, and a planet has one to three of them, so the fifth planet still shows something new (planets brief P3).
 
+| Kind | What it is | Does something |
+| --- | --- | --- |
+| `stones` | A ring of standing stones about an altar | |
+| `hall` | A roofless hall with its columns up | |
+| `wreck` | A crashed ship, nose down | |
+| `vault` | A stair down to a sealed room | |
+| `bones` | Giant bones you can walk in under | |
+| `tower` | A broken tower with its light burning | |
+| `observatory` | A cracked dome, a brass ring and a sight glass | Charts one star the team hasn't, within a level-4 hop |
+| `well` | A shaft twenty deep, a stair round it, water or magma at its foot | |
+| `garden` | A walled garden gone wild | Gives the team 4 seeds of a plant the planet has nowhere else |
+| `idol` | A head four storeys tall, sunk to its chin; in at the left eye | |
+| `causeway` | 120 blocks of road on arches, ending in the air | |
+| `beacon` | A pillar with a cold lamp (player-facing: **lamp pillar**) | Lit with a fire, shows the team the planet's other finds for a day |
+| `mine` | A head frame, a sloping adit and a gallery showing the planet's ore | |
+| `ring` | A sunk fighting ring with seats | Stepping in wakes a champion; beating it pays everyone in the ring |
+| `ice_tomb` | A creature in clear ice, or amber on a hot world | The Survey Lens reads it into the journal |
+| `archive` | Rows of stone tablets, one still whole | Names a star where a people lives, or one the team has never been to |
+| `dock` | A quay on a shore, a hull sunk beside it (only on a sea) | |
+| `probe` | A small lander on four legs, its lamp still lit | |
+
+- **Dealt, not rolled.** `PlanetSites.cards` deals the kinds like cards. Planets are counted out from home, nearest
+  star first (`Galaxy.deal`), and each takes the next one to three cards (`PlanetSites.wanted`, from its place alone:
+  one at half the places, two at three in ten, three at one in five). The deck of eighteen is reshuffled every round
+  so the same few don't keep coming back together, and the shuffle keeps any 15 cards in a row of different kinds.
+  So the planets a pilot meets one after another don't repeat a find, and five neighbouring stars with nine or more
+  finds between them show nine kinds or more (`GalaxyTests`). A card that can't be placed (no level ground, a dock
+  with no sea) is lost, never swapped, so the deal stays as it was counted.
 - **Rolled once and kept.** `PlanetSites.roll` runs after the rest of the planet, on numbers of its own, so it moves
-  nothing else. The recipe keeps its `sites`, and a planet from before there were any has none.
+  nothing else. The recipe keeps its `sites`, and a planet from before there were any has none. A planet landed on
+  before P3 keeps its three to five of the first six kinds as they were: nothing rolls a kept recipe's sites again.
+  Planets nobody has landed on are worked out afresh each time, so they get the new deal.
 - **Where.** On level, dry ground 110 blocks or more from a landing pad and up to 760 from the middle, 200 apart, away
-  from the apex, and in different regions where it can be. A planet with little such ground may have fewer.
+  from the apex, and in different regions where it can be. A long kind (the causeway) is judged along its length,
+  and covers a strip, not a circle (`Site.covers`). A dock wants a shore: its quay just above the sea, deep water to
+  its east.
 - **What of.** One people built all of a planet's ruins, in blocks its ground has none of (`PlanetSites.builders`).
+- **From orbit** the scan counts a planet's finds as signals ("2 signals"), never what they are.
 - **Finding one** writes it in the journal's Planets tab, tells one of three lines, and pays DNA once to each player.
-  Finding all of them pays again (`SurveyRules.SITE_DNA`, `ALL_SITES_DNA`).
+  Finding all of them pays again (`SurveyRules.SITE_DNA`, `ALL_SITES_DNA`). With fewer a planet, all is an evening.
 - **The Survey Lens** points to the nearest you haven't found: used while crouching, or on a planet with no life, or one
   whose species and apex you are done with.
-- **The chest** is an ordinary loot table, `primordia:chests/site_<kind>`, for a data pack to change. Keep it small: it is
-  a find, not a mine. An opened chest counts as a change, so its chunk is kept and never fills again.
-- **A new kind** is a constant in `Site.Kind`, a shape in `SiteShapes`, a loot table, and its lang lines
+- **The chest** holds nothing itself. Opening it gives each player their own share, once, rolled from the loot table
+  `primordia:chests/site_<kind>` with a seed of planet, find and player (`FindRules.shareSeed`): no race to the chest,
+  and nothing to roll again. A data pack can change the table. Keep it small: a find, not a mine. Taking a share
+  changes no block, so it holds no chunk; the share is kept with the player's firsts (`loot:<n>`).
+- **Finds that act** (`FindRules`, game side `voyage/Finds`). The observatory, garden, lamp pillar and archive are
+  worked by right-clicking their block (`primordia:find`, never broken in survival, passed over by the Shaper and by
+  colony ground). The ring wakes as a team steps onto its floor; the ice tomb takes the lens. Using one is the
+  team's (a town, or a player with none), once, kept in `Voyage.Data` as `used:<n>`: a second team is never left
+  with a spent find.
+  - The **ring** wakes for one team at a time and never while another team's fight is on. Its champion is one of
+    the planet's own species (its hunter, or one that lived there once), made an alpha, kept to the ring. Beating it
+    pays 80 DNA to everyone in the ring, once each, and the ring sleeps for their teams from then on. A fight nobody
+    of its team stands in for 30 seconds ends, and a restart ends it too.
+  - The **lamp pillar** burns for the team that lit it for a day, and shows its members a beam over each of the
+    planet's other finds (`FindMarkers`).
+  - The **ice tomb**'s creature is designed like the planet's species but numbered from 90 (`FindRules.EXTINCT`), so
+    it never meets a living one. The reader gets the journal line; the team gets a species' DNA once.
+- **A new kind** is a constant in `Site.Kind`, a card in the deck (every kind is), a shape in `SiteShapes` with one
+  chest (and one `USE` block if it is worked by hand), a loot table, and its lang lines
   (`primordia.msg.voyage.life.site.<kind>` with `.1` to `.3`, and the journal's `site_<kind>`).
+- **Pictures.** `./gradlew runGameTestServer -PplanetSamples=sites` builds one of every kind and saves the ground round
+  it for `tools/planet-samples/Render.java`.
 
 ## Anomalies
 

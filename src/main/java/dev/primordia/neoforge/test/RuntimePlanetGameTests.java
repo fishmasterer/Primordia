@@ -332,16 +332,21 @@ public final class RuntimePlanetGameTests {
 
     /**
      * What was left on a planet stands where its recipe says, with something in its chest. Coming near finds it, once,
-     * and a chunk nobody touched comes back with it, while an opened chest stays opened.
+     * and a chunk nobody touched comes back with it. Taking a share of a chest changes no block, so nothing is kept
+     * for it, and the share stays taken.
      */
     @GameTest(template = "floor", batch = "runtime_planets", timeoutTicks = PATIENCE)
     public static void sitesAreBuiltFoundAndKept(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        PlanetRecipe bare = look("Glow woods", "sites", 5, PlanetRecipe.Life.NONE), recipe = bare.withSites(dev.primordia.core.galaxy.PlanetSites.roll(bare));
+        PlanetRecipe bare = look("Glow woods", "sites", 5, PlanetRecipe.Life.NONE);
+        List<dev.primordia.core.galaxy.Site> placed = new java.util.ArrayList<>();
+        for (var kind : List.of(dev.primordia.core.galaxy.Site.Kind.HALL, dev.primordia.core.galaxy.Site.Kind.PROBE, dev.primordia.core.galaxy.Site.Kind.TOWER))
+            dev.primordia.core.galaxy.PlanetSites.one(bare, kind).filter(s -> placed.stream().allMatch(o -> Math.hypot(o.x() - s.x(), o.z() - s.z()) > 120)).ifPresent(placed::add);
+        PlanetRecipe recipe = bare.withSites(placed);
         PlanetId id = recipe.id();
         String planet = id.dimension();
         var sites = recipe.sites();
-        helper.assertTrue(sites.size() >= dev.primordia.core.galaxy.PlanetSites.FEWEST, "It has sites: " + sites);
+        helper.assertTrue(sites.size() >= 2, "It has sites: " + sites);
         var saved = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, recipe).getOrThrow();
         helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(recipe), "A recipe keeps its sites");
         ((net.minecraft.nbt.CompoundTag) saved).remove("sites");
@@ -366,35 +371,30 @@ public final class RuntimePlanetGameTests {
             helper.assertTrue(found.stream().filter(f -> f.startsWith(dev.primordia.core.voyage.SurveyRules.SITE)).count() == i + 1 && found.contains(dev.primordia.core.voyage.SurveyRules.SITE + at), "Found " + sites.get(i) + ": " + found);
             helper.assertTrue(found.contains(dev.primordia.core.voyage.SurveyRules.ALL_SITES) == (i == sites.size() - 1), "The whole set counts once all are found: " + found);
         }
-        // Somebody opens the first chest and takes what's in it.
-        var opened = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chests.get(0));
-        opened.unpackLootTable(p);
-        helper.assertTrue(!opened.isEmpty(), "There is something in it");
-        opened.clearContent();
-        opened.setChanged();
+        // Somebody takes their share of the first chest.
+        var here = dev.primordia.neoforge.voyage.Finds.forTestsAt(level, chests.get(0), dev.primordia.core.galaxy.SiteShapes.Role.CHEST).orElseThrow();
+        helper.assertTrue(!dev.primordia.neoforge.voyage.Finds.takeShare(p, here, chests.get(0)).isEmpty(), "There is something in it for them");
         p.teleportTo(helper.getLevel(), helper.absolutePos(BlockPos.ZERO).getX(), helper.absolutePos(BlockPos.ZERO).getY() + 2, helper.absolutePos(BlockPos.ZERO).getZ(), 0, 0);
-        PlanetLife.forTestsForget(server, p.getUUID(), planet);
         helper.startSequence().thenIdle(2).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts"))
                 .thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
                     int[] did = RuntimePlanets.lastPrune(id).orElseThrow();
-                    helper.assertTrue(did[0] == 1, "Only the opened chest's chunk is kept: " + did[0]);
+                    helper.assertTrue(did[0] == 0, "Taking a share changes no block, so no chunk is kept: " + did[0]);
                     PlanetLevel again = (PlanetLevel) RuntimePlanets.open(server, id);
-                    var first = (net.minecraft.world.level.block.entity.ChestBlockEntity) again.getBlockEntity(chests.get(0));
-                    helper.assertTrue(first != null && first.getLootTable() == null && first.isEmpty(), "The opened one is still empty");
-                    for (int i = 1; i < sites.size(); i++) helper.assertTrue(chest(helper, again, sites.get(i)).equals(chests.get(i)), "The rest are made again as they were");
+                    for (int i = 0; i < sites.size(); i++) helper.assertTrue(chest(helper, again, sites.get(i)).equals(chests.get(i)), "They are made again as they were");
+                    var still = dev.primordia.neoforge.voyage.Finds.forTestsAt(again, chests.get(0), dev.primordia.core.galaxy.SiteShapes.Role.CHEST).orElseThrow();
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Finds.takeShare(p, still, chests.get(0)).isEmpty(), "Their share stays taken");
+                    PlanetLife.forTestsForget(server, p.getUUID(), planet);
                     RuntimePlanets.drop(server, id);
                 }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
 
-    /** Where a site's unopened chest is. */
-    private static BlockPos chest(GameTestHelper helper, ServerLevel level, dev.primordia.core.galaxy.Site site) {
-        List<BlockPos> found = new java.util.ArrayList<>();
-        int reach = site.kind().radius + 2;
-        for (int cx = site.x() - reach >> 4; cx <= site.x() + reach >> 4; cx++) for (int cz = site.z() - reach >> 4; cz <= site.z() + reach >> 4; cz++)
-            for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet())
-                if (e.getValue() instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null && c.getLootTable().location().getPath().equals("chests/site_" + site.kind().id())) found.add(e.getKey());
-        helper.assertTrue(found.size() == 1, site + " has one chest: " + found);
-        return found.get(0);
+    /** Where a site's chest is: worked out from its shape, and a chest is there. */
+    static BlockPos chest(GameTestHelper helper, ServerLevel level, dev.primordia.core.galaxy.Site site) {
+        BlockPos at = FindGameTests.on(level, site, dev.primordia.core.galaxy.SiteShapes.Role.CHEST);
+        helper.assertTrue(level.getBlockState(at).getBlock() instanceof net.minecraft.world.level.block.ChestBlock, site + " has its chest at " + at + ": " + level.getBlockState(at));
+        var be = level.getBlockEntity(at);
+        helper.assertTrue(be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.isEmpty() && c.getLootTable() == null, "It holds nothing itself: each player's share is rolled when they open it");
+        return at;
     }
 
     static PlanetRecipe look(String name, String star, long seed, PlanetRecipe.Life life) {
@@ -545,7 +545,8 @@ public final class RuntimePlanetGameTests {
         var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
         Set<String> ids = new java.util.HashSet<>(), worn = new java.util.HashSet<>();
         int hunts = 0, takes = 0;
-        for (var star : dev.primordia.core.galaxy.Galaxy.generate(42, 100).stars().subList(1, 13)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(star)) {
+        var galaxy = dev.primordia.core.galaxy.Galaxy.generate(42, 100);
+        for (var star : galaxy.stars().subList(1, 13)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(galaxy, star)) {
             if (r.life().isNone()) continue;
             Map<Integer, Double> prey = new java.util.HashMap<>();
             for (var n : dev.primordia.core.wild.PlanetNatives.of(r)) {

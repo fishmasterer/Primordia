@@ -551,6 +551,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.voyage.Finds.MarkersPayload.TYPE, dev.primordia.neoforge.voyage.Finds.MarkersPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.FindMarkers.set(msg)));
         r.playToClient(dev.primordia.neoforge.network.DownedAlliesPayload.TYPE, dev.primordia.neoforge.network.DownedAlliesPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.downedAllies(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TeammatesPayload.TYPE, dev.primordia.neoforge.network.TeammatesPayload.STREAM_CODEC,
