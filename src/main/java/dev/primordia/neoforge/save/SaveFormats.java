@@ -168,6 +168,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_deeds} (Deeds): each player's philosophy, badge counts and tiers paid. */
+    public static final Migrations<CompoundTag> DEEDS = Versioned.nbt("deeds")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())

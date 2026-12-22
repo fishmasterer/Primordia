@@ -58,6 +58,8 @@ public final class PlayerFormClient {
     /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
     public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+    /** Your philosophy's ship power, from the pilot's seat (Voyage). */
+    public static final KeyMapping SHIP_POWER = new KeyMapping("key.primordia.ship_power", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
     /** The team menu: name, members and where they are, and the leader's controls. */
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     /**
@@ -82,6 +84,7 @@ public final class PlayerFormClient {
             e.register(TEAM);
             e.register(STYLE_ABILITY);
             e.register(HEAVY);
+            e.register(SHIP_POWER);
             e.register(ACTIONS);
             for (KeyMapping k : ABILITY) e.register(k);
         }
@@ -171,6 +174,7 @@ public final class PlayerFormClient {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
+            while (SHIP_POWER.consumeClick()) useShipPower();
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
@@ -234,6 +238,10 @@ public final class PlayerFormClient {
 
     static void useStyleAbility() {
         PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
+    }
+
+    static void useShipPower() {
+        PacketDistributor.sendToServer(dev.primordia.neoforge.voyage.DeedPayloads.UsePower.INSTANCE);
     }
 
     static void openJournal() {
