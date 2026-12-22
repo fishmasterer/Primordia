@@ -119,11 +119,12 @@ public final class HelpOut {
                 Activities.blocked(c, dev.primordia.core.job.JobCatalogue.HAULER, Tasks.HAUL, Reason.NOTHING_TO_CARRY);
                 return false;
             }
+            walk.reset();
             long now = c.level().getGameTime();
             BlockPos totem = Tribes.totemPos(t.get());
             ServerLevel level = (ServerLevel) c.level();
             forage = BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
-                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && TribeGoals.forageValue(level, p) > 0 && TribeGoals.rested(t.get(), p, now))
+                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && !avoid.containsKey(p.asLong()) && TribeGoals.forageValue(level, p) > 0 && TribeGoals.rested(t.get(), p, now))
                     .map(BlockPos::immutable).orElse(null);
             if (forage == null && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.IDLE))
                 Activities.blocked(c, Roles.IDLE, "", Reason.NO_JOB);
@@ -215,7 +216,13 @@ public final class HelpOut {
                 forage = null;
                 return;
             }
-            if (TribeGoals.dist(c, forage) > 2.5) {
+            double left = TribeGoals.dist(c, forage);
+            if (left > 2.5) {
+                if (walk.stuck(left)) { // out of reach too: forage somewhere else
+                    avoid.put(forage.asLong(), level.getGameTime() + TribeWorkRules.AVOID_TICKS);
+                    forage = null;
+                    return;
+                }
                 TribeGoals.walkTo(c, forage, 1.0);
                 work = 0;
                 return;

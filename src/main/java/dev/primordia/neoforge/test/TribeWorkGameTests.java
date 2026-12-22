@@ -210,8 +210,17 @@ public final class TribeWorkGameTests {
         high.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         var low = helper.spawnItem(net.minecraft.world.item.Items.OAK_LOG, 6.5f, 1.1f, 1.5f);
         low.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-        // Start under the high one, so it is the nearest when both are old enough to take.
-        helper.runAfterDelay(195, () -> c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 6.5))));
+        // Both have lain long enough, and nothing other tests left lying distracts it. It starts under the high one.
+        var totem = helper.absolutePos(TOTEM);
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(totem).inflate(64)))
+            if (e != high && e != low) e.discard();
+        for (var e : List.of(high, low)) {
+            var tag = e.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putShort("Age", (short) 400);
+            tag.putShort("PickupDelay", (short) 0);
+            e.load(tag);
+        }
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 6.5)));
         UUID tid = t.id();
         helper.succeedWhen(() -> {
             helper.assertTrue(!low.isAlive(), "The one in reach is carried off: " + dev.primordia.neoforge.job.Activities.of(c.getUUID())
