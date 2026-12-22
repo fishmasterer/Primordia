@@ -1,0 +1,27 @@
+{
+  "kind": "cabin",
+  "name": "Choir cabin",
+  "maker": "choir",
+  "base": "cabin",
+  "description": "Three seats and a light to read by, for 1 power.",
+  "class": "A",
+  "mass": 24,
+  "power": 1,
+  "gives": {
+    "seats": 3,
+    "hull": 4
+  },
+  "cost": {
+    "minecraft:glass": 10,
+    "minecraft:leather": 6
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0.5, 1, 0, 15.5, 10, 16, "hull"],
+    [0, 4.5, 2, 0.5, 7.5, 14, "trim"],
+    [15.5, 4.5, 2, 16, 7.5, 14, "trim"],
+    [2, 10, 1.5, 14, 11, 14.5, "trim"],
+    [3, 11, 2.5, 13, 14.5, 13.5, "glass"]
+  ],
+  "unlock": "maker:choir:cabin"
+}

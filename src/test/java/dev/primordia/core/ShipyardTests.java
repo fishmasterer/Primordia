@@ -14,6 +14,8 @@ import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
 import dev.primordia.core.voyage.ship.FlightCheck.Code;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
 import dev.primordia.core.voyage.ship.HangarRules;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -29,6 +31,7 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
 import dev.primordia.core.voyage.ship.Snap;
+import dev.primordia.core.voyage.ship.Yards;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,6 +62,7 @@ public final class ShipyardTests {
         numbersMove();
         costs();
         dryDock();
+        makers();
         snapping();
         models();
         records();
@@ -510,6 +514,71 @@ public final class ShipyardTests {
         }
         for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
         return l;
+    }
+
+    static void makers() throws Exception {
+        try (var s = Files.list(Path.of("src/main/resources/data/primordia/ship_makers"))) {
+            check("every maker's file is listed, and no other", s.map(p -> p.getFileName().toString().replace(".json", "")).collect(java.util.stream.Collectors.toSet()).equals(new HashSet<>(Makers.BUNDLED)));
+        }
+        Set<String> named = new HashSet<>();
+        try (var s = Files.list(Path.of("src/main/resources/data/primordia/temperaments"))) {
+            for (Path p : s.toList()) {
+                String t = p.getFileName().toString().replace(".json", "");
+                List<String> by = Makers.ids().stream().filter(id -> Makers.get(id).orElseThrow().temperaments().contains(t)).toList();
+                check(t + " has one line: " + by, by.size() == 1 && Makers.of(t).equals(by.get(0)));
+                named.addAll(by);
+            }
+        }
+        check("and every line has an empire: " + named, named.equals(new HashSet<>(Makers.ids())));
+        check("a temperament nobody thought of has one too", Makers.get(Makers.of("moody")).orElseThrow().sold());
+        for (String m : Makers.ids()) {
+            List<String> line = Makers.line(m);
+            check(m + " makes 5 or 6 modules: " + line, line.size() == 5 || line.size() == 6);
+            for (String id : line) {
+                ModuleVariant v = Modules.get(id).orElseThrow(), b = Modules.get(v.base()).orElseThrow();
+                check(id + " is that module with its licence", id.equals(m + "_" + v.base()) && b.maker().isEmpty() && v.kind() == b.kind() && v.shipClass() == b.shipClass()
+                        && v.boxes().equals(b.boxes()) && v.joins().equals(b.joins()) && v.open() == b.open() && v.limit() == b.limit() && v.unlock().equals("maker:" + m + ":" + v.base()));
+                int[] now = v.gives().values(), was = b.gives().values();
+                boolean better = false, worse = v.mass() > b.mass() || v.power() > b.power();
+                for (int i = 0; i < now.length; i++) {
+                    better |= now[i] > was[i];
+                    worse |= now[i] < was[i];
+                }
+                check(id + " is better at something and worse at something", better && worse);
+            }
+        }
+        ShipLayout two = DART.with(ShipPart.PLATING).place(new Placed("ascendancy_plating", 4, 1, 4));
+        check("a limit counts every maker's version", codes(FlightCheck.of(two, Yards.everything())).contains(Code.TOO_MANY));
+        ShipLayout choir = DART.with(ShipPart.WARD_SHIELD);
+        Placed ward = choir.of(ModuleKind.SHIELD).get(0);
+        choir = choir.place(new Placed("choir_ward_shield", ward.x(), ward.y(), ward.z()));
+        check("a maker's Ward shield is one on the belt too", choir.belt().contains(ShipPart.WARD_SHIELD) && choir.has(ShipPart.WARD_SHIELD) && ShipStats.of(choir).shield() == 58);
+        check("without its licence it is locked", codes(FlightCheck.of(choir, Set.of("corsair"))).contains(Code.LOCKED));
+
+        boolean flies = true, lined = true, classes = true;
+        for (long seed = 0; seed < 60; seed++) for (String m : Makers.ids()) {
+            List<ShipLayout> a = Yards.offers(seed, "primordia:realm_3", m, 0x336699);
+            check("the same yard for the same seed", a.equals(Yards.offers(seed, "primordia:realm_3", m, 0x336699)));
+            classes &= a.size() == 3 && a.get(0).shipClass() == ShipClass.A && a.get(1).shipClass() == ShipClass.A && a.get(2).shipClass() == ShipClass.B;
+            List<ShipLayout> all = new ArrayList<>(a);
+            all.add(m.equals(Makers.GLOAM) ? Yards.gloam(new Random(seed)) : Yards.corsair(new Random(seed)));
+            for (ShipLayout l : all) {
+                flies &= FlightCheck.flies(l, Yards.everything()) && ShipLayout.decode(l.encode()).equals(java.util.Optional.of(l));
+                lined &= !Yards.licences(l).isEmpty() && (l == all.get(3) || Yards.licences(l).stream().allMatch(x -> x.startsWith("maker:" + m + ":")));
+            }
+        }
+        check("yards sell two ships of class A and one of class B", classes);
+        check("every ship of a yard, a Corsair and the Gloam passes the flight check", flies);
+        check("and has something of the line in it", lined);
+        ShipLayout g = Yards.gloam(new Random(1));
+        String first = Yards.teaches(g, Set.of()).orElseThrow();
+        check("a wreck teaches what isn't known yet", first.startsWith("gloam_") && !Yards.teaches(g, Set.of(Modules.get(first).orElseThrow().unlock())).equals(java.util.Optional.of(first))
+                && Yards.teaches(g, Yards.everything()).isEmpty());
+        check("no licence goes round a rank", Yards.rank("tessellate_twin_reactor").equals("rank4") && Yards.rank("exchange_hold").isEmpty());
+        check("yards ask for standing", Makers.get("choir").orElseThrow().refusal(Stance.NEUTRAL, 19).isPresent() && Makers.get("choir").orElseThrow().refusal(Stance.NEUTRAL, 20).isEmpty()
+                && Makers.get("exchange").orElseThrow().refusal(Stance.NEUTRAL, -9).isEmpty() && Makers.get("exchange").orElseThrow().refusal(Stance.WAR, 90).isPresent()
+                && Makers.get("tessellate").orElseThrow().refusal(Stance.NEUTRAL, 90).isPresent() && Makers.get("tessellate").orElseThrow().refusal(Stance.ALLIED, 70).isEmpty()
+                && Makers.get("gloam").orElseThrow().refusal(Stance.ALLIED, 100).isPresent());
     }
 
     static void dryDock() {

@@ -1,0 +1,23 @@
+{
+  "kind": "gear",
+  "name": "Tessellate landing gear",
+  "maker": "tessellate",
+  "base": "landing_gear",
+  "description": "Carries 185 mass on the ground. Goes under another module.",
+  "class": "A",
+  "mass": 15,
+  "gives": {
+    "hull": 2,
+    "carry": 185
+  },
+  "cost": {
+    "minecraft:iron_ingot": 2
+  },
+  "join": ["up"],
+  "boxes": [
+    [6, 9, 6, 10, 16, 10, "engine", "gear"],
+    [4, 7.5, 4, 12, 9, 12, "engine", "gear"],
+    [5, 14, 5, 11, 16, 11, "trim"]
+  ],
+  "unlock": "maker:tessellate:landing_gear"
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "shield",
+  "name": "Choir ward shield",
+  "maker": "choir",
+  "base": "ward_shield",
+  "description": "A Ward shield that takes 58 in 100 off every hit, and wants 3 power.",
+  "class": "A",
+  "mass": 6,
+  "power": 3,
+  "gives": {
+    "shield": 58
+  },
+  "cost": {
+    "minecraft:amethyst_shard": 10,
+    "minecraft:iron_ingot": 6
+  },
+  "unlock": "maker:choir:ward_shield",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "down"],
+  "boxes": [
+    [2, 0, 2, 14, 3, 14, "trim"],
+    [4, 3, 4, 12, 8, 12, "glow"],
+    [6, 8, 6, 10, 11, 10, "glow"]
+  ]
+}

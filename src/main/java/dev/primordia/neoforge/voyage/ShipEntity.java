@@ -253,6 +253,12 @@ public class ShipEntity extends LivingEntity {
         unsettled = true;
     }
 
+    /** Gives a ship nobody owns its looks and its shape (server). Its hull and how it fights are its own business. */
+    void dress(ShipLayout d) {
+        setDesign(d);
+        refreshDimensions();
+    }
+
     private void setDesign(ShipLayout d) {
         PowerRules.Sharing wanted = wants;
         show(d);
@@ -796,7 +802,7 @@ public class ShipEntity extends LivingEntity {
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
-        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp());
+        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp() ? stats.shield() : 0);
         lastHit = tickCount;
         return super.hurt(source, amount);
     }

@@ -46,6 +46,10 @@ public final class DeedEvent extends PlayerEvent {
     /** A war party or cordon of the Gloam beaten. Subject: the empire's id. */
     public static final String GLOAM_BEATEN = "gloam_beaten";
     public static final String CORSAIR_BEATEN = "corsair_beaten";
+    /** A beaten ship taken for the hangar. */
+    public static final String HULK_CLAIMED = "hulk_claimed";
+    /** A beaten ship stripped for what it teaches. */
+    public static final String HULK_STRIPPED = "hulk_stripped";
     /** Subject: the job's kind. */
     public static final String JOB_DONE = "job_done";
     /** Subject: the planet's id. Each once. */

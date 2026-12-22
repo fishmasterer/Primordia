@@ -137,6 +137,23 @@ public final class Hangars {
         return HangarRules.slots(Deeds.rank(p));
     }
 
+    /** Whether a player can own one ship more. */
+    static boolean room(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        return (d.ship(p.getUUID()).isPresent() ? 1 : 0) + d.away.getOrDefault(p.getUUID(), List.of()).size() < slots(p);
+    }
+
+    /**
+     * A ship that wasn't built here joins the hangar, with nothing aboard. It goes to the front of the list: the last one
+     * is the one that comes back out if a new ship being built is given up.
+     */
+    static void arrive(ServerPlayer p, ShipRecord r) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (d.ship(p.getUUID()).isEmpty()) d.putShip(r); // the pad makes its body
+        else d.away.computeIfAbsent(p.getUUID(), k -> new ArrayList<>()).add(0, new Stowed(r.away(), List.of(), List.of(), 0, 0));
+        d.setDirty();
+    }
+
     /** Puts the ship that is out away, with everything aboard. One with a body somewhere it can't be found stays out. */
     private static boolean putAway(Voyage.Data d, MinecraftServer server, UUID owner, int at) {
         ShipRecord r = d.ship(owner).orElse(null);

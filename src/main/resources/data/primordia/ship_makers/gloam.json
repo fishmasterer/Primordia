@@ -1,0 +1,18 @@
+{
+  "name": "Gloam",
+  "blurb": "Black and half machine. Nobody sells it. It is stripped from their wrecks.",
+  "standing": 0,
+  "sold": false,
+  "temperaments": [
+    "hoarder"
+  ],
+  "skin": {
+    "hull": "3A3440",
+    "trim": "6A4A56",
+    "engine": "1C1A22",
+    "glow": "FF4A6A"
+  },
+  "ships": [
+    "Gloam raider"
+  ]
+}

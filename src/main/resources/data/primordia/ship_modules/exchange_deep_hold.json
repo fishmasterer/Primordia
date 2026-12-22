@@ -1,0 +1,28 @@
+{
+  "kind": "hold",
+  "name": "Exchange deep hold",
+  "maker": "exchange",
+  "base": "deep_hold",
+  "description": "Four rows of cargo, loaded by machines that want 1 power.",
+  "class": "A",
+  "mass": 55,
+  "power": 1,
+  "gives": {
+    "hull": 4,
+    "cargo": 36
+  },
+  "cost": {
+    "minecraft:chest": 3,
+    "minecraft:iron_ingot": 6
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0, 0, 0, 16, 15, 16, "hull"],
+    [16, 1.5, 1.5, 16.5, 13.5, 7, "engine"],
+    [-0.5, 1.5, 1.5, 0, 13.5, 7, "engine"],
+    [16, 1.5, 9, 16.5, 13.5, 14.5, "engine"],
+    [-0.5, 1.5, 9, 0, 13.5, 14.5, "engine"],
+    [1.5, 15, 1, 14.5, 16, 15, "trim"]
+  ],
+  "unlock": "maker:exchange:deep_hold"
+}

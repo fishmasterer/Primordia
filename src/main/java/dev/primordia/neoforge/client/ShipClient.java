@@ -33,6 +33,7 @@ public final class ShipClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Voyage.SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.CORSAIR.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hulks.HULK.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.ShipTools.SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
@@ -82,6 +83,12 @@ public final class ShipClient {
         ShipEditorScreen next = new ShipEditorScreen(msg);
         if (open instanceof ShipEditorScreen old) next.like(old); // the hangar changed: the same list, brought up to date
         Minecraft.getInstance().setScreen(next);
+    }
+
+    /** A hulk is alongside: what can be done with it. */
+    public static void hulk(dev.primordia.neoforge.voyage.VoyagePayloads.Hulk msg) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen == null || mc.screen instanceof HulkScreen) mc.setScreen(new HulkScreen(msg));
     }
 
     /** How far the dry dock has got: the pad opened its screen, or an open one is brought up to date. */

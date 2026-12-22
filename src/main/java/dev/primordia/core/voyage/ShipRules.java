@@ -31,8 +31,15 @@ public final class ShipRules {
             case "ring2" -> "Learned by landing on two planets of your home star.";
             case "ring3" -> "Learned by landing on both planets of the next star.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
-            default -> unlock.matches("rank[0-9]+") ? "Opens at pilot rank " + unlock.substring(4) + ". Badges raise your rank." : "Found on the planets.";
+            default -> unlock.startsWith(dev.primordia.core.voyage.ship.Makers.LICENCE) ? licence(unlock) : unlock.matches("rank[0-9]+") ? "Opens at pilot rank " + unlock.substring(4) + ". Badges raise your rank." : "Found on the planets.";
         };
+    }
+
+    /** Where a maker's module comes from. */
+    private static String licence(String unlock) {
+        String[] f = unlock.split(":");
+        return dev.primordia.core.voyage.ship.Makers.get(f.length > 1 ? f[1] : "").filter(m -> !m.sold()).isPresent() ? "Learned by stripping one of their wrecks."
+                : "Licensed at an empire's Shipyard, or learned from a wreck.";
     }
 
     // ---- the colony route -------------------------------------------------------------------------------------

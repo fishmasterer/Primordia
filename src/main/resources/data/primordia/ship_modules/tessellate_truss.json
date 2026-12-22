@@ -1,0 +1,29 @@
+{
+  "kind": "structure",
+  "name": "Tessellate truss",
+  "maker": "tessellate",
+  "base": "truss",
+  "description": "A braced frame that joins on every side.",
+  "class": "A",
+  "mass": 6,
+  "gives": {
+    "hull": 3
+  },
+  "cost": {
+    "minecraft:iron_ingot": 2
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [12, 2, 0, 14, 4, 16, "engine"],
+    [2, 2, 0, 4, 4, 16, "engine"],
+    [12, 12, 0, 14, 14, 16, "engine"],
+    [2, 12, 0, 4, 14, 16, "engine"],
+    [12, 4, 1, 14, 12, 3, "trim"],
+    [2, 4, 1, 4, 12, 3, "trim"],
+    [12, 4, 13, 14, 12, 15, "trim"],
+    [2, 4, 13, 4, 12, 15, "trim"],
+    [4, 2, 7, 12, 4, 9, "engine"],
+    [4, 12, 7, 12, 14, 9, "engine"]
+  ],
+  "unlock": "maker:tessellate:truss"
+}
