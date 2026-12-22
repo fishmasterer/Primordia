@@ -202,6 +202,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Tide pool, sandbar (Selke), arch, catch ledge (Loft) | What stands round the Waymark on those two planets: water and dry spots to beach Undertow on, and cover from Highwing's dive with a ledge below the edge for whoever is thrown off | lagoon, platform |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
+| Camp (of a planet's people) | Where some of a tribe world's people live: huts round a signal fire, on ground nobody but its people may change (name is a placeholder) | village, settlement, base |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |

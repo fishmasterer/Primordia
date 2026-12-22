@@ -334,6 +334,8 @@ public final class PlanetLife {
         }
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
+        // A camp not yet seen comes first: people are the news of a planet.
+        if (!p.isShiftKeyDown() && dev.primordia.neoforge.voyage.people.PlanetPeoples.point(p)) return;
         // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
         if (p.level() instanceof PlanetLevel made) {
             Set<String> firsts = firsts(p, here.get().getKey());

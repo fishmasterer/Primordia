@@ -313,6 +313,13 @@ tasks.register('planetVarietyTest', JavaExec) {
     mainClass = 'dev.primordia.core.PlanetVarietyTest'
 }
 tasks.named('check') { dependsOn 'planetVarietyTest' }
+tasks.register('peopleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet people tests: the camp record, dawns, raids, the floor, first meetings and catch-up.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.people.PlanetPeopleTests'
+}
+tasks.named('check') { dependsOn 'peopleTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'

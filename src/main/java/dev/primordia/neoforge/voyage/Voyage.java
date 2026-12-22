@@ -157,6 +157,7 @@ public final class Voyage {
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         Landings.register();
         PlanetLife.register();
+        dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
         // Whoever is in a seat has the ship's air, wherever it is.

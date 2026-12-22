@@ -147,6 +147,9 @@ public final class Outposts {
 
     static Optional<ColonyRules.Refusal> refusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<Town> t = Voyage.town(p);
+        // A planet's people's camps keep their ground and the land round it (P5).
+        if (t.isPresent() && dev.primordia.neoforge.voyage.people.PlanetPeoples.near(level, pos, dev.primordia.core.galaxy.people.PeopleRules.NO_COLONY))
+            return Optional.of(ColonyRules.Refusal.PEOPLE);
         String dim = Voyage.dim(level);
         double nearest = -1;
         int here = 0;

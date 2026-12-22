@@ -400,6 +400,11 @@ public final class SaveFormats {
             .step(1, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps, by planet (0.31.x, P5-a). */
+    public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())
