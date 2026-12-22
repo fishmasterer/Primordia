@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.EngineRules;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.faction.Side;
@@ -111,6 +112,7 @@ public final class Sieges {
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(WAR_BANNER_ITEM.get());
         });
+        CityEngines.register(modBus);
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
         // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
@@ -136,6 +138,17 @@ public final class Sieges {
         final double[] gates = new double[4];
         final boolean[] open = new boolean[4];
         int nights;
+        /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
+        final Map<String, EngineRules.State> engines = new LinkedHashMap<>();
+
+        EngineRules.State engine(String key) {
+            return engines.getOrDefault(key, EngineRules.State.FRESH);
+        }
+
+        void setEngine(String key, EngineRules.State state) {
+            if (state.equals(EngineRules.State.FRESH)) engines.remove(key);
+            else engines.put(key, state);
+        }
 
         Siege(UUID city, UUID town, String dim, BlockPos banner) {
             this.city = city;
@@ -210,6 +223,16 @@ public final class Sieges {
                     t.putBoolean("Open" + g.name(), s.open[g.ordinal()]);
                 }
                 t.putInt("Nights", s.nights);
+                ListTag engines = new ListTag();
+                s.engines.forEach((key, state) -> {
+                    CompoundTag e = new CompoundTag();
+                    e.putString("At", key);
+                    e.putInt("Hits", state.hits());
+                    e.putLong("SilentUntil", state.silentUntil());
+                    e.putInt("Mended", state.mended());
+                    engines.add(e);
+                });
+                t.put("Engines", engines);
                 l.add(t);
             }
             tag.put("Sieges", l);
@@ -235,6 +258,10 @@ public final class Sieges {
                     s.open[g.ordinal()] = t.getBoolean("Open" + g.name());
                 }
                 s.nights = t.getInt("Nights");
+                for (Tag y : t.getList("Engines", Tag.TAG_COMPOUND)) {
+                    CompoundTag e = (CompoundTag) y;
+                    s.setEngine(e.getString("At"), new EngineRules.State(e.getInt("Hits"), e.getLong("SilentUntil"), e.getInt("Mended")));
+                }
                 d.sieges.put(s.city, s);
             }
             return d;
@@ -245,6 +272,7 @@ public final class Sieges {
     static final class Night {
         final List<UUID> guards = new ArrayList<>();
         final List<UUID> attackers = new ArrayList<>();
+        final List<CityEngines.Engine> engines = new ArrayList<>();
         final int[] winch = new int[4];
         /** A Builder city's inner gates (in memory: after a restart they are shut again): meters, winches, open. */
         final double[] inner = new double[4];
@@ -570,6 +598,7 @@ public final class Sieges {
         RivalCity c = city.get();
         if (s.phase == SiegeRules.Phase.DECLARED) {
             if (night) open(server, level, s, c, town.get());
+            else CityEngines.mend(server, s, c, true);
             return;
         }
         if (!night) {
@@ -589,6 +618,8 @@ public final class Sieges {
         // The besiegers answer the bell with war drums.
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
         tell(server, t, Notify.text("civ.sieges.dusk_siege_opens_bell", c.name()).withStyle(ChatFormatting.GOLD));
+        long engines = CityEngines.places(s, c, g).stream().filter(p -> !s.engine(p.key()).out()).count();
+        if (engines > 0) tell(server, t, Notify.text("civ.sieges.engines_stand", c.name(), engines).withStyle(ChatFormatting.RED));
     }
 
     static void dawn(MinecraftServer server, Siege s, RivalCity c, Town t) {
@@ -626,6 +657,7 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
+        CityEngines.tick(level, s, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         if (catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
@@ -992,8 +1024,38 @@ public final class Sieges {
 
     /** A catapult stone landed: watchers within 3 blocks duck for 8 seconds (4.3). */
     public static void catapultHit(ServerLevel level, UUID city, BlockPos at) {
+        MinecraftServer server = level.getServer();
         Night n = nights.get().get(city);
-        if (n != null) CityGuards.duck(level, n, at, WorldClock.now(level.getServer()) + GuardRules.DUCK_TICKS);
+        long now = WorldClock.now(server);
+        if (n != null) CityGuards.duck(level, n, at, now + GuardRules.DUCK_TICKS);
+        Optional<Siege> s = Data.get(server).on(city);
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        if (n == null || s.isEmpty() || c.isEmpty()) return;
+        for (EngineRules.Place p : CityEngines.hit(s.get(), c.get(), Geo.of(server, c.get()), at, now))
+            TownSavedData.get(server).get(s.get().town).ifPresent(t -> tell(server, t, Notify.text("civ.sieges.engine_out",
+                    Component.translatable("primordia.engine." + p.kind().id), p.gate().name().toLowerCase(), c.get().name()).withStyle(ChatFormatting.GOLD)));
+        Data.get(server).setDirty();
+    }
+
+    /** The engine a besieger's catapult at an offset from the city's centre should throw at, if one stands in range. */
+    public static Optional<int[]> catapultAim(MinecraftServer server, UUID city, double dx, double dz) {
+        Optional<Siege> s = Data.get(server).on(city);
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        if (s.isEmpty() || c.isEmpty() || !s.get().fighting()) return Optional.empty();
+        return CityEngines.nearest(s.get(), c.get(), Geo.of(server, c.get()), dx, dz, dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RANGE)
+                .map(p -> new int[]{p.dx(), p.dz()});
+    }
+
+    /** Whether a town's vehicle here is in a siege of its town's, by day or by night, and whether it is being fought now. */
+    public static boolean around(MinecraftServer server, UUID town, Level level, Vec3 at, boolean fighting) {
+        String dim = level.dimension().location().toString();
+        for (Siege s : Data.get(server).all()) {
+            if (!s.town.equals(town) || !s.dim.equals(dim) || fighting && !s.fighting()) continue;
+            Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
+            // The banner stands up to 64 blocks from a gate, and the vehicles gather there.
+            if (c.isPresent() && Geo.of(server, c.get()).area().inflate(SiegeRules.BANNER_RANGE, 64, SiegeRules.BANNER_RANGE).contains(at)) return true;
+        }
+        return false;
     }
 
     // ---- telling ---------------------------------------------------------------------------------------------------------
@@ -1054,6 +1116,17 @@ public final class Sieges {
     }
 
     // ---- for tests -------------------------------------------------------------------------------------------------------
+
+    /** A siege of a city by a town, as if its banner had been planted by day. */
+    public static void forTestsDeclared(MinecraftServer server, UUID city, UUID town, String dim, BlockPos banner) {
+        Data.get(server).put(new Siege(city, town, dim, banner));
+    }
+
+    /** The siege as it comes back from the save. */
+    public static void forTestsReload(MinecraftServer server, UUID city) {
+        Data d = Data.get(server);
+        d.on(city).ifPresent(s -> d.put(Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess()).sieges.get(city)));
+    }
 
     /** Runs one second of a siege, as if it were night or day. */
     public static void forTestsStep(MinecraftServer server, UUID city, boolean night) {

@@ -2968,7 +2968,7 @@ public class JournalScreen extends Screen {
             link(g, Tidepool.fit(font, status, w), x, y, false, () -> Minecraft.getInstance().setScreen(new StatusScreen()));
             y += 10;
         }
-        if (Stage.VOYAGE.equals(stage) || MoneyClient.balance() > 0) {
+        if (MoneyClient.used()) {
             link(g, Tidepool.fit(font, Tidepool.tr("journal.you.purse", Tidepool.money(MoneyClient.balance())), w), x, y, false, () -> MoneyScreen.ask(this));
             y += 10;
         }

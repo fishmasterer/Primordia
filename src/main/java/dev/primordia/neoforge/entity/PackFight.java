@@ -72,7 +72,7 @@ public final class PackFight {
         look();
         if (attacker == wild) forget(); // its last move is over
         Kind k = wild.combat().kind();
-        if (k == Kind.QUAKE) return; // it only shakes columns, and there is nowhere to step to on one
+        if (k == Kind.QUAKE || k == Kind.FURY) return; // a quake only shakes columns, where there is nowhere to step to, and the roar harms nobody
         boolean target = wild.combat().attackingTarget() == c;
         // It still turns with its target for a while: whoever is nearly inside already steps out too.
         double r = wild.getBbWidth() / 2, own = c.getBbWidth() / 2 + PackAnswers.CLEAR;

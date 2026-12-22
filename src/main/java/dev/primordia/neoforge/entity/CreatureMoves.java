@@ -113,6 +113,7 @@ final class CreatureMoves {
     /** A winged boss on a ledge glides down at {@code t}, if it can now. */
     boolean takesOff(LivingEntity t) {
         long now = c.level().getGameTime();
+        if (c.rush().flies()) return false; // it flies only to dive
         if (!c.abilities().contains(dev.primordia.core.companion.Abilities.GLIDE)
                 || CreatureTactics.choose(situation(t), mv -> mv == Move.TAKE_OFF && ready(mv, now)) != Move.TAKE_OFF) return false;
         lastUsed.put(Move.TAKE_OFF, now);
@@ -182,6 +183,14 @@ final class CreatureMoves {
         })) return false;
         lastUsed.put(Move.SPIT, c.level().getGameTime());
         return true;
+    }
+
+    /** An apex's fan of quills, whatever shot its own parts give it. */
+    void fan(LivingEntity t) {
+        c.combat().tell(MoveRules.Kind.QUILL_FAN, t, () -> {
+            if (t.isAlive() && c.canAttack(t)) loose(Shot.QUILLS, t);
+            c.combat().strikeDone();
+        });
     }
 
     private void loose(Shot s, LivingEntity t) {
@@ -353,6 +362,12 @@ final class CreatureMoves {
             lastUsed.put(Move.TAKE_OFF, now);
             takeOff(owner.position());
         }
+    }
+
+    /** Spreads its wings in the middle of a leap and comes down at {@code to}. */
+    void glideTo(Vec3 to) {
+        glideTo = to;
+        c.setGliding(true);
     }
 
     void stopGlide() {

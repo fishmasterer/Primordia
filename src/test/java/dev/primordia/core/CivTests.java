@@ -1298,7 +1298,7 @@ public final class CivTests {
     static void livingCities() {
         var MR = dev.primordia.core.civ.rival.MarketRules.class;
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper sells a free city's lot for 4 emeralds, a held city's for 3, a Partner's for 2",
+        check("a keeper sells a free city's lot for 4, a held city's for 3, a Partner's for 2",
                 dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 4
                         && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 3
                         && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 2);

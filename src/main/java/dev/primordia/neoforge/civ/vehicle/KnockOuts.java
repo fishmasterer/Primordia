@@ -1,0 +1,140 @@
+package dev.primordia.neoforge.civ.vehicle;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.war.PlayerSieges;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.StringJoiner;
+import java.util.UUID;
+
+/**
+ * A town's vehicle beaten in a siege or a raid is knocked out, not lost (boss fight design, "Vehicle sieges"): it lies
+ * where it fell, is towed home when the fighting there is over, and is mended at a Vehicle Workshop for a quarter of
+ * its cost. Anywhere else a beaten vehicle is a wreck.
+ */
+public final class KnockOuts {
+    private KnockOuts() {}
+
+    /** Whether a vehicle beaten here is only knocked out: its town is in a siege, a raid or a siege between towns here. */
+    static boolean spared(ServerLevel level, VehicleEntity v) {
+        return v.town() != null && in(level.getServer(), level, v.town(), v.position(), false);
+    }
+
+    private static boolean in(MinecraftServer server, ServerLevel level, UUID town, Vec3 at, boolean fighting) {
+        return Sieges.around(server, town, level, at, fighting) || TownRaids.around(server, town, level, at) || PlayerSieges.around(server, town, level, at);
+    }
+
+    static void knockOut(ServerLevel level, VehicleEntity v) {
+        v.setHealth(1);
+        v.ejectPassengers();
+        v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
+        v.setDeltaMovement(Vec3.ZERO);
+        v.setKnockedOut(true);
+        level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_WRECK.get(), SoundSource.NEUTRAL, 1f, 0.9f);
+        level.sendParticles(ParticleTypes.CLOUD, v.getX(), v.getY() + 0.5, v.getZ(), 20, 0.8, 0.4, 0.8, 0.02);
+        tell(level.getServer(), v, "civ.vehicles.knocked_out");
+    }
+
+    /** One second of lying there: smoke, and the tow home once nobody fights here any more. */
+    static void lying(ServerLevel level, VehicleEntity v) {
+        level.sendParticles(ParticleTypes.SMOKE, v.getX(), v.getY() + 0.8, v.getZ(), 4, 0.4, 0.2, 0.4, 0.01);
+        if (v.town() == null || level.getGameTime() - v.knockedAt() < EngineRules.TOW_AFTER || atHome(level, v)
+                || in(level.getServer(), level, v.town(), v.position(), true)) return;
+        tow(level, v);
+    }
+
+    /** Where it belongs: the Workshop it was built at, or its town's Hall. */
+    private static Optional<GlobalPos> home(MinecraftServer server, VehicleEntity v) {
+        if (v.home().isPresent()) return v.home();
+        return TownSavedData.get(server).get(v.town()).map(Town::hall).map(h -> GlobalPos.of(
+                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(h.dim())), new BlockPos(h.x(), h.y(), h.z())));
+    }
+
+    private static boolean atHome(ServerLevel level, VehicleEntity v) {
+        return home(level.getServer(), v).map(h -> h.dimension().equals(level.dimension())
+                && h.pos().closerToCenterThan(v.position(), VehicleRules.REFIT_RANGE * 2)).orElse(true);
+    }
+
+    static void tow(ServerLevel level, VehicleEntity v) {
+        GlobalPos home = home(level.getServer(), v).orElse(null);
+        ServerLevel to = home == null ? null : level.getServer().getLevel(home.dimension());
+        if (to == null) return;
+        // Round the Workshop, each vehicle on its own side of it.
+        double a = Math.floorMod(v.getUUID().hashCode(), 8) * Math.PI / 4;
+        int x = home.pos().getX() + (int) Math.round(Math.cos(a) * 4), z = home.pos().getZ() + (int) Math.round(Math.sin(a) * 4);
+        to.getChunk(x >> 4, z >> 4);
+        int y = to.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (Math.abs(y - home.pos().getY()) > 4) { // a roof or a pit: beside the Workshop itself instead
+            x = home.pos().getX();
+            z = home.pos().getZ();
+            y = home.pos().getY() + 1;
+        }
+        tell(level.getServer(), v, "civ.vehicles.towed_home");
+        Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
+        if (to == level) v.teleportTo(at.x, at.y, at.z);
+        else v.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, v.getYRot(), 0, DimensionTransition.DO_NOTHING));
+    }
+
+    /** Using a knocked-out vehicle: beside a Vehicle Workshop, a quarter of its cost starts the mending; else it says so. */
+    public static boolean repair(ServerPlayer p, VehicleEntity v) {
+        ServerLevel level = p.serverLevel();
+        Map<String, Integer> cost = EngineRules.repairCost(v.design());
+        StringJoiner needs = new StringJoiner(", ");
+        boolean has = true;
+        for (var e : cost.entrySet()) {
+            needs.add(e.getValue() + " " + Vehicles.itemWords(e.getKey()));
+            has &= Vehicles.count(p, e.getKey()) >= e.getValue();
+        }
+        Optional<BlockPos> workshop = BlockPos.findClosestMatch(v.blockPosition(), VehicleRules.REFIT_RANGE, VehicleRules.REFIT_RANGE,
+                b -> level.isLoaded(b) && level.getBlockState(b).is(Vehicles.WORKSHOP.get()));
+        if (workshop.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.knocked_out_mend_at_workshop", VehicleRules.REFIT_RANGE);
+            return false;
+        }
+        if (!p.getAbilities().instabuild) {
+            if (!has) {
+                Notify.bar(p, Notify.Tone.HINT, "civ.vehicles.mending_takes", needs.toString());
+                return false;
+            }
+            for (var e : cost.entrySet()) Vehicles.take(p, e.getKey(), e.getValue());
+        }
+        v.setHome(workshop.get());
+        int ticks = EngineRules.vehicleRepairTicks(v.design());
+        v.startRefit(v.design(), level.getGameTime() + ticks);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.mending", v.design().name(), ticks / 20);
+        level.playSound(null, workshop.get(), PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.BLOCKS, 1f, 1f);
+        return true;
+    }
+
+    private static void tell(MinecraftServer server, VehicleEntity v, String key) {
+        TownSavedData.get(server).get(v.town()).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, key, v.design().name()));
+    }
+
+    // ---- for tests ---------------------------------------------------------------------------------------------
+
+    public static void forTestsTow(ServerLevel level, VehicleEntity v) {
+        tow(level, v);
+    }
+}

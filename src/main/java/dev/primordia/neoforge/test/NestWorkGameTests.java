@@ -197,6 +197,7 @@ public final class NestWorkGameTests {
         ItemEntity log = helper.spawnItem(Items.OAK_LOG, 1, 1, 5);
         helper.succeedWhen(() -> {
             helper.assertTrue(log.isAlive(), "The log stays where it is");
+            if (c.getTarget() != null) c.getTarget().discard(); // a wild creature that wandered in after the ground was cleared
             var look = LookQueryPayload.answer(p, c.getId()).orElseThrow();
             helper.assertTrue(look.role().equals(JobCatalogue.HAULER) && look.reason().equals(NestJobs.NO_CHEST), "The Look card says why: " + look + "; the log is " + log.getAge() + " ticks old at " + helper.relativeVec(log.position()) + ", the Hauler at " + helper.relativeVec(c.position()) + ", and it fights " + c.getTarget());
         });
