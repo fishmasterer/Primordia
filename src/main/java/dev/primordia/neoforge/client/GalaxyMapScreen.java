@@ -997,6 +997,8 @@ public class GalaxyMapScreen extends Screen {
         boolean locked = "ring_locked".equals(why) || "kiln_shut".equals(why);
         String about = p == null ? Tidepool.tr("voyage.chart.home_blurb") : world.read()
                 ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "") : p.blurb();
+        String kind = world.read() ? scan.getCompound(world.id).getString("Kind") : "";
+        if (!kind.isEmpty()) y = wrap(g, kind, x, y, w, T.muted()) + 2;
         y = wrap(g, about, x, y, w, T.text()) + 2;
         if (p != null && p.ring() == 0) y = marks(g, x, y);
         if (p != null && (p.ring() > 0 || p.reachable())) {

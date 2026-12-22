@@ -46,7 +46,7 @@ public final class PlanetChanges {
     static final int CHANGED = 2;
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Primordia.MODID);
-    /** A chunk of a runtime planet: {@link #UNTOUCHED}, {@link #SPILL} or {@link #CHANGED}. Planets made before 0.28 have chunks without one. */
+    /** A chunk of a runtime planet: {@link #UNTOUCHED}, {@link #SPILL} or {@link #CHANGED}. Chunks saved before there was a mark have none. */
     private static final Supplier<AttachmentType<Integer>> MARK = ATTACHMENTS.register("planet_chunk",
             () -> AttachmentType.builder(() -> UNTOUCHED).serialize(Codec.INT).build());
 

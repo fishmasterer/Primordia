@@ -3444,7 +3444,7 @@
   "primordia.ui.voyage.chart.why.no_world": "Reading it from orbit...",
   "primordia.ui.voyage.chart.unread": "Hop to this star to read its planets from orbit.",
   "primordia.ui.voyage.chart.why.star_far": "Its star is out of your drive's range.",
-  "primordia.ui.voyage.chart.scan.none": "A bare world. Nothing lives here.",
+  "primordia.ui.voyage.chart.scan.none": "No animals live here.",
   "primordia.ui.voyage.chart.scan.life": "Life signs.",
   "primordia.ui.voyage.chart.scan.apex": "Life signs, and an apex rules them.",
   "primordia.ui.voyage.chart.scan.sea": "It has a sea.",

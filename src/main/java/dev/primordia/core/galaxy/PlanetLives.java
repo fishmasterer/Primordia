@@ -1,5 +1,6 @@
 package dev.primordia.core.galaxy;
 
+import dev.primordia.core.planetgen.RolledPlanet.Climate;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.wild.spawn.Niche;
 
@@ -20,14 +21,14 @@ public final class PlanetLives {
     static final int LAIR_NEAR = 160, LAIR_FAR = 320;
 
     /**
-     * @param warmth  how warm the planet is
+     * @param climate how warm the planet is
      * @param hazards its hazards; the family is one whose parts cover the first of them, if any does
      * @param sea     whether it has a sea of water
      */
-    public static PlanetRecipe.Life roll(long seed, StarPlanets.Warmth warmth, List<String> hazards, boolean sea) {
+    public static PlanetRecipe.Life roll(long seed, Climate climate, List<String> hazards, boolean sea) {
         SplittableRandom r = new SplittableRandom(seed ^ 0x3C6EF372FE94F82BL);
         if (r.nextDouble() < DEAD) return PlanetRecipe.Life.NONE;
-        List<PlanetFamily> fit = families(warmth, hazards, sea);
+        List<PlanetFamily> fit = families(climate, hazards, sea);
         PlanetFamily family = fit.get(r.nextInt(fit.size()));
         int species = FEWEST + r.nextInt(MOST - FEWEST + 1);
         boolean apex = r.nextDouble() < APEX;
@@ -35,18 +36,18 @@ public final class PlanetLives {
         return new PlanetRecipe.Life(family.id, species, apex, (int) Math.round(StrictMath.cos(turn) * far), (int) Math.round(StrictMath.sin(turn) * far));
     }
 
-    static List<PlanetFamily> families(StarPlanets.Warmth warmth, List<String> hazards, boolean sea) {
+    public static List<PlanetFamily> families(Climate climate, List<String> hazards, boolean sea) {
         for (String id : hazards) {
             Hazard h = Hazard.byId(id).orElse(null);
             for (PlanetFamily f : PlanetFamily.values()) if (h != null && f.covers == h) return List.of(f);
         }
-        List<PlanetFamily> out = new ArrayList<>(switch (warmth) {
+        List<PlanetFamily> out = new ArrayList<>(switch (climate) {
             case MOLTEN -> List.of(PlanetFamily.SCORIA);
             case HOT -> List.of(PlanetFamily.SCORIA, PlanetFamily.AERIAL);
             case MILD -> List.of(PlanetFamily.MYCEL, PlanetFamily.AERIAL);
             case COLD -> List.of(PlanetFamily.MAMMOTH);
         });
-        if (sea && warmth != StarPlanets.Warmth.MOLTEN) out.add(PlanetFamily.ABYSSAL);
+        if (sea && climate != Climate.MOLTEN) out.add(PlanetFamily.ABYSSAL);
         return out;
     }
 

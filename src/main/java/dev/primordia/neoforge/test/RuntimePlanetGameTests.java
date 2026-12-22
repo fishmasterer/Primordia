@@ -2,13 +2,32 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetLives;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetSky;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.planetgen.PlanetRoller;
+import dev.primordia.core.planetgen.RolledPlanet;
 import dev.primordia.core.terrain.StampField;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.wild.spawn.Niche;
+import dev.primordia.core.wild.spawn.SpawnConditions;
+import dev.primordia.core.wild.spawn.SpawnRules;
+import dev.primordia.core.wild.spawn.TimeOfDay;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.progress.WildSpawns;
+import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Landings;
+import dev.primordia.neoforge.voyage.PlanetLife;
 import dev.primordia.neoforge.voyage.Planets;
+import dev.primordia.neoforge.wild.spawn.SpawnProbe;
+import dev.primordia.neoforge.wild.spawn.WildSpawning;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import dev.primordia.neoforge.worldgen.RuntimePlanetData;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -41,6 +60,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -247,8 +269,9 @@ public final class RuntimePlanetGameTests {
     }
 
     /**
-     * Prune keeps what someone stayed in, built a chest in, claimed or left a creature in, and throws the rest away;
-     * a chunk thrown away comes back block for block, right beside one that was kept.
+     * Prune keeps what someone changed, claimed or left something in, and throws the rest away, however long people
+     * stood there and whatever wild creatures it holds. A chunk thrown away comes back block for block, right beside
+     * one that was kept.
      */
     @GameTest(template = "floor", batch = "runtime_planets", timeoutTicks = PATIENCE)
     public static void aPrunedChunkComesBackTheSame(GameTestHelper helper) {
@@ -257,57 +280,190 @@ public final class RuntimePlanetGameTests {
         PlanetId id = recipe.id();
         PlanetLevel level = make(helper, recipe);
         Claimant owner = new Claimant(Claimant.SETTLEMENT, UUID.randomUUID());
-        // A 5 by 5 patch away from the pad. The middle row is kept for four reasons, the rest is untouched.
+        // A 5 by 5 patch away from the pad. Three in the middle row are kept, each for its own reason.
         ChunkPos[] patch = new ChunkPos[25];
         BlockState[][] before = new BlockState[25][];
         for (int i = 0; i < 25; i++) {
             patch[i] = new ChunkPos(20 + i % 5, 20 + i / 5);
             before[i] = blocks(level, patch[i]);
         }
-        ChunkPos lived = patch[10], chest = patch[11], claimed = patch[12], creature = patch[13], spare = patch[17];
-        BlockPos up = new BlockPos(0, 300, 0);
-        for (ChunkPos c : new ChunkPos[]{lived, chest, claimed, creature, spare}) level.setBlockAndUpdate(up.offset(c.getMinBlockX() + 8, 0, c.getMinBlockZ() + 8), Blocks.GOLD_BLOCK.defaultBlockState());
-        level.getChunk(lived.x, lived.z).setInhabitedTime(1);
-        level.setBlockAndUpdate(up.offset(chest.getMinBlockX() + 8, 1, chest.getMinBlockZ() + 8), Blocks.CHEST.defaultBlockState());
+        ChunkPos built = patch[10], claimed = patch[11], left = patch[12], stood = patch[13], roamed = patch[14];
+        BlockPos gold = new BlockPos(built.getMinBlockX() + 8, 300, built.getMinBlockZ() + 8);
+        level.setBlockAndUpdate(gold, Blocks.GOLD_BLOCK.defaultBlockState());
         Claims.claim(server, new ChunkRef(id.dimension(), claimed.x, claimed.z), owner, 10, null);
         var stand = EntityType.ARMOR_STAND.create(level);
         stand.setNoGravity(true);
-        stand.moveTo(creature.getMinBlockX() + 8.5, 301, creature.getMinBlockZ() + 8.5);
+        stand.moveTo(left.getMinBlockX() + 8.5, 301, left.getMinBlockZ() + 8.5);
         level.addFreshEntity(stand);
+        level.getChunk(stood.x, stood.z).setInhabitedTime(20000);
+        var wild = Primordia.CREATURE.get().create(level);
+        wild.setNoAi(true);
+        wild.setNoGravity(true);
+        wild.moveTo(roamed.getMinBlockX() + 8.5, 301, roamed.getMinBlockZ() + 8.5);
+        level.addFreshEntity(wild);
         helper.assertTrue(RuntimePlanets.drop(server, id) == RuntimePlanets.Answer.CLAIMED, "Claimed land can't be dropped");
         helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts");
 
         helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
             int[] did = RuntimePlanets.lastPrune(id).orElseThrow();
-            helper.assertTrue(did[0] == 4 && did[1] >= 21, "Four chunks kept, the rest gone: " + did[0] + " kept, " + did[1] + " removed");
+            helper.assertTrue(did[0] == 3 && did[1] >= 22, "Three chunks kept, the rest gone: " + did[0] + " kept, " + did[1] + " removed");
             ServerLevel again = RuntimePlanets.open(server, id);
-            for (ChunkPos c : new ChunkPos[]{lived, chest, claimed, creature}) {
-                again.getChunk(c.x, c.z);
-                helper.assertTrue(again.getBlockState(up.offset(c.getMinBlockX() + 8, 0, c.getMinBlockZ() + 8)).is(Blocks.GOLD_BLOCK), "Chunk " + c + " was kept");
-            }
             for (int i = 0; i < 25; i++) {
-                if (i >= 10 && i < 14) continue;
                 int off = differences(before[i], blocks(again, patch[i]));
-                helper.assertTrue(off == 0, "Chunk " + patch[i] + " comes back the same: " + off + " blocks differ");
+                helper.assertTrue(off == (i == 10 ? 1 : 0), "Chunk " + patch[i] + " is as it was: " + off + " blocks differ");
             }
-            // With the reasons gone, nothing is kept and the folder goes too. The planet itself is still known.
+            helper.assertTrue(again.getBlockState(gold).is(Blocks.GOLD_BLOCK), "What was built still stands");
             Claims.unclaim(server, new ChunkRef(id.dimension(), claimed.x, claimed.z), owner);
-            again.getChunk(lived.x, lived.z).setInhabitedTime(0);
-            again.getChunk(lived.x, lived.z).setUnsaved(true);
-            again.setBlockAndUpdate(up.offset(chest.getMinBlockX() + 8, 1, chest.getMinBlockZ() + 8), Blocks.AIR.defaultBlockState());
         }).thenWaitUntil(() -> {
-            // The creature's chunk hands its entities over a tick or two after it loads.
+            // The chunk hands its entities over a tick or two after it loads.
             var here = ((ServerLevel) server.getLevel(RuntimePlanets.key(id))).getEntity(stand.getUUID());
             helper.assertTrue(here != null, "Waiting for the armor stand to load");
             here.discard();
         }).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The second prune starts"))
         .thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
             int[] did = RuntimePlanets.lastPrune(id).orElseThrow();
-            helper.assertTrue(did[0] == 0 && !Files.exists(folder(server, id)), "Nothing kept, so no folder: " + did[0] + " kept");
-            helper.assertTrue(RuntimePlanets.recipe(server, id.dimension()).isPresent(), "The planet is still known");
-            int off = differences(before[12], blocks(RuntimePlanets.open(server, id), patch[12]));
-            helper.assertTrue(off == 0, "And made again the same: " + off + " blocks differ");
+            helper.assertTrue(did[0] == 1, "Only the chunk with the change is left, though it was loaded and saved again: " + did[0] + " kept");
+            ServerLevel again = RuntimePlanets.open(server, id);
+            helper.assertTrue(again.getBlockState(gold).is(Blocks.GOLD_BLOCK), "It still stands");
+            helper.assertTrue(differences(before[11], blocks(again, patch[11])) == 0, "The ground beside it is made again the same");
             RuntimePlanets.drop(server, id);
-        }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+        }).thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() ->
+                helper.assertTrue(!Files.exists(folder(server, id)), "Dropped, folder and all")).thenSucceed();
+    }
+
+    private static PlanetRecipe look(String name, String star, long seed, PlanetRecipe.Life life) {
+        for (int i = 0; i < PlanetRoller.looks(); i++) {
+            RolledPlanet p = PlanetRoller.ofLook(i, seed);
+            if (p.look().equals(name)) return p.recipe(new PlanetId("gametest-" + star, 0), name, PlanetFamily.BARREN).withLife(life);
+        }
+        throw new IllegalArgumentException(name);
+    }
+
+    private static List<String> species(ServerLevel level) {
+        return PlanetLife.species(level, Planets.at(level).orElseThrow()).stream().map(g -> g.id().toString()).toList();
+    }
+
+    /** Two planets made of the same biome are two places: other ground, other ores, other air and other creatures. */
+    @GameTest(template = "floor", batch = "runtime_planet_life", timeoutTicks = PATIENCE)
+    public static void twoPlanetsOfOneArchetypeDiffer(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe.Life life = new PlanetRecipe.Life(PlanetFamily.MYCEL.id, 3, false, 0, 0);
+        PlanetRecipe a = look("Fungal hollows", "twin-a", 5, life), b = look("Fungal hollows", "twin-b", 6, life);
+        PlanetLevel la = make(helper, a), lb = make(helper, b);
+        BlockPos high = new BlockPos(0, 200, 0);
+        helper.assertTrue(la.getBiome(high).is(lb.getBiome(high).unwrapKey().orElseThrow()), "One biome");
+        int moved = 0, ores = 0;
+        for (int i = 0; i < 9; i++) {
+            ChunkPos at = new ChunkPos(12 + i % 3, 12 + i / 3);
+            BlockState[] ga = blocks(la, at), gb = blocks(lb, at);
+            for (int k = 0; k < 256; k += 17) {
+                int x = at.getMinBlockX() + k % 16, z = at.getMinBlockZ() + k / 16;
+                if (la.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) != lb.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z)) moved++;
+            }
+            for (BlockState s : ga) if (s.is(Blocks.IRON_ORE)) ores++;
+            helper.assertTrue(differences(ga, gb) > 1000, "Chunk " + at + " is another chunk there");
+        }
+        helper.assertTrue(moved > 100, "The ground lies differently: " + moved + " of 144 spots");
+        helper.assertTrue(ores > 100, "There is iron in the rock: " + ores);
+        List<String> sa = species(la), sb = species(lb);
+        helper.assertTrue(sa.size() == 3 && sb.size() == 3 && java.util.Collections.disjoint(sa, sb), "Its creatures are its own: " + sa + ", " + sb);
+        helper.assertTrue(!PlanetSky.of(a).equals(PlanetSky.of(b)), "And so is its air");
+        RuntimePlanets.drop(server, a.id());
+        RuntimePlanets.drop(server, b.id());
+        helper.startSequence().thenWaitUntil(() -> {
+            assertClosed(helper, a.id());
+            assertClosed(helper, b.id());
+        }).thenSucceed();
+    }
+
+    /**
+     * A dead planet has no creatures to spawn. One with life has as many species as its recipe says, there is room on
+     * its ground for every family, and what the spawner places is what the Survey Lens counts.
+     */
+    @GameTest(template = "floor", batch = "runtime_planet_life", timeoutTicks = PATIENCE)
+    public static void lifeIsWhatTheRecipeSays(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        List<PlanetId> made = new java.util.ArrayList<>();
+        PlanetLevel dead = make(helper, look("Banded buttes", "dead", 3, PlanetRecipe.Life.NONE));
+        made.add(dead.recipe().id());
+        helper.assertTrue(species(dead).isEmpty() && spawned(dead).isEmpty(), "Nothing to spawn on a dead planet: " + spawned(dead));
+        for (var mob : net.minecraft.world.entity.MobCategory.values())
+            helper.assertTrue(dead.getBiome(BlockPos.ZERO).value().getMobSettings().getMobs(mob).isEmpty(), "No " + mob + " either");
+
+        Map<PlanetFamily, String> homes = Map.of(PlanetFamily.LITHIC, "Crystal moon", PlanetFamily.ABYSSAL, "Palm isles", PlanetFamily.SCORIA, "Basalt steps",
+                PlanetFamily.MAMMOTH, "Frozen forest", PlanetFamily.MYCEL, "Fungal hollows", PlanetFamily.AERIAL, "Cloud peaks");
+        ServerPlayer p = TestPlayers.mock(helper);
+        for (PlanetFamily f : PlanetFamily.values()) {
+            PlanetLevel level = make(helper, look(homes.get(f), "life-" + f.id, 4, new PlanetRecipe.Life(f.id, 3, true, 200, 0)));
+            made.add(level.recipe().id());
+            Planet planet = Planets.at(level).orElseThrow();
+            List<String> known = species(level);
+            helper.assertTrue(known.size() >= PlanetLives.FEWEST && known.size() <= 3, f + " has its species: " + known);
+            Set<String> found = spawned(level);
+            helper.assertTrue(!found.isEmpty() && known.containsAll(found), f + ": what spawns is what the lens counts: " + found + " of " + known);
+            LOG.info("Runtime planet life: {} on {}: {} of {} species found ground in 25 chunks", f, homes.get(f), found.size(), known.size());
+
+            // The lens: a species counts, and the apex is this planet's though many planets share its kind.
+            String id = level.recipe().id().dimension();
+            var one = Primordia.CREATURE.get().create(level);
+            one.setGenome(PlanetLife.species(level, planet).get(0));
+            PlanetLife.survey(p, id, planet, one);
+            helper.assertTrue(PlanetLife.firsts(p, id).contains(known.get(0)), f + ": the lens counts a species");
+            PlanetLife.forTestsForget(server, p.getUUID(), id);
+        }
+        made.forEach(id -> RuntimePlanets.drop(server, id));
+        helper.startSequence().thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
+    }
+
+    /** The species the wild spawner would place on the ground round the pad, by asking it column by column at every time of day. */
+    private static Set<String> spawned(PlanetLevel level) {
+        Set<String> out = new java.util.HashSet<>();
+        for (int cx = -8; cx <= 8; cx += 4) for (int cz = -8; cz <= 8; cz += 4) {
+            level.getChunk(cx, cz);
+            for (int i = 0; i < 4; i++) {
+                int x = cx * 16 + 3 + (i & 1) * 9, z = cz * 16 + 3 + (i >> 1) * 9, top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                var seen = SpawnProbe.conditions(level, x, z, top - 40, top + 1);
+                for (var point : seen.points()) {
+                    BlockPos at = new BlockPos(x, point.y(), z);
+                    var biome = level.getBiome(at);
+                    for (var time : TimeOfDay.values()) for (Niche n : WildSpawning.habitat(level, at).niches()) {
+                        if (!SpawnRules.check(n, new SpawnConditions(time, seen.weather(), List.of(point))).fits()) continue;
+                        out.add((n.slot() >= 0 ? WildSpawns.designFor(level, SpawnProbe.biomeId(biome), biome, n.slot())
+                                : WildSpawns.designForNiche(level, SpawnProbe.biomeId(biome), biome, n)).id().toString());
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** With as many planets open as the server allows, all of them in use, a landing on one more is refused; one that is open is not. */
+    @GameTest(template = "floor", batch = "runtime_planet_cap", timeoutTicks = PATIENCE)
+    public static void theSeventhPlanetIsRefused(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int most = PrimordiaConfig.get(PrimordiaConfig.OPEN_PLANETS);
+        helper.assertTrue(most == 6, "Six at once, unless the server says otherwise");
+        List<PlanetId> made = new java.util.ArrayList<>();
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(RuntimePlanets.openCount() == 0, "Waiting for other tests' planets to close")).thenExecute(() -> {
+            for (int i = 0; i < most; i++) {
+                PlanetRecipe r = moon("cap-" + i, 50 + i);
+                helper.assertTrue(RuntimePlanets.hasRoom(server, r.id()), "Room for planet " + (i + 1));
+                make(helper, r).setChunkForced(0, 0, true); // in use, as if someone were there
+                made.add(r.id());
+            }
+            Star star = Galaxies.galaxy(server).stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty()).findFirst().orElseThrow();
+            ServerPlayer p = TestPlayers.mock(helper);
+            PlanetId seventh = StarPlanets.id(star.address(), 0);
+            Landings.Opened no = Landings.open(p, star.address(), 0);
+            helper.assertTrue(no.level() == null && no.refusal().equals("voyage.jump.planets_full"), "The seventh is refused: " + no);
+            helper.assertTrue(!RuntimePlanets.isOpen(seventh) && RuntimePlanets.recipe(server, seventh.dimension()).isEmpty(), "And not kept");
+            helper.assertTrue(RuntimePlanets.hasRoom(server, made.get(0)), "One that is open already can still be landed on");
+            // One empties: it is told to close, and the next landing gets its place.
+            ((ServerLevel) server.getLevel(RuntimePlanets.key(made.get(5)))).setChunkForced(0, 0, false);
+            Landings.Opened yes = Landings.open(p, star.address(), 0);
+            helper.assertTrue(yes.level() != null && yes.refusal().isEmpty() && RuntimePlanets.recipe(server, seventh.dimension()).isPresent(), "With one empty there is room: " + yes);
+            made.add(seventh);
+            for (PlanetId id : made) RuntimePlanets.drop(server, id);
+        }).thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
     }
 }

@@ -148,6 +148,10 @@ public final class RuntimePlanets {
         return open.get().containsKey(id);
     }
 
+    public static int openCount() {
+        return open.get().size();
+    }
+
     /** Whether file work on a closed planet is still running. */
     public static boolean isFiling(PlanetId id) {
         return filing.get().containsKey(id);

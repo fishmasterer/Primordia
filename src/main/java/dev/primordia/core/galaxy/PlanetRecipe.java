@@ -24,9 +24,10 @@ import java.util.List;
  * @param ground    how its plain ground lies, before stamps
  * @param script    its stamps and landing pads; the first pad is where ships arrive
  * @param life      what lives there
+ * @param kind      what kind of world it is, for a pilot reading it from orbit ("Mesa badlands"); may be empty
  */
 public record PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
-                           int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life) {
+                           int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life, String kind) {
     /** Half the width of the charted area. A story planet's is 1,500. */
     public static final int EDGE = 1000;
 
@@ -40,17 +41,21 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
     /** A planet nothing is known to live on. */
     public PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
                         int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script) {
-        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, Life.NONE);
+        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, Life.NONE, "");
     }
 
     /** The same ground with this life on it, and made of the biome that goes with it. */
     public PlanetRecipe withLife(Life l) {
         String biome = PlanetFamily.byId(l.family()).map(PlanetFamily::archetype).orElse(PlanetFamily.BARREN);
-        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l);
+        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l, kind);
     }
 
     public PlanetRecipe named(String n) {
-        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life);
+        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind);
+    }
+
+    public PlanetRecipe ofKind(String k) {
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, k);
     }
 
     /** Whether it has a sea of water. */
@@ -101,7 +106,7 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
     public Planet planet() {
         List<List<Integer>> zones = script.pads().stream().map(p -> List.of(p.x(), p.z())).toList();
         return new Planet(name, 1, 0, id.dimension(), true, gravity, hazards, zones, EDGE,
-                life.isNone() ? "A bare world. Nothing lives here." : "A wild world with life of its own.",
+                life.isNone() ? "A quiet world. No animals live here." : "A wild world with life of its own.",
                 PlanetFamily.byId(life.family()).map(f -> f.life(life.apex())).orElse(Planet.Life.NONE));
     }
 }

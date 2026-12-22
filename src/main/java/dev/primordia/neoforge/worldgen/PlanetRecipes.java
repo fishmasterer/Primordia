@@ -48,7 +48,8 @@ public final class PlanetRecipes {
             Codec.INT.fieldOf("fog_color").forGetter(PlanetRecipe::fogColor),
             GROUND.fieldOf("ground").forGetter(PlanetRecipe::ground),
             TerrainScriptFunction.SCRIPT.codec().fieldOf("script").forGetter(PlanetRecipe::script),
-            LIFE.optionalFieldOf("life", PlanetRecipe.Life.NONE).forGetter(PlanetRecipe::life) // none in recipes from before 0.28
+            LIFE.optionalFieldOf("life", PlanetRecipe.Life.NONE).forGetter(PlanetRecipe::life), // none in recipes from before planets had life
+            Codec.STRING.optionalFieldOf("kind", "").forGetter(PlanetRecipe::kind)
     ).apply(i, PlanetRecipe::new));
 
     /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */

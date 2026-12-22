@@ -1,5 +1,9 @@
 package dev.primordia.core.galaxy;
 
+import dev.primordia.core.planetgen.PlanetRoller;
+import dev.primordia.core.planetgen.RolledPlanet;
+import dev.primordia.core.planetgen.RolledPlanet.Climate;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,16 +14,13 @@ import java.util.List;
 public final class StarPlanets {
     private StarPlanets() {}
 
-    /** How warm a planet is, from its star and how far out it circles. */
-    public enum Warmth { MOLTEN, HOT, MILD, COLD }
-
-    /** The nearest orbit to be hot, and the first to be cold, by the star's kind. */
-    public static Warmth warmth(Star.Kind kind, Star.Stub stub) {
+    /** How warm a planet is, from its star's kind and how far out it circles. */
+    public static Climate climate(Star.Kind kind, Star.Stub stub) {
         int hot = kind == Star.Kind.BLUE || kind == Star.Kind.BINARY ? 2 : kind == Star.Kind.RED ? 0 : 1;
         int cold = kind == Star.Kind.BLUE ? 5 : kind == Star.Kind.RED ? 3 : 4;
-        if (stub.orbit() < hot) return Warmth.MOLTEN;
-        if (stub.orbit() == hot) return kind == Star.Kind.YELLOW && (stub.seed() & 3) == 0 ? Warmth.MOLTEN : Warmth.HOT;
-        return stub.orbit() >= cold ? Warmth.COLD : Warmth.MILD;
+        if (stub.orbit() < hot) return Climate.MOLTEN;
+        if (stub.orbit() == hot) return kind == Star.Kind.YELLOW && (stub.seed() & 3) == 0 ? Climate.MOLTEN : Climate.HOT;
+        return stub.orbit() >= cold ? Climate.COLD : Climate.MILD;
     }
 
     public static PlanetId id(int star, int index) {
@@ -46,11 +47,13 @@ public final class StarPlanets {
     /** Every planet of a star, nearest first. Slow (tens of milliseconds each): keep it off the server thread. */
     public static List<PlanetRecipe> roll(Star star) {
         List<PlanetRecipe> out = new ArrayList<>();
+        List<RolledPlanet> near = new ArrayList<>();
         for (Star.Stub stub : star.planets()) {
-            Warmth warmth = warmth(star.kind(), stub);
-            // TODO(galaxy): the quality thread's PlanetRoller goes here once its branch is on this one.
-            PlanetRecipe ground = TestPlanets.moon(id(star.address(), stub.index()), stub.seed()).named(name(star, stub.index()));
-            out.add(ground.withLife(PlanetLives.roll(stub.seed(), warmth, ground.hazards(), ground.sea())));
+            Climate climate = climate(star.kind(), stub);
+            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near);
+            near.add(rolled);
+            PlanetRecipe ground = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
+            out.add(ground.withLife(PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea())));
         }
         return out;
     }

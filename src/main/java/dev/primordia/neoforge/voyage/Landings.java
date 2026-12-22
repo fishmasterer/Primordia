@@ -119,6 +119,10 @@ public final class Landings {
         return out;
     }
 
+    public static CompoundTag forTestsScan(ServerPlayer p) {
+        return scan(p);
+    }
+
     private static void read(ServerPlayer p, PlanetRecipe r, CompoundTag into) {
         into.put(r.id().dimension(), read(r, Planets.cover(p, r.planet())));
     }
@@ -126,13 +130,15 @@ public final class Landings {
     static CompoundTag read(PlanetRecipe r, double cover) {
         CompoundTag t = new CompoundTag();
         t.putString("Name", r.name());
+        t.putString("Kind", r.kind());
         t.putDouble("Gravity", r.gravity());
         ListTag hazards = new ListTag();
         for (String h : r.hazards()) hazards.add(StringTag.valueOf(h));
         t.put("Hazards", hazards);
         t.putString("Life", r.life().isNone() ? "none" : r.life().apex() ? "apex" : "life");
         t.putBoolean("Sea", r.sea());
-        t.putInt("Land", colour(r.palette().surface()));
+        String top = r.script().dressing() == null ? "" : r.script().dressing().top();
+        t.putInt("Land", colour(top.isEmpty() ? r.palette().surface() : top));
         t.putInt("Low", r.fluid().equals("minecraft:air") ? colour(r.palette().rock()) : colour(r.fluid()));
         t.putDouble("Cover", cover);
         return t;

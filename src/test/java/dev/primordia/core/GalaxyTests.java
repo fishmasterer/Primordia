@@ -4,7 +4,16 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.MapCamera;
+import dev.primordia.core.galaxy.PlanetFamily;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetLives;
+import dev.primordia.core.galaxy.PlanetOres;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetSky;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.planetgen.RolledPlanet.Climate;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipDesign;
@@ -36,6 +45,8 @@ public final class GalaxyTests {
         charting();
         hops();
         camera();
+        starPlanets();
+        lives();
         System.out.println("Galaxy tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -307,6 +318,66 @@ public final class GalaxyTests {
         check("and no further than its furthest", c.goal() == 500);
         double[] f = c.facing(0, 0, 1);
         check("directions keep their length", Math.abs(f[0] * f[0] + f[1] * f[1] + f[2] * f[2] - 1) < 1e-9 && f[1] > 0 && f[2] > 0);
+    }
+
+    // ---- the planets of ordinary stars ------------------------------------------------------------------------
+
+    private static void starPlanets() {
+        Galaxy g = Galaxy.generate(42, 300);
+        List<Star> some = g.stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty()).limit(8).toList();
+        boolean same = true, named = true, fits = true;
+        for (Star s : some) {
+            List<PlanetRecipe> a = StarPlanets.roll(s);
+            same &= a.equals(StarPlanets.roll(s)) && a.size() == s.planets().size();
+            for (int i = 0; i < a.size(); i++) {
+                PlanetRecipe r = a.get(i);
+                named &= r.id().equals(StarPlanets.id(s.address(), i)) && StarPlanets.star(r.id()).orElse(-1) == s.address()
+                        && r.name().startsWith(s.name() + " ") && !r.kind().isEmpty();
+                fits &= r.archetype().equals(r.life().isNone() ? PlanetFamily.BARREN : PlanetFamily.byId(r.life().family()).orElseThrow().archetype())
+                        && r.planet().life().isNone() == r.life().isNone() && !r.planet().life().hasWaymark()
+                        && r.planet().life().hasApex() == r.life().apex();
+                var ores = PlanetOres.of(r);
+                fits &= ores.equals(PlanetOres.of(r)) && ores.size() >= 4 && ores.size() <= 5 && ores.stream().map(PlanetOres.Ore::block).distinct().count() == ores.size();
+            }
+        }
+        check("a star's planets are the same every time, one to a stub", same);
+        check("each has its star's name, its own id and a kind", named);
+        check("each is made of the biome its life goes with, and has no Waymark", fits);
+        check("the test planet circles no star", StarPlanets.star(TestPlanets.MOON.id()).isEmpty() && StarPlanets.star(new PlanetId("057", 1)).isEmpty());
+        for (Star.Kind k : Star.Kind.values()) {
+            int last = 0;
+            boolean cools = true;
+            for (int orbit = 0; orbit < 8; orbit++) {
+                int c = StarPlanets.climate(k, new Star.Stub(0, orbit, 1)).ordinal();
+                cools &= c >= last;
+                last = c;
+            }
+            check("planets of a " + k + " star get colder further out", cools);
+        }
+        PlanetRecipe moon = TestPlanets.MOON;
+        check("water on a planet with no air is plain", PlanetSky.of(moon).water() == 0x3F76E4 && PlanetSky.of(moon).sky() == moon.skyColor());
+    }
+
+    private static void lives() {
+        int dead = 0, apex = 0, alive = 0, n = 4000;
+        boolean few = true, inside = true;
+        for (long seed = 0; seed < n; seed++) {
+            var life = PlanetLives.roll(seed * 7919, Climate.MILD, List.of(), false);
+            if (life.isNone()) { dead++; continue; }
+            alive++;
+            if (life.apex()) apex++;
+            few &= life.species() >= 2 && life.species() <= 4;
+            inside &= Math.hypot(life.lairX(), life.lairZ()) < PlanetRecipe.EDGE / 2.0;
+        }
+        check("about four planets in ten are dead: " + dead + " of " + n, Math.abs(dead / (double) n - 0.4) < 0.03);
+        check("one in four with life has an apex: " + apex + " of " + alive, Math.abs(apex / (double) alive - 0.25) < 0.03);
+        check("two to four species, and a lair well inside the edge", few && inside);
+        for (PlanetFamily f : PlanetFamily.values()) if (f.covers != null)
+            for (Climate c : Climate.values())
+                check(f + " lives where its parts cover the hazard, " + c, PlanetLives.families(c, List.of(f.covers.id), true).equals(List.of(f)));
+        for (Climate c : Climate.values()) check("something can live where it is " + c, !PlanetLives.families(c, List.of(), false).isEmpty());
+        check("sea life needs a sea", !PlanetLives.families(Climate.MILD, List.of(), false).contains(PlanetFamily.ABYSSAL)
+                && PlanetLives.families(Climate.MILD, List.of(), true).contains(PlanetFamily.ABYSSAL));
     }
 
     private static void check(String what, boolean ok) {
