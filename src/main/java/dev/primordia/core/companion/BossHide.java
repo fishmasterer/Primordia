@@ -86,7 +86,7 @@ public final class BossHide {
 
     /** Ticks it is spent after a move. */
     public static int rest(Body body, Kind k) {
-        return body == Body.GIANT && k == Kind.STOMP ? Math.max(GIANT_STOMP_REST_TICKS, k.weight.recovery) : k.weight.recovery;
+        return body == Body.GIANT && BossReach.stomps(k) ? Math.max(GIANT_STOMP_REST_TICKS, k.weight.recovery) : k.weight.recovery;
     }
 
     /** Whether a hit knocks it out of the air. */

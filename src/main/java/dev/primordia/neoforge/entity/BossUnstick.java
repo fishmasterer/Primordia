@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ArenaRules;
+import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.BossStuck;
 import dev.primordia.core.companion.RecoveryRules;
 import dev.primordia.neoforge.claim.Claims;
@@ -78,7 +79,7 @@ public final class BossUnstick {
     // ---- who and where ---------------------------------------------------------------------------------------
 
     /** A free wild boss on land. Raiders, settlement members, swimmers and gliders have ways of their own. */
-    private boolean applies() {
+    boolean applies() {
         if (!RecoveryRules.recovers(boss.rank()) || boss.isTame() || !boss.isAlive() || boss.groupOwner().isPresent()
                 || boss.isDoorWidth() || boss.getTags().contains(Raids.RAIDER_TAG)) return false;
         var mark = boss.wildMark();
@@ -103,6 +104,15 @@ public final class BossUnstick {
     /** It has got no nearer its target for a while and is trying ways out. */
     boolean stuck() { return stuck.stalled() >= BossStuck.FIRST_TRY; }
 
+    /** It has got no nearer its target for so long that there is no way to it, whatever a search says. */
+    boolean noWay() { return stuck.stalled() >= BossReach.NO_WAY_CHECKS; }
+
+    /** It is walking a way that leads all the way to its target. */
+    boolean onItsWay() {
+        Path path = boss.getNavigation().getPath();
+        return path != null && !path.isDone() && path.canReach() && !noWay();
+    }
+
     /** An answer to {@link #canReach} holds this long; a new one is worked out no more often than this. */
     private static final int REACH_HOLDS = 60, REACH_EVERY = 20;
     /** Past this it is too far to tell, so it goes and sees. */
@@ -113,15 +123,29 @@ public final class BossUnstick {
     private final java.util.Map<LivingEntity, Reach> reach = new java.util.WeakHashMap<>();
     private long lastReach;
 
+    /** Game time it last looked for a way to {@code t}. */
+    long lookedAt(LivingEntity t) {
+        Reach r = reach.get(t);
+        return r == null ? 0 : r.at;
+    }
+
+    /** Flying, or riding something that is: in the air with no ground just below. */
+    private static boolean flies(ServerLevel level, net.minecraft.world.entity.Entity e) {
+        if (e.onGround() || e.isInWater()) return false;
+        AABB below = e.getBoundingBox().expandTowards(0, -BossReach.JUMP, 0);
+        return level.noBlockCollision(e, below) && !level.containsAnyLiquid(below);
+    }
+
     /** Whether it can get at {@code t}: on foot, or with one leap. When it can't tell yet it says yes. */
     boolean canReach(LivingEntity t) {
-        if (!(boss.level() instanceof ServerLevel level) || !applies() || boss.inStrikeReach(t, 0) || boss.distanceTo(t) > REACH_RANGE) return true;
+        if (!(boss.level() instanceof ServerLevel level) || !applies() || boss.inStrikeReach(t, 0)) return true;
+        if (flies(level, t.getRootVehicle())) return BossReach.reachesFlier(Math.sqrt(boss.getBoundingBox().distanceToSqr(t.position())));
+        if (boss.distanceTo(t) > REACH_RANGE) return true;
         long now = level.getGameTime();
         Reach known = reach.get(t);
         boolean guess = known == null || known.ok;
-        if (known != null && now - known.at < REACH_HOLDS || leaping() || !grounded() || now - lastReach < REACH_EVERY) return guess;
-        // In the air: jumping, or flying within a leap's height.
-        if (!t.onGround() && !t.isInWater()) return guess && t.getY() - boss.getY() <= BossStuck.LEAP_UP;
+        if (known != null && now - known.at < (known.ok ? REACH_HOLDS : REACH_EVERY) || leaping() || !grounded() || now - lastReach < REACH_EVERY) return guess;
+        if (!t.onGround() && !t.isInWater() && !t.isPassenger()) return guess; // mid-jump
         lastReach = now;
         Area area = walk(level, boss.blockPosition(), t);
         boolean ok = area.reached || exit(level, area, t.blockPosition(), t) != null;
@@ -453,7 +477,7 @@ public final class BossUnstick {
     // ---- going home ------------------------------------------------------------------------------------------
 
     @Nullable
-    private BlockPos home() {
+    BlockPos home() {
         return lair() != null ? lair() : boss.homeNest() != null ? boss.homeNest() : calmGround;
     }
 
@@ -471,6 +495,11 @@ public final class BossUnstick {
         calmGround = null;
         target = null;
         stuck.reset();
+    }
+
+    /** Puts it back at its lair at full health: walking there didn't work. */
+    void putHome() {
+        if (boss.level() instanceof ServerLevel level) goHome(level, walk(level, boss.blockPosition(), null));
     }
 
     @Nullable

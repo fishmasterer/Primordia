@@ -78,7 +78,7 @@ public final class BossRecovery {
     private int standing() {
         int n = 0;
         for (LivingEntity f : fighters.keySet())
-            if (!down(f)) n++;
+            if (!down(f) && !boss.closedHide().closedTo(f)) n++;
         return n;
     }
 
@@ -102,6 +102,11 @@ public final class BossRecovery {
         if (!applies()) return;
         LivingEntity fighter = fighter(other);
         if (fighter == null || boss.bossUnstick().ring().outside(fighter)) return;
+        // Someone it can shoot but has no way to holds its attention, not the fight: it recovers as if they had left.
+        if (boss.closedHide().closedTo(fighter)) {
+            if (!boss.isCalm()) boss.threat().blow(fighter, 0);
+            return;
+        }
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
@@ -116,6 +121,15 @@ public final class BossRecovery {
         LivingEntity fighter = by != null && by.getControllingPassenger() instanceof Player driver ? driver
                 : by instanceof LivingEntity le ? le : null;
         return fighter != null && playersSide(fighter) ? fighter : null;
+    }
+
+    /** Led too far from its herd, it drops the fight and starts to recover ({@link AlphaLeash}). */
+    void turnBack() {
+        recovering = boss.getHealth() < boss.getMaxHealth();
+        if (playerFought) tell("entity.boss_recovery.turned_back");
+        fighters.clear();
+        boss.threat().clear();
+        playerFought = false;
     }
 
     /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
