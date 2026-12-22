@@ -1,0 +1,20 @@
+{
+  "default": {
+    "base": -8,
+    "repeat": 0.7,
+    "min": -32,
+    "max": 0,
+    "decay": 0.25,
+    "size": 1
+  },
+  "by_temperament": {
+    "builder": {
+      "base": -12,
+      "repeat": 0.7,
+      "min": -48,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    }
+  }
+}

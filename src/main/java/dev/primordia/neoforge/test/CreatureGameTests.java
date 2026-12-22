@@ -2237,6 +2237,37 @@ public final class CreatureGameTests {
         });
     }
 
+    /** As Spore's charm adds up from one side: two teammates copying the same wish both add to it, a stranger can't. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void teammatesCopyingTheSameWishAddUp(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        ServerPlayer mate = TestPlayers.mock(helper);
+        mate.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
+        dev.primordia.neoforge.entity.NestBlock.hatch(mate);
+        formTeam(p, mate);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        boolean[] done = {false};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (done[0] || !enc.active() || enc.wish().isEmpty() || enc.wish().get().isFood()) return;
+            var want = enc.wish().get().display().get();
+            int before = enc.rapport();
+            enc.answer(wild, p, want, taste.power());
+            if (!enc.active()) { done[0] = true; return; } // won at once: nothing left to add to
+            int one = enc.rapport();
+            enc.answer(wild, p, want, taste.power());
+            helper.assertTrue(enc.rapport() == one, "One player answers a wish once");
+            enc.answer(wild, mate, want, taste.power());
+            helper.assertTrue(wild.isOwnedBy(p) || enc.rapport() > one, "The teammate's copy adds to it: " + before + ", " + one + ", " + enc.rapport());
+            done[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(done[0], "A wish was copied by both");
+            dev.primordia.neoforge.team.Teams.leave(p);
+        });
+    }
+
     @GameTest(template = "floor", batch = "social1", timeoutTicks = 1200)
     public static void wrongDisplaysEndTheEncounter(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);

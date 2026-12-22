@@ -120,8 +120,8 @@ public final class EmpireGameTests {
             helper.assertTrue(EmpireRealms.Data.get(server).firstContact(id).isPresent(), "And the first of anyone's");
 
             // A pact, and a tenth more for every lot.
-            Spice sold = Spice.EMBERPEPPER;
             stand(p, town, id, 40, Stance.NEUTRAL);
+            Spice sold = Empires.wants(server, place).iterator().next(); // each post buys three spices
             int before = Empires.pays(server, town.id(), place, sold);
             helper.assertTrue(Empires.act(p, place, "pact", "", false) && !Empires.act(p, place, "pact", "", false), "One trade pact at 40");
             helper.assertTrue(Empires.pays(server, town.id(), place, sold) >= before, "A pact pays no less: " + before);
@@ -290,6 +290,107 @@ public final class EmpireGameTests {
         } finally {
             forget(p, town, id);
         }
+    }
+
+    /** A team that has charted the stars nearest home, so there is somewhere for a hunt to lead. */
+    private static java.util.Set<Integer> travel(ServerPlayer p, int n) {
+        var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(p.server);
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        g.stars().stream().sorted(java.util.Comparator.comparingDouble(g.home()::distance)).limit(n).forEach(s -> {
+            dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(p, s.address());
+            out.add(s.address());
+        });
+        return out;
+    }
+
+    /**
+     * A FETCH hunt from offer to hand-in: an empire tells where by clues that lead to one star among a few on the map
+     * and one planet there; the case opens for the town that hunts it and nobody else; what is in it is handed in for
+     * pay and standing; the job saves and loads with its clues.
+     */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 200)
+    public static void aHuntIsFoundByCluesAndHandedIn(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), rival = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Seekham");
+        var server = p.server;
+        String id = "primordia:vashti"; // a Trader: offers both kinds
+        try {
+            stand(p, town, id, 0, Stance.NEUTRAL);
+            travel(p, 14);
+            EmpireJob fetch = null, seek = null;
+            for (int serial = 0; serial < 12 && (fetch == null || seek == null); serial++)
+                for (EmpireJob j : dev.primordia.neoforge.voyage.Hunts.forTestsChoices(server, town.id(), id, serial)) {
+                    if (j.kind() == EmpireJob.Kind.FETCH && fetch == null) fetch = j;
+                    if (j.kind() == EmpireJob.Kind.SEEK && seek == null) seek = j;
+                }
+            helper.assertTrue(fetch != null && seek != null, "A Trader offers both a FETCH and a SEEK hunt once there is somewhere to go");
+            var g = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+            int star = dev.primordia.core.galaxy.StarPlanets.star(dev.primordia.core.galaxy.PlanetId.ofDimension(fetch.target()).orElseThrow()).orElseThrow();
+            var known = dev.primordia.core.galaxy.Charting.known(g, dev.primordia.neoforge.voyage.Galaxies.Data.get(server).charted(town.id()), dev.primordia.core.galaxy.Charting.sight(2));
+            var left = dev.primordia.core.galaxy.Clues.candidates(g, fetch.clues(), known.keySet());
+            helper.assertTrue(left.contains(star) && left.size() >= 3 && left.size() <= 8, "Its clues leave a few stars, the right one among them: " + left);
+            helper.assertTrue(fetch.clues().stream().anyMatch(c -> c.type().planet()), "And say which planet");
+
+            Jobs.forTestsPut(server, town.id(), id, List.of(fetch));
+            String key = dev.primordia.neoforge.voyage.Hunts.key(town.id(), id, fetch);
+            String place = EmpireLand.STAR + EmpireRealms.realms(server).get(id).home();
+            helper.assertTrue(!Empires.act(p, place, "job", "0", false), "Not handed in before it is found");
+            var hail = Jobs.forTestsRows(p, town.id(), id).getCompound(0);
+            var map = dev.primordia.neoforge.voyage.Hunts.forTestsChart(p).getCompound(0);
+            helper.assertTrue(!hail.contains("Target") && !map.contains("Target") && map.getList("Clues", 8).size() == fetch.clues().size(),
+                    "The screens get the clues and never the place: " + hail + " " + map);
+
+            BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+            Entity box = dev.primordia.neoforge.voyage.Hunts.forTestsPutOut(helper.getLevel(), at, key);
+            dev.primordia.neoforge.voyage.Hunts.forTestsOpen(rival, box);
+            helper.assertTrue(rival.getInventory().items.stream().noneMatch(st -> st.is(dev.primordia.neoforge.voyage.Hunts.LOST_CARGO.get())), "The case stays sealed to anyone else");
+            dev.primordia.neoforge.voyage.Hunts.forTestsOpen(p, box);
+            dev.primordia.neoforge.voyage.Hunts.forTestsOpen(p, box);
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Hunts.LOST_CARGO.get()) == 1, "The town's member takes what is in it, once");
+            helper.assertTrue(Jobs.forTestsProgress(p, town.id(), id).get(0) == 1, "Which is all the job asks");
+            helper.assertTrue(Jobs.read(Jobs.write(fetch)).orElseThrow().equals(fetch), "A hunt saves and loads with its clues");
+
+            int m = meter(p, town, id), had = Money.balance(p);
+            helper.assertTrue(Empires.act(p, place, "job", "0", false), "Handed in");
+            helper.assertTrue(Money.balance(p) == had + fetch.pay() && meter(p, town, id) == m + fetch.standing(), "Paid, and thought better of");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Hunts.LOST_CARGO.get()) == 0, "What was found is handed over");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Hunts.forTestsHunts(server, town.id()).containsKey(key), "And the hunt is over");
+            dev.primordia.neoforge.voyage.Hunts.forTestsCases(helper.getLevel(), at, key).forEach(Entity::discard);
+            helper.succeed();
+        } finally {
+            forget(p, town, id);
+            dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, List.of(town.id(), p.getUUID()), -1);
+        }
+    }
+
+    /** A SEEK hunt's ship adrift gives its log to the hunting town's member who comes alongside, once no Corsair guards it. */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 200)
+    public static void aDriftingShipGivesItsLogOnceItsGuardsAreDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Driftwick");
+        var server = p.server;
+        String id = "primordia:vashti";
+        EmpireJob seek = new EmpireJob(EmpireJob.Kind.SEEK, "120", 1, 40, 6).withClues(List.of(dev.primordia.core.galaxy.Clues.Clue.kind(dev.primordia.core.galaxy.Star.Kind.BLUE)));
+        Jobs.forTestsPut(server, town.id(), id, List.of(seek));
+        String key = dev.primordia.neoforge.voyage.Hunts.key(town.id(), id, seek);
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        var guard = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(helper.getLevel(), at.above(6));
+        var drifter = dev.primordia.neoforge.voyage.Hunts.forTestsDrifter(helper.getLevel(), net.minecraft.world.phys.Vec3.atCenterOf(at.east(3)), key);
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Hunts.SHIP_LOG.get()) == 0, "Not while a Corsair is near");
+            guard.discard();
+        });
+        helper.runAfterDelay(90, () -> {
+            try {
+                helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Hunts.SHIP_LOG.get()) == 1, "The log, once the guard is gone");
+                helper.assertTrue(Jobs.forTestsProgress(p, town.id(), id).get(0) == 1, "Which is all the job asks");
+                helper.succeed();
+            } finally {
+                drifter.discard();
+                forget(p, town, id);
+            }
+        });
     }
 
     private static void forget(ServerPlayer p, Town town, String empire) {

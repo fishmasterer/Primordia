@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GRG",
+    " P "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "primordia:deck_plate"
+    }
+  },
+  "result": {
+    "id": "primordia:dock_panel",
+    "count": 1
+  }
+}

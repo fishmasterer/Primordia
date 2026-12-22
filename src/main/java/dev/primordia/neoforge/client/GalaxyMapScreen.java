@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.Clues;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.Star;
@@ -64,7 +65,7 @@ public class GalaxyMapScreen extends Screen {
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
-    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day) {
+    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people) {
         boolean charted() {
             return !name.isEmpty();
         }
@@ -141,6 +142,11 @@ public class GalaxyMapScreen extends Screen {
     /** When a hop was asked for that the server hasn't answered; 0 if none. */
     private long asked;
     private long drawnAt;
+    /** The town's hunts, whether the map may dim stars for them, the one picked (-1 for none) and the stars it dims. */
+    private final List<CompoundTag> hunts = new ArrayList<>();
+    private boolean clueHelp;
+    private int hunt = -1;
+    private java.util.Set<Integer> dimmed = java.util.Set.of();
     /** How far off the whole galaxy is in view. */
     private double whole = 400;
 
@@ -179,7 +185,7 @@ public class GalaxyMapScreen extends Screen {
         for (Tag t : galaxy.getList("Stars", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
             stars.put(e.getInt("Address"), new Dot(e.getInt("Address"), e.getDouble("X"), e.getDouble("Y"), Star.Kind.byId(e.getString("Kind")), e.getString("Role"),
-                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day")));
+                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day"), e.getBoolean("People")));
         }
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
@@ -187,8 +193,28 @@ public class GalaxyMapScreen extends Screen {
             for (String id : all.getAllKeys()) holders.put(id, new Holder(id, all.getCompound(id).getString("Name"), all.getCompound(id).getInt("Colour"), all.getCompound(id).getBoolean("Core")));
         }
         borders();
+        hunts.clear();
+        CompoundTag h = chart.getCompound("Hunts");
+        clueHelp = h.getBoolean("Help");
+        for (Tag t : h.getList("List", Tag.TAG_COMPOUND)) hunts.add((CompoundTag) t);
+        if (hunt >= hunts.size()) hunt = -1;
+        dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
-        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0));
+        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false));
+    }
+
+    /**
+     * Works out which stars the picked hunt's clues rule out, from what this map shows: a star's place is known once it
+     * is seen, its kind only once it is charted. Nothing else about the galaxy is on the client.
+     */
+    private void dim() {
+        if (hunt < 0 || !clueHelp) {
+            dimmed = java.util.Set.of();
+            return;
+        }
+        Map<Integer, Clues.Light> lights = new TreeMap<>();
+        for (Dot d : stars.values()) lights.put(d.address, new Clues.Light(d.address, d.x, d.y, d.charted() ? d.kind : null));
+        dimmed = Clues.dimmed(Jobs.read(hunts.get(hunt)).map(j -> j.clues()).orElse(List.of()), lights);
     }
 
     private void readScan(CompoundTag planets) {
@@ -544,6 +570,13 @@ public class GalaxyMapScreen extends Screen {
             addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
                     PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
         }
+        // The town's hunts: pick one to read its clues and see which stars they leave.
+        if (!showEmpires && !hunts.isEmpty())
+            addRenderableWidget(TidepoolButton.tide(Component.literal(hunt < 0 ? Tidepool.tr("voyage.chart.hunts", hunts.size()) : Tidepool.tr("voyage.chart.hunt", hunt + 1, hunts.size())), b -> {
+                hunt = hunt + 1 >= hunts.size() ? -1 : hunt + 1;
+                dim();
+                rebuildWidgets();
+            }).bounds(6, 6, 120, Tidepool.BUTTON_H).theme(T).build());
         // An empire that is calling is answered from here.
         if (!showEmpires && !ShipClient.callers().isEmpty()) {
             var c = ShipClient.callers().get(0);
@@ -697,6 +730,7 @@ public class GalaxyMapScreen extends Screen {
         T.panel(g, f);
         if (showEmpires) empires(g, f);
         else side(g, f);
+        if (!showEmpires && hunt >= 0) clues(g);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         List<String> tip = over == null || system ? List.of() : tip(over);
         if (!tip.isEmpty()) Tidepool.tooltip(g, font, tip, mouseX, mouseY, width, height);
@@ -728,6 +762,9 @@ public class GalaxyMapScreen extends Screen {
             case DARK -> 0xFF6A9A4A;
         };
     }
+
+    /** The colour of the mark on a star whose people some team has seen. */
+    private static final int PEOPLE_SPARK = 0xFFB040;
 
     private static int alpha(int colour, int a) {
         return colour & 0x00FFFFFF | a << 24;
@@ -778,7 +815,7 @@ public class GalaxyMapScreen extends Screen {
             // A dot when far; its true size once the camera is beside it.
             double r = Math.max(d.charted() ? 1.25 : 0.85, Math.min(real, 2.6 + (real - 2.6) * close));
             boolean inReach = from.distance(d) <= reach;
-            double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6);
+            double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6) * (dimmed.contains(d.address) ? 0.2 : 1);
             int c = colour(d.kind) & 0xFFFFFF;
             if (d.kind == Star.Kind.CENTRE) {
                 double beat = 1 + 0.08 * Math.sin(blink * 1.7) + 0.05 * Math.sin(blink * 4.1);
@@ -794,6 +831,8 @@ public class GalaxyMapScreen extends Screen {
             space.glow(x, y, r * wide, c, 0.75 * bright);
             space.glow(x, y, r * 1.9, c, bright);
             space.glow(x, y, r * 1.4, 0xFFFFFF, bright);
+            // A people seen there: a small warm spark below the star, like a fire seen from far off.
+            if (d.people) space.glow(x + r * 2.2, y + r * 2.2, Math.max(1.1, r * 0.7), PEOPLE_SPARK, bright);
             if (d.kind == Star.Kind.BINARY && r > 1.6) {
                 space.glow(x + r * 1.9, y - r * 0.9, r * 1.7, 0xF08A6A, bright);
                 space.glow(x + r * 1.9, y - r * 0.9, r * 0.8, 0xFFFFFF, bright);
@@ -1055,6 +1094,21 @@ public class GalaxyMapScreen extends Screen {
         else star(g, x, y, w);
     }
 
+    /** The picked hunt's clues, under its button: who asked, then each clue. */
+    private void clues(GuiGraphics g) {
+        CompoundTag row = hunts.get(hunt);
+        int x = 6, y = 10 + Tidepool.BUTTON_H, w = 200;
+        List<String> lines = new ArrayList<>();
+        lines.add(Tidepool.tr("voyage.chart.hunt_for", Tidepool.tr("voyage.chart.hunt_kind." + row.getString("Kind")), row.getString("Giver")));
+        for (String c : ClueLines.of(row)) lines.add("· " + c);
+        if (!clueHelp) lines.add(Tidepool.tr("voyage.chart.hunt_no_help"));
+        int h = 6;
+        for (String l : lines) h += font.split(Component.literal(l), w - 8).size() * 10;
+        T.panel(g, new Tidepool.Rect(x, y, w, h));
+        int ly = y + 4;
+        for (int i = 0; i < lines.size(); i++) ly = wrap(g, lines.get(i), x + 4, ly, w - 8, i == 0 ? T.head() : T.text());
+    }
+
     /** Text wrapped to the panel; returns the next line's y. */
     private int wrap(GuiGraphics g, String s, int x, int y, int w, int colour) {
         for (var line : font.split(Component.literal(s), w)) {
@@ -1111,6 +1165,8 @@ public class GalaxyMapScreen extends Screen {
         String kind = world.read() ? scan.getCompound(world.id).getString("Kind") : "";
         if (!kind.isEmpty()) y = wrap(g, kind, x, y, w, T.muted()) + 2;
         y = wrap(g, about, x, y, w, T.text()) + 2;
+        if (world.read()) for (Tag line : scan.getCompound(world.id).getList("Traits", Tag.TAG_STRING))
+            y = wrap(g, traitLine(line.getAsString()), x, y, w, T.muted());
         if (p != null && p.ring() == 0) y = marks(g, x, y);
         if (p != null && (p.ring() > 0 || p.reachable())) {
             y = wrap(g, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, w, T.muted());
@@ -1125,6 +1181,16 @@ public class GalaxyMapScreen extends Screen {
             if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
         }
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why." + why, p == null ? 0 : p.ring()), x, y + 3, w, WARN);
+    }
+
+    /** A line of what a planet is like ({@link dev.primordia.core.galaxy.PlanetTraits}): its phrases joined, the first one whole. */
+    static String traitLine(String keys) {
+        StringBuilder out = new StringBuilder();
+        for (String k : keys.split(",")) {
+            if (out.length() > 0) out.append(", ");
+            out.append(Tidepool.tr((out.length() == 0 ? "planet.trait." : "planet.trait.then.") + k));
+        }
+        return out.toString();
     }
 
     // ---- for development screenshots (DevShots) ----------------------------------------------------------------

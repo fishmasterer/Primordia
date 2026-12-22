@@ -200,6 +200,59 @@ public final class FindGameTests {
         drop(helper, level);
     }
 
+    /** Right-clicks a block as a player would, and says whether something took the click instead of the block. */
+    private static boolean clickTaken(ServerPlayer p, BlockPos pos) {
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                p, net.minecraft.world.InteractionHand.MAIN_HAND, pos, hit)).isCanceled();
+    }
+
+    /**
+     * A chest at a find's chest place that was built before shares, with its loot table still on it or with things a
+     * player stored, opens as a chest; only an empty one gives shares.
+     */
+    @GameTest(template = "floor", batch = "finds", timeoutTicks = PATIENCE)
+    public static void oldChestsOpenAsBefore(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetLevel level = planet(helper, "find-old-chest", Site.Kind.PROBE);
+        BlockPos chest = RuntimePlanetGameTests.chest(helper, level, site(level));
+        ServerPlayer a = at(helper, level, chest);
+        forget(server, level.recipe().id().dimension(), a);
+        var box = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chest);
+        box.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, 7L);
+        helper.assertFalse(clickTaken(a, chest), "A chest with its old loot table opens as a chest");
+        box.setLootTable(null);
+        box.setItem(0, new ItemStack(Items.DIAMOND));
+        helper.assertFalse(clickTaken(a, chest), "So does one with something stored in it");
+        helper.assertTrue(box.getItem(0).is(Items.DIAMOND), "And what is in it stays");
+        box.clearContent();
+        helper.assertTrue(clickTaken(a, chest), "An empty one gives a share instead");
+        forget(server, level.recipe().id().dimension(), a);
+        drop(helper, level);
+    }
+
+    /** No one can break, blow up or push away a find's chest, so a second player still gets their share. */
+    @GameTest(template = "floor", batch = "finds", timeoutTicks = PATIENCE)
+    public static void findChestStaysForEveryone(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetLevel level = planet(helper, "find-kept-chest", Site.Kind.PROBE);
+        BlockPos chest = RuntimePlanetGameTests.chest(helper, level, site(level));
+        ServerPlayer a = at(helper, level, chest), b = at(helper, level, chest);
+        forget(server, level.recipe().id().dimension(), a, b);
+        // A mock player always counts as creative, and creative may build and unbuild anything; a fake one is in survival.
+        var breaker = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(a.getUUID(), "breaker"));
+        helper.assertFalse(breaker.gameMode.destroyBlock(chest), "A player can't break it");
+        level.explode(null, chest.getX() + 1.5, chest.getY() + 0.5, chest.getZ() + 0.5, 4f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        var state = level.getBlockState(chest);
+        helper.assertTrue(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock, "A blast leaves it standing");
+        helper.assertFalse(net.minecraft.world.level.block.piston.PistonBaseBlock.isPushable(state, level, chest, net.minecraft.core.Direction.NORTH, false, net.minecraft.core.Direction.NORTH),
+                "A piston can't move it");
+        var here = Finds.forTestsAt(level, chest, SiteShapes.Role.CHEST).orElseThrow();
+        helper.assertTrue(!Finds.takeShare(b, here, chest).isEmpty(), "So the second player still gets their share");
+        forget(server, level.recipe().id().dimension(), a, b);
+        drop(helper, level);
+    }
+
     /**
      * A fighting ring wakes for the first team to step in, won't wake for a second while that fight is on, pays
      * everyone in the ring when its champion falls, and sleeps from then on for their teams but not for a third.

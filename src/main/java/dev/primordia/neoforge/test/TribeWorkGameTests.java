@@ -73,6 +73,12 @@ public final class TribeWorkGameTests {
                 helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
     }
 
+    /** Takes away the animals and items earlier tests left near: they draw a worker off. Before the test puts out its own. */
+    private static void alone(GameTestHelper helper) {
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(TOTEM)).inflate(64),
+                e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.Mob)) e.discard();
+    }
+
     /** The whistle reads what it points at: ripe berries or water mean gather, bare ground means hold there. */
     @GameTest(template = "floor", batch = "tribe_party")
     public static void partyReadsTheTarget(GameTestHelper helper) {
@@ -339,6 +345,7 @@ public final class TribeWorkGameTests {
     }
 
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        unclaim(helper, t); // else nobody can build in the arenas next door
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
     }
@@ -456,25 +463,33 @@ public final class TribeWorkGameTests {
     public static void gathererHarvestsAndReplants(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         clear(helper);
+        alone(helper);
         BlockPos[] field = {new BlockPos(4, 1, 4), new BlockPos(5, 1, 4), new BlockPos(4, 1, 5)};
-        for (BlockPos p : field) {
-            helper.setBlock(p.below(), Blocks.FARMLAND);
-            helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
-        }
         List<CreatureEntity> kin = new ArrayList<>();
         // Members answer their chief and sit while no chief is around, so the chief is here.
         ServerPlayer chief = TestPlayers.mock(helper);
-        Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 1, kin);
-        targets(helper, t, Roles.GATHERER, 1);
-        TribeRoles.recheck(server, t);
-        helper.succeedWhen(() -> {
+        Tribe[] made = {null};
+        helper.startSequence().thenWaitUntil(() -> {
+            // A boss arena that stood overhead leaves the ground dark for a moment, and wheat set in the dark pops off.
+            for (BlockPos p : field)
+                helper.assertTrue(helper.getLevel().getRawBrightness(helper.absolutePos(p), 0) > 8, "Light enough for wheat at " + p);
+        }).thenExecute(() -> {
+            for (BlockPos p : field) {
+                helper.setBlock(p.below(), Blocks.FARMLAND);
+                helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+            }
+            made[0] = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 1, kin);
+            targets(helper, made[0], Roles.GATHERER, 1);
+            TribeRoles.recheck(server, made[0]);
+        }).thenWaitUntil(() -> {
+            Tribe t = made[0];
             for (BlockPos p : field)
                 helper.assertTrue(helper.getBlockState(p).is(Blocks.WHEAT) && !((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(p)),
                         "Harvested and replanted at " + p + ": " + helper.getBlockState(p) + " below " + helper.getBlockState(p.below()) + " role " + role(helper, t, kin.get(0)) + " at " + kin.get(0).blockPosition() + " job " + kin.get(0).work.job());
             Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
             helper.assertTrue(now.food() > 0, "The harvest reached the Totem: " + now.food());
             cleanUp(helper, now);
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = "floor", batch = "tribe_work_pen", timeoutTicks = 200)
@@ -531,7 +546,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(stake.turned().turns() == (2 | dev.primordia.core.work.Blueprint.MIRROR), "Turning keeps the flip");
 
         var cards = TribeHuts.cards(server, t.id());
-        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == 3), "Every hut offers three styles");
+        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == (c.hut().startsWith("rack_") ? 1 : 3)), "Every hut offers three styles, a weapon rack one");
         helper.assertTrue(cards.stream().flatMap(c -> c.styles().stream()).noneMatch(st -> st.need().containsKey("primordia:painted_planks")),
                 "Hut paint is listed as the oak planks that pay for it");
 

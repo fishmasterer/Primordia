@@ -772,7 +772,7 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, 0, List.of(), cardView(p));
+                    true, 0, 0, List.of(), cardView(p), 0);
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
@@ -790,7 +790,7 @@ public final class Tribes {
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
-                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE);
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t));
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
             if (tribe.isPresent()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));

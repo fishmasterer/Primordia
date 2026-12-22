@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.core.voyage.Temperament;
+import dev.primordia.core.faction.DeedKind;
 import dev.primordia.core.voyage.talk.Calls;
 import dev.primordia.core.voyage.talk.LineSet;
 import dev.primordia.core.voyage.talk.Mood;
@@ -149,8 +150,11 @@ public final class TalkTests {
                 && TalkRules.reply("tone_proud", true, 0, false, false) == Say.OPENING_PROUD && TalkRules.reply("plea_yes", true, 8, false, false) == Say.PLEA_YES);
         check("every call is an occasion of its own", java.util.Arrays.stream(Calls.Kind.values()).map(k -> k.say).distinct().count() == Calls.Kind.values().length);
         check("the first words a town can choose are deeds empires feel", EmpireDeeds.ALL.containsAll(List.of(EmpireDeeds.GREET_WARM, EmpireDeeds.GREET_PROUD))
-                && Temperament.of("warlike").feels(EmpireDeeds.GREET_PROUD) > 0 && Temperament.of("warlike").feels(EmpireDeeds.GREET_WARM) < 0
-                && Temperament.of("envoy").feels(EmpireDeeds.GREET_WARM) > 0 && Temperament.of("envoy").feels(EmpireDeeds.GREET_PROUD) < 0);
+                && DeedKind.feels(EmpireDeeds.GREET_PROUD, "warlike") > 0 && DeedKind.feels(EmpireDeeds.GREET_WARM, "warlike") < 0
+                && DeedKind.feels(EmpireDeeds.GREET_WARM, "envoy") > 0 && DeedKind.feels(EmpireDeeds.GREET_PROUD, "envoy") < 0);
+        check("a kind word or a hard one is an occasion, and so is a deed that moved nothing", TalkRules.reply("compliment", true, 2, false, false) == Say.COMPLIMENT
+                && TalkRules.reply("insult", true, -3, false, false) == Say.INSULT && TalkRules.reply("compliment", true, 0, false, false, true) == Say.NO_EFFECT
+                && TalkRules.reply("gift", true, 0, false, false, true) == Say.GIFT_SHRUG && TalkRules.reply("gift", true, 2, false, false, true) == Say.GIFT);
     }
 
     private static Empire empire(String trait) {
@@ -192,13 +196,14 @@ public final class TalkTests {
     }
 
     static void memory() {
-        List<TalkRules.Heard> heard = new ArrayList<>();
-        TalkRules.remember(heard, new TalkRules.Heard("gift", 3, 4));
-        TalkRules.remember(heard, new TalkRules.Heard("gift", 3, 2));
-        TalkRules.remember(heard, new TalkRules.Heard("gift", 4, 4));
-        check("the same thing on the same day is one memory", heard.equals(List.of(new TalkRules.Heard("gift", 3, 6), new TalkRules.Heard("gift", 4, 4))));
-        for (int i = 0; i < 20; i++) TalkRules.remember(heard, new TalkRules.Heard("job", 10 + i, 1));
-        check("the oldest memories go first", heard.size() == TalkRules.HEARD_KEPT && heard.get(0).day() == 22 && heard.get(heard.size() - 1).day() == 29);
+        check("standing is read in the glossary's five bands, from four thresholds in data", TalkRules.band(-50) == dev.primordia.core.social.Reputation.Band.HOSTILE
+                && TalkRules.band(-49) == dev.primordia.core.social.Reputation.Band.WARY && TalkRules.band(0) == dev.primordia.core.social.Reputation.Band.NEUTRAL
+                && TalkRules.band(30) == dev.primordia.core.social.Reputation.Band.FRIENDLY && TalkRules.band(70) == dev.primordia.core.social.Reputation.Band.ALLIED);
+        for (int m = -100; m <= 100; m++)
+            if (TalkRules.band(m) != dev.primordia.core.social.Reputation.band(m)) check("the bands agree with every other meter's at " + m, false);
+        check("a philosophy fits a temperament it likes, and not one it dislikes, within ten", TalkRules.fit(dev.primordia.core.voyage.Philosophy.MERCHANT, "trader", Temperament.of("trader")) > 0
+                && TalkRules.fit(dev.primordia.core.voyage.Philosophy.CONQUEROR, "warden", Temperament.of("warden")) == -TalkRules.FIT_MOST
+                && TalkRules.fit(null, "trader", Temperament.of("trader")) == 0);
     }
 
     static void calls() {
@@ -211,7 +216,8 @@ public final class TalkTests {
         check("only a few wait, and the least of them makes room", waiting.size() == Calls.MOST && Calls.add(waiting, new Calls.Call("e", Calls.Kind.PLEA, 3, "a", 0)) && waiting.size() == Calls.MOST
                 && Calls.from(waiting, "b").isEmpty() && Calls.from(waiting, "a").isPresent());
         check("a greeting does not push out anything graver", !Calls.add(waiting, new Calls.Call("f", Calls.Kind.GREET, 3, "", 0)) && waiting.size() == Calls.MOST);
-        check("an old call lapses", !Calls.lapse(waiting, 5) && Calls.lapse(waiting, 6) && Calls.from(waiting, "a").isEmpty() && Calls.from(waiting, "e").isPresent() && Calls.lapse(waiting, 7) && waiting.isEmpty());
+        check("an old call lapses, and is handed back", Calls.lapse(waiting, 5).isEmpty() && Calls.lapse(waiting, 6).size() == 3 && Calls.from(waiting, "a").isEmpty() && Calls.from(waiting, "e").isPresent()
+                && Calls.lapse(waiting, 7).equals(List.of(new Calls.Call("e", Calls.Kind.PLEA, 3, "a", 0))) && waiting.isEmpty());
         check("small things are not worth a call", !Calls.worthACall(2) && Calls.worthACall(3) && Calls.worthACall(-12));
     }
 

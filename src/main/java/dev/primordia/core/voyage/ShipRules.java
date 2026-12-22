@@ -14,6 +14,8 @@ public final class ShipRules {
     /** A Star scoop gathers one unit for this many seconds flown above {@link #SCOOP_ALTITUDE}. */
     public static final int SCOOP_SECONDS = 60;
     public static final int SCOOP_ALTITUDE = 160;
+    /** The share of its hull a ship at a dock gets back each second. */
+    public static final double DOCK_MENDS = 0.02;
     /** A Cargo magnet lifts items this far away. */
     public static final double MAGNET_REACH = 6;
 

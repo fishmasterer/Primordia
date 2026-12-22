@@ -32,6 +32,8 @@ public final class SocialRules {
     public static final int MAX_MISSES = 3;
     /** A wish lasts this long; a display key then rests this long. */
     public static final int WISH_TICKS = 120, DISPLAY_COOLDOWN_TICKS = 40;
+    /** After a wish is copied, the next comes this much later: time for a teammate to copy it too, and add to it. */
+    public static final int TEAM_PAUSE_TICKS = 30;
     public static final double FOOD_WISH_CHANCE = 0.1, LIKED_WISH_CHANCE = 0.7;
     /** Players in social stance this close start an encounter. */
     public static final double RANGE = 8;

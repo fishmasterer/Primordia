@@ -66,7 +66,7 @@ public final class Jobs {
     static void register() {
         WorldClock.everyPlayer(100, Jobs::notice);
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> {
-            if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED));
+            if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED, 1, e.getServerPlayer()));
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof Voids.CorsairEntity && e.getSource().getEntity() instanceof ServerPlayer p) corsairDown(p, Galaxies.at(p));
@@ -89,8 +89,8 @@ public final class Jobs {
         int[] now = {Galaxies.Data.get(p.server).charted(town.id()).size(), surveyed};
         int[] was = seen.get().put(p.getUUID(), now);
         if (was == null) return;
-        if (now[0] > was[0]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.CHART_STAR);
-        if (now[1] > was[1]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.SURVEY_SPECIES);
+        if (now[0] > was[0]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.CHART_STAR, 1, p);
+        if (now[1] > was[1]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.SURVEY_SPECIES, 1, p);
     }
 
     /** A player brought a Corsair down at a star: it counts for every job their town has open there. */
@@ -119,6 +119,14 @@ public final class Jobs {
 
     /** The jobs a giver (an empire, or {@link #TOWN}) has open for a town, with any empty place filled. */
     static List<EmpireJob> open(MinecraftServer server, UUID town, String giver) {
+        return open(server, town, giver, null);
+    }
+
+    /**
+     * As above, from where a player is: a hunt offered now is told from that star ("about 30 from here"). With no
+     * player, from the giver's home star.
+     */
+    static List<EmpireJob> open(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
         List<EmpireJob> favours = Empires.get(giver).map(Empire::favours).orElse(List.of());
@@ -131,7 +139,7 @@ public final class Jobs {
             return b.open;
         }
         if (b.open.size() >= EmpireJob.OPEN) return b.open;
-        List<EmpireJob> choices = choices(server, town, giver);
+        List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
         while (b.open.size() < EmpireJob.OPEN) {
             Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open);
@@ -148,11 +156,12 @@ public final class Jobs {
     }
 
     /** Everything this giver could ask of this town now. Nothing already done is among them. */
-    private static List<EmpireJob> choices(MinecraftServer server, UUID town, String giver) {
+    private static List<EmpireJob> choices(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here, int serial) {
         List<EmpireJob> out = new ArrayList<>();
         Galaxy g = Galaxies.galaxy(server);
         EmpireGen.Realm realm = EmpireRealms.realms(server).get(giver);
         Star from = realm == null ? g.home() : g.star(realm.home()).orElseThrow();
+        out.addAll(Hunts.choices(server, town, giver, here == null ? from : here, serial));
         for (Spice s : Spice.values()) {
             if (s == Spice.DUSTROOT) continue; // only a living Fallow grows it: too much to ask
             out.add(new EmpireJob(EmpireJob.Kind.DELIVER, s.id, 2 * SpiceRules.LOT, 4 * s.base, 5));
@@ -184,7 +193,7 @@ public final class Jobs {
     }
 
     /** How much of a job is done, up to what it needs. Spice counts what the player carries. */
-    static int progress(ServerPlayer p, UUID town, EmpireJob j) {
+    static int progress(ServerPlayer p, UUID town, String giver, EmpireJob j) {
         MinecraftServer server = p.server;
         int n = switch (j.kind()) {
             case DELIVER -> Spice.byId(j.target()).map(s -> Empires.count(p, Empires.item(s))).orElse(0);
@@ -194,6 +203,7 @@ public final class Jobs {
                 yield j.target().isEmpty() ? charted.size() - j.base() : star(Galaxies.galaxy(server), j.target()).filter(s -> charted.contains(s.address())).isPresent() ? 1 : 0;
             }
             case CONTACT -> EmpireRealms.Data.get(server).contact(town, j.target()).isPresent() ? 1 : 0;
+            case FETCH, SEEK -> Hunts.carries(p, Hunts.key(town, giver, j)) ? 1 : 0;
             default -> j.done();
         };
         return Math.max(0, Math.min(j.need(), n));
@@ -201,10 +211,10 @@ public final class Jobs {
 
     /** Hands in a finished job where it was offered: the pay, the standing, and another in its place. */
     static boolean handIn(ServerPlayer p, UUID town, String giver, int index) {
-        List<EmpireJob> open = open(p.server, town, giver);
+        List<EmpireJob> open = open(p.server, town, giver, Galaxies.at(p));
         if (index < 0 || index >= open.size()) return false;
         EmpireJob j = open.get(index);
-        if (progress(p, town, j) < j.need()) {
+        if (progress(p, town, giver, j) < j.need()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.job.not_done");
             return false;
         }
@@ -220,13 +230,14 @@ public final class Jobs {
         List<EmpireJob> open = open(p.server, town, giver);
         EmpireJob j = open.get(index);
         if (j.kind() == EmpireJob.Kind.DELIVER) Empires.take(p, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need());
+        if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
         Money.earn(p, j.pay(), MoneyRules.JOB);
         open.remove(index);
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         d.boards.get(Empires.key(town, giver)).done++;
         d.setDirty();
-        if (!giver.equals(TOWN)) Relations.change(p.server, Side.town(town), Empire.side(giver), j.standing());
-        open(p.server, town, giver);
+        if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
+        open(p.server, town, giver, Galaxies.at(p));
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));
         return true;
@@ -235,19 +246,23 @@ public final class Jobs {
     /** The jobs as the hail screen lists them, each with what it is about by name. */
     static ListTag rows(ServerPlayer p, UUID town, String giver) {
         ListTag out = new ListTag();
-        for (EmpireJob j : open(p.server, town, giver)) {
+        for (EmpireJob j : open(p.server, town, giver, Galaxies.at(p))) {
             String name = switch (j.kind()) {
                 case SURVEY -> Planets.get(j.target()).map(Planet::name).orElse(j.target());
                 case CONTACT -> Empires.get(j.target()).map(Empire::name).orElse(j.target());
+                case FETCH, SEEK -> Empires.get(giver).map(Empire::name).orElse(giver); // the place is for the clues to tell
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
-            out.add(row(j, name, progress(p, town, j)));
+            CompoundTag row = row(j, name, progress(p, town, giver, j));
+            if (j.kind().hunt()) row.put("Marks", Hunts.marks(p.server, town, j));
+            out.add(row);
         }
         return out;
     }
 
     static CompoundTag row(EmpireJob j, String name, int have) {
         CompoundTag t = write(j);
+        if (j.kind().hunt()) t.remove("Target"); // the place the clues are there to hide: kept in the save only
         t.putString("Name", name);
         t.putInt("Have", have);
         return t;
@@ -255,7 +270,7 @@ public final class Jobs {
 
     // ---- saving -----------------------------------------------------------------------------------------------
 
-    static CompoundTag write(EmpireJob j) {
+    public static CompoundTag write(EmpireJob j) {
         CompoundTag t = new CompoundTag();
         t.putString("Kind", j.kind().id);
         t.putString("Target", j.target());
@@ -265,18 +280,46 @@ public final class Jobs {
         t.putInt("Pay", j.pay());
         t.putInt("Standing", j.standing());
         t.putString("Text", j.text());
+        // A hunt's clues, and how far along it is: written only for a hunt, so other jobs save as they always did.
+        if (!j.clues().isEmpty()) {
+            ListTag clues = new ListTag();
+            j.clues().forEach(c -> clues.add(net.minecraft.nbt.StringTag.valueOf(c.encode())));
+            t.put("Clues", clues);
+        }
+        if (j.hop() != 0) t.putInt("Hop", j.hop());
         return t;
     }
 
     public static Optional<EmpireJob> read(CompoundTag t) {
+        List<dev.primordia.core.galaxy.Clues.Clue> clues = new ArrayList<>();
+        for (net.minecraft.nbt.Tag c : t.getList("Clues", net.minecraft.nbt.Tag.TAG_STRING)) dev.primordia.core.galaxy.Clues.Clue.decode(c.getAsString()).ifPresent(clues::add);
         return EmpireJob.Kind.byId(t.getString("Kind")).map(k -> new EmpireJob(k, t.getString("Target"), t.getInt("Need"), t.getInt("Base"), t.getInt("Done"),
-                t.getInt("Pay"), t.getInt("Standing"), t.getString("Text")));
+                t.getInt("Pay"), t.getInt("Standing"), t.getString("Text"), clues, t.getInt("Hop")));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
 
     public static List<EmpireJob> forTestsOpen(MinecraftServer server, UUID town, String giver) {
         return List.copyOf(open(server, town, giver));
+    }
+
+    /** The written favours done, and these jobs open in place of any. */
+    public static void forTestsPut(MinecraftServer server, UUID town, String giver, List<EmpireJob> jobs) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
+        b.done = Math.max(b.done, Empires.get(giver).map(Empire::favours).orElse(List.of()).size());
+        b.open.clear();
+        b.open.addAll(jobs);
+        d.setDirty();
+    }
+
+    /** As the screens list them, with how far along each is for this player. */
+    public static List<Integer> forTestsProgress(ServerPlayer p, UUID town, String giver) {
+        return open(p.server, town, giver).stream().map(j -> progress(p, town, giver, j)).toList();
+    }
+
+    public static ListTag forTestsRows(ServerPlayer p, UUID town, String giver) {
+        return rows(p, town, giver);
     }
 
     public static void forTestsCorsairDown(ServerPlayer p, String star) {

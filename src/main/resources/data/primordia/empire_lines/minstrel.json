@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "no_effect", "temperament": ["minstrel"], "lines": ["That song has been sung. Another verse adds nothing.", "Lovely, but the tune has ended.", "We have heard this melody enough to know it."]},
     {"say": "greet_first", "temperament": ["minstrel"], "lines": ["A new voice! Sing out, stranger: we are {empire}, and we collect songs. What is {town}'s?", "Oh, visitors! It has been so quiet. We are {empire}. Stay a while?", "Hello, hello! {empire} bids you welcome. Tell us a story of where you come from."]},
     {"say": "greet", "temperament": ["minstrel"], "mood": ["warm", "pleased"], "lines": ["{player}! You came back! We wrote a verse about you.", "{town}! The hall is brighter already.", "Our favourite audience. What news, what songs?"]},
     {"say": "greet", "temperament": ["minstrel"], "mood": ["wary"], "lines": ["A visitor! We do not know your tune yet, {town}.", "Hello, {player}. Come often and we will be friends; that is how it works with us.", "New faces. Good. Stay and talk."]},

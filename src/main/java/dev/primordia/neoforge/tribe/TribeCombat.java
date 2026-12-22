@@ -25,7 +25,7 @@ import java.util.UUID;
 public final class TribeCombat {
     private TribeCombat() {}
 
-    static final ResourceLocation ROLE_ATTACK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_role_attack");
+    public static final ResourceLocation ROLE_ATTACK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_role_attack");
     static final ResourceLocation ROLE_ARMOUR = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_role_armour");
 
     static void register() {
@@ -64,9 +64,9 @@ public final class TribeCombat {
                 net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.3f);
     }
 
-    /** Sets a member's fighting modifiers for its role; members out of a fighting role lose them. */
-    public static void apply(CreatureEntity c, String role, double skill, boolean tool) {
-        set(c.getAttribute(Attributes.ATTACK_DAMAGE), ROLE_ATTACK, TribeCombatRules.attackDelta(role, skill, tool),
+    /** Sets a member's fighting modifiers for its role and weapon; members out of a fighting role lose the skill's. */
+    public static void apply(CreatureEntity c, String role, double skill, boolean tool, java.util.Optional<dev.primordia.core.tribe.Weapon> weapon) {
+        set(c.getAttribute(Attributes.ATTACK_DAMAGE), ROLE_ATTACK, TribeCombatRules.attackDelta(role, skill, weapon),
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         set(c.getAttribute(Attributes.ARMOR), ROLE_ARMOUR, TribeCombatRules.armour(role, tool), AttributeModifier.Operation.ADD_VALUE);
     }

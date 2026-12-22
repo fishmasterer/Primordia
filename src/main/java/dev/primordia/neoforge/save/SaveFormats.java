@@ -135,6 +135,11 @@ public final class SaveFormats {
     // ---- Tribe and civilization world data (versioned from 0.22.x; older files have no DataVersion, which reads as v0) ----------
     // Influence already wrote DataVersion 1 by hand, which matches v1 here.
 
+    /** World data {@code primordia_tide_pool} (OldOne.Data): the day each pool last beat the Old One. */
+    public static final Migrations<CompoundTag> TIDE_POOL_WORLD = Versioned.nbt("tide_pool_world")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -168,10 +173,29 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
+    /**
+     * World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs.
+     * v2 (clue hunts): a job may carry {@code Clues} (each {@code Clues.Clue#encode}) and {@code Hop}, and kinds
+     * {@code fetch} and {@code seek} are offered. Kinds are saved by id, never by place. Older jobs have neither field
+     * and load as they are, so the step changes nothing.
+     */
     public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
             .step(0, Versioned.introduced())
+            .step(1, tag -> tag)
+            .step(2, SaveFormats::realmsMemories)
             .build();
+
+    /**
+     * v3 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
+     * is made of. The old {@code Heard} list was only for show and the {@code Deeds} days only kept each kind to once a
+     * day, so both go. A pair's meter is in the relations ledger, which this step can't reach: it becomes one slowly
+     * fading memory the first time the pair is next asked for ({@code Standing.bond}).
+     */
+    static CompoundTag realmsMemories(CompoundTag in) {
+        in.remove("Heard");
+        in.remove("Deeds");
+        return in;
+    }
 
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
@@ -202,6 +226,12 @@ public final class SaveFormats {
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
             .step(6, SaveFormats::voyageKiln)
+            .step(7, SaveFormats::voyageTints)
+            .build();
+
+    /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
+    public static final Migrations<Dynamic<?>> PAINTED_BIOMES = Versioned.dynamic("painted_biomes")
+            .step(0, Versioned.introduced())
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -305,6 +335,16 @@ public final class SaveFormats {
         return in;
     }
 
+    /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
+    static CompoundTag voyageTints(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (!((CompoundTag) t).contains("Tint")) {
+                ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
+                ((CompoundTag) t).putLong("TintDay", -1);
+            }
+        return in;
+    }
+
     /**
      * v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and the Kindling's pools of charges: the pool
      * each player and each town draws on, and what each pool has used. Nobody had one before.
@@ -347,9 +387,17 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran. */
+    /**
+     * World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran.
+     * v2 (planet character): a recipe may carry {@code character} (who lives there, its day, sky, weather and life's
+     * grade). A v1 recipe has none and reads as {@code PlanetCharacter.none}; with {@code upgradeSavedPlanets} on it
+     * is dealt people, day, sky and weather the next time it opens (never hazards, land or finds). The step changes
+     * nothing on disk: the version is there so that a release from before characters warns before it saves a v2 file
+     * and drops them.
+     */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
+            .step(1, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */
@@ -461,7 +509,26 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> TRIBE_WORK = Versioned.nbt("tribe_work")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::tribeWorkAutoOff)
+            .step(2, SaveFormats::tribeWorkFreeSpear)
             .build();
+
+    /**
+     * v3 (tribe tools, brief T1): the spear a Watch Post gave hunters moves to its own rack. A tribe saved with a Watch
+     * Post, standing or being repaired, owns a spear rack that needs no building, so nothing gets weaker.
+     */
+    static CompoundTag tribeWorkFreeSpear(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            boolean post = false;
+            for (net.minecraft.nbt.Tag h : c.getList("Huts", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                if (h instanceof CompoundTag ht && "watch_post".equals(ht.getString("Kind")) && (ht.getBoolean("Done") || ht.getBoolean("Repair"))) post = true;
+            if (!post) continue;
+            CompoundTag gear = c.getCompound("Gear");
+            gear.putBoolean("FreeSpear", true);
+            c.put("Gear", gear);
+        }
+        return in;
+    }
 
     /**
      * v2 (job system redesign): Auto head counts, locked counts, pins and the job order. A tribe saved before keeps the

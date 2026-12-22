@@ -67,8 +67,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /**
      * The name over a creature you point at, in the mod's own look (tribe playtest, Dec 2026: "better design for
      * hovering names"): the body face on a dark plate with a coloured rule under it, in place of vanilla's grey box.
-     * The colour says whose it is: teal for yours, sand for another's companion or kin, cream for the wild, red when
-     * downed. A hurt creature shows its health as a thin bar under the rule.
+     * The colour says whose it is: teal for yours, sand for another's companion or kin, coral for a rival tribe's, cream for the wild,
+     * red when downed. A hurt creature shows its health as a thin bar under the rule.
      */
     @Override
     protected void renderNameTag(CreatureEntity e, net.minecraft.network.chat.Component name, PoseStack pose, MultiBufferSource buffers,
@@ -78,8 +78,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (at == null) return;
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
         boolean mine = viewer != null && e.isTame() && viewer.getUUID().equals(e.getOwnerUUID());
+        var belongs = e.belonging();
         int ink = e.isDowned() ? dev.primordia.neoforge.client.ui.Tidepool.BAD_LIGHT : mine ? dev.primordia.neoforge.client.ui.Tidepool.DNA
-                : e.isTame() ? dev.primordia.neoforge.client.ui.Tidepool.SAND : dev.primordia.neoforge.client.ui.Tidepool.TEXT;
+                : belongs == dev.primordia.core.tribe.Belonging.RIVAL ? dev.primordia.neoforge.client.ui.Tidepool.ATTACK
+                : e.isTame() || belongs == dev.primordia.core.tribe.Belonging.KIN ? dev.primordia.neoforge.client.ui.Tidepool.SAND
+                : dev.primordia.neoforge.client.ui.Tidepool.TEXT;
         var font = dev.primordia.neoforge.client.ui.Tidepool.font();
         String text = name.getString();
         int w = font.width(text), half = w / 2 + 4;

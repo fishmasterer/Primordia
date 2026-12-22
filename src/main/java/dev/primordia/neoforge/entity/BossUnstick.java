@@ -359,6 +359,14 @@ public final class BossUnstick {
         return level.noCollision(boss, Unstick.boxAt(boss, p).expandTowards(0, Math.max(0, boss.getY() - p.getY()), 0));
     }
 
+    /** Leaps off a height it can't walk down from, towards whoever it is fighting. */
+    void hopDown() {
+        if (!(boss.level() instanceof ServerLevel level) || leaping()) return;
+        LivingEntity t = boss.getTarget();
+        BlockPos exit = exit(level, walk(level, boss.blockPosition(), null), t != null ? t.blockPosition() : boss.blockPosition(), null);
+        if (exit != null) leap(level, exit);
+    }
+
     // ---- leaping ---------------------------------------------------------------------------------------------
 
     private void leap(ServerLevel level, BlockPos to) {

@@ -87,8 +87,7 @@ final class EmpireCommands {
                                             String id = StringArgumentType.getString(c, "empire");
                                             if (t.isEmpty() || Empires.get(id).isEmpty()) return fail(c.getSource(), "No such empire: " + id);
                                             var server = c.getSource().getServer();
-                                            Relation r = Empires.relation(server, t.get().id(), id);
-                                            Relations.change(server, Side.town(t.get().id()), Empire.side(id), IntegerArgumentType.getInteger(c, "n") - r.meter());
+                                            Standing.setMeter(server, t.get().id(), id, IntegerArgumentType.getInteger(c, "n"));
                                             return ok(c.getSource(), "Meter with " + Empires.get(id).get().name() + " is now " + Empires.relation(server, t.get().id(), id).meter());
                                         }))))
                                 .then(Commands.literal("stance").then(Commands.argument("empire", StringArgumentType.string()).suggests(EMPIRES)

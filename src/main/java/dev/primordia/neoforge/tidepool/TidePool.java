@@ -393,8 +393,8 @@ public final class TidePool {
         modifier(p, Attributes.ARMOR_TOUGHNESS, "toughness", -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.OXYGEN_BONUS, "oxygen", 1024, AttributeModifier.Operation.ADD_VALUE);
-        // Jet fins (found on Glimmerfry) are the one swim part that makes you faster.
-        modifier(p, Attributes.MOVEMENT_SPEED, "jet", Forms.genome(p).map(dev.primordia.core.tidepool.SwimParts::jetSpeed).orElse(0.0),
+        // Jet fins (found on Glimmerfry) make you faster; cilia (found on Nippers) slower but sharper.
+        modifier(p, Attributes.MOVEMENT_SPEED, "jet", Forms.genome(p).map(dev.primordia.core.tidepool.SwimParts::swimSpeed).orElse(0.0),
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", -1.5, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.BLOCK_INTERACTION_RANGE, "block_reach", -2.5, AttributeModifier.Operation.ADD_VALUE);

@@ -46,6 +46,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -60,6 +61,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import javax.annotation.Nullable;
@@ -84,6 +88,11 @@ public final class Finds {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Finds::openChest);
+        NeoForge.EVENT_BUS.addListener(Finds::keepChest);
+        NeoForge.EVENT_BUS.addListener(Finds::keepChestFromBlasts);
+        NeoForge.EVENT_BUS.addListener((LivingDestroyBlockEvent e) -> {
+            if (findChest(e.getEntity().level(), e.getPos()).isPresent()) e.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener(Finds::guardianFalls);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             // A guardian whose fight was lost with a restart goes back to sleep.
@@ -336,15 +345,40 @@ public final class Finds {
         return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "chests/site_" + kind.id()));
     }
 
-    /** Opening a find's chest gives this player their own share, once, instead of what is in it. */
+    /**
+     * The find whose chest stands at {@code pos}, if a chest does. Pistons can't move a chest, as they can't move any
+     * block that holds things, so breaking and blasts are all there is to refuse.
+     */
+    static Optional<Here> findChest(Level level, BlockPos pos) {
+        if (!(level.getBlockState(pos).getBlock() instanceof ChestBlock)) return Optional.empty();
+        return at(level, pos, SiteShapes.Role.CHEST);
+    }
+
+    /**
+     * Opening a find's chest gives this player their own share, once, instead of what is in it. A find's chest is built
+     * empty; one with a loot table or anything in it was built before shares (or was filled since), and opens as a
+     * chest, so nothing in it is locked away.
+     */
     static void openChest(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.isSpectator()) return;
-        if (!(e.getLevel().getBlockState(e.getPos()).getBlock() instanceof ChestBlock)) return;
-        Optional<Here> h = at(e.getLevel(), e.getPos(), SiteShapes.Role.CHEST);
+        Optional<Here> h = findChest(e.getLevel(), e.getPos());
         if (h.isEmpty()) return;
+        if (e.getLevel().getBlockEntity(e.getPos()) instanceof ChestBlockEntity c && (c.getLootTable() != null || !c.isEmpty())) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
         takeShare(p, h.get(), e.getPos());
+    }
+
+    /** A find's chest can't be broken in survival, or no one after could take their share. */
+    static void keepChest(BlockEvent.BreakEvent e) {
+        if (e.getPlayer() != null && e.getPlayer().isCreative()) return;
+        if (e.getLevel() instanceof Level level && findChest(level, e.getPos()).isPresent()) e.setCanceled(true);
+    }
+
+    /** Nor blown up. */
+    static void keepChestFromBlasts(ExplosionEvent.Detonate e) {
+        if (!(e.getLevel() instanceof PlanetLevel)) return;
+        e.getAffectedBlocks().removeIf(pos -> findChest(e.getLevel(), pos).isPresent());
     }
 
     /** Gives a player their share of a find's chest. The items given; none if they had theirs. */

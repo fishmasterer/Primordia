@@ -1,0 +1,60 @@
+{
+  "default": {
+    "base": 2,
+    "repeat": 1,
+    "min": -6,
+    "max": 6,
+    "decay": 0.1,
+    "size": 1
+  },
+  "by_temperament": {
+    "builder": {
+      "base": 1,
+      "repeat": 1,
+      "min": -3,
+      "max": 3,
+      "decay": 0.1,
+      "size": 1
+    },
+    "envoy": {
+      "base": 3,
+      "repeat": 1,
+      "min": -9,
+      "max": 9,
+      "decay": 0.1,
+      "size": 1
+    },
+    "hoarder": {
+      "base": 0,
+      "repeat": 1,
+      "min": 0,
+      "max": 0,
+      "decay": 0.1,
+      "size": 1
+    },
+    "minstrel": {
+      "base": 3,
+      "repeat": 1,
+      "min": -9,
+      "max": 9,
+      "decay": 0.1,
+      "size": 1
+    },
+    "scholar": {
+      "base": 1,
+      "repeat": 1,
+      "min": -3,
+      "max": 3,
+      "decay": 0.1,
+      "size": 1
+    },
+    "warlike": {
+      "base": -2,
+      "repeat": 1,
+      "min": -6,
+      "max": 6,
+      "decay": 0.1,
+      "size": 1
+    }
+  }
+}

@@ -143,4 +143,61 @@ public final class TribeRules {
     public static int hatchFood(boolean hearthbound) {
         return hearthbound ? HATCH_FOOD_HEARTHBOUND : HATCH_FOOD;
     }
+    // ---- the chief's staff and Show (brief T5, T6) --------------------------------------------------------------
+
+    /**
+     * The Chief's Staff: members within this many blocks of the chief (or of the Totem, where the kin hold it while the
+     * chief is away) work {@link #STAFF_WORK} better and hold {@link #STAFF_HOLD} longer in a fight.
+     */
+    public static final double STAFF_RANGE = 16, STAFF_WORK = 0.10, STAFF_HOLD = 0.10;
+
+    /** What a member under the staff takes from a blow: holding 10% longer is a tenth more blows to fall. */
+    public static float staffedDamage(float damage) {
+        return (float) (damage / (1 + STAFF_HOLD));
+    }
+
+    /** Show for each rack or instrument stand, each member, and the raised staff. Outfit points count as they are. */
+    public static final double SHOW_PER_TOOL = 1, SHOW_PER_MEMBER = 0.5, SHOW_STAFF = 2;
+
+    /**
+     * Show: how a tribe sizes up to others by its tools, numbers and dress (Spore's tribal gear score). Racks and stands
+     * owned, members, the party's average outfit points ({@link OutfitRules}) and the chief's staff. Never part of any
+     * fight number.
+     */
+    public static double standingShow(int tools, int members, double outfitAverage, boolean staff) {
+        return SHOW_PER_TOOL * Math.max(0, tools) + SHOW_PER_MEMBER * Math.max(0, members)
+                + Math.max(0, Math.min(OutfitRules.MAX_POINTS, outfitAverage)) + (staff ? SHOW_STAFF : 0);
+    }
+
+    /** A wild rival's Show: its members, the instruments it plays ({@link MusicRules#kinds}) and its chief's staff. */
+    public static double rivalShow(int members, int size) {
+        return standingShow(MusicRules.kinds(size), members, 0, true);
+    }
+
+    /** The most a first meeting can warm a rival, and the Show that earns a meter point. */
+    public static final int FIRST_IMPRESSION_MAX = 15;
+    public static final double SHOW_PER_IMPRESSION = 2;
+
+    /** The meter shift a rival starts with when it first meets a tribe of this Show: 0 to {@link #FIRST_IMPRESSION_MAX}. */
+    public static int firstImpression(double show) {
+        return (int) Math.max(0, Math.min(FIRST_IMPRESSION_MAX, Math.floor(show / SHOW_PER_IMPRESSION)));
+    }
+
+    /** Show a tribe needs before a full band's performance may count for two ({@link MusicRules#worth}). */
+    public static final double SHOW_FOR_DOUBLE = 8;
+
+    /** How many performances a good one may count for at most, by Show: a plain tribe can't impress twice at once. */
+    public static int performanceCap(double show) {
+        return show >= SHOW_FOR_DOUBLE ? 2 : 1;
+    }
+
+    /** A rival yields to the chief's demand without a fight when the tribe's Show is this many times its own. */
+    public static final double YIELD_RATIO = 1.5;
+    /** Food a yielding rival hands over (at most what it has), and the meter it costs either way. */
+    public static final int TRIBUTE_FOOD = 30, TRIBUTE_METER = -3, REFUSED_METER = -6;
+
+    /** Whether a rival of {@code theirs} Show yields to a demand from a tribe of {@code ours}. */
+    public static boolean yieldsToDemand(double ours, double theirs) {
+        return ours >= theirs * YIELD_RATIO;
+    }
 }

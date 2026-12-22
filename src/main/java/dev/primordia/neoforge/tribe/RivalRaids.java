@@ -164,6 +164,7 @@ public final class RivalRaids {
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.get().put(tribe.id(), raid);
+        TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
             Notify.alert(chief, Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
@@ -246,6 +247,7 @@ public final class RivalRaids {
             c.setPersistenceRequired();
             c.getPersistentData().putBoolean(TAG_RAID, true);
             c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival.id());
+            c.refreshBelonging();
             if (i == 0) {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));

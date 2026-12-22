@@ -1,0 +1,20 @@
+{
+  "default": {
+    "base": -4,
+    "repeat": 0.7,
+    "min": -16,
+    "max": 0,
+    "decay": 0.5,
+    "size": 1
+  },
+  "by_temperament": {
+    "minstrel": {
+      "base": -6,
+      "repeat": 0.7,
+      "min": -24,
+      "max": 0,
+      "decay": 0.5,
+      "size": 1
+    }
+  }
+}

@@ -12,11 +12,8 @@
   "cools": [
     "warlike"
   ],
-  "deeds": {
-    "declare_war": -8,
-    "make_peace": 8,
-    "greet_warm": 3,
-    "greet_proud": -2
+  "likes": {
+    "merchant": 2
   },
   "titles": [
     "Accord",
