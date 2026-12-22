@@ -119,6 +119,20 @@ public final class Rooms {
     private static final double PAD = 5 / 16.0;
 
     private record Cell(Placed module, ModuleKind kind) {
+        Spot spot() {
+            return new Spot(module.x(), module.y(), module.z());
+        }
+
+        /** Whether it is no room, only a way between two. */
+        boolean passage() {
+            return !ROOMS.contains(kind);
+        }
+
+        /** A passage is two wide, but for one that is climbed through. */
+        boolean narrow(Map<Spot, Cell> all) {
+            return passage() && joined(all, this, Side.UP) == null && joined(all, this, Side.DOWN) == null;
+        }
+
         Spot at(int dx, int dy, int dz) {
             return new Spot((module.x() - ShipClass.C.x0) * ACROSS + dx, module.y() * UP + dy, (module.z() - ShipClass.C.z0) * ACROSS + dz);
         }
@@ -148,26 +162,17 @@ public final class Rooms {
 
     /** The inside of a ship. The same modules in the same cells always give the same one. */
     public static Shell of(ShipLayout ship) {
-        Map<Spot, Cell> all = new LinkedHashMap<>();
-        for (Placed p : ship.modules()) p.variant().filter(v -> ROOMS.contains(v.kind())).ifPresent(v -> all.put(new Spot(p.x(), p.y(), p.z()), new Cell(p, v.kind())));
-        // What can be walked to from a door.
-        Map<Spot, Cell> cells = new LinkedHashMap<>();
-        Deque<Cell> next = new ArrayDeque<>();
-        List<Cell> doors = new ArrayList<>();
-        for (Cell c : all.values()) if (c.kind == ModuleKind.BAY_DOOR) doors.add(c);
-        next.addAll(doors);
-        while (!next.isEmpty()) {
-            Cell c = next.poll();
-            if (cells.putIfAbsent(new Spot(c.module.x(), c.module.y(), c.module.z()), c) != null) continue;
-            for (Side s : Side.values()) if (joined(all, c, s) instanceof Cell n) next.add(n);
-        }
+        Map<Spot, Cell> every = new LinkedHashMap<>();
+        for (Placed p : ship.modules()) p.variant().ifPresent(v -> every.put(new Spot(p.x(), p.y(), p.z()), new Cell(p, v.kind())));
+        List<Cell> doors = every.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR).toList();
+        Map<Spot, Cell> all = walked(every, doors), cells = all;
         Map<Spot, Piece> out = new HashMap<>();
         for (Cell c : cells.values())
             for (int x = 0; x <= ACROSS; x++) for (int y = 0; y <= UP; y++) for (int z = 0; z <= ACROSS; z++) {
                 boolean edge = x == 0 || y == 0 || z == 0 || x == ACROSS || y == UP || z == ACROSS;
                 if (y == 0) out.put(c.at(x, y, z), deck(c.kind)); // over the ceiling of a room below
                 else if (edge) out.putIfAbsent(c.at(x, y, z), y == UP ? Piece.DECK : y == 1 ? Piece.WALL_LOW : y == UP - 1 ? Piece.WALL_HIGH : Piece.WALL);
-                else out.put(c.at(x, y, z), Piece.FREE);
+                else out.put(c.at(x, y, z), !c.narrow(all) ? Piece.FREE : y == 1 ? Piece.WALL_LOW : y == UP - 1 ? Piece.WALL_HIGH : Piece.WALL);
             }
         Map<Spot, Side> facing = new HashMap<>();
         Entry helm = null, console = null;
@@ -178,7 +183,8 @@ public final class Rooms {
             for (Side s : FLAT) {
                 Cell n = joined(all, c, s);
                 if (n != null) {
-                    boolean one = n.kind == c.kind;
+                    boolean one = n.kind == c.kind && !c.passage();
+                    if (c.narrow(all)) for (int in = 1; in <= 3; in++) for (int along = 2; along <= 3; along++) for (int up = 1; up < UP; up++) out.put(c.by(s, in, along, up), Piece.FREE);
                     for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.FREE);
                 } else if (GLASS.contains(c.kind) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
                     // From the floor up, so that the smallest body sees out; the whole wall ahead of the helm.
@@ -186,7 +192,7 @@ public final class Rooms {
             }
             // Where four cells of one room meet no post is left standing.
             Cell right = joined(all, c, Side.RIGHT), front = joined(all, c, Side.FRONT);
-            if (right != null && front != null && right.kind == c.kind && front.kind == c.kind
+            if (!c.passage() && right != null && front != null && right.kind == c.kind && front.kind == c.kind
                     && joined(all, right, Side.FRONT) instanceof Cell far && far.kind == c.kind && joined(all, front, Side.RIGHT) == far)
                 for (int up = 1; up < UP; up++) out.put(c.at(ACROSS, up, ACROSS), Piece.FREE);
             if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
@@ -221,6 +227,35 @@ public final class Rooms {
         Entry hatch = null;
         for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
         return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
+    }
+
+    /**
+     * What can be walked to from a door. Rooms that join open into each other. One that is joined to the rest only by a truss, a
+     * tank or an engine has a passage through that, by the shortest way: nobody is shut out of their own cockpit.
+     */
+    private static Map<Spot, Cell> walked(Map<Spot, Cell> every, List<Cell> doors) {
+        Map<Spot, Cell> in = new LinkedHashMap<>();
+        Deque<Cell> next = new ArrayDeque<>(doors);
+        while (!next.isEmpty()) {
+            while (!next.isEmpty()) {
+                Cell c = next.poll();
+                if (in.putIfAbsent(c.spot(), c) != null || c.passage()) continue;
+                for (Side s : Side.values()) if (joined(every, c, s) instanceof Cell n && !n.passage()) next.add(n);
+            }
+            Map<Spot, Cell> from = new HashMap<>();
+            Deque<Cell> far = new ArrayDeque<>(in.values());
+            while (!far.isEmpty() && next.isEmpty()) {
+                Cell c = far.poll();
+                for (Side s : Side.values()) {
+                    if (!(joined(every, c, s) instanceof Cell n) || in.containsKey(n.spot()) || from.putIfAbsent(n.spot(), c) != null) continue;
+                    far.add(n);
+                    if (n.passage()) continue;
+                    for (Cell at = n; at != null; at = from.get(at.spot())) next.add(at);
+                    break;
+                }
+            }
+        }
+        return in;
     }
 
     /** Puts a dashboard at a wall of a room, with a seat before it. */
