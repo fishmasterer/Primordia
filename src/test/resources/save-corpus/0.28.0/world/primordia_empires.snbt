@@ -1,0 +1,35 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {},
+    LastDawn: 0L,
+    News: [],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: 477185019193180289L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "28c83b40-0716-4c62-912b-fd3f50307b19|primordia:galaxy/gametest-climate/0": [L; 0L, 0L],
+        "66d9d566-359a-4b4a-99a6-f625a63bcb70|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "66d9d566-359a-4b4a-99a6-f625a63bcb70|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L],
+        "77f6669c-d108-4594-8646-41c72c9dea01|primordia:galaxy/gametest-away/0": [L; 12L, 0L],
+        "b4fc649f-d2c4-4c6a-ac53-03a0db44e408|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "e702b4e4-ff4b-4984-a0e8-bdf4c62778f8|primordia:the_end": [L; 0L, 0L]
+    }
+}
