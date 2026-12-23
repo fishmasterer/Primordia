@@ -164,7 +164,7 @@ public final class PlanetArenaGameTests {
     @GameTest(template = "floor", batch = "poolPack", timeoutTicks = 500)
     public static void onlySwimmersGoIntoThePool(GameTestHelper helper) {
         Arena a = arena(helper, PlanetArenas.Kind.POOL);
-        CreatureEntity boss = apex(a, ApexDesigns.SELKE, 0, -1, 3);
+        CreatureEntity boss = apex(a, ApexDesigns.SELKE, 0, -1, 0); // too far out to bite from the shore or a sandbar
         boss.setNoAi(true);
         var owner = a.player(0, 0, 12);
         CreatureEntity walker = BossBrainGameTests.ally(a, owner, 1, 11), swimmer = BossBrainGameTests.ally(a, owner, -1, 11);
@@ -182,7 +182,7 @@ public final class PlanetArenaGameTests {
         });
         helper.runAfterDelay(400, () -> {
             helper.assertTrue(boss.isInWater(), "Setup: the boss is in the pool");
-            helper.assertTrue(wet[0] < 20, "It kept its feet dry, but for " + wet[0] + " ticks: " + a.where(walker));
+            helper.assertTrue(wet[0] < 20, "It kept its feet dry, but for " + wet[0] + " ticks: " + a.where(walker) + ", swimmer " + a.where(swimmer) + ", boss " + a.where(boss));
             helper.assertTrue(flat(a, walker) < 11, "And came as near as it could: " + a.where(walker));
             helper.assertTrue(swam[0] > 20 && swimmer.isWithinMeleeAttackRange(boss), "The one with a tail fin went in for " + swam[0] + " ticks, right up to it: " + a.where(swimmer));
             a.done(boss, walker, swimmer);
