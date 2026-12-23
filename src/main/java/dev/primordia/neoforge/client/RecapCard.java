@@ -20,7 +20,7 @@ public final class RecapCard {
 
     static final long SHOW_MS = 9000, FADE_MS = 800;
     private static final int W = 230, H = 58;
-    private static final Theme T = Theme.JOURNAL;
+    private static final Theme T = Theme.CREATURE;
 
     private static LineageRules.Mark mark;
     /** On entering Voyage the card shows the philosophy the four earlier stages made instead of a mark. */

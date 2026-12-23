@@ -332,16 +332,21 @@ public final class RuntimePlanetGameTests {
 
     /**
      * What was left on a planet stands where its recipe says, with something in its chest. Coming near finds it, once,
-     * and a chunk nobody touched comes back with it, while an opened chest stays opened.
+     * and a chunk nobody touched comes back with it. Taking a share of a chest changes no block, so nothing is kept
+     * for it, and the share stays taken.
      */
     @GameTest(template = "floor", batch = "runtime_planets", timeoutTicks = PATIENCE)
     public static void sitesAreBuiltFoundAndKept(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        PlanetRecipe bare = look("Glow woods", "sites", 5, PlanetRecipe.Life.NONE), recipe = bare.withSites(dev.primordia.core.galaxy.PlanetSites.roll(bare));
+        PlanetRecipe bare = look("Glow woods", "sites", 5, PlanetRecipe.Life.NONE);
+        List<dev.primordia.core.galaxy.Site> placed = new java.util.ArrayList<>();
+        for (var kind : List.of(dev.primordia.core.galaxy.Site.Kind.HALL, dev.primordia.core.galaxy.Site.Kind.PROBE, dev.primordia.core.galaxy.Site.Kind.TOWER))
+            dev.primordia.core.galaxy.PlanetSites.one(bare, kind).filter(s -> placed.stream().allMatch(o -> Math.hypot(o.x() - s.x(), o.z() - s.z()) > 120)).ifPresent(placed::add);
+        PlanetRecipe recipe = bare.withSites(placed);
         PlanetId id = recipe.id();
         String planet = id.dimension();
         var sites = recipe.sites();
-        helper.assertTrue(sites.size() >= dev.primordia.core.galaxy.PlanetSites.FEWEST, "It has sites: " + sites);
+        helper.assertTrue(sites.size() >= 2, "It has sites: " + sites);
         var saved = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, recipe).getOrThrow();
         helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(recipe), "A recipe keeps its sites");
         ((net.minecraft.nbt.CompoundTag) saved).remove("sites");
@@ -366,35 +371,30 @@ public final class RuntimePlanetGameTests {
             helper.assertTrue(found.stream().filter(f -> f.startsWith(dev.primordia.core.voyage.SurveyRules.SITE)).count() == i + 1 && found.contains(dev.primordia.core.voyage.SurveyRules.SITE + at), "Found " + sites.get(i) + ": " + found);
             helper.assertTrue(found.contains(dev.primordia.core.voyage.SurveyRules.ALL_SITES) == (i == sites.size() - 1), "The whole set counts once all are found: " + found);
         }
-        // Somebody opens the first chest and takes what's in it.
-        var opened = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chests.get(0));
-        opened.unpackLootTable(p);
-        helper.assertTrue(!opened.isEmpty(), "There is something in it");
-        opened.clearContent();
-        opened.setChanged();
+        // Somebody takes their share of the first chest.
+        var here = dev.primordia.neoforge.voyage.Finds.forTestsAt(level, chests.get(0), dev.primordia.core.galaxy.SiteShapes.Role.CHEST).orElseThrow();
+        helper.assertTrue(!dev.primordia.neoforge.voyage.Finds.takeShare(p, here, chests.get(0)).isEmpty(), "There is something in it for them");
         p.teleportTo(helper.getLevel(), helper.absolutePos(BlockPos.ZERO).getX(), helper.absolutePos(BlockPos.ZERO).getY() + 2, helper.absolutePos(BlockPos.ZERO).getZ(), 0, 0);
-        PlanetLife.forTestsForget(server, p.getUUID(), planet);
         helper.startSequence().thenIdle(2).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts"))
                 .thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
                     int[] did = RuntimePlanets.lastPrune(id).orElseThrow();
-                    helper.assertTrue(did[0] == 1, "Only the opened chest's chunk is kept: " + did[0]);
+                    helper.assertTrue(did[0] == 0, "Taking a share changes no block, so no chunk is kept: " + did[0]);
                     PlanetLevel again = (PlanetLevel) RuntimePlanets.open(server, id);
-                    var first = (net.minecraft.world.level.block.entity.ChestBlockEntity) again.getBlockEntity(chests.get(0));
-                    helper.assertTrue(first != null && first.getLootTable() == null && first.isEmpty(), "The opened one is still empty");
-                    for (int i = 1; i < sites.size(); i++) helper.assertTrue(chest(helper, again, sites.get(i)).equals(chests.get(i)), "The rest are made again as they were");
+                    for (int i = 0; i < sites.size(); i++) helper.assertTrue(chest(helper, again, sites.get(i)).equals(chests.get(i)), "They are made again as they were");
+                    var still = dev.primordia.neoforge.voyage.Finds.forTestsAt(again, chests.get(0), dev.primordia.core.galaxy.SiteShapes.Role.CHEST).orElseThrow();
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Finds.takeShare(p, still, chests.get(0)).isEmpty(), "Their share stays taken");
+                    PlanetLife.forTestsForget(server, p.getUUID(), planet);
                     RuntimePlanets.drop(server, id);
                 }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
 
-    /** Where a site's unopened chest is. */
-    private static BlockPos chest(GameTestHelper helper, ServerLevel level, dev.primordia.core.galaxy.Site site) {
-        List<BlockPos> found = new java.util.ArrayList<>();
-        int reach = site.kind().radius + 2;
-        for (int cx = site.x() - reach >> 4; cx <= site.x() + reach >> 4; cx++) for (int cz = site.z() - reach >> 4; cz <= site.z() + reach >> 4; cz++)
-            for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet())
-                if (e.getValue() instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null && c.getLootTable().location().getPath().equals("chests/site_" + site.kind().id())) found.add(e.getKey());
-        helper.assertTrue(found.size() == 1, site + " has one chest: " + found);
-        return found.get(0);
+    /** Where a site's chest is: worked out from its shape, and a chest is there. */
+    static BlockPos chest(GameTestHelper helper, ServerLevel level, dev.primordia.core.galaxy.Site site) {
+        BlockPos at = FindGameTests.on(level, site, dev.primordia.core.galaxy.SiteShapes.Role.CHEST);
+        helper.assertTrue(level.getBlockState(at).getBlock() instanceof net.minecraft.world.level.block.ChestBlock, site + " has its chest at " + at + ": " + level.getBlockState(at));
+        var be = level.getBlockEntity(at);
+        helper.assertTrue(be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.isEmpty() && c.getLootTable() == null, "It holds nothing itself: each player's share is rolled when they open it");
+        return at;
     }
 
     static PlanetRecipe look(String name, String star, long seed, PlanetRecipe.Life life) {
@@ -545,7 +545,8 @@ public final class RuntimePlanetGameTests {
         var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
         Set<String> ids = new java.util.HashSet<>(), worn = new java.util.HashSet<>();
         int hunts = 0, takes = 0;
-        for (var star : dev.primordia.core.galaxy.Galaxy.generate(42, 100).stars().subList(1, 13)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(star)) {
+        var galaxy = dev.primordia.core.galaxy.Galaxy.generate(42, 100);
+        for (var star : galaxy.stars().subList(1, 13)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(star)) {
             if (r.life().isNone()) continue;
             Map<Integer, Double> prey = new java.util.HashMap<>();
             for (var n : dev.primordia.core.wild.PlanetNatives.of(r)) {
@@ -665,5 +666,88 @@ public final class RuntimePlanetGameTests {
             made.add(seventh);
             for (PlanetId id : made) RuntimePlanets.drop(server, id);
         }).thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
+    }
+
+    // ---- planet character ----------------------------------------------------------------------------------------
+
+    /** A star out from home with a tribe world, and that world's place round it: the nearest after skipping {@code skip}. */
+    private static int[] tribeWorld(MinecraftServer server, int skip) {
+        List<Star> out = Galaxies.galaxy(server).stars().stream().filter(s -> s.turn() >= 0).sorted(java.util.Comparator.comparingInt(Star::turn)).toList();
+        for (Star s : out) {
+            List<PlanetRecipe> planets = Landings.prepare(server, s.address()).join();
+            for (int i = 0; i < planets.size(); i++)
+                if (planets.get(i).character().tech() == dev.primordia.core.galaxy.PlanetCharacter.Tech.TRIBE && skip-- == 0) return new int[]{s.address(), i};
+        }
+        throw new AssertionError("No tribe world in the galaxy");
+    }
+
+    /** Landing on a tribe world keeps its character, people and all, and it reads back the same after a restart. */
+    @GameTest(template = "floor", batch = "runtime_planet_character", timeoutTicks = PATIENCE)
+    public static void aTribeWorldKeepsItsCharacter(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int[] at = tribeWorld(server, 0);
+        PlanetId id = StarPlanets.id(at[0], at[1]);
+        PlanetRecipe rolled = Landings.prepare(server, at[0]).join().get(at[1]);
+        ServerPlayer p = TestPlayers.mock(helper);
+        var opened = Landings.open(p, at[0], at[1]);
+        helper.assertTrue(opened.level() != null, "The tribe world opens: " + opened);
+        PlanetRecipe kept = RuntimePlanets.recipe(server, id.dimension()).orElseThrow();
+        helper.assertTrue(kept.dealt().isPresent() && kept.character().equals(rolled.character()), "It is kept with the character it was read with");
+        var people = kept.character().people().orElseThrow();
+        helper.assertTrue(!people.places().isEmpty() && dev.primordia.core.wild.PlanetNatives.HANDS.contains(people.body()), "Its people have camps and hands: " + people);
+        helper.assertTrue(dev.primordia.core.galaxy.PlanetTraits.lines(kept).contains("tech.tribe"), "From orbit: camp fires");
+        RuntimePlanets.drop(server, id);
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
+            RuntimePlanets.make(server, kept);
+            var back = WorldStoreGameTests.reload(server, RuntimePlanetData.KIND);
+            PlanetRecipe again = back.get().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+            helper.assertTrue(again.equals(kept) && again.character().tech() == dev.primordia.core.galaxy.PlanetCharacter.Tech.TRIBE,
+                    "After a restart it reads back exactly as it was: " + again.character());
+            RuntimePlanets.drop(server, id);
+        }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
+    /**
+     * A planet kept from before characters is given one the first time it opens, once: people, day, sky and weather,
+     * on the ground it has, with no place near anything built; its hazards stay as they were.
+     */
+    @GameTest(template = "floor", batch = "runtime_planet_character", timeoutTicks = PATIENCE)
+    public static void anOldPlanetGainsPeopleOnce(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int[] at = tribeWorld(server, 1); // not the one the test beside it lands on
+        PlanetId id = StarPlanets.id(at[0], at[1]);
+        PlanetRecipe rolled = Landings.prepare(server, at[0]).join().get(at[1]);
+        PlanetRecipe old = new PlanetRecipe(rolled.id(), rolled.name(), rolled.seed(), rolled.archetype(), rolled.gravity(), List.of(), rolled.seaLevel(), rolled.fluid(),
+                rolled.palette(), rolled.skyColor(), rolled.fogColor(), rolled.ground(), rolled.script(), rolled.life(), rolled.kind(), rolled.sites());
+        helper.assertTrue(old.dealt().isEmpty() && old.character().tech() == dev.primordia.core.galaxy.PlanetCharacter.Tech.WILD, "Saved before characters, it reads as wild");
+        PlanetLevel level = make(helper, old);
+        PlanetRecipe now = RuntimePlanets.recipe(server, id.dimension()).orElseThrow();
+        helper.assertTrue(now.dealt().isPresent() && level.recipe().equals(now), "It was given a character as it opened, and saved");
+        helper.assertTrue(now.character().tech().peopled() && now.character().day().equals(rolled.character().day()) && now.character().sky().equals(rolled.character().sky()),
+                "People, day and sky as its star deals them: " + now.character());
+        helper.assertTrue(now.hazards().isEmpty() && now.script().equals(old.script()) && now.sites().equals(old.sites()), "Its hazards, ground and finds are as they were");
+        helper.assertTrue(now.character().grade() == dev.primordia.core.galaxy.PlanetCharacter.Grade.FAIR && !now.character().giant(), "No grade or giant is added");
+        RuntimePlanets.drop(server, id);
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
+    /** A character from a later version, or broken, is dropped and the planet kept: it reads as one from before characters. */
+    @GameTest(template = "floor", batch = "runtime_planet_character")
+    public static void aCharacterThatDoesNotReadKeepsThePlanet(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int[] at = tribeWorld(server, 0);
+        PlanetRecipe rolled = Landings.prepare(server, at[0]).join().get(at[1]);
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        CompoundTag tag = (CompoundTag) dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(ops, rolled).getOrThrow();
+        CompoundTag character = tag.getCompound("character");
+        character.putString("tech", "spaceport");
+        character.getCompound("weather").putString("kind", "plasma");
+        PlanetRecipe read = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(ops, tag).getOrThrow();
+        helper.assertTrue(read.dealt().isEmpty(), "The character that doesn't read is dropped");
+        helper.assertTrue(read.script().equals(rolled.script()) && read.hazards().equals(rolled.hazards()) && read.sites().equals(rolled.sites()) && read.life().equals(rolled.life()),
+                "And the planet is kept as it was");
+        helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(ops, dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(ops, rolled).getOrThrow())
+                .getOrThrow().equals(rolled), "A good one still reads back exactly");
+        helper.succeed();
     }
 }

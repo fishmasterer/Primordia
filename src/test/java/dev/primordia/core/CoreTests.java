@@ -125,6 +125,7 @@ public final class CoreTests {
         shareCodes();
         spineTools();
         bodyShapesAndHideIdeas();
+        homeBodies();
         vertebraDepth();
         gaitSelection();
         uprightBipeds();
@@ -169,6 +170,7 @@ public final class CoreTests {
         oneOrderWheel();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
+        wildSpeciesGrowByGeneration();
         playerDesignsLiveWild();
         companionRules();
         bodyRules();
@@ -178,6 +180,7 @@ public final class CoreTests {
         combatRules();
         stealthRules();
         socialPath();
+        champions();
         stageGoal();
         roamingGiants();
         editorManipulation();
@@ -614,6 +617,40 @@ public final class CoreTests {
                 && thinTail.segments().get(0).radius() == GenomeEdits.MIN_RADIUS);
         for (Genome g : List.of(smooth, straight, even, thinHead, thinTail, dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 3))) {
             check("a sculpted spine is still a valid one", codes(g.withParts(gravelback().parts()), 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
+        }
+    }
+
+    static void homeBodies() {
+        var HB = dev.primordia.core.part.HomeBodies.class;
+        check("24 home bodies to pick from (" + dev.primordia.core.part.HomeBodies.ALL.size() + ")",
+                dev.primordia.core.part.HomeBodies.ALL.size() == 24 && HB != null);
+        Genome plain = gravelback();
+        String woolly = "primordia:kit_home_woolly", ant = "primordia:kit_home_ant";
+        Genome worn = dev.primordia.core.part.HomeBodies.wear(plain, woolly, PARTS);
+        long kept = plain.parts().stream().filter(p -> !PARTS.get(p.partId()).map(d -> d.slot().is(PartSlot.BODY)).orElse(false)
+                && !p.partId().contains(":ears_")).count();
+        check("wearing a home body adds it once and keeps every part but coats and ears", dev.primordia.core.part.HomeBodies.worn(worn).equals(woolly)
+                && worn.parts().size() == kept + 1);
+        var kit = worn.parts().stream().filter(p -> p.partId().equals(woolly)).findFirst().orElseThrow();
+        check("it sits mid-back, sized to the spine within the part limits", kit.seg() == 0.5 && kit.scale() >= 0.5 && kit.scale() <= 1.5);
+        Genome swapped = dev.primordia.core.part.HomeBodies.wear(worn, ant, PARTS);
+        check("another body takes its place", dev.primordia.core.part.HomeBodies.worn(swapped).equals(ant)
+                && swapped.parts().stream().noneMatch(p -> p.partId().equals(woolly)) && swapped.parts().size() == worn.parts().size());
+        check("Classic takes it off", dev.primordia.core.part.HomeBodies.worn(dev.primordia.core.part.HomeBodies.wear(swapped, null, PARTS)) == null
+                && dev.primordia.core.part.HomeBodies.wear(swapped, null, PARTS).parts().size() == kept);
+        check("the arrows step from Classic through every body and round", dev.primordia.core.part.HomeBodies.next(plain, 1).equals(dev.primordia.core.part.HomeBodies.ALL.get(0))
+                && dev.primordia.core.part.HomeBodies.next(plain, -1).equals(dev.primordia.core.part.HomeBodies.ALL.get(23))
+                && dev.primordia.core.part.HomeBodies.next(dev.primordia.core.part.HomeBodies.wear(plain, dev.primordia.core.part.HomeBodies.ALL.get(23), PARTS), 1) == null);
+        // As in the data files: a body part of no complexity or cost, never found.
+        Map<String, PartDefinition> defs = new java.util.HashMap<>();
+        for (String id : plain.parts().stream().map(PartPlacement::partId).distinct().toList()) defs.put(id, PARTS.get(id).orElseThrow());
+        for (String id : dev.primordia.core.part.HomeBodies.ALL) defs.put(id, new PartDefinition(id, PartSlot.BODY, 0, 0, new Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.3));
+        var lookup = PartLookup.of(defs);
+        var have = new PlayerContext(Set.copyOf(plain.parts().stream().map(PartPlacement::partId).toList()), 0);
+        for (String id : dev.primordia.core.part.HomeBodies.ALL) {
+            Genome g = dev.primordia.core.part.HomeBodies.wear(plain, id, lookup);
+            check(id + " is free to wear: saving needs no unlock", GenomeValidator.validate(null, g, lookup, have).stream()
+                    .noneMatch(v -> v.code().equals("locked_part") || v.code().equals("unknown_part")));
         }
     }
 
@@ -1117,13 +1154,8 @@ public final class CoreTests {
         check("pack creatures keep their tells", light.tell(tame) == 8 && heavy.tell(tame) == 16 && signature.tell(tame) == 24);
         check("the least warning a wild creature gives", light.tell(wild) == dev.primordia.core.companion.CombatRules.WINDUP_TICKS);
         check("recoveries are the same for all", light.recovery == 8 && heavy.recovery == 24 && signature.recovery == 40);
-        var ranks = dev.primordia.core.progress.StageGoals.Rank.values();
-        boolean tempos = true;
-        for (var r : ranks) {
-            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, true, false) == tame && dev.primordia.core.companion.MoveRules.Tempo.of(r, false, true) == wild;
-            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, false, false) == (dev.primordia.core.companion.StaggerRules.staggers(r) ? boss : wild);
-        }
-        check("only wild alphas, giants and apexes wind up like bosses", tempos);
+        check("only what fights as a boss winds up like one", dev.primordia.core.companion.MoveRules.Tempo.of(false, true) == boss
+                && dev.primordia.core.companion.MoveRules.Tempo.of(false, false) == wild && dev.primordia.core.companion.MoveRules.Tempo.of(true, true) == tame);
         var snap = dev.primordia.core.companion.MoveRules.Kind.SNAP;
         var charge = dev.primordia.core.companion.MoveRules.Kind.CHARGE;
         var tell = dev.primordia.core.companion.MoveRules.Phase.TELL;
@@ -2127,7 +2159,7 @@ public final class CoreTests {
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {
                 String json = java.nio.file.Files.readString(f);
-                if (planetPart(json)) continue; // a planet's family is Voyage's reward, outside the home world's DNA budget
+                if (planetPart(json) || json.contains("parts/kit_home_")) continue; // so is a home body: a form, free and not found, // a planet's family is Voyage's reward, outside the home world's DNA budget
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
                 total += cost;
                 if (json.contains("\"starter\"")) continue;
@@ -2140,7 +2172,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 4,100 DNA (" + total + ")", total >= 3650 && total <= 4300); // brief O: spark gland, ink sac, sucker mouth; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 4,100 DNA (" + total + ")", total >= 3650 && total <= 4400); // brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -2444,6 +2476,44 @@ public final class CoreTests {
     }
 
     // ---- M4: wild designs and companion rules ------------------------------------------------------------
+
+    static void wildSpeciesGrowByGeneration() {
+        PartDefinition stout = new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, dev.primordia.core.progress.UnlockRule.STARTER);
+        PartDefinition basicMouth = mouth("primordia:mouth_basic", dev.primordia.core.progress.Diet.OMNIVORE);
+        PartDefinition eyes = new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1);
+        PartDefinition wing = new PartDefinition("primordia:wing_membrane", PartSlot.WING, 20, 80, new Stats(0, 0.02, 0, 0, 2, 0.1),
+                Set.of("primordia:glide"), 0.9);
+        PartDefinition horn = new PartDefinition("primordia:horn_ram", PartSlot.DETAIL, 4, 20, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2);
+        PartDefinition crest = new PartDefinition("primordia:crest_fan", PartSlot.DETAIL, 4, 20, new Stats(1, 0, 0, 0, 0, 0), Set.of(), 0.2);
+        Map<String, PartDefinition> all = new java.util.HashMap<>();
+        for (PartDefinition d : List.of(stout, basicMouth, eyes, wing, horn, crest)) all.put(d.id(), d);
+        PartLookup lookup = PartLookup.of(all);
+        int last = dev.primordia.core.wild.Generations.LAST, grew = 0;
+        boolean valid = true, oneLine = true, grows = true, flies = true;
+        for (long seed = 1; seed <= 60; seed++) {
+            Genome design = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), List.of(stout, basicMouth, eyes),
+                    List.of(wing, horn, crest), lookup);
+            design = dev.primordia.core.genome.GenomeEdits.addPart(dev.primordia.core.genome.GenomeEdits.addPart(design, horn), crest);
+            if (!dev.primordia.core.wild.WildDesigns.valid(design, lookup)) continue;
+            check("the last generation is the design itself", dev.primordia.core.wild.Generations.at(design, last, lookup) == design);
+            int before = -1;
+            for (int gen = 1; gen <= last; gen++) {
+                Genome g = dev.primordia.core.wild.Generations.at(design, gen, lookup);
+                valid &= dev.primordia.core.wild.WildDesigns.valid(g, lookup);
+                oneLine &= g.id().equals(design.id()) && g.name().equals(design.name());
+                grows &= g.parts().size() >= before;
+                flies &= StatCalculator.profile(g, lookup).abilities().equals(StatCalculator.profile(design, lookup).abilities());
+                before = g.parts().size();
+            }
+            if (dev.primordia.core.wild.Generations.at(design, 1, lookup).parts().size() <= design.parts().size() - 2) grew++;
+        }
+        check("every generation of a species is a body the game accepts", valid);
+        check("a species is one line at every generation", oneLine);
+        check("a generation never has less on it than the one before", grows);
+        check("a generation keeps what it flies, swims and fights with", flies);
+        check("species start plainer than they end (" + grew + ")", grew >= 30);
+    }
 
     static void wildDesignsAreValidAndVaried() {
         var starter = dev.primordia.core.progress.UnlockRule.STARTER;
@@ -2924,11 +2994,11 @@ public final class CoreTests {
                 dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
         check("a strong body with a stone sword hits like a netherite sword, not 21 (" + strongHit + ")", strongHit >= 8 && strongHit <= 10);
         double smallChief = 10 * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER;
-        double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief);
-        double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0);
-        check("a small-bodied chief still has the floor health and armour", chiefHealth == 80 && chiefArmour == 4);
-        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(60) == 60
-                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(6) == 0);
+        double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief, false);
+        double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0, false);
+        check("a small-bodied chief still has the floor health and armour", chiefHealth == dev.primordia.core.tribe.RivalRules.CHIEF_MIN_HEALTH && chiefArmour == dev.primordia.core.tribe.RivalRules.CHIEF_MIN_ARMOUR);
+        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(260, false) == 260
+                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(8, false) == 0);
         int critHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit * 1.5, chiefHealth, chiefArmour);
         int plainHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit, chiefHealth, chiefArmour);
         check("the strongest body needs 6+ crits or 8+ plain sword hits on a chief (" + critHits + "/" + plainHits + ")",
@@ -3227,7 +3297,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec).
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {
@@ -3569,6 +3639,67 @@ public final class CoreTests {
         check("directions: -x -z is north-west", dev.primordia.core.progress.GiantRules.direction(-10, -10).equals("north-west"));
     }
 
+    /** Rival chiefs as champions. */
+    static void champions() throws java.io.IOException {
+        for (var chief : FightModel.chiefs()) {
+            boolean city = chief.plan() == dev.primordia.core.companion.BossPhases.Plan.CITY_CHAMPION;
+            int least = city ? 45 : 30, most = city ? 75 : 45;
+            var pack = FightModel.fight(chief, List.of(FightModel.pack(chief)));
+            check("the " + chief.name() + " champion takes " + least + " to " + most + " s with a pack (" + pack.seconds() + ")", pack.seconds() >= least && pack.seconds() <= most);
+            check(chief.name() + ": it falls a few times (" + pack.falls() + ")", pack.falls() >= 1.5 && pack.falls() <= 5);
+            check(chief.name() + ": the player it hunts has the stamina to answer it (" + pack.stamina() + ")", pack.stamina() > 25);
+            double shortest = Double.MAX_VALUE, longest = 0;
+            for (int kin : FightModel.PARTIES) {
+                double t = FightModel.fight(chief, List.of(FightModel.kin(FightModel.stage(chief))), FightModel.war(chief, kin)).seconds();
+                check(chief.name() + ": a war party of " + kin + " takes as long (" + t + ")", t >= least && t <= most);
+                shortest = Math.min(shortest, t);
+                longest = Math.max(longest, t);
+            }
+            check(chief.name() + ": parties of 4, 10 and 16 are within 20% of each other (" + shortest + " to " + longest + ")", shortest >= 0.8 * longest);
+        }
+        // How hard they hit: a heavy hit's share of the health of the player they are balanced for.
+        double stomp = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).damage(), charge = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.CHARGE).damage();
+        for (double move : new double[] {stomp, charge}) {
+            double iron = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.tribe.RivalRules.CHIEF_MIN_ATTACK * move, 15, 0) / 24;
+            double diamond = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.companion.ChampionRules.CITY_ATTACK * move, 20, 8) / 30;
+            double apex = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.StageGoals.APEX_ATTACK * move, 20, 8) / 30;
+            System.out.printf("champion heavy hits: tribe %.1f%%, city %.1f%%, apex %.1f%%%n", 100 * iron, 100 * diamond, 100 * apex);
+            check("a heavy hit from a tribe's champion takes 20 to 25% (" + iron + ")", iron >= 0.2 && iron <= 0.25);
+            check("one from a city's takes 25 to 30%, less than an apex's (" + diamond + ", " + apex + ")", diamond >= 0.25 && diamond <= 0.3 && diamond < apex);
+        }
+        check("a stronger body keeps its own attack, and a won chief has only its body's", dev.primordia.core.tribe.RivalRules.chiefAttackBonus(9, false) == 0
+                && dev.primordia.core.tribe.RivalRules.chiefAttackBonus(2, true) == 0);
+        check("a won chief has the health and armour chiefs had before champions", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(20, true) == 60
+                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0, true) == 4);
+        // Guards and kin pair off.
+        java.util.function.ToDoubleBiFunction<Integer, Integer> gap = (g, k) -> Math.abs(g - k);
+        var pairs = dev.primordia.core.companion.ChampionRules.pair(Map.<Integer, Integer>of(), List.of(1, 5, 9), List.of(4, 6, 10, 20), gap);
+        check("each guard takes the nearest free one of the kin " + pairs, pairs.equals(Map.of(1, 4, 5, 6, 9, 10)));
+        var kept = dev.primordia.core.companion.ChampionRules.pair(Map.of(1, 20, 5, 7), List.of(1, 5, 9), List.of(4, 6, 10, 20), gap);
+        check("a pair that still stands is kept, and nobody has two guards " + kept, kept.get(1) == 20 && new java.util.HashSet<>(kept.values()).size() == 3);
+        check("more guards than kin: the others get nobody", dev.primordia.core.companion.ChampionRules.pair(Map.<Integer, Integer>of(), List.of(1, 2, 3), List.of(9), gap).size() == 1);
+        // Phases.
+        var tribe = dev.primordia.core.companion.BossPhases.Plan.TRIBE_CHAMPION;
+        var city = dev.primordia.core.companion.BossPhases.Plan.CITY_CHAMPION;
+        check("a tribe's chief has one phase", dev.primordia.core.companion.BossPhases.phase(tribe, 0.01) == 1 && !dev.primordia.core.companion.BossPhases.chains(tribe, 2));
+        check("a city's chief has a second from 60%, with chains", dev.primordia.core.companion.BossPhases.phase(city, 0.61) == 1 && dev.primordia.core.companion.BossPhases.phase(city, 0.6) == 2
+                && dev.primordia.core.companion.BossPhases.phase(city, 0.26) == 2 && dev.primordia.core.companion.BossPhases.chains(city, 2) && !dev.primordia.core.companion.BossPhases.chains(city, 1));
+        check("its second phase starts well before it yields", dev.primordia.core.companion.ChampionRules.CITY_SECOND > dev.primordia.core.civ.war.SiegeRules.CHIEF_YIELDS + 0.2);
+        // What the Look card says of them to a player of that stage alone, and with three companions.
+        for (var c : FightModel.chiefs()) {
+            boolean big = c.plan() == city;
+            double boss = dev.primordia.core.companion.Might.of(c.health(), c.attack(), c.armour(), 0, 0.3, 1, List.of());
+            double you = big ? dev.primordia.core.companion.Might.of(30, 9, 20, 8, 0.2, 1.6, List.of()) : dev.primordia.core.companion.Might.of(24, 8, 15, 0, 0.2, 1.6, List.of());
+            double kin = dev.primordia.core.companion.Might.of(40, 5, 4, 0, 0.3, 1, List.of());
+            var alone = dev.primordia.core.companion.Might.odds(you, boss);
+            var three = dev.primordia.core.companion.Might.odds(you + 3 * kin, boss);
+            // As with an apex, a city's chief is a fair fight with a pack and too much alone.
+            check("the Look card on the " + c.name() + " champion (" + alone + " alone, " + three + " with a pack)", big
+                    ? alone == dev.primordia.core.companion.Might.Odds.OUTMATCHED && three == dev.primordia.core.companion.Might.Odds.EVEN
+                    : alone == dev.primordia.core.companion.Might.Odds.EVEN && three == dev.primordia.core.companion.Might.Odds.STRONG);
+        }
+    }
+
     static void stageGoal() throws java.io.IOException {
         var G = dev.primordia.core.progress.StageGoals.class;
         // Apex fight: a level-4 player in diamond with a pack of three.
@@ -3636,5 +3767,25 @@ public final class CoreTests {
         check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
                 && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
                 && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));
+        int bars = 0, archs = 0, steepest = 0;
+        boolean turned = true, wet = true;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            int depth = dev.primordia.core.companion.ArenaRules.depth(x, z);
+            boolean bar = dev.primordia.core.companion.ArenaRules.sandbar(x, z);
+            var arch = dev.primordia.core.companion.ArenaRules.arch(x, z);
+            if (bar) bars++;
+            if (arch != dev.primordia.core.companion.ArenaRules.Arch.NONE) archs++;
+            turned &= depth == dev.primordia.core.companion.ArenaRules.depth(-z, x) && arch == dev.primordia.core.companion.ArenaRules.arch(-z, x);
+            for (int[] by : new int[][]{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}) {
+                int beside = dev.primordia.core.companion.ArenaRules.depth(x + by[0], z + by[1]);
+                if (x * x + z * z > 0 && (x + by[0] != 0 || z + by[1] != 0) && !bar && !dev.primordia.core.companion.ArenaRules.sandbar(x + by[0], z + by[1])) steepest = Math.max(steepest, Math.abs(depth - beside));
+                if (bar && !dev.primordia.core.companion.ArenaRules.sandbar(x + by[0], z + by[1])) wet &= beside > 0;
+            }
+        }
+        check("arenas: a tide pool has a sandbar in each quarter with water all round it", bars == 36 && wet);
+        check("arenas: a pool's bed goes down a block at a time, so nothing is shut in it", steepest == 1);
+        check("arenas: an arch in each quarter of a sky shelf, the same turned", archs == 4 * 16 && turned);
+        check("arenas: a ledge lies three below an edge, or a stair down to it", dev.primordia.core.companion.ArenaRules.ledgeBelow(1, false) == 3
+                && dev.primordia.core.companion.ArenaRules.ledgeBelow(1, true) == 1 && dev.primordia.core.companion.ArenaRules.ledgeBelow(4, true) == 3);
     }
 }

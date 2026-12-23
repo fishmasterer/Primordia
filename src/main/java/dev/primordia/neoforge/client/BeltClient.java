@@ -55,6 +55,9 @@ public final class BeltClient {
     private static int selected;
     /** What the Shaper does next. */
     private static Sculpt.Mode mode = Sculpt.Mode.RAISE;
+    /** What the Tinter may paint here, and which of it is in hand. */
+    private static List<String> tints = List.of();
+    private static int tint;
     /** Put away: the player's own hotbar shows and their own hands work. Back out on the next ship. */
     private static boolean away;
     /** The slot of the player's own hotbar while the belt is out, which it goes back to when something moves it; -1 when the belt isn't out. */
@@ -88,6 +91,11 @@ public final class BeltClient {
     static ShipPart inHand() {
         ShipEntity s = working();
         return s == null ? null : s.design().onBelt(selected);
+    }
+
+    public static void tints(List<String> biomes) {
+        tints = biomes;
+        tint = Math.min(tint, Math.max(0, biomes.size() - 1));
     }
 
     static Sculpt.Mode mode() {
@@ -167,21 +175,34 @@ public final class BeltClient {
         e.setCanceled(true);
     }
 
-    /** One step of the wheel or a bumper: the next tool, but each of the Shaper's modes on the way counts as one. */
+    /** One step of the wheel or a bumper: the next tool, but each of the Shaper's modes and the Tinter's biomes on the way counts as one. */
     private static void step(int by, ShipEntity s) {
         List<ShipPart> belt = s.design().belt();
-        int modes = Sculpt.Mode.values().length, to = mode.ordinal() + by;
-        if (s.design().onBelt(selected) == ShipPart.SHAPER && to >= 0 && to < modes) {
+        ShipPart now = s.design().onBelt(selected);
+        int to = chosen(now) + by;
+        if (to >= 0 && to < modes(now)) {
             release();
-            mode = Sculpt.Mode.of(to);
+            choose(now, to);
             return;
         }
         int next = Math.floorMod(selected + by, belt.size());
-        if (belt.get(next) == ShipPart.SHAPER) {
-            release();
-            mode = Sculpt.Mode.of(by > 0 ? 0 : modes - 1);
-        }
+        release();
+        choose(belt.get(next), by > 0 ? 0 : modes(belt.get(next)) - 1);
         select(next);
+    }
+
+    /** How many things a tool can be set to; 1 for most. */
+    private static int modes(ShipPart p) {
+        return p == ShipPart.SHAPER ? Sculpt.Mode.values().length : p == ShipPart.TINTER ? Math.max(1, tints.size()) : 1;
+    }
+
+    private static int chosen(ShipPart p) {
+        return p == ShipPart.SHAPER ? mode.ordinal() : p == ShipPart.TINTER ? tint : 0;
+    }
+
+    private static void choose(ShipPart p, int to) {
+        if (p == ShipPart.SHAPER) mode = Sculpt.Mode.of(to);
+        if (p == ShipPart.TINTER) tint = to;
     }
 
     private static void select(int i) {
@@ -208,7 +229,15 @@ public final class BeltClient {
         if (slot < 0) return;
         release();
         if (BeltRules.tool(belt.get(slot)).held()) held = key;
-        PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE, mode.ordinal()));
+        PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE, chosen(belt.get(slot))));
+    }
+
+    /** How far the weapon that would fire now reaches, in blocks, or 64 with none. */
+    static double range(ShipEntity s) {
+        List<ShipPart> belt = s.design().belt();
+        if (selected < belt.size() && BeltRules.tool(belt.get(selected)).weapon() && BeltRules.tool(belt.get(selected)).range() > 0) return BeltRules.tool(belt.get(selected)).range();
+        for (ShipPart p : belt) if (BeltRules.tool(p).weapon() && BeltRules.tool(p).range() > 0) return BeltRules.tool(p).range();
+        return 64;
     }
 
     // ---- drawing ----------------------------------------------------------------------------------------------
@@ -217,6 +246,7 @@ public final class BeltClient {
     public static void hotbar(RenderGuiLayerEvent.Pre e) {
         if (!e.getName().equals(VanillaGuiLayers.HOTBAR)) return;
         Minecraft mc = Minecraft.getInstance();
+        if (!mc.options.hideGui && mc.player != null && mc.player.getVehicle() instanceof ShipEntity in && in.crippled()) crippled(mc, e.getGuiGraphics(), in.getControllingPassenger() == mc.player);
         ShipEntity s = belt(mc);
         if (s == null || mc.options.hideGui) return;
         GuiGraphics g = e.getGuiGraphics();
@@ -235,6 +265,14 @@ public final class BeltClient {
         draw(g, s.design(), Math.min(selected, s.design().belt().size() - 1), cooling, s.energyShown(), s.stats().tank() * BeltRules.UNIT,
                 s.wardUp(), s.loadShown(), s.stats().room(), ShipClient.speciesPaint(mc.player));
         e.setCanceled(true);
+    }
+
+    /** What a crippled ship can still do, over the belt for as long as it is. */
+    private static void crippled(Minecraft mc, GuiGraphics g, boolean pilot) {
+        Component says = pilot ? Component.translatable("primordia.ui.voyage.crippled.pilot", PlayerFormClient.SHIP_POWER.getTranslatedKeyMessage()) : Component.translatable("primordia.ui.voyage.crippled");
+        int w = mc.font.width(says), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - 86;
+        g.fill(x - 4, y - 3, x + w + 4, y + 11, 0xB0301010);
+        g.drawString(mc.font, says, x, y, 0xFFFFB090, true);
     }
 
     /**
@@ -269,7 +307,7 @@ public final class BeltClient {
             g.pose().popPose();
         }
         int side = x - 12, rx = x + w + 6;
-        String name = d.belt().get(inHand) != ShipPart.SHAPER ? d.belt().get(inHand).title : switch (mode) {
+        String name = d.belt().get(inHand) == ShipPart.TINTER ? tintName() : d.belt().get(inHand) != ShipPart.SHAPER ? d.belt().get(inHand).title : switch (mode) {
             case RAISE -> Tidepool.tr("voyage.belt.shaper.raise");
             case LOWER -> Tidepool.tr("voyage.belt.shaper.lower");
             case LEVEL -> Tidepool.tr("voyage.belt.shaper.level");
@@ -288,6 +326,13 @@ public final class BeltClient {
             ly += 11;
         }
         if (load > 0) left(g, font, Tidepool.tr("voyage.belt.load", load, bay), x - 6, ly, side, 0xFFF2F8F8);
+    }
+
+    private static String tintName() {
+        if (tints.isEmpty()) return ShipPart.TINTER.title;
+        String biome = tints.get(tint);
+        return biome.isEmpty() ? Tidepool.tr("voyage.belt.tinter.own")
+                : Tidepool.tr("voyage.belt.tinter", Component.translatable(ResourceLocation.parse(biome).toLanguageKey("biome")).getString());
     }
 
     private static void left(GuiGraphics g, Font font, String s, int right, int y, int w, int colour) {

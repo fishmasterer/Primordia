@@ -39,7 +39,11 @@ final class PlaceGoal extends Goal {
             return false;
         }
         Place place = c.packFight().place();
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
+        if (DryFeet.keeps(c, boss) && place != Place.RANGE) {
+            placed = false;
+            return place == Place.FAR || c.isInWater() || !c.isWithinMeleeAttackRange(boss); // out of the water first
+        }
         return switch (place) {
             case FLANK, RANGE -> false;
             case FAR -> true;
@@ -83,7 +87,7 @@ final class PlaceGoal extends Goal {
         if (--repath > 0 && !(c.getNavigation().isDone() && c.packFight().place() == Place.CIRCLE)) return;
         repath = REPATH;
         Vec3 to = spot(boss);
-        if (to == null || to.subtract(c.position()).horizontalDistanceSqr() < 1) {
+        if (to == null || to.subtract(c.position()).horizontalDistanceSqr() < (DryFeet.keeps(c, boss) && c.isInWater() ? 0.1 : 1)) {
             c.getNavigation().stop();
             return;
         }
@@ -91,7 +95,7 @@ final class PlaceGoal extends Goal {
     }
 
     private Vec3 spot(CreatureEntity boss) {
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
         double dx = c.getX() - boss.getX(), dz = c.getZ() - boss.getZ(), edges = (boss.getBbWidth() + c.getBbWidth()) / 2;
         double[] at = switch (c.packFight().place()) {
             case FRONT -> PackPlaces.front(owner.getX() - boss.getX(), owner.getZ() - boss.getZ(), edges + 0.8);
@@ -100,12 +104,13 @@ final class PlaceGoal extends Goal {
             case FAR -> far(boss, owner, dx, dz);
             default -> null;
         };
-        return at == null ? null : boss.position().add(at[0], 0, at[1]);
+        Vec3 spot = at == null ? null : boss.position().add(at[0], 0, at[1]);
+        return DryFeet.keeps(c, boss) ? DryFeet.near(c, spot == null ? boss.position() : spot) : spot;
     }
 
     /** The most hurt of its owner and the packmates falling back, if any is hurt. */
     private LivingEntity hurt() {
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
         return c.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(FieldSkills.REACH),
                         e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e == owner
                                 || e != c && e instanceof CreatureEntity m && !m.isDowned() && m.packFight().fallingBack() && m.getOwner() == owner))

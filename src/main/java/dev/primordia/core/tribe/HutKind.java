@@ -26,7 +26,12 @@ public enum HutKind {
     LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, dawn meals that heal, unlocks Traders"),
     WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, shoots at raiders, raids seen early"),
     MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job, the hurt rest here"),
-    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. A failed performance for a rival can be played again at once");
+    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. A failed performance for a rival can be played again at once"),
+    // Spore's three weapons (brief T1): one small rack each, beside the Watch Post. Use one with an empty hand to set
+    // whom it arms.
+    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +20% attack up close"),
+    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +10% attack, twice the blow on a rival's Totem"),
+    RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "Spears: +15% attack, thrown from up to 10 blocks");
 
     private final String id, title, effect;
     private final int limit, food;
@@ -47,6 +52,9 @@ public enum HutKind {
     public int food() { return food; }
     public List<String> tools() { return tools; }
     public String effect() { return effect; }
+
+    /** Whether it is one of the three weapon racks. */
+    public boolean rack() { return this == RACK_CLUB || this == RACK_AXE || this == RACK_SPEAR; }
 
     /** The blueprint id of the first style: {@code primordia:<id>}. */
     public String blueprint() { return "primordia:" + id; }
@@ -70,6 +78,7 @@ public enum HutKind {
                     new Style("primordia:mender_stone", "Stone hut"));
             case DRUM_CIRCLE -> List.of(new Style("primordia:drum_circle", "Fire ring"), new Style("primordia:drum_circle_stones", "Standing stones"),
                     new Style("primordia:drum_circle_logs", "Log seats"));
+            case RACK_CLUB, RACK_AXE, RACK_SPEAR -> List.of(new Style(blueprint(), "Rack"));
         };
     }
 

@@ -182,10 +182,6 @@ public final class Primordia {
     public static final DeferredItem<net.minecraft.world.item.Item> MIGRATION_SCENT = ITEMS.registerSimpleItem("migration_scent",
             new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
-    /** Forms Primordia teams: use it on another player to invite them, they use theirs on you to accept. */
-    public static final DeferredItem<dev.primordia.neoforge.team.KinshipCharmItem> KINSHIP_CHARM = ITEMS.registerItem("kinship_charm",
-            dev.primordia.neoforge.team.KinshipCharmItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
-
     /** What a creature egg will hatch into. */
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<dev.primordia.neoforge.breeding.EggData>> EGG_DATA =
             COMPONENTS.registerComponentType("egg", b -> b.persistent(dev.primordia.neoforge.breeding.EggData.CODEC)
@@ -269,6 +265,9 @@ public final class Primordia {
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
+        // The Kinship Charm was removed in favour of a handshake (Teams). Charms in old saves turn into the gold nugget they cost.
+        ITEMS.addAlias(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MODID, "kinship_charm"),
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("gold_nugget"));
         ITEMS.register(modBus);
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);
@@ -359,6 +358,7 @@ public final class Primordia {
         MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
         dev.primordia.neoforge.tribe.Pens.register(modBus);
+        dev.primordia.neoforge.tribe.TribeTools.register(modBus);
         dev.primordia.neoforge.remains.Remains.register(modBus);
 
         modBus.addListener(Primordia::attributes);
@@ -416,7 +416,6 @@ public final class Primordia {
             e.accept(JOURNAL_ITEM.get());
             e.accept(GOAL_SCENT.get());
             e.accept(SPECIES_CARD.get());
-            e.accept(KINSHIP_CHARM.get());
         }
     }
 
@@ -554,6 +553,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.voyage.Finds.MarkersPayload.TYPE, dev.primordia.neoforge.voyage.Finds.MarkersPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.FindMarkers.set(msg)));
         r.playToClient(dev.primordia.neoforge.network.DownedAlliesPayload.TYPE, dev.primordia.neoforge.network.DownedAlliesPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.downedAllies(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TeammatesPayload.TYPE, dev.primordia.neoforge.network.TeammatesPayload.STREAM_CODEC,

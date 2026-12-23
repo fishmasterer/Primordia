@@ -384,6 +384,40 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    private static boolean holdsSample(ServerPlayer p) {
+        return p.getInventory().hasAnyMatching(s -> s.is(Primordia.GENETIC_SAMPLE.get()));
+    }
+
+    /** Sky, Dec 2026: finds go straight to the part list. Old samples in the inventory or a chest turn into finds. */
+    @GameTest(template = "floor")
+    public static void oldSamplesTurnIntoFinds(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        // Not hatched yet: a find is kept as an item for later.
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.empty());
+        dev.primordia.neoforge.progress.Samples.give(player, "primordia:spikes_back", null);
+        helper.assertTrue(holdsSample(player), "A human keeps the sample as an item");
+        dev.primordia.neoforge.progress.Samples.forTestsSweep(player);
+        helper.assertTrue(holdsSample(player), "and it stays until they hatch");
+        // Hatched: the held sample becomes a find, and new finds skip the item.
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID())));
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        dev.primordia.neoforge.progress.Samples.forTestsSweep(player);
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "The held sample is now a find");
+        helper.assertTrue(!holdsSample(player), "and the item is gone");
+        dev.primordia.neoforge.progress.Samples.give(player, "primordia:spikes_back", null);
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_2"), "A new find refines it at once");
+        helper.assertTrue(!holdsSample(player), "with no item");
+        // A sample in a chest becomes a find for the creature that opens it.
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        chest.setItem(4, GeneticSampleItem.of("primordia:spikes_back"));
+        var menu = net.minecraft.world.inventory.ChestMenu.threeRows(1, player.getInventory(), chest);
+        dev.primordia.neoforge.progress.Samples.forTestsSweep(player, menu);
+        helper.assertTrue(chest.getItem(4).isEmpty(), "The chest's sample is gone");
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_3"), "and refined the part again");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void geneticSampleUnlocksThenPaysDna(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
@@ -561,11 +595,10 @@ public final class CreatureGameTests {
         });
     }
 
-    /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
+    /** Forms a Primordia team the way players do: each offers the other a place. */
     private static void formTeam(ServerPlayer a, ServerPlayer b) {
-        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-        charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
-        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+        dev.primordia.neoforge.team.Teams.offer(a, b);
+        dev.primordia.neoforge.team.Teams.offer(b, a);
     }
 
     @GameTest(template = "floor")
@@ -588,18 +621,26 @@ public final class CreatureGameTests {
     // ---- 0.9.0 teams without commands ---------------------------------------------------------------------
 
     @GameTest(template = "floor")
-    public static void kinshipCharmFormsAndLeavingEndsATeam(GameTestHelper helper) {
+    public static void handshakeFormsAndLeavingEndsATeam(GameTestHelper helper) {
         ServerPlayer a = playerNear(helper);
         ServerPlayer b = playerNear(helper);
         helper.assertFalse(a.getUUID().equals(b.getUUID()), "Mock players need their own ids");
-        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-        var r = charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
-        helper.assertTrue(r.consumesAction(), "Using the charm on a player should do something");
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.MAIN_HAND), "Standing, a click is not a handshake");
+        a.setShiftKeyDown(true);
+        b.setShiftKeyDown(true);
+        a.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // new players may be handed starter items
+        b.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.MAIN_HAND),
+                "Sneaking with an empty hand is a handshake: sneaking=" + a.isShiftKeyDown() + " hand=" + a.getMainHandItem());
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.OFF_HAND), "Only the main hand counts");
+        a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.MAIN_HAND), "Not with something in hand");
+        a.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        dev.primordia.neoforge.team.Teams.handshake(a, b);
         helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "An invite alone is not a team");
-        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+        dev.primordia.neoforge.team.Teams.handshake(b, a);
         try {
             helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b) && dev.primordia.neoforge.team.Teams.allied(b, a), "Answering forms the team");
-            helper.assertTrue(charm.getCount() == 1, "The charm isn't used up");
             var info = dev.primordia.neoforge.team.Teams.info(a);
             helper.assertTrue(info.inTeam() && info.members().size() == 2 && info.members().get(0).self(), "Team screen lists both, you first: " + info);
             helper.assertTrue(info.maxSize() == 8, "Default team cap is 8");
@@ -612,6 +653,17 @@ public final class CreatureGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "Leaving ends a team of two");
         helper.assertFalse(dev.primordia.neoforge.team.Teams.info(b).inTeam(), "The one left behind has no team");
+        helper.succeed();
+    }
+
+    /** Kinship Charms in old saves load as gold nuggets now the item is gone. */
+    @GameTest(template = "floor")
+    public static void oldKinshipCharmsLoadAsGoldNuggets(GameTestHelper helper) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "primordia:kinship_charm");
+        tag.putInt("count", 1);
+        ItemStack old = ItemStack.parseOptional(helper.getLevel().registryAccess(), tag);
+        helper.assertTrue(old.is(Items.GOLD_NUGGET) && old.getCount() == 1, "An old charm loads as a gold nugget: " + old);
         helper.succeed();
     }
 
@@ -662,7 +714,7 @@ public final class CreatureGameTests {
             helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b), "Scoreboard teammates are allies in this mode");
             formTeam(a, b);
             helper.assertTrue(dev.primordia.neoforge.team.Teams.roster(helper.getLevel().getServer()).teamOf(a.getUUID()).isEmpty(),
-                    "The charm doesn't form Primordia teams in scoreboard mode");
+                    "Offers don't form Primordia teams in scoreboard mode");
             dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(false);
             helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "By default the scoreboard is ignored");
         } finally {
@@ -989,6 +1041,7 @@ public final class CreatureGameTests {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
         for (var def : all.values()) {
             var r = def.unlock();
+            if (def.id().contains(":kit_home_")) continue; // a home body is free in the editor's Body row (HomeBodies), never found
             helper.assertTrue(r.type() != UnlockRule.Type.NONE || !r.where().isEmpty(), def.id() + " can't be found anywhere"); // an apex part names its apex's biome
             if (r.type() == UnlockRule.Type.FOSSIL) {
                 var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
@@ -2185,6 +2238,37 @@ public final class CreatureGameTests {
         });
     }
 
+    /** As Spore's charm adds up from one side: two teammates copying the same wish both add to it, a stranger can't. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void teammatesCopyingTheSameWishAddUp(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        ServerPlayer mate = TestPlayers.mock(helper);
+        mate.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
+        dev.primordia.neoforge.entity.NestBlock.hatch(mate);
+        formTeam(p, mate);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        boolean[] done = {false};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (done[0] || !enc.active() || enc.wish().isEmpty() || enc.wish().get().isFood()) return;
+            var want = enc.wish().get().display().get();
+            int before = enc.rapport();
+            enc.answer(wild, p, want, taste.power());
+            if (!enc.active()) { done[0] = true; return; } // won at once: nothing left to add to
+            int one = enc.rapport();
+            enc.answer(wild, p, want, taste.power());
+            helper.assertTrue(enc.rapport() == one, "One player answers a wish once");
+            enc.answer(wild, mate, want, taste.power());
+            helper.assertTrue(wild.isOwnedBy(p) || enc.rapport() > one, "The teammate's copy adds to it: " + before + ", " + one + ", " + enc.rapport());
+            done[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(done[0], "A wish was copied by both");
+            dev.primordia.neoforge.team.Teams.leave(p);
+        });
+    }
+
     @GameTest(template = "floor", batch = "social1", timeoutTicks = 1200)
     public static void wrongDisplaysEndTheEncounter(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);
@@ -2348,7 +2432,8 @@ public final class CreatureGameTests {
         helper.assertTrue(alpha.isAlpha() && alpha.alphaPart().equals(parts.get(0).id()), "The alpha carries an extra biome part");
         dev.primordia.neoforge.progress.Goals.alphaDealt(p, alpha);
         var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, alpha.getBoundingBox().inflate(3));
-        helper.assertTrue(drops.size() == 1, "The first alpha of a species always leaves a sample (" + drops.size() + ")");
+        helper.assertTrue(Evolution.get(p).unlockedParts().contains(parts.get(0).id()), "The first alpha of a species always gives its part");
+        helper.assertTrue(drops.isEmpty(), "Straight into the part list, with nothing dropped (" + drops.size() + ")");
         helper.assertTrue(Evolution.get(p).goals().alphaSpecies().contains(dev.primordia.neoforge.social.Social.species(alpha)), "The species is remembered");
         helper.succeed();
     }
@@ -2513,11 +2598,13 @@ public final class CreatureGameTests {
         helper.assertFalse(giant.dominatedBy(p), "A giant never backs down");
         helper.assertTrue(dev.primordia.neoforge.progress.Giants.count(helper.getLevel()) >= 1, "It counts toward the world cap");
         int before = Evolution.get(p).dna();
+        var had = java.util.Set.copyOf(Evolution.get(p).unlockedParts());
         dev.primordia.neoforge.progress.Giants.felled(p, giant);
         helper.assertTrue(Evolution.get(p).dna() - before >= dev.primordia.core.progress.GiantRules.DNA, "Felling it pays DNA");
         var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, giant.getBoundingBox().inflate(4));
         helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BONE)), "It leaves bones");
-        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(Primordia.GENETIC_SAMPLE.get())), "It leaves a part sample");
+        helper.assertTrue(!had.containsAll(Evolution.get(p).unlockedParts()), "It gives a part, straight into the part list");
+        helper.assertTrue(drops.stream().noneMatch(i -> i.getItem().is(Primordia.GENETIC_SAMPLE.get())), "and drops no sample item");
         giant.discard();
         helper.succeed();
     }

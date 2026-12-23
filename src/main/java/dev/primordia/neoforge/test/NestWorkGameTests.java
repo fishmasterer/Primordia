@@ -209,14 +209,24 @@ public final class NestWorkGameTests {
         NestBlockEntity nest = nest(helper, 3);
         chest(helper, new ItemStack(Items.OAK_PLANKS, 8), new ItemStack(Items.TORCH, 4));
         CreatureEntity c = resident(helper, nest, owner, Roles.BUILDER);
+        // Earlier tests move the clock to other days, and a dawn that passes while this test runs would find an empty
+        // Nest and leave the Builder unfed, resting: stock it, as a real Nest would be.
+        nest.setFood(100);
         WorkGameTests.ensureWall();
         BlockPos o = helper.absolutePos(new BlockPos(1, 1, 6));
         // An open order an earlier test left in a neighbouring arena lies in this Nest's ground too, and the Builder
         // would go to the nearer one: close them, so the test doesn't hang on which tests ran before it.
-        var board = dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board();
+        var level = helper.getLevel();
+        var board = dev.primordia.neoforge.work.WorkData.get(level.getServer()).board();
         String dim = helper.getLevel().dimension().location().toString();
         for (var left : board.all())
             if (left.status().open() && left.dimension().equals(dim) && left.distanceSq(o.getX(), o.getY(), o.getZ()) < 96 * 96) left.cancel();
+        // So does land an earlier test claimed and left: nobody else's Builder may touch it, and the order would close unbuilt.
+        for (int x = 0; x < 3; x++) {
+            BlockPos at = o.east(x);
+            dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), at).ifPresent(left ->
+                    dev.primordia.neoforge.claim.Claims.unclaim(level.getServer(), dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), at), left));
+        }
         var order = new dev.primordia.core.work.WorkOrder(java.util.UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(owner.getUUID()), WorkGameTests.WALL,
                 helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, false);
         helper.assertTrue(dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "Order taken");
@@ -224,7 +234,9 @@ public final class NestWorkGameTests {
         helper.succeedWhen(() -> {
             for (int x = 1; x < 4; x++)
                 helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.OAK_PLANKS), "Planks at " + x + ",1,6; the Builder is at " + helper.relativeVec(c.position())
-                        + " on " + board.assignment(c.getUUID()).flatMap(board::get).map(w -> w.x() + "," + w.y() + "," + w.z() + " " + w.status()).orElse("nothing") + ", target " + c.getTarget());
+                        + " on " + board.assignment(c.getUUID()).flatMap(board::get).map(w -> w.x() + "," + w.y() + "," + w.z() + " " + w.status()).orElse("nothing") + ", target " + c.getTarget()
+                        + "; order " + order.status() + " " + order.waitingFor() + ", working " + NestJobs.does(c, Roles.BUILDER) + ", unfed " + nest.isUnfed(c.getUUID())
+                        + ", day time " + helper.getLevel().getDayTime() + ", job " + c.work.job());
         });
     }
 
@@ -655,8 +667,9 @@ public final class NestWorkGameTests {
         ServerPlayer p = owner;
         CreatureEntity c = resident(helper, nest, p, JobCatalogue.SCOUT);
         BlockPos fossil = nest.getBlockPos().offset(40, 0, 0);
-        // A creature a failed test left nearby would be the better lead.
-        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c).forEach(net.minecraft.world.entity.Entity::discard);
+        // A boss a failed arena test left in the air above would be the better lead; nothing on the ground is touched.
+        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c && e.getY() > nest.getBlockPos().getY() + 60)
+                .forEach(net.minecraft.world.entity.Entity::discard);
         helper.getLevel().getChunkAt(fossil);
         helper.getLevel().setBlock(fossil, Primordia.FOSSIL.get().defaultBlockState(), 3);
         nest.setFood(100);

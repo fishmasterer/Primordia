@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'parts', 'deck', 'first', 'release'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'deck', 'first', 'release', 'paint', 'walk'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -228,6 +228,13 @@ tasks.register('galaxyTests', JavaExec) {
     mainClass = 'dev.primordia.core.GalaxyTests'
 }
 tasks.named('check') { dependsOn 'galaxyTests' }
+tasks.register('clueTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of clue hunts: landmarks, clues and candidates.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ClueTests'
+}
+tasks.named('check') { dependsOn 'clueTests' }
 tasks.register('deepTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the Deep: system layouts, flight and asteroids.'
@@ -242,6 +249,13 @@ tasks.register('empireTests', JavaExec) {
     mainClass = 'dev.primordia.core.EmpireTests'
 }
 tasks.named('check') { dependsOn 'empireTests' }
+tasks.register('empireMindTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of empires with minds: quirks, means, the scored turn and raids.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.EmpireMindTests'
+}
+tasks.named('check') { dependsOn 'empireMindTests' }
 tasks.register('talkTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of talking with empires: lines, moods, memory and calls.'
@@ -249,6 +263,13 @@ tasks.register('talkTests', JavaExec) {
     mainClass = 'dev.primordia.core.TalkTests'
 }
 tasks.named('check') { dependsOn 'talkTests' }
+tasks.register('memoryTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of standing made of memories: caps, repeats, fading, peace and old worlds.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MemoryTests'
+}
+tasks.named('check') { dependsOn 'memoryTests' }
 tasks.register('parityTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free Spore parity tests (the Kiln, relics, powers, young worlds).'
@@ -285,6 +306,20 @@ tasks.register('planetTests', JavaExec) {
     mainClass = 'dev.primordia.core.PlanetRollTests'
 }
 tasks.named('check') { dependsOn 'planetTests' }
+tasks.register('characterTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet character tests: decks, peoples\' places, old recipes and the upgrade.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.PlanetCharacterTests'
+}
+tasks.named('check') { dependsOn 'characterTests' }
+tasks.register('planetVarietyTest', JavaExec) {
+    group = 'verification'
+    description = 'Walks the stars nearest home and checks that near planets differ (planets/README.md, the measure).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PlanetVarietyTest'
+}
+tasks.named('check') { dependsOn 'planetVarietyTest' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'

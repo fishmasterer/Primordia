@@ -159,7 +159,7 @@ public final class Kiln {
                 && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR)
             gloam = Kindling.Gloam.PEACE;
         else if (Deeds.count(p, dev.primordia.api.event.DeedEvent.GLOAM_BEATEN) > 0) gloam = Kindling.Gloam.BROKE;
-        return Kindling.speech(teamName(p), philosophy, worlds, gloam, List.of());
+        return Kindling.speech(teamName(p), philosophy, worlds, gloam, RelicHunt.kilnLines(p));
     }
 
     /** Opens the forge's scene for this player. */

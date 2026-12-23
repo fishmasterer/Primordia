@@ -16,24 +16,30 @@ public final class TerraRules {
 
     /** T0 to T3. The ids of old saves' stages are the ordinals, so the order must stay. */
     public enum Stage {
-        BARREN("Barren", 1, 0, 1, "Nothing grows. One colony can hold on here."),
-        SHELTERED("Sheltered", 1, 0, 0.5, "Soil forms, and the planet's hazards take twice as long to hurt."),
-        SETTLED("Settled", 2, 1, 0.25, "Grass spreads. The planet holds 2 colonies, and each makes 1 more lot a day."),
-        LIVING("Living", 3, 2, 0, "The whole planet is alive. It holds 3 colonies, each makes 2 more lots a day, and its hazards are gone.");
+        BARREN("Barren", 1, 0, 4, 1, "Nothing grows. One colony of 4 buildings can hold on here."),
+        SHELTERED("Sheltered", 1, 0, 6, 0.5, "Soil forms, colonies have room for 6 buildings, and the planet's hazards take twice as long to hurt."),
+        SETTLED("Settled", 2, 1, 8, 0.25, "Grass spreads. The planet holds 2 colonies of 8 buildings, and each makes 1 more lot a day."),
+        LIVING("Living", 3, 2, 10, 0, "The whole planet is alive. It holds 3 colonies, each fills all 10 plots and makes 2 more lots a day, and its hazards are gone.");
 
         public final String title;
         /** Colonies that can work on the planet at once, counting every team's. The rest sleep. */
         public final int colonies;
         /** Lots a day, and spice a dawn, it adds to each colony. */
         public final int lots;
+        /**
+         * Buildings each colony may have, as Spore caps a colony's buildings by the planet's level. Ones raised before
+         * a planet fell stay standing; only new plans wait for the level to come back.
+         */
+        public final int buildings;
         /** How fast the planet's hazards fill the exposure meter: 1 is full speed, 0 is not at all. */
         public final double exposure;
         public final String gives;
 
-        Stage(String title, int colonies, int lots, double exposure, String gives) {
+        Stage(String title, int colonies, int lots, int buildings, double exposure, String gives) {
             this.title = title;
             this.colonies = colonies;
             this.lots = lots;
+            this.buildings = buildings;
             this.exposure = exposure;
             this.gives = gives;
         }

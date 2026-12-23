@@ -98,6 +98,10 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void renderPlayer(RenderPlayerEvent.Pre e) {
             var player = e.getEntity();
+            if (HelmClient.hides(player)) {
+                e.setCanceled(true);
+                return;
+            }
             var form = ClientForms.get(player).orElse(null);
             if (form == null || player.isSpectator()) return;
             e.setCanceled(true);
@@ -240,7 +244,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void hud(RenderGuiEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.options.hideGui || mc.player == null) return;
+            if (mc.options.hideGui || mc.player == null || WalkClient.on()) return; // the builder's HUD has the screen
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
             LookCard.render(e.getGuiGraphics(), mc);

@@ -40,6 +40,14 @@ public final class Yards {
         return LICENCE * (v.shipClass().ordinal() + 1);
     }
 
+    /** What an empire that only trades with a town asks to mend a class A ship with no hull left. */
+    public static final int MEND = 24;
+
+    /** What mending this much of a ship's hull costs, 0 to 1: a base for its class, times what is missing. */
+    public static int mendPrice(ShipLayout l, double missing) {
+        return (int) Math.ceil(MEND * (l.shipClass().ordinal() + 1) * Math.max(0, Math.min(1, missing)));
+    }
+
     public static int shipPrice(ShipLayout l) {
         return SHIP * (l.shipClass().ordinal() + 1);
     }

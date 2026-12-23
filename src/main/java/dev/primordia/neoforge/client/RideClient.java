@@ -74,6 +74,17 @@ public final class RideClient {
         }
     }
 
+    private static VoyagePayloads.Charted charted;
+
+    public static void charted(VoyagePayloads.Charted c) {
+        charted = c;
+    }
+
+    /** The places a ship's consoles show while it is in this world. */
+    static java.util.List<dev.primordia.core.voyage.ship.Places.Poi> places(ResourceLocation dim) {
+        return charted != null && charted.dim().equals(dim) ? charted.places() : java.util.List.of();
+    }
+
     private static void felt(double strength) {
         jolt = strength;
         hitAge = 0;

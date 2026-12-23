@@ -170,25 +170,13 @@ public class InteriorGameTests {
             ((ChestBlockEntity) in.getBlockEntity(spot)).setItem(0, new ItemStack(Items.DIAMOND, 5));
 
             helper.assertTrue(Hangars.forTestsStuck(p, y.pad).equals(java.util.Optional.of("voyage.inside.someone")), "A ship with someone inside isn't put away");
-            // The ship is destroyed.
+            // The ship is beaten: everyone and everything inside stays.
             y.ship.hurt(y.level.damageSources().genericKill(), 10000);
-            helper.assertTrue(!y.ship.isAlive() && p.level() == y.level && p.distanceTo(y.ship) < 3, "Whoever was inside is at the wreck");
-            var fell = y.level.getEntitiesOfClass(ItemEntity.class, new AABB(y.pad).inflate(8), e -> e.getItem().is(Items.DIAMOND));
-            helper.assertTrue(fell.stream().mapToInt(e -> e.getItem().getCount()).sum() == 5, "With what the chest held");
-            helper.assertTrue(in.getBlockState(spot).is(Blocks.CHEST) && ((ChestBlockEntity) in.getBlockEntity(spot)).isEmpty(), "The chest stays, empty");
-            fell.forEach(ItemEntity::discard);
-
-            // Someone who logs in inside a wreck comes out.
-            p.teleportTo(in, spot.getX() + 1.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
-            Interiors.forTestsSecond(p);
-            helper.assertTrue(p.level() == y.level && p.blockPosition().distManhattan(y.pad) < 5, "At the pad");
-
-            // Made again, it has the same inside.
-            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5);
-            p.getInventory().clearContent();
-            TownGameTests.give(p, ShipCost.rebuild(record(p).design()));
-            helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), record(p).design().encode(), false), "Made again");
-            ShipEntity again = Voyage.forTestsBody(p).orElseThrow();
+            helper.assertTrue(y.ship.isAlive() && y.ship.crippled() && inside(p, plot), "Whoever was inside still is");
+            helper.assertTrue(((ChestBlockEntity) in.getBlockEntity(spot)).getItem(0).getCount() == 5, "And what the chest held");
+            ((ChestBlockEntity) in.getBlockEntity(spot)).clearContent();
+            p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
+            ShipEntity again = y.ship;
             helper.assertTrue(Interiors.enter(p, again) && inside(p, plot) && in.getBlockState(spot).is(Blocks.CHEST), "With its chest");
 
             // The body can't be found: the door waits, then goes to the pad.
@@ -199,7 +187,7 @@ public class InteriorGameTests {
             helper.assertTrue(p.level() == y.level && p.blockPosition().distManhattan(y.pad) < 5, "Then the pad");
 
             // A ship in the hangar with something inside isn't scrapped.
-            d.putShip(record(p).wreck());
+            d.putShip(record(p).away());
             String dart = ShipLayout.starter(Hull.DART).encode();
             TownGameTests.give(p, ShipCost.of(ShipLayout.starter(Hull.DART)));
             helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), dart, true) && record(p).plot() == 0, "A new ship has no inside yet");
@@ -220,8 +208,8 @@ public class InteriorGameTests {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
         ServerLevel end = p.server.getLevel(Level.END);
-        dev.primordia.neoforge.team.Teams.useCharm(p, friend);
-        dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+        dev.primordia.neoforge.team.Teams.offer(p, friend);
+        dev.primordia.neoforge.team.Teams.offer(friend, p);
         helper.assertTrue(Interiors.enter(friend, y.ship) && p.startRiding(y.ship, true), "The friend inside, the owner at the helm");
         int plot = record(p).plot();
         helper.assertTrue(Jumps.carry(p, y.ship, end, new Vec3(0.5, 120, 0.5), 0, 0, 0).isPresent(), "Off to another world");
@@ -313,8 +301,8 @@ public class InteriorGameTests {
     public static void aShipStaysUpWhileItsPilotIsInside(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
-        dev.primordia.neoforge.team.Teams.useCharm(p, friend);
-        dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+        dev.primordia.neoforge.team.Teams.offer(p, friend);
+        dev.primordia.neoforge.team.Teams.offer(friend, p);
         ShipEntity s = y.ship;
         // The fireworks of a new stage go off first.
         helper.startSequence().thenIdle(60).thenExecute(() -> {
@@ -373,8 +361,8 @@ public class InteriorGameTests {
 
         /** The two join up, and the friend takes the other helm. */
         void befriend(GameTestHelper helper) {
-            dev.primordia.neoforge.team.Teams.useCharm(p, friend);
-            dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+            dev.primordia.neoforge.team.Teams.offer(p, friend);
+            dev.primordia.neoforge.team.Teams.offer(friend, p);
             dev.primordia.neoforge.stage.Stages.markCompleted(friend, dev.primordia.core.stage.Stage.CIVILIZATION);
             dev.primordia.neoforge.entity.NestBlock.hatch(friend);
             helper.assertTrue(Voyage.mayPilot(friend) && friend.startRiding(b, true) && b.getControllingPassenger() == friend, "The friend at the other helm");
@@ -471,9 +459,11 @@ public class InteriorGameTests {
             helper.assertTrue(w.b.docked() == w.a.getId(), "Docked again");
             Interiors.forTestsUse(p, Rooms.Piece.HATCH);
             helper.assertTrue(inside(p, over) && inside(friend, over), "Both in the friend's ship");
-            // The ship they are in is wrecked: the guest goes home, its own crew stands at the wreck.
+            // The ship they are in is beaten: it is crippled, still docked, and both stay.
             w.b.hurt(w.y.level.damageSources().genericKill(), 1e9f);
-            helper.assertTrue(!w.b.isAlive() && inside(p, own) && friend.level() == w.y.level && w.a.docked() == 0, "The guest is back in their own ship");
+            helper.assertTrue(w.b.isAlive() && w.b.crippled() && inside(p, over) && inside(friend, over) && w.a.docked() == w.b.getId(), "Nobody is thrown out");
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            helper.assertTrue(inside(p, own), "And the guest can walk home");
         } finally {
             w.cleanUp();
         }
@@ -481,7 +471,7 @@ public class InteriorGameTests {
     }
 
     @GameTest(template = "floor", batch = "inside_dock_guest", timeoutTicks = 100, skyAccess = true)
-    public static void aGuestWhoseOwnShipIsGoneStaysAGuest(GameTestHelper helper) {
+    public static void aGuestWhoseOwnShipIsCrippledStaysAGuest(GameTestHelper helper) {
         Pair w = new Pair(helper);
         ServerPlayer p = w.p;
         try {
@@ -491,7 +481,7 @@ public class InteriorGameTests {
             Interiors.forTestsUse(p, Rooms.Piece.HATCH);
             int over = record(w.friend).plot();
             w.a.hurt(w.y.level.damageSources().genericKill(), 1e9f);
-            helper.assertTrue(!w.a.isAlive() && inside(p, over) && w.b.docked() == 0, "They stay where they are");
+            helper.assertTrue(w.a.crippled() && inside(p, over) && w.b.docked() == w.a.getId(), "They stay where they are");
             helper.assertTrue(Interiors.leave(p, false) && p.level() == w.y.level, "And leave by its door like anyone");
         } finally {
             w.cleanUp();

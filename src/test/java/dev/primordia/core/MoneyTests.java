@@ -156,13 +156,13 @@ public final class MoneyTests {
         return b.purses().values().stream().mapToLong(Purse::balance).sum() + b.funds().values().stream().mapToLong(TownFund::balance).sum();
     }
 
-    /** Every ship of every maker: what is bought can't be taken apart for its items, before or after a wreck. */
+    /** Every ship of every maker: what is bought can't be taken apart for its items. */
     static void yards() {
         boolean none = true;
         int seen = 0;
         for (String maker : Makers.ids()) for (int seed = 0; seed < 20; seed++) for (ShipLayout l : Yards.offers(seed, "empire" + seed, maker, 0x336699)) {
             ShipRecord r = ShipRecord.fresh(ANN, l).withOwed(ShipCost.of(l));
-            none &= HangarRules.scrap(r).isEmpty() && HangarRules.scrap(r.wreck()).isEmpty();
+            none &= HangarRules.scrap(r).isEmpty();
             seen++;
         }
         check("no ship on sale is worth buying to scrap (" + seen + ")", none && seen > 100);
@@ -172,7 +172,7 @@ public final class MoneyTests {
     static void counters() {
         boolean loses = true;
         for (Spice s : Spice.values()) for (long day = 0; day < 200; day++) for (int glut = 0; glut <= SpiceRules.GLUT_MAX; glut++) for (boolean allied : new boolean[]{false, true})
-            loses &= SpiceRules.asks(s, s.planet, s.ring, 77, day, allied) > SpiceRules.pays(s, s.planet, s.ring, Optional.of(s), 77, day, glut, allied);
+            loses &= SpiceRules.asks(s, s.planet, 77, day, allied) > SpiceRules.pays(s, s.planet, Optional.of(s), Optional.of(s), 77, day, glut, allied);
         check("nothing is made at one counter", loses);
     }
 

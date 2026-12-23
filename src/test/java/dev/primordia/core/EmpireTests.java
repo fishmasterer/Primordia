@@ -52,11 +52,12 @@ public final class EmpireTests {
     static void temperaments() {
         var all = Temperament.REGISTRY.all();
         check("eight common temperaments and the Gloam's: " + all.keySet(), all.size() == 9 && all.values().stream().filter(Temperament::common).count() == 8);
-        check("every deed a temperament names is one the game reports", all.values().stream().allMatch(t -> EmpireDeeds.ALL.containsAll(t.deeds().keySet())));
+        check("every temperament a deed's tuning names exists", EmpireDeeds.LIST.stream().allMatch(k -> all.keySet().containsAll(dev.primordia.core.faction.DeedKind.of(k).byTemperament().keySet())));
         check("every temperament it cools toward exists", all.values().stream().allMatch(t -> all.keySet().containsAll(t.cools())));
         check("every common one has titles and a line about it", all.values().stream().filter(Temperament::common).allMatch(t -> !t.titles().isEmpty() && !t.blurb().isEmpty()));
-        check("scholars like maps, wardens hate a stripped world", Temperament.of("scholar").feels(EmpireDeeds.CHART_STAR) > 0 && Temperament.of("warden").feels(EmpireDeeds.WORLD_LOWERED) < 0
-                && Temperament.of("warden").feels(EmpireDeeds.HERD_LIFTED) < 0 && Temperament.of("envoy").feels(EmpireDeeds.DECLARE_WAR) < 0);
+        check("scholars like maps, wardens hate a stripped world", dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.CHART_STAR, "scholar") > dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.CHART_STAR, "trader")
+                && dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.WORLD_LOWERED, "warden") < dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.WORLD_LOWERED, "trader")
+                && dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.HERD_LIFTED, "warden") < 0 && dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.DECLARE_WAR, "envoy") < 0);
         check("one that isn't there is plain", Temperament.of("nobody") == Temperament.PLAIN);
     }
 
@@ -97,19 +98,21 @@ public final class EmpireTests {
 
     private record Played(Map<Integer, String> land, List<EmpirePolitics.Event> events) {}
 
-    /** Sixty dawns, as the game runs them. */
-    private static Played play(Galaxy g, Map<String, EmpireGen.Realm> realms, long seed, int days, Set<Integer> closed) {
+    /** Sixty dawns, as the game runs them with every empire awake: upkeep, then the turns of those whose day it is. */
+    static Played play(Galaxy g, Map<String, EmpireGen.Realm> realms, long seed, int days, Set<Integer> closed) {
         RelationLedger ledger = new RelationLedger();
-        Map<String, Empire> empires = new LinkedHashMap<>();
-        realms.forEach((id, r) -> empires.put(id, r.empire()));
-        empires.put("primordia:gloam", written().get("primordia:gloam"));
         Map<String, String> posts = new TreeMap<>();
-        empires.forEach((id, e) -> e.posts().forEach(p -> posts.put(p, id)));
+        realms.forEach((id, r) -> r.empire().posts().forEach(p -> posts.put(p, id)));
         Map<Integer, String> land = EmpireLand.start(realms);
+        var w = new dev.primordia.core.voyage.mind.EmpireTurns.World(g, realms, land, new java.util.TreeSet<>(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(),
+                new ArrayList<>(), ledger, seed);
+        w.closed = closed;
         List<EmpirePolitics.Event> events = new ArrayList<>();
+        Set<String> awake = realms.keySet();
         for (long day = 1; day <= days; day++) {
-            events.addAll(EmpirePolitics.dawn(ledger, empires, posts, EmpireLand.neighbours(g, realms, land), day, seed, day * DAY, DAY));
-            events.addAll(EmpireLand.dawn(g, realms, land, closed, ledger, day, seed, day * DAY, DAY));
+            w.now = day * DAY;
+            events.addAll(dev.primordia.core.voyage.mind.EmpireTurns.dawn(w, awake, posts, day));
+            for (String id : dev.primordia.core.voyage.mind.EmpireTurns.queue(w, awake, day)) events.addAll(dev.primordia.core.voyage.mind.EmpireTurns.turn(w, id, day).events());
         }
         return new Played(land, events);
     }
@@ -160,9 +163,11 @@ public final class EmpireTests {
             RelationLedger ledger = new RelationLedger();
             ledger.restore(Empire.side(a), Empire.side(b), new Relation(-60, Stance.WAR, 10 * DAY, 0, 0));
             int before = EmpireLand.of(land, b).size();
-            var one = EmpireLand.dawn(g, realms, land, Set.of(), ledger, 11, 7, 11 * DAY, DAY);
+            String winner = a;
+            java.util.function.ToIntFunction<String> strength = id -> id.equals(winner) ? 1000 : 1;
+            var one = EmpireLand.wars(g, realms, land, ledger, null, strength, 11, 7, 11 * DAY, DAY);
             check("nothing is taken on a war's first day", one.stream().noneMatch(e -> e.kind() == EmpirePolitics.Kind.STAR_TAKEN));
-            for (long day = 12; day <= 40; day++) EmpireLand.dawn(g, realms, land, Set.of(), ledger, day, 7, day * DAY, DAY);
+            for (long day = 12; day <= 40; day++) EmpireLand.wars(g, realms, land, ledger, null, strength, day, 7, day * DAY, DAY);
             check("the loser keeps its home, whatever else it had (" + before + ")", land.get(realms.get(b).home()).equals(b));
         }
         land.put(realms.get("primordia:vashti").home(), "town:x");
@@ -172,17 +177,18 @@ public final class EmpireTests {
         check("a star by the seventh borders the Gloam, home doesn't", g.stars().stream().anyMatch(s -> EmpireLand.bordersGloam(g, s)) && !EmpireLand.bordersGloam(g, g.home())
                 && !EmpireLand.bordersGloam(g, g.centre()));
 
-        // An Envoy with dealings on both sides ends a war in half the time.
+        // An Envoy who has met both sides ends a war in half the time.
         Map<String, Empire> three = new LinkedHashMap<>();
         three.put("p:a", new Empire("a", "warlike", 0, "", "", List.of(), 0, ""));
         three.put("p:b", new Empire("b", "builder", 0, "", "", List.of(), 0, ""));
         for (boolean envoy : new boolean[]{false, true}) {
             if (envoy) three.put("p:c", new Empire("c", "envoy", 0, "", "", List.of(), 0, ""));
             RelationLedger ledger = new RelationLedger();
+            if (envoy) { ledger.meet(Empire.side("p:c"), Empire.side("p:a")); ledger.meet(Empire.side("p:c"), Empire.side("p:b")); }
             ledger.restore(Empire.side("p:a"), Empire.side("p:b"), new Relation(-60, Stance.WAR, DAY, 0, 0));
             long ended = 0;
             for (long day = 2; ended == 0 && day < 20; day++)
-                if (EmpirePolitics.dawn(ledger, three, new TreeMap<>(), day, 1, day * DAY, DAY).stream().anyMatch(e -> e.kind() == EmpirePolitics.Kind.PEACE)) ended = day - 1;
+                if (EmpirePolitics.wars(ledger, three, new TreeMap<>(), null, id -> 1, day, 1, day * DAY, DAY).stream().anyMatch(e -> e.kind() == EmpirePolitics.Kind.PEACE)) ended = day - 1;
             check("a war lasts " + ended + " days" + (envoy ? " with an Envoy by" : ""), ended == (envoy ? EmpirePolitics.BROKERED_DAYS : EmpirePolitics.WAR_DAYS));
         }
     }

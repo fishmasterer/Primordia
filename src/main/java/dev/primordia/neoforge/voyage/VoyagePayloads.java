@@ -185,13 +185,32 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. {@code mode}: the Shaper's, else 0. */
+    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. {@code mode}: the Shaper's, or the Tinter's choice, else 0. */
     public record UseTool(int slot, int button, int mode) implements CustomPacketPayload {
         /** The attack button went down, the use button went down, or whichever was down came up. */
         public static final int ATTACK = 0, USE = 1, RELEASE = 2;
         public static final Type<UseTool> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_use_tool"));
         public static final StreamCodec<ByteBuf, UseTool> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, UseTool::slot, ByteBufCodecs.VAR_INT, UseTool::button, ByteBufCodecs.VAR_INT, UseTool::mode, UseTool::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: the biomes the Tinter may paint here, the planet's own ("") first. Empty where it may paint none. */
+    public record TintChoices(java.util.List<String> biomes) implements CustomPacketPayload {
+        public static final Type<TintChoices> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_tint_choices"));
+        public static final StreamCodec<ByteBuf, TintChoices> STREAM_CODEC = ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(16)).map(TintChoices::new, TintChoices::biomes);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: the colours a team gave the world you are in ({@code PlanetTint}); strength 0 for its own. */
+    public record Tint(ResourceLocation dimension, int sky, int water, int strength) implements CustomPacketPayload {
+        public static final Type<Tint> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_tint"));
+        public static final StreamCodec<ByteBuf, Tint> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, Tint::dimension,
+                ByteBufCodecs.VAR_INT, Tint::sky, ByteBufCodecs.VAR_INT, Tint::water, ByteBufCodecs.VAR_INT, Tint::strength, Tint::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -391,6 +410,24 @@ public final class VoyagePayloads {
         public static final Type<ShipsSeen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ships_seen"));
         public static final StreamCodec<ByteBuf, ShipsSeen> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ShipsSeen::own, ByteBufCodecs.VAR_INT, ShipsSeen::docked,
                 ShipSeen.STREAM_CODEC.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.Land.MOST_SHIPS)), ShipsSeen::ships, ShipsSeen::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: the places the consoles of the ship you are in point to ({@link dev.primordia.neoforge.voyage.Charted}), in the world it is in. */
+    public record Charted(ResourceLocation dim, java.util.List<dev.primordia.core.voyage.ship.Places.Poi> places) implements CustomPacketPayload {
+        public static final Type<Charted> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_charted"));
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.Places.Poi> POI = StreamCodec.of((b, p) -> {
+            b.writeByte(p.kind().ordinal());
+            ByteBufCodecs.STRING_UTF8.encode(b, p.name());
+            b.writeDouble(p.x()).writeDouble(p.y()).writeDouble(p.z());
+        }, b -> {
+            var kinds = dev.primordia.core.voyage.ship.Places.Kind.values();
+            return new dev.primordia.core.voyage.ship.Places.Poi(kinds[Math.floorMod(b.readByte(), kinds.length)], ByteBufCodecs.STRING_UTF8.decode(b), b.readDouble(), b.readDouble(), b.readDouble());
+        });
+        public static final StreamCodec<ByteBuf, Charted> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, Charted::dim,
+                POI.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.Places.SHOWN)), Charted::places, Charted::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

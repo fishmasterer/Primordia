@@ -2293,9 +2293,8 @@ public final class TownGameTests {
         var server = p.server;
         ServerPlayer b = TestPlayers.mock(helper), c = TestPlayers.mock(helper);
         for (ServerPlayer x : List.of(b, c)) {
-            ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-            charm.interactLivingEntity(p, x, net.minecraft.world.InteractionHand.MAIN_HAND);
-            charm.interactLivingEntity(x, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            dev.primordia.neoforge.team.Teams.offer(p, x);
+            dev.primordia.neoforge.team.Teams.offer(x, p);
         }
         var BUILD = dev.primordia.core.civ.TownRoles.Act.BUILD;
         var LEAD = dev.primordia.core.civ.TownRoles.Act.LEAD;
@@ -2886,7 +2885,8 @@ public final class TownGameTests {
             helper.assertTrue(after.contains(dev.primordia.core.voyage.SurveyRules.APEX) && after.contains(dev.primordia.core.voyage.SurveyRules.APEX_CALMED), "The apex is dealt with, calmly");
             var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, apex.getBoundingBox().inflate(6));
             for (String part : family)
-                helper.assertTrue(drops.stream().anyMatch(e -> part.equals(e.getItem().get(Primordia.SAMPLE_PART.get()))), "It leaves a sample of " + part);
+                helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().stream().anyMatch(id -> dev.primordia.core.part.PartTiers.baseOf(id).equals(dev.primordia.core.part.PartTiers.baseOf(part))),
+                        "It gives " + part + ", straight into the part list");
             drops.forEach(net.minecraft.world.entity.Entity::discard);
 
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
@@ -3303,19 +3303,14 @@ public final class TownGameTests {
             helper.assertTrue(ship.isAlive() && ship.getX() == pad.getX() + 0.5 && ship.getZ() == pad.getZ() + 0.5 && ship.getY() > pad.getY(), "Recalled to the pad, or over what stands round it");
             int gen = ship.generation();
 
-            // Wrecked: the cargo stays where it fell, and the pad makes it again for half.
+            // Beaten: it is crippled where it is, its cargo stays, and the pad mends it.
             ship.bay().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
             ship.hurt(level.damageSources().generic(), 1000f);
-            helper.assertTrue(!ship.isAlive(), "Wrecked");
-            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
-            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).isEmpty(), "A rebuild still costs something");
-            var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
-            for (var e : dev.primordia.core.voyage.ship.ShipCost.rebuild(dart).entrySet())
-                p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                        net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
-            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
-            var again = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Remade"));
-            helper.assertTrue(again.generation() == gen + 1 && p.getInventory().isEmpty(), "Remade for half, a new generation");
+            helper.assertTrue(ship.isAlive() && ship.crippled() && !ship.bay().isEmpty(), "Crippled, with its cargo");
+            for (int i = 0; i < 51; i++) dev.primordia.neoforge.voyage.Voyage.forTestsSecond(level, ship);
+            helper.assertTrue(!ship.crippled() && ship.getHealth() == ship.getMaxHealth() && ship.generation() == gen, "Whole again, the same ship");
+            ship.bay().clearContent();
+            var again = ship;
 
             // A stale body of an older generation never joins the world.
             var copy = dev.primordia.neoforge.voyage.Voyage.forTestsStaleCopy(level, again);
@@ -3719,6 +3714,7 @@ public final class TownGameTests {
 
             // No Workshop, no refit out here; with one, the Shipyard opens at the outpost.
             var there = dev.primordia.neoforge.voyage.Voyage.forTestsRecall(p, end, site.offset(3, 0, 0));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "home", "") && p.level() == end, "With their ship on the planet they fly home in it");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.encode()), "No refit at an outpost without a Workshop");
             var shop = dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.WORKSHOP, plotB);
             helper.assertTrue(shop.isPresent(), "A Workshop is planned");
@@ -3833,7 +3829,7 @@ public final class TownGameTests {
             helper.assertTrue(owners.size() == 6 && !owners.containsKey("primordia:fallow") && !owners.containsKey("primordia:kiln"), "Each living planet has a post: " + owners);
             String empireId = owners.get(hush);
             var empire = dev.primordia.neoforge.voyage.Empires.get(empireId).orElseThrow();
-            var craved = empire.craved().orElse(dev.primordia.core.voyage.Spice.GLOWMACE);
+            var craved = empire.craved().filter(c -> c != dev.primordia.core.voyage.Spice.MOONSALT).orElseGet(() -> dev.primordia.neoforge.voyage.Empires.wants(server, hush).iterator().next());
             var townSide = dev.primordia.core.faction.Side.town(town.id());
             var empireSide = dev.primordia.core.voyage.Empire.side(empireId);
 
@@ -3881,13 +3877,14 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter() > before, "And it warms them");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "No alliance below 70");
             dev.primordia.neoforge.faction.Relations.change(server, townSide, empireSide, 100);
-            int neutralPrice = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, dev.primordia.core.voyage.Spice.DUSTROOT);
+            var other = dev.primordia.neoforge.voyage.Empires.wants(server, hush).stream().filter(sp -> sp != craved).findFirst().orElseThrow();
+            int neutralPrice = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, other);
             p.getInventory().clearContent();
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "At 70 they ally");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.ALLIED, "Allied");
             helper.assertTrue(p.getInventory().items.stream().filter(st -> dev.primordia.neoforge.voyage.Empires.spiceOf(st).isPresent()).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum()
                     == dev.primordia.core.voyage.EmpireRules.ALLY_GIFT_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "A new ally's gift of spice");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, dev.primordia.core.voyage.Spice.DUSTROOT) > neutralPrice, "An ally's post pays more");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, other) > neutralPrice, "An ally's post pays more");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "A stance can't flip twice in a day");
 
             // War: the post turns you away, and the devout think less of you.

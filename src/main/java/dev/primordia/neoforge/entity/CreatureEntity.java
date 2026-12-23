@@ -184,6 +184,9 @@ public class CreatureEntity extends TamableAnimal {
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** Entity events for one-off animations: a meal, and a short celebration. */
     public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61, EVENT_SNORT = 62;
+    private static final EntityDataAccessor<Boolean> CHAMPION =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
@@ -195,6 +198,9 @@ public class CreatureEntity extends TamableAnimal {
      */
     private static final EntityDataAccessor<String> GIVEN_NAME =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** Whose it is, as clients may know it: a {@link dev.primordia.core.tribe.Belonging} ordinal, kept up by the server. */
+    private static final EntityDataAccessor<Byte> BELONGS =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** Where the given name is saved on the entity's tag. */
     public static final String TAG_GIVEN_NAME = "PrimordiaGivenName";
     /** The longest name a player may give. */
@@ -230,6 +236,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
+        builder.define(CHAMPION, false);
         builder.define(COMBAT, 0);
         builder.define(TRIBE_TOOL, "");
         builder.define(STATUS, "");
@@ -238,6 +245,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
         builder.define(GIVEN_NAME, "");
+        builder.define(BELONGS, (byte) 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -962,6 +970,18 @@ public class CreatureEntity extends TamableAnimal {
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
 
+    /** A rival tribe's, a tribe's kin, or neither: synced, so the client never has to guess "Wild". */
+    public dev.primordia.core.tribe.Belonging belonging() { return dev.primordia.core.tribe.Belonging.byId(entityData.get(BELONGS)); }
+
+    /** Brings {@link #belonging()} up to date from the server's own records (rival mark, the tribe that keeps it). */
+    public void refreshBelonging() {
+        if (level().isClientSide) return;
+        var b = dev.primordia.core.tribe.Belonging.of(dev.primordia.neoforge.tribe.RivalCamps.isRivals(this),
+                groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT && getServer() != null
+                        && dev.primordia.neoforge.tribe.TribeSavedData.get(getServer()).get(o.id()).isPresent()).isPresent());
+        if (b.ordinal() != entityData.get(BELONGS)) entityData.set(BELONGS, (byte) b.ordinal());
+    }
+
     /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
     public String givenName() { return entityData.get(GIVEN_NAME); }
 
@@ -1053,7 +1073,9 @@ public class CreatureEntity extends TamableAnimal {
                 Optional.of(colourVariant()),
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
-                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false, isTame() ? java.util.Map.of() : java.util.Map.copyOf(memory)),
+                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false,
+                        // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
+                        isTame() && groupOwner == null ? java.util.Map.of() : java.util.Map.copyOf(memory)),
                 bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()));
     }
 
@@ -1191,6 +1213,35 @@ public class CreatureEntity extends TamableAnimal {
 
     public BossRecovery recovery() { return recovery; }
 
+    /** A rival tribe's or city's chief in a fight. */
+    private final Champion champion = new Champion(this);
+
+    public Champion champion() { return champion; }
+
+    /** Tells clients whether it is fighting as a champion. */
+    void championShown(boolean on) { entityData.set(CHAMPION, on); }
+
+    /** Whether it is a champion in a fight now, on either side. */
+    public boolean isChampion() { return entityData.get(CHAMPION); }
+
+    /** Told to run, it attacks nobody for this long, whoever strikes it: whoever tells it does so again every second. */
+    private static final int RUN_HOLDS_TICKS = 40;
+    private long runsUntil = Long.MIN_VALUE;
+
+    /** A beaten side's fighter: lets go of its target and makes off from {@code who}, or stands down with nobody near. */
+    public void runFrom(@Nullable LivingEntity who) {
+        setTarget(null);
+        runsUntil = level().getGameTime() + RUN_HOLDS_TICKS;
+        if (isDowned() || who == null) return;
+        var away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 16, 7, who.position());
+        if (away != null && getNavigation().isDone()) getNavigation().moveTo(away.x, away.y, away.z, 1.4);
+    }
+
+    /** Whether it fights as a boss (server): an alpha, giant or apex on its own in the wild, or a champion. */
+    public boolean fightsAsBoss() {
+        return !isTame() && (champion.on() || groupOwner == null && dev.primordia.core.companion.StaggerRules.staggers(rank()));
+    }
+
     /** Keeps a wild alpha, giant or apex out of holes and traps. */
     private final BossUnstick bossUnstick = new BossUnstick(this);
 
@@ -1273,6 +1324,7 @@ public class CreatureEntity extends TamableAnimal {
             if (genome != null) clientAnimationTick();
         }
         if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
+        if (!level().isClientSide && (tickCount + getId()) % 20 == 5) refreshBelonging();
         if (!level().isClientSide) {
             // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
             if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -1283,6 +1335,7 @@ public class CreatureEntity extends TamableAnimal {
                 moultTick();
                 dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
             }
+            champion.tick();
             recovery.tick();
             bossUnstick.tick();
             threat.tick();
@@ -1301,14 +1354,14 @@ public class CreatureEntity extends TamableAnimal {
                 entityData.set(SETTLED, livesAmongBuildings());
             if (!isTame() && dev.primordia.neoforge.util.Ticks.every(this, 10)) dev.primordia.neoforge.wild.FoodChains.tick(this);
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
-            if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
+            if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
                 if (dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
-            if (isApex() && !isTame() && isAlive()) {
+            if ((isApex() || champion.on()) && !isTame() && isAlive()) {
                 if (dev.primordia.neoforge.util.Ticks.every(this, 10)) apexBarTick();
                 chargeTick();
             } else {
@@ -1405,7 +1458,8 @@ public class CreatureEntity extends TamableAnimal {
         }
         setDeltaMovement(fx * v, rush.climb(getDeltaMovement().y), fz * v);
         hurtMarked = true;
-        if (t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
+        boolean ram = champion.meetsRam(fx, fz);
+        if (!ram && t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
             t.hurt(damageSources().mobAttack(this), dmg);
             if (isTame()) allyMoves.chargeHit(t);
@@ -1419,7 +1473,7 @@ public class CreatureEntity extends TamableAnimal {
             combat.strikeDone();
             return;
         }
-        if (horizontalCollision && ran >= dev.primordia.core.companion.MoveRules.CHARGE_WALL_GRACE) {
+        if (ram || horizontalCollision && ran >= dev.primordia.core.companion.MoveRules.CHARGE_WALL_GRACE) {
             // Head first into a wall or tree: stunned, and wide open.
             endCharge();
             if (rush.stops(true)) {
@@ -1438,7 +1492,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
-        if (chargeLeft <= 0) {
+        if (chargeLeft <= 0 || rush.aground()) {
             endCharge();
             rush.stops(false);
             combat.strikeDone(); // ran past: spent
@@ -1510,9 +1564,9 @@ public class CreatureEntity extends TamableAnimal {
     private long lastStaggerHit;
     @Nullable private net.minecraft.server.level.ServerBossEvent staggerBar;
 
-    /** Alphas, giants and the apex have a stagger bar; wild ones only. */
+    /** Alphas, giants, the apex and champions have a stagger bar; wild ones only. */
     public boolean staggers() {
-        return !isTame() && dev.primordia.core.companion.StaggerRules.staggers(rank());
+        return !isTame() && (isChampion() || dev.primordia.core.companion.StaggerRules.staggers(rank()));
     }
 
     /** How full the stagger bar is, 0..1 (server). */
@@ -1550,7 +1604,10 @@ public class CreatureEntity extends TamableAnimal {
     void scaleStagger(double by) { stagger *= by; }
 
     /** What its stagger bar holds. */
-    public double staggerCapacity() { return dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth(), rank()); }
+    public double staggerCapacity() {
+        return champion.on() ? dev.primordia.core.companion.StaggerRules.championCapacity(getMaxHealth())
+                : dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth(), rank());
+    }
 
     /** Test hook: empties the stagger bar. */
     public void clearStaggerForTest() { stagger = 0; }
@@ -1571,7 +1628,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         staggerBar.setName(Component.literal(down ? "Staggered!" : "Stagger"));
         staggerBar.setProgress(down ? 1f : (float) Math.min(1, stagger / cap));
-        double r = isApex() ? dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE : 24;
+        double r = isApex() || champion.on() ? dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE : 24;
         for (ServerPlayer p : java.util.List.copyOf(staggerBar.getPlayers())) {
             if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) staggerBar.removePlayer(p);
         }
@@ -1984,6 +2041,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
+        if (!level().isClientSide && level().getGameTime() < runsUntil) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
@@ -1992,7 +2050,7 @@ public class CreatureEntity extends TamableAnimal {
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
         }
         if (!level().isClientSide && staggers() && BossRecovery.down(target)) return false; // a boss leaves the fallen be
-        if (isApex() && bossUnstick.ring().outside(target)) return false; // its fight stays in its lair
+        if (bossUnstick.ring().outside(target)) return false; // its fight stays in its lair
         return super.canAttack(target);
     }
 
@@ -2258,11 +2316,11 @@ public class CreatureEntity extends TamableAnimal {
         }
         amount *= (float) takes;
         // A boss's wide move catches a pack creature that isn't its target less hard.
-        if (!level().isClientSide && ownCompanion() && source.getEntity() instanceof CreatureEntity boss && boss != this && source.getDirectEntity() == boss
-                && boss.rank() != dev.primordia.core.progress.StageGoals.Rank.NORMAL && !boss.isTame() && boss.combat.aim() != this && boss.strikesWide())
+        if (!level().isClientSide && isTame() && source.getEntity() instanceof CreatureEntity boss && boss != this && source.getDirectEntity() == boss
+                && (boss.champion.on() || groupOwner == null && boss.rank() != dev.primordia.core.progress.StageGoals.Rank.NORMAL && !boss.isTame()) && boss.combat.aim() != this && boss.strikesWide())
             amount *= (float) dev.primordia.core.companion.Might.WIDE_SHARE;
         // A raider close to its living leader shrugs off part of each hit (plan C2): take the leader down first.
-        if (!level().isClientSide && dev.primordia.neoforge.nest.Raids.leaderNear(this))
+        if (!level().isClientSide && (dev.primordia.neoforge.nest.Raids.leaderNear(this) || Champion.leaderNear(this)))
             amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
         if (!level().isClientSide) lastHitKind = hit;
         var side = bossSides.of(source);
@@ -2799,6 +2857,16 @@ public class CreatureEntity extends TamableAnimal {
             setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), from,
                     herd.seed, herd.slot, herd.playerDesigns)
                     : WildSpawns.designFor(level.getLevel(), from, herd.seed));
+            // A wild species grows with whoever is nearest: a new player meets its plain first generation, and the
+            // whole design only at the top level (core Generations). Other players' designs and alien planets' own
+            // creatures are met as they were made, and so is everything where nobody is about.
+            if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
+                    && dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author())
+                    && !(level.getLevel() instanceof dev.primordia.neoforge.worldgen.PlanetLevel)
+                    && level.getLevel().getNearestPlayer(getX(), getY(), getZ(), -1, false) instanceof net.minecraft.server.level.ServerPlayer near) {
+                setGenome(dev.primordia.core.wild.Generations.at(genome, dev.primordia.neoforge.data.Evolution.get(near).level(),
+                        dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+            }
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level instanceof net.minecraft.server.level.ServerLevel sl

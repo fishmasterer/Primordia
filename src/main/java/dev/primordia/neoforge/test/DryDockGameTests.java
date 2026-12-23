@@ -252,21 +252,9 @@ public class DryDockGameTests {
             t.y.level.setBlockAndUpdate(t.y.pad, Blocks.AIR.defaultBlockState());
             helper.assertTrue(t.job().isEmpty() && t.items().equals(had) && t.ship().design().equals(DART), "A broken pad stops it, and nothing is lost: " + t.items() + " of " + had);
 
-            // A wreck costs half, and is a wreck again if it is stopped.
-            t.y.level.setBlockAndUpdate(t.y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
-            Voyage.forTestsSetPad(t.y.level, t.y.town.id(), t.y.pad);
+            // A ship is never destroyed, so the dock has nothing to make again.
             t.ship().kill();
-            helper.assertTrue(Voyage.Data.get(t.y.p.server).ship(t.me()).orElseThrow().wrecked(), "Wrecked");
-            t.y.p.teleportTo(t.y.pad.getX() + 0.5, t.y.pad.getY() + 1, t.y.pad.getZ() + 2.5);
-            Voyage.forTestsUsePad(t.y.p, t.y.level, t.y.pad);
-            t.step();
-            t.step();
-            helper.assertTrue(t.job().orElseThrow().kind() == ShipJob.Kind.WRECK && DryDock.stop(t.y.p, t.me()) && t.items().equals(had), "Stopped, all of it back");
-            helper.assertTrue(Voyage.Data.get(t.y.p.server).ship(t.me()).orElseThrow().wrecked() && Voyage.forTestsBody(t.y.p).isEmpty(), "A wreck again");
-            Voyage.forTestsUsePad(t.y.p, t.y.level, t.y.pad);
-            t.finish();
-            helper.assertTrue(sum(t.items(), ShipCost.rebuild(DART)).equals(had) && t.ship().isAlive(), "Made again for half: " + t.items());
-            helper.assertTrue(Voyage.Data.get(t.y.p.server).ship(t.me()).orElseThrow().owed().equals(ShipCost.owed(DART)), "And it owes the rest");
+            helper.assertTrue(t.ship().isAlive() && t.ship().crippled() && Voyage.Data.get(t.y.p.server).ship(t.me()).orElseThrow().crippled(), "Crippled, and still there");
         } finally {
             t.cleanUp();
         }
@@ -373,8 +361,8 @@ public class DryDockGameTests {
             var server = t.y.p.server;
             var d = Voyage.Data.get(server);
             for (ServerPlayer p : List.of(friend, other)) {
-                Teams.useCharm(t.y.p, p);
-                Teams.useCharm(p, t.y.p);
+                Teams.offer(t.y.p, p);
+                Teams.offer(p, t.y.p);
                 Stages.markCompleted(p, Stage.CIVILIZATION);
                 NestBlock.hatch(p);
                 helper.assertTrue(Teams.allied(t.y.p, p) && Voyage.mayPilot(p), "A pilot of the same town");

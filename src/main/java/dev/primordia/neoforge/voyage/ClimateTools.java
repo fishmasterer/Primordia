@@ -118,7 +118,9 @@ public final class ClimateTools {
         w.pushes.removeIf(x -> x.day() != today);
         w.pushes.add(new Climates.Pushed(team, push.gauge(), today));
         Climates.settle(server, w);
-        if (w.stage.ordinal() < was.ordinal()) town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_LOWERED));
+        if (w.stage.ordinal() < was.ordinal()) town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_LOWERED, 1, p));
+        // An empire whose post is near takes it as help, or as harm.
+        Standing.toolUsed(p, push.tool, ship.blockPosition(), !away);
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, key, Climates.name(id), to, Climate.BEST);
         BlockPos under = BlockPos.containing(ship.position());

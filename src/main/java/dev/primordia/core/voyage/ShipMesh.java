@@ -1,9 +1,12 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Side;
@@ -68,7 +71,20 @@ public final class ShipMesh {
      * One face of a box: its four corners in pixels, in texture order (top-left, top-right, bottom-right,
      * bottom-left), its size in texels and where it sits on the texture.
      */
-    public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v) {}
+    public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v, int cell) {
+        /** A face of no one module, painted as the ship is. */
+        public Face(Box box, char side, float[][] corners, int w, int h, int u, int v) {
+            this(box, side, corners, w, h, u, v, -1);
+        }
+    }
+
+    /**
+     * The cell a module's faces carry ({@link Face#cell}), so a section painted its own way can be found as it is drawn.
+     * Never negative: cells run from -1 to 9.
+     */
+    public static int cellKey(int x, int y, int z) {
+        return ((y + 1) * 16 + z + 1) * 16 + x + 1;
+    }
 
     /** The textures are this wide. */
     public static final int ATLAS_W = 512;
@@ -100,7 +116,7 @@ public final class ShipMesh {
 
     /** A layout's model, worked out once for each layout. Names and paint don't change it. */
     public static Model model(ShipLayout l) {
-        Key k = new Key(new ShipLayout("", l.modules(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK), Modules.version());
+        Key k = new Key(l.unpainted(), Modules.version());
         synchronized (MODELS) {
             Model m = MODELS.get(k);
             if (m == null) MODELS.put(k, m = build(l));
@@ -112,7 +128,6 @@ public final class ShipMesh {
         ModuleSkin skin = ModuleSkin.current();
         List<Face> faces = new ArrayList<>(), tools = new ArrayList<>();
         for (Placed p : l.modules()) for (Face f : skin.faces(p.id())) faces.add(placed(f, p));
-        for (Box b : necks(l)) faces.addAll(neck(b, skin.neck()));
         mounted(l).forEach((p, on) -> {
             for (int i = 0; i < on.size(); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(placed(f, p));
         });
@@ -125,9 +140,95 @@ public final class ShipMesh {
             lo = new float[]{0, 0, 0};
             hi = new float[]{5 * ShipLayout.PIXELS, ShipLayout.PIXELS, 7 * ShipLayout.PIXELS};
         }
+        // Measured by the modules alone, so that how they join never moves a seat or a hit box.
         float[] origin = {-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2};
+        faces = joined(l, skin, List.of());
         return new Model(moved(faces, origin), moved(tools, origin),
                 new Frame((hi[2] - lo[2]) / 32.0, (hi[0] - lo[0]) / 32.0, (hi[1] - lo[1]) / 16.0), seats(l, origin), origin);
+    }
+
+    /** One box of a module as it stands on its ship: which it is on the skin, and its corners in pixels from the grid's corner. */
+    private record Shown(Placed of, int at, Mat mat, Moves moves, float[] box) {}
+
+    /** The boxes a module shows with what is beside it on its ship. */
+    private static List<Shown> shown(ShipLayout l, Placed p) {
+        ModuleVariant v = p.variant().orElse(null);
+        if (v == null) return List.of();
+        Map<Side, Optional<ModuleKind>> beside = new java.util.EnumMap<>(Side.class);
+        boolean alone = true;
+        for (Side s : Side.values()) {
+            Side way = s.placed(p.turn(), p.flip());
+            Placed q = l.at(p.x() + way.x, p.y() + way.y, p.z() + way.z).orElse(null);
+            if (q == null) beside.put(s, Optional.empty());
+            else if (p.joins(way) && q.joins(way.opposite())) {
+                alone = false;
+                q.variant().ifPresent(o -> beside.put(s, Optional.of(o.kind())));
+            }
+        }
+        java.util.Set<Integer> hidden = new java.util.HashSet<>();
+        List<Shown> out = new ArrayList<>(), more = new ArrayList<>();
+        int at = v.boxes().size();
+        for (ModuleVariant.Joint j : Modules.joints(p.id())) {
+            if (!alone && j.sides().stream().anyMatch(s -> beside.containsKey(s) && j.fits(beside.get(s).orElse(null)))) {
+                hidden.addAll(j.hide());
+                for (int i = 0; i < j.boxes().size(); i++) more.add(shown(p, at + i, j.boxes().get(i)));
+            }
+            at += j.boxes().size();
+        }
+        for (int i = 0; i < v.boxes().size(); i++) if (!hidden.contains(i)) out.add(shown(p, i, v.boxes().get(i)));
+        out.addAll(more);
+        return out;
+    }
+
+    private static Shown shown(Placed p, int at, Box small) {
+        Box b = small.scaled();
+        float[] one = spot(p, b.x0(), b.y0(), b.z0()), two = spot(p, b.x1(), b.y1(), b.z1()), box = new float[6];
+        for (int k = 0; k < 3; k++) {
+            box[k] = Math.min(one[k], two[k]);
+            box[k + 3] = Math.max(one[k], two[k]);
+        }
+        return new Shown(p, at, b.mat(), b.moves(), box);
+    }
+
+    /**
+     * Every face of a ship's modules as they look side by side, with what closes the gaps between them, without those nobody can see.
+     *
+     * @param out those that are there but aren't drawn
+     */
+    private static List<Face> joined(ShipLayout l, ModuleSkin skin, List<Placed> out) {
+        List<Shown> all = new ArrayList<>();
+        for (Placed p : l.modules()) if (!out.contains(p)) all.addAll(shown(l, p));
+        List<Box> necks = necks(l, out);
+        List<float[]> walls = new ArrayList<>();
+        for (Shown b : all) if (b.moves() == Moves.STILL && b.mat() != Mat.GLASS) walls.add(b.box());
+        for (Box b : necks) walls.add(new float[]{b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()});
+        List<Face> faces = new ArrayList<>();
+        for (Shown b : all) for (Face f : skin.box(b.of().id(), b.at())) {
+            Face at = placed(f, b.of());
+            if (b.moves() != Moves.STILL || !covered(at, walls)) faces.add(at);
+        }
+        for (Box b : necks) for (Face f : neck(b, skin.neck(b.mat()))) if (!covered(f, walls)) faces.add(f);
+        return faces;
+    }
+
+    /** Whether another box lies right against all of a face, or all round it. */
+    private static boolean covered(Face f, List<float[]> walls) {
+        float[] lo = f.corners()[0].clone(), hi = lo.clone();
+        for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k], c[k]);
+            hi[k] = Math.max(hi[k], c[k]);
+        }
+        int along = f.side() == 'e' || f.side() == 'w' ? 0 : f.side() == 'u' || f.side() == 'd' ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
+        boolean up = f.side() == 'e' || f.side() == 'u' || f.side() == 's';
+        float at = lo[along], e = 0.01f;
+        for (float[] w : walls) {
+            if (w[a] > lo[a] + e || w[a + 3] < hi[a] - e || w[b] > lo[b] + e || w[b + 3] < hi[b] - e) continue;
+            // It starts at the face or behind it, and goes on past it.
+            if (up ? w[along] <= at + e && w[along + 3] > at + e : w[along + 3] >= at - e && w[along] < at - e) return true;
+            // Or it ends in the same plane and is the larger: the two would flicker.
+            if (Math.abs(w[up ? along + 3 : along] - at) <= e && (w[a + 3] - w[a]) * (w[b + 3] - w[b]) > (hi[a] - lo[a]) * (hi[b] - lo[b]) + e) return true;
+        }
+        return false;
     }
 
     /** Two modules nearer than this, in pixels, touch. */
@@ -135,16 +236,25 @@ public final class ShipMesh {
 
     /**
      * What closes the gaps between modules that are joined: a module seldom fills its cell, so its neighbour would hang in the
-     * air. Each is a dark box from one to the other, as wide as both are where they face each other. In pixels from the
-     * grid's corner. Looks only: nothing else counts them.
+     * air. Each is a dark box from one to the other, as wide as both are where they face each other; between plates that all
+     * but meet it is more plates, flush with both. In pixels from the grid's corner. Looks only: nothing else counts them.
      */
     static List<Box> necks(ShipLayout l) {
+        return necks(l, List.of());
+    }
+
+    private static List<Box> necks(ShipLayout l, List<Placed> not) {
         List<Box> out = new ArrayList<>();
         for (Placed p : l.modules()) for (Side s : new Side[]{Side.RIGHT, Side.UP, Side.FRONT}) {
             Placed q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
-            if (q == null || !p.joins(s) || !q.joins(s.opposite())) continue;
+            if (q == null || not.contains(p) || not.contains(q) || !p.joins(s) || !q.joins(s.opposite())) continue;
             int along = s.x != 0 ? 0 : s.y != 0 ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
-            List<float[]> from = solid(p), to = solid(q);
+            Box plates = plates(l, p, q, along, a, b);
+            if (plates != null) {
+                out.add(plates);
+                continue;
+            }
+            List<float[]> from = solid(l, p), to = solid(l, q);
             if (from.isEmpty() || to.isEmpty()) continue;
             float[] best = null;
             double most = 0;
@@ -180,10 +290,36 @@ public final class ShipMesh {
         return out;
     }
 
+    /** The widest gap, in pixels, that plates run on over. */
+    private static final float SEAM = 3 * ShipLayout.SCALE;
+
+    /** What makes one hull of two modules whose plates face each other over a seam, or null. */
+    private static Box plates(ShipLayout l, Placed p, Placed q, int along, int a, int b) {
+        float[] best = null;
+        float most = 0;
+        for (Shown f : shown(l, p)) for (Shown t : shown(l, q)) {
+            if (f.mat() != Mat.HULL || t.mat() != Mat.HULL || f.moves() != Moves.STILL || t.moves() != Moves.STILL) continue;
+            float[] x = f.box(), y = t.box(), n = new float[6];
+            n[along] = x[along + 3];
+            n[along + 3] = y[along];
+            float gap = n[along + 3] - n[along], size = 1;
+            for (int k : new int[]{a, b}) {
+                n[k] = Math.max(x[k], y[k]);
+                n[k + 3] = Math.min(x[k + 3], y[k + 3]);
+                size *= Math.max(0, n[k + 3] - n[k]);
+            }
+            if (gap <= 0.01f || gap > SEAM || size <= most) continue;
+            most = size;
+            best = n;
+        }
+        // Only where that is most of a wall: a wing's root has its own dark neck.
+        return most < ShipLayout.PIXELS * ShipLayout.PIXELS / 4f ? null : new Box(best[0], best[1], best[2], best[3], best[4], best[5], Mat.HULL);
+    }
+
     /** Whether two placed modules touch, on their own or by a neck between them. */
     public static boolean meet(ShipLayout l, Placed p, Placed q) {
-        List<float[]> of = new ArrayList<>(solid(q));
-        List<float[]> all = new ArrayList<>(solid(p));
+        List<float[]> of = new ArrayList<>(solid(l, q));
+        List<float[]> all = new ArrayList<>(solid(l, p));
         for (float[] f : all) for (float[] t : of) if (touches(f, t)) return true;
         for (Box b : necks(l)) {
             float[] n = {b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()};
@@ -211,17 +347,8 @@ public final class ShipMesh {
     }
 
     /** A placed module's boxes that stay where they are, low and high corners, in pixels from the grid's corner. */
-    private static List<float[]> solid(Placed p) {
-        List<float[]> out = new ArrayList<>();
-        var boxes = p.variant().map(ModuleVariant::boxes).orElse(List.of());
-        List<float[]> cells = cells(p);
-        for (int i = 0; i < boxes.size(); i++) {
-            if (boxes.get(i).moves() == Moves.RAMP) continue;
-            float[] c = cells.get(i).clone();
-            for (int k = 0; k < 6; k++) c[k] *= ShipLayout.PIXELS;
-            out.add(c);
-        }
-        return out;
+    private static List<float[]> solid(ShipLayout l, Placed p) {
+        return shown(l, p).stream().filter(b -> b.moves() != Moves.RAMP).map(Shown::box).toList();
     }
 
     /** A neck's faces, each cut from the patch for its side. */
@@ -229,7 +356,7 @@ public final class ShipMesh {
         List<Face> out = new ArrayList<>(6), laid = layout(List.of(box));
         for (int i = 0; i < 6; i++) {
             Face f = laid.get(i), from = patch.get(i);
-            out.add(new Face(f.box(), f.side(), f.corners(), Math.min(f.w(), from.w()), Math.min(f.h(), from.h()), from.u(), from.v()));
+            out.add(new Face(f.box(), f.side(), f.corners(), Math.min(f.w(), from.w()), Math.min(f.h(), from.h()), from.u(), from.v(), f.cell()));
         }
         return out;
     }
@@ -272,7 +399,7 @@ public final class ShipMesh {
         int at = SIDES.indexOf(side);
         // A turn to the right takes the front (s) to the right (e), and that to the back (n).
         if (at >= 0) side = SIDES.charAt(Math.floorMod(at - p.turn(), 4));
-        return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v());
+        return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v(), cellKey(p.x(), p.y(), p.z()));
     }
 
     private static List<Face> moved(List<Face> faces, float[] by) {
@@ -280,7 +407,7 @@ public final class ShipMesh {
         for (Face f : faces) {
             float[][] c = new float[4][];
             for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
-            out.add(new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v()));
+            out.add(new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell()));
         }
         return List.copyOf(out);
     }
@@ -367,13 +494,87 @@ public final class ShipMesh {
         return seat < 0 || seat >= all.size() ? Optional.empty() : Optional.ofNullable(all.get(seat).room());
     }
 
-    /** A ship's model with one module left out, for someone who sits in it. Everything else stands where it did. Not kept. */
-    public static Model without(ShipLayout l, Placed out) {
-        Model whole = model(l), rest = model(new ShipLayout("", l.modules().stream().filter(p -> !p.equals(out)).toList(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK));
-        float[] by = new float[3];
-        for (int k = 0; k < 3; k++) by[k] = whole.origin()[k] - rest.origin()[k];
-        return new Model(moved(rest.faces(), by), moved(rest.tools(), by), whole.frame(), whole.seats(), whole.origin());
+    /**
+     * Whether someone in one seat is in the way of someone who looks out from another: they share a module, where the view stands
+     * at the glass, or the one sits further forward.
+     */
+    public static boolean inTheWay(ShipLayout l, int seat, int viewer) {
+        List<Seat> all = seated(l, model(l).origin());
+        Seat a = all.get(Math.max(0, Math.min(seat, all.size() - 1))), b = all.get(Math.max(0, Math.min(viewer, all.size() - 1)));
+        return a.room() == b.room() || a.at()[2] > b.at()[2] + 0.1;
     }
+
+    /** A ship's model with one module left out, for someone who sits in it. Everything else stands and looks as it did, and shows what the module hid. Not kept. */
+    public static Model without(ShipLayout l, Placed out) {
+        return without(l, List.of(out));
+    }
+
+    /** The modules that are one open room with this one: those of its kind that are joined to it, and itself. */
+    public static List<Placed> oneRoom(ShipLayout l, Placed of) {
+        List<Placed> out = new ArrayList<>(List.of(of));
+        ModuleKind kind = of.variant().map(ModuleVariant::kind).orElse(null);
+        for (int i = 0; i < out.size(); i++) for (Side s : Side.values()) {
+            Placed p = out.get(i), q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
+            if (q != null && !out.contains(q) && p.joins(s) && q.joins(s.opposite()) && q.variant().map(ModuleVariant::kind).orElse(null) == kind) out.add(q);
+        }
+        return out;
+    }
+
+    /** As above, without several. */
+    public static Model without(ShipLayout l, List<Placed> out) {
+        Model whole = model(l);
+        List<Face> tools = new ArrayList<>();
+        mounted(l).forEach((p, on) -> {
+            for (int i = 0; i < on.size() && !out.contains(p); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(placed(f, p));
+        });
+        return new Model(moved(joined(l, ModuleSkin.current(), out), whole.origin()), moved(tools, whole.origin()), whole.frame(), whole.seats(), whole.origin());
+    }
+
+    /**
+     * What someone inside sees of the ship round the windows of the rooms they are in: painted posts, a brow and a ledge
+     * just outside the glass, and a nose ahead of the helm. The hull itself lies behind the walls. In pixels from the ship's
+     * foot, as a model's faces are, so it is drawn with one. Never seen from outside.
+     */
+    public static List<Face> windows(ShipLayout l, List<Placed> room) {
+        if (room.isEmpty()) return List.of();
+        ModuleSkin skin = ModuleSkin.current();
+        Rooms.Shell shell = Rooms.of(l);
+        Land.Frame frame = Land.Frame.of(room.get(0), middle(l, room.get(0)));
+        List<Face> out = new ArrayList<>();
+        for (Placed p : room) for (Side s : new Side[]{Side.LEFT, Side.RIGHT, Side.FRONT, Side.BACK}) {
+            // The wall on that side of the cell, a block thick, and how far along it the glass goes.
+            int x = (p.x() - ShipClass.C.x0) * Rooms.ACROSS, y = p.y() * Rooms.UP, z = (p.z() - ShipClass.C.z0) * Rooms.ACROSS;
+            int wx = s.x > 0 ? x + Rooms.ACROSS : x, wz = s.z > 0 ? z + Rooms.ACROSS : z, first = 9, last = -1;
+            for (int a = 1; a < Rooms.ACROSS; a++) if (shell.at(s.x != 0 ? wx : x + a, y + 1, s.x != 0 ? z + a : wz) == Rooms.Piece.WINDOW) {
+                first = Math.min(first, a);
+                last = Math.max(last, a);
+            }
+            if (last < 0) continue;
+            double a0 = first, a1 = last + 1, top = Rooms.UP;
+            boolean nose = last - first > 1;
+            List<double[]> plates = new ArrayList<>(List.of(
+                    new double[]{a0 - 0.5, a0 + POST, 0.4, top + 0.5, 0, 1}, new double[]{a1 - POST, a1 + 0.5, 0.4, top + 0.5, 0, 1},
+                    new double[]{a0 - 0.5, a1 + 0.5, top - POST, top + 0.5, 0, 0.7}, new double[]{a0 - 0.5, a1 + 0.5, 0.4, 1 + POST, 0, 1}));
+            List<double[]> stripes = new ArrayList<>(List.of(new double[]{a0 - 0.5, a1 + 0.5, 0.4, 1 + POST * 1.4, 1, 1.25}));
+            if (nose) for (int i = 0; i < 4; i++) {
+                double in = 0.35 * i, high = 1 + POST - 0.08 * i;
+                plates.add(new double[]{a0 + in, a1 - in, 0.2, high, 1.2 + i, 2.2 + i});
+                stripes.add(new double[]{(a0 + a1) / 2 - 0.3, (a0 + a1) / 2 + 0.3, 0.2, high + 0.06, 1.2 + i, 2.2 + i});
+            }
+            for (List<double[]> some : List.of(plates, stripes)) for (double[] b : some) {
+                // From along, up and outward to where it is in the rooms, and from there to where that is on the hull.
+                double o0 = (s.x + s.z > 0 ? 1 + b[4] : -b[5]), o1 = (s.x + s.z > 0 ? 1 + b[5] : -b[4]);
+                double[] lo = s.x != 0 ? frame.at(wx + o0, y + b[2], z + b[0]) : frame.at(x + b[0], y + b[2], wz + o0);
+                double[] hi = s.x != 0 ? frame.at(wx + o1, y + b[3], z + b[1]) : frame.at(x + b[1], y + b[3], wz + o1);
+                out.addAll(neck(new Box((float) lo[0] * 16, (float) lo[1] * 16, (float) lo[2] * 16, (float) hi[0] * 16, (float) hi[1] * 16, (float) hi[2] * 16,
+                        some == plates ? Mat.HULL : Mat.TRIM), skin.plate(some == stripes)));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** How far the painted frame of a window stands into the view, in blocks of the room. */
+    private static final double POST = 0.22;
 
     private static List<Seat> seated(ShipLayout l, float[] origin) {
         List<Placed> rooms = new ArrayList<>(l.modules().stream().filter(p -> p.variant().map(v -> v.gives().seats() > 0).orElse(false)).toList());
@@ -569,10 +770,21 @@ public final class ShipMesh {
                 raw(b, -1, 0.5f, -1, 1, 2, 1, Mat.HULL);
                 raw(b, -3.5f, -0.5f, -3, 3.5f, 0.5f, 3, Mat.TRIM);
             }
+            case REPAIR_PACK -> {
+                raw(b, -2, 0, -2.5f, 2, 3, 2.5f, Mat.HULL);
+                raw(b, -2.2f, 1.2f, -0.5f, 2.2f, 1.9f, 0.5f, Mat.TRIM);
+                raw(b, -0.5f, 3, -1.5f, 0.5f, 3.4f, 1.5f, Mat.TRIM);
+                raw(b, -1.5f, 3, -0.5f, 1.5f, 3.4f, 0.5f, Mat.TRIM);
+            }
             case RIVER_LINE -> {
                 raw(b, -2, 1.5f, -4, 2, 3, 3, Mat.HULL);
                 raw(b, -0.5f, -0.5f, -3.5f, 0.5f, 1.5f, 2.5f, Mat.TRIM);
                 rawPair(b, 1, 0.5f, -3, 2, 1.5f, 2, Mat.GLASS);
+            }
+            case TINTER -> {
+                raw(b, -1.5f, 1.5f, -2, 1.5f, 3.5f, 3, Mat.HULL);
+                raw(b, -3, 0, -3, 3, 1.5f, -2, Mat.TRIM);
+                rawPair(b, 1.5f, 1.5f, 0, 3, 3, 2, Mat.GLOW);
             }
             default -> { }
         }

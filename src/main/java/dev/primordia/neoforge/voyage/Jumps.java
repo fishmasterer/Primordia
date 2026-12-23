@@ -119,6 +119,7 @@ public final class Jumps {
         t.put("Empires", Empires.chart(p));
         t.put("Galaxy", Galaxies.chart(p));
         t.put("Scan", Landings.scan(p));
+        t.put("Hunts", Hunts.chart(p));
         return t;
     }
 
@@ -214,16 +215,17 @@ public final class Jumps {
      * Moves a ship to another place or world with everyone and everything aboard: pays, saves the record, makes a new
      * body there, moves the riders, and seats them again in a moment.
      *
+     * @param pilot who is told if it can't be done, or null
      * @param pitch where the riders look when they arrive, or NaN to leave that as it is
      * @param cost  fuel to take
      * @return the new body, or empty if none could be made or the ship is docked (then nothing has changed)
      */
-    public static Optional<ShipEntity> carry(ServerPlayer pilot, ShipEntity ship, ServerLevel to, Vec3 at, float yaw, float pitch, int cost) {
+    public static Optional<ShipEntity> carry(@javax.annotation.Nullable ServerPlayer pilot, ShipEntity ship, ServerLevel to, Vec3 at, float yaw, float pitch, int cost) {
         if (ship.docked() != 0) {
-            Notify.bar(pilot, Notify.Tone.NOTE, "voyage.dock.undock_first");
+            if (pilot != null) Notify.bar(pilot, Notify.Tone.NOTE, "voyage.dock.undock_first");
             return Optional.empty();
         }
-        Voyage.Data d = Voyage.Data.get(pilot.server);
+        Voyage.Data d = Voyage.Data.get(ship.getServer());
         Optional<ShipRecord> rec = ShipTools.record(ship); // the owner's, whoever flies it
         ShipEntity fresh = rec.isEmpty() ? null : Voyage.SHIP.get().create(to);
         if (fresh == null) return Optional.empty();
@@ -232,7 +234,7 @@ public final class Jumps {
         for (Entity e : riders) seats.add(ship.seatOf(e));
         ShipRecord r = rec.get().withFuel(rec.get().fuel() - cost).withBody(fresh.getUUID());
         fresh.setUp(r.design(), r.owner(), r.generation());
-        fresh.setHealth(ship.getHealth());
+        fresh.hurtLike(ship);
         fresh.sharePower(ship.power());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
         fresh.moveTo(at.x, at.y, at.z, yaw, 0);

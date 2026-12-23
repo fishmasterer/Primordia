@@ -178,10 +178,12 @@ public final class Galaxies {
 
     /** The stars this pilot's team knows, for {@link Jumps#chart}. The rest of the galaxy is never sent. */
     static CompoundTag chart(ServerPlayer p) {
-        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), Data.get(p.server).first, EmpireRealms.holders(p.server));
+        Data d = Data.get(p.server);
+        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), d.first, EmpireRealms.holders(p.server), d::peopleSeen);
     }
 
-    private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts, Map<Integer, String> owners) {
+    private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts, Map<Integer, String> owners,
+                                     java.util.function.IntPredicate peoples) {
         CompoundTag t = new CompoundTag();
         t.putDouble("Radius", g.radius());
         t.putInt("At", at.address());
@@ -202,6 +204,7 @@ public final class Galaxies {
                 e.putString("Name", s.name());
                 if (s.link() >= 0) e.putInt("Link", s.link());
                 e.put("Orbits", new IntArrayTag(s.planets().stream().mapToInt(Star.Stub::orbit).toArray()));
+                if (peoples.test(address)) e.putBoolean("People", true);
                 First f = firsts.get(address);
                 if (f != null) {
                     e.putString("By", f.player());
@@ -342,7 +345,7 @@ public final class Galaxies {
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
         t.put("Scan", scan);
-        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land));
+        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false));
         return t;
     }
 
@@ -393,10 +396,12 @@ public final class Galaxies {
         /** How many stars this world's galaxy has; 0 until it is first opened. Kept, so addresses never move. */
         private int size;
         /** The stars each team charted, by town id (or player id for one with no town). */
-        private final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
+        final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
         private final Map<Integer, First> first = new TreeMap<>();
         /** The stars each player was paid for in 0.27.0, before badges. Only read now ({@link Deeds#catchUp}). */
         private final Map<UUID, Set<Integer>> paid = new LinkedHashMap<>();
+        /** The stars whose people some team has seen, read from orbit: marked on every team's map. None in files from before planets had people. */
+        private final Set<Integer> peoples = new TreeSet<>();
 
         public static Data get(MinecraftServer server) {
             Data d = server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -433,6 +438,15 @@ public final class Galaxies {
             setDirty();
         }
 
+        /** A team has seen a star's people. */
+        void sawPeople(int star) {
+            if (peoples.add(star)) setDirty();
+        }
+
+        public boolean peopleSeen(int star) {
+            return peoples.contains(star);
+        }
+
         /** The stars a player charted before badges counted them. */
         Set<Integer> paidBefore(UUID player) {
             return paid.getOrDefault(player, Set.of());
@@ -466,6 +480,7 @@ public final class Galaxies {
                 l.add(e);
             });
             tag.put("First", l);
+            if (!peoples.isEmpty()) tag.put("Peoples", new IntArrayTag(List.copyOf(peoples)));
             return Versioned.stamp(tag, SaveFormats.GALAXY);
         }
 
@@ -479,6 +494,7 @@ public final class Galaxies {
                 CompoundTag e = (CompoundTag) t;
                 d.first.put(e.getInt("Star"), new First(e.getString("Player"), e.getLong("Day")));
             }
+            for (int a : tag.getIntArray("Peoples")) d.peoples.add(a);
             return d;
         }
 

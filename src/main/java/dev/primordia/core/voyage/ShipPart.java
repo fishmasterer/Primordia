@@ -61,7 +61,7 @@ public enum ShipPart {
             "Use to raise or lower it. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
             Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
     SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
-            "Use to survey one of the planet's creatures within 20 blocks for your journal, as the Survey Lens does.",
+            "Use to put the camps, cities and marks within 1024 blocks on your consoles, or to survey a creature within 20 blocks as the Survey Lens does.",
             Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6)),
     BEAM("beam", "Beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Weapon. Hold attack to burn what you aim at within 14 blocks. Strong, short and thirsty.",
@@ -98,7 +98,46 @@ public enum ShipPart {
             Hull.cost("minecraft:piston", 2, "minecraft:iron_ingot", 6, "primordia:moonsalt", 4)),
     RIVER_LINE("river_line", "River line", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use at one end of a river, then at the other, up to 64 blocks away. The channel fills from the sea, or from a spring at its higher end.",
-            Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4));
+            Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4)),
+    TINTER("tinter", "Tinter", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Hold use to paint the land under the ship with another biome: its grass, water, sky and wild creatures follow. The scroll wheel goes through those the planet's level allows.",
+            Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4)),
+    /** Ship repairs away from a dock. A crippled ship is past it. */
+    REPAIR_PACK("repair_pack", "Repair pack", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use to mend a quarter of the hull anywhere, for 0.9 energy, once in 2 minutes. A crippled ship needs a dock.",
+            Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 4, "minecraft:slime_ball", 4));
+
+    /**
+     * How far using this tool near an empire's post moves that empire's standing with the town: the size of a
+     * {@code tool_good} (or, for a climate tool pushing a world away from life, a {@code tool_bad}); below 0 for a
+     * tool that only ever harms. Most tools are 0.
+     */
+    public int standing() {
+        return switch (this) {
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> 2;
+            case PULSE_CANNON, BEAM -> -1;
+            case SEEKER, GROUND_BOMB -> -2;
+            default -> 0;
+        };
+    }
+
+    /** How near an empire's post the tool must be used for {@link #standing} to count, in blocks. */
+    public int standingReach() {
+        return EmpireDeeds.TOOL_REACH;
+    }
+
+    /**
+     * A tool heard across the galaxy: every empire holding a star within {@link #galacticRadius} of the town's home
+     * star feels this ({@code tool_good} above 0, {@code galactic_bad} below). None of today's tools has one; the
+     * super weapons will.
+     */
+    public int galactic() {
+        return 0;
+    }
+
+    public double galacticRadius() {
+        return 0;
+    }
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");

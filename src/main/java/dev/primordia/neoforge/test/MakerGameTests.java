@@ -130,6 +130,7 @@ public class MakerGameTests {
             y.pay(to);
             helper.assertTrue(!y.refit(to), "At rank 1 the tool can't be fitted");
             money(p, 100);
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(p.server, y.town.id(), id); // today's hello is had
             standing(p, y.town, id, Yards.TOOL_STANDING - 1);
             helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100, "They want to know you first");
             standing(p, y.town, id, Yards.TOOL_STANDING);
@@ -174,10 +175,10 @@ public class MakerGameTests {
             helper.assertTrue(Hangars.forTestsAway(p.server, p.getUUID()).equals(List.of(l)), "It is in the hangar");
             p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5);
             p.getInventory().clearContent();
-            helper.assertTrue(Hangars.swap(p, y.pad, 0, l.encode()) && d.ship(p.getUUID()).orElseThrow().wrecked(), "As a wreck");
-            TownGameTests.give(p, ShipCost.rebuild(l));
-            helper.assertTrue(Voyage.build(p, y.pad, p.getUUID(), l.encode(), false) && p.getInventory().isEmpty(), "Made again for half");
-            helper.assertTrue(d.ship(p.getUUID()).orElseThrow().owed().equals(ShipCost.owed(l)) && Voyage.forTestsBody(p).isPresent(), "Owing the rest");
+            helper.assertTrue(Hangars.swap(p, y.pad, 0, l.encode()) && Voyage.forTestsBody(p).orElseThrow().crippled(), "Out on the pad, crippled");
+            helper.assertTrue(d.ship(p.getUUID()).orElseThrow().owed().equals(ShipCost.of(l)), "Nobody paid for it, so it owes all it is made of");
+            Voyage.forTestsSecond(y.level, Voyage.forTestsBody(p).orElseThrow());
+            helper.assertTrue(Voyage.forTestsBody(p).orElseThrow().getHealth() > 1.5, "And the pad mends it");
 
             // With the hangar full it can only be stripped.
             while (Hangars.forTestsAway(p.server, p.getUUID()).size() < 2) {

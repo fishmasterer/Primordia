@@ -60,9 +60,11 @@ import org.joml.Vector3f;
 import javax.annotation.Nullable;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -90,7 +92,7 @@ public final class ShipTools {
         r.playToServer(VoyagePayloads.UseTool.TYPE, VoyagePayloads.UseTool.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (msg.button() == VoyagePayloads.UseTool.RELEASE) release(p);
-            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK, dev.primordia.core.voyage.Sculpt.Mode.of(msg.mode()));
+            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK, msg.mode());
         }));
         r.playToServer(VoyagePayloads.ShiftPower.TYPE, VoyagePayloads.ShiftPower.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) shiftPower(p, msg.system(), msg.up());
@@ -106,6 +108,8 @@ public final class ShipTools {
         }));
         r.playToClient(VoyagePayloads.Ride.TYPE, VoyagePayloads.Ride.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.ride(msg)));
+        r.playToClient(VoyagePayloads.Charted.TYPE, VoyagePayloads.Charted.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.charted(msg)));
         r.playToClient(VoyagePayloads.Crew.TYPE, VoyagePayloads.Crew.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideCrew.seen(msg)));
         r.playToServer(VoyagePayloads.SeeOut.TYPE, VoyagePayloads.SeeOut.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
@@ -125,6 +129,10 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.openSpecimens(msg)));
         r.playToClient(VoyagePayloads.RiverFrom.TYPE, VoyagePayloads.RiverFrom.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.SculptGhost.from(msg)));
+        r.playToClient(VoyagePayloads.TintChoices.TYPE, VoyagePayloads.TintChoices.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.tints(msg.biomes())));
+        r.playToClient(VoyagePayloads.Tint.TYPE, VoyagePayloads.Tint.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkies.tint(msg)));
         r.playToServer(VoyagePayloads.MoveSpecimen.TYPE, VoyagePayloads.MoveSpecimen.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) Specimens.move(p, msg.creature(), msg.aboard());
         }));
@@ -138,6 +146,7 @@ public final class ShipTools {
         @Nullable Entity target;
         /** The Shaper's work while use is held. */
         @Nullable Sculpting.Stroke stroke;
+        @Nullable Tinting.Stroke tint;
 
         Held(ShipPart part) {
             this.part = part;
@@ -249,6 +258,27 @@ public final class ShipTools {
         return false;
     }
 
+    /**
+     * Somewhere that mends a ship: the owner's town's Launch Pad, one of its outposts or an ally's Trade Post, for nothing, or
+     * the post of an empire that was paid to.
+     */
+    static boolean atDock(ServerLevel level, ShipEntity ship) {
+        Optional<Town> town = ship.owner() == null ? Optional.empty() : RivalCities.townOf(level.getServer(), ship.owner());
+        if (town.isEmpty()) return false;
+        if (parkedHome(level, ship, town.get())) return true;
+        return postAt(level, ship).map(e -> Empires.relation(level.getServer(), town.get().id(), e).stance())
+                .filter(s -> s == Stance.ALLIED || ship.paidMending() && dev.primordia.core.voyage.EmpireRules.trades(s)).isPresent();
+    }
+
+    /** The empire whose Trade Post a ship is parked at. */
+    static Optional<String> postAt(ServerLevel level, ShipEntity ship) {
+        Empires.Data d = Empires.Data.get(level.getServer());
+        for (Voyage.Site site : d.sites.values())
+            if (site.dim().equals(Voyage.dim(level)) && Voyage.parkedAt(ship, level, site.pos()))
+                return d.planetOfPost(site.dim(), site.pos()).flatMap(p -> Empires.postEmpire(level.getServer(), p));
+        return Optional.empty();
+    }
+
     /** On the town's own pad or at one of its outposts. */
     static boolean parkedHome(ServerLevel level, ShipEntity ship, Town town) {
         Voyage.Data d = Voyage.Data.get(level.getServer());
@@ -263,6 +293,7 @@ public final class ShipTools {
 
     /** Once a second: the tank fills where it can, and the Ward shield drains it while it is up. */
     static void second(ServerLevel level, ShipEntity ship) {
+        Tinting.second(level, ship);
         Optional<ShipRecord> rec = record(ship);
         if (rec.isEmpty()) return;
         int had = rec.get().hundredths(), full = rec.get().full();
@@ -295,13 +326,20 @@ public final class ShipTools {
             Held h = e.getValue();
             if (!(level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !p.isAlive() || p.getVehicle() != ship
                     || !ship.design().belt().contains(h.part) || !work(level, ship, p, h)) {
-                letGo(h);
+                letGo(level, h);
                 it.remove();
             }
         }
     }
 
-    private static void letGo(Held h) {
+    /** Every hand comes off the ship's tools. */
+    static void letGoAll(ShipEntity ship) {
+        if (ship.level() instanceof ServerLevel level) ship.belt.held.values().forEach(h -> letGo(level, h));
+        ship.belt.held.clear();
+    }
+
+    private static void letGo(ServerLevel level, Held h) {
+        if (h.tint != null) Tinting.show(level, h.tint); // what was painted before a pass was through
         if (h.target != null) Specimens.drop(h.target);
         h.target = null;
     }
@@ -310,11 +348,11 @@ public final class ShipTools {
 
     /** A crew member pressed a button with this belt slot in hand. */
     public static void press(ServerPlayer p, int slot, boolean attack) {
-        press(p, slot, attack, dev.primordia.core.voyage.Sculpt.Mode.RAISE);
+        press(p, slot, attack, 0);
     }
 
-    /** @param mode what the Shaper is to do; no other tool has modes */
-    public static void press(ServerPlayer p, int slot, boolean attack, dev.primordia.core.voyage.Sculpt.Mode mode) {
+    /** @param mode the Shaper's {@code Sculpt.Mode} by number, or which of its biomes the Tinter is to paint; no other tool has modes */
+    public static void press(ServerPlayer p, int slot, boolean attack, int mode) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || ship instanceof Voids.CorsairEntity || !ship.isAlive() || !p.isAlive()) return;
         release(p);
         ShipPart part = ship.design().onBelt(slot);
@@ -323,6 +361,7 @@ public final class ShipTools {
         boolean setDown = part == ShipPart.LIFT_BEAM && attack;
         if (t.weapon() != attack && !setDown) return;
         Optional<BeltRules.Refusal> no = refusal(p, ship, part);
+        if (ship.crippled() && !setDown) no = Optional.of(BeltRules.Refusal.CRIPPLED);
         // A held tool that is still cooling starts by itself when it is ready.
         if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown)) {
             refuse(p, no.get(), part);
@@ -341,9 +380,10 @@ public final class ShipTools {
                     return;
                 }
             }
-            if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, mode);
+            if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, dev.primordia.core.voyage.Sculpt.Mode.of(mode));
+            if (part == ShipPart.TINTER && (h.tint = Tinting.stroke(p, (ServerLevel) ship.level(), mode)) == null) return;
             if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
-            else letGo(h);
+            else letGo((ServerLevel) ship.level(), h);
             return;
         }
         boolean used = switch (part) {
@@ -358,17 +398,30 @@ public final class ShipTools {
             case KINDLING -> Kiln.use(p, ship);
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case RIVER_LINE -> Sculpting.point(p, ship);
+            case REPAIR_PACK -> patch(p, ship);
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
             default -> false;
         };
         if (used) spend(ship, part);
     }
 
+    /** The Repair pack: a quarter of the hull at once, for a ship that lacks any. */
+    private static boolean patch(ServerPlayer p, ShipEntity ship) {
+        if (ship.getHealth() >= ship.getMaxHealth()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.pack_whole");
+            return false;
+        }
+        ship.heal((float) (ship.getMaxHealth() * dev.primordia.core.voyage.ShipRules.PACK_MENDS));
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.pack", Math.round(100 * ship.getHealth() / ship.getMaxHealth()));
+        sound(ship, SoundEvents.ANVIL_USE, 1.3f);
+        return true;
+    }
+
     /** The button came up. */
     public static void release(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship)) return;
         Held h = ship.belt.held.remove(p.getUUID());
-        if (h != null) letGo(h);
+        if (h != null) letGo((ServerLevel) ship.level(), h);
     }
 
     static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {
@@ -381,6 +434,7 @@ public final class ShipTools {
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
         switch (why) {
             case WRONG_SEAT -> Notify.bar(p, Notify.Tone.NOTE, BeltRules.tool(part).weapon() ? "voyage.tool.seat.weapon" : "voyage.tool.seat.tool");
+            case CRIPPLED -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.crippled");
             case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", part.title);
             default -> { } // the belt shows the cooldown
         }
@@ -397,11 +451,13 @@ public final class ShipTools {
         }
         // Paid for by the column, and it works every tick, so its cooldown is nothing to tell anyone.
         if (h.part == ShipPart.SHAPER) return Sculpting.work(level, ship, p, h.stroke);
+        if (h.part == ShipPart.TINTER) return Tinting.work(level, ship, p, h.tint);
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
             default -> { }
         }
+        if (h.part.standing() < 0) Standing.toolUsed(p, h.part, ship.blockPosition(), false);
         spend(ship, h.part);
         return true;
     }
@@ -413,10 +469,10 @@ public final class ShipTools {
     // ---- weapons ----------------------------------------------------------------------------------------------
 
     /** Where a shot ends, and what it hits: null for nothing, or something it may not hurt. */
-    record Aim(Vec3 end, @Nullable LivingEntity target) {}
+    public record Aim(Vec3 end, @Nullable LivingEntity target) {}
 
-    /** The first thing on the line of a crew member's own look. */
-    static Aim aim(ServerPlayer p, ShipEntity ship, double range) {
+    /** The first thing on the line of a crew member's own look. Their client asks too, to mark it. */
+    public static Aim aim(Player p, ShipEntity ship, double range) {
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(range));
         HitResult wall = p.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         Vec3 end = wall.getType() == HitResult.Type.MISS ? far : wall.getLocation();
@@ -603,6 +659,15 @@ public final class ShipTools {
         if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return Sieges.fightable(server, e, p);
         if (e instanceof Enemy) return true;
         return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.HURT_ANIMALS);
+    }
+
+    /** A ship left with nobody aboard is safe from other players while nobody of its owner's town is there to answer. */
+    static boolean spared(MinecraftServer server, ShipEntity ship, @Nullable Entity by) {
+        if (ship.owner() == null || by == null || playerBehind(server, by).isEmpty() || !ship.getPassengers().isEmpty() || !Rides.inside(ship).isEmpty()) return false;
+        Set<UUID> side = new HashSet<>();
+        RivalCities.townOf(server, ship.owner()).ifPresent(town -> side.addAll(RivalCities.members(server, town)));
+        side.add(ship.owner());
+        return !Climates.anyOnline(server, side);
     }
 
     /** The player something belongs to: themselves, a ship's or creature's owner, or the leader of a town's vehicle or folk. */

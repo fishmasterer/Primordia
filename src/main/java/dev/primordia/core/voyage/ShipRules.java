@@ -14,6 +14,28 @@ public final class ShipRules {
     /** A Star scoop gathers one unit for this many seconds flown above {@link #SCOOP_ALTITUDE}. */
     public static final int SCOOP_SECONDS = 60;
     public static final int SCOOP_ALTITUDE = 160;
+    /** The share of its hull a ship at a dock gets back each second. */
+    public static final double DOCK_MENDS = 0.02;
+    /** A ship with no hull left is crippled, never destroyed: it flies this much of its speed and turns this much of its rate. */
+    public static final double CRIPPLED_SPEED = 0.4, CRIPPLED_TURN = 0.6;
+    /** Its drive takes this many times as long to spool up. */
+    public static final int CRIPPLED_SPOOL = 2;
+    /** The share of its hull a dock must mend before it is whole enough to fight. */
+    public static final double FIT = 0.25;
+    /** What a Repair pack mends. */
+    public static final double PACK_MENDS = 0.25;
+    /** Seconds from asking for a tow until it comes. */
+    public static final int TOW_SECONDS = 60;
+
+    /** Whether a crippled ship still is, with this much of its hull. */
+    public static boolean stillCrippled(double hull) {
+        return hull < FIT - 1e-6;
+    }
+
+    /** Whether a ship may be towed: once a day, and only a crippled one. */
+    public static boolean mayTow(boolean crippled, long lastDay, long today) {
+        return crippled && lastDay != today;
+    }
     /** A Cargo magnet lifts items this far away. */
     public static final double MAGNET_REACH = 6;
 

@@ -16,6 +16,7 @@ import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.progress.LairSites;
+import dev.primordia.neoforge.progress.PlanetArenas;
 import dev.primordia.neoforge.progress.GeneticSampleItem;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.progress.WildSpawns;
@@ -233,6 +234,7 @@ public final class PlanetLife {
     private static void reach(ServerPlayer p, PlanetLevel level, String id, Planet planet) {
         List<Site> sites = level.recipe().sites();
         int at = SurveyRules.siteAt(sites, p.getX(), p.getZ());
+        if (at >= 0) RelicHunt.site(p, id, at); // a relic there is the team's, found once
         if (at < 0 || !first(p, id, planet, SurveyRules.SITE + at)) return;
         Site site = sites.get(at);
         Notify.Toast.of("planet_firsts").title("voyage.life.site." + site.kind().id())
@@ -333,6 +335,8 @@ public final class PlanetLife {
         }
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
+        if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
+        if (RelicHunt.lens(p, here.get().getKey(), false)) return; // standing on a buried relic brings it up
         // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
         if (p.level() instanceof PlanetLevel made) {
             Set<String> firsts = firsts(p, here.get().getKey());
@@ -344,6 +348,7 @@ public final class PlanetLife {
                 Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.site", (int) Math.round(Math.hypot(dx, dz)), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
                 return;
             }
+            if ((read || p.isShiftKeyDown()) && RelicHunt.lens(p, here.get().getKey(), true)) return; // then a buried relic
             if (p.isShiftKeyDown()) {
                 Notify.bar(p, Notify.Tone.NOTE, made.recipe().sites().isEmpty() ? "voyage.life.lens.no_sites" : "voyage.life.lens.sites_done", planet.name());
                 return;
@@ -381,7 +386,7 @@ public final class PlanetLife {
         PlanetRecipe recipe = level.recipe();
         if (recipe.life().homes().isEmpty()) return Optional.empty();
         Set<String> firsts = firsts(p, planetId);
-        int here = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(TerraChunks.nativeBiome(level, p.blockPosition()));
+        int here = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(TerraChunks.firstBiome(level, p.blockPosition()));
         return dev.primordia.core.wild.PlanetNatives.of(recipe).stream()
                 .filter(n -> !firsts.contains(SurveyRules.SPECIES + WildSpawns.designForNative(recipe, n).id()))
                 .min(java.util.Comparator.comparing(n -> n.home() != here))
@@ -436,7 +441,12 @@ public final class PlanetLife {
         if (!level.getBlockState(at).is(Voyage.WAYMARK.get())) {
             if (kiln) buildForge(level, at, kilnLit(p.server));
             // One that was found and broken goes back up no wider than it was.
-            else build(level, at, d.waymark(planetId).isPresent() ? waymarkRing(level, at) : WAYMARK_RADIUS);
+            else {
+                boolean found = d.waymark(planetId).isPresent();
+                PlanetArenas.Kind kind = PlanetArenas.Kind.of(planet.life().apex());
+                if (found && !PlanetArenas.stands(level, at, kind)) kind = PlanetArenas.Kind.PLAIN;
+                build(level, at, found ? waymarkRing(level, at) : WAYMARK_RADIUS, kind);
+            }
             d.setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
         }
         if (!planet.life().hasApex()) { // a dead world: no apex, and the Waymark wakes when the outpost's land is Living
@@ -461,7 +471,9 @@ public final class PlanetLife {
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
         apex.setGenome(ApexDesigns.load(level, ResourceLocation.parse(planet.life().apex())));
-        apex.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
+        // Undertow wakes at the bottom of its pool.
+        int down = PlanetArenas.stands(level, at, PlanetArenas.Kind.POOL) ? ArenaRules.DEEPEST : 0;
+        apex.moveTo(at.getX() + 0.5, at.getY() - down, at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
         if (planet.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id)) apex.setHeatproof(true); // it lives by the lava
         LairSites.settle(level, apex, apex.blockPosition(), apex.blockPosition(), at, ring);
@@ -475,9 +487,10 @@ public final class PlanetLife {
     /**
      * The Waymark: a low dais of dark stone, the mark on a plinth at its centre, and a ring of standing stones tipped
      * with amethyst, tall enough to see across a crater. The floor inside the stones is where its apex is fought.
-     * Claimed land and anything people built stays, but for the middle few blocks.
+     * Claimed land and anything people built stays, but for the middle few blocks. Selke's and Loft's are then made
+     * into a pool and a shelf in the sky ({@link PlanetArenas}).
      */
-    static void build(ServerLevel level, BlockPos at, int r) {
+    static void build(ServerLevel level, BlockPos at, int r, PlanetArenas.Kind kind) {
         BlockState dais = Blocks.POLISHED_DEEPSLATE.defaultBlockState(), rim = Blocks.SMOOTH_BASALT.defaultBlockState();
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             double dist = Math.sqrt(x * x + z * z);
@@ -498,6 +511,7 @@ public final class PlanetLife {
             level.setBlock(foot.above(h), Blocks.AMETHYST_BLOCK.defaultBlockState(), 3);
             level.setBlock(foot.above(h + 1), Blocks.AMETHYST_CLUSTER.defaultBlockState(), 3);
         }
+        PlanetArenas.build(level, at, kind);
     }
 
     /**
@@ -558,7 +572,7 @@ public final class PlanetLife {
         }
         if (how.equals("calmed")) d.addFirst(p.getUUID(), id, SurveyRules.APEX_CALMED);
         first(p, id, planet, SurveyRules.APEX);
-        for (String part : family(planet)) apex.spawnAtLocation(GeneticSampleItem.of(part));
+        for (String part : family(planet)) dev.primordia.neoforge.progress.Samples.give(p, part, apex);
         p.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         if (planet.ring() == 0) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.kiln.keeper_calmed" : "voyage.kiln.keeper_defeated", apex.getName().getString());
         else if (!planet.life().hasWaymark()) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed_lair" : "voyage.life.apex_defeated_lair",
@@ -598,6 +612,7 @@ public final class PlanetLife {
             return;
         }
         first(p, id, planet, SurveyRules.WAYMARK);
+        RelicHunt.waymark(p, id);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 60, 0.4, 1.5, 0.4, 0.05);
         level.playSound(null, pos, PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
         Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), kilnNeeds());
@@ -741,9 +756,18 @@ public final class PlanetLife {
             Planet planet = Planets.get(id).orElse(null);
             if (planet == null) continue;
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
-            out.add(SurveyRules.page(id, planet, species, RuntimePlanets.recipe(p.server, id).map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
+            Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
+            out.add(SurveyRules.page(id, planet, species, recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
+                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of())));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
+    }
+
+    /** The Planets tab with the team's relics under {@code Relics}, for the Relics tab. */
+    public static CompoundTag writeWithRelics(ServerPlayer p) {
+        CompoundTag t = write(page(p));
+        t.put("Relics", RelicHunt.page(p));
+        return t;
     }
 
     public static CompoundTag write(PlanetPage page) {
@@ -768,6 +792,9 @@ public final class PlanetLife {
                 lines.add(lt);
             }
             t.put("Lines", lines);
+            ListTag traits = new ListTag();
+            for (String line : e.traits()) traits.add(net.minecraft.nbt.StringTag.valueOf(line));
+            t.put("Traits", traits);
             list.add(t);
         }
         tag.put("Planets", list);
@@ -783,7 +810,8 @@ public final class PlanetLife {
                 CompoundTag lt = (CompoundTag) y;
                 lines.add(new PlanetPage.Line(lt.getString("Key"), lt.getString("Arg"), lt.getBoolean("Done"), lt.getInt("Dna")));
             }
-            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines));
+            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines,
+                    t.getList("Traits", Tag.TAG_STRING).stream().map(Tag::getAsString).toList()));
         }
         return new PlanetPage(out, tag.getInt("Waymarks"), tag.getInt("Needed"));
     }
@@ -796,13 +824,23 @@ public final class PlanetLife {
 
     /** Builds a new Waymark, and says how far out its stones are found to be. */
     public static int forTestsBuild(ServerLevel level, BlockPos at) {
-        build(level, at, WAYMARK_RADIUS);
+        return forTestsBuild(level, at, PlanetArenas.Kind.PLAIN);
+    }
+
+    public static int forTestsBuild(ServerLevel level, BlockPos at, PlanetArenas.Kind kind) {
+        build(level, at, WAYMARK_RADIUS, kind);
         return waymarkRing(level, at);
     }
 
     /** Wakes a planet's Waymark at {@code at} with the block alone standing in for the built structure. */
     public static void forTestsWake(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {
         level.setBlockAndUpdate(at, Voyage.WAYMARK.get().defaultBlockState());
+        Voyage.Data.get(p.server).setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
+        wake(p, level, planetId, Planets.get(planetId).orElseThrow(), at);
+    }
+
+    /** Comes back to a Waymark that was found at {@code at} and has gone since. */
+    public static void forTestsRepair(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {
         Voyage.Data.get(p.server).setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
         wake(p, level, planetId, Planets.get(planetId).orElseThrow(), at);
     }

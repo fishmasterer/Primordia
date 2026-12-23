@@ -50,11 +50,11 @@ import java.util.Map;
  * too, with no speaker.
  */
 public class HailScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
     /** The yard: a row for each licence, then one for each ship, then the tools under a line of their own. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;
-    private static final int JOB_H = 37, OPTION_H = 23, ASK_W = 96, ASK_H = 21, END_W = 66;
+    private static final int JOB_H = 37, OPTION_H = 19, ASK_W = 96, ASK_H = 21, END_W = 66;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A;
     /** Milliseconds a letter takes to be said, and how long a farewell is heard before the call closes. */
     private static final int LETTER_MS = 22, FAREWELL_MS = 1300;
@@ -82,6 +82,8 @@ public class HailScreen extends Screen {
     /** When the standing last moved in this call, for the number that floats off the bar. */
     private long movedAt;
     private int moved;
+    /** Whether the act just done moved nothing because its kind is at its limit. */
+    private boolean noEffect;
     private long closingAt = -1;
     private final Map<TidepoolButton, Option> optionButtons = new IdentityHashMap<>();
 
@@ -99,7 +101,8 @@ public class HailScreen extends Screen {
         hushedAt = 0;
         if (quiet) return; // back from the purse: the numbers are new, the talk is where it was
         speak(talk.getString("Line"));
-        if (talk.getInt("Delta") != 0) {
+        noEffect = talk.getBoolean("NoEffect");
+        if (talk.getInt("Delta") != 0 || noEffect) {
             moved = talk.getInt("Delta");
             movedAt = Util.getMillis();
         }
@@ -270,6 +273,12 @@ public class HailScreen extends Screen {
     private record Good(String id, @Nullable dev.primordia.core.voyage.ship.ShipLayout ship, int price, String no) {
         /** A line of its own between two kinds of goods, with nothing to buy. */
         static final Good TOOLS = new Good("", null, 0, "");
+        /** Mending the hurt ship that stands at the post. */
+        static final String MEND = "mend";
+
+        boolean mends() {
+            return MEND.equals(id);
+        }
 
         /** The tool this is a licence for, or null. */
         @Nullable
@@ -280,7 +289,7 @@ public class HailScreen extends Screen {
 
     /** Whether something may be bought now. Tools have rules of their own, so a yard shut for its modules still sells them. */
     private boolean open(Good q) {
-        return q.no.isEmpty() && (q.tool() != null || yard().getString("Shut").isEmpty());
+        return q.no.isEmpty() && (q.mends() || q.tool() != null || yard().getString("Shut").isEmpty());
     }
 
     private CompoundTag yard() {
@@ -289,6 +298,7 @@ public class HailScreen extends Screen {
 
     private List<Good> goods() {
         List<Good> out = new ArrayList<>();
+        if (yard().contains("Mend")) out.add(new Good(Good.MEND, null, yard().getCompound("Mend").getInt("Price"), yard().getCompound("Mend").getString("No")));
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
@@ -371,11 +381,18 @@ public class HailScreen extends Screen {
                     for (Row r : rows()) if (r.held >= SpiceRules.LOT) { picked = r.spice.id; break; }
                 }
                 Row row = pickedRow();
-                boolean trades = data.getBoolean("Trades"), lot = row != null && row.held >= SpiceRules.LOT;
+                boolean trades = data.getBoolean("Trades"), lot = row != null && row.held >= SpiceRules.LOT, buys = row != null && row.pays > 0;
                 int third = (w - 8) / 3;
-                button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot, true, () -> send("sell", picked));
-                button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot, false, () -> send("sellall", picked));
+                button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot && buys, true, () -> send("sell", picked));
+                button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot && buys, false, () -> send("sellall", picked));
                 button(Tidepool.tr("voyage.envoy.gift"), x + 2 * (third + 4), bottom, w - 2 * (third + 4), data.getBoolean("Gifts") && lot, false, () -> send("gift", picked));
+                // A relic in hand can be sold or given as a rare gift, on a row of its own above.
+                var hand = net.minecraft.client.Minecraft.getInstance().player.getMainHandItem();
+                if (dev.primordia.neoforge.voyage.RelicHunt.RelicItem.id(hand).isPresent()) {
+                    int half = (w - 4) / 2, above = bottom - Tidepool.BUTTON_H - 3;
+                    button(Tidepool.tr("voyage.envoy.relic_sell", Tidepool.money(dev.primordia.core.voyage.Relics.price(data.getString("Trait")))), x, above, half, trades, false, () -> send("relic_sell", ""));
+                    button(Tidepool.tr("voyage.envoy.relic_gift"), x + half + 4, above, w - half - 4, data.getBoolean("Gifts"), false, () -> send("relic_gift", ""));
+                }
                 // The local spice is bought on its own row of the board.
                 List<Row> rows = rows();
                 for (int i = 0; i < rows.size(); i++) {
@@ -392,11 +409,19 @@ public class HailScreen extends Screen {
                 int half = (w - 4) / 2;
                 for (int i = 0; i < options.size(); i++) {
                     Option o = options.get(i);
-                    optionButtons.put(button(o.label, x + (i % 2) * (half + 4), top + (i / 2) * OPTION_H, half, o.open(), false, () -> send(o.act, "")), o);
+                    optionButtons.put(button(o.label, x + (i % 2) * (half + 4), top + (i / 2) * OPTION_H, half, OPTION_H - 2, o.open(), false, () -> send(o.act, "")), o);
                 }
                 // The eighth place: a gift is given from the trade board, where the spice is chosen.
                 Option gift = new Option("gift", Tidepool.tr("voyage.talk.gift"), Tidepool.tr("voyage.talk.gift_line", talk().getInt("GiftAny"), talk().getInt("GiftCraved")), "");
-                optionButtons.put(button(gift.label, x + half + 4, top + 3 * OPTION_H, half, data.getBoolean("Gifts"), false, () -> turnTo(Topic.TRADE)), gift);
+                optionButtons.put(button(gift.label, x + half + 4, top + 3 * OPTION_H, half, OPTION_H - 2, data.getBoolean("Gifts"), false, () -> turnTo(Topic.TRADE)), gift);
+                // The last row: a kind word or a hard one, each once a day.
+                String[] words = {"compliment", "insult"};
+                for (int i = 0; i < words.length; i++) {
+                    String act = words[i];
+                    boolean said = talk().getBoolean("Today_" + act);
+                    Option o = new Option(act, Tidepool.tr("voyage.talk." + act), Tidepool.tr("voyage.talk." + act + "_line"), said ? Tidepool.tr("voyage.talk.said_today") : "");
+                    optionButtons.put(button(o.label, x + i * (half + 4), top + 4 * OPTION_H, half, OPTION_H - 2, o.open(), false, () -> send(act, "")), o);
+                }
             }
             case YARD -> {
                 List<Good> goods = goods();
@@ -407,7 +432,7 @@ public class HailScreen extends Screen {
                     int y = goodY(goods, i);
                     if (y < 0 || q == Good.TOOLS) continue;
                     var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.money(q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
-                            open(q), false, () -> send(q.ship == null ? "licence" : "buyship", arg));
+                            open(q), false, () -> send(q.mends() ? Good.MEND : q.ship == null ? "licence" : "buyship", arg));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q))));
                 }
             }
@@ -483,6 +508,10 @@ public class HailScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (!town() && overMemories(mx, my) && remembered().size() > MEMORY_ROWS) {
+            memoryScroll = Math.max(0, Math.min(remembered().size() - MEMORY_ROWS, memoryScroll - (int) Math.signum(dy)));
+            return true;
+        }
         if (topic == Topic.YARD && !town() && yardMostScroll() > 0) {
             int next = Math.max(0, Math.min(yardMostScroll(), yardScroll - (int) Math.signum(dy)));
             if (next != yardScroll) {
@@ -584,6 +613,7 @@ public class HailScreen extends Screen {
         EmpireJob j = Jobs.read(t).orElse(null);
         if (j == null) return "";
         String name = j.kind() == EmpireJob.Kind.DELIVER ? Spice.byId(j.target()).map(HailScreen::spiceName).orElse(j.target()) : t.getString("Name");
+        if (j.kind().hunt()) return Tidepool.tr("voyage.job." + j.kind().id, j.clues().size(), name);
         return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name);
     }
 
@@ -631,34 +661,54 @@ public class HailScreen extends Screen {
             }
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (!first() && !plea() && !remote() && topic == Topic.MISSIONS) clueTip(g, mouseX, mouseY, x, w);
         // What they remember, in full, under the cursor.
         int hy = f.y() + 24 + STAGE_H + 64;
-        ListTagView heard = heard();
-        if (heard.size() > 0 && mouseX >= left() && mouseX < left() + LEFT && mouseY >= hy && mouseY < hy + 18) {
+        List<Remembered> rows = remembered();
+        if (rows.size() > 0 && overMemories(mouseX, mouseY)) {
             List<String> lines = new ArrayList<>();
-            lines.add(Tidepool.tr("voyage.talk.heard", name()));
-            for (int i = heard.size() - 1; i >= 0; i--) lines.add(heardLine(heard.get(i)));
+            lines.add(Tidepool.tr("voyage.talk.heard", name()) + " · " + Tidepool.tr("journal.band." + talk().getString("Band")));
+            for (Remembered r : rows) lines.add(r.text);
             T.tooltip(g, font, lines, mouseX, mouseY, width, height);
         }
     }
 
-    private record ListTagView(List<CompoundTag> list) {
-        int size() { return list.size(); }
+    /** One row of what makes their standing: the fit of your philosophy, their nature, then each memory. */
+    private record Remembered(String text, int colour) {}
 
-        CompoundTag get(int i) { return list.get(i); }
+    /** Memory rows the left side shows at once, and how far down the list it is scrolled. */
+    private static final int MEMORY_ROWS = 2;
+    private int memoryScroll;
+
+    private boolean overMemories(double mx, double my) {
+        int y = frame().y() + 24 + STAGE_H + 64;
+        return mx >= left() && mx < left() + LEFT && my >= y && my < y + MEMORY_ROWS * 9;
     }
 
-    private ListTagView heard() {
-        return new ListTagView(talk().getList("Heard", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList());
+    private List<Remembered> remembered() {
+        List<Remembered> out = new ArrayList<>();
+        CompoundTag talk = talk();
+        int fit = talk.getInt("Fit");
+        if (fit != 0) out.add(new Remembered(signed(fit) + " " + Tidepool.tr(fit > 0 ? "voyage.talk.fit_good" : "voyage.talk.fit_bad",
+                Tidepool.tr("philosophy." + talk.getString("Philosophy"))), fit > 0 ? GOOD : WARN));
+        int nature = talk.getInt("Nature");
+        if (nature != 0) out.add(new Remembered(signed(nature) + " " + Tidepool.tr("voyage.talk.nature"), nature > 0 ? GOOD : WARN));
+        for (Tag t : talk.getList("Memories", Tag.TAG_COMPOUND)) {
+            CompoundTag m = (CompoundTag) t;
+            int value = (int) Math.round(m.getDouble("Value"));
+            String key = "primordia.ui.voyage.heard." + m.getString("What");
+            StringBuilder line = new StringBuilder(signed(value)).append(" ").append(I18n.exists(key) ? I18n.get(key) : m.getString("What"));
+            // Which way it is wearing off, if it is.
+            if (m.getBoolean("Fading")) line.append(m.getDouble("Value") > 0 ? " ↓" : " ↑");
+            if (m.getBoolean("Capped")) line.append(" · ").append(Tidepool.tr("voyage.talk.at_limit"));
+            if (!m.getString("By").isEmpty()) line.append(" · ").append(m.getString("By"));
+            out.add(new Remembered(line.toString(), value > 0 ? GOOD : value < 0 ? WARN : T.muted()));
+        }
+        return out;
     }
 
-    private String heardLine(CompoundTag h) {
-        int delta = h.getInt("Delta");
-        long ago = talk().getLong("Today") - h.getLong("Day");
-        String key = "primordia.ui.voyage.heard." + h.getString("What");
-        String what = I18n.exists(key) ? I18n.get(key) : h.getString("What");
-        String when = ago <= 0 ? Tidepool.tr("voyage.talk.today") : Tidepool.tr("voyage.talk.days_ago", ago);
-        return (delta > 0 ? "+" + delta : delta < 0 ? String.valueOf(delta) : "·") + " " + what + ", " + when;
+    private static String signed(int n) {
+        return n > 0 ? "+" + n : n < 0 ? String.valueOf(n) : "·";
     }
 
     private int wrap(GuiGraphics g, String s, int x, int y, int w, int colour, int most) {
@@ -815,11 +865,15 @@ public class HailScreen extends Screen {
         String stance = data.getString("Stance");
         int meter = data.getInt("Meter");
         g.drawString(font, Tidepool.tr("voyage.hail.meter", Tidepool.tr("voyage.stance." + stance.toLowerCase(Locale.ROOT)), (meter > 0 ? "+" : "") + meter), x, y, stanceColour(stance), false);
-        // The change just made floats off the line for a moment.
+        // The change just made floats off the line for a moment: what was really added, or that nothing was.
         long since = Util.getMillis() - movedAt;
-        if (moved != 0 && since < 2200) {
+        if ((moved != 0 || noEffect) && since < 2200) {
             int alpha = (int) (255 * Math.min(1, (2200 - since) / 600.0));
-            if (alpha > 8) Tidepool.right(g, font, (moved > 0 ? "+" : "") + moved, x + LEFT, y - (int) (since / 300), (alpha << 24) | ((moved > 0 ? GOOD : WARN) & 0xFFFFFF), false);
+            int colour = moved > 0 ? GOOD : moved < 0 ? WARN : T.muted();
+            String text = moved != 0 ? (moved > 0 ? "+" : "") + moved : Tidepool.tr("voyage.talk.no_effect");
+            if (alpha > 8) Tidepool.right(g, font, text, x + LEFT, y - (int) (since / 300), (alpha << 24) | (colour & 0xFFFFFF), false);
+        } else if (!talk().getString("Band").isEmpty()) {
+            Tidepool.right(g, font, Tidepool.tr("journal.band." + talk().getString("Band")), x + LEFT, y, T.muted(), false);
         }
         y += 10;
         T.bar(g, x, y, LEFT, (meter + 100) / 200.0, stanceColour(stance));
@@ -838,12 +892,14 @@ public class HailScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.next." + s.getString("Id"), s.getInt("Away"), s.getInt("At")), LEFT), x, y + i * 9, bad ? WARN : T.text(), false);
         }
         y = frame().y() + 24 + STAGE_H + 64;
-        ListTagView heard = heard();
-        if (heard.size() == 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.heard_none"), LEFT), x, y, T.muted(), false);
-        for (int i = 0; i < Math.min(2, heard.size()); i++) {
-            CompoundTag h = heard.get(heard.size() - 1 - i);
-            g.drawString(font, Tidepool.fit(font, heardLine(h), LEFT), x, y + i * 9, h.getInt("Delta") > 0 ? GOOD : h.getInt("Delta") < 0 ? WARN : T.muted(), false);
+        List<Remembered> rows = remembered();
+        memoryScroll = Math.max(0, Math.min(memoryScroll, rows.size() - MEMORY_ROWS));
+        if (rows.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.heard_none"), LEFT), x, y, T.muted(), false);
+        for (int i = 0; i < MEMORY_ROWS && memoryScroll + i < rows.size(); i++) {
+            Remembered r = rows.get(memoryScroll + i);
+            g.drawString(font, Tidepool.fit(font, r.text, LEFT - (rows.size() > MEMORY_ROWS ? 6 : 0)), x, y + i * 9, r.colour, false);
         }
+        if (rows.size() > MEMORY_ROWS) Tidepool.right(g, font, memoryScroll + MEMORY_ROWS < rows.size() ? "▾" : "▴", x + LEFT, y, T.muted(), false);
     }
 
     /** What the speaker says, written out as it is said. */
@@ -879,7 +935,7 @@ public class HailScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
             g.drawString(font, String.valueOf(r.held), x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
-            g.drawString(font, r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, col, false);
+            g.drawString(font, r.pays == 0 ? "—" : r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
         g.drawString(font, Tidepool.fit(font, Tidepool.tr(data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, T.muted(), false);
@@ -888,7 +944,7 @@ public class HailScreen extends Screen {
     private void diplomacy(GuiGraphics g, int x, int w) {
         Option shown = null;
         for (var e : optionButtons.entrySet()) if (e.getKey().isHoveredOrFocused()) shown = e.getValue();
-        int y = top() + 4 * OPTION_H + 1;
+        int y = top() + 5 * OPTION_H + 1;
         // A star and an embassy are the town's, so its fund pays for them when whoever asks may spend it.
         String fund = data.getString("TownName").isEmpty() ? "" : Tidepool.tr(data.getBoolean("Spends") ? "voyage.hail.fund_pays" : "voyage.hail.fund", Tidepool.money(data.getInt("Fund")));
         if (shown == null) {
@@ -897,8 +953,14 @@ public class HailScreen extends Screen {
             return;
         }
         boolean towns = !fund.isEmpty() && shown.why.isEmpty() && (shown.act.equals("embassy") || shown.act.equals("star"));
+        // Two lines fit under the options. Why it can't be done matters most: when that needs both, it has them.
+        String why = shown.why.isEmpty() ? "" : Character.toUpperCase(shown.why.charAt(0)) + shown.why.substring(1);
+        if (!why.isEmpty() && font.split(Component.literal(why), w).size() > 1) {
+            wrap(g, why, x, y, w, WARN, 2);
+            return;
+        }
         y = wrap(g, shown.line, x, y, w, T.text(), shown.why.isEmpty() && !towns ? 2 : 1);
-        if (!shown.why.isEmpty()) wrap(g, shown.why, x, y, w, WARN, 1);
+        if (!why.isEmpty()) wrap(g, why, x, y, w, WARN, 1);
         else if (towns) g.drawString(font, Tidepool.fit(font, fund, w), x, y, T.muted(), false);
     }
 
@@ -909,6 +971,13 @@ public class HailScreen extends Screen {
         List<CompoundTag> rows = told.getList("Rows", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList();
         switch (told.getString("Kind")) {
             case "self" -> {
+                CompoundTag mind = told.getCompound("Mind");
+                if (mind.contains("Arms")) {
+                    y = wrap(g, Tidepool.tr("voyage.talk.self_means", mind.getInt("Arms"), mind.getInt("Strength"), Tidepool.tr("voyage.wealth." + mind.getString("Wealth"))), x, y, w, T.text(), 2) + 2;
+                    String q = mind.getString("Quirk");
+                    if (!q.equals("none") && !q.isEmpty())
+                        y = wrap(g, Tidepool.tr("voyage.talk.self_quirk", Tidepool.tr("voyage.quirk." + q), Tidepool.tr("voyage.quirk_about." + q)), x, y, w, T.muted(), 2) + 2;
+                }
                 for (CompoundTag r : rows) {
                     if (y > foot() + 8) break;
                     int by = r.getInt("By");
@@ -918,7 +987,6 @@ public class HailScreen extends Screen {
                 }
                 if (rows.isEmpty()) y = wrap(g, Tidepool.tr("voyage.talk.self_none"), x, y, w, T.text(), 3) + 2;
                 if (told.getInt("Gifts") != 100 && y <= foot() + 8) { g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.self_gifts", told.getInt("Gifts")), w), x, y, T.muted(), false); y += 10; }
-                if (told.getInt("Bored") > 0 && y <= foot() + 8) wrap(g, Tidepool.tr("voyage.talk.self_bored", told.getInt("Bored")), x, y, w, T.muted(), 2);
             }
             case "neighbours" -> {
                 if (rows.isEmpty()) wrap(g, Tidepool.tr("voyage.talk.neighbours_none"), x, y, w, T.muted(), 3);
@@ -963,7 +1031,7 @@ public class HailScreen extends Screen {
 
     /** What a thing for sale is, and why it can't be bought now. */
     private String tip(Good q) {
-        String about = q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        String about = q.mends() ? Tidepool.tr("voyage.yard.mend_tip") : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
         return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, name());
     }
 
@@ -986,6 +1054,8 @@ public class HailScreen extends Screen {
             boolean ok = open(q) || q.no.equals("yard_had") && (q.tool() != null || shut.isEmpty());
             if (q == Good.TOOLS) {
                 g.drawString(font, Tidepool.tr("voyage.yard.tools"), x, y + 3, T.head(), false);
+            } else if (q.mends()) {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard.mend"), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.tool() != null) {
                 BeltClient.thumb(g, q.tool(), x + 7, y + 6, 12, trim, 0xFFFFFF);
                 g.drawString(font, Tidepool.fit(font, q.tool().title, w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);
@@ -1017,6 +1087,23 @@ public class HailScreen extends Screen {
             String pay = town() ? Tidepool.money(j.getInt("Pay")) : Tidepool.tr("voyage.hail.pay_standing", Tidepool.money(j.getInt("Pay")), j.getInt("Standing"));
             g.drawString(font, Tidepool.fit(font, pay, w - 118), x + 44, y + 18, T.cardMuted(), false);
             if (!text.isEmpty()) wrap(g, text, x + 2, y + JOB_H + 1, w - 4, T.text(), 7); // a written favour comes alone, with room under it
+        }
+    }
+
+    /** A hunt's clues under the cursor, in full: the card has room for its line only. */
+    private void clueTip(GuiGraphics g, int mouseX, int mouseY, int x, int w) {
+        List<CompoundTag> jobs = war() ? List.of() : jobs();
+        for (int i = 0; i < Math.min(3, jobs.size()); i++) {
+            int y = top() + i * JOB_H;
+            if (mouseX < x || mouseX >= x + w - 66 || mouseY < y || mouseY >= y + JOB_H - 3) continue;
+            List<String> clues = ClueLines.of(jobs.get(i));
+            if (clues.isEmpty()) return;
+            List<String> lines = new ArrayList<>();
+            lines.add(Tidepool.tr("voyage.hunt.clues"));
+            for (String c : clues) lines.add("· " + c);
+            lines.add(Tidepool.tr("voyage.hunt.map_hint"));
+            Tidepool.tooltip(g, font, lines, mouseX, mouseY, width, height);
+            return;
         }
     }
 

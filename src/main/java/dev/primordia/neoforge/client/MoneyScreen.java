@@ -25,7 +25,7 @@ import java.util.UUID;
  * or out of it with who made it; its leader can pay some out to a member there. The server sends every number and checks every move.
  */
 public class MoneyScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 300, H = 212, TAB_W = 84, TAB_H = 16, BOX_W = 74, ROW = 22, LINE = 11;
     /** Ticks between looks at who is near. */
     private static final int LOOK = 40;

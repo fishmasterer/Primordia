@@ -97,6 +97,11 @@ public record AlienBody(String name, double[][] spine, double length, BodyBuild 
                     2.8, new BodyBuild(1.1, 0.85, 0.9), new double[]{0.2, 0.52}, 1.41, 1, NONE, 1, true, new Kin(true, false, true, true),
                     new Looks(List.of("leg_browser"), List.of(), List.of("mouth_small"), List.of("mouth_small"),
                             List.of("eyes_dot"), List.of(""), 0.8, 1)),
+            // A crownback: a tall grazer that carries a lit sail down its back, four eyes on a long face and a lantern fan for a tail.
+            new AlienBody("crownback", new double[][]{{0, 0.05, -15}, {0.12, 0.22, 0}, {0.35, 0.28, 10}, {0.52, 0.28, 40}, {0.66, 0.2, UP}, {0.84, 0.13, UP}, {0.9, 0.16, 20}, {1, 0.15, 0}},
+                    2.8, new BodyBuild(1.1, 0.85, 0.9), new double[]{0.2, 0.52}, 1.41, 1, NONE, 1, true, new Kin(true, false, true, true),
+                    new Looks(List.of("leg_browser"), List.of(), List.of("mouth_small"), List.of("mouth_small"),
+                            List.of("eyes_orb"), List.of(""), 0.8, 1)),
             // A dune hopper: a pear of a body on two great spring legs, small hands at its chest and a long tail.
             new AlienBody("hopper", new double[][]{{0, 0.06, -10}, {0.12, 0.12, 0}, {0.35, 0.24, 25}, {0.6, 0.2, 50}, {0.78, 0.13, 75}, {0.9, 0.19, 10}, {1, 0.18, 0}},
                     1.6, new BodyBuild(1.0, 1.0, 1.0), new double[]{0.3}, 1.3, 1, new double[]{0.62}, 0.9, true, new Kin(true, false, true, false),

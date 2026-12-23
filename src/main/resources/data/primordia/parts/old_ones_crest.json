@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/detail_crest",
+ "slot": "detail",
+ "family": "feather",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 48,
+ "tiers": 3,
+ "reach": 0.3,
+ "stats": {
+  "perception": 2,
+  "attack": 0.5
+ },
+ "unlock": {
+  "type": "none",
+  "biome_tag": "minecraft:is_ocean"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 2
+ }
+}

@@ -75,8 +75,17 @@ public final class Climates {
         final List<Stand> devices = new ArrayList<>();
         /** What was last counted in each colony's land, by its town and key. */
         final Map<String, FoodWeb.Census> lands = new LinkedHashMap<>();
+        /**
+         * Whether this record's levels are measured as one distance, as in Spore. New records are; one read from an
+         * older save is moved across once by {@link #world} and then marked.
+         */
+        boolean round = true;
         /** Each team's push of each gauge today; older ones go when the next is made. */
         final List<Pushed> pushes = new ArrayList<>();
+        /** The sky and water its team chose ({@link Tinting}). */
+        dev.primordia.core.voyage.PlanetTint tint = dev.primordia.core.voyage.PlanetTint.NONE;
+        /** The day they last chose, or -1. */
+        long tintDay = -1;
 
         World(String planet) {
             this.planet = planet;
@@ -123,6 +132,17 @@ public final class Climates {
             Climate from = begin(server, planetId);
             int old = w.stage.ordinal();
             w.climate = from.raisedTo(old).withRooted(old);
+            d.setDirty();
+        }
+        if (!w.round) {
+            // Once, for a record saved before levels were one distance: a corner that counted then keeps its level, and
+            // a planet that began at T1 still begins there. After this mark, a climate that falls stays fallen.
+            if (Climate.start(w.climate.airStart(), w.climate.heatStart()).level() == 0) {
+                Climate fresh = begin(server, planetId);
+                if (fresh.level() > 0) w.climate = w.climate.withStarts(fresh.airStart(), fresh.heatStart());
+            }
+            if (w.climate.level() < w.stage.ordinal()) w.climate = w.climate.raisedTo(w.stage.ordinal());
+            w.round = true;
             d.setDirty();
         }
         if (w.day < 0) w.day = WorldClock.day(server);
@@ -230,6 +250,7 @@ public final class Climates {
         TerraChunks.refresh(server, w.planet); // even at the same level: soil forms by a colony before the level itself comes
         if (now == was) return;
         boolean rose = now.ordinal() > was.ordinal();
+        Tinting.showAll(server, w.planet);
         tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives);
         if (!rose) return;
         for (UUID u : settlers(server, w.planet)) {
@@ -361,6 +382,7 @@ public final class Climates {
             CompoundTag t = new CompoundTag();
             t.putString("Planet", w.planet);
             t.putInt("Level", w.stage.ordinal());
+            t.putBoolean("Round", w.round);
             t.putLong("Day", w.day);
             t.putInt("Granted", w.granted);
             if (w.climate != null) {
@@ -387,6 +409,8 @@ public final class Climates {
                 pushes.add(e);
             }
             t.put("Pushes", pushes);
+            t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
+            t.putLong("TintDay", w.tintDay);
             ListTag lands = new ListTag();
             w.lands.forEach((key, c) -> {
                 CompoundTag e = new CompoundTag();
@@ -409,6 +433,7 @@ public final class Climates {
             CompoundTag t = (CompoundTag) x;
             World w = new World(t.getString("Planet"));
             w.stage = TerraRules.Stage.of(t.getInt("Level"));
+            w.round = t.getBoolean("Round");
             w.day = t.getLong("Day");
             w.granted = t.getInt("Granted");
             int[] g = t.getIntArray("Gauges");
@@ -421,6 +446,9 @@ public final class Climates {
                 CompoundTag e = (CompoundTag) y;
                 w.pushes.add(new Pushed(e.getUUID("Team"), e.getString("Gauge"), e.getLong("Day")));
             }
+            int[] tint = t.getIntArray("Tint");
+            if (tint.length == 3) w.tint = new dev.primordia.core.voyage.PlanetTint(tint[0], tint[1], tint[2]);
+            w.tintDay = t.getLong("TintDay");
             for (Tag y : t.getList("Lands", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;
                 Map<FoodWeb.Size, List<FoodWeb.Count>> plants = new java.util.EnumMap<>(FoodWeb.Size.class);
@@ -566,6 +594,22 @@ public final class Climates {
 
     public static int forTestsDevices(MinecraftServer server, String planetId) {
         return world(server, planetId).devices.size();
+    }
+
+    /** A planet's record as a save from before round levels left it: unmarked, at these gauges and this stage. */
+    public static void forTestsOldRecord(MinecraftServer server, String planetId, int air, int heat, int stage) {
+        World w = new World(planetId);
+        w.climate = Climate.start(air, heat);
+        w.stage = TerraRules.Stage.of(stage);
+        w.round = false;
+        Voyage.Data.get(server).climates.put(planetId, w);
+        Voyage.Data.get(server).setDirty();
+    }
+
+    /** Whether a planet's record, written out and read back, is marked as moved across to round levels. */
+    public static boolean forTestsRoundAfterReload(MinecraftServer server, String planetId) {
+        World w = Voyage.forTestsReload(server).climates.get(planetId);
+        return w != null && w.round;
     }
 
     /** Forgets a planet's climate, so tests start clean. */

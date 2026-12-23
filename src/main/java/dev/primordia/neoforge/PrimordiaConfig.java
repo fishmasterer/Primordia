@@ -26,6 +26,10 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
+    public static final ModConfigSpec.BooleanValue PLANET_PEOPLES;
+    public static final ModConfigSpec.DoubleValue PEOPLE_SHARE;
+    public static final ModConfigSpec.BooleanValue UPGRADE_SAVED_PLANETS;
+    public static final ModConfigSpec.BooleanValue PLANET_HAZARDS;
     public static final ModConfigSpec.IntValue DRY_DOCK_SECONDS;
     public static final ModConfigSpec.IntValue EMERALDS_A_DAY;
     public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
@@ -40,6 +44,9 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue WILD_EVENT_TIDEMAW;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_STARFALL;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_VISITORS;
+    public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
+    public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
+    public static final ModConfigSpec.BooleanValue CLUE_HELP;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -47,7 +54,7 @@ public final class PrimordiaConfig {
         TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates.")
                 .define("teamSharedDna", false);
         MAX_PACK = b.comment("Most befriended creatures that can follow one player (your evolution level allows 2 to 5).").defineInRange("maxPack", 5, 0, 12);
-        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a Kinship Charm.",
+        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a handshake.",
                 "Co-op revive, shared DNA, Nest access and pack defence then follow the scoreboard.").define("scoreboardTeams", false);
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive. The clock stops while an ally",
@@ -63,6 +70,8 @@ public final class PrimordiaConfig {
                         o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 100);
         ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
                 .define("roamingGiants", true);
+        TIDE_POOL_BOSS = b.comment("Send the Old One, the Tide Pool's optional boss, past Spawnlings at step 3 and up. Off: it never comes.")
+                .define("tidePoolBoss", true);
         NEW_GENERATIONS = b.comment("Let creature-stage players start a new generation at their Nest: hatch again as a Spawnling in",
                 "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
@@ -82,6 +91,16 @@ public final class PrimordiaConfig {
         OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
                 "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
                 .defineInRange("openPlanets", 6, 1, 64);
+        PLANET_PEOPLES = b.comment("Generated planets may have people: tribes, a city or warring nations. Off: no planet nobody has landed on gets any.")
+                .define("planetPeoples", true);
+        PEOPLE_SHARE = b.comment("How many living generated planets have people, 1 being the usual (about one in four). 2 doubles it, 0.5 halves it.",
+                "A planet already landed on keeps its people, and a star already marked on the map as peopled stays marked.")
+                .defineInRange("peopleShare", 1.0, 0.0, 4.0);
+        UPGRADE_SAVED_PLANETS = b.comment("A planet landed on before planets had people, days, skies and weather of their own is given them the next time it opens, once.",
+                "Its ground, hazards and finds never change, and no people settle within 64 blocks of a claim, a colony, an outpost or anything built there.")
+                .define("upgradeSavedPlanets", true);
+        PLANET_HAZARDS = b.comment("Generated planets may be hot, cold, crushing or dark, not only airless, so the body you bring matters.",
+                "A planet somebody has landed on keeps the hazards it had.").define("planetHazards", true);
         DRY_DOCK_SECONDS = b.comment("Seconds the dry dock takes to put one module on a ship or take one off. 0 builds a ship at once.")
                 .defineInRange("dryDockSeconds", 2, 0, 60);
         EMERALDS_A_DAY = b.comment("Emeralds each player may change into money at a Trade Post in one game day. 0 turns it off.")
@@ -113,6 +132,10 @@ public final class PrimordiaConfig {
         WILD_EVENT_VISITORS = b.comment("The Visitors: a ship with nobody at the helm lifts one grown wild creature from a herd. Hit it to drive it off.")
                 .define("visitors", true);
         b.pop();
+        CLUE_HUNTS = b.comment("Empires offer hunts found by clues: something they lost on a planet, or a ship adrift at a star.",
+                "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
+        CLUE_HELP = b.comment("The galaxy map dims the stars a hunt's clues rule out, from what your team has charted.",
+                "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
         SPEC = b.build();
     }
 

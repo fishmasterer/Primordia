@@ -165,12 +165,32 @@ public final class Rivals {
     /** The live rival whose camp chunk (and the ring around it) this is, so founding treats it as taken. */
     public static Optional<dev.primordia.core.claim.Claimant> reservedBy(MinecraftServer server, dev.primordia.core.claim.ChunkRef c) {
         for (RivalTribe r : RivalSavedData.get(server).all()) {
-            if (!r.camp().dim().equals(c.dim())) continue;
-            var centre = dev.primordia.core.claim.ChunkRef.ofBlock(r.camp().dim(), r.camp().x(), r.camp().z());
-            if (Math.abs(centre.x() - c.x()) <= 1 && Math.abs(centre.z() - c.z()) <= 1)
+            if (r.camp().dim().equals(c.dim()) && RivalRules.onCampLand(r.camp().x(), r.camp().z(), c.x() << 4, c.z() << 4))
                 return Optional.of(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, r.id()));
         }
         return Optional.empty();
+    }
+
+    /**
+     * The rival, not yet won, whose camp land holds block {@code x, z}: nobody's Nest goes there, whichever tribe the
+     * rival faces (playtest, 22 Dec 2026). A camp whose blocks aren't built yet counts too: they will be.
+     */
+    public static Optional<RivalTribe> landAt(MinecraftServer server, String dim, int x, int z) {
+        boolean shared = dev.primordia.neoforge.util.SharedTestWorld.is(server);
+        for (RivalTribe r : RivalSavedData.get(server).all())
+            if (!r.won() && r.camp().dim().equals(dim) && RivalRules.onCampLand(r.camp().x(), r.camp().z(), x, z)
+                    && (!shared || totemStands(server, r))) return Optional.of(r);
+        return Optional.empty();
+    }
+
+    /**
+     * On the shared test world, rivals other tests left in the records would wall off their neighbours' arenas: there
+     * only a camp whose Totem stands right now has land.
+     */
+    private static boolean totemStands(MinecraftServer server, RivalTribe r) {
+        ServerLevel level = levelOf(server, r.camp().dim());
+        BlockPos at = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
+        return level != null && r.placed() && level.isLoaded(at) && level.getBlockState(at).is(dev.primordia.neoforge.Primordia.RIVAL_TOTEM.get());
     }
 
     // ---- appearing and camps ----------------------------------------------------------------------------------
@@ -216,7 +236,9 @@ public final class Rivals {
             data.put(r);
             have.add(r);
             here++;
-            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
+            // First impressions (brief T6): a tribe with more Show is met a little warmer, never colder.
+            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter()
+                    + dev.primordia.core.tribe.TribeRules.firstImpression(TribeTools.show(server, t)));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
                 Notify.event(chief, "tribe", "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
@@ -767,6 +789,44 @@ public final class Rivals {
         return Tribes.storeFood(server, r.tribe(), t.taken());
     }
 
+    /**
+     * The chief holds the Chief's Staff out at a rival's Totem and demands tribute (brief T6): a rival the tribe's Show
+     * outclasses by {@link dev.primordia.core.tribe.TribeRules#YIELD_RATIO} hands over food without a fight, and takes it
+     * a little badly; one that doesn't refuses and takes it worse. Once a day per rival.
+     */
+    static void demand(ServerPlayer p, RivalTribe r) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(r.tribe());
+        if (t.isEmpty()) return;
+        long today = WorldClock.day(p.server);
+        TribeWorkData data = TribeWorkData.get(p.server);
+        dev.primordia.core.tribe.TribeWork w = data.of(t.get());
+        // Only someone who may command the tribe, with its staff raised at the Totem, speaks for it.
+        if (!TribeRoles.mayCommand(p, t.get()) || !w.gear().staff()) {
+            p.displayClientMessage(Notify.text("tribe.tools.demand_no_staff", t.get().name()), true);
+            return;
+        }
+        if (!w.gear().mayDemand(r.id(), today)) {
+            p.displayClientMessage(Notify.text("tribe.tools.demanded_today", r.name()), true);
+            return;
+        }
+        data.put(w.withGear(w.gear().withDemand(r.id(), today)));
+        double ours = TribeTools.show(p.server, t.get()), theirs = dev.primordia.core.tribe.TribeRules.rivalShow(r.members(), r.size());
+        ServerLevel level = p.serverLevel();
+        BlockPos at = RivalCamps.campPos(r);
+        if (!dev.primordia.core.tribe.TribeRules.yieldsToDemand(ours, theirs)) {
+            Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), dev.primordia.core.tribe.TribeRules.REFUSED_METER);
+            level.playSound(null, at, net.minecraft.sounds.SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1f, 0.6f);
+            p.displayClientMessage(Notify.text("tribe.tools.demand_refused", r.name(), Math.round(ours), Math.round(theirs)), true);
+            return;
+        }
+        int give = Math.min(r.food(), dev.primordia.core.tribe.TribeRules.TRIBUTE_FOOD);
+        if (give > 0) RivalSavedData.get(p.server).put(r.paid(give));
+        Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), dev.primordia.core.tribe.TribeRules.TRIBUTE_METER);
+        int kept = give > 0 ? Tribes.storeFood(p.server, r.tribe(), give) : 0;
+        level.playSound(null, at, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 0.7f);
+        p.displayClientMessage(Notify.text("tribe.tools.demand_yielded", r.name(), kept), true);
+    }
+
     /** The rival whose camp holds {@code pos}, if any: within its camp's square. */
     static Optional<RivalTribe> campAround(MinecraftServer server, String dim, BlockPos pos) {
         for (RivalTribe r : RivalSavedData.get(server).all())
@@ -838,6 +898,10 @@ public final class Rivals {
         if (r.won()) {
             if (Alliances.use(p, r, held)) return true;
             p.displayClientMessage(Notify.text("tribe.rivals.already_follows", r.name(), routeWords(r)), true);
+            return true;
+        }
+        if (held.is(TribeTools.CHIEF_STAFF.get())) {
+            demand(p, r);
             return true;
         }
         if (RivalMusic.offer(p, r, held)) return true;

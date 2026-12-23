@@ -165,6 +165,12 @@ public final class TribeRoles {
         return skills;
     }
 
+    /** Every skill a tenth better for a member under the Chief's Staff, never past the cap. */
+    static Map<String, Double> withStaff(Map<String, Double> skills, boolean under) {
+        if (under) skills.replaceAll((role, v) -> Math.min(RoleSkills.MAX, v + dev.primordia.core.tribe.TribeRules.STAFF_WORK));
+        return skills;
+    }
+
     static Map<String, Double> features(CreatureEntity c) {
         return RoleSkills.features(c.genome().orElse(null), PartDataLoader.INSTANCE);
     }
@@ -464,6 +470,8 @@ public final class TribeRoles {
         RoleAssignment.Unlocks u = unlocks(server, t);
         Map<UUID, CreatureEntity> loaded = new LinkedHashMap<>();
         List<RoleAssignment.Member> members = new ArrayList<>();
+        // The Chief's Staff (brief T5): members near the chief, or near the Totem while the chief is away, work better.
+        Optional<net.minecraft.world.phys.Vec3> staff = TribeTools.staffCentre(server, t);
         for (TribeMember m : t.members()) {
             if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
             if (c.isBaby()) { // hatchlings play by the Totem until they grow up
@@ -472,7 +480,9 @@ public final class TribeRoles {
             }
             loaded.put(m.id(), c);
             Map<String, Double> f = features(c);
-            members.add(new RoleAssignment.Member(m.id(), m.role(), TribeUpgradeData.withBonuses(withTools(own(c, RoleSkills.skills(weights(), f)), w), server, t), RoleSkills.hasArms(f), m.kin()));
+            members.add(new RoleAssignment.Member(m.id(), m.role(), withStaff(TribeUpgradeData.withBonuses(withTools(own(c, RoleSkills.skills(weights(), f)), w), server, t),
+                    staff.map(at -> c.position().distanceToSqr(at) <= dev.primordia.core.tribe.TribeRules.STAFF_RANGE * dev.primordia.core.tribe.TribeRules.STAFF_RANGE).orElse(false)),
+                    RoleSkills.hasArms(f), m.kin()));
         }
         if (cleaned.auto() && !dev.primordia.neoforge.civ.JobBoards.governs(server, t.id())) {
             Map<String, Integer> want = AutoCounts.targets(needs(server, t, cleaned, members.size()), u, cleaned.targets(), cleaned.locked());
@@ -481,6 +491,7 @@ public final class TribeRoles {
         if (cleaned != w) data.put(cleaned);
         w = cleaned;
         Map<UUID, String> jobs = Allocation.assign(members, w.targets(), w.pins(), w.jobOrder(), u);
+        Map<dev.primordia.core.tribe.Weapon, BlockPos> racks = TribeTools.racks(server, t, w);
         Tribe updated = t;
         for (RoleAssignment.Member m : members) {
             String role = jobs.getOrDefault(m.id(), Roles.IDLE);
@@ -494,9 +505,11 @@ public final class TribeRoles {
             String job = w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE;
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
-            c.setTribeTool(toolFor(role, m.kin(), w));
-            // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
-            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
+            // Hunters and guards take a weapon from a rack (brief T1; everyone does under the alarm), else show their tool.
+            Optional<dev.primordia.core.tribe.Weapon> weapon = TribeTools.weaponFor(c, role, w.gear(), racks);
+            c.setTribeTool(weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
+            // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role), weapon);
         }
         // Healers carry the healer staff (Spore's healer hut).
         for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);

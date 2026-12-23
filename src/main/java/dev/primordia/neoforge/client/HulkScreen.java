@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A hulk alongside: claim it for the hangar, or strip it for what it teaches. */
 public class HulkScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 230, H = 172, PICTURE = 62;
     private final VoyagePayloads.Hulk msg;
     private final ShipLayout ship;

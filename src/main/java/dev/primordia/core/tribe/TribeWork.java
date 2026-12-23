@@ -21,10 +21,12 @@ import java.util.UUID;
  * @param locked   jobs whose count the chief set by hand; Auto leaves them alone
  * @param pins     members pinned to a job; the tribe never moves them
  * @param jobOrder jobs in fill order, first filled first when there are fewer members than seats
+ * @param gear     the weapon racks' settings, the chief's staff, the alarm drums (brief T, {@link TribeGear})
  */
 public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder order, List<HutPlan> huts, String startTool,
-                        boolean auto, Set<String> locked, Map<UUID, String> pins, List<String> jobOrder) {
+                        boolean auto, Set<String> locked, Map<UUID, String> pins, List<String> jobOrder, TribeGear gear) {
     public TribeWork {
+        if (gear == null) gear = TribeGear.NONE;
         targets = Map.copyOf(targets);
         huts = List.copyOf(huts);
         if (order == null) order = TribeOrder.WORK;
@@ -32,6 +34,12 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         locked = Set.copyOf(locked == null ? Set.of() : locked);
         pins = Map.copyOf(pins == null ? Map.of() : pins);
         jobOrder = List.copyOf(Allocation.fullOrder(jobOrder == null ? List.of() : jobOrder, JobCatalogue.tribeIds()));
+    }
+
+    /** Work with no tools beyond its huts (saves from before the tribe tools). */
+    public TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder order, List<HutPlan> huts, String startTool,
+                     boolean auto, Set<String> locked, Map<UUID, String> pins, List<String> jobOrder) {
+        this(tribe, targets, order, huts, startTool, auto, locked, pins, jobOrder, TribeGear.NONE);
     }
 
     /** Work as saved before the job system redesign: no Auto, no pins, the default order. */
@@ -57,12 +65,12 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     public TribeWork withTarget(String role, int n) {
         Map<String, Integer> t = new HashMap<>(targets);
         t.put(role, Math.max(0, n));
-        return new TribeWork(tribe, t, order, huts, startTool, auto, locked, pins, jobOrder);
+        return new TribeWork(tribe, t, order, huts, startTool, auto, locked, pins, jobOrder, gear);
     }
 
     /** Every count at once (Auto's answer). */
     public TribeWork withTargets(Map<String, Integer> t) {
-        return new TribeWork(tribe, t, order, huts, startTool, auto, locked, pins, jobOrder);
+        return new TribeWork(tribe, t, order, huts, startTool, auto, locked, pins, jobOrder, gear);
     }
 
     /** The chief's own count for a job: locked to that number while Auto runs the rest. */
@@ -84,11 +92,11 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     }
 
     private TribeWork withLocked(Set<String> l) {
-        return new TribeWork(tribe, targets, order, huts, startTool, auto, l, pins, jobOrder);
+        return new TribeWork(tribe, targets, order, huts, startTool, auto, l, pins, jobOrder, gear);
     }
 
     public TribeWork withAuto(boolean on) {
-        return new TribeWork(tribe, targets, order, huts, startTool, on, locked, pins, jobOrder);
+        return new TribeWork(tribe, targets, order, huts, startTool, on, locked, pins, jobOrder, gear);
     }
 
     /** Pins a member to a job, or unpins it with a null or empty job. */
@@ -96,7 +104,7 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         Map<UUID, String> p = new HashMap<>(pins);
         if (job == null || job.isEmpty()) p.remove(member);
         else p.put(member, job);
-        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, p, jobOrder);
+        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, p, jobOrder, gear);
     }
 
     /** Pins only for these members (a member that left loses its pin). */
@@ -104,7 +112,7 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         if (members.containsAll(pins.keySet())) return this;
         Map<UUID, String> p = new HashMap<>(pins);
         p.keySet().retainAll(members);
-        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, p, jobOrder);
+        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, p, jobOrder, gear);
     }
 
     /**
@@ -118,7 +126,7 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     }
 
     public TribeWork withJobOrder(List<String> o) {
-        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, pins, o);
+        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, pins, o, gear);
     }
 
     /** Moves a job one place up ({@code by} -1) or down (+1) in the job order. */
@@ -130,13 +138,13 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         List<HutPlan> h = new ArrayList<>(huts);
         h.removeIf(x -> x.order().equals(p.order()));
         h.add(p);
-        return new TribeWork(tribe, targets, order, h, startTool, auto, locked, pins, jobOrder);
+        return new TribeWork(tribe, targets, order, h, startTool, auto, locked, pins, jobOrder, gear);
     }
 
     public TribeWork withoutHut(UUID order) {
         List<HutPlan> h = new ArrayList<>(huts);
         h.removeIf(x -> x.order().equals(order));
-        return new TribeWork(tribe, targets, this.order, h, startTool, auto, locked, pins, jobOrder);
+        return new TribeWork(tribe, targets, this.order, h, startTool, auto, locked, pins, jobOrder, gear);
     }
 
     public int built(HutKind k) {
@@ -157,11 +165,26 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
     }
 
     public TribeWork withOrder(TribeOrder o) {
-        return new TribeWork(tribe, targets, o, huts, startTool, auto, locked, pins, jobOrder);
+        return new TribeWork(tribe, targets, o, huts, startTool, auto, locked, pins, jobOrder, gear);
     }
 
     /** The same work with a starting tool (saves from before starting tools get theirs on first use). */
+    public TribeWork withGear(TribeGear g) {
+        return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, pins, jobOrder, g);
+    }
+
+    /**
+     * The weapons the tribe owns: each rack that stands finished, and the spear rack a tribe from before the racks was
+     * given ({@link TribeGear#freeSpear}).
+     */
+    public java.util.EnumSet<Weapon> weapons() {
+        java.util.EnumSet<Weapon> out = java.util.EnumSet.noneOf(Weapon.class);
+        for (Weapon w : Weapon.values()) if (built(w.rack()) > 0) out.add(w);
+        if (gear.freeSpear()) out.add(Weapon.SPEAR);
+        return out;
+    }
+
     public TribeWork withStartTool(String tool) {
-        return new TribeWork(tribe, targets, order, huts, tool, auto, locked, pins, jobOrder);
+        return new TribeWork(tribe, targets, order, huts, tool, auto, locked, pins, jobOrder, gear);
     }
 }

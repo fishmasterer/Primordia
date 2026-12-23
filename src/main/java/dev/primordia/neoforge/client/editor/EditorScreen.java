@@ -170,7 +170,7 @@ public class EditorScreen extends Screen {
     // ---- layout and widgets ------------------------------------------------------------------------------
 
     /** The editor is a rock pool: basalt rims, teal water, glassy cards. */
-    private static final Theme T = Theme.POOL;
+    private static final Theme T = Theme.CREATURE;
 
     private static TidepoolButton.Builder tb(Component text, Button.OnPress onPress) {
         return TidepoolButton.tide(text, onPress).theme(T);
@@ -228,7 +228,7 @@ public class EditorScreen extends Screen {
     public void removed() {
         super.removed();
         thumbs.close();
-        hintsSeen = true;
+        if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
     }
@@ -464,10 +464,10 @@ public class EditorScreen extends Screen {
         toolbar.add(redo);
         undoButton = undo;
         redoButton = redo;
-        var helpB = tb(Component.literal("?"), b -> { showHints = !showHints; hintsSeen = true; rebuildWidgets(); })
+        var helpB = tb(Component.literal("?"), b -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .bounds(prevX0 + 4, prevY1 - 16, 14, 14)
                 .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hints.tip"))));
-        if (showHints) helpB.primary();
+        if (hintsShown() || !hintsSeen) helpB.primary();
         Button help = helpB.build();
         addRenderableWidget(help);
         toolbar.add(help);
@@ -653,6 +653,26 @@ public class EditorScreen extends Screen {
     /** Whether the how-to lines show over the preview; they open by themselves the first time the editor does. */
     private static boolean hintsSeen;
     private boolean showHints = !hintsSeen;
+    /** True while the how-to card is open only because the editor opened it, not the player. */
+    private boolean hintsByThemselves = !hintsSeen;
+
+    /**
+     * Whether the how-to card is drawn. Opened by itself, it stays shut when it would cover much of the creature
+     * (a small window or a big GUI scale; playtest 22 Dec 2026); the "?" stays lit until it has been read.
+     */
+    private boolean hintsShown() {
+        return showHints && !(hintsByThemselves && hintsHeight() > (prevY1 - prevY0) * 0.4);
+    }
+
+    private int hintsWidth() {
+        return Math.min(220, prevX1 - prevX0 - 12);
+    }
+
+    private int hintsHeight() {
+        int lines = 0;
+        for (String k : HINTS) lines += font.split(Component.literal("- " + Tidepool.tr(k)), hintsWidth() - 12).size();
+        return lines * 10 + 10;
+    }
 
     /** Development screenshots ({@code DevShots}): select a part (or a vertebra) and pick the controls tab. */
     public void devShow(int part, boolean shape, int vert) {
@@ -689,7 +709,7 @@ public class EditorScreen extends Screen {
 
     /** Whether the player may place this part now: unlocked, and in the Swim Editor also reached by growth. */
     private boolean usable(PartDefinition def) {
-        if (!ClientState.unlocked().contains(def.id())) return false;
+        if (!ClientState.unlocked().contains(def.id()) && !dev.primordia.core.part.HomeBodies.isHome(def.id())) return false;
         return !swimEditor() || dev.primordia.core.tidepool.SwimParts.usable(def.id(),
                 dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth()), ClientState.unlocked());
     }
@@ -698,6 +718,14 @@ public class EditorScreen extends Screen {
     public void forTestsList(dev.primordia.core.part.PartCategories.Category c) {
         category = c;
         listScroll[0] = 0;
+        rebuildWidgets();
+    }
+
+    /** Development screenshots: wearing a home body (null: the classic one), nothing selected. */
+    public void forTestsWear(String kitId) {
+        showHints = false;
+        selectBody();
+        draft = dev.primordia.core.part.HomeBodies.wear(draft, kitId, PartDataLoader.INSTANCE);
         rebuildWidgets();
     }
 
@@ -730,6 +758,7 @@ public class EditorScreen extends Screen {
     private List<PartDefinition> allParts() {
         List<PartDefinition> list = new ArrayList<>(PartDataLoader.INSTANCE.all().values());
         if (swimEditor()) list.removeIf(d -> !dev.primordia.core.tidepool.SwimParts.isSwimPart(d.id()));
+        list.removeIf(d -> dev.primordia.core.part.HomeBodies.isHome(d.id())); // worn from the Body row, not added as a part
         list.sort(Comparator.comparing((PartDefinition d) -> d.slot().ordinal()).thenComparing(PartDefinition::id));
         return list;
     }
@@ -1154,6 +1183,18 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
                 draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
                 v -> draft = GenomeEdits.reshape(draft, draft.spineLength(), v)));
+        // A sculpted body to wear (HomeBodies), stepped through with the arrows; "Classic" is the body built from the spine.
+        if (!swimEditor()) {
+            String worn = dev.primordia.core.part.HomeBodies.worn(draft);
+            String bodyName = worn == null ? Tidepool.tr("editor.home_body.classic")
+                    : Tidepool.tr("editor.home_body", capitalised(worn.substring(worn.indexOf("kit_home_") + 9)),
+                    Tidepool.tr("editor.home_body.kind." + dev.primordia.core.wild.WildDesigns.kindOf(worn)));
+            addRenderableWidget(tb(Component.literal("<"), b -> wearBody(-1)).bounds(x, r + 2 * ROW, 14, 14).build());
+            addRenderableWidget(tb(Component.literal(Tidepool.fit(font, bodyName, w - 40)), b -> wearBody(1)).bounds(x + 16, r + 2 * ROW, w - 32, 14)
+                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.home_body.tip")))).build());
+            addRenderableWidget(tb(Component.literal(">"), b -> wearBody(1)).bounds(x + w - 14, r + 2 * ROW, 14, 14).build());
+            r += ROW;
+        }
         // Ready outlines for the back: one heavy mass and thin ends read best (see SpineEdits.Shape).
         var shapeNow = dev.primordia.core.genome.SpineEdits.shapeOf(draft);
         var shapeNext = dev.primordia.core.genome.SpineEdits.nextShape(draft);
@@ -1201,6 +1242,19 @@ public class EditorScreen extends Screen {
     }
 
     private int swatchCols = 3;
+
+    /** Puts on the next (or last) sculpted home body, or back to the classic built one, as one undo step. */
+    private void wearBody(int step) {
+        Genome g = dev.primordia.core.part.HomeBodies.wear(draft, dev.primordia.core.part.HomeBodies.next(draft, step), PartDataLoader.INSTANCE);
+        if (g.equals(draft)) return;
+        history.record(draft);
+        pressSnapshot = null; // recorded here, so the click doesn't record it again
+        draft = g;
+        selected = -1;
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.0f);
+        rebuildWidgets();
+    }
 
     private PartPlacement current() {
         return draft.parts().get(selected);
@@ -1392,7 +1446,7 @@ public class EditorScreen extends Screen {
             g.drawString(font, Tidepool.tr("editor.pen.hint_moves"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
             renderHandles(g, mouseX, mouseY);
-            if (showHints) renderHints(g);
+            if (hintsShown()) renderHints(g);
         }
         g.pose().popPose();
 
@@ -1424,7 +1478,7 @@ public class EditorScreen extends Screen {
 
     /** The how-to card, just above the "?" button, in the preview's lower-left corner. */
     private void renderHints(GuiGraphics g) {
-        int w = Math.min(220, prevX1 - prevX0 - 12), lh = 10;
+        int w = hintsWidth(), lh = 10;
         List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
         for (String k : HINTS) lines.addAll(font.split(Component.literal("- " + Tidepool.tr(k)), w - 12));
         int h = lines.size() * lh + 10, x = prevX0 + 4, y = prevY1 - 20 - h;
@@ -2477,6 +2531,10 @@ public class EditorScreen extends Screen {
         String key = "part." + ns + "." + path;
         if (net.minecraft.client.resources.language.I18n.exists(key)) return net.minecraft.client.resources.language.I18n.get(key);
         String s = (path.startsWith("kit_") ? path.substring(4) + " body" : path).replace('_', ' ');
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static String capitalised(String s) {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 

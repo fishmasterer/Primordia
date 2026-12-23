@@ -74,6 +74,11 @@ public final class BossBrain {
         if (shots.stream().noneMatch(s -> s.by == by && now() - s.at < BossMoves.SAME_SHOT_TICKS)) shots.addLast(new Hit(by, now()));
     }
 
+    /** Something {@code by} threw or shot from a vehicle hit it or came down beside it. That counts from any distance: they can't throw closer up. */
+    void shotAt(LivingEntity by) {
+        shots.addLast(new Hit(by, now()));
+    }
+
     /** A new target: it turns its head and snorts, and only then acts. */
     void turnTo(LivingEntity t) {
         boss.getLookControl().setLookAt(t, 60, 60);
@@ -110,8 +115,10 @@ public final class BossBrain {
         if (boss.healerMark().holds(t)) return;
         if (boss.healerMark().comes(t)) {
             if (!combat.slotFree(t)) return;
+            Kind in = BossMoves.closeIn(moves(), inReach(t), boss.distanceTo(t), k -> ready(k, t));
+            if (in == Kind.CHARGE && !boss.rush().divesAt(t)) return; // it walks up to them
             boss.healerMark().struckOut();
-            make(BossMoves.Why.HEALER, BossMoves.closeIn(moves(), inReach(t), boss.distanceTo(t), k -> ready(k, t)), t);
+            make(BossMoves.Why.HEALER, in, t);
             return;
         }
         if (boss.moves().takesOff(t)) return;
@@ -144,9 +151,10 @@ public final class BossBrain {
 
     /** Starts its signature at {@code t}, if it is in its last phase and it is time for one. */
     private boolean signs(LivingEntity t) {
-        if (boss.phase().plan() != BossPhases.Plan.APEX || boss.phase().now() < 3 || now() < signatureAt) return false;
+        if (!boss.phase().signs() || now() < signatureAt) return false;
         var s = boss.phase().signature();
         List<Kind> body = boss.fight().moves();
+        if (s == BossPhases.Signature.DIVE_RAKE && !boss.rush().divesAt(t)) return false;
         if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !footed() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
                 || boss.threat().dueABreak(t) || !boss.combat().slotFree(t)) return false;
         signatureAt = now() + BossPhases.SIGNATURE_EVERY_TICKS;
@@ -184,7 +192,7 @@ public final class BossBrain {
         LivingEntity t = boss.getTarget();
         boolean there = t != null && t.isAlive() && boss.canAttack(t) && boss.getSensing().hasLineOfSight(t);
         if (signing) {
-            if (signature.isEmpty() || !there || boss.distanceTo(t) > BossPhases.SIGNATURE_RANGE) return false;
+            if (signature.isEmpty() || !there || boss.rush().perched() || boss.distanceTo(t) > BossPhases.SIGNATURE_RANGE) return false;
             sign(t);
             return boss.combat().phase() == MoveRules.Phase.TELL;
         }
@@ -283,7 +291,7 @@ public final class BossBrain {
         boolean way = !boss.bossUnstick().stuck();
         return switch (k) {
             case SNAP -> true;
-            case CHARGE -> way && boss.chargeReady();
+            case CHARGE -> way && boss.chargeReady() && boss.rush().divesAt(t);
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
             case SPIT, QUILL_FAN, ACID_LOB, ROAR -> boss.moves().ready(k, t);
@@ -300,7 +308,7 @@ public final class BossBrain {
         LivingEntity by = shots.getLast().by;
         if (!boss.threat().canFight(by) || !boss.getSensing().hasLineOfSight(by) || boss.threat().dueABreak(by)) return null;
         boolean shot = BossMoves.answer(moves(), by.distanceTo(boss), k -> ready(k, by)) != Kind.CHARGE;
-        return shot || boss.bossUnstick().canReach(by) ? by : null;
+        return shot || boss.bossUnstick().canReach(by) && boss.rush().divesAt(by) ? by : null;
     }
 
     private int crowd(LivingEntity t) {

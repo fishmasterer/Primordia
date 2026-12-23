@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.PlanetTint;
 import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Vents;
@@ -58,7 +59,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p.server, Outposts.current(p.server, o))));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home, {@code tint} colours the sky and water. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -67,12 +68,14 @@ public final class ColonyDesk {
             case "collect" -> Empires.collect(p, o);
             case "sell" -> {
                 if (!arg.isEmpty() && Empires.postEmpire(p.server, arg).isEmpty()) return false;
+                if (!arg.isEmpty() && Climates.spice(p.server, o.planet()).filter(sp -> !Empires.wants(p.server, arg).contains(sp)).isPresent()) return false;
                 Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
             }
+            case "tint" -> {
+                if (!Tinting.choose(p, o, arg)) return false;
+            }
             case "home" -> {
-                if (p.isPassenger()) p.stopRiding();
-                Planets.sendHome(p);
-                return true;
+                return Outposts.home(p);
             }
             default -> {
                 return false;
@@ -133,6 +136,8 @@ public final class ColonyDesk {
             if (v != null) t.putIntArray("Vent", new int[]{v[0], v[1], (int) Math.round(Math.sqrt(o.distanceSq(v[0], v[1])))});
             ListTag posts = new ListTag();
             for (String planet : new java.util.TreeMap<>(Empires.owners(server)).keySet()) {
+                // Only the posts that buy this spice, as each buys three; the one the route sells to stays listed.
+                if (!planet.equals(o.sells()) && !Empires.wants(server, planet).contains(s)) continue;
                 CompoundTag e = new CompoundTag();
                 e.putString("Planet", planet);
                 e.putString("Name", Climates.name(planet));
@@ -142,6 +147,12 @@ public final class ColonyDesk {
             t.put("Posts", posts);
         });
         t.putString("Sells", o.sells());
+        // A Living planet's colours, and why they can't be changed now, if they can't.
+        var no = Tinting.refusal(server, o).orElse(null);
+        if (no != PlanetTint.Refusal.NOT_LIVING) {
+            t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
+            t.putString("TintNo", no == null ? "" : no.name());
+        }
         ListTag plots = new ListTag();
         for (var b : o.buildings()) {
             CompoundTag e = new CompoundTag();

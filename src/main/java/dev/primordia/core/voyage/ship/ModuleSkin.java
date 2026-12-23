@@ -21,7 +21,9 @@ public final class ModuleSkin {
 
     public final int version, height;
     /** The faces that what joins two modules is cut from: no module's id has a space in it. */
-    private static final String NECK = " neck";
+    private static final String NECK = " neck", PLATES = " plates", STRIPE = " stripe";
+    /** A neck of plates is cut from this far into its patch, clear of the dark rim. */
+    private static final int RIM = 4;
     private final Map<String, List<Face>> faces = new LinkedHashMap<>();
 
     private ModuleSkin(int version) {
@@ -30,13 +32,17 @@ public final class ModuleSkin {
         Map<String, Integer> starts = new LinkedHashMap<>();
         Modules.all().forEach((id, v) -> {
             starts.put(Modules.shortId(id), all.size());
-            for (Box b : v.boxes()) all.add(b.scaled());
+            for (Box b : boxes(id)) all.add(b.scaled());
         });
         int neck = all.size();
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).scaled());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.HULL).scaled());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.TRIM).scaled());
         List<Face> laid = ShipMesh.layout(all);
         faces.put(NECK, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
-        starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + Modules.get(id).orElseThrow().boxes().size()) * 6))));
+        faces.put(PLATES, List.copyOf(laid.subList(neck * 6 + 6, neck * 6 + 12)));
+        faces.put(STRIPE, List.copyOf(laid.subList(neck * 6 + 12, neck * 6 + 18)));
+        starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + boxes(id).size()) * 6))));
         height = ShipMesh.atlasHeight(laid);
     }
 
@@ -47,14 +53,33 @@ public final class ModuleSkin {
         return s;
     }
 
-    /** A module's faces in its own cell, or none for one nobody knows. */
-    public List<Face> faces(String id) {
-        return faces.getOrDefault(id, List.of());
+    /** A module's own boxes, then those of each of its joints in turn. */
+    private static List<Box> boxes(String id) {
+        List<Box> out = new ArrayList<>(Modules.get(id).map(ModuleVariant::boxes).orElse(List.of()));
+        for (ModuleVariant.Joint j : Modules.joints(id)) out.addAll(j.boxes());
+        return out;
     }
 
-    /** The six faces a neck between two modules takes its texture from, a cell on a side. */
-    public List<Face> neck() {
-        return faces.get(NECK);
+    /** A module's faces in its own cell with nothing beside it, or none for one nobody knows. */
+    public List<Face> faces(String id) {
+        List<Face> all = faces.getOrDefault(id, List.of());
+        return all.isEmpty() ? all : all.subList(0, Modules.get(id).orElseThrow().boxes().size() * 6);
+    }
+
+    /** The six faces of one of a module's boxes: its own first, then those of its joints in turn. */
+    public List<Face> box(String id, int at) {
+        return faces.get(id).subList(at * 6, at * 6 + 6);
+    }
+
+    /** The six faces a neck between two modules takes its texture from, a cell on a side: dark, or plates. */
+    public List<Face> neck(Mat m) {
+        if (m != Mat.HULL) return faces.get(NECK);
+        return faces.get(PLATES).stream().map(f -> new Face(f.box(), f.side(), f.corners(), f.w() - 2 * RIM, f.h() - 2 * RIM, f.u() + RIM, f.v() + RIM)).toList();
+    }
+
+    /** As above, for a plain painted plate, or a stripe in the ship's second colour. */
+    public List<Face> plate(boolean stripe) {
+        return faces.get(stripe ? STRIPE : PLATES);
     }
 
     // ---- paint ------------------------------------------------------------------------------------------------

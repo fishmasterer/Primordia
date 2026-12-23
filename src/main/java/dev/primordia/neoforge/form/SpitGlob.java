@@ -122,6 +122,11 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         return super.canHitEntity(e) && mayHit(getOwner(), e);
     }
 
+    /** {@link #mayHit} for other thrown things (a tribe's spears). */
+    public static boolean mayHitFor(@Nullable Entity by, Entity e) {
+        return mayHit(by, e);
+    }
+
     /** Whether a shot, or the pool it leaves, may touch {@code e}: never its owner's own side. */
     static boolean mayHit(@Nullable Entity by, Entity e) {
         if (by instanceof CreatureEntity spitter) {

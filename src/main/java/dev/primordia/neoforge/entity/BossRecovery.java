@@ -49,6 +49,7 @@ public final class BossRecovery {
                 c.recovery().blow(e.getEntity(), 0, null);
                 c.recovery().lastLanded = c.level().getGameTime();
                 c.healerMark().landed(e.getEntity());
+                c.rush().struck();
             }
         });
         BossThreat.register();
@@ -93,10 +94,8 @@ public final class BossRecovery {
         return e instanceof CreatureEntity c && c.isDowned() || e instanceof Player p && Forms.isDowned(p);
     }
 
-    /** Whether it is a boss on its own: wild, untamed and in no group. */
-    boolean applies() {
-        return RecoveryRules.recovers(boss.rank()) && !boss.isTame() && boss.groupOwner().isEmpty() && boss.isAlive();
-    }
+    /** Whether it fights as a boss now: an alpha, giant or apex on its own in the wild, or a champion. */
+    boolean applies() { return boss.fightsAsBoss() && boss.isAlive(); }
 
     /**
      * A blow passed between the creature and {@code other}. Only a player's side keeps a fight going.
@@ -105,9 +104,10 @@ public final class BossRecovery {
      * @param source how, or null if the creature struck the blow
      */
     private void blow(Entity other, float dealt, @javax.annotation.Nullable DamageSource source) {
-        if (!applies()) return;
         LivingEntity fighter = fighter(other);
-        if (fighter == null || boss.bossUnstick().ring().outside(fighter)) return;
+        boss.champion().blow(fighter);
+        if (!applies()) return;
+        if (fighter == null || boss.isAlliedTo(fighter) || boss.bossUnstick().ring().outside(fighter)) return;
         // Someone it can shoot but has no way to holds its attention, not the fight: it recovers as if they had left.
         if (boss.closedHide().closedTo(fighter)) {
             if (!boss.isCalm()) boss.threat().blow(fighter, 0);
@@ -121,6 +121,9 @@ public final class BossRecovery {
         boss.threat().blow(fighter, dealt);
         if (source != null) boss.brain().struck(source, fighter);
     }
+
+    /** A vehicle {@code by} works struck it: no harm done, but {@code by} is in the fight. */
+    void struckFromVehicle(LivingEntity by) { blow(by, 0, null); }
 
     /** Who on a player's side a blow counts for, or null: a ship or vehicle fights for whoever is driving it. */
     @javax.annotation.Nullable
@@ -155,6 +158,15 @@ public final class BossRecovery {
         fighters.clear();
         boss.threat().clear();
         end();
+        boss.champion().over();
+    }
+
+    /** Its tribe or city is won, or it has yielded: nobody is fighting it any more, and it keeps the health it has. */
+    void championOver() {
+        fighters.clear();
+        boss.threat().clear();
+        boss.coop().over();
+        end();
     }
 
     /** Whoever it exchanged blows with last, if they are still near enough to be fighting it. */
@@ -187,6 +199,7 @@ public final class BossRecovery {
         if (boss.getHealth() >= boss.getMaxHealth()) {
             boss.phase().reset();
             end();
+            if (fighters.isEmpty()) boss.champion().over();
             return;
         }
         if (!recovering && RecoveryRules.starts(standing(), died, now - lastBlow)) {

@@ -1,0 +1,24 @@
+{
+  "turn_chance": 0.33,
+  "acts": {
+    "ally": [
+      {
+        "base": 0.9,
+        "allies": 0.4,
+        "enemies": -0.3,
+        "at_war": -4,
+        "ally": -4,
+        "opinion": 1.6
+      }
+    ],
+    "war": [
+      {
+        "base": -0.8,
+        "enemies": 0.3,
+        "at_war": -5,
+        "ally": -5,
+        "opinion": -1.6
+      }
+    ]
+  }
+}

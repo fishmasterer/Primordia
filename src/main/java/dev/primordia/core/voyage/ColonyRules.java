@@ -183,6 +183,11 @@ public final class ColonyRules {
         return Optional.empty();
     }
 
+    /** Whether the planet's level leaves this colony room for another building ({@link TerraRules.Stage#buildings}). */
+    public static boolean room(Outpost o, TerraRules.Stage stage) {
+        return o.buildings().size() < stage.buildings;
+    }
+
     /** Why a building can't go on an outpost's plot. */
-    public enum BuildRefusal { NO_USE, NO_PLOT, TAKEN, SHORT, BLOCKED, BUSY }
+    public enum BuildRefusal { NO_USE, NO_PLOT, TAKEN, SHORT, BLOCKED, BUSY, LEVEL }
 }

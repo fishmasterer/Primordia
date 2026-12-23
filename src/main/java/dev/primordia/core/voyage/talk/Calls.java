@@ -77,9 +77,11 @@ public final class Calls {
         return true;
     }
 
-    /** Drops calls that have waited too long. Returns whether any went. */
-    public static boolean lapse(List<Call> waiting, long today) {
-        return waiting.removeIf(c -> today - c.day() > DAYS);
+    /** Drops calls that have waited too long, and returns them. */
+    public static List<Call> lapse(List<Call> waiting, long today) {
+        List<Call> gone = waiting.stream().filter(c -> today - c.day() > DAYS).toList();
+        waiting.removeAll(gone);
+        return gone;
     }
 
     public static Optional<Call> from(List<Call> waiting, String empire) {

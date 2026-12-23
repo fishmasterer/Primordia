@@ -7,7 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Keeps an apex's fight in its lair ({@link ArenaRules}): it goes no further than {@link ArenaRules#PAST_RING} blocks
+ * Keeps an apex's fight in its lair, and a champion's in its camp or square ({@link ArenaRules}): it goes no further than {@link ArenaRules#PAST_RING} blocks
  * past its ring, and nobody further out than that can hurt it ({@link ClosedHide}) or count as fighting it, so walking out ends the fight
  * through its recovery. An apex from before lairs were arenas has no ring saved and is left as it was.
  */
@@ -36,7 +36,7 @@ public final class LairRing {
 
     /** Whether it is bound to its ring now. A calmed apex comes to its friends' defence wherever they are. */
     private boolean holds() {
-        return boss.isApex() && !boss.level().isClientSide && !boss.isCalm() && boss.recovery().applies() && ring() > 0;
+        return (boss.isApex() || boss.champion().on()) && !boss.level().isClientSide && !boss.isCalm() && boss.recovery().applies() && ring() > 0;
     }
 
     private Vec3 middle() { return Vec3.atBottomCenterOf(BlockPos.of(boss.getPersistentData().getLong(TAG_MIDDLE))); }
@@ -57,6 +57,15 @@ public final class LairRing {
         Vec3 m = middle(), off = new Vec3(boss.getX() - m.x, 0, boss.getZ() - m.z).normalize();
         double outward = move.x * off.x + move.z * off.z;
         return outward <= 0 ? move : new Vec3(move.x - off.x * outward, move.y, move.z - off.z * outward);
+    }
+
+    /** {@code p}, or the nearest spot at least {@code margin} inside its ring and no lower than its floor. */
+    Vec3 inside(Vec3 p, double margin) {
+        if (!holds()) return p;
+        Vec3 m = middle(), off = p.subtract(m).multiply(1, 0, 1);
+        double most = Math.max(0, ring() - margin);
+        if (off.length() > most) off = off.normalize().scale(most);
+        return new Vec3(m.x + off.x, Math.max(p.y, m.y), m.z + off.z);
     }
 
     /** Every server tick: with nobody left to fight in here, it walks back inside its ring. */

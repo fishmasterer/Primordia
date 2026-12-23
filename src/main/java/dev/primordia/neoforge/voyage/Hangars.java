@@ -58,7 +58,8 @@ public final class Hangars {
         CompoundTag e = new CompoundTag();
         e.putInt("Generation", r.generation());
         if (r.body() != null) e.putUUID("Body", r.body());
-        e.putBoolean("Wrecked", r.wrecked());
+        e.putBoolean("Crippled", r.crippled());
+        e.putLong("Towed", r.towed());
         e.putInt("Energy", r.energy());
         if (r.charge() > 0) e.putInt("Charge", r.charge());
         ListTag aboard = new ListTag();
@@ -79,8 +80,8 @@ public final class Hangars {
         CompoundTag owes = e.getCompound("Owed");
         Map<String, Integer> owed = new LinkedHashMap<>();
         for (String item : owes.getAllKeys()) owed.put(item, owes.getInt(item));
-        return new ShipRecord(owner, e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Energy"),
-                ShipLayout.decode(e.getString("Design")).orElseGet(() -> ShipLayout.starter(dev.primordia.core.voyage.Hull.DART)), e.getInt("Charge"), owed, readCrew(e.getCompound("Crew")), Math.max(0, e.getInt("Plot")));
+        return new ShipRecord(owner, e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Crippled"), e.getInt("Energy"),
+                ShipLayout.decode(e.getString("Design")).orElseGet(() -> ShipLayout.starter(dev.primordia.core.voyage.Hull.DART)), e.getInt("Charge"), owed, readCrew(e.getCompound("Crew")), Math.max(0, e.getInt("Plot")), e.contains("Towed") ? e.getLong("Towed") : -1);
     }
 
     static List<Specimens.Specimen> readCreatures(CompoundTag e) {
@@ -160,7 +161,7 @@ public final class Hangars {
         ShipRecord r = d.ship(owner).orElse(null);
         if (r == null) return false;
         Optional<ShipEntity> body = Voyage.findBody(server, r);
-        if (body.isEmpty() && !r.wrecked()) return false;
+        if (body.isEmpty() && r.body() != null) return false;
         List<ItemStack> bay = new ArrayList<>();
         body.ifPresent(b -> {
             b.ejectPassengers();
@@ -195,10 +196,9 @@ public final class Hangars {
         if (away.isEmpty()) d.away.remove(owner);
         if (!s.creatures().isEmpty()) d.specimens.put(owner, new ArrayList<>(s.creatures()));
         d.putShip(s.ship());
-        if (s.ship().wrecked()) return; // the pad makes it again
         ShipEntity b = body(d, level, pos, s.ship(), 0);
         if (b == null) return;
-        if (s.hull() > 0) b.setHealth(Math.min(s.hull(), b.getMaxHealth()));
+        if (s.hull() > 0 && !s.ship().crippled()) b.setHealth(Math.min(s.hull(), b.getMaxHealth()));
         PowerRules.Sharing.unpack(s.power()).ifPresent(b::sharePower);
         for (int i = 0; i < s.bay().size(); i++) {
             if (i < b.bay().getContainerSize()) b.bay().setItem(i, s.bay().get(i));
@@ -215,6 +215,7 @@ public final class Hangars {
         ShipRecord now = r.withBody(ship.getUUID());
         ship.setUp(now.design(), now.owner(), now.generation());
         ship.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, yaw, 0);
+        if (now.crippled()) ship.cripple(1);
         d.putShip(now); // before the body joins, or it would look stale
         level.addFreshEntity(ship);
         ship.settleAt(pos);
@@ -226,7 +227,7 @@ public final class Hangars {
         Voyage.Data d = Voyage.Data.get(p.server);
         if (d.jobs.containsKey(p.getUUID())) return Optional.of("voyage.ship.being_built");
         Optional<ShipRecord> r = d.ship(p.getUUID());
-        if (r.isEmpty() || r.get().wrecked()) return Optional.empty();
+        if (r.isEmpty() || r.get().body() == null) return Optional.empty();
         if (Interiors.anyone(p.server, r.get().plot())) return Optional.of("voyage.inside.someone");
         return Voyage.findBody(p.server, r.get()).filter(b -> Voyage.parkedAt(b, p.level(), pos)).isPresent() ? Optional.empty() : Optional.of("voyage.editor.not_parked");
     }
@@ -252,7 +253,7 @@ public final class Hangars {
         if (had && !putAway(d, p.server, p.getUUID(), index)) return false;
         bringOut(d, p.serverLevel(), pos, p.getUUID(), had ? index + 1 : index);
         p.level().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
-        if (to.get().ship().wrecked()) Notify.bar(p, Notify.Tone.NOTE, "voyage.hangar.out_wrecked", to.get().ship().design().name());
+        if (to.get().ship().crippled()) Notify.bar(p, Notify.Tone.NOTE, "voyage.hangar.out_crippled", to.get().ship().design().name());
         else Notify.bar(p, Notify.Tone.NEWS, "voyage.hangar.out", to.get().ship().design().name());
         return true;
     }
@@ -281,13 +282,13 @@ public final class Hangars {
         return true;
     }
 
-    /** The list for the Shipyard, in order: design, what is aboard, and whether it is a wreck. */
+    /** The list for the Shipyard, in order: design, what is aboard, and whether it is crippled. */
     static ListTag list(Voyage.Data d, UUID owner) {
         ListTag l = new ListTag();
         for (Stowed s : d.away.getOrDefault(owner, List.of())) {
             CompoundTag t = new CompoundTag();
             t.putString("Design", s.ship().design().encode());
-            t.putBoolean("Wrecked", s.ship().wrecked());
+            t.putBoolean("Crippled", s.ship().crippled());
             t.putInt("Stacks", s.stacks());
             t.putInt("Creatures", s.creatures().size());
             t.putInt("Energy", s.ship().energy());

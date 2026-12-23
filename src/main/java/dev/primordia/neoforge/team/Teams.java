@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import javax.annotation.Nullable;
@@ -28,7 +29,8 @@ import java.util.UUID;
 
 /**
  * The one place that decides who is on whose side: co-op revive, shared DNA, Nest access, pack defence and
- * group Impress all ask here. By default it reads Primordia's own teams (formed with a Kinship Charm); a server
+ * group Impress all ask here. By default it reads Primordia's own teams (formed with a handshake: sneak and
+ * right-click another player with an empty hand); a server
  * config can switch it to mirror vanilla scoreboard teams instead.
  */
 public final class Teams {
@@ -54,6 +56,12 @@ public final class Teams {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            if (!isHandshake(e.getEntity(), e.getTarget(), e.getHand())) return;
+            if (e.getEntity() instanceof ServerPlayer from && e.getTarget() instanceof ServerPlayer to) handshake(from, to);
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        });
     }
 
     // ---- where teammates are -----------------------------------------------------------------------------
@@ -150,8 +158,27 @@ public final class Teams {
 
     // ---- forming and leaving -----------------------------------------------------------------------------
 
-    /** A Kinship Charm used by {@code from} on {@code to}. Returns the outcome after telling both players. */
-    public static TeamRoster.Result useCharm(ServerPlayer from, ServerPlayer to) {
+    /** Last handshake tick per player, so holding the button doesn't repeat the offer every few ticks. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, Long>> lastHandshake =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: a short click throttle
+
+    /** A handshake is sneaking and right-clicking another player with an empty main hand. */
+    public static boolean isHandshake(Player player, Entity target, net.minecraft.world.InteractionHand hand) {
+        return target instanceof Player && target != player && hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                && player.isShiftKeyDown() && player.getMainHandItem().isEmpty();
+    }
+
+    /** {@code from} offers {@code to} a handshake: the first one invites, one back within the time accepts. */
+    public static void handshake(ServerPlayer from, ServerPlayer to) {
+        long now = from.serverLevel().getGameTime();
+        Long last = lastHandshake.get().get(from.getUUID());
+        if (last != null && now - last >= 0 && now - last < 10) return;
+        lastHandshake.get().put(from.getUUID(), now);
+        offer(from, to);
+    }
+
+    /** {@code from} offers {@code to} a place in their team, or accepts their offer. Returns the outcome after telling both players. */
+    public static TeamRoster.Result offer(ServerPlayer from, ServerPlayer to) {
         if (scoreboardMode()) {
             Notify.bar(from, Notify.Tone.NOTE, "team.teams.teams_on_this_server");
             return TeamRoster.Result.BOTH_IN_TEAMS;
@@ -177,6 +204,8 @@ public final class Teams {
                 for (ServerPlayer o : onlineTeammates(from)) {
                     if (o != to) Notify.chat(o, Notify.Tone.NEWS, "team.teams.joined_team", newcomer);
                 }
+                dev.primordia.neoforge.stage.Transitions.award(from, "discover/kinship");
+                dev.primordia.neoforge.stage.Transitions.award(to, "discover/kinship");
                 Notify.chat(from, Notify.Tone.NEWS, "team.teams.are_now_team", toName);
                 Notify.chat(to, Notify.Tone.NEWS, "team.teams.are_now_team", fromName);
                 broadcast(from.server, from.getUUID());

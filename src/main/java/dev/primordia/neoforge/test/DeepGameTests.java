@@ -313,7 +313,7 @@ public final class DeepGameTests {
             check(helper, told.stream().anyMatch(m -> m.entityId() == p.getId() && m.stage().equals(dev.primordia.core.stage.Stage.VOYAGE)),
                     "The pilot's own game hears that Voyage began: " + told.stream().map(m -> m.stage()).toList());
             check(helper, c.ship().getControllingPassenger() == p && c.ship().toldAble(p), "The pilot steers, on the server and in their own game");
-            check(helper, dev.primordia.neoforge.progress.LoopGoals.stage(p).isEmpty(), "No goal of the Tribe's is left on the screen");
+            check(helper, dev.primordia.neoforge.progress.LoopGoals.stage(p).map(g -> g.text().contains("Kiln")).orElse(true), "No goal of the Tribe's is left on the screen: " + dev.primordia.neoforge.progress.LoopGoals.stage(p));
             check(helper, !Voyage.mayPilot(friend) && !c.ship().able(friend) && !c.ship().toldAble(friend), "Someone who hasn't finished Civilization may not");
             helper.getLevel().setBlockAndUpdate(c.pad, Blocks.AIR.defaultBlockState());
             check(helper, Voyage.Data.get(p.server).pad(c.town.id()).isEmpty(), "The pad is gone");
@@ -398,6 +398,13 @@ public final class DeepGameTests {
             Warps.forTestsHurry(p);
             check(helper, p.level() == helper.getLevel() && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == 3, "Getting up stops it, for nothing");
             p.startRiding(c.ship(), true);
+            c.ship().kill();
+            check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == DeepRules.WARP * 2, "Crippled it takes twice as long, and still gets there: " + Warps.forTestsWait(p));
+            p.stopRiding();
+            Warps.forTestsHurry(p);
+            c.ship().setHealth(c.ship().getMaxHealth());
+            c.ship().fit();
+            p.startRiding(c.ship(), true);
             int drive = dev.primordia.core.voyage.ship.PowerSystem.DRIVE.ordinal();
             check(helper, ShipTools.shiftPower(p, drive, true) && ShipTools.shiftPower(p, drive, true) && !ShipTools.shiftPower(p, drive, true), "Two pips past full, and no more");
             check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == DeepRules.WARP * 6 / 10, "And again, in six seconds: " + Warps.forTestsWait(p));
@@ -452,8 +459,8 @@ public final class DeepGameTests {
                 Voyage.forTestsForget(p.server, null, List.of(p.getUUID()));
                 Galaxies.forTestsForget(p.server, List.of(p.getUUID()), near.address());
             });
-            Teams.useCharm(owner, p);
-            Teams.useCharm(p, owner);
+            Teams.offer(owner, p);
+            Teams.offer(p, owner);
             Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
             NestBlock.hatch(p);
             p.teleportTo(owner.getX(), owner.getY(), owner.getZ());
@@ -541,10 +548,13 @@ public final class DeepGameTests {
                 }))
                 .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated once more"))
                 .thenExecuteAfter(2, step(c, () -> {
+                    c.ship().bay().setItem(0, new ItemStack(Items.DIAMOND, 3));
+                    c.ship().kill();
+                    check(helper, c.ship().isAlive() && c.ship().crippled() && c.seated() && c.ship().bay().getItem(0).getCount() == 3, "Beaten in the Deep, the ship is crippled and keeps everyone and everything");
+                    // Its body is lost all the same.
                     p.stopRiding();
                     c.ship().bay().clearContent();
-                    c.ship().kill();
-                    check(helper, Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().wrecked(), "The ship is wrecked");
+                    c.ship().discard();
                     p.teleportTo(at[0], at[1], at[2]);
                     Deep.forTestsSeconds(p, 30);
                     check(helper, p.level() == deep, "A while to look for a way back");

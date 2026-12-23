@@ -69,7 +69,7 @@ public final class LoopGoals {
                 met, bonded, nearest, g.alphaSpecies().size(), g.apexDealt(), g.hasLair(), fromTidePool);
     }
 
-    /** The stage's own goal, pinned above the chores: the Tribe's town, and Civilization's rival cities. */
+    /** The stage's own goal, pinned above the chores: the Tribe's town, Civilization's rival cities and Voyage's Kiln. */
     public static java.util.Optional<CreatureGoals.Goal> stage(ServerPlayer p) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p) || inCreatureStage(p)) return java.util.Optional.empty();
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
@@ -78,8 +78,8 @@ public final class LoopGoals {
             var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) return dev.primordia.neoforge.civ.Towns.stageGoal(p.server, town.get().id());
         }
-        // Voyage is past the Tribe, whose goal would send a pilot back to win rival tribes.
-        if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))) return java.util.Optional.empty();
+        // Voyage has its own line (the Waymarks, then the Kiln), never the Tribe's, which would send a pilot back to win rival tribes.
+        if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))) return dev.primordia.neoforge.voyage.Voyage.stageGoal(p);
         return FoundingSteps.stageGoal(p);
     }
 
@@ -203,8 +203,7 @@ public final class LoopGoals {
             if (!have.contains(pl.partId()) && !missing.contains(pl.partId())) missing.add(pl.partId());
         });
         if (missing.isEmpty()) return false;
-        ItemStack sample = GeneticSampleItem.of(missing.get(p.getRandom().nextInt(missing.size())));
-        if (!p.getInventory().add(sample)) p.drop(sample, false);
+        Samples.give(p, missing.get(p.getRandom().nextInt(missing.size())), null);
         return true;
     }
 

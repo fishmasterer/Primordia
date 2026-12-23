@@ -13,6 +13,14 @@ import java.util.random.RandomGenerator;
 public final class RivalRules {
     private RivalRules() {}
 
+    /** How many chunks round a rival's camp chunk are its land: no one founds a tribe or places a Nest there. */
+    public static final int CAMP_LAND_CHUNKS = 1;
+
+    /** Whether block {@code x, z} is on the land of a camp at block {@code campX, campZ} (same dimension). */
+    public static boolean onCampLand(int campX, int campZ, int x, int z) {
+        return Math.abs((campX >> 4) - (x >> 4)) <= CAMP_LAND_CHUNKS && Math.abs((campZ >> 4) - (z >> 4)) <= CAMP_LAND_CHUNKS;
+    }
+
     /** DNA for winning a rival, the same on every route so peaceful play is never the weaker choice. */
     public static final int WIN_DNA = 150;
 
@@ -21,20 +29,28 @@ public final class RivalRules {
     public static final long CHIEF_RETURN_TICKS = 3 * 60 * 20;
     /**
      * A rival chief has twice its wild body's health, and never less than {@link #CHIEF_MIN_HEALTH} with
-     * {@link #CHIEF_MIN_ARMOUR} armour (Tribe playtest, Dec 2026: a small-bodied chief went down to three sword
-     * hits). The floor makes the chief a fight of about eight hits for the strongest body with a sword, more for
-     * an ordinary one, before crits, lunges and kin help.
+     * {@link #CHIEF_MIN_ARMOUR} armour. The floor makes its champion fight 30 to 45 seconds for a level-3 player in
+     * iron with three kin, by {@code FightModel} in the core tests. (It was 80 when a chief had no fight of its own.)
      */
-    public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 80, CHIEF_MIN_ARMOUR = 4;
+    public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 450, CHIEF_MIN_ARMOUR = 6;
+    /** And at least this attack: one heavy hit takes 20 to 25% of the health of that same player. */
+    public static final double CHIEF_MIN_ATTACK = 6.2;
+    /** The floors of a chief whose tribe is won, who fights nobody as a champion; its attack is its body's. */
+    public static final double WON_CHIEF_MIN_HEALTH = 80, WON_CHIEF_MIN_ARMOUR = 4;
 
     /** Max health a chief adds on top of its body's (wild) health. */
-    public static double chiefHealthBonus(double bodyHealth) {
-        return Math.max(bodyHealth * (CHIEF_HEALTH_MULTIPLIER - 1), CHIEF_MIN_HEALTH - bodyHealth);
+    public static double chiefHealthBonus(double bodyHealth, boolean won) {
+        return Math.max(bodyHealth * (CHIEF_HEALTH_MULTIPLIER - 1), (won ? WON_CHIEF_MIN_HEALTH : CHIEF_MIN_HEALTH) - bodyHealth);
     }
 
     /** Armour a chief adds on top of its body's own. */
-    public static double chiefArmourBonus(double bodyArmour) {
-        return Math.max(0, CHIEF_MIN_ARMOUR - bodyArmour);
+    public static double chiefArmourBonus(double bodyArmour, boolean won) {
+        return Math.max(0, (won ? WON_CHIEF_MIN_ARMOUR : CHIEF_MIN_ARMOUR) - bodyArmour);
+    }
+
+    /** Attack a chief adds on top of its body's own. */
+    public static double chiefAttackBonus(double bodyAttack, boolean won) {
+        return won ? 0 : Math.max(0, CHIEF_MIN_ATTACK - bodyAttack);
     }
     /** Spore's Normal difficulty sends about 4 to 6 raiders. */
     public static final int RAID_MIN = 4, RAID_MAX = 6;
