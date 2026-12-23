@@ -136,11 +136,6 @@ public final class EmpireHails {
         return forSale(server, place, empireId).isPresent();
     }
 
-    /** The ships flying with a pilot now, as player|empire. */
-    private static long lent(ServerPlayer p) {
-        return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(p.getUUID() + "|")).count();
-    }
-
     /** Why each option is refused now, by the act that asks for it; "" for one that isn't. */
     private static Map<String, String> refusals(ServerPlayer p, UUID town, String place, String empireId, Empire e) {
         MinecraftServer server = p.server;
@@ -156,7 +151,7 @@ public final class EmpireHails {
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "",
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
                 "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 
@@ -230,9 +225,8 @@ public final class EmpireHails {
                     EmpireShips.sendHome(p, empireId);
                     Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_home", e.name());
                 } else {
-                    d.lent.add(p.getUUID() + "|" + empireId);
+                    EmpireShips.lend(p, empireId, e);
                     Talks.flag(p, true);
-                    Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.ship", e.name());
                 }
             }
         }

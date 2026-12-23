@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.EmpireFleets;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
@@ -166,6 +167,58 @@ public final class FleetGameTests {
                 }
                 helper.assertTrue(!two.isAlive(), "Another is shot down");
                 helper.assertTrue(Empires.relation(server, r.town.id(), empire).meter() < before, "And the empire remembers who did it");
+            } finally {
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
+    /** Two towns at one planet: each fights ships as tough as its own rank makes them, and a town at peace is left alone. */
+    @GameTest(template = "floor", batch = "fleet_two_towns", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void eachTownFightsShipsOfItsOwnRank(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        String empire = "primordia:vashti";
+        PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-towns" + helper.getLevel().getGameTime(), 0), 72);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        var old = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        var fresh = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        level.setChunkForced(OVER.getX() >> 4, OVER.getZ() >> 4, true);
+        for (var r : List.of(old, fresh)) r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Deeds.forTestsRank(old.p, dev.primordia.core.voyage.Ranks.MAX);
+        Runnable clean = () -> {
+            EmpireFleets.forTestsClear();
+            for (var r : List.of(old, fresh)) {
+                r.cleanUp();
+                Empires.forTestsForget(server, r.town.id(), r.p.getUUID());
+            }
+            Empires.owners(server).remove(id);
+            RuntimePlanets.drop(server, recipe.id());
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(level, OVER), "Waiting for the planet to load")).thenExecute(() -> {
+            try {
+                Empires.owners(server).put(id, empire);
+                old.flyTo(level, OVER);
+                fresh.flyTo(level, OVER.offset(6, 0, 0));
+                stand(old, empire, 0, Stance.NEUTRAL);
+                stand(fresh, empire, -80, Stance.WAR);
+                EmpireFleets.forTestsSecond(old.p);
+                EmpireFleets.forTestsSecond(fresh.p);
+                var calm = EmpireFleets.forTestsGuards(old.p);
+                var war = EmpireFleets.forTestsGuards(fresh.p);
+                helper.assertTrue(!calm.isEmpty() && !war.isEmpty() && calm.stream().noneMatch(war::contains), "Each has ships of its own to meet: " + calm.size() + " and " + war.size());
+                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0 && c.hostileTo(fresh.p) && !c.hostileTo(old.p)), "The newcomer's are a newcomer's, and fight nobody else");
+                helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(fresh.p) || c.hostileTo(old.p)), "The old captain's fight nobody");
+
+                // The newcomer fires on the calm ones: they keep to their own fight, already on them.
+                CorsairEntity one = calm.get(0);
+                one.invulnerableTime = 0;
+                one.hurt(fresh.p.damageSources().playerAttack(fresh.p), 1);
+                helper.assertTrue(calm.stream().noneMatch(c -> c.hostileTo(old.p)), "One town's shot is never held against another");
+                one.invulnerableTime = 0;
+                one.hurt(old.p.damageSources().playerAttack(old.p), 1);
+                helper.assertTrue(calm.stream().allMatch(c -> c.step() == dev.primordia.core.voyage.fight.DropRules.MAX_STEP && c.hostileTo(old.p) && !c.hostileTo(fresh.p)), "The old captain's own shot brings an old captain's fight, theirs alone");
+                helper.assertTrue(war.stream().allMatch(c -> c.step() == 0), "And the newcomer's stay as they were");
             } finally {
                 clean.run();
             }

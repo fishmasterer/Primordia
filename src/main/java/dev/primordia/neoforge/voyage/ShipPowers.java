@@ -66,7 +66,7 @@ public final class ShipPowers {
     static final String TAG_CALLED = "PrimordiaCalledRaider";
     /** How far one on your side looks for a fight, and how high over the ground raiders can still be called. */
     static final int FIGHT = 24, LOW = 48;
-    /** A Wanderer this close to their pad is home already. */
+    /** A Warden this close to their pad is home already. */
     static final int HOME = 64;
 
     static void register() {
@@ -184,8 +184,9 @@ public final class ShipPowers {
         ServerLevel level = p.serverLevel();
         boolean done = switch (f) {
             case SHEPHERD -> safari(p, level, ship);
-            case WARDEN, WANDERER -> goHome(p, ship);
-            case MERCHANT -> draw(p);
+            case WARDEN -> goHome(p, ship);
+            case WANDERER -> refuse(p, "voyage.power.wanderer_none"); // as in Spore
+            case MERCHANT -> infuse(p);
             case SCHOLAR -> wave(p, level, ship);
             case CONQUEROR -> callRaiders(p, level, ship);
             case ZEALOT -> frenzy(p, level, ship);
@@ -234,18 +235,18 @@ public final class ShipPowers {
             taken.merge(species, 1, Integer::sum);
             lifted++;
         }
-        int calmed = calmNear(p, level, ship);
+        int calmed = calmNear(p, level, ship, Philosophy.CALM_SECONDS);
         if (lifted == 0 && calmed == 0) return refuse(p, all.isEmpty() ? "voyage.power.nobody" : "voyage.power.bay_full");
         return did(p, "voyage.power.shepherd", lifted, taken.size(), calmed);
     }
 
     /** Every monster, wild creature and Corsair near stops fighting for a while. How many. */
-    private static int calmNear(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+    private static int calmNear(ServerPlayer p, ServerLevel level, ShipEntity ship, int seconds) {
         var all = near(level, ship, LivingEntity.class, Philosophy.CALM_RANGE,
                 e -> e instanceof Voids.CorsairEntity || e instanceof Mob && e instanceof Enemy || e instanceof CreatureEntity c && !c.isTame());
         for (LivingEntity e : all) {
-            put(p, e, Mood.CALM, Philosophy.CALM_SECONDS * 20L, false);
-            if (e instanceof CreatureEntity c) c.calm(Philosophy.CALM_SECONDS * 20);
+            put(p, e, Mood.CALM, seconds * 20L, false);
+            if (e instanceof CreatureEntity c) c.calm(seconds * 20);
         }
         return all.size();
     }
@@ -316,10 +317,10 @@ public final class ShipPowers {
      */
     private static boolean calmAll(ServerPlayer p, ServerLevel level, ShipEntity ship) {
         int heard = song(p);
-        int n = calmNear(p, level, ship);
+        int n = calmNear(p, level, ship, Philosophy.SONG_SECONDS);
         if (n == 0 && heard == 0) return refuse(p, "voyage.power.nobody");
         if (heard > 0) did(p, "voyage.power.song", heard);
-        return n == 0 || did(p, "voyage.power.bard", n, Philosophy.CALM_SECONDS);
+        return n == 0 || did(p, "voyage.power.bard", n, Philosophy.SONG_SECONDS);
     }
 
     /** The empires that hear a Bard's song: those the town knows with a star near the pilot's. Returns how many. */
@@ -403,12 +404,20 @@ public final class ShipPowers {
         return did(p, "voyage.power.frenzy", at.name());
     }
 
-    /** Merchant: money for every Trade Post they have sold at. */
-    private static boolean draw(ServerPlayer p) {
-        int n = Philosophy.merchantPays(Deeds.posts(p));
-        if (n == 0) return refuse(p, "voyage.power.no_posts");
-        Money.earn(p, n, MoneyRules.SHIP_POWER);
-        return did(p, "voyage.power.merchant", Money.text(n));
+    /**
+     * Merchant, Spore's Trader (Cash Infusion): the bar of the town's pact with the empire that holds this star fills at
+     * once, and the empire calls to say a star is for sale. Only the town's own pact, and the star must still be paid for.
+     */
+    private static boolean infuse(ServerPlayer p) {
+        Town town = Voyage.town(p).orElse(null);
+        String empire = town == null ? null : EmpireRealms.empireAt(p.server, Galaxies.at(p).address()).orElse(null);
+        if (empire == null) return refuse(p, "voyage.power.no_pact_here");
+        String name = Empires.get(empire).map(dev.primordia.core.voyage.Empire::name).orElse("?");
+        return switch (EmpireDeals.fill(p.server, town.id(), empire)) {
+            case NO_PACT -> refuse(p, "voyage.power.no_pact", name);
+            case FULL -> refuse(p, "voyage.power.pact_full", name);
+            case FILLED -> did(p, "voyage.power.merchant", name);
+        };
     }
 
     /** Scholar: charts the stars around, without the credit or the badge that going there gives. */
@@ -467,7 +476,7 @@ public final class ShipPowers {
         return did(p, "voyage.power.zealot", n, Philosophy.TURN_SECONDS);
     }
 
-    /** Warden (Spore's Shaman, Return Ticket) and the Wanderer: home over their own pad from any world, any height and any orbit, with everyone aboard. */
+    /** Warden, Spore's Shaman (Return Ticket): home over their own pad from any world, any height and any orbit, with everyone aboard. */
     private static boolean goHome(ServerPlayer p, ShipEntity ship) {
         String home = Jumps.homeDim(p);
         if (!Planets.dim(ship.level()).equals(home)) {
@@ -480,7 +489,7 @@ public final class ShipPowers {
         ServerLevel level = p.serverLevel();
         boolean orbit = Galaxies.leaveOrbit(p);
         BlockPos pad = Voyage.town(p).map(Town::id).flatMap(t -> Voyage.Data.get(p.server).pad(t)).map(Voyage.Site::pos).orElse(level.getSharedSpawnPos());
-        if (pad.distSqr(ship.blockPosition().atY(pad.getY())) <= (double) HOME * HOME) return orbit ? did(p, "voyage.power.wanderer") : refuse(p, "voyage.power.home_already");
+        if (pad.distSqr(ship.blockPosition().atY(pad.getY())) <= (double) HOME * HOME) return orbit ? did(p, "voyage.power.warden") : refuse(p, "voyage.power.home_already");
         Vec3 at = new Vec3(pad.getX() + 0.5, Math.min(pad.getY() + PlanetRules.ARRIVE_ABOVE, level.getMaxBuildHeight() - 16), pad.getZ() + 0.5);
         // As a jump does it: everyone off, moved, and seated again once the clients have caught up.
         List<Entity> riders = new ArrayList<>(ship.getPassengers());
@@ -499,7 +508,7 @@ public final class ShipPowers {
             if (!(level.getEntity(ship.getUUID()) instanceof ShipEntity s)) return;
             for (Entity e : riders) if (level.getEntity(e.getUUID()) == e) e.startRiding(s, true);
         });
-        return did(p, "voyage.power.wanderer");
+        return did(p, "voyage.power.warden");
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------

@@ -79,8 +79,6 @@ public final class EmpireMind {
 
         /** The stars an empire holds, in order. */
         List<Integer> starsOf(String empire);
-
-        long treasury(String empire);
     }
 
     /** A choice: an act at a star, toward its holder (the empire itself for settling and developing), and its score. */
@@ -191,7 +189,7 @@ public final class EmpireMind {
 
     // ---- the turn ---------------------------------------------------------------------------------------------
 
-    /** The acts that can be done at a star by this empire, before cost. */
+    /** The acts that can be done at a star by this empire. */
     static Set<Act> acts(View v, String self, int star, int held) {
         int mask = acts(v, star, held, new Looked(v, self));
         Set<Act> out = java.util.EnumSet.noneOf(Act.class);
@@ -203,7 +201,7 @@ public final class EmpireMind {
     static int acts(View v, int star, int held, Looked looked) {
         byte k = looked.kind(star);
         if (k == Looked.NONE)
-            return held < EmpireLand.SETTLED_MAX && settleable(v.galaxy(), star) && !v.closed(star) && !v.playerAt(star) ? 1 << Act.SETTLE.ordinal() : 0;
+            return settleable(v.galaxy(), star) && !v.closed(star) && !v.playerAt(star) ? 1 << Act.SETTLE.ordinal() : 0;
         if (k == Looked.OWN) return v.raw(star) && !v.playerAt(star) ? 1 << Act.DEVELOP.ordinal() : 0;
         String h = looked.holder(star);
         if (town(h)) {
@@ -223,38 +221,31 @@ public final class EmpireMind {
         return (h >>> 11) * 0x1.0p-53;
     }
 
-    /** An empire weighs every act at every star within reach of its own and picks one, or none. */
+    /** How many jumps from its own stars an empire looks when it chooses, as in Spore. */
+    public static final int JUMPS = 4;
+
+    /** An empire weighs every act at every star within {@link #JUMPS} jumps of its own and picks one, or none. */
     public static Decision decide(View v, String self, MindWeights w, long seed, long day) {
         List<Integer> mine = v.starsOf(self);
         if (mine.isEmpty()) return Decision.NOTHING;
         int held = mine.size(), developed = 0;
         for (int a : mine) if (!v.raw(a)) developed++;
         int tier = MindWeights.tier(held);
-        long purse = v.treasury(self);
         Act[] all = Act.values();
         MindWeights.Row[] rows = new MindWeights.Row[all.length];
-        boolean[] afford = new boolean[all.length];
-        for (Act act : all) {
-            rows[act.ordinal()] = w.row(act, tier);
-            afford[act.ordinal()] = w.cost(act) <= purse;
-        }
+        for (Act act : all) rows[act.ordinal()] = w.row(act, tier);
         Galaxy g = v.galaxy();
-        boolean[] seen = new boolean[g.stars().size()];
-        int[] around = new int[g.stars().size()];
-        int n = 0;
-        for (int a : mine) if (a >= 0 && a < seen.length && !seen[a]) { seen[a] = true; around[n++] = a; }
-        for (int a : mine) for (int x : StarReach.near(g, a)) if (!seen[x]) { seen[x] = true; around[n++] = x; }
+        int[] around = StarReach.within(g, mine, JUMPS);
         Looked looked = new Looked(v, self);
         Act bestAct = null;
         int bestStar = -1;
         double bestScore = 0;
-        for (int i = 0; i < n; i++) {
-            int star = around[i];
+        for (int star : around) {
             int mask = acts(v, star, held, looked);
             if (mask == 0) continue;
             Inputs x = inputs(v, self, star, held, developed, looked);
             for (Act act : all) {
-                if ((mask & 1 << act.ordinal()) == 0 || !afford[act.ordinal()]) continue;
+                if ((mask & 1 << act.ordinal()) == 0) continue;
                 double s = rows[act.ordinal()].score(x) + w.jitter() * chance(seed, self, day, star, act);
                 if (bestAct == null || s > bestScore) { bestAct = act; bestStar = star; bestScore = s; }
             }

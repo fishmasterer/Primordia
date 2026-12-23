@@ -161,10 +161,10 @@ public final class DealGameTests {
         try {
             stand(p, town, id, -60, Stance.WAR);
             int[] offers = Empires.screen(p, home).getIntArray("PeaceOffers");
-            helper.assertTrue(offers.length == 5 && offers[0] == 0 && offers[4] > offers[1], "Just stop, and four sums");
-            helper.assertTrue(Empires.act(p, home, "peace", "0", false) && stance(p, town, id) == Stance.WAR, "In the cold, just stopping is refused");
+            helper.assertTrue(offers.length == 5 && offers[0] > 0 && offers[4] > offers[1], "Five sums, none of them free");
             purse(p, offers[1] + offers[4]);
             helper.assertTrue(Empires.act(p, home, "peace", "1", false) && stance(p, town, id) == Stance.WAR && Money.balance(p) == offers[4], "A low offer is kept and refused");
+            helper.assertTrue(Standing.forTestsMemories(p.server, town.id(), id).containsKey(EmpireDeeds.BAD_OFFER), "And remembered as a poor one");
             helper.assertTrue(Empires.act(p, home, "peace", "4", false) && stance(p, town, id) == Stance.NEUTRAL && Money.balance(p) == 0, "The top offer is always taken");
             var kept = Standing.forTestsMemories(p.server, town.id(), id);
             helper.assertTrue(kept.containsKey(EmpireDeeds.WAS_AT_WAR) && kept.containsKey(EmpireDeeds.GOOD_OFFER) && !kept.containsKey(EmpireDeeds.BAD_OFFER),
@@ -320,7 +320,7 @@ public final class DealGameTests {
         helper.succeed();
     }
 
-    /** A friendly empire offers the town money out of its treasury: the leader takes it into the fund, and it is remembered kindly. */
+    /** A friendly empire offers the town money: the leader takes it into the fund, and it is remembered kindly. */
     @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
     public static void anEmpireOffersMoney(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -328,7 +328,6 @@ public final class DealGameTests {
         EmpireGen.Realm realm = realm(helper, 0);
         String id = realm.id(), call = Talks.CALL + id;
         var server = p.server;
-        long was = Empires.forTestsTreasury(server, id, 1000);
         try {
             stand(p, town, id, 30, Stance.NEUTRAL);
             Empires.forTestsDemandsDawn(server, true);
@@ -337,27 +336,25 @@ public final class DealGameTests {
             Empires.forTestsDemandsDawn(server, true);
             int sum = Empires.screen(p, call).getCompound("Talk").getInt("Purse");
             helper.assertTrue(sum > 0 && Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == Calls.Kind.PURSE), "They call with a gift of " + sum);
-            helper.assertTrue(Empires.forTestsTreasury(server, id, 1000 - sum) == 1000 - sum, "Set aside from their treasury");
             int fund = Money.fund(server, town.id());
             helper.assertTrue(Empires.act(p, call, "purse_yes", "", true) && Money.fund(server, town.id()) == fund + sum, "Taken into the town fund");
             helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.GIFT_ACCEPTED), "And remembered");
             Empires.forTestsDemandsDawn(server, true);
             helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse"), "Not again so soon");
 
-            // Left unanswered, it runs out after its days played and goes back; so it does at war, or when the town is gone.
-            Empires.forTestsTreasury(server, id, 500);
+            // Left unanswered, it runs out after its days played; so it does at war, or when the town is gone.
             Empires.forTestsPurse(server, town.id(), id, 50);
             for (int day = 0; day < Deals.PURSE_WAITS; day++) Empires.forTestsDemandsDawn(server, false);
-            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse") && Empires.forTestsTreasury(server, id, 500) == 500, "Run out, it goes back to their treasury");
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse"), "It runs out");
             Empires.forTestsPurse(server, town.id(), id, 50);
             stand(p, town, id, -60, Stance.WAR);
             Empires.forTestsDemandsDawn(server, false);
-            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse") && Empires.forTestsTreasury(server, id, 500) == 500, "At war, it goes back");
-            Empires.forTestsPurse(server, java.util.UUID.randomUUID(), id, 50);
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse"), "At war, it is taken back");
+            java.util.UUID gone = java.util.UUID.randomUUID();
+            Empires.forTestsPurse(server, gone, id, 50);
             Empires.forTestsDemandsDawn(server, false);
-            helper.assertTrue(Empires.forTestsTreasury(server, id, 500) == 500, "A town that is gone gives it back");
+            helper.assertTrue(Empires.forTestsPurseOpen(server, gone, id) == 0, "A town that is gone is offered nothing");
         } finally {
-            Empires.forTestsTreasury(server, id, was);
             forget(p, town, id);
         }
         helper.succeed();

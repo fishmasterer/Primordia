@@ -6,11 +6,10 @@ import java.util.Random;
 
 /**
  * Spore's money drop: a ship shot down sometimes drops a little money, the chance set by its kind and the size by
- * how strong its owners are (Spore looks the size up by the owning empire's weapon level). Pure.
+ * the strength it was met at (Spore looks both up by the player's level). Pure.
  *
- * <p>Strength is a step from 0 to {@link #MAX_STEP}: for an empire's ship its strength, for Corsairs the ring they
- * were met on, for the Gloam the top step. It never reads the player who fired, their ship, rank or party, so the
- * drop can't grow by bringing more or better guns.
+ * <p>Strength is a step from 0 to {@link #MAX_STEP}, by the highest rank present ({@link RankScale#step}); for the Gloam
+ * the top step. It is set when the ship comes, never by who fires last, their ship or how many they are.
  *
  * <p>The size is a third of what the same ship's strongbox holds when it is taken whole (boarding design 6.1), so
  * shooting a ship to pieces always pays less than taking it.

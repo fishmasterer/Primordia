@@ -172,7 +172,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Helm, Gunner, Operator, Passenger | The other seats aboard, by what they do | captain, co-pilot |
 | Hardpoint, Tool mount | Modules that each add a tool belt slot | |
 | Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
-| Climate; air, heat, water | A planet's three gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate; air, heat, water | A planet's air and heat, 0 to 100 and best at 50, which set its level, and its water, which follows them; one climate for the whole planet, shared by every team | atmosphere, T-score |
 | Climate device; Air Pump, Air Vent, Heater, Cooler, Water Pump, Drain | A block stood within 48 blocks of a colony that moves air, heat or water by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
@@ -307,12 +307,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
-| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes but the last (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
+| Philosophy | Who your four earlier stages made you, settled on entering Voyage, and changed only by a strong ally's lesson (a job that teaches its ways): Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
-| Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |
+| Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 
 ## Messages
 
