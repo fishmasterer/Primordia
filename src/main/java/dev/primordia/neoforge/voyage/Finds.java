@@ -366,7 +366,7 @@ public final class Finds {
         if (e.getLevel().getBlockEntity(e.getPos()) instanceof ChestBlockEntity c && (c.getLootTable() != null || !c.isEmpty())) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
-        takeShare(p, h.get(), e.getPos());
+        if (e.getHand() == InteractionHand.MAIN_HAND && FindWork.opens(p, h.get(), e.getPos())) takeShare(p, h.get(), e.getPos());
     }
 
     /** A find's chest can't be broken in survival, or no one after could take their share. */
@@ -395,15 +395,19 @@ public final class Finds {
             ItemStack give = s.copy();
             if (!p.getInventory().add(give)) p.drop(give, false);
         }
-        p.serverLevel().blockEvent(chest, p.serverLevel().getBlockState(chest).getBlock(), 1, 1);
-        p.serverLevel().playSound(null, chest, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.6f, 1f);
+        // A load brought home is shared out far from its chest, which may not be there to open.
+        if (p.serverLevel().isLoaded(chest)) {
+            p.serverLevel().blockEvent(chest, p.serverLevel().getBlockState(chest).getBlock(), 1, 1);
+            p.serverLevel().playSound(null, chest, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.6f, 1f);
+        }
         WorldClock.later(p.server, 30, () -> {
-            if (p.serverLevel().getBlockState(chest).getBlock() instanceof ChestBlock) {
+            if (p.serverLevel().isLoaded(chest) && p.serverLevel().getBlockState(chest).getBlock() instanceof ChestBlock) {
                 p.serverLevel().blockEvent(chest, p.serverLevel().getBlockState(chest).getBlock(), 1, 0);
                 p.serverLevel().playSound(null, chest, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.6f, 1f);
             }
         });
         Notify.bar(p, Notify.Tone.HINT, "voyage.find.share", got.size());
+        FindWork.after(p, h);
         return got;
     }
 

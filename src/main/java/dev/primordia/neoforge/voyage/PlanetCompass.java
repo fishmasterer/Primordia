@@ -136,7 +136,13 @@ public final class PlanetCompass {
         data.ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).ifPresent(s -> ships.get().put(p.getUUID(), GlobalPos.of(s.level().dimension(), s.blockPosition())));
         GlobalPos ship = ships.get().get(p.getUUID());
         if (ship != null && ship.dimension() == level.dimension()) out.add(new Entry(Mark.SHIP, "", ship.pos()));
+        out.addAll(FindWork.marks(p));
         return new Payload(true, out);
+    }
+
+    /** Where a player's ship was last seen, if that was in the world they are in. */
+    static Optional<BlockPos> ship(ServerPlayer p) {
+        return Optional.ofNullable(ships.get().get(p.getUUID())).filter(s -> s.dimension() == p.level().dimension()).map(GlobalPos::pos);
     }
 
     /** Heights that would only make the strip be sent again as a player climbs are left out. */

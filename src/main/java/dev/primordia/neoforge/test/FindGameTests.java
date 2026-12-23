@@ -48,7 +48,7 @@ public final class FindGameTests {
     }
 
     /** A planet with one find of a kind on it, made. */
-    private static PlanetLevel planet(GameTestHelper helper, String star, Site.Kind kind) {
+    static PlanetLevel planet(GameTestHelper helper, String star, Site.Kind kind) {
         PlanetRecipe bare = RuntimePlanetGameTests.look("Glow woods", star, 5, PlanetRecipe.Life.NONE);
         Site site = PlanetSites.one(bare, kind).orElseThrow(() -> new IllegalStateException("No room for a " + kind));
         ServerLevel level = RuntimePlanets.make(helper.getLevel().getServer(), bare.withSites(List.of(site)));
@@ -60,20 +60,20 @@ public final class FindGameTests {
         return level.recipe().sites().get(0);
     }
 
-    private static ServerPlayer at(GameTestHelper helper, PlanetLevel level, BlockPos pos) {
+    static ServerPlayer at(GameTestHelper helper, PlanetLevel level, BlockPos pos) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.teleportTo(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
         return p;
     }
 
-    private static void forget(MinecraftServer server, String planet, ServerPlayer... players) {
+    static void forget(MinecraftServer server, String planet, ServerPlayer... players) {
         for (ServerPlayer p : players) {
             Finds.forTestsForget(server, p.getUUID());
             PlanetLife.forTestsForget(server, p.getUUID(), planet);
         }
     }
 
-    private static void drop(GameTestHelper helper, PlanetLevel level) {
+    static void drop(GameTestHelper helper, PlanetLevel level) {
         PlanetId id = level.recipe().id();
         RuntimePlanets.drop(helper.getLevel().getServer(), id);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(id) && !RuntimePlanets.isFiling(id), "Waiting for the planet to close")).thenSucceed();

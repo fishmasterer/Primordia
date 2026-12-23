@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.SmallFinds.Deck;
 import dev.primordia.core.galaxy.SmallFinds.Kind;
 import dev.primordia.core.voyage.Bearings;
 import dev.primordia.core.voyage.Enclosure;
+import dev.primordia.core.voyage.FindTasks;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.SurveyRules;
 
@@ -25,6 +26,7 @@ public final class SmallFindsTests {
         shut();
         compass();
         minerals();
+        tasks();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -142,6 +144,30 @@ public final class SmallFindsTests {
         }
         for (String k : looks) check(k + " has a mineral", worlds.contains(k) || k.equals("Anomaly"));
         check("the Kiln has none", PlanetMinerals.ofStory("primordia:kiln").isEmpty() && PlanetMinerals.ofStory("").isEmpty());
+    }
+
+    private static void tasks() {
+        int shut = 0;
+        for (Site.Kind k : Site.Kind.values()) {
+            if (FindTasks.of(k) != FindTasks.Task.NONE) shut++;
+            check(k + " either has something to do or does something, never both", FindTasks.of(k) == FindTasks.Task.NONE || dev.primordia.core.voyage.FindRules.use(k).isEmpty());
+            check(k + " has pieces if it wants pieces", FindTasks.of(k) == FindTasks.Task.PIECES == FindTasks.pieces(k) > 0);
+            for (int turn = 0; turn < 4; turn++) for (long seed = 0; seed < 40; seed++) {
+                Site s = new Site(k, 300, -200, turn, seed);
+                for (int[] at : FindTasks.spots(s)) {
+                    double far = Math.hypot(at[0] - s.x(), at[1] - s.z());
+                    check(k + "'s pieces lie near it, clear of it unless they are part of it", k == Site.Kind.BONES ? far <= k.radius + 2 : far > k.radius + 8 && far < k.radius + 34);
+                }
+            }
+        }
+        check("eight finds keep their chest shut", shut == 8);
+        Site road = new Site(Site.Kind.CAUSEWAY, 0, 0, 1, 7);
+        int[] end = SiteShapes.where(road, SiteShapes.Role.CHEST), from = FindTasks.start(road);
+        double run = Math.hypot(end[0] - from[0], end[2] - from[1]);
+        check("a run is as long as the road, and a sprint makes it with time in hand", run > 105 && run / 5.6 < FindTasks.RUN * 0.75);
+        int waves = 0;
+        for (int i = 0; i <= FindTasks.HOLD; i++) if (FindTasks.wave(i)) waves++;
+        check("hunters come twice while the stones wake, with time to deal with them", waves == 2 && !FindTasks.wave(FindTasks.HOLD - 5));
     }
 
     private static boolean near(double a, double b) {

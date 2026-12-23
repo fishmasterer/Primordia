@@ -450,7 +450,7 @@ public final class Underfoot {
     }
 
     /** A marker stone tells of the nearest find a player hasn't been to or been told of: it is on their compass from then on. */
-    private static void point(ServerPlayer p, ServerLevel level, String id) {
+    static void point(ServerPlayer p, ServerLevel level, String id) {
         List<Site> sites = level instanceof PlanetLevel made ? made.recipe().sites() : List.of();
         Set<String> firsts = new java.util.HashSet<>(PlanetLife.firsts(p, id));
         for (int i = 0; i < sites.size(); i++) if (firsts.contains(PlanetCompass.TOLD + i)) firsts.add(SurveyRules.SITE + i);
