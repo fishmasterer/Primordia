@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
@@ -98,6 +99,33 @@ public final class SpaceWeaponGameTests {
             hit(c, weapon(p, false, new HashMap<>()), 50);
             helper.assertFalse(c.isAlive(), "A blow meant to kill does");
         });
+    }
+
+    /** Held, a ready shot waits for you to let go; a hit still loses it, and it never waits for ever. */
+    @GameTest(template = "floor", batch = "stuns")
+    public static void aHeldShotWaitsUntilYouLetGo(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "beam_organ");
+        long now = helper.getLevel().getGameTime();
+        int tell = dev.primordia.core.companion.Shot.BEAM.tell();
+        helper.assertTrue(ActiveAbilities.use(p, 3), "It winds up");
+        PlayerShots.hold(p, true);
+        PlayerShots.tick(p, now + tell + 20);
+        helper.assertTrue(bolts(helper, p) == 0 && PlayerShots.busy(p), "Held, it waits");
+        PlayerShots.hold(p, false);
+        PlayerShots.tick(p, now + tell + 21);
+        helper.assertTrue(bolts(helper, p) == 1, "Let go, it leaves");
+        ActiveAbility beam = ActiveAbility.slot(3, Forms.abilities(p)).orElseThrow();
+        helper.assertTrue(ActiveAbilities.cooldownLeft(p, beam) >= beam.cooldownTicks && !ActiveAbilities.use(p, 3), "And only then it recharges, in full");
+        ActiveAbilities.resetForTest(p);
+        helper.assertTrue(ActiveAbilities.use(p, 3), "Again");
+        PlayerShots.hold(p, true);
+        PlayerShots.tick(p, now + tell + dev.primordia.core.companion.ShotFeel.HOLD_TICKS);
+        helper.assertTrue(bolts(helper, p) == 2, "It goes by itself in the end");
+        helper.succeed();
+    }
+
+    private static int bolts(GameTestHelper helper, ServerPlayer p) {
+        return helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class, p.getBoundingBox().inflate(6), g -> g.getOwner() == p).size();
     }
 
     /** Knocked out, it is won over by the usual displays and food, and joins at half its health. */

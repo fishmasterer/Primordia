@@ -1980,6 +1980,136 @@
       }
     ]
   },
+  "shot.beam": {
+    "subtitle": "subtitles.primordia.shot.beam",
+    "sounds": [
+      {
+        "name": "primordia:shot/beam",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/beam",
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/beam",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "shot.rail": {
+    "subtitle": "subtitles.primordia.shot.rail",
+    "sounds": [
+      {
+        "name": "primordia:shot/rail",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/rail",
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/rail",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "shot.stun": {
+    "subtitle": "subtitles.primordia.shot.stun",
+    "sounds": [
+      {
+        "name": "primordia:shot/stun",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/stun",
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/stun",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "shot.sparks": {
+    "subtitle": "subtitles.primordia.shot.sparks",
+    "sounds": [
+      {
+        "name": "primordia:shot/sparks",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/sparks",
+        "weight": 4
+      },
+      {
+        "name": "primordia:shot/sparks",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "shot.charge_beam": {
+    "subtitle": "subtitles.primordia.shot.charge_beam",
+    "sounds": [
+      {
+        "name": "primordia:shot/charge_beam",
+        "weight": 12
+      }
+    ]
+  },
+  "shot.charge_rail": {
+    "subtitle": "subtitles.primordia.shot.charge_rail",
+    "sounds": [
+      {
+        "name": "primordia:shot/charge_rail",
+        "weight": 12
+      }
+    ]
+  },
+  "shot.charge_stun": {
+    "subtitle": "subtitles.primordia.shot.charge_stun",
+    "sounds": [
+      {
+        "name": "primordia:shot/charge_stun",
+        "weight": 12
+      }
+    ]
+  },
+  "shot.charge_sparks": {
+    "subtitle": "subtitles.primordia.shot.charge_sparks",
+    "sounds": [
+      {
+        "name": "primordia:shot/charge_sparks",
+        "weight": 12
+      }
+    ]
+  },
+  "shot.mark_hit": {
+    "subtitle": "subtitles.primordia.shot.mark_hit",
+    "sounds": [
+      {
+        "name": "primordia:shot/mark_hit",
+        "weight": 12
+      }
+    ]
+  },
+  "shot.mark_out": {
+    "subtitle": "subtitles.primordia.shot.mark_out",
+    "sounds": [
+      {
+        "name": "primordia:shot/mark_out",
+        "weight": 12
+      }
+    ]
+  },
   "move.spit_hit": {
     "subtitle": "subtitles.primordia.move.spit_hit",
     "sounds": [

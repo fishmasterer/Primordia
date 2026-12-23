@@ -492,6 +492,10 @@ public final class Primordia {
         r.playToServer(dev.primordia.neoforge.network.TeamActionPayload.TYPE, dev.primordia.neoforge.network.TeamActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TeamActionPayload::handle);
         r.playToServer(SaveGenomePayload.TYPE, SaveGenomePayload.STREAM_CODEC, SaveGenomePayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.ShotAimPayload.TYPE, dev.primordia.neoforge.network.ShotAimPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.ShotAimPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.ShotFeedbackPayload.TYPE, dev.primordia.neoforge.network.ShotFeedbackPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.shotFeedback(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseAbilityPayload.TYPE, dev.primordia.neoforge.network.UseAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,

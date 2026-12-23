@@ -4,7 +4,9 @@ import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.ShotFeedbackPayload;
 import dev.primordia.neoforge.social.Social;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -102,7 +104,10 @@ public final class Stuns {
         if (!WeaponRules.fells(damage, health, extra)) return;
         e.setNewDamage(WeaponRules.takes(damage, health, extra));
         if (target instanceof CreatureEntity c && !c.isTame()) {
-            if (!boss(c) && !c.roams()) c.knockOut(by(e.getSource()));
+            if (!boss(c) && !c.roams()) {
+                c.knockOut(by(e.getSource()));
+                mark(e.getSource(), ShotFeedbackPayload.KNOCKED_OUT);
+            }
             else if (c.staggers() && !c.isOpen()) c.collapse();
         } else if (!(target instanceof Player) && !(target instanceof CreatureEntity)) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, WeaponRules.REEL_TICKS, 3));
@@ -116,8 +121,15 @@ public final class Stuns {
         return s.getEntity() instanceof CreatureEntity c && c.getOwner() instanceof ServerPlayer o ? o : null;
     }
 
+    /** Tells whoever fired a bolt what it did. */
+    private static void mark(DamageSource s, int event) {
+        if (s instanceof Weapon && s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && s.getEntity() instanceof ServerPlayer p)
+            Net.send(p, new ShotFeedbackPayload(event, g.shot().ordinal()));
+    }
+
     private static void landed(LivingDamageEvent.Post e) {
         LivingEntity target = e.getEntity();
+        if (e.getNewDamage() > 0) mark(e.getSource(), target.isDeadOrDying() ? ShotFeedbackPayload.KILLED : ShotFeedbackPayload.HIT);
         if (!(target.level() instanceof ServerLevel level) || !(e.getSource() instanceof Weapon w) || !w.stuns) return;
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY(0.6), target.getZ(), 12,
                 target.getBbWidth() * 0.4, target.getBbHeight() * 0.25, target.getBbWidth() * 0.4, 0.15);

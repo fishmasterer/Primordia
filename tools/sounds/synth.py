@@ -344,6 +344,63 @@ def gear(rng):
     return norm(fade(mix(whirr, place(clunk, 0.45, total)), 0.02), 0.7)
 
 
+def shot_beam(rng):
+    """Beam organ: a bright chirp falling fast, with a snap at its front."""
+    total, n = 0.32, int(0.32 * SR)
+    f = 420 + 1900 * np.exp(-t(total) * 22)
+    chirp = (sine(f, total) + 0.35 * sine(f * 2.01, total)) * env(n, 0.001, 0.2, 4)
+    snap = highpass(noise(rng, total), 2500) * env(n, 0.001, 0.03, 4) * 0.5
+    return norm(fade(mix(chirp, snap), 0.03), 0.8)
+
+
+def shot_rail(rng):
+    """Rail spine: a crack, a deep thump under it, and a ringing tail."""
+    total, n = 0.9, int(0.9 * SR)
+    crack = highpass(noise(rng, total), 1200) * env(n, 0.0005, 0.05, 4)
+    thump = sine(40 + 130 * np.exp(-t(total) * 25), total) * env(n, 0.002, 0.35, 4) * 1.4
+    ring = (sine(1240, total) + 0.6 * sine(1871, total)) * env(n, 0.002, 0.6, 5) * 0.14
+    return norm(fade(mix(crack, thump, ring), 0.05), 0.9)
+
+
+def shot_stun(rng):
+    """Stun gland: a soft electric whump that wobbles out."""
+    total, n = 0.5, int(0.5 * SR)
+    tt = t(total)
+    body = sine(150 + 330 * np.exp(-tt * 12) + 30 * np.sin(2 * np.pi * 38 * tt), total) * env(n, 0.004, 0.35, 4)
+    fizz = bandpass(noise(rng, total), 1500, 5000) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 55 * tt))) * env(n, 0.002, 0.2, 4) * 0.5
+    return norm(fade(mix(body, fizz), 0.04), 0.8)
+
+
+def shot_sparks(rng):
+    """Shock fan: three crackles, one on another's heels."""
+    total = 0.4
+    out = np.zeros(int(total * SR))
+    for i in range(3):
+        n = int(0.12 * SR)
+        pop = highpass(noise(rng, 0.12), 1800) * env(n, 0.0005, 0.05, 4) + sine(900 + 350 * i, 0.12) * env(n, 0.001, 0.06, 4) * 0.4
+        out += place(pop, 0.035 * i, total)
+    return norm(fade(out, 0.03), 0.75)
+
+
+def shot_charge(rng, sec, lo, hi, buzz):
+    """A part gathering its charge: a tone that climbs until it is ready, as long as the wind-up."""
+    n = int(sec * SR)
+    f = np.linspace(lo, hi, n)
+    tone = sine(f, sec) + 0.4 * sine(f * 1.5, sec)
+    tone *= 1 - buzz * (0.5 + 0.5 * np.sin(2 * np.pi * 45 * t(sec)))
+    return norm(fade(tone * np.linspace(0.1, 1, n) ** 1.5, 0.02), 0.5)
+
+
+def shot_mark(rng, notes):
+    """What your shot did: a dry tick for a hit, two falling notes for a knockout."""
+    total = 0.08 + 0.11 * len(notes)
+    out = np.zeros(int(total * SR))
+    for i, f in enumerate(notes):
+        n = int(0.15 * SR)
+        out += place(sine(f, 0.15) * env(n, 0.001, 0.07, 4), 0.1 * i, total)
+    return norm(fade(out, 0.02), 0.6)
+
+
 def render():
     """(file path under sounds/, seed, function) for every file."""
     S = {}
@@ -381,6 +438,17 @@ def render():
     S["ship/spool"] = (244, spool)
     S["ship/jump"] = (245, jump)
     S["ship/gear"] = (246, gear)
+    S["shot/beam"] = (250, shot_beam)
+    S["shot/rail"] = (251, shot_rail)
+    S["shot/stun"] = (252, shot_stun)
+    S["shot/sparks"] = (253, shot_sparks)
+    # As long as each part's wind-up (MoveRules.Weight: 8, 24, 16 and 16 ticks).
+    S["shot/charge_beam"] = (254, lambda r: shot_charge(r, 0.4, 500, 1400, 0.1))
+    S["shot/charge_rail"] = (255, lambda r: shot_charge(r, 1.2, 90, 720, 0.4))
+    S["shot/charge_stun"] = (256, lambda r: shot_charge(r, 0.8, 160, 520, 0.8))
+    S["shot/charge_sparks"] = (257, lambda r: shot_charge(r, 0.8, 300, 900, 0.9))
+    S["shot/mark_hit"] = (258, lambda r: shot_mark(r, (1900,)))
+    S["shot/mark_out"] = (259, lambda r: shot_mark(r, (880, 587)))
     S.update(voices.render())
     import palette  # the interface, reward and stage-change family (cohesion step 10)
     S.update(palette.render())

@@ -73,6 +73,11 @@ public final class ShotTests {
         check("a stun leaves one point", WeaponRules.takes(50, 20, 0) == 19 && WeaponRules.fells(50, 20, 0) && WeaponRules.takes(5, 20, 0) == 5 && !WeaponRules.fells(5, 20, 0));
         check("and takes absorption first", WeaponRules.takes(50, 20, 4) == 23 && !WeaponRules.fells(20, 20, 4));
         check("even at one point it fells and takes nothing", WeaponRules.takes(5, 1, 0) == 0 && WeaponRules.fells(5, 1, 0));
+        for (Shot s : Shot.values()) if (s.fromSpace()) {
+            var f = dev.primordia.core.companion.ShotFeel.of(s);
+            check(s + " kicks up and settles", f.kickAt(0) == 0 && f.kickAt(1) == f.kick() && f.kickAt(3) < f.kick() && f.kickAt(f.settle()) == 0 && f.settle() < s.cooldownTicks);
+            check(s + "'s streak starts where it left", f.tailAt(0.5) == 0.5 && f.tailAt(100) == f.tail() && f.zoom() > 1);
+        }
         int usual = WeaponRules.goal(Reputation.Band.NEUTRAL, false);
         check("half as much again for a kind that hates you, or an alpha, and once for both", usual == SocialRules.RAPPORT_GOAL
                 && WeaponRules.goal(Reputation.Band.HOSTILE, false) == usual * 3 / 2 && WeaponRules.goal(Reputation.Band.HOSTILE, true) == usual * 3 / 2);

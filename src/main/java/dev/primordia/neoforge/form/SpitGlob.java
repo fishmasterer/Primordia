@@ -133,6 +133,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
 
     @Override
     public void tick() {
+        if (level().isClientSide && from == null) from = position(); // for the flash and the streak
         super.tick();
         if (level().isClientSide || isRemoved()) return;
         if (from == null) from = position();
@@ -144,12 +145,26 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         return super.canHitEntity(e) && mayHit(getOwner(), e);
     }
 
+    /** The sound of a Space part winding up. */
+    public static net.minecraft.sounds.SoundEvent charge(Shot s) {
+        return switch (s) {
+            case RAIL -> PrimordiaSounds.CHARGE_RAIL.get();
+            case STUN -> PrimordiaSounds.CHARGE_STUN.get();
+            case SPARKS -> PrimordiaSounds.CHARGE_SPARKS.get();
+            default -> PrimordiaSounds.CHARGE_BEAM.get();
+        };
+    }
+
+    /** Where it left from, as this side saw it. */
+    public Vec3 startedAt() { return from == null ? position() : from; }
+
     /** The sound it leaves with. */
     public static net.minecraft.sounds.SoundEvent sound(Shot s) {
         return switch (s) {
-            case BEAM -> net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST;
-            case RAIL -> net.minecraft.sounds.SoundEvents.CROSSBOW_SHOOT;
-            case STUN, SPARKS -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE;
+            case BEAM -> PrimordiaSounds.SHOT_BEAM.get();
+            case RAIL -> PrimordiaSounds.SHOT_RAIL.get();
+            case STUN -> PrimordiaSounds.SHOT_STUN.get();
+            case SPARKS -> PrimordiaSounds.SHOT_SPARKS.get();
             default -> PrimordiaSounds.SPIT.get();
         };
     }

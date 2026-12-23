@@ -72,6 +72,15 @@ public final class ActiveAbilities {
     }
 
     /** Returns true if the ability fired. */
+    /** The Spit key's recharge begins now, {@code late} ticks after the press: a shot held to aim doesn't recharge meanwhile. */
+    static void rechargeFromNow(ServerPlayer p, long late) {
+        ActiveAbility.slot(ActiveAbility.SPIT.key, Forms.abilities(p)).ifPresent(a -> {
+            Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+            if (used.computeIfPresent(a.id, (k, at) -> at + late) != null)
+                Net.send(p, new CombatFeedbackPayload(0, a.key, a.cooldownLeft(used.get(a.id), p.level().getGameTime())));
+        });
+    }
+
     public static boolean use(ServerPlayer p, int slot) {
         // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);

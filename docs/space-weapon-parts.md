@@ -17,6 +17,14 @@ the creature editor, never items in the hand.
 
 Each has three tiers. The light says what it does: coral or steel kills, blue stuns.
 
+**Firing them** (`ShotFeel`, `client/ShotClient`, `client/BoltRenderer`), after TaCZ, MrCrayfish's Gun Mod and Vic's Point Blank.
+Hold the Spit key to aim: the view zooms and four marks close on the crosshair until the shot is ready. Let go to fire. A
+ready shot waits 3 s, then goes by itself; you walk slowly meanwhile and a hit can still spoil it. The view kicks (never
+your aim; off with the screen shake setting), a flash and a streak show to everyone near, and a cross marks a hit: white,
+blue for a knockout, red for a kill. A tap fires as soon as it is ready. Damage is the same either way.
+Every shot recharges for 5 to 12 s, counted from when it leaves, so holding never hides the wait; a bar under the crosshair
+shows how much is left.
+
 **Finding them.** A ship shot down after it fired teaches one a third of the time (`SpaceParts.fromShip`); stripping a hulk
 always does. Unlock type `space`: hidden until the Space stage, never on wild creatures.
 

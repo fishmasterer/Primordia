@@ -200,6 +200,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> EvadeClient.state = msg);
     }
 
+    public static void shotFeedback(dev.primordia.neoforge.network.ShotFeedbackPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ShotClient.feedback(msg));
+    }
+
     public static void combatFeedback(dev.primordia.neoforge.network.CombatFeedbackPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (msg.shake() > 0) CameraShake.start(msg.shake());
