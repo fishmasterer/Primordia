@@ -50,6 +50,11 @@ public final class SaveFormats {
             .step(2, SaveFormats::journalChronicle)
             .build();
 
+    /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
+    public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
     public static final Migrations<Dynamic<?>> NEST_PROGRESS = Versioned.dynamic("nest_progress")
             .step(0, Versioned.introduced())
@@ -147,6 +152,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_adventures} (Adventures.Data): the adventures on now, the ground to put back, and who has finished what. */
+    public static final Migrations<CompoundTag> ADVENTURES = Versioned.nbt("adventures")
             .step(0, Versioned.introduced())
             .build();
 

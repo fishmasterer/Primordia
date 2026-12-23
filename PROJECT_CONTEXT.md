@@ -52,6 +52,10 @@ DNA as the only currency, lineage marks carried from each stage into the next, l
 The journal's Catalogue tab (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
+Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
+
+Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
+
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
 run with `./gradlew runGameTestServer`. Both run in CI on every pull request.
 

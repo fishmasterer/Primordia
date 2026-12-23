@@ -6,6 +6,7 @@ import dev.primordia.core.journal.Catalogue;
 import dev.primordia.core.journal.Catalogue.Card;
 import dev.primordia.core.journal.Catalogue.Fact;
 import dev.primordia.core.journal.Catalogue.Kind;
+import dev.primordia.core.voyage.GearRules;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.entity.Presets;
@@ -37,6 +38,25 @@ final class CatalogueShots {
                 new Card(Kind.RELIC, "relic:a", "", "", "Hush", -1, "star_maps.1", false));
     }
 
+    /** In a world, after the cards: captain's gear on the player's own body, and its slots in the inventory. */
+    private static boolean gear(Minecraft mc, int t) {
+        if (t == 0) {
+            mc.setScreen(null);
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            if (server == null) return true;
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(id);
+                for (var k : List.of(GearRules.Kind.SHIELD_BAND, GearRules.Kind.JUMP_PACK, GearRules.Kind.MENDER)) dev.primordia.neoforge.voyage.CaptainGear.forTestsWear(p, k, 2);
+            });
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        }
+        if (t == 30) DevShots.shot(mc, "gear-1-worn");
+        if (t == 35) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (t == 50) DevShots.shot(mc, "gear-2-inventory");
+        return t > 55;
+    }
+
     /** Runs the scene; true once it is over. */
     static boolean run(Minecraft mc, int t) {
         List<Card> all = cards();
@@ -54,7 +74,7 @@ final class CatalogueShots {
         }
         int n = (t - 70) / 15;
         if (t < 70) return false;
-        if (n >= all.size()) return true;
+        if (n >= all.size()) return mc.level == null || gear(mc, t - 70 - 15 * all.size());
         if ((t - 70) % 15 == 0 && mc.screen instanceof JournalScreen s) s.devCatalogue(n);
         if ((t - 70) % 15 == 12) DevShots.shot(mc, "catalogue-" + (n + 1) + "-" + all.get(n).kind().id);
         return false;

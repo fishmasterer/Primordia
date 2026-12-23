@@ -436,10 +436,16 @@ public class ShipEntity extends LivingEntity {
         return true;
     }
 
+    /** One second of mending knocked-out pips, as a player's ship has it with nobody at the engine station. For tests. */
+    public void forTestsMendASecond() {
+        mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false);
+    }
+
     /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). */
-    void mendKnocks(boolean station) {
+    void mendKnocks(boolean engineRoom, boolean station) {
         if (knocks.isEmpty()) return;
-        int step = station ? Combat.STATION_MENDS * 20 - 20 : 0; // a second passes; the station makes it four
+        // A second passes; the station makes it four, an Engine room adds one more, and the two together five.
+        int step = (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
         boolean changed = false;
         for (var list : knocks.values()) {
             if (step > 0) list.replaceAll(t -> t - step);
@@ -741,7 +747,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return work == null && getPassengers().size() < stats.seats();
+        return work == null && getPassengers().size() + guests < stats.seats();
     }
 
     /** The pilot: whoever has the seat at the helm and is allowed to fly. Anyone else aboard only rides. */
@@ -801,9 +807,14 @@ public class ShipEntity extends LivingEntity {
         return stats.seats() > 1 && !design.of(ModuleKind.STATION).isEmpty() ? stats.seats() - 1 : -1;
     }
 
+    /** Whether whoever sits in this seat works a system: within the cockpit's stations ({@link ShipStats#works}). */
+    public boolean works(int seat) {
+        return stats.works(seat, stationSeat());
+    }
+
     /** Whether someone aboard may share out the power: the pilot, and whoever sits at the engine station. */
     public boolean engineer(Entity passenger) {
-        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat());
+        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat() && works(stationSeat()));
     }
 
     private boolean free(int seat, Entity but) {
@@ -1446,7 +1457,7 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
-            if (owner == null) mendKnocks(false); // a player's ship mends with the rest of its second (ShipTools.second)
+            if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false); // a player's ship mends with the rest of its second (ShipTools.second)
             Marks.second((ServerLevel) level(), this);
             onSecond((ServerLevel) level());
         }
@@ -1603,6 +1614,13 @@ public class ShipEntity extends LivingEntity {
     int lastHit = -1000;
     /** The tick the Workshop last mended it. */
     int benchAt = -1000;
+    /** Seats kept for someone who isn't a player: an envoy carried for a job (Ferries). Memory only. */
+    int guests;
+
+    public int guests() {
+        return guests;
+    }
+
     /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
     java.util.UUID markOn;
     long markUntil, turretsReady;

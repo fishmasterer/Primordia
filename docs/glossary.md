@@ -190,6 +190,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
 | Escort, convoy | A job: fly beside an empire's ship (its **convoy**) from its home star to another; Corsairs come for it once | protect, guard mission |
+| Passenger, envoy | A job: carry an empire's **envoy** in a free seat from its home star to another | ferry, taxi mission |
 | Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet, Rain bringer, Dry wind | A ship tool that **pushes** a planet's air, heat or water by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
 | Mark (on a climate) | What a shot, a tool or a falling ship does to a planet's gauges: thousandths of a point that add up and are laid on at dawn | pollution, side effect |
 | Flooded | A colony on the shore of a planet with water over 85: it makes a quarter less | drowned |
@@ -296,6 +297,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
+| Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
+| Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
 | Catalogue; card | The journal tab with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
 | Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |
 | Relic Case | The block that shows one relic | display case |

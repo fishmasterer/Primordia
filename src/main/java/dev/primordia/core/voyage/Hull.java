@@ -16,13 +16,13 @@ import java.util.Optional;
 public enum Hull {
     DART("dart", "Dart", 2, 9, 16, 60, 3,
             "Fast and cheap to jump. The solo ship.",
-            cost("minecraft:iron_ingot", 16, "minecraft:copper_ingot", 12, "minecraft:glass", 8)),
+            cost("minecraft:iron_ingot", 22, "minecraft:copper_ingot", 16, "minecraft:glass", 8)),
     HAULER("hauler", "Hauler", 3, 27, 11, 90, 4,
             "Three seats and a big bay. Carries creatures.",
-            cost("minecraft:iron_ingot", 36, "minecraft:copper_ingot", 15, "minecraft:glass", 8)),
+            cost("minecraft:iron_ingot", 42, "minecraft:copper_ingot", 19, "minecraft:glass", 8)),
     ARK("ark", "Ark", 6, 18, 13, 120, 4,
             "Six seats. A whole team and its pack.",
-            cost("minecraft:iron_ingot", 35, "minecraft:copper_ingot", 18, "minecraft:glass", 20, "minecraft:leather", 8));
+            cost("minecraft:iron_ingot", 41, "minecraft:copper_ingot", 22, "minecraft:glass", 20, "minecraft:leather", 8));
 
     public final String id, title, description;
     public final int seats, cargo, speed, hull;

@@ -693,7 +693,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What a module gives, the main thing first: "+6 thrust". Nearly everything gives some hull, so that comes last. */
-    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "hull");
+    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "hull", "stations");
 
     private static List<String> gives(ModuleVariant v) {
         List<String> out = new ArrayList<>();
@@ -709,6 +709,7 @@ public class ShipEditorScreen extends Screen {
             if (by == 0) continue;
             // Against the plain part: "+30% repair speed". A drive says what mass it throws.
             if (key.equals("throw")) out.add(Tidepool.tr("voyage.editor.gives.throw", by));
+            else if (key.equals("stations")) out.add(Tidepool.tr("voyage.editor.gives.stations", by - 1));
             else if (key.equals("mend") || key.equals("spool") || key.equals("refill")) {
                 if (by != 100) out.add((by > 100 ? "+" : "\u2212") + Math.abs(by - 100) + "% " + Tidepool.tr("voyage.editor.gives." + key));
             }
@@ -1329,8 +1330,9 @@ public class ShipEditorScreen extends Screen {
 
     /** The module on the other side of {@code p}, when the mirror is on and there is one just like it. */
     private Placed twin(Placed p) {
-        if (!mirror || p.x() == ShipLayout.MIDDLE) return null;
-        return design.at(2 * ShipLayout.MIDDLE - p.x(), p.y(), p.z()).filter(q -> q.id().equals(p.id())).orElse(null);
+        if (!mirror) return null;
+        Placed there = p.mirrored();
+        return p.over(there) ? null : design.at(there.x(), there.y(), there.z()).filter(q -> q.id().equals(p.id()) && q.x() == there.x() && q.z() == there.z()).orElse(null);
     }
 
     /** The ship without what is being carried off it. */
@@ -1452,7 +1454,15 @@ public class ShipEditorScreen extends Screen {
         if (selected == null) return;
         Placed p = selected, next = p.to(p.x(), p.y(), p.z(), p.turn() + quarter, p.flip() ^ over);
         boolean pair = twin(p) != null;
+        if (next.size().cells() > 1 && !Snap.fits(without(p), next)) { // it would take the place of others
+            say(Tidepool.tr("voyage.editor.no_room"));
+            return;
+        }
         ShipLayout l = recoat(without(p).place(next), p, next);
+        if (pair && next.size().cells() > 1 && !Snap.fits(l, next.mirrored())) {
+            say(Tidepool.tr("voyage.editor.no_room"));
+            return;
+        }
         if (pair) l = recoat(l.place(next.mirrored()), p.mirrored(), next.mirrored());
         selected = next;
         Tidepool.click();
@@ -1486,7 +1496,7 @@ public class ShipEditorScreen extends Screen {
     private void look(Placed p) {
         if (!onDeck(p)) deck = -1;
         angle = Angle.FREE;
-        lookAt = new float[]{p.x() + 0.5f, p.y() + 0.5f, p.z() + 0.5f};
+        lookAt = p.centre();
         zoomTarget = 1.5f;
         turned = true;
         // Of the angles round the ship, the one that brings the module nearest.
@@ -2004,7 +2014,7 @@ public class ShipEditorScreen extends Screen {
         if (ghosts) layers.add(new ShipPreview.Layer(only(all, new_::contains, false), 0.6f));
         if (paintSlot < 0 && carried != null && carried.module() != null) {
             float glow = 0.42f + 0.16f * (float) Math.sin(net.minecraft.Util.getMillis() / 200.0);
-            for (Snap.Face p : faces()) if (snap == null || !(p.x() == snap.x() && p.y() == snap.y() && p.z() == snap.z())) plates.add(face(p, (int) (glow * 255) << 24 | GOLD & 0xFFFFFF));
+            for (Snap.Face p : faces()) if (snap == null || !snap.at(p.x(), p.y(), p.z())) plates.add(face(p, (int) (glow * 255) << 24 | GOLD & 0xFFFFFF));
         }
         // It moves over for a panel, and doesn't jump.
         float mid = (pvX0 + pvX1) / 2f;
@@ -2085,7 +2095,7 @@ public class ShipEditorScreen extends Screen {
     private Placed snapAt(double mx, double my) {
         if (view == null || carried == null || carried.module() == null || !inPreview(mx, my)) return null;
         List<Placed> all = points();
-        int i = nearest(all.stream().map(p -> onScreen(p.x() + 0.5f, p.y() + 0.5f, p.z() + 0.5f)).toList(), mx, my);
+        int i = nearest(all.stream().map(p -> middle(p)).toList(), mx, my);
         return i < 0 ? null : all.get(i);
     }
 
@@ -2213,7 +2223,14 @@ public class ShipEditorScreen extends Screen {
     }
 
     private void cell(GuiGraphics g, Placed p, int colour) {
-        frame(g, p.x(), p.y(), p.z(), p.x() + 1, p.y() + 1, p.z() + 1, colour, 1);
+        List<ShipLayout.Cell> all = p.cells();
+        ShipLayout.Cell a = all.get(0), b = all.get(all.size() - 1);
+        frame(g, Math.min(a.x(), b.x()), a.y(), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()) + 1, b.y() + 1, Math.max(a.z(), b.z()) + 1, colour, 1);
+    }
+
+    private float[] middle(Placed p) {
+        float[] c = p.centre();
+        return onScreen(c[0], c[1], c[2]);
     }
 
     /** The twelve edges of a box in the build space, dotted every {@code gap} pixels. */
@@ -2690,7 +2707,7 @@ public class ShipEditorScreen extends Screen {
     private void choose(double mx, double my) {
         chosen.clear();
         for (Placed p : design.modules()) if (onDeck(p)) {
-            float[] s = onScreen(p.x() + 0.5f, p.y() + 0.5f, p.z() + 0.5f);
+            float[] s = middle(p);
             if (s[0] >= Math.min(pressX, mx) && s[0] <= Math.max(pressX, mx) && s[1] >= Math.min(pressY, my) && s[1] <= Math.max(pressY, my)) chosen.add(p);
         }
         selected = chosen.size() == 1 ? chosen.iterator().next() : null;

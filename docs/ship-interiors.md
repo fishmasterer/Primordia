@@ -81,6 +81,8 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
 | Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
+| Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. Its screen shows your health and the rule |
+| Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen reads the drive's spool, the energy and the hull. It makes no energy and adds no reach |
 
 Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
 Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
@@ -124,6 +126,17 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
 
 ## How it feels to be aboard
+
+- **What Use does, on the look card.** Looking at a piece of a ship's rooms puts one line under its name on the look
+  card: what Use does there, with the key (`PieceHints` for the words, `PieceLook` for the client side). A seat set
+  before a Helm, Dashboard or Engine Console reads as that station. Pieces where Use does nothing stay quiet.
+- **The Gunner's Desk has a display like the cockpit's.** It is a panel as the Helm is (`Interiors.PanelBlock`, drawn by
+  `PanelRenderer.guns`): a sight with the ships near this one, nose up, how far off the nearest is, and the hull.
+  It reads what the client already has of the ride, so nothing new is sent.
+- **The Larder shows its food on its door.** A smaller display of the same kind, flat in the door: how many slots are in
+  use, the four foods there are most of, and a bar of how full it is. The server tells each player inside a ship what
+  that ship's Larder holds (`LarderShown`, packet `ship_larder`): names and counts only (`LarderShelf`), to those inside
+  that ship, checked once a second and sent only when it has changed.
 
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 

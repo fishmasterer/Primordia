@@ -65,7 +65,7 @@ public final class Turrets {
     private static boolean volley(ServerLevel level, ShipEntity ship, long now) {
         // Someone must be at the helm or the gunner's seat: an empty ship's turrets are still.
         ServerPlayer gunner = null, pilot = ship.getControllingPassenger() instanceof ServerPlayer sp ? sp : null;
-        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp && ship.seatOf(sp) == BeltRules.GUNNER && BeltRules.GUNNER != ship.stationSeat() && sp != pilot) gunner = sp;
+        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp && ship.seatOf(sp) == BeltRules.GUNNER && BeltRules.GUNNER != ship.stationSeat() && ship.works(BeltRules.GUNNER) && sp != pilot) gunner = sp;
         ServerPlayer by = gunner != null ? gunner : pilot;
         if (by == null) return false;
         if (ship.power().of(PowerSystem.WEAPONS) > 0 && ship.running().of(PowerSystem.WEAPONS) == 0) return false; // its weapons have no power

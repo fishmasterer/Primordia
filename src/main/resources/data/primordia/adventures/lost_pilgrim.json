@@ -1,0 +1,20 @@
+{
+  "name": "The Lost Pilgrim",
+  "text": "A pilgrim came to see the standing stones and can't find the way back. Walk with them, and keep them alive.",
+  "site": "stones",
+  "relic": true,
+  "dna": 80,
+  "pay": 24,
+  "gear": "mender",
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "escort",
+      "who": "the pilgrim",
+      "distance": 70,
+      "foes": 2
+    }
+  ]
+}

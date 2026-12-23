@@ -58,6 +58,35 @@ public class MakerGameTests {
         Money.earn(p, n, "test");
     }
 
+    /** Captain's gear (Spore parity F2) from an empire: a tier at a time, for money and standing, and never the third. */
+    @GameTest(template = "floor", batch = "makers_gear", timeoutTicks = 100, skyAccess = true)
+    public static void empiresSellCaptainsGear(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var seller = EmpireRealms.realms(p.server).entrySet().stream().filter(e -> dev.primordia.core.voyage.GearRules.soldBy(e.getValue().empire().trait()).isPresent()).findFirst().orElseThrow();
+            String id = seller.getKey(), place = EmpireLand.STAR + seller.getValue().home();
+            var kind = dev.primordia.core.voyage.GearRules.soldBy(seller.getValue().empire().trait()).orElseThrow();
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(p.server, y.town.id(), id);
+            int one = dev.primordia.core.voyage.GearRules.price(1), two = dev.primordia.core.voyage.GearRules.price(2);
+            money(p, one + two);
+            p.getInventory().clearContent();
+            standing(p, y.town, id, dev.primordia.core.voyage.GearRules.standing(1) - 1);
+            helper.assertTrue(!Empires.act(p, place, "licence", "gear:", false) && Money.balance(p) == one + two, "They want to know you first");
+            standing(p, y.town, id, dev.primordia.core.voyage.GearRules.standing(2));
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Gear", 10).size() == 1, "One kind each");
+            helper.assertTrue(Empires.act(p, place, "licence", "gear:", false) && Money.balance(p) == two, "Sold");
+            helper.assertTrue(Empires.act(p, place, "licence", "gear:", false) && Money.balance(p) == 0, "Then the next tier");
+            var held = p.getInventory().items.stream().flatMap(s -> dev.primordia.neoforge.voyage.CaptainGear.piece(s).stream()).toList();
+            helper.assertTrue(held.size() == 1 && held.getFirst().kind() == kind && held.getFirst().tier() == 2, "The one they had is the better one now: " + held);
+            Money.earn(p, 500, "test");
+            helper.assertTrue(!Empires.act(p, place, "licence", "gear:", false) && Money.balance(p) == 500, "The third is only earned");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Scholars and Builders sell Monoliths at any standing short of war, and nobody else does. */
     @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
     public static void someEmpiresSellMonoliths(GameTestHelper helper) {

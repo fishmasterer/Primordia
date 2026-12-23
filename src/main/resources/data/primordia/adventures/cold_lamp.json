@@ -1,0 +1,21 @@
+{
+  "name": "The Cold Lamp",
+  "text": "A tower's lamp has burned since before anyone counted. Something wants it out. Hold on until it passes.",
+  "site": "tower",
+  "relic": true,
+  "dna": 70,
+  "pay": 20,
+  "gear": "shield_band",
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "defend",
+      "who": "the lamp",
+      "seconds": 80,
+      "foes": 2,
+      "strength": 40
+    }
+  ]
+}

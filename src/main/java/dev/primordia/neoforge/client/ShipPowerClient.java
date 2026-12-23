@@ -157,6 +157,7 @@ public final class ShipPowerClient {
     static String seatName(ShipEntity s, Player p) {
         if (s.getControllingPassenger() == p) return "helm";
         int at = s.seatOf(p);
+        if (at != 0 && !s.works(at)) return "passenger";
         return at == s.stationSeat() ? "engineer" : at == BeltRules.GUNNER ? "gunner" : at == BeltRules.OPERATOR ? "operator" : "passenger";
     }
 

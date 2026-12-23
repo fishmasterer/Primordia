@@ -67,8 +67,41 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     /** What a module is painted, all three settled: the section's own where it has one, else the ship's, else what comes with it. */
     public record Colours(int plates, int trim, int glow) {}
 
+    /** One cell of the build space. */
+    public record Cell(int x, int y, int z) {
+        public Cell to(Side s) {
+            return new Cell(x + s.x, y + s.y, z + s.z);
+        }
+    }
+
+    /** One face of a module's cell with another module against it. */
+    public record Touch(Cell cell, Side side, Placed other) {
+        /** Whether both let the other's side snap. */
+        public boolean joined(Placed of) {
+            return of.joins(side) && other.joins(side.opposite());
+        }
+    }
+
+    /** Everything that lies against a module, by the cell and side it lies against. */
+    public List<Touch> touching(Placed p) {
+        List<Touch> out = new ArrayList<>();
+        for (Cell c : p.cells()) for (Side s : Side.values()) {
+            Cell n = c.to(s);
+            if (p.at(n.x, n.y, n.z)) continue;
+            Placed q = at(n.x, n.y, n.z).orElse(null);
+            if (q != null) out.add(new Touch(c, s, q));
+        }
+        return out;
+    }
+
+    /** Whether every cell of a module is free here, but for those of {@code but}. */
+    public boolean free(Placed p, Placed but) {
+        return modules.stream().noneMatch(m -> !m.equals(but) && m.over(p));
+    }
+
     /**
-     * A module in its cell.
+     * A module in its cell, or with its first cell there if it fills more ({@link ModuleVariant.Size}). A ship saves only that
+     * one, so how many it fills is up to the module's file.
      *
      * @param turn quarter turns to the right, 0 to 3
      * @param flip mirrored left to right, before it is turned
@@ -97,8 +130,65 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             return variant().map(ModuleVariant::open).map(s -> s.placed(turn, flip));
         }
 
+        /** Whether it fills this cell. */
         public boolean at(int cx, int cy, int cz) {
-            return x == cx && y == cy && z == cz;
+            if (x == cx && y == cy && z == cz) return true;
+            int far = ModuleVariant.Size.MOST; // most cells are too far off to need the module's file
+            if (cy < y || cy >= y + far || Math.abs(cx - x) >= far || Math.abs(cz - z) >= far) return false;
+            ModuleVariant.Size s = size();
+            if (s.cells() == 1 || cy < y || cy >= y + s.high()) return false;
+            int dx = cx - x, dz = cz - z;
+            for (int i = 0; i < turn; i++) {
+                int was = dx;
+                dx = -dz;
+                dz = was;
+            }
+            if (flip) dx = -dx;
+            return dx >= 0 && dx < s.wide() && dz >= 0 && dz < s.length();
+        }
+
+        public ModuleVariant.Size size() {
+            return variant().map(ModuleVariant::size).orElse(ModuleVariant.Size.ONE);
+        }
+
+        /** The cell that lies this far from its first one in its file, as it is placed. */
+        private Cell cell(int across, int up, int along) {
+            int dx = flip ? -across : across, dz = along;
+            for (int i = 0; i < turn; i++) {
+                int was = dx;
+                dx = dz;
+                dz = -was;
+            }
+            return new Cell(x + dx, y + up, z + dz);
+        }
+
+        /** Every cell it fills, its first one first. */
+        public List<Cell> cells() {
+            ModuleVariant.Size s = size();
+            if (s.cells() == 1) return List.of(new Cell(x, y, z));
+            List<Cell> out = new ArrayList<>(s.cells());
+            for (int j = 0; j < s.high(); j++) for (int k = 0; k < s.length(); k++) for (int i = 0; i < s.wide(); i++) out.add(cell(i, j, k));
+            return out;
+        }
+
+        /** Its middle, in cells. */
+        public float[] centre() {
+            List<Cell> all = cells();
+            Cell a = all.get(0), b = all.get(all.size() - 1);
+            return new float[]{(a.x + b.x + 1) / 2f, (a.y + b.y + 1) / 2f, (a.z + b.z + 1) / 2f};
+        }
+
+        /** This module moved so that its first cell is where its work is done ({@link ModuleVariant#heart}): only to measure from. */
+        public Placed heart() {
+            int[] h = variant().map(ModuleVariant::heart).orElse(new int[3]);
+            if (h[0] == 0 && h[1] == 0 && h[2] == 0) return this;
+            Cell c = cell(h[0], h[1], h[2]);
+            return to(c.x, c.y, c.z, turn, flip);
+        }
+
+        /** Whether the two fill a cell in common. */
+        public boolean over(Placed o) {
+            return cells().stream().anyMatch(c -> o.at(c.x, c.y, c.z));
         }
 
         /** The same module on the other side of the ship. */
@@ -131,7 +221,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         if (coats == null || coats.isEmpty()) return List.of();
         java.util.Map<Integer, Coat> by = new java.util.TreeMap<>();
         for (Coat c : coats) {
-            if (c.plain() || modules.stream().noneMatch(m -> m.at(c.x(), c.y(), c.z()))) continue;
+            if (c.plain() || modules.stream().noneMatch(m -> m.x() == c.x() && m.y() == c.y() && m.z() == c.z())) continue;
             by.put(((c.y() + 1) * 16 + c.z() + 1) * 16 + c.x() + 1, c);
         }
         List<Coat> out = new ArrayList<>(by.values());
@@ -332,12 +422,18 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return new ShipLayout("", modules, belt, STOCK, STOCK, STOCK, List.of());
     }
 
-    /** With {@code p} in its cell; what stood there goes. */
+    /** With {@code p} in its cells; what stood there goes. */
     public ShipLayout place(Placed p) {
         List<Placed> next = new ArrayList<>(modules);
-        next.removeIf(m -> m.at(p.x(), p.y(), p.z()));
+        next.removeIf(m -> m.over(p));
         next.add(p);
         return with(next);
+    }
+
+    /** With another module where {@code old} is, the same way round, or empty where it is bigger and something else is in the way. */
+    public Optional<ShipLayout> swap(Placed old, String id) {
+        Placed p = new Placed(id, old.x(), old.y(), old.z(), old.turn(), old.flip());
+        return free(p, old) ? Optional.of(remove(old).place(p)) : Optional.empty();
     }
 
     public ShipLayout remove(Placed p) {
@@ -362,7 +458,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         if (p.slot == ShipPart.Slot.BELT && p != ShipPart.WARD_SHIELD) return withBelt(belt.size(), p);
         for (Placed m : modules)
             if (p.slot != ShipPart.Slot.TOOL && ShipPart.byId(Modules.base(m.id())).filter(old -> old.slot == p.slot && old != ShipPart.WARD_SHIELD).isPresent())
-                return place(new Placed(p.id, m.x(), m.y(), m.z(), m.turn(), m.flip()));
+                return swap(m, p.id).orElse(this);
         return Snap.best(this, p.id).map(this::place).orElse(this);
     }
 

@@ -2969,6 +2969,8 @@ public class JournalScreen extends Screen {
             Tidepool.right(g, font, Tidepool.tr(done ? "journal.planets.paid" : "journal.planets.pays", Badges.dna(t)), pageX() + pageW(), y, done ? T.muted() : T.dna(), false);
             y += 12;
         }
+        for (var k : dev.primordia.core.voyage.GearRules.from(b.id()))
+            y = drawWrapped(g, Tidepool.tr("journal.deeds.gear", net.minecraft.network.chat.Component.translatable("item.primordia.gear_" + k.id).getString()), pageX(), y + 3, pageW(), T.text());
     }
 
     private void drawHome(GuiGraphics g) {

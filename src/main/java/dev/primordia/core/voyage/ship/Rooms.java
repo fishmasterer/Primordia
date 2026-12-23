@@ -75,6 +75,10 @@ public final class Rooms {
         BENCH,
         /** In the Gunnery: the gunner's desk, which seats whoever uses it at the guns. */
         GUN_DESK,
+        /** In the Sick bay: the medic's station, whose screen shows how you mend aboard. */
+        MEDIC,
+        /** In the Engine room: the engine board, whose screen reads the drive's spool, the energy and the hull. */
+        ENGINE_BOARD,
         /** Where players put blocks of their own. */
         FREE;
 
@@ -133,14 +137,15 @@ public final class Rooms {
     /** How high the pad of a seat is. */
     private static final double PAD = 5 / 16.0;
 
-    private record Cell(Placed module, ModuleKind kind, RoomKind room) {
+    /** One cell of a module: {@code heart} for the one with what the room is for in it. */
+    private record Cell(Placed module, ModuleKind kind, RoomKind room, int x, int y, int z, boolean heart) {
         /** Whether it is one room with another beside it: the same kind, and the same room for a cabin. */
         boolean same(Cell o) {
             return o.kind == kind && o.room == room;
         }
 
         Spot spot() {
-            return new Spot(module.x(), module.y(), module.z());
+            return new Spot(x, y, z);
         }
 
         /** Whether it is no room, only a way between two. */
@@ -154,7 +159,7 @@ public final class Rooms {
         }
 
         Spot at(int dx, int dy, int dz) {
-            return new Spot((module.x() - ShipClass.C.x0) * ACROSS + dx, module.y() * UP + dy, (module.z() - ShipClass.C.z0) * ACROSS + dz);
+            return new Spot((x - ShipClass.C.x0) * ACROSS + dx, y * UP + dy, (z - ShipClass.C.z0) * ACROSS + dz);
         }
 
         /** Someone at a wall of it, a step back and looking at it, {@code up} from the floor. */
@@ -184,7 +189,7 @@ public final class Rooms {
     public static Shell of(ShipLayout ship) {
         Map<Spot, Cell> every = new LinkedHashMap<>();
         Map<Spot, Cell> all = walked(ship), cells = all;
-        List<Cell> doors = all.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR).toList();
+        List<Cell> doors = all.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR && c.heart).toList();
         Map<Spot, Piece> out = new HashMap<>();
         for (Cell c : cells.values())
             for (int x = 0; x <= ACROSS; x++) for (int y = 0; y <= UP; y++) for (int z = 0; z <= ACROSS; z++) {
@@ -205,7 +210,7 @@ public final class Rooms {
                     boolean one = n.same(c) && !c.passage();
                     if (c.narrow(all)) for (int in = 1; in <= 3; in++) for (int along = 2; along <= 3; along++) for (int up = 1; up < UP; up++) out.put(c.by(s, in, along, up), Piece.FREE);
                     for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.FREE);
-                } else if (GLASS.contains(c.kind) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
+                } else if (GLASS.contains(c.kind) && ship.at(c.x + s.x, c.y, c.z + s.z).isEmpty())
                     // From the floor up, so that the smallest body sees out; the whole wall ahead of the helm.
                     for (int along = s == ahead ? 1 : 2; along <= (s == ahead ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.WINDOW);
             }
@@ -215,7 +220,7 @@ public final class Rooms {
                     && joined(all, right, Side.FRONT) instanceof Cell far && far.same(c) && joined(all, front, Side.RIGHT) == far)
                 for (int up = 1; up < UP; up++) out.put(c.at(ACROSS, up, ACROSS), Piece.FREE);
             if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
-            switch (c.kind) {
+            if (c.heart) switch (c.kind) {
                 case COCKPIT -> {
                     panel(out, facing, c, ahead == null ? Side.LEFT : ahead, ahead == null ? 1 : 2, Piece.HELM);
                     // To each side of the two there is room to walk up to the glass: the smallest body can't see over them.
@@ -247,7 +252,7 @@ public final class Rooms {
             if (entry == null) entry = in;
         }
         Entry hatch = null;
-        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
+        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
         return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
     }
 
@@ -284,12 +289,15 @@ public final class Rooms {
 
     /** The modules that can be walked to from a bay door, passages through trusses and the like with them. */
     public static List<Placed> walked(ShipLayout ship, boolean roomsOnly) {
-        return walked(ship).values().stream().filter(c -> !roomsOnly || !c.passage()).map(Cell::module).toList();
+        return walked(ship).values().stream().filter(c -> !roomsOnly || !c.passage()).map(Cell::module).distinct().toList();
     }
 
     private static Map<Spot, Cell> walked(ShipLayout ship) {
         Map<Spot, Cell> every = new LinkedHashMap<>();
-        for (Placed p : ship.modules()) p.variant().ifPresent(v -> every.put(new Spot(p.x(), p.y(), p.z()), new Cell(p, v.kind(), v.room())));
+        for (Placed p : ship.modules()) p.variant().ifPresent(v -> {
+            Placed h = p.heart();
+            for (ShipLayout.Cell c : p.cells()) every.put(new Spot(c.x(), c.y(), c.z()), new Cell(p, v.kind(), v.room(), c.x(), c.y(), c.z(), c.x() == h.x() && c.y() == h.y() && c.z() == h.z()));
+        });
         return walked(every, every.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR).toList());
     }
 
@@ -355,8 +363,8 @@ public final class Rooms {
 
     /** The room on a side of a room that it has a way into, or null: both modules must join there. */
     private static Cell joined(Map<Spot, Cell> all, Cell c, Side s) {
-        Cell n = all.get(new Spot(c.module.x() + s.x, c.module.y() + s.y, c.module.z() + s.z));
-        return n != null && c.module.joins(s) && n.module.joins(s.opposite()) ? n : null;
+        Cell n = all.get(new Spot(c.x + s.x, c.y + s.y, c.z + s.z));
+        return n != null && n.module == c.module ? n : n != null && c.module.joins(s) && n.module.joins(s.opposite()) ? n : null;
     }
 
     /** A wall of a room with no way through it, or null. */
