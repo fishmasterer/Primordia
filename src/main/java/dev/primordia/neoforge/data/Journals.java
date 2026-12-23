@@ -431,7 +431,7 @@ public final class Journals {
                 String state = st.flatMap(dev.primordia.core.civ.rival.CityStanding::held)
                         .map(h -> h.kind().name().toLowerCase(java.util.Locale.ROOT))
                         .orElse(st.map(x -> x.met() ? "met" : "unknown").orElse("unknown"));
-                var row = new JournalPages.Rival(c.get().name(), state, "", st.map(dev.primordia.core.civ.rival.CityStanding::loyalty).orElse(0), 100);
+                var row = new JournalPages.Rival(c.get().name(), state, "", st.map(dev.primordia.core.civ.rival.CityStanding::footing).orElse(0), 100);
                 if (row.won()) won++;
                 rows.add(row);
             }
@@ -468,7 +468,7 @@ public final class Journals {
                         dev.primordia.core.faction.Side.city(id)).meter();
                 int relation = dev.primordia.core.civ.rival.RivalCityRules.relation(meter, dev.primordia.neoforge.civ.rival.RivalCities.standing(p.server, c.get(), t));
                 rivals.add(new dev.primordia.core.journal.HomePage.Rival(c.get().name(), relation, state,
-                        c.get().size().displayName + ", loyalty " + st.get().loyalty()));
+                        c.get().size().displayName + ", " + dev.primordia.core.civ.rival.AtlasView.footing(st.get())));
             }
             int guards = tribe.map(tr -> (int) tr.members().stream().filter(m -> dev.primordia.core.sim.Roles.GUARD.equals(m.role())).count()).orElse(0);
             return new dev.primordia.core.journal.HomePage("town", t.name(), dev.primordia.neoforge.civ.Towns.size(p.server, t).displayName, List.of(

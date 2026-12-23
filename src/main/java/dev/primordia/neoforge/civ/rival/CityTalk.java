@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
@@ -33,7 +34,7 @@ import java.util.OptionalInt;
 public final class CityTalk {
     private CityTalk() {}
 
-    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", DELIVER = "deliver", CHANGE = "change";
+    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back", DELIVER = "deliver", CHANGE = "change";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -50,6 +51,11 @@ public final class CityTalk {
 
     /** The keeper's screen for this player: what the city trades, how your route stands, and what can be done. */
     static void keeper(ServerPlayer p, RivalCity c, Entity speaker) {
+        keeper(p, c, speaker, null);
+    }
+
+    /** The same, opening with {@code first} if there is one. */
+    private static void keeper(ServerPlayer p, RivalCity c, Entity speaker, Component first) {
         var server = p.server;
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
         List<String> wants = new ArrayList<>();
@@ -75,8 +81,6 @@ public final class CityTalk {
                 Optional<TradeContracts.Contract> cur = TradeDeals.current(server, c.id(), t.id());
                 if (cur.isPresent() && cur.get().kind() == TradeContracts.Kind.SHORTAGE)
                     acts.add(new CityTalkPayload.Action(SIGN, "Pay the shortage", "Pays it from your town's stockpile.", true));
-                else if (TradeDeals.done(server, c.id(), t.id(), 3))
-                    acts.add(new CityTalkPayload.Action(SIGN, "Sign the buyout", "Buy " + c.name() + " at its market: it joins your town as a Partner.", true));
             } else {
                 said = Component.literal(relation < c.trait().routeOpensAt()
                         ? pick(p, t.name() + "? I've heard the talk about you. No route until " + c.name() + " thinks better of you.",
@@ -93,10 +97,48 @@ public final class CityTalk {
                 acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + TradeRoute.OPEN_COST + " wealth)", hint, no.isEmpty()));
                 notes.add(Component.literal("Relation " + relation + ". A route opens at " + c.trait().routeOpensAt() + " or more."));
             }
+            if (TradeDeals.forSale(server, c, t)) {
+                int least = CityPrice.offers(c.level(), c.trait()).get(0);
+                Optional<CityPrice.Refusal> no = TradeDeals.offerRefusal(p, c, t, least);
+                acts.add(new CityTalkPayload.Action(PRICE, "Offer to buy " + c.name(), no.map(r -> TradeDeals.words(r, c, t, least).getString())
+                        .orElse("Name a price. It joins your town as a Partner if it takes it."), no.isEmpty()));
+            }
+            if (first != null) said = first;
             acts.add(buy(p, c, t));
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts));
+    }
+
+    /** The keeper's screen while it hears an offer for the city: the prices the town may name, and a way back. */
+    private static void price(ServerPlayer p, RivalCity c, Town t, Entity speaker) {
+        List<Component> notes = new ArrayList<>();
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        List<Integer> offers = CityPrice.offers(c.level(), c.trait());
+        notes.add(Component.literal("One offer a day. Your town's fund pays, or your own purse if the fund can't. If " + c.name()
+                + " says no you keep your money, but a very low offer sours it on you, and a very high one pleases it."));
+        TradeDeals.status(p.server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
+        int usual = (int) Math.round(CityPrice.usual(c.level(), c.trait()));
+        for (int i = 0; i < offers.size(); i++) {
+            int n = offers.get(i);
+            String hint = TradeDeals.offerRefusal(p, c, t, n).map(r -> TradeDeals.words(r, c, t, n).getString())
+                    .orElse(n < usual ? "Less than a city like this usually goes for." : n == usual ? "What a city like this usually goes for."
+                            : "More than a city like this usually goes for.");
+            acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + n + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
+        }
+        acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"),
+                Component.literal("So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?"), notes, acts));
+    }
+
+    /** What the keeper says to an offer. */
+    private static Component answer(CityPrice.Answer a, RivalCity c, Town t) {
+        return Component.literal(switch (a) {
+            case SOLD -> "Done. " + c.name() + " is " + t.name() + "'s partner from today.";
+            case GENEROUS -> "That is more than we hoped for! " + c.name() + " will remember " + t.name() + "'s open hand.";
+            case LOW -> "No, that's too little. Come back tomorrow with a better price.";
+            case INSULT -> "Is that what you think " + c.name() + " is worth? My people will hear of this.";
+        });
     }
 
     /** The keeper's screen of the nearest rival city to the player's town, with {@code speaker} standing in for the keeper. */
@@ -159,14 +201,20 @@ public final class CityTalk {
         boolean open = TradeRoutes.isOpen(p.server, c.id(), town.get().id());
         switch (action) {
             case ROUTE -> { if (!open) TradeRoutes.open(p, c.id()); }
-            case SIGN -> { if (open) TradeDeals.sign(p, c, town.get()); }
+            case SIGN -> { if (open) TradeDeals.payShortage(p, c, town.get()); }
+            case PRICE -> { if (TradeDeals.forSale(p.server, c, town.get())) { price(p, c, town.get(), e); return; } }
+            case BACK -> {}
             case BUY -> KeeperMarket.buy(p, c, town.get());
             case CHANGE -> { if (KeeperMarket.price(p.server, c, town.get()).isPresent()) Money.change(p, Integer.MAX_VALUE, false); }
             case DELIVER -> {
                 ItemStack crate = open ? crate(p, c) : null;
                 if (crate != null) TradeRoutes.handOver(p, c, crate);
             }
-            default -> { return; }
+            default -> {
+                if (!action.startsWith(OFFER) || action.length() != OFFER.length() + 1) return;
+                Optional<CityPrice.Answer> a = TradeDeals.offer(p, c, town.get(), action.charAt(OFFER.length()) - '0');
+                if (a.isPresent()) { keeper(p, c, e, answer(a.get(), c, town.get())); return; }
+            }
         }
         keeper(p, c, e);
     }

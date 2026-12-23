@@ -340,7 +340,7 @@ public class VehicleWorkshopScreen extends Screen {
         List<String> jobs = new ArrayList<>();
         if (s.ram()) jobs.add("opens gates");
         if (s.catapult()) jobs.add("ducks wall guards");
-        if (s.bannerMast()) jobs.add("+3 loyalty a day nearby");
+        if (s.bannerMast()) jobs.add("+3 Influence a day nearby");
         for (Mount m : List.of(Mount.FRONT, Mount.SIDES))
             for (VehiclePart p : d.on(m)) if (p.plating()) jobs.add((m == Mount.FRONT ? "front" : "sides") + " armoured");
         if (s.needsPull()) jobs.add("needs a large body to pull");

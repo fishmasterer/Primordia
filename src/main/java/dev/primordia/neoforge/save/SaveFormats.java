@@ -664,7 +664,53 @@ public final class SaveFormats {
     /** World data {@code primordia_rival_cities} (RivalCityData). */
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::rivalCitiesBars)
             .build();
+
+    /**
+     * v2 (three bars): a town's one {@code Loyalty} at a city it doesn't hold becomes one of {@code TradeBar},
+     * {@code SwayBar} and {@code ForceBar}; the other two start empty, so nobody loses what they had. It goes to the
+     * route that brought in the most, by what its kept counts were worth in loyalty; with no counts, to the route of the
+     * newest gain in the card's log; with none, to trade. A city the town holds keeps its loyalty, with its bars empty.
+     * The count of contracts finished on time goes: it only took money off the old fixed price.
+     */
+    static CompoundTag rivalCitiesBars(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Standings", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            CompoundTag trade = c.getCompound("Progress").getCompound("trade");
+            trade.remove("contractsOnTime");
+            for (String bar : java.util.List.of("TradeBar", "SwayBar", "ForceBar")) c.putInt(bar, 0);
+            if (c.contains("Held")) continue;
+            CompoundTag influence = c.getCompound("Progress").getCompound("influence"), force = c.getCompound("Progress").getCompound("force");
+            // A crate gave about 4 loyalty, an impressed visitor 2 and a festival 10; a city that rebelled kept 25.
+            int byTrade = trade.getInt("deliveries") * 4, bySway = influence.getInt("impressed") * 2 + influence.getInt("festivals") * 10,
+                    byForce = force.getInt("unrestUntil") > 0 ? 25 : 0;
+            String bar = "TradeBar";
+            if (byTrade + bySway + byForce > 0) {
+                if (bySway > byTrade && bySway >= byForce) bar = "SwayBar";
+                else if (byForce > byTrade) bar = "ForceBar";
+            } else {
+                for (net.minecraft.nbt.Tag e : c.getList("Events", net.minecraft.nbt.Tag.TAG_COMPOUND)) { // newest first
+                    CompoundTag x = (CompoundTag) e;
+                    String of = x.getBoolean("Relation") || x.getInt("Amount") <= 0 ? null : RIVAL_CITY_GAINS_V1.get(x.getString("What"));
+                    if (of == null) continue;
+                    bar = of;
+                    break;
+                }
+            }
+            c.putInt(bar, c.getInt("Loyalty"));
+            c.putInt("Loyalty", 0);
+        }
+        return in;
+    }
+
+    /** The words v1's log used for each gain, and the bar that gain fills since v2. Never changes with the words in use now. */
+    private static final java.util.Map<String, String> RIVAL_CITY_GAINS_V1 = java.util.Map.ofEntries(
+            java.util.Map.entry("a delivery", "TradeBar"), java.util.Map.entry("a bulk delivery", "TradeBar"), java.util.Map.entry("a Fair", "TradeBar"),
+            java.util.Map.entry("a citizen's request filled", "TradeBar"), java.util.Map.entry("a Feast", "SwayBar"),
+            java.util.Map.entry("a Song festival", "SwayBar"), java.util.Map.entry("the Games", "SwayBar"), java.util.Map.entry("your landmark", "SwayBar"),
+            java.util.Map.entry("an impressed visitor", "SwayBar"), java.util.Map.entry("your banner mast", "SwayBar"),
+            java.util.Map.entry("the siege", "ForceBar"), java.util.Map.entry("won a siege", "ForceBar"));
 
     /**
      * World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran.

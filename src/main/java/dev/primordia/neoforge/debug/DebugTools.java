@@ -130,6 +130,12 @@ public final class DebugTools {
                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(rivalNames(c.getSource()), b))
                                 .executes(c -> relation(c, true)))))
+                .then(Commands.literal("bar").then(Commands.argument("bar", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(dev.primordia.core.civ.rival.Bar.values()).map(x -> x.displayName.toLowerCase(Locale.ROOT)), b))
+                        .then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(rivalNames(c.getSource()), b))
+                                        .executes(DebugTools::bar)))))
                 .then(Commands.literal("report").executes(DebugTools::report)));
     }
 
@@ -157,7 +163,8 @@ public final class DebugTools {
             new String[]{"giant", "bring a giant in 48 to 80 blocks away"},
             new String[]{"rivals appear", "every rival tribe settles now"},
             new String[]{"relation <value> <rival>", "set a rival tribe's or city's meter (-100 to 100)"},
-            new String[]{"loyalty <value> <city>", "set a rival city's loyalty to your town"},
+            new String[]{"loyalty <value> <city>", "set a rival city's loyalty to your town, or your fullest bar there"},
+            new String[]{"bar <trade|influence|force> <value> <city>", "set one of your three bars at a rival city"},
             new String[]{"stock <resource> <n>", "fill tribe food or town food, materials, wealth, fuel"},
             new String[]{"finish", "complete every building under way within 64 blocks"},
             new String[]{"days <n>", "move the world on n days (events and jobs fire)"},
@@ -302,7 +309,7 @@ public final class DebugTools {
         for (UUID id : cities.atlas(t.id())) {
             cities.get(id).ifPresent(city -> {
                 var s = cities.standing(id, t.id(), data.onlineDays(t.id()));
-                out.add("  city " + city.name() + ": relation " + RivalCities.relation(server, city, t) + ", loyalty " + s.loyalty()
+                out.add("  city " + city.name() + ": relation " + RivalCities.relation(server, city, t) + ", " + (s.holds() ? "loyalty " + s.loyalty() : dev.primordia.core.civ.rival.AtlasView.bars(s.bars()))
                         + s.held().map(h -> ", held " + h.kind()).orElse("") + (Relations.atWar(server, Side.town(t.id()), Side.city(id)) ? ", AT WAR" : "")
                         + (full ? ", at " + city.x() + " " + city.y() + " " + city.z() + ", trait " + city.trait() + ", level " + city.level()
                         + ", citizens " + city.citizens() + ", wants " + city.wants() : ""));
@@ -580,6 +587,24 @@ public final class DebugTools {
         Towns.ledBy(p).ifPresent(t -> RivalCityData.get(p.server).atlas(t.id())
                 .forEach(id -> RivalCityData.get(p.server).get(id).ifPresent(city -> names.add(city.name()))));
         return names;
+    }
+
+    private static int bar(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        String word = StringArgumentType.getString(c, "bar"), name = StringArgumentType.getString(c, "name").trim();
+        int value = IntegerArgumentType.getInteger(c, "value");
+        Optional<Town> town = Towns.ledBy(p);
+        for (var b : dev.primordia.core.civ.rival.Bar.values()) {
+            if (!b.displayName.equalsIgnoreCase(word) || town.isEmpty()) continue;
+            for (UUID id : RivalCityData.get(p.server).atlas(town.get().id())) {
+                Optional<RivalCity> city = RivalCityData.get(p.server).get(id);
+                if (city.isEmpty() || !city.get().name().equalsIgnoreCase(name)) continue;
+                RivalCities.setBar(p.server, id, town.get().id(), b, value, "debug");
+                c.getSource().sendSuccess(() -> Component.literal(city.get().name() + " " + word + " set to " + value), true);
+                return 1;
+            }
+        }
+        return fail(c, "No bar " + word + " at a rival city called " + name + ". Yours: " + String.join(", ", rivalNames(c.getSource())));
     }
 
     private static int relation(CommandContext<CommandSourceStack> c, boolean loyalty) throws CommandSyntaxException {

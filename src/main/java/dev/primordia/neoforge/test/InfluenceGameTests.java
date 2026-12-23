@@ -149,10 +149,10 @@ public final class InfluenceGameTests {
         var renown = Influence.renown(server, town);
         helper.assertTrue(renown.landmarks() == 1 && renown.total() > 0, "The Temple is a landmark: " + renown.lines());
 
-        int before = data.existing(c.id(), town.id()).orElseThrow().loyalty();
+        int before = data.existing(c.id(), town.id()).orElseThrow().footing();
         Influence.day(server, town);
         var s = data.existing(c.id(), town.id()).orElseThrow();
-        helper.assertTrue(s.loyalty() > before, "The landmark pulls the nearest city: " + before + " to " + s.loyalty());
+        helper.assertTrue(s.footing() > before, "The landmark pulls the nearest city: " + before + " to " + s.footing());
         helper.assertTrue(s.events().stream().anyMatch(e -> e.what().equals(LoyaltySource.MONUMENT.words)), "Logged as the landmark's pull");
         helper.assertTrue(Visitors.queued(town.id()) > 0, "Cities in range send visitors");
 
@@ -169,11 +169,11 @@ public final class InfluenceGameTests {
         walk.ate = true;
         walk.saw = true;
         walk.greeted = true;
-        int mid = data.existing(c.id(), town.id()).orElseThrow().loyalty();
+        int mid = data.existing(c.id(), town.id()).orElseThrow().footing();
         Visitors.leave(server, town, v, walk);
         var after = data.existing(c.id(), town.id()).orElseThrow();
-        helper.assertTrue(after.loyalty() > mid && after.progress(Influence.ROUTE, Influence.IMPRESSED) == 1,
-                "An impressed visitor carries loyalty home: " + mid + " to " + after.loyalty());
+        helper.assertTrue(after.footing() > mid && after.progress(Influence.ROUTE, Influence.IMPRESSED) == 1,
+                "An impressed visitor carries loyalty home: " + mid + " to " + after.footing());
         helper.assertTrue(v.isRemoved(), "And goes home");
 
         // A second one is hurt by something else: no loyalty.
@@ -184,7 +184,7 @@ public final class InfluenceGameTests {
         w2.saw = true;
         helper.assertTrue(w2.hurt, "Other harm spoils a visit");
         Visitors.leave(server, town, v2, w2);
-        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().loyalty() == after.loyalty(), "A hurt visitor brings nothing");
+        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().footing() == after.footing(), "A hurt visitor brings nothing");
 
         cleanUp(helper, tribe);
         InfluenceData.get(server).forget(town.id());
@@ -250,7 +250,7 @@ public final class InfluenceGameTests {
         helper.assertTrue(Festivals.stages(server, town).contains(stage), "The lectern is the stage");
 
         // The envoy: loyalty 80, guest of honour twice before, its only guest now.
-        RivalCities.setLoyalty(server, c.id(), town.id(), 80, "test");
+        RivalCities.setBar(server, c.id(), town.id(), dev.primordia.core.civ.rival.Bar.SWAY, 80, "test");
         RivalCities.putProgress(server, c.id(), town.id(), Influence.ROUTE, Influence.HONOURED, 2);
         Influence.day(server, town);
         helper.assertTrue(RivalCities.progress(server, c.id(), town.id(), Influence.ROUTE, Influence.ENVOY) > 0, "It sends an envoy");
@@ -303,7 +303,7 @@ public final class InfluenceGameTests {
         RivalCity c = nearest(server, town);
         meet(p, c);
         var data = RivalCityData.get(server);
-        int before = data.existing(c.id(), town.id()).orElseThrow().loyalty();
+        int before = data.existing(c.id(), town.id()).orElseThrow().footing();
         var s = Festivals.start(p, InfluenceRules.Kind.GAMES, true).orElseThrow();
         helper.assertTrue(c.id().equals(s.rival), "The nearest met city sends the champions");
 
@@ -340,7 +340,7 @@ public final class InfluenceGameTests {
         for (int i = 0; i < 400 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
         helper.assertTrue(Festivals.running(town.id()).isEmpty() && s.wins == 2 && s.stars() == 2, "Ahead on points wins: two stars (" + s.wins + ")");
         helper.assertTrue(third.isRemoved(), "The champion leaves with the Games");
-        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().loyalty() > before, "The city watching gains loyalty");
+        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().footing() > before, "The city watching gains loyalty");
 
         cleanUp(helper, tribe);
         InfluenceData.get(server).forget(town.id());
@@ -372,7 +372,7 @@ public final class InfluenceGameTests {
         RivalCity c = nearest(server, town);
         meet(p, c);
         var data = RivalCityData.get(server);
-        int before = data.existing(c.id(), town.id()).orElseThrow().loyalty();
+        int before = data.existing(c.id(), town.id()).orElseThrow().footing();
         var s = Festivals.start(p, InfluenceRules.Kind.FAIR, true).orElseThrow();
         helper.assertTrue(c.id().equals(s.rival) && s.lots.size() == InfluenceRules.FAIR_BUYERS, "Six buyers from the nearest met city");
 
@@ -400,7 +400,7 @@ public final class InfluenceGameTests {
         for (int i = 0; i < 2000 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
         helper.assertTrue(Festivals.running(town.id()).isEmpty() && s.stars() == InfluenceRules.fairStars(2, 6), "Two of six served");
         helper.assertTrue(buyer == null || level.getEntity(buyer) == null, "The buyers go home");
-        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().loyalty() > before, "The watching city gains loyalty");
+        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().footing() > before, "The watching city gains loyalty");
 
         cleanUp(helper, tribe);
         InfluenceData.get(server).forget(town.id());

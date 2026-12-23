@@ -343,11 +343,11 @@ public final class RivalActs {
         }
     }
 
-    /** Towns courting a city: loyalty at {@link RivalActRules#COURTING} or more. */
+    /** Towns courting a city, or holding it: a bar, or its loyalty, at {@link RivalActRules#COURTING} or more. */
     static List<Town> courting(MinecraftServer server, UUID city) {
         List<Town> out = new ArrayList<>();
         for (CityStanding s : RivalCityData.get(server).standingsOf(city))
-            if (s.loyalty() >= RivalActRules.COURTING) TownSavedData.get(server).get(s.town()).ifPresent(out::add);
+            if (s.footing() >= RivalActRules.COURTING) TownSavedData.get(server).get(s.town()).ifPresent(out::add);
         return out;
     }
 

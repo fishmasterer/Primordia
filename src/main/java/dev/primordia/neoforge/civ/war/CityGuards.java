@@ -91,7 +91,7 @@ final class CityGuards {
     /** The garrison takes its lines: a third on the wall by the gates, a third in the gateways, the rest in the square. */
     static void garrison(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         long online = TownSavedData.get(server).onlineDays(s.town);
-        int loyalty = RivalCityData.get(server).standing(c.id(), s.town, online).loyalty();
+        int loyalty = RivalCityData.get(server).standing(c.id(), s.town, online).footing();
         int guards = SiegeRules.defending(c.guards(WorldClock.day(server)), loyalty);
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MERCHANT) { // hires guards with its wealth
             int hires = SiegeRules.hires(c.amount(dev.primordia.core.sim.Resource.WEALTH));
