@@ -397,6 +397,11 @@ public final class JournalGuide {
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
                     "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
+            new Page("catalogue", "The Catalogue", List.of(
+                    "The Catalogue tab keeps a card for everything you have met or made: creatures, outfits, huts, buildings, vehicles, ships, planets, stars, empires and relics. Go near one you can see and it is written down.",
+                    "Turn through the kinds with the row at the top, or type a name, a maker or a place. Mark the cards you like as favourites: those are never dropped when a kind gets too long.",
+                    "Your own designs have a share code to copy, and a ship's card can write a Ship Plan for a piece of paper. A shared creature can be kept for the editor. Building any of them costs what it always costs.",
+                    "Share it puts a creature, vehicle or ship you made on the server's shared shelf, where anyone can see it and copy it. Nothing is shared until you choose to, and you can take it down again.")),
             new Page("ranks", "Ranks", List.of(
                     "Every badge tier adds points, and points add up to your rank, from Fledgling at 1 to Luminary at 10. Ranks only go up. The Deeds tab shows your rank and what the next one needs.",
                     "Rank 3 opens the Beam, the Seeker, the climate tools, the Shaper and the River line. Rank 4 opens class B ships and a second allied ship. Rank 5 gives a fourth ship in your hangar.",
@@ -455,7 +460,7 @@ public final class JournalGuide {
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "tribes", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
-            new Chapter("journal", List.of("journal")));
+            new Chapter("journal", List.of("journal", "catalogue")));
 
     /**
      * Field notes (onboarding step 5): pages written the first time the player meets their system. Until then they

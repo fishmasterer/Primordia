@@ -38,12 +38,57 @@ public final class ModuleSkin {
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).scaled());
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.HULL).scaled());
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.TRIM).scaled());
-        List<Face> laid = ShipMesh.layout(all);
+        List<Face> laid = shared(ShipMesh.layout(all), starts);
         faces.put(NECK, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
         faces.put(PLATES, List.copyOf(laid.subList(neck * 6 + 6, neck * 6 + 12)));
         faces.put(STRIPE, List.copyOf(laid.subList(neck * 6 + 12, neck * 6 + 18)));
         starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + boxes(id).size()) * 6))));
         height = ShipMesh.atlasHeight(laid);
+    }
+
+    /** What decides how a face is painted: two that agree in all of it are painted once and share the spot. */
+    private record Look(Maker.Skin skin, Mat mat, int w, int h, char side) {}
+
+    /**
+     * The same faces with a new place each, one for every {@link Look}, the highest first so that rows fill well. With hundreds
+     * of modules a spot for every face would need a texture no graphics card takes.
+     */
+    private static List<Face> shared(List<Face> all, Map<String, Integer> starts) {
+        List<Look> looks = new ArrayList<>();
+        java.util.TreeMap<Integer, String> at = new java.util.TreeMap<>();
+        starts.forEach((id, n) -> at.put(n, id));
+        int own = starts.entrySet().stream().mapToInt(e -> e.getValue() + boxes(e.getKey()).size()).max().orElse(0);
+        for (int i = 0; i < all.size(); i++) {
+            Face f = all.get(i);
+            var of = i / 6 < own ? at.floorEntry(i / 6) : null; // past the modules' own come the necks' patches
+            looks.add(new Look(of == null ? null : skin(of.getValue()), f.box().mat(), f.w(), f.h(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'));
+        }
+        List<Look> order = looks.stream().distinct().sorted(java.util.Comparator.comparingInt((Look l) -> -l.h()).thenComparingInt(l -> -l.w())).toList();
+        Map<Look, int[]> spots = new java.util.HashMap<>();
+        int u = 0, v = 0, row = 0;
+        for (Look l : order) {
+            if (u + l.w() > ShipMesh.ATLAS_W) {
+                u = 0;
+                v += row;
+                row = 0;
+            }
+            spots.put(l, new int[]{u, v});
+            u += l.w();
+            row = Math.max(row, l.h());
+        }
+        List<Face> out = new ArrayList<>(all.size());
+        for (int i = 0; i < all.size(); i++) {
+            Face f = all.get(i);
+            int[] to = spots.get(looks.get(i));
+            out.add(new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), to[0], to[1]));
+        }
+        return out;
+    }
+
+    /** The metal a module comes in: its own, else its maker's, or null for the plain one. */
+    private static Maker.Skin skin(String id) {
+        ModuleVariant v = Modules.get(id).orElse(null);
+        return v == null ? null : v.skin() != null ? v.skin() : v.maker().isEmpty() ? null : Makers.get(v.maker()).map(Maker::skin).orElse(null);
     }
 
     /** The skin for the modules as they are loaded now. */
@@ -87,9 +132,11 @@ public final class ModuleSkin {
     /** The texture, {@link ShipMesh#ATLAS_W} wide, row by row in ARGB. */
     public int[] paint() {
         int[] out = new int[ShipMesh.ATLAS_W * height];
-        int n = 0;
+        java.util.Set<Integer> done = new java.util.HashSet<>();
         for (var some : faces.entrySet()) for (Face f : some.getValue()) {
-            int[][] px = face(base(f.box().mat(), Modules.get(some.getKey()).map(ModuleVariant::maker).orElse("")), f.box().mat(), f.w(), f.h(), f.side(), n++ * 31L + 7);
+            int at = f.v() * ShipMesh.ATLAS_W + f.u();
+            if (!done.add(at)) continue;
+            int[][] px = face(base(f.box().mat(), skin(some.getKey())), f.box().mat(), f.w(), f.h(), f.side(), at * 31L + 7);
             for (int y = 0; y < f.h(); y++) for (int x = 0; x < f.w(); x++) out[(f.v() + y) * ShipMesh.ATLAS_W + f.u() + x] = 0xFF000000 | px[y][x];
         }
         return out;
@@ -97,9 +144,8 @@ public final class ModuleSkin {
 
     private static final int GLASS_DARK = 0x346096, WHITE = 0xFFFFFF;
 
-    /** A material's colour, in its maker's tint. */
-    private static int base(Mat m, String maker) {
-        Maker.Skin s = maker.isEmpty() ? null : Makers.get(maker).map(Maker::skin).orElse(null);
+    /** A material's colour, in a line's or a maker's metal. */
+    private static int base(Mat m, Maker.Skin s) {
         return s == null ? base(m) : switch (m) {
             case HULL -> s.hull();
             case TRIM -> s.trim();

@@ -366,6 +366,152 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /** Stops a Corsair for tests: its engines out and its shield empty, so it is adrift. */
+    private static Voids.CorsairEntity adriftShip(ShipyardGameTests.Yard y, ServerPlayer by, net.minecraft.core.BlockPos at) {
+        var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+        var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(by), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
+        Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, at);
+        for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
+        Voids.forTestsEmptyShield(c);
+        c.hurt(lance, 1);
+        return c;
+    }
+
+    /**
+     * Boarding (B2 step 1), the rules that never bend first: a player's ship, crippled or not, is never boarded or made
+     * hostile. Then an adrift ship: only the claiming team opens it, its rooms are drawn in a hostile plot, nothing can hit
+     * it and its clock waits, another team can't come in, the party has a limit, nothing is placed or broken, players
+     * can't hurt players, a fall throws a boarder out at half health once, and when it ends the plot is gone.
+     */
+    @GameTest(template = "floor", batch = "makers_boarding", timeoutTicks = 200, skyAccess = true)
+    public static void anAdriftShipIsBoardedAndAPlayersNever(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        var server = y.level.getServer();
+        java.util.List<ServerPlayer> mates = new java.util.ArrayList<>();
+        boolean later = false;
+        try {
+            // A player's ship: never boardable, never hostile, crippled or not.
+            int own = y.ship.forTestsPlot();
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.boardable(y.ship) && !dev.primordia.neoforge.voyage.Boarding.hostile(own), "A player's ship is never boarded");
+            dev.primordia.neoforge.voyage.ShipEntity other = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(TestPlayers.mock(helper), y.level, y.pad.above(20).east(8), ShipLayout.starter(Hull.DART));
+            other.hurt(y.level.damageSources().playerAttack(p), 100000);
+            helper.assertTrue(other.crippled() && !dev.primordia.neoforge.voyage.Boarding.boardable(other), "Nor a crippled one");
+            other.discard();
+
+            Voids.CorsairEntity flying = Voids.forTestsCorsair(y.level, y.pad.above(12).west(8));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnterRefusal(p, flying).orElse("").equals("voyage.board.not_adrift"), "Not while it can fly");
+            flying.discard();
+
+            Voids.CorsairEntity c = adriftShip(y, p, y.pad.above(8));
+            helper.assertTrue(c.adrift(), "Adrift");
+            ServerPlayer stranger = TestPlayers.mock(helper);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnterRefusal(stranger, c).orElse("").equals("voyage.board.claimed"), "Another team can't open it while we hold the claim");
+
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, c) != null, "The claiming team forces it open");
+            int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
+            helper.assertTrue(dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot) && dev.primordia.neoforge.voyage.Boarding.hostile(plot)
+                    && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == plot, "Its rooms are drawn in a hostile plot, and we are in them");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, plot), "Its rooms stand");
+            helper.assertTrue(!Voyage.Data.get(server).forTestsPlots().contains(plot), "Nothing of it is in the saved plots");
+
+            float hull = c.getHealth();
+            c.invulnerableTime = 0;
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(stranger), dev.primordia.core.voyage.ShipPart.PULSE_CANNON), 20);
+            helper.assertTrue(c.getHealth() == hull, "Nobody can hit a ship people are inside");
+            Voids.forTestsThink(c, dev.primordia.core.voyage.fight.AdriftRules.ADRIFT_SECONDS + 10);
+            helper.assertTrue(!c.isRemoved() && c.adrift(), "Its adrift clock waits");
+
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.forTestsEnter(stranger, c), "Another team can't come in");
+
+            // Nothing placed or broken, and players don't hurt players.
+            net.minecraft.core.BlockPos under = p.blockPosition().below();
+            var deck = y.level.getServer().getLevel(dev.primordia.neoforge.voyage.Interiors.KEY);
+            var was = deck.getBlockState(under);
+            helper.assertTrue(!p.gameMode.destroyBlock(under) && deck.getBlockState(under) == was, "Nothing is broken");
+            var stone = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stone);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(under).add(0, 0.5, 0), net.minecraft.core.Direction.UP, under, false);
+            stone.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            helper.assertTrue(deck.getBlockState(under.above()).isAir(), "Nothing is placed");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+
+            // The party: 4 in a class A ship.
+            for (int i = 0; i < 4; i++) {
+                ServerPlayer m = TestPlayers.mock(helper);
+                m.teleportTo(y.level, p.getX(), p.getY(), p.getZ(), 0, 0);
+                dev.primordia.neoforge.team.Teams.offer(p, m);
+                dev.primordia.neoforge.team.Teams.offer(m, p);
+                mates.add(m);
+            }
+            for (int i = 0; i < 3; i++) {
+                mates.get(i).teleportTo(y.level, c.getX() + 2, c.getY(), c.getZ(), 0, 0);
+                helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnter(mates.get(i), c), "A townmate comes in: " + (i + 2) + " of 4");
+            }
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnterRefusal(mates.get(3), c).orElse("").equals("voyage.board.party_full"), "A fifth is refused");
+            // A player who just came through a door can't be hurt for 3 seconds: wait that out.
+            later = true;
+            Voids.CorsairEntity prize = c;
+            helper.runAfterDelay(65, () -> {
+                try {
+                    afterTheDoor(helper, y, p, prize, plot, mates);
+                } finally {
+                    dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+                    for (ServerPlayer m : mates) dev.primordia.neoforge.team.Teams.leave(m);
+                    y.cleanUp();
+                }
+                helper.succeed();
+            });
+        } finally {
+            if (!later) {
+                dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+                for (ServerPlayer m : mates) dev.primordia.neoforge.team.Teams.leave(m);
+                y.cleanUp();
+            }
+        }
+    }
+
+    /** A mock player is never ticked and never answers that it arrived, so it stays unhurtable after a door: undo that. */
+    private static void ready(ServerPlayer m) {
+        m.hasChangedDimension();
+        m.getAbilities().invulnerable = false; // a mock player plays as if in creative
+        try {
+            var f = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            f.setAccessible(true);
+            f.setInt(m, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void afterTheDoor(GameTestHelper helper, ShipyardGameTests.Yard y, ServerPlayer p, Voids.CorsairEntity c, int plot, java.util.List<ServerPlayer> mates) {
+        var server = y.level.getServer();
+        for (ServerPlayer m : mates) ready(m);
+        float mateHealth = mates.get(0).getHealth();
+            mates.get(0).hurt(y.level.damageSources().playerAttack(p), 6);
+            helper.assertTrue(mates.get(0).getHealth() == mateHealth, "Players don't hurt players aboard");
+            mates.get(0).hurt(y.level.damageSources().generic(), 2);
+            helper.assertTrue(mates.get(0).getHealth() < mateHealth, "Though other harm reaches them, so that test means something");
+
+            // A fall: out at half health, with what they carry, and back once.
+            mates.get(1).getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            mates.get(1).hurt(y.level.damageSources().genericKill(), 1000);
+            helper.assertTrue(mates.get(1).isAlive() && Math.abs(mates.get(1).getHealth() - mates.get(1).getMaxHealth() / 2) < 0.01
+                    && dev.primordia.neoforge.voyage.Interiors.plotOf(mates.get(1)) != plot && mates.get(1).getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)),
+                    "A fall throws them out at half health with all they carry: alive " + mates.get(1).isAlive() + ", " + mates.get(1).getHealth() + ", plot "
+                            + dev.primordia.neoforge.voyage.Interiors.plotOf(mates.get(1)) + ", diamond " + mates.get(1).getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnter(mates.get(1), c), "They may go back once");
+            ready(mates.get(1));
+            mates.get(1).hurt(y.level.damageSources().genericKill(), 1000);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnterRefusal(mates.get(1), c).orElse("").equals("voyage.board.fell_twice"), "Not twice");
+
+            // Repelled: everyone is put out, the ship mends and goes, and its plot is cleared.
+            dev.primordia.neoforge.voyage.Boarding.forTestsRepel(server, c);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) != plot && c.isRemoved(), "Everyone is out and the ship got away");
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.hostile(plot) && !dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, plot), "And its plot is gone");
+    }
+
     /** Spore's money drop: a downed Corsair sometimes pays its killer a little, by its kind's chance. */
     @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
     public static void aDownedShipMayDropMoney(GameTestHelper helper) {

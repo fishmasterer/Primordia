@@ -150,6 +150,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_catalogue} (Catalogues.Data): the cards each player wrote down, their favourites, and the shared shelf. */
+    public static final Migrations<CompoundTag> CATALOGUE = Versioned.nbt("catalogue")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())

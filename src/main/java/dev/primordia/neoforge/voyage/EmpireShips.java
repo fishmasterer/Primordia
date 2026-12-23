@@ -161,6 +161,11 @@ public final class EmpireShips {
             orbit = level.getRandom().nextDouble() * Math.PI * 2;
         }
 
+        /** The empire whose ship it is. */
+        String lender() {
+            return lender;
+        }
+
         @Override
         public boolean shouldBeSaved() {
             return false;
