@@ -26,7 +26,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
-    public static final ModConfigSpec.IntValue GALAXY_SIZE;
+    public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_PEOPLES;
     public static final ModConfigSpec.BooleanValue PEOPLES_REACH_SPACE;
@@ -103,6 +103,9 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
+        GALAXY_REACH = b.comment("How many stars the galaxy has in all, with those past its core. 0: only the core. Not finished: no empires live out there yet.",
+                "A world can be given more at any time, and nothing in it moves. It never loses any, so this can't be undone.")
+                .defineInRange("galaxyReach", 0, 0, dev.primordia.core.galaxy.Galaxy.MOST);
         OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
                 "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
                 .defineInRange("openPlanets", 6, 1, 64);

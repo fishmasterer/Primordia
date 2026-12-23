@@ -4167,6 +4167,7 @@ public final class TownGameTests {
             var now = dev.primordia.neoforge.voyage.Galaxies.Data.get(server);
             helper.assertTrue(back.size() == now.size() && back.charted(town.id()).equals(now.charted(town.id()))
                     && back.charted(town.id()).containsAll(List.of(near, credited)) && back.first(credited).equals(now.first(credited)), "It survives a restart");
+            helper.assertTrue(back.reach() == now.reach() && dev.primordia.neoforge.voyage.Galaxies.Data.forTestsReach(server, 7) == 7, "So do the stars past the core, however few are asked for next time");
             var old = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsOldWorld(town.id());
             helper.assertTrue(old.charted(town.id()).equals(java.util.Set.of(1, 2, 3)) && old.charted(p.getUUID()).isEmpty(), "An old world's pilots know the Home Cluster");
             SaveCorpusWriter.snapshot(server);

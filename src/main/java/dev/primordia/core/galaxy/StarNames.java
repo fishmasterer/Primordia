@@ -14,4 +14,9 @@ final class StarNames {
     static String make(SplittableRandom r) {
         return FIRST[r.nextInt(FIRST.length)] + MIDDLE[r.nextInt(MIDDLE.length)] + LAST[r.nextInt(LAST.length)];
     }
+
+    /** A name of two words, for the Reach: over a million of them, and none is a core star's. */
+    static String two(SplittableRandom r) {
+        return make(r) + " " + FIRST[r.nextInt(FIRST.length)] + LAST[r.nextInt(LAST.length)];
+    }
 }

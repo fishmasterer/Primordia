@@ -61,8 +61,8 @@ public final class Galaxies {
     private record Orbit(UUID ship, int star) {}
 
     private static final ServerScoped<Map<UUID, Orbit>> orbits = ServerScoped.perPlayer(HashMap::new); // memory-only: the sky you log in under is the one your ship is really in
-    /** The galaxy once worked out, by its size (one entry). */
-    private static final ServerScoped<Map<Integer, Galaxy>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
+    /** The galaxy once worked out (one entry). */
+    private static final ServerScoped<Map<String, Galaxy>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
 
     static void register() {
         // Before anyone builds a pad, so only teams from before the galaxy are given the Home Cluster.
@@ -71,7 +71,13 @@ public final class Galaxies {
     }
 
     public static Galaxy galaxy(MinecraftServer server) {
-        return made.get().computeIfAbsent(Data.get(server).size, n -> Galaxy.generate(server.overworld().getSeed(), n));
+        return made.get().computeIfAbsent("", k -> {
+            // The Reach a world has is never taken from it, whatever the config says now; the config can only add to it.
+            Data d = Data.get(server);
+            Galaxy g = Galaxy.reaching(server.overworld().getSeed(), d.size, d.reach, PrimordiaConfig.get(PrimordiaConfig.GALAXY_REACH));
+            d.reach(g.shells());
+            return g;
+        });
     }
 
     /** Whose map a player uses: their town's, or their own while they have none. */
@@ -229,7 +235,7 @@ public final class Galaxies {
                             Star at = at(p);
                             int drive = Jumps.drive(p);
                             long seen = known(p).values().stream().filter(s -> s == Charting.State.SEEN).count();
-                            return Voids.ok(c.getSource(), g.size() + " stars, " + Math.round(g.radius()) + " out to the edge. You are at " + at.name() + " (star "
+                            return Voids.ok(c.getSource(), g.size() + " stars, " + Math.round(g.extent()) + " out to the edge. You are at " + at.name() + " (star "
                                     + at.address() + (orbiting(p).isPresent() ? ", in orbit" : "") + "). Your team has charted " + Data.get(p.server).charted(team(p)).size()
                                     + " and sees " + seen + " more. Drive level " + drive + " hops " + Jumps.reach(p) + ".");
                         }))
@@ -401,6 +407,8 @@ public final class Galaxies {
 
         /** How many stars this world's galaxy has; 0 until it is first opened. Kept, so addresses never move. */
         private int size;
+        /** How many shells of stars it has past those; 0 in files from before there were any. Never fewer than it was. */
+        private int reach;
         /** The stars each team charted, by town id (or player id for one with no town). */
         final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
         private final Map<Integer, First> first = new TreeMap<>();
@@ -423,6 +431,15 @@ public final class Galaxies {
         }
 
         public int size() { return size; }
+
+        /** How many shells of the Reach this world has. */
+        public int reach() { return reach; }
+
+        void reach(int shells) {
+            if (shells <= reach) return;
+            reach = shells;
+            setDirty();
+        }
 
         public Set<Integer> charted(UUID team) {
             return Set.copyOf(charted.getOrDefault(team, Set.of()));
@@ -475,6 +492,7 @@ public final class Galaxies {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
             tag.putInt("Size", size);
+            if (reach > 0) tag.putInt("Reach", reach);
             tag.put("Charted", write(charted));
             tag.put("Paid", write(paid));
             ListTag l = new ListTag();
@@ -494,6 +512,7 @@ public final class Galaxies {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.GALAXY);
             Data d = new Data();
             d.size = tag.getInt("Size");
+            d.reach = Math.max(0, Math.min(Galaxy.MOST_SHELLS, tag.getInt("Reach"))); // a broken file must not hang the start
             read(tag.getCompound("Charted"), d.charted);
             read(tag.getCompound("Paid"), d.paid);
             for (Tag t : tag.getList("First", Tag.TAG_COMPOUND)) {
@@ -507,6 +526,15 @@ public final class Galaxies {
         /** Written out and read back, as a server restart would. */
         public static Data forTestsReload(MinecraftServer server) {
             return load(get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        }
+
+        /** A file with this many shells past the core, written out and read back, and then opened by a world that asks for fewer. */
+        public static int forTestsReach(MinecraftServer server, int shells) {
+            Data d = new Data();
+            d.reach(shells);
+            Data back = load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+            back.reach(shells - 1);
+            return back.reach;
         }
 
         /** A world from before the galaxy, opened with this team flying already. */
