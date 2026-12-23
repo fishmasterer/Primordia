@@ -235,6 +235,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
 | Quirk | What an empire is on top of its temperament: Stingy, Generous or Accident-prone, or none (name is a placeholder) | trait |
 | Arms; strength | An empire's arms are the level of its ships and turrets, 1 to 5; its strength (stars, arms and allies) settles every fight nobody watches | power, level |
+| Shielded | A town an empire's turn may not act toward: nobody of it is on, or it has no colony outside its home system | protected |
+| Alliance offer | A call from an empire that likes a town well: answered yes, the alliance is made on the spot | proposal |
 | Developed world | A star an empire has settled and then built up; a fresh one is a raw colony until it does, and a won raid leaves it raw again | |
 | Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy. An empire can hail you too: it waits on the HUD until you answer | call, contact |
 | First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
