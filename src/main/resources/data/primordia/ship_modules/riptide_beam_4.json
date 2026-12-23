@@ -9,7 +9,7 @@
   "gives": {"hull": 3, "belt": 1},
   "gun": {"tool": "particle_beam", "energy": 16, "cooldown": 24, "range": 50, "damage": 11.5},
   "cost": {"minecraft:iron_ingot": 18, "minecraft:diamond": 4, "minecraft:amethyst_shard": 12, "minecraft:redstone": 18},
-  "unlock": "rank9",
+  "unlock": "rank8",
   "join": ["back", "left", "right", "up", "down"],
   "open": "front",
   "skin": {"hull": "D4DED8", "trim": "2E8A7A", "engine": "30443E", "glow": "5AFFC8"},

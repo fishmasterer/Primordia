@@ -9,7 +9,7 @@
   "gives": {"hull": 1, "belt": 1},
   "gun": {"tool": "static_lance", "energy": 29, "cooldown": 77, "range": 32, "damage": 0.0},
   "cost": {"minecraft:iron_ingot": 10, "minecraft:copper_ingot": 10, "minecraft:lightning_rod": 2, "minecraft:amethyst_shard": 6},
-  "unlock": "rank6",
+  "unlock": "rank4",
   "join": ["back", "left", "right", "up", "down"],
   "open": "front",
   "skin": {"hull": "E4E8F0", "trim": "6A7AA8", "engine": "3E4658", "glow": "A8C8FF"},
