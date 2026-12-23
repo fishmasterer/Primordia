@@ -1599,6 +1599,28 @@ public final class ShipyardTests {
             check(h + ": one Gunnery is the most", FlightCheck.of(withRoom(armed, "gunnery"), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
         }
 
+        // The Sick bay and the Engine room: each one piece facing in, one a ship.
+        for (String[] r : new String[][]{{"sick_bay", "SICK_BAY", "MEDIC"}, {"engine_room", "ENGINE_ROOM", "ENGINE_BOARD"}}) {
+            ModuleVariant v = Modules.get(r[0]).orElseThrow();
+            var kind = dev.primordia.core.voyage.ship.RoomKind.valueOf(r[1]);
+            Rooms.Piece piece = Rooms.Piece.valueOf(r[2]);
+            check(r[0] + " is a cabin room at rank 3 that gives no seat", v.kind() == ModuleKind.CABIN && v.room() == kind && v.gives().seats() == 0 && v.unlock().equals("rank3"));
+            for (Hull h : Hull.values()) {
+                ShipLayout with = withRoom(ShipLayout.starter(h), r[0]);
+                check(h + ": " + r[0] + " works", ShipStats.of(with).has(kind));
+                Rooms.Shell sh = Rooms.of(with);
+                check(h + ": its " + piece + " faces in, with room over it", sh.all(piece).size() == 1 && sh.all(piece).stream()
+                        .allMatch(d -> sh.facing().containsKey(d) && sh.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
+                check(h + ": one " + r[0] + " is the most", FlightCheck.of(withRoom(with, r[0]), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+            }
+        }
+        // The Sick bay mends only out of a fight, slowly, and never past whole.
+        check("the sick bay mends one at rest", dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 10, 30, 2));
+        check("not soon after a hurt", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 9, 30, 2));
+        check("not while the ship is under fire", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 60, 29, 2));
+        check("not faster than every 2 seconds", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 60, 60, 1));
+        check("not past whole, nor the dead", !dev.primordia.core.voyage.ship.SickBay.mends(20, 20, 60, 60, 9) && !dev.primordia.core.voyage.ship.SickBay.mends(0, 20, 60, 60, 9));
+
         // A room nobody can walk to does nothing, and the check says so.
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         ShipLayout cut = null;

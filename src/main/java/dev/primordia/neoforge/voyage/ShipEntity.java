@@ -436,10 +436,16 @@ public class ShipEntity extends LivingEntity {
         return true;
     }
 
+    /** One second of mending knocked-out pips, as a player's ship has it with nobody at the engine station. For tests. */
+    public void forTestsMendASecond() {
+        mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false);
+    }
+
     /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). */
-    void mendKnocks(boolean station) {
+    void mendKnocks(boolean engineRoom, boolean station) {
         if (knocks.isEmpty()) return;
-        int step = station ? Combat.STATION_MENDS * 20 - 20 : 0; // a second passes; the station makes it four
+        // A second passes; the station makes it four, an Engine room adds one more, and the two together five.
+        int step = (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
         boolean changed = false;
         for (var list : knocks.values()) {
             if (step > 0) list.replaceAll(t -> t - step);
@@ -1451,7 +1457,7 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
-            if (owner == null) mendKnocks(false); // a player's ship mends with the rest of its second (ShipTools.second)
+            if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false); // a player's ship mends with the rest of its second (ShipTools.second)
             Marks.second((ServerLevel) level(), this);
             onSecond((ServerLevel) level());
         }

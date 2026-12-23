@@ -75,6 +75,10 @@ public final class Rooms {
         BENCH,
         /** In the Gunnery: the gunner's desk, which seats whoever uses it at the guns. */
         GUN_DESK,
+        /** In the Sick bay: the medic's station, whose screen shows how you mend aboard. */
+        MEDIC,
+        /** In the Engine room: the engine board, whose screen reads the drive's spool, the energy and the hull. */
+        ENGINE_BOARD,
         /** Where players put blocks of their own. */
         FREE;
 

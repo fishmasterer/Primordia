@@ -793,10 +793,10 @@ public final class Voids {
 
         /** An AI ship mends a knocked pip only once it has been quiet a while (4.2). */
         @Override
-        void mendKnocks(boolean station) {
+        void mendKnocks(boolean engineRoom, boolean station) {
             if (adrift()) delayKnocks(20); // adrift, nothing mends until its time is up
             else if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
-            else super.mendKnocks(station);
+            else super.mendKnocks(engineRoom, station);
         }
 
         /** Its mind: a stance every two seconds, pips to what the stance wants, a raised shield that refills, a run. */
