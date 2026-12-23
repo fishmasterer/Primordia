@@ -11,7 +11,7 @@ import dev.primordia.core.galaxy.people.City;
 import dev.primordia.core.galaxy.people.CityLook;
 import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.CitySim;
-import dev.primordia.core.galaxy.people.Memory;
+import dev.primordia.core.galaxy.people.PeopleMemory;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.terrain.Ground;
 import dev.primordia.core.voyage.SurveyRules;
@@ -122,13 +122,13 @@ public final class PlanetCities {
 
     // ---- once a second ----------------------------------------------------------------------------------------
 
-    static void tick(PlanetLevel level, PlanetPeople p, boolean watched, long today) {
+    static void tick(PlanetLevel level, PlanetPeople p, boolean watched, long today, Set<String> online) {
         MinecraftServer server = level.getServer();
         if (watched && p.day() < today) {
             int[] works = CityRules.vents(p.cities().orElseThrow(), Climates.vents(server, p.planet()));
             boolean[] vents = new boolean[works.length];
             for (int i = 0; i < works.length; i++) vents[i] = works[i] >= 0;
-            CitySim.Caught c = CitySim.catchUp(p, today, vents, PrimordiaConfig.get(PrimordiaConfig.PEOPLES_REACH_SPACE));
+            CitySim.Caught c = CitySim.catchUp(p, today, vents, PrimordiaConfig.get(PrimordiaConfig.PEOPLES_REACH_SPACE), online);
             p = c.people();
             PlanetPeoples.put(server, p);
             tell(level, p, c.events());
@@ -383,7 +383,7 @@ public final class PlanetCities {
         long day = WorldClock.day(server);
         City now = now(server, p, c.index());
         CityRules.Welcome how = CityRules.welcome(now, trait(p, now), team, day);
-        if (!now.remembers(team, Memory.FROM_SKY)) edit(server, p.planet(), c.index(), x -> x.remember(team, new Memory(Memory.FROM_SKY, CityRules.FROM_SKY, day)));
+        if (!now.remembers(team, PeopleMemory.FROM_SKY)) edit(server, p.planet(), c.index(), x -> x.remember(team, PeopleMemory.FROM_SKY, day));
         moods.get().put(key(p, c), new Mood(how, ship.getUUID(), level.getGameTime() + STARES));
         crew(ship, how == CityRules.Welcome.CROWD ? Notify.Tone.NEWS : Notify.Tone.DANGER, switch (how) {
             case CROWD -> "voyage.people.city_crowd";
@@ -410,7 +410,7 @@ public final class PlanetCities {
     static void panic(PlanetLevel level, PlanetPeople p, City c, ShipEntity ship) {
         String team = PlanetPeoples.team(level.getServer(), ship.owner());
         long day = WorldClock.day(level.getServer());
-        edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, new Memory(CityRules.PANIC, CityRules.PANICKED, day)));
+        edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.PANICKED, day));
         alarm(level, p, c);
         crew(ship, Notify.Tone.DANGER, "voyage.people.city_panic", c);
     }
@@ -444,8 +444,9 @@ public final class PlanetCities {
         if (by.gameMode.isCreative()) return;
         String team = PlanetPeoples.team(level.getServer(), by.getUUID());
         long day = WorldClock.day(level.getServer());
-        boolean first = now(level.getServer(), p, c.index()).memories().getOrDefault(team, List.of()).stream().noneMatch(m -> m.kind().equals(CityRules.HARM) && m.day() == day);
-        edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, new Memory(CityRules.HARM, CityRules.HARMED, day)));
+        var last = now(level.getServer(), p, c.index()).of(team).get(PeopleMemory.CITY_HARMED);
+        boolean first = last == null || last.day() != day;
+        edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.CITY_HARMED, day));
         if (first) Notify.bar(by, Notify.Tone.DANGER, "voyage.people.city_harmed", c.name());
         alarm(level, p, c);
     }

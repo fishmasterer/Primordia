@@ -1,9 +1,12 @@
 package dev.primordia.core.galaxy.people;
 
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.faction.Memories;
+import dev.primordia.core.faction.Memory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,10 +26,10 @@ import java.util.Map;
  * @param y        the ground of its square once it is built, or {@link #UNBUILT}
  * @param rows     how many rows of its plan are down while it is being built, or {@link #DONE}
  * @param seen     teams that have seen it
- * @param memories what it remembers of each team, oldest first
+ * @param memories what it remembers of each team, by team and then by kind ({@link PeopleMemory}), as a camp does
  */
 public record City(int index, int x, int z, int founder, int nation, String name, CitySize size, int wealth, int garrison, int engines,
-                   int wall, int y, int rows, List<String> seen, Map<String, List<Memory>> memories) {
+                   int wall, int y, int rows, List<String> seen, Map<String, Map<String, Memory>> memories) {
     /** {@link #y} of a city with no blocks yet, and {@link #rows} of one that is all there. */
     public static final int UNBUILT = Integer.MIN_VALUE, DONE = -1;
 
@@ -70,25 +73,33 @@ public record City(int index, int x, int z, int founder, int nation, String name
         return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, s, memories);
     }
 
-    /** Remembers something a team did; one of a kind a day, so staying over a city is one panic and not many. */
-    public City remember(String team, Memory m) {
-        List<Memory> had = memories.getOrDefault(team, List.of());
-        if (had.stream().anyMatch(o -> o.kind().equals(m.kind()) && o.day() == m.day())) return this;
-        List<Memory> now = new ArrayList<>(had);
-        now.add(m);
-        while (now.size() > CityRules.REMEMBERED) now.remove(0);
-        Map<String, List<Memory>> all = new HashMap<>(memories);
-        all.put(team, List.copyOf(now));
+    /** Remembers something a team did, as far as the kind's row lets it; a kind that counts once a day does so. */
+    public City remember(String team, String kind, long day) {
+        Map<String, Memory> m = new LinkedHashMap<>(of(team));
+        Memories.add(m, kind, PeopleMemory.row(kind), 1, day, "");
+        return withMemories(team, m);
+    }
+
+    /** The same city with this of a team, or nothing of it. */
+    City withMemories(String team, Map<String, Memory> m) {
+        Map<String, Map<String, Memory>> all = new HashMap<>(memories);
+        if (m.isEmpty()) all.remove(team);
+        else all.put(team, Map.copyOf(m));
         return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, all);
     }
 
-    public boolean remembers(String team, String kind) {
-        return memories.getOrDefault(team, List.of()).stream().anyMatch(m -> m.kind().equals(kind));
+    /** What it remembers of a team, by kind. */
+    public Map<String, Memory> of(String team) {
+        return memories.getOrDefault(team, Map.of());
     }
 
-    /** How the city feels about a team: everything it remembers of it, together. */
+    public boolean remembers(String team, String kind) {
+        return of(team).containsKey(kind);
+    }
+
+    /** How the city feels about a team, -100 to 100: everything it remembers of it, together. */
     public int mood(String team) {
-        return memories.getOrDefault(team, List.of()).stream().mapToInt(Memory::weight).sum();
+        return Memories.total(0, of(team).values());
     }
 
     private static int clamp(int v, int most) {

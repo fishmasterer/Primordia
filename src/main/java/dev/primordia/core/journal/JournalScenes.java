@@ -249,6 +249,11 @@ public final class JournalScenes {
                     step("Use it on nothing to find the Waymark.", "The planet's apex guards it.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), wild(Spot.RIGHT)),
                     step("Survey every species to calm the apex.", "Each apex answers one display.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Take the Waymark's mark.", "The apex leaves the planet's parts.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("tribes", List.of(
+                    step("Find a camp by its smoke.", "Nobody may build inside its ring.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("primordia:survey_lens", Spot.ABOVE_LEFT)),
+                    step("Give the chief food, or drop it by the fire.", "Gifts win them as far as Liked.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), wild(Spot.RIGHT)),
+                    step("Do what the chief asks.", "A need met is the best thing you can do.", you(Spot.LEFT), item("minecraft:fern", Spot.MID), wild(Spot.RIGHT)),
+                    step("Win every camp over.", "Friendly camps join you as allies.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
                     step("Take the Waymarks' marks.", "They open the Kiln on the galaxy map.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),

@@ -9,7 +9,7 @@ import dev.primordia.core.galaxy.people.Cities;
 import dev.primordia.core.galaxy.people.City;
 import dev.primordia.core.galaxy.people.CityRoads;
 import dev.primordia.core.galaxy.people.CityRules;
-import dev.primordia.core.galaxy.people.Memory;
+import dev.primordia.core.galaxy.people.PeopleMemory;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.ShipLayout;
@@ -236,13 +236,13 @@ public final class PlanetCityGameTests {
             helper.assertTrue(cities(server, id).cities().get(0).seen().contains(team), "The team has seen it");
             helper.assertTrue(PlanetCities.forTestsEngines(level, 0) == CityRules.ENGINES, "An engine on each corner");
             helper.assertTrue(PlanetCities.forTestsGreet(level, 0, ship) == CityRules.Welcome.CROWD, "A stranger draws a crowd");
-            helper.assertTrue(cities(server, id).cities().get(0).remembers(team, Memory.FROM_SKY), "It came from the sky");
+            helper.assertTrue(cities(server, id).cities().get(0).remembers(team, PeopleMemory.FROM_SKY), "It came from the sky");
             // A fright.
             ShipTools.forTestsReady(ship);
             ship.moveTo(c.x() + 10, c.y() + 20, c.z());
             PlanetCities.toolUsed(ship);
             City scared = cities(server, id).cities().get(0);
-            helper.assertTrue(scared.remembers(team, CityRules.PANIC) && scared.mood(others) == 0, "A tool used over it frightens it, of that team");
+            helper.assertTrue(scared.remembers(team, PeopleMemory.PANICKED) && scared.mood(others) == 0, "A tool used over it frightens it, of that team");
             helper.assertTrue(PlanetCities.forTestsGreet(level, 0, ship) != CityRules.Welcome.GUNS, "But is no harm");
             // Harm.
             PlanetCities.struck(level, c.x() + 20, c.z(), p);

@@ -1,5 +1,5 @@
 {
-    DataVersion: 2,
+    DataVersion: 3,
     peoples: {
         "primordia:galaxy/31/2": {
             cities: {
@@ -15,17 +15,17 @@
                             {
                                 day: 40L,
                                 kind: "from_sky",
-                                weight: 10
+                                value: 10.0d
                             },
                             {
                                 day: 41L,
                                 kind: "panicked",
-                                weight: -10
+                                value: -10.0d
                             },
                             {
                                 day: 43L,
                                 kind: "harmed",
-                                weight: -20
+                                value: -20.0d
                             }
                         ]
                     },

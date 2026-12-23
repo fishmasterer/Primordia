@@ -3,6 +3,7 @@ package dev.primordia.core.galaxy.people;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.faction.Memory;
 import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.species.GivenNames;
@@ -19,8 +20,6 @@ public final class CityRules {
     private CityRules() {}
 
     public static final int MOST_WEALTH = 100, ENGINES = 4, WHOLE = 100;
-    /** Most things a city remembers of one team. */
-    public static final int REMEMBERED = 32;
     /** In blocks: a city is built when a player first comes this near; its ground is held this far beyond its wall. */
     public static final int BUILD_RANGE = 250, RING = 24;
     /** In blocks: no colony or claim this near a city's held ground, as for a camp. */
@@ -44,9 +43,6 @@ public final class CityRules {
     public static final int FALL_OUT = 12;
     /** Dawns from one nation to a space program, and from that to an empire. */
     public static final int TO_PROGRAM = 20, TO_SPACE = 20;
-    /** What each memory a ship brings weighs. */
-    public static final int FROM_SKY = 10, PANICKED = -10, HARMED = -20;
-
     /** Banner and roof colours a nation may have, told apart from the sky. */
     public static final List<String> COLOURS = List.of("red", "yellow", "light_blue", "orange", "lime", "purple", "white", "pink");
 
@@ -136,8 +132,7 @@ public final class CityRules {
      * team, or keeps to itself and has never met it; else a crowd.
      */
     public static Welcome welcome(City c, RivalTrait trait, String team, long day) {
-        for (Memory m : c.memories().getOrDefault(team, List.of()))
-            if (harm(m.kind()) && day - m.day() < GRUDGE) return Welcome.GUNS;
+        for (Memory m : c.of(team).values()) if (harm(m.kind()) && day - m.day() < GRUDGE) return Welcome.GUNS;
         int mood = c.mood(team);
         if (mood < 0 || trait == RivalTrait.HERMIT && mood == 0) return Welcome.INDOORS;
         return Welcome.CROWD;
@@ -145,9 +140,6 @@ public final class CityRules {
 
     /** Whether a kind of memory is harm a city's guns answer. Being frightened is not. */
     public static boolean harm(String kind) {
-        return kind.equals(HARM) || kind.equals(Memory.STOLE_ONE);
+        return kind.equals(PeopleMemory.CITY_HARMED) || kind.equals(PeopleMemory.STOLE_ONE);
     }
-
-    /** Memory kinds of a city's own: a ship frightened it (Spore's "city panicked"), and a ship or its people hurt it. */
-    public static final String PANIC = "panicked", HARM = "harmed";
 }

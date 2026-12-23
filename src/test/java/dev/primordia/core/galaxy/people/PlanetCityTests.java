@@ -76,20 +76,25 @@ public final class PlanetCityTests {
 
     private static void memories() {
         City c = nations(1, 1, 1).cities().get(0);
-        City met = c.remember("a", new Memory(Memory.FROM_SKY, CityRules.FROM_SKY, 5));
+        City met = c.remember("a", PeopleMemory.FROM_SKY, 5);
         check("mood is a team's", met.mood("a") == 10 && met.mood("b") == 0);
-        check("one of a kind a day", met.remember("a", new Memory(Memory.FROM_SKY, 10, 5)).mood("a") == 10);
+        check("one of a kind a day", met.remember("a", PeopleMemory.FROM_SKY, 5).mood("a") == 10);
         City many = c;
-        for (int d = 0; d < 100; d++) many = many.remember("a", new Memory(CityRules.PANIC, CityRules.PANICKED, d));
-        check("it remembers so many", many.memories().get("a").size() == CityRules.REMEMBERED);
+        for (int d = 0; d < 100; d++) many = many.remember("a", PeopleMemory.PANICKED, d);
+        check("frights add up only so far", many.mood("a") == -30);
         check("a stranger draws a crowd", CityRules.welcome(c, RivalTrait.MERCHANT, "a", 5) == CityRules.Welcome.CROWD);
         check("but not of hermits", CityRules.welcome(c, RivalTrait.HERMIT, "a", 5) == CityRules.Welcome.INDOORS);
         check("until they know it", CityRules.welcome(met, RivalTrait.HERMIT, "a", 5) == CityRules.Welcome.CROWD);
-        City hurt = met.remember("a", new Memory(CityRules.HARM, CityRules.HARMED, 7));
+        City hurt = met.remember("a", PeopleMemory.CITY_HARMED, 7);
         check("harm is answered by guns", CityRules.welcome(hurt, RivalTrait.MERCHANT, "a", 9) == CityRules.Welcome.GUNS);
         check("for three dawns, then they hide", CityRules.welcome(hurt, RivalTrait.MERCHANT, "a", 10) == CityRules.Welcome.INDOORS);
         check("and only that team", CityRules.welcome(hurt, RivalTrait.MERCHANT, "b", 9) == CityRules.Welcome.CROWD);
-        City scared = c.remember("a", new Memory(CityRules.PANIC, CityRules.PANICKED, 7));
+        PlanetPeople p = new PlanetPeople("p", 5, 7, List.of(), List.of()).withCities(nations(1, 1, 1).withCities(List.of(hurt)));
+        City later = PeopleMood.fade(p, Set.of("a"), 8).cities().orElseThrow().cities().get(0);
+        check("what it remembers fades", later.mood("a") == hurt.mood("a") + 1);
+        City joined = PeopleMood.rekey(p, "a", "town").cities().orElseThrow().cities().get(0);
+        check("and follows a player into a town", joined.mood("town") == hurt.mood("a") && joined.memories().size() == 1);
+        City scared = c.remember("a", PeopleMemory.PANICKED, 7);
         check("a fright is not harm", CityRules.welcome(scared, RivalTrait.MERCHANT, "a", 7) == CityRules.Welcome.INDOORS);
         check("held ground is its plan and a ring", CityRules.held(c, c.x() + 60, c.z() - 60) && !CityRules.held(c, c.x() + 90, c.z()));
     }
@@ -201,12 +206,12 @@ public final class PlanetCityTests {
     }
 
     private static void catchUp() {
-        PlanetPeople p = new PlanetPeople("p", 5, -1, List.of(), List.of(), java.util.Optional.of(nations(5, 4, 2)));
-        PlanetPeople first = CitySim.catchUp(p, 100, NONE, true).people();
+        PlanetPeople p = new PlanetPeople("p", 5, -1, List.of(), List.of()).withCities(nations(5, 4, 2));
+        PlanetPeople first = CitySim.catchUp(p, 100, NONE, true, Set.of()).people();
         check("a planet's first day is only noted", first.day() == 100 && first.cities().equals(p.cities()));
-        check("the same day passes once", CitySim.catchUp(first, 100, NONE, true).people().equals(first));
+        check("the same day passes once", CitySim.catchUp(first, 100, NONE, true, Set.of()).people().equals(first));
         int before = first.cities().orElseThrow().cities().get(0).wealth();
-        PlanetPeople late = CitySim.catchUp(first, 500, NONE, true).people();
+        PlanetPeople late = CitySim.catchUp(first, 500, NONE, true, Set.of()).people();
         int earned = late.cities().orElseThrow().cities().get(0).wealth() - before;
         check("a long time away is a few dawns: " + earned, late.day() == 500 && earned <= PeopleRules.CATCH_UP * (CitySim.WORK + CitySim.TRADE));
         check("and only today's was watched", late.cities().orElseThrow().calm() <= first.cities().orElseThrow().calm() + 1);

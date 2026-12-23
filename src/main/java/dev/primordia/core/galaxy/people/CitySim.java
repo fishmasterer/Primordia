@@ -60,14 +60,14 @@ public final class CitySim {
 
     /**
      * Brings a planet's cities to {@code today}: only today's dawn is one somebody was there for; those before it, at
-     * most {@link PeopleRules#CATCH_UP} in all, are quiet ones.
+     * most {@link PeopleRules#CATCH_UP} in all, are quiet ones. What its cities remember fades as a camp's does.
      */
-    public static Caught catchUp(PlanetPeople p, long today, boolean[] vents, boolean space) {
+    public static Caught catchUp(PlanetPeople p, long today, boolean[] vents, boolean space, java.util.Set<String> online) {
         if (p.day() < 0) return new Caught(p.withDay(today), List.of());
         List<Event> events = new ArrayList<>();
         for (long d = Math.max(p.day() + 1, today - PeopleRules.CATCH_UP + 1); d <= today; d++) {
             Result r = dawn(p.cities().orElseThrow(), p.seed(), d, vents, d == today, space);
-            p = p.withCities(r.cities());
+            p = PeopleMood.fade(p.withCities(r.cities()), online, d);
             events = r.events();
         }
         return new Caught(p.withDay(Math.max(p.day(), today)), events);
