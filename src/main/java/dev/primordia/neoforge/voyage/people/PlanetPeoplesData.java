@@ -2,10 +2,15 @@ package dev.primordia.neoforge.voyage.people;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.galaxy.people.Camp;
+import dev.primordia.core.galaxy.people.Cities;
+import dev.primordia.core.galaxy.people.City;
 import dev.primordia.core.faction.Memory;
 import dev.primordia.core.galaxy.people.Need;
 import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.core.galaxy.people.Uplift;
 import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
@@ -105,9 +110,64 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             Codec.INT.fieldOf("b").forGetter(PlanetPeople.Bond::b),
             WorldCodecs.byName(PlanetPeople.Tie.class).fieldOf("tie").forGetter(PlanetPeople.Bond::tie)).apply(i, PlanetPeople.Bond::new));
 
-    private static final Codec<PlanetPeople.Uplift> UPLIFT = RecordCodecBuilder.create(i -> i.group(
-            WorldCodecs.field(Codec.STRING, "team", "").forGetter(PlanetPeople.Uplift::team),
-            WorldCodecs.field(Codec.LONG, "day", -1L).forGetter(PlanetPeople.Uplift::day)).apply(i, PlanetPeople.Uplift::new));
+    private static final Codec<City> CITY = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("index").forGetter(City::index),
+            Codec.INT.fieldOf("x").forGetter(City::x),
+            Codec.INT.fieldOf("z").forGetter(City::z),
+            Codec.INT.fieldOf("founder").forGetter(City::founder),
+            Codec.INT.fieldOf("nation").forGetter(City::nation),
+            WorldCodecs.field(Codec.STRING, "name", "").forGetter(City::name),
+            WorldCodecs.field(WorldCodecs.byName(CitySize.class), "size", CitySize.TOWN).forGetter(City::size),
+            WorldCodecs.field(Codec.INT, "wealth", 0).forGetter(City::wealth),
+            WorldCodecs.field(Codec.INT, "garrison", 0).forGetter(City::garrison),
+            WorldCodecs.field(Codec.INT, "engines", 0).forGetter(City::engines),
+            WorldCodecs.field(Codec.INT, "wall", 0).forGetter(City::wall),
+            WorldCodecs.field(Codec.INT, "y", City.UNBUILT).forGetter(City::y),
+            WorldCodecs.field(Codec.INT, "rows", 0).forGetter(City::rows),
+            WorldCodecs.field(WorldCodecs.list(Codec.STRING), "seen", List.of()).forGetter(City::seen),
+            WorldCodecs.field(WorldCodecs.map(Codec.STRING, MEMORIES), "memories", Map.of()).forGetter(City::memories)).apply(i, City::new));
+
+    private static final Codec<Cities.Nation> NATION = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("index").forGetter(Cities.Nation::index),
+            Codec.STRING.fieldOf("colour").forGetter(Cities.Nation::colour),
+            WorldCodecs.field(WorldCodecs.byName(RivalTrait.class), "trait", RivalTrait.BUILDER).forGetter(Cities.Nation::trait)).apply(i, Cities.Nation::new));
+
+    private static final Codec<Cities.Pact> PACT = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("a").forGetter(Cities.Pact::a),
+            Codec.INT.fieldOf("b").forGetter(Cities.Pact::b),
+            WorldCodecs.byName(Cities.State.class).fieldOf("state").forGetter(Cities.Pact::state)).apply(i, Cities.Pact::new));
+
+    private static final Codec<Cities.March> MARCH = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("from").forGetter(Cities.March::from),
+            Codec.INT.fieldOf("to").forGetter(Cities.March::to),
+            Codec.INT.fieldOf("nation").forGetter(Cities.March::nation),
+            Codec.INT.fieldOf("vehicles").forGetter(Cities.March::vehicles),
+            Codec.LONG.fieldOf("day").forGetter(Cities.March::day)).apply(i, Cities.March::new));
+
+    private static final Codec<Cities.Program> PROGRAM = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.byName(Cities.Stage.class).fieldOf("stage").forGetter(Cities.Program::stage),
+            WorldCodecs.field(Codec.INT, "dawns", 0).forGetter(Cities.Program::dawns)).apply(i, Cities.Program::new));
+
+    static final Codec<Cities> CITIES = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(CITY), "cities", List.of()).forGetter(Cities::cities),
+            WorldCodecs.field(WorldCodecs.list(NATION), "nations", List.of()).forGetter(Cities::nations),
+            WorldCodecs.field(WorldCodecs.list(PACT), "pacts", List.of()).forGetter(Cities::pacts),
+            WorldCodecs.field(WorldCodecs.list(MARCH), "marches", List.of()).forGetter(Cities::marches),
+            WorldCodecs.field(Codec.INT, "calm", 0).forGetter(Cities::calm),
+            WorldCodecs.field(Codec.INT, "united", -1).forGetter(Cities::united),
+            WorldCodecs.field(PROGRAM, "program", Cities.Program.NONE).forGetter(Cities::program)).apply(i, (c, n, p, m, calm, united, program) -> new Cities(c, n, p, m, calm, united, program).mended()));
+
+    private static final Codec<Uplift> UPLIFT = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(Codec.STRING, "team", "").forGetter(Uplift::team),
+            WorldCodecs.field(Codec.INT, "camp", -1).forGetter(Uplift::camp),
+            WorldCodecs.field(Codec.INT, "city", -1).forGetter(Uplift::city),
+            WorldCodecs.field(Codec.INT, "x", 0).forGetter(Uplift::x),
+            WorldCodecs.field(Codec.INT, "y", 0).forGetter(Uplift::y),
+            WorldCodecs.field(Codec.INT, "z", 0).forGetter(Uplift::z),
+            WorldCodecs.field(Codec.INT, "dawns", 0).forGetter(Uplift::dawns),
+            WorldCodecs.field(Codec.BOOL, "done", false).forGetter(Uplift::done),
+            WorldCodecs.field(Codec.INT, "away", 0).forGetter(Uplift::away),
+            WorldCodecs.field(Codec.STRING, "lapsed", "").forGetter(Uplift::lapsed)).apply(i, Uplift::new));
 
     static final Codec<PlanetPeople> PEOPLE = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("planet").forGetter(PlanetPeople::planet),
@@ -116,7 +176,9 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(WorldCodecs.list(CAMP), "camps", List.of()).forGetter(PlanetPeople::camps),
             WorldCodecs.field(WorldCodecs.list(BOND), "bonds", List.of()).forGetter(PlanetPeople::bonds),
             WorldCodecs.field(WorldCodecs.list(Codec.STRING), "allies", List.of()).forGetter(PlanetPeople::allies),
-            WorldCodecs.field(UPLIFT, "uplift", PlanetPeople.Uplift.NONE).forGetter(PlanetPeople::uplift)).apply(i, PlanetPeople::new));
+            WorldCodecs.field(UPLIFT, "uplift", Uplift.NONE).forGetter(PlanetPeople::uplift),
+            CITIES.optionalFieldOf("cities").forGetter(PlanetPeople::cities)).apply(i, (planet, seed, day, camps, bonds, allies, uplift, cities) ->
+                    new PlanetPeople(planet, seed, day, camps, bonds, allies, uplift, cities.filter(c -> !c.cities().isEmpty()))));
 
     static final Codec<Map<String, PlanetPeople>> CODEC = WorldCodecs.field(WorldCodecs.map(Codec.STRING, PEOPLE), "peoples", Map.of()).codec();
     public static final Kind<Map<String, PlanetPeople>, PlanetPeoplesData> KIND = WorldStore.kind(NAME, SaveFormats.PLANET_PEOPLES, CODEC, Map::of, PlanetPeoplesData::new);

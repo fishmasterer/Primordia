@@ -1,0 +1,27 @@
+{
+ "model": "primordia:parts/shock_horn",
+ "slot": "detail",
+ "family": "plate",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 90,
+ "tiers": 3,
+ "reach": 0.5,
+ "stats": {
+  "attack": 2,
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:stun_touch"
+ ],
+ "unlock": {
+  "type": "space"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 1
+ },
+ "moves": [
+  "primordia:stun_sweep"
+ ]
+}

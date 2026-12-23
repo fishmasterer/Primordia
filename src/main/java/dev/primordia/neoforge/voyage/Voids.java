@@ -338,6 +338,8 @@ public final class Voids {
         private boolean gloam;
         /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
         private boolean gaveUp;
+        /** It has fired at somebody: only a ship that fights teaches a weapon part ({@link dev.primordia.neoforge.progress.SpaceParts}). */
+        private boolean fought;
 
         /** Its engines are stopped: it drops what it carries, as if brought down, and leaves the fight. Once. */
         void giveUp(@Nullable ServerPlayer by) {
@@ -370,9 +372,9 @@ public final class Voids {
         /** The last player who hit it, who hears its terms. */
         @Nullable private java.util.UUID lastBy;
 
-        /** Whether it can be disabled: never while a colony raid owns it; not yet the Gloam's (B2 step 1 turns them on). Those give up instead. */
+        /** Whether it can be disabled: never while a colony raid owns it (it gives up its cargo instead). The Gloam's can (design 4.9). */
         public boolean canDisable() {
-            return !raiding && !gloam;
+            return !raiding;
         }
 
         @Override
@@ -729,6 +731,7 @@ public final class Voids {
             }
             if (can) {
                 charging = 0;
+                fought = true;
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
                 readyAt = sl.getGameTime() + spec.fireTicks() - spec.windupTicks(); // the charge is part of the time between shots, as the kind's file and FightModel count it
                 if (random.nextDouble() < spec.accuracy()) {
@@ -867,6 +870,7 @@ public final class Voids {
                 if (by != null) {
                     downed(by);
                     dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : ring >= 0 ? ring : Planets.at(sl).map(Planet::ring).orElse(1), by);
+                    if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
                 }
             }
@@ -1287,6 +1291,20 @@ public final class Voids {
     public static CorsairEntity forTestsShip(ServerLevel level, BlockPos at, ShipKind kind) {
         CorsairEntity c = CORSAIR.get().create(level);
         c.fly(false, kind, random(level));
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    /** A Corsair's design, for tests. */
+    public static dev.primordia.core.voyage.ship.ShipLayout forTestsCorsairDesign(ServerLevel level) {
+        return dev.primordia.core.voyage.ship.Yards.corsair(random(level));
+    }
+
+    /** A Gloam ship, for tests. */
+    public static CorsairEntity forTestsGloam(ServerLevel level, BlockPos at) {
+        CorsairEntity c = CORSAIR.get().create(level);
+        c.fly(true, ShipKind.FIGHTER, random(level));
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         level.addFreshEntity(c);
         return c;

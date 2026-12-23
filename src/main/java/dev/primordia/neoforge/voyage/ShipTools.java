@@ -82,6 +82,7 @@ public final class ShipTools {
                     .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave().build("ship_shot"));
 
     static final DustParticleOptions BEAM_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.55f, 0.2f), 0.9f);
+    static final DustParticleOptions PARTICLE_TRAIL = new DustParticleOptions(new Vector3f(0.7f, 0.45f, 1f), 1.2f);
     static final DustParticleOptions LIFT_TRAIL = new DustParticleOptions(new Vector3f(0.55f, 0.95f, 1f), 1.1f);
 
     /** Tests turn the PvP option on without touching the server's config. */
@@ -245,6 +246,7 @@ public final class ShipTools {
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - t.energy());
         ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
+        dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(part.id, cooldown));
     }
@@ -332,7 +334,7 @@ public final class ShipTools {
         if (ship.wardUp() && ship.shieldPool() < ship.shieldMax() && ship.tickCount - ship.lastHit > Combat.SHIELD_CALM_SECONDS * 20) {
             var run = ship.running();
             ship.setShieldPool(ship.shieldPool() + Combat.refill(ship.shieldMax(), dev.primordia.core.voyage.ship.PowerRules.share(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD),
-                    dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD)));
+                    dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
         }
         // Knocked-out pips come back, four times as fast with crew at the engine station.
         ship.mendKnocks(ship.stationSeat() >= 0 && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
@@ -357,6 +359,7 @@ public final class ShipTools {
     static void tick(ServerLevel level, ShipEntity ship) {
         Sculpting.tick(level, ship);
         locks(level, ship);
+        Turrets.tick(level, ship);
         if (ship.belt.held.isEmpty()) return;
         for (Iterator<Map.Entry<UUID, Held>> it = ship.belt.held.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
@@ -493,6 +496,7 @@ public final class ShipTools {
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
+            case PARTICLE_BEAM -> fire(p, ship, h.part, PARTICLE_TRAIL, SoundEvents.BEACON_ACTIVATE, 1.4f);
             default -> { }
         }
         if (h.part.standing() < 0) Standing.toolUsed(p, h.part, ship.blockPosition(), false);
@@ -537,6 +541,7 @@ public final class ShipTools {
         }
         if (mayHurt(p, ship, a.target())) {
             ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), SideEffect.Hit.COMBATANT);
+            Turrets.mark(ship, a.target());
             a.target().hurt(new ShipShot(p.damageSources().playerAttack(p), part), t.damage());
         } else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
     }
@@ -618,7 +623,10 @@ public final class ShipTools {
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(ShipPart.STATIC_LANCE), a.end(), ParticleTypes.ELECTRIC_SPARK);
         sound(ship, SoundEvents.TRIDENT_THUNDER.value(), 1.8f);
         if (!(a.target() instanceof ShipEntity hit)) return true; // it only troubles ships; a miss still spends the bolt
-        if (mayHurt(p, ship, hit)) hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+        if (mayHurt(p, ship, hit)) {
+            Turrets.mark(ship, hit);
+            hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+        }
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
         return true;
     }
@@ -631,7 +639,7 @@ public final class ShipTools {
 
     /**
      * A Static lance struck a ship: sparks. A Corsair with its engines stopped limps while its shield holds and is adrift
-     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's, the Gloam's) gives
+     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's) gives
      * up its cargo as before.
      */
     static void lanced(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {
@@ -650,6 +658,7 @@ public final class ShipTools {
         ShotEntity s = SHOT.get().create(ship.level());
         if (s == null) return false;
         s.arm(part, p, ship, target);
+        if (target != null) Turrets.mark(ship, target);
         Vec3 from = ship.muzzle(part);
         s.moveTo(from.x, Math.min(from.y, ship.getY() + 1) - 0.4, from.z);
         s.setDeltaMovement(speed);
@@ -740,6 +749,7 @@ public final class ShipTools {
      */
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
+        dev.primordia.neoforge.voyage.people.PlanetCities.struck(level, at.x, at.z, shooter);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
             if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);

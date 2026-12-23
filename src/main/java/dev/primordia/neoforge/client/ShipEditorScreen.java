@@ -554,7 +554,7 @@ public class ShipEditorScreen extends Screen {
     private String unlock(Entry e) {
         if (e.own() != null) return "";
         if (e.tool() != null) return ShipRules.available(e.tool(), found) || from.belt().contains(e.tool()) ? "" : e.tool().unlock;
-        if (e.variant() != null) return FlightCheck.available(e.variant(), found) || from.count(e.module()) > 0 ? "" : e.variant().unlock();
+        if (e.variant() != null) return FlightCheck.available(e.variant(), found) || from.count(e.module()) > 0 ? "" : e.variant().missing(found);
         if (e.ship() != null) for (Placed p : ShipLayout.starter(e.ship()).modules()) {
             String u = unlock(Entry.of(p.id()));
             if (!u.isEmpty()) return u;
@@ -693,14 +693,20 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What a module gives, the main thing first: "+6 thrust". Nearly everything gives some hull, so that comes last. */
-    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "belt", "carry", "shield", "hull");
+    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "hull");
 
     private static List<String> gives(ModuleVariant v) {
         List<String> out = new ArrayList<>();
         int[] n = v.gives().values();
         for (String key : GIVES) {
             int by = n[ModuleVariant.Gives.KEYS.indexOf(key)];
-            if (by != 0) out.add((by > 0 ? "+" : "\u2212") + Math.abs(by) + " " + Tidepool.tr("voyage.editor.gives." + (key.equals("seats") && by == 1 ? "seat" : key)));
+            if (by == 0) continue;
+            // Against the plain part: "+30% repair speed". A drive says what mass it throws.
+            if (key.equals("throw")) out.add(Tidepool.tr("voyage.editor.gives.throw", by));
+            else if (key.equals("mend") || key.equals("spool") || key.equals("refill")) {
+                if (by != 100) out.add((by > 100 ? "+" : "\u2212") + Math.abs(by - 100) + "% " + Tidepool.tr("voyage.editor.gives." + key));
+            }
+            else out.add((by > 0 ? "+" : "\u2212") + Math.abs(by) + " " + Tidepool.tr("voyage.editor.gives." + (key.equals("seats") && by == 1 ? "seat" : key)));
         }
         return out;
     }

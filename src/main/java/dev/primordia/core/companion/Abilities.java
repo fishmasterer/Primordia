@@ -66,6 +66,9 @@ public final class Abilities {
     /** Sucker mouth on land (the Tide Pool's drain): a bite heals you for a share of it. */
     public static final String DRAIN_BITE = "primordia:drain_bite";
 
+    /** The stunning Space parts: in social stance, blows are held back ({@link WeaponRules#HELD_BACK}). */
+    public static final String STUN_TOUCH = "primordia:stun_touch";
+
     /** Keys Z, X, C and G. */
     public static final int KEYS = 4;
 
@@ -88,6 +91,11 @@ public final class Abilities {
             .builtin(SPIT_GLAND, AbilityDef.passive(SPIT_GLAND, "Spit gland", "Lets you spit at things out of reach."))
             .builtin(Shot.QUILLS.ability, AbilityDef.passive(Shot.QUILLS.ability, "Quill shot", "Lets you loose a fan of quills at things close by."))
             .builtin(Shot.ACID.ability, AbilityDef.passive(Shot.ACID.ability, "Acid gland", "Lets you lob acid that leaves a burning pool."))
+            .builtin(Shot.BEAM.ability, AbilityDef.passive(Shot.BEAM.ability, "Beam organ", "Lets you fire a fast bolt of light."))
+            .builtin(Shot.RAIL.ability, AbilityDef.passive(Shot.RAIL.ability, "Rail spine", "Lets you fire a spike that hits hard from far off, after a long wind-up."))
+            .builtin(Shot.STUN.ability, AbilityDef.passive(Shot.STUN.ability, "Stun gland", "Lets you fire a bolt that stuns and never kills."))
+            .builtin(Shot.SPARKS.ability, AbilityDef.passive(Shot.SPARKS.ability, "Shock fan", "Lets you throw three sparks that stun and never kill."))
+            .builtin(STUN_TOUCH, AbilityDef.passive(STUN_TOUCH, "Stun touch", "In social stance your bare blows and your pack's do half the damage and never kill."))
             .builtin(HEATPROOF, AbilityDef.passive(HEATPROOF, "Heatproof", "Fire and lava hurt half as much; you stop burning as soon as you leave the fire."))
             .builtin(FUNGIVORE, AbilityDef.passive(FUNGIVORE, "Fungus eater", "Nether fungus, roots and wart are full meals that earn DNA."))
             .builtin(BLINK, AbilityDef.passive(BLINK, "Blink", "Dash becomes a short teleport the way you look. Gives Dash on its own."))

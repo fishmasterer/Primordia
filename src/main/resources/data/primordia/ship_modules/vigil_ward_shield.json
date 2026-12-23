@@ -1,0 +1,27 @@
+{
+  "kind": "shield",
+  "name": "Vigil ward shield",
+  "description": "A guard's ward: a deep, quick pool that is heavy and wants power.",
+  "class": "B",
+  "mass": 33,
+  "power": 4,
+  "gives": {"shield": 58, "refill": 104},
+  "cost": {"minecraft:amethyst_shard": 12, "minecraft:iron_ingot": 8, "minecraft:diamond": 2},
+  "unlock": "corsair+rank4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "2E4A7A", "engine": "2E343E", "glow": "FFF0A0"},
+  "boxes": [
+    [2, 0, 2, 14, 2, 14, "engine"],
+    [5.5, 2, 5.5, 10.5, 9, 10.5, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [5, 9, 5, 11, 10.5, 11, "trim"],
+    [12, 2, 3, 13.6, 10, 13, "trim"],
+    [2.4, 2, 3, 4, 10, 13, "trim"],
+    [13.6, 3, 4.5, 14.4, 8.5, 11.5, "hull"],
+    [1.6, 3, 4.5, 2.4, 8.5, 11.5, "hull"]
+  ],
+  "joints": [
+    {"side": ["right"], "with": "joined", "hide": [5]},
+    {"side": ["left"], "with": "joined", "hide": [6]}
+  ]
+}

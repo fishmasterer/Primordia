@@ -309,9 +309,12 @@ public class HailScreen extends Screen {
         /** Filling the tank of the ship that stands at the post, paid for by how empty it is. */
         static final String REFILL = "refill";
 
-        /** Mending or a refill: something done for the ship at the post, which the yard sells even when it is shut. */
-        boolean mends() {
-            return MEND.equals(id) || REFILL.equals(id);
+        /** A Monolith ({@link EmpireRules#sellsMonoliths}). */
+        static final String MONOLITH = "monolith";
+
+        /** Mending, a refill or a Monolith: something with a name and a rule of its own, which is sold even when the yard is shut. */
+        boolean apart() {
+            return MEND.equals(id) || REFILL.equals(id) || MONOLITH.equals(id);
         }
 
         /** The tool this is a licence for, or null. */
@@ -323,7 +326,7 @@ public class HailScreen extends Screen {
 
     /** Whether something may be bought now. Tools have rules of their own, so a yard shut for its modules still sells them. */
     private boolean open(Good q) {
-        return q.no.isEmpty() && (q.mends() || q.tool() != null || yard().getString("Shut").isEmpty());
+        return q.no.isEmpty() && (q.apart() || q.tool() != null || yard().getString("Shut").isEmpty());
     }
 
     private CompoundTag yard() {
@@ -334,6 +337,7 @@ public class HailScreen extends Screen {
         List<Good> out = new ArrayList<>();
         if (yard().contains("Mend")) out.add(new Good(Good.MEND, null, yard().getCompound("Mend").getInt("Price"), yard().getCompound("Mend").getString("No")));
         if (yard().contains("Refill")) out.add(new Good(Good.REFILL, null, yard().getCompound("Refill").getInt("Price"), yard().getCompound("Refill").getString("No")));
+        if (yard().contains("Monolith")) out.add(new Good(Good.MONOLITH, null, yard().getCompound("Monolith").getInt("Price"), yard().getCompound("Monolith").getString("No")));
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
@@ -481,7 +485,7 @@ public class HailScreen extends Screen {
                     int y = goodY(goods, i);
                     if (y < 0 || q == Good.TOOLS) continue;
                     var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.money(q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
-                            open(q), false, () -> send(q.mends() ? q.id : q.ship == null ? "licence" : "buyship", arg));
+                            open(q), false, () -> send(q.apart() ? q.id : q.ship == null ? "licence" : "buyship", arg));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q))));
                 }
             }
@@ -1173,7 +1177,7 @@ public class HailScreen extends Screen {
 
     /** What a thing for sale is, and why it can't be bought now. */
     private String tip(Good q) {
-        String about = q.mends() ? Tidepool.tr("voyage.yard." + q.id + "_tip") : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        String about = q.apart() ? Tidepool.tr("voyage.yard." + q.id + "_tip") : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
         return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, name());
     }
 
@@ -1196,7 +1200,7 @@ public class HailScreen extends Screen {
             boolean ok = open(q) || q.no.equals("yard_had") && (q.tool() != null || shut.isEmpty());
             if (q == Good.TOOLS) {
                 g.drawString(font, Tidepool.tr("voyage.yard.tools"), x, y + 3, T.head(), false);
-            } else if (q.mends()) {
+            } else if (q.apart()) {
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard." + q.id), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.tool() != null) {
                 BeltClient.thumb(g, q.tool(), x + 7, y + 6, 12, trim, 0xFFFFFF);

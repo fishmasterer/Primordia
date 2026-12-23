@@ -200,6 +200,7 @@ public final class SaveFormats {
             .step(2, SaveFormats::realmsMemories)
             .step(3, SaveFormats::realmsMinds)
             .step(4, SaveFormats::realmsPactBars)
+            .step(5, SaveFormats::realmsYoung)
             .build();
 
     /**
@@ -235,6 +236,11 @@ public final class SaveFormats {
      * step changes nothing.
      */
     static CompoundTag realmsMinds(CompoundTag in) {
+        return in;
+    }
+
+    /** v6 (Monoliths): optional {@code Young}, the empires that began in this world. An older world has none, so the step changes nothing. */
+    static CompoundTag realmsYoung(CompoundTag in) {
         return in;
     }
 
@@ -534,11 +540,30 @@ public final class SaveFormats {
             .step(3, SaveFormats::planetsKeepTheirLife)
             .build();
 
-    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps, by planet (0.31.x, P5-a). */
+    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps and city world's cities, by planet (0.31.x, P5-a). Version 3 may hold cities (P6-a), which an older one would drop. */
     public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::campsRememberByKind)
+            .step(2, Versioned.introduced())
+            .step(3, SaveFormats::monolithsAtWork)
             .build();
+
+    /** v4 (Monoliths): {@code uplift} says which camp or city a Monolith raises, where it stands and how far it is. Nothing ever wrote the shape from before. */
+    static CompoundTag monolithsAtWork(CompoundTag in) {
+        CompoundTag peoples = in.getCompound("peoples");
+        for (String planet : peoples.getAllKeys()) {
+            CompoundTag none = new CompoundTag();
+            none.putString("team", "");
+            none.putInt("camp", -1);
+            none.putInt("city", -1);
+            for (String zero : new String[]{"x", "y", "z", "dawns"}) none.putInt(zero, 0);
+            none.putBoolean("done", false);
+            none.putInt("away", 0);
+            none.putString("lapsed", "");
+            peoples.getCompound(planet).put("uplift", none);
+        }
+        return in;
+    }
 
     /**
      * P5-b: a camp keeps one memory a kind for each team, as brief G's engine does, where P5-a kept a list of events.

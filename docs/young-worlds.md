@@ -2,7 +2,7 @@
 
 Brief E of the Spore parity list (project folder `handoff/spore-parity/e-young-worlds.md`). Its first part, tribes and
 cities on other planets, is built from the planets briefs P5 and P6 instead. A planet's saved character alone says who
-lives there; nothing here places a people of its own.
+lives there; nothing here places a people of its own. Its second part, Monoliths, is in `docs/planet-peoples.md`, "Monoliths", beside the peoples it raises.
 
 ## Sanctuary planets
 

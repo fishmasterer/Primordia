@@ -36,7 +36,7 @@ public final class ShipReasons {
             double most = switch (this) {
                 case MASS -> Math.max(1, s.carry());
                 case HULL -> ShipStats.MAX_HULL;
-                case SHIELD -> 60;
+                case SHIELD -> 65;
                 case CARGO -> ShipStats.MAX_CARGO;
                 case SEATS -> ShipStats.MAX_SEATS;
                 case TANK -> ShipStats.MAX_ENERGY;
@@ -63,14 +63,15 @@ public final class ShipReasons {
                 yield "Mass " + value + ": " + parts(l, ModuleVariant::mass) + tools(l) + ". " + gear;
             }
             case HULL -> "Hull " + value + ": " + parts(l, v -> v.gives().hull()) + "." + capped(sum(l, v -> v.gives().hull()), ShipStats.MIN_HULL, ShipStats.MAX_HULL);
-            case SHIELD -> value > 0 ? "While it is up, the Ward shield's pool holds " + value + "% of the hull and takes hits first." : "No Ward shield aboard. One holds a pool that takes hits before the hull.";
+            case SHIELD -> value > 0 ? "While it is up, the Ward shield's pool holds " + value + "% of the hull and takes hits first." + pace(s.refill(), " It refills %d%% %s than the plain one.", "faster", "slower") : "No Ward shield aboard. One holds a pool that takes hits before the hull.";
             case CARGO -> value > 0 ? "Cargo " + value + ": " + parts(l, v -> v.gives().cargo()) + "." + capped(sum(l, v -> v.gives().cargo()), 0, ShipStats.MAX_CARGO) : "No hold aboard. Add one to carry items.";
             case SEATS -> "Crew " + value + ": " + parts(l, v -> v.gives().seats()) + "." + capped(sum(l, v -> v.gives().seats()), 1, ShipStats.MAX_SEATS) + rooms(l, s);
             case TANK -> "Energy " + value + ": " + parts(l, v -> v.gives().energy()) + ". " + (s.ring() == 0 ? "There is no drive to use it."
                     : "The drive's longest hop uses " + s.ring() + ".") + capped(sum(l, v -> v.gives().energy()), 1, ShipStats.MAX_ENERGY);
-            case REACH -> s.ring() == 0 ? "No star drive aboard, so it can't hop." : "Reach " + value + ": the level " + s.ring() + " drive throws " + ShipStats.THROW + " mass "
-                    + (int) dev.primordia.core.galaxy.DriveRange.of(s.ring()) + " far. " + (s.mass() <= ShipStats.THROW ? "Mass " + s.mass() + " takes nothing off."
-                    : "Mass " + s.mass() + " shortens it: take " + (s.mass() - ShipStats.THROW) + " off for all of it.");
+            case REACH -> s.ring() == 0 ? "No star drive aboard, so it can't hop." : "Reach " + value + ": the level " + s.ring() + " drive throws " + s.thrown() + " mass "
+                    + (int) dev.primordia.core.galaxy.DriveRange.of(s.ring()) + " far. " + (s.mass() <= s.thrown() ? "Mass " + s.mass() + " takes nothing off."
+                    : "Mass " + s.mass() + " shortens it: take " + (s.mass() - s.thrown()) + " off for all of it.")
+                    + pace(s.spool(), " It takes %d%% %s to charge than the plain one.", "longer", "less");
             case SPEED -> {
                 int push = sum(l, v -> v.gives().thrust()), drag = s.mass() / ShipStats.MASS_A_SPEED, free = ShipStats.COAST + push - drag;
                 yield "Speed " + value + ": any ship starts at " + ShipStats.COAST + ", " + (push > 0 ? "engines give " + push : "no engine pushes it") + ", mass " + s.mass() + " takes " + drag + "."
@@ -85,6 +86,11 @@ public final class ShipReasons {
                         + capped(ShipStats.TURN + more - off, ShipStats.MIN_TURN, ShipStats.MAX_TURN);
             }
         };
+    }
+
+    /** A sentence on how far a pace in hundredths is from the plain one, or "". */
+    private static String pace(int v, String says, String over, String under) {
+        return v == 100 ? "" : String.format(java.util.Locale.ROOT, says, Math.abs(v - 100), v > 100 ? over : under);
     }
 
     /** What each room aboard does, and which do nothing yet because nobody can walk to them. */

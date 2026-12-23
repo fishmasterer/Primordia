@@ -2,6 +2,7 @@ package dev.primordia.core.galaxy.people;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
@@ -14,9 +15,10 @@ import java.util.function.UnaryOperator;
  * @param camps  its camps, in the order of P1's places
  * @param bonds  one for each two camps
  * @param allies teams all of whose camps came to be Friendly with them: the people are their allies for good
- * @param uplift the team raising these people toward cities and the day it began, or {@link Uplift#NONE} (brief E2)
+ * @param uplift the Monolith at work on these people, or that was, or {@link Uplift#NONE}
+ * @param cities its cities and nations, on a world that has those, or whose camp a Monolith raised
  */
-public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds, List<String> allies, Uplift uplift) {
+public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds, List<String> allies, Uplift uplift, Optional<Cities> cities) {
     public PlanetPeople {
         camps = List.copyOf(camps);
         bonds = List.copyOf(bonds);
@@ -25,16 +27,7 @@ public record PlanetPeople(String planet, long seed, long day, List<Camp> camps,
     }
 
     public PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds) {
-        this(planet, seed, day, camps, bonds, List.of(), Uplift.NONE);
-    }
-
-    /** Who is raising a tribe world toward cities, from when; P6 builds the city over the days after (brief E2). */
-    public record Uplift(String team, long day) {
-        public static final Uplift NONE = new Uplift("", -1);
-
-        public boolean none() {
-            return team.isEmpty();
-        }
+        this(planet, seed, day, camps, bonds, List.of(), Uplift.NONE, Optional.empty());
     }
 
     /** How two camps get on. */
@@ -59,26 +52,35 @@ public record PlanetPeople(String planet, long seed, long day, List<Camp> camps,
     }
 
     public PlanetPeople withDay(long d) {
-        return new PlanetPeople(planet, seed, d, camps, bonds, allies, uplift);
+        return new PlanetPeople(planet, seed, d, camps, bonds, allies, uplift, cities);
     }
 
     public PlanetPeople withCamps(List<Camp> c) {
-        return new PlanetPeople(planet, seed, day, c, bonds, allies, uplift);
+        return new PlanetPeople(planet, seed, day, c, bonds, allies, uplift, cities);
+    }
+
+    public PlanetPeople withCities(Cities c) {
+        return new PlanetPeople(planet, seed, day, camps, bonds, allies, uplift, Optional.of(c));
     }
 
     public PlanetPeople withAllies(List<String> a) {
-        return new PlanetPeople(planet, seed, day, camps, bonds, a, uplift);
+        return new PlanetPeople(planet, seed, day, camps, bonds, a, uplift, cities);
     }
 
     public PlanetPeople withUplift(Uplift u) {
-        return new PlanetPeople(planet, seed, day, camps, bonds, allies, u);
+        return new PlanetPeople(planet, seed, day, camps, bonds, allies, u, cities);
     }
 
     /** The same people with camps {@code a} and {@code b} now getting on as {@code tie}. */
     public PlanetPeople withTie(int a, int b, Tie tie) {
         List<Bond> out = new ArrayList<>();
         for (Bond x : bonds) out.add(x.has(a) && x.has(b) && a != b ? new Bond(x.a(), x.b(), tie) : x);
-        return new PlanetPeople(planet, seed, day, camps, out, allies, uplift);
+        return new PlanetPeople(planet, seed, day, camps, out, allies, uplift, cities);
+    }
+
+    /** Whether a camp is a city now, raised by a Monolith. */
+    public boolean grown(int camp) {
+        return uplift.grown(camp);
     }
 
     /** The same people with camp {@code i} changed. */

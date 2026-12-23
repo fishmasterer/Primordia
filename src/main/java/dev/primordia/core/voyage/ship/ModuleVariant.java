@@ -21,7 +21,7 @@ import java.util.Set;
  * @param shipClass the least class of ship that takes it; for a reactor, the class it makes its ship
  * @param power     what it wants when it runs at full
  * @param cost      items by id, carried to the pad
- * @param unlock    the find that makes it available, or "" for one every pad has
+ * @param unlock    the find that makes it available, or "" for one every pad has; with several, all are needed: {@code corsair+rank9}
  * @param limit     the most of it a ship may have, 0 for any number
  * @param joins     the faces another module can snap onto
  * @param open      the face that must stay clear (an engine's back, a hardpoint's front, the way out of a bay door), or null
@@ -41,6 +41,16 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
         boxes = List.copyOf(boxes);
         joints = List.copyOf(joints);
+    }
+
+    /** The finds it takes to have it, none for one every pad has. */
+    public List<String> needs() {
+        return unlock.isEmpty() ? List.of() : List.of(unlock.split("\\+"));
+    }
+
+    /** The first of {@link #needs} that isn't among these finds, or "" when it is open. */
+    public String missing(Set<String> found) {
+        return needs().stream().filter(n -> !found.contains(n)).findFirst().orElse("");
     }
 
     /**
@@ -84,14 +94,19 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      * @param belt   tool belt slots
      * @param carry  mass this gear holds up
      * @param shield the share of a hit it takes off while up, in hundredths
+     * @param turret how many turrets it is, which fire by themselves
+     * @param mend   a reactor's: how fast knocked-out pips come back, in hundredths of the plain pace, or 0 for the plain one
+     * @param throwing a drive's: the mass it carries its whole range, or 0 for {@link ShipStats#THROW}
+     * @param spool  a drive's: how long it charges, in hundredths of the plain time, or 0 for the plain one
+     * @param refill a shield's: how fast its pool refills, in hundredths of the plain pace, or 0 for the plain one
      */
     public record Gives(int thrust, int turn, int seats, int cargo, int pens, int hull, int energy, int make, int ring, int belt,
-                        int carry, int shield) {
-        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield");
+                        int carry, int shield, int turret, int mend, int throwing, int spool, int refill) {
+        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret", "mend", "throw", "spool", "refill");
 
         /** The numbers in {@link #KEYS} order. */
         public int[] values() {
-            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield};
+            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret, mend, throwing, spool, refill};
         }
     }
 
@@ -129,7 +144,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                 if (shipClass.compareTo(room.least) < 0) throw bad("a " + room.title + " goes in class " + room.least + " ships or bigger");
             }
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
-                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
+                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14], n[15], n[16]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
                     text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null);

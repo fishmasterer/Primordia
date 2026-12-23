@@ -84,7 +84,7 @@ final class CreatureMoves {
 
     private static Move move(MoveRules.Kind k) {
         return switch (k) {
-            case SPIT, QUILL_FAN, ACID_LOB -> Move.SPIT;
+            case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN -> Move.SPIT;
             case ROAR -> Move.ROAR;
             case LUNGE -> Move.LUNGE;
             default -> Move.NONE;
@@ -195,7 +195,7 @@ final class CreatureMoves {
 
     private void loose(Shot s, LivingEntity t) {
         SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
-        c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.HOSTILE, 1.0f,
+        c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), SpitGlob.sound(s), SoundSource.HOSTILE, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(c.getScale())));
     }
 

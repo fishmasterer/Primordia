@@ -345,11 +345,11 @@ Ward shields,Palisade,Palisade ward shield 3,1,A,3,shield=48;refill=103;hull=0;m
 Ward shields,Palisade,Palisade ward shield 4,3,A,4,shield=50;refill=105;hull=0;mass=11;power=2;needs=corsair
 Ward shields,Palisade,Palisade ward shield 5,3,A,5,shield=52;refill=106;hull=0;mass=14;power=2;needs=corsair
 Ward shields,Palisade,Palisade ward shield 6,3,A,6,shield=54;refill=108;hull=0;mass=16;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 1,3,A,1,shield=47;refill=80;hull=0;mass=5;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 2,1,A,2,shield=49;refill=82;hull=0;mass=8;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 3,3,A,4,shield=52;refill=83;hull=0;mass=12;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 4,3,A,5,shield=55;refill=85;hull=0;mass=16;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 5,3,A,6,shield=57;refill=86;hull=0;mass=19;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 1,3,A,1,shield=50;refill=80;hull=0;mass=5;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 2,1,A,2,shield=52;refill=82;hull=0;mass=8;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 3,3,A,4,shield=55;refill=83;hull=0;mass=12;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 4,3,A,5,shield=58;refill=85;hull=0;mass=16;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 5,3,A,6,shield=60;refill=86;hull=0;mass=19;power=2;needs=corsair
 Ward shields,Glance,Glance ward shield 1,1,A,1,shield=40;refill=125;hull=0;mass=3;power=2;needs=corsair
 Ward shields,Glance,Glance ward shield 2,3,A,2,shield=42;refill=127;hull=0;mass=5;power=2;needs=corsair
 Ward shields,Glance,Glance ward shield 3,3,A,3,shield=44;refill=129;hull=0;mass=7;power=2;needs=corsair
@@ -371,7 +371,7 @@ Ward shields,Greenshell,Greenshell ward shield 3,3,B,9,shield=60;refill=108;hull
 Ward shields,Tortoise,Tortoise ward shield 6,3,B,4,shield=53;refill=80;hull=0;mass=17;power=3;needs=corsair
 Ward shields,Tortoise,Tortoise ward shield 7,3,B,6,shield=58;refill=83;hull=0;mass=26;power=3;needs=corsair
 Ward shields,Tortoise,Tortoise ward shield 8,3,B,9,shield=63;refill=86;hull=0;mass=36;power=3;needs=corsair
-Ward shields,Vigil,Vigil ward shield 1,1,B,4,shield=58;refill=104;hull=0;mass=28;power=4;needs=corsair
+Ward shields,Vigil,Vigil ward shield 1,1,B,4,shield=58;refill=104;hull=0;mass=33;power=4;needs=corsair
 Ward shields,Glance,Glance ward shield 7,3,B,4,shield=46;refill=125;hull=0;mass=12;power=3;needs=corsair
 Ward shields,Glance,Glance ward shield 8,3,B,6,shield=49;refill=128;hull=0;mass=16;power=3;needs=corsair
 Ward shields,Glance,Glance ward shield 9,1,B,7,shield=53;refill=132;hull=0;mass=21;power=3;needs=corsair
@@ -395,9 +395,9 @@ Cockpits,Finch,Finch cockpit 2,4,A,2,seats=2;hull=9;belt=2;mass=20;cargo=0
 Cockpits,Finch,Finch cockpit 3,4,A,4,seats=2;hull=10;belt=2;mass=22;cargo=0
 Cockpits,Finch,Finch cockpit 4,4,A,5,seats=2;hull=12;belt=2;mass=25;cargo=0
 Cockpits,Finch,Finch cockpit 5,4,A,6,seats=3;hull=13;belt=2;mass=27;cargo=0
-Cockpits,Curlew,Curlew cockpit 1,4,A,1,seats=2;hull=10;belt=2;mass=20;cargo=0
+Cockpits,Curlew,Curlew cockpit 1,1,A,1,seats=2;hull=10;belt=2;mass=20;cargo=0
 Cockpits,Curlew,Curlew cockpit 2,4,A,2,seats=2;hull=12;belt=2;mass=23;cargo=0
-Cockpits,Curlew,Curlew cockpit 3,1,A,4,seats=2;hull=13;belt=2;mass=26;cargo=0
+Cockpits,Curlew,Curlew cockpit 3,4,A,4,seats=2;hull=13;belt=2;mass=26;cargo=0
 Cockpits,Curlew,Curlew cockpit 4,4,A,5,seats=2;hull=14;belt=2;mass=29;cargo=0
 Cockpits,Curlew,Curlew cockpit 5,4,A,6,seats=3;hull=16;belt=2;mass=32;cargo=0
 Cockpits,Kestrel,Kestrel cockpit 1,4,A,1,seats=2;hull=14;belt=2;mass=25;cargo=0
@@ -445,10 +445,10 @@ Holds,Barrow,Barrow hold 1,4,A,1,cargo=9;mass=13;hull=2;power=0
 Holds,Barrow,Barrow hold 2,1,A,3,cargo=18;mass=24;hull=2;power=0
 Holds,Barrow,Barrow hold 3,4,A,4,cargo=27;mass=34;hull=2;power=0
 Holds,Barrow,Barrow hold 4,4,A,6,cargo=36;mass=45;hull=2;power=0
-Holds,Creel,Creel hold 1,4,A,1,cargo=9;mass=14;hull=4;power=0
-Holds,Creel,Creel hold 2,4,A,3,cargo=18;mass=25;hull=4;power=0
-Holds,Creel,Creel hold 3,1,A,4,cargo=27;mass=36;hull=4;power=0
-Holds,Creel,Creel hold 4,4,A,6,cargo=36;mass=48;hull=4;power=0
+Holds,Creel,Creel hold 1,4,A,1,cargo=9;mass=14;hull=5;power=0
+Holds,Creel,Creel hold 2,4,A,3,cargo=18;mass=25;hull=5;power=0
+Holds,Creel,Creel hold 3,1,A,4,cargo=27;mass=36;hull=5;power=0
+Holds,Creel,Creel hold 4,4,A,6,cargo=36;mass=48;hull=5;power=0
 Holds,Coffer,Coffer hold 1,4,A,1,cargo=9;mass=12;hull=4;power=1
 Holds,Coffer,Coffer hold 2,4,A,4,cargo=18;mass=22;hull=4;power=1
 Holds,Coffer,Coffer hold 3,4,A,6,cargo=27;mass=32;hull=4;power=1
@@ -477,7 +477,7 @@ Holds,Coffer,Coffer vault 2,1,A,6,cargo=18;mass=36;hull=4;power=1;hidden=18
 Docking collars,Handclasp,Handclasp collar,1,A,1,hull=6;mass=12
 Docking collars,Handclasp slim,Handclasp slim collar,4,A,1,hull=3;mass=7
 Docking collars,Crossing,Crossing collar,4,A,3,hull=8;mass=15
-Docking collars,Reach,Reach collar,1,A,3,hull=5;mass=14
+Docking collars,Reach,Reach collar,1,A,3,hull=5;mass=11
 Docking collars,Anvil,Anvil collar,4,A,3,hull=12;mass=20
 Bay doors,Drawbridge,Drawbridge bay door,1,A,1,hull=10;mass=10
 Bay doors,Long tongue,Long tongue bay door,4,A,1,hull=8;mass=8

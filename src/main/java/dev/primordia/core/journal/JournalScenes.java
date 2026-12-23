@@ -355,6 +355,11 @@ public final class JournalScenes {
                     step("Pick a tool and use it.", "Attack fires, use works tools.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)),
                     step("Hold the Lift beam over a creature.", "Attack sets it down again.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Charge at your pad.", "Or slowly, in daylight.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("minecraft:daylight_detector", Spot.RIGHT)))),
+            new Scene("space_weapons", List.of(
+                    step("Shoot down ships, or strip hulks.", "They teach weapon parts for your body.", item("primordia:launch_pad", Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Hold [key:ability4], then let go.", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
+                    step("At 1 health it is knocked out.", "It lies there for a minute.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.05, Spot.ABOVE_RIGHT)),
+                    step("Greet it and win it over.", "Displays and food, as usual.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_MID), glyph("rapport", Spot.ABOVE_RIGHT)))),
             new Scene("colonies", List.of(
                     step("Use an Outpost Kit on a planet.", "Better planets hold more colonies.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
@@ -365,6 +370,11 @@ public final class JournalScenes {
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("planet_peoples", List.of(
+                    step("Some planets have people.", "Look for fires and city lights.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
+                    step("Come in peace.", "A crowd comes out to stare.", item("primordia:launch_pad", Spot.ABOVE_LEFT), wild(Spot.MID), wild(Spot.RIGHT)),
+                    step("Hurt a city and it shoots back.", "For three days, at your team's ships.", item("minecraft:stone_bricks", Spot.LEFT), item("minecraft:arrow", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.ABOVE_RIGHT)),
+                    step("Cities trade, or go to war.", "The one that wins reaches for space.", item("minecraft:red_banner", Spot.LEFT), item("minecraft:iron_sword", Spot.MID), item("minecraft:yellow_banner", Spot.RIGHT)))),
             new Scene("sickness", List.of(
                     step("A planet falls sick.", "The map marks its star.", wild(Spot.LEFT), item("minecraft:slime_ball", Spot.ABOVE_LEFT), item("minecraft:compass", Spot.RIGHT)),
                     step("Find the sick herds.", "They cough green.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:slime_ball", Spot.ABOVE_MID)),

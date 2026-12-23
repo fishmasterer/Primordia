@@ -27,6 +27,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
   quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
 - A colony's route can only be set to a post that buys its spice.
+- A city of a planet's people works the vent nearest it, within 200 blocks (`docs/planet-peoples.md`, "Cities").
 - **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
   cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
   (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend
@@ -92,7 +93,8 @@ The four written ones, nearest to home. The rest are in "The galaxy's empires".
 `core/galaxy/EmpireGen` makes one empire for every 12 stars from the world seed, the written four among them, so
 the same world always has the same ones: name, colour, temperament, craved spice, a people from the species
 generator, a home star outside the Home Cluster and the Gloam's seventh, and 1 to 4 stars to begin with. Nothing of
-this is saved. What is saved (`primordia_realms`) is who holds which star now and each town's dealings.
+this is saved. Peoples of planets who reach space found empires of their own, which are saved (`docs/planet-peoples.md`, "Reaching space").
+What else is saved (`primordia_realms`) is who holds which star now and each town's dealings.
 
 | Temperament | Nature | A gift is worth | Goes to war at | Feels most |
 | --- | --- | --- | --- | --- |
@@ -163,11 +165,13 @@ Where each kind is fired today:
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
 | `took_star` | a star ceded to you after three beaten war parties (never decays) |
+| `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
+| `raised_us` | the young empire that Monolith made remembers its town (never decays) |
 | `deal_broken` | a lent ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
 | `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
-| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `uplifted`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
 
 The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
 meeting are gone: repeats, fading and fit do their work.
