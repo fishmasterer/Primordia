@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Riptide beam",
+  "name": "Riptide beam 5",
   "description": "Hold attack for a slow, hard beam, as good on a shield as on a hull. Hard and short for its kind, and very thirsty.",
   "class": "C",
   "mass": 29,

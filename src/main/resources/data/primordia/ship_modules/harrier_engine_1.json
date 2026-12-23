@@ -1,6 +1,6 @@
 {
   "kind": "engine",
-  "name": "Harrier engine",
+  "name": "Harrier engine 1",
   "description": "Three nozzles in a claw, made to give chase.",
   "class": "B",
   "mass": 52,

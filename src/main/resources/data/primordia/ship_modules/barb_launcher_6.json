@@ -1,0 +1,29 @@
+{
+  "kind": "hardpoint",
+  "name": "Barb launcher 6",
+  "description": "Locks what you aim at and sends a missile after it. A slim round that reaches a little farther.",
+  "class": "C",
+  "mass": 29,
+  "line": "barb_launcher",
+  "power": 3,
+  "gives": {"hull": 5, "belt": 1},
+  "gun": {"tool": "seeker", "energy": 25, "cooldown": 100, "range": 55, "damage": 18.0},
+  "cost": {"minecraft:iron_block": 7, "minecraft:diamond": 3, "minecraft:gunpowder": 16, "minecraft:ender_pearl": 2},
+  "unlock": "rank10",
+  "size": [1, 1, 2],
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E4D8E0", "trim": "A84A7A", "engine": "4C3E48", "glow": "FF8AC0"},
+  "boxes": [
+    [6.0, 1, 3, 10.0, 14, 16.0, "engine"],
+    [2.5, 3, 2, 13.5, 11, 19.67, "hull"],
+    [3.9, 4, 0.6, 12.1, 10, 26.27, "hull"],
+    [2.1, 6.4, 3, 13.9, 7.6, 16.0, "glow"],
+    [2.6, 4, 19.67, 13.4, 10, 29.6, "engine", "gun"],
+    [3.4, 5, 29.6, 5.1, 9, 30.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [5.9, 5, 29.6, 7.6, 9, 30.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [8.4, 5, 29.6, 10.1, 9, 30.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [10.9, 5, 29.6, 12.6, 9, 30.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [2.2, 10, 21.5, 13.8, 11, 29.2, "trim", "gun"]
+  ]
+}

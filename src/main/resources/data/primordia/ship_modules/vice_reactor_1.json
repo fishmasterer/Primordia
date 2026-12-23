@@ -1,6 +1,6 @@
 {
   "kind": "reactor",
-  "name": "Vice reactor",
+  "name": "Vice reactor 1",
   "description": "Two jaws on a slab of light. Light for a class C reactor.",
   "class": "C",
   "mass": 53,

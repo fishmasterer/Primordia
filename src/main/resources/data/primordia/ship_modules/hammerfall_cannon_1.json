@@ -1,0 +1,22 @@
+{
+  "kind": "hardpoint",
+  "name": "Hammerfall cannon 1",
+  "description": "Hold attack to fire heavy slugs. Hits hardest up close. Heavy and short.",
+  "class": "A",
+  "mass": 9,
+  "line": "hammerfall_cannon",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "pulse_cannon", "energy": 3, "cooldown": 20, "range": 32, "damage": 10.2},
+  "cost": {"minecraft:iron_ingot": 8, "minecraft:blaze_rod": 4, "minecraft:redstone": 4},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "B9B4AC", "trim": "C24A2E", "engine": "3A3836", "glow": "FF8A4A"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [2.5, 2.5, 1, 13.5, 11.5, 10, "engine"],
+    [1.9, 8.5, 2, 14.1, 11, 8, "hull"],
+    [6.1, 5.1, 9, 9.9, 8.9, 14.4, "engine", "gun"],
+    [5.8, 4.8, 14.4, 10.2, 9.2, 15.4, "trim", "gun"]
+  ]
+}

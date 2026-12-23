@@ -1,0 +1,32 @@
+{
+  "kind": "hardpoint",
+  "name": "Ghostwire stream 3",
+  "description": "Hold attack for quick beams, as good on a shield as on a hull. A bare frame round a bright wire, sparing with energy.",
+  "class": "A",
+  "mass": 14,
+  "line": "ghostwire_stream",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "particle_beam", "energy": 6, "cooldown": 12, "range": 51, "damage": 4.3},
+  "cost": {"minecraft:iron_ingot": 10, "minecraft:amethyst_shard": 8, "minecraft:redstone": 12, "minecraft:diamond": 2},
+  "unlock": "rank6",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "F0EEF6", "trim": "9A8AC8", "engine": "504A62", "glow": "D8B8FF"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [5, 4.5, 1.5, 11, 9.5, 10, "glow"],
+    [10.5, 3, 0.8, 12.5, 4.4, 10.8, "trim"],
+    [3.5, 3, 0.8, 5.5, 4.4, 10.8, "trim"],
+    [10.5, 9.6, 0.8, 12.5, 11.0, 10.8, "trim"],
+    [3.5, 9.6, 0.8, 5.5, 11.0, 10.8, "trim"],
+    [3.5, 3, 0.8, 12.5, 11, 2.2, "hull"],
+    [3.5, 3, 9, 12.5, 11, 10.6, "hull"],
+    [4.9, 6.3, 9, 6.3, 7.7, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [4.2, 5.4, 11, 7.0, 8.6, 12.2, "engine", "gun"],
+    [4.2, 5.4, 13.6, 7.0, 8.6, 14.6, "engine", "gun"],
+    [9.7, 6.3, 9, 11.1, 7.7, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [9.0, 5.4, 11, 11.8, 8.6, 12.2, "engine", "gun"],
+    [9.0, 5.4, 13.6, 11.8, 8.6, 14.6, "engine", "gun"]
+  ]
+}

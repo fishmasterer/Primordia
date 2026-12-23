@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Barb launcher",
+  "name": "Barb launcher 3",
   "description": "Locks what you aim at and sends a missile after it. A slim round that reaches a little farther.",
   "class": "B",
   "mass": 16,

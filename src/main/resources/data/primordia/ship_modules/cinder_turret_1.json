@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Cinder turret",
+  "name": "Cinder turret 1",
   "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. An even, steady light.",
   "class": "B",
   "mass": 16,

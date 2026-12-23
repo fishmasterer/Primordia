@@ -1,0 +1,30 @@
+{
+  "kind": "cell",
+  "name": "Great gourd cell 3",
+  "description": "A pressed double gourd: light and tough together, for some power.",
+  "class": "A",
+  "mass": 39,
+  "line": "great_gourd_cell",
+  "power": 1,
+  "gives": {"hull": 8, "energy": 4},
+  "cost": {"minecraft:copper_ingot": 12, "minecraft:iron_ingot": 4, "minecraft:amethyst_shard": 1},
+  "unlock": "rank6",
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "E4C9A0", "trim": "A8482E", "engine": "5E3A2C", "glow": "FF9A5A"},
+  "boxes": [
+    [1.8, 1.5, 1.5, 14.2, 12.85, 14.5, "engine"],
+    [1.0, 3, 3.5, 15.0, 11.45, 12.5, "engine"],
+    [2.8, 12.85, 3.5, 13.2, 13.65, 12.5, "hull"],
+    [6.5, 13.65, 3.2, 9.5, 14.05, 4.4, "glow", {"do": "stretch", "on": "energy", "axis": "x", "from": 0.04, "to": 1}],
+    [6.5, 13.65, 6.9, 9.5, 14.05, 8.1, "glow", {"do": "stretch", "on": "energy", "axis": "x", "from": 0.04, "to": 1}],
+    [6.5, 13.65, 10.6, 9.5, 14.05, 11.8, "glow", {"do": "stretch", "on": "energy", "axis": "x", "from": 0.04, "to": 1}],
+    [6, 3.5, 14.5, 10, 7.5, 15.3, "trim"],
+    [6, 3.5, 0.7, 10, 7.5, 1.5, "trim"],
+    [2.5, 0, 3, 13.5, 1.5, 13, "trim"]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [3, 4, 5]},
+    {"side": ["front"], "with": "joined", "hide": [6]},
+    {"side": ["back"], "with": "joined", "hide": [7]}
+  ]
+}

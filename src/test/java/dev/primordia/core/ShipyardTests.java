@@ -1195,18 +1195,18 @@ public final class ShipyardTests {
     private static final double BELT_MOST = 1.25;
 
     /**
-     * Damage a second of a belt with every weapon fired as soon as it is ready and would hurt, the hardest first, and four plain turrets.
+     * Damage a second of a belt with every weapon fired as soon as it is ready and would hurt, the hardest first, and four of one ballistic turret.
      * A struck ship can't be hurt again for {@link Combat#HURT_TICKS} but for what a harder hit does beyond the last.
      */
-    private static double perSecond(List<ModuleVariant.Gun> belt, boolean shield) {
+    private static double perSecond(List<ModuleVariant.Gun> belt, BeltRules.Tool turret, boolean shield) {
         int n = belt.size() + 1, ticks = 2400, open = 0;
         double[] hits = new double[n], ready = new double[n];
         int[] every = new int[n];
         for (int i = 0; i < n; i++) {
             Combat.Kind k = Combat.kind(i < n - 1 ? belt.get(i).tool() : ShipPart.PULSE_CANNON);
-            double raw = i < n - 1 ? belt.get(i).numbers().damage() : Combat.volley(Combat.MOST_TURRETS);
+            double raw = i < n - 1 ? belt.get(i).numbers().damage() : turret.damage() * Combat.MOST_TURRETS;
             hits[i] = raw * (shield ? k.vsShield : k.vsHull);
-            every[i] = i < n - 1 ? belt.get(i).numbers().cooldown() : Combat.TURRET_COOLDOWN;
+            every[i] = i < n - 1 ? belt.get(i).numbers().cooldown() : turret.cooldown();
         }
         double all = 0;
         for (int t = 0; t < ticks; t++) {
@@ -1227,15 +1227,16 @@ public final class ShipyardTests {
 
     static void balance() {
         Map<ShipPart, Integer> opens = new java.util.LinkedHashMap<>(Map.of(ShipPart.PULSE_CANNON, 1, ShipPart.BEAM, 3, ShipPart.SEEKER, 3, ShipPart.PARTICLE_BEAM, 6));
+        BeltRules.Tool usual = Combat.turretGun(Modules.get("turret").orElseThrow()).numbers(), heavy = Combat.turretGun(Modules.get("hammerfall_turret_2").orElseThrow()).numbers();
         for (int rank : new int[]{3, 6, 10}) for (ShipClass c : ShipClass.values()) for (boolean shield : new boolean[]{true, false}) {
             List<ModuleVariant.Gun> old = new ArrayList<>();
             for (var e : opens.entrySet()) if (e.getValue() <= rank) old.add(plain(e.getKey()));
-            double was = perSecond(old, shield), is = was;
+            double was = perSecond(old, usual, shield), is = was;
             // Its guns share a trigger, so one is held; a launcher and the turrets have their own.
             List<ModuleVariant> open = weapons().stream().filter(v -> v.fired() && rank(v) <= rank && v.shipClass().compareTo(c) <= 0).toList();
             for (ModuleVariant held : open) for (ModuleVariant launcher : open) {
                 if (!held.gun().numbers().held() || launcher.gun().tool() != ShipPart.SEEKER) continue;
-                double then = perSecond(List.of(held.gun(), launcher.gun()), shield);
+                double then = Math.max(perSecond(List.of(held.gun(), launcher.gun()), usual, shield), perSecond(List.of(held.gun(), launcher.gun()), heavy, shield));
                 if (then > is) {
                     is = then;
                 }
@@ -1248,7 +1249,6 @@ public final class ShipyardTests {
             ModuleVariant far = some.stream().max(java.util.Comparator.comparingDouble(v -> v.gun().numbers().range())).orElseThrow();
             check("the " + far.name() + " reaches farthest of class " + c + " and isn't the hardest", some.stream().anyMatch(v -> perTick(v.gun().numbers()) > perTick(far.gun().numbers())));
         }
-        BeltRules.Tool usual = Combat.turretGun(Modules.get("turret").orElseThrow()).numbers();
         check("no turret does more than the plain one", weapons().stream().filter(v -> !v.fired()).allMatch(v -> perTick(v.gun().numbers()) <= perTick(usual)));
         check("mixed turrets take turns, never inside the time a hit protects", Combat.volleyTicks(30, 1) == 30 && Combat.volleyTicks(30, 2) == 15 && Combat.volleyTicks(30, 4) == Combat.HURT_TICKS);
     }
@@ -1785,7 +1785,7 @@ public final class ShipyardTests {
         check("a refit without a collar is refused, whatever the ship had", FlightCheck.error(FlightCheck.of(old.withPaint(1, 2), Set.of(), old, Aboard.NOTHING))
                 .filter(i -> i.code() == Code.MISSING && i.kind() == ModuleKind.COLLAR && i.text().equals("No docking collar.")).isPresent());
         var f = ShipFixes.of(FlightCheck.error(FlightCheck.of(old, Set.of())).orElseThrow(), old, Set.of(), old).orElseThrow();
-        check("one is offered that needs nothing found", f.how() == How.ADD && f.module().equals("docking_collar"));
+        check("one is offered that needs nothing found", f.how() == How.ADD && FlightCheck.available(Modules.get(f.module()).orElseThrow(), Set.of()));
         boolean room = true, light = true, met = true;
         for (Hull h : Hull.values()) {
             ShipLayout was = ShipLayout.from(ShipDesign.starter(h));
