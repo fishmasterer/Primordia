@@ -11,6 +11,10 @@ import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
 import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.voyage.fight.StarWar;
+import dev.primordia.core.voyage.talk.Calls;
+import dev.primordia.core.civ.Town;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
@@ -110,6 +114,49 @@ public final class StarWars {
         return any[0];
     }
 
+    /** Whether another town has begun to fill the bar of a trade pact with this empire. */
+    static boolean anothersPact(MinecraftServer server, UUID town, String empire) {
+        return EmpireRealms.Data.get(server).pacts.entrySet().stream()
+                .anyMatch(x -> !x.getKey().startsWith(town.toString()) && x.getKey().endsWith("|" + empire) && x.getValue() > 0);
+    }
+
+    /** Whether another town has a job of this empire's open at one of its stars. */
+    static boolean anothersJob(MinecraftServer server, UUID town, String empire, int star) {
+        return EmpireRealms.Data.get(server).boards.entrySet().stream()
+                .anyMatch(x -> !x.getKey().startsWith(town.toString()) && x.getKey().endsWith("|" + empire) && x.getValue().open.stream().anyMatch(j -> Jobs.names(server, j, star)));
+    }
+
+    /** The towns other than this one that are allied with an empire. */
+    private static List<UUID> allies(MinecraftServer server, UUID town, String empire) {
+        return TownSavedData.get(server).all().stream().map(Town::id)
+                .filter(t -> !t.equals(town) && Relations.ledger(server).known(Side.town(t), Empire.side(empire)) && Empires.relation(server, t, empire).stance() == Stance.ALLIED).toList();
+    }
+
+    /** Whether an empire may not be ended by a town: another town is allied with it, and the two towns are not at war. */
+    private static boolean spokenFor(MinecraftServer server, UUID town, String empire) {
+        return allies(server, town, empire).stream().anyMatch(t -> TownWars.war(server, town, t).isEmpty());
+    }
+
+    /**
+     * Why a town may not fight for an empire's star, as the message that says so, or empty if it may. What another town
+     * has built up with this empire is not undone without it: its colony at the star, its pact, its open job there; and
+     * the home star of its ally only by a town it is at war with.
+     */
+    public static Optional<String> barred(MinecraftServer server, String planet, UUID town, String empire) {
+        int star = star(server, planet);
+        if (anothersColony(server, planet, town)) return Optional.of("voyage.star_war.colony");
+        if (anothersPact(server, town, empire)) return Optional.of("voyage.star_war.pact");
+        if (anothersJob(server, town, empire, star)) return Optional.of("voyage.star_war.job");
+        EmpireGen.Realm realm = EmpireRealms.realms(server).get(empire);
+        return realm != null && realm.home() == star && spokenFor(server, town, empire) ? Optional.of("voyage.star_war.ally_home") : Optional.empty();
+    }
+
+    /** A city raised its white flag: the towns allied with its empire are called. */
+    public static void flagged(MinecraftServer server, UUID town, String planet, String empire) {
+        String star = Landings.star(server, planet).map(Star::name).orElse("?");
+        for (UUID t : allies(server, town, empire)) Talks.callTown(server, t, empire, Calls.Kind.SIEGE, star, 0);
+    }
+
     public static int rank(ServerPlayer p) {
         return Deeds.rankAround(p);
     }
@@ -137,11 +184,14 @@ public final class StarWars {
             Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.ended", name(empire));
             return;
         }
+        // An empire another town is allied with, or in a pact with, holds on to what it has left.
+        if (anothersPact(server, town, empire) || spokenFor(server, town, empire)) return;
+        // Every surrender is its own roll: the clock is in the seed, so it isn't the same for every world or town.
         if (!StarWar.givesUp(lost, left.size(), star * 31L + WorldClock.now(server))) return;
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.gives_up", name(empire));
         java.util.Set<Integer> others = new java.util.HashSet<>();
         EmpireRealms.colonies(server, (at, t) -> { if (!t.equals(town)) others.add(at); });
-        for (int s : left) if (!others.contains(s)) EmpireHails.gain(server, town, empire, s, "ceded");
+        for (int s : left) if (!others.contains(s) && !anothersJob(server, town, empire, s)) EmpireHails.gain(server, town, empire, s, "ceded");
     }
 
     private static String captures(UUID town, String empire) {

@@ -111,8 +111,9 @@ public final class EmpireCities {
             Notify.bar(by, Notify.Tone.NOTE, "voyage.star_war.no_war", StarWars.name(empire));
             return true;
         }
-        if (StarWars.anothersColony(server, p.planet(), town.id())) {
-            Notify.bar(by, Notify.Tone.NOTE, "voyage.star_war.colony");
+        Optional<String> barred = StarWars.barred(server, p.planet(), town.id(), empire);
+        if (barred.isPresent()) {
+            Notify.bar(by, Notify.Tone.NOTE, barred.get());
             return true;
         }
         String team = Side.town(town.id()).key(), key = PlanetCities.key(p, c);
@@ -133,6 +134,7 @@ public final class EmpireCities {
             }
             case FLAG -> {
                 flag(level, c, true);
+                StarWars.flagged(server, town.id(), p.planet(), empire);
                 for (ServerPlayer o : near(level, c, town.id())) {
                     Notify.title(o, Notify.text("voyage.star_war.flag_title"), Notify.text("voyage.star_war.flag", c.name()));
                     Notify.chat(o, Notify.Tone.NEWS, "voyage.star_war.flag_how", c.name(), StarWar.HOLD_SECONDS);
@@ -174,7 +176,7 @@ public final class EmpireCities {
             flag(level, c, false);
             String empire = holder(server, p, c).orElse(null);
             // Peace, or the star gone to somebody else, while the flag was up: nothing is handed over.
-            if (empire == null || !StarWars.atWar(server, town, empire) || StarWars.anothersColony(server, p.planet(), town)) return;
+            if (empire == null || !StarWars.atWar(server, town, empire) || StarWars.barred(server, p.planet(), town, empire).isPresent()) return;
             String team = Side.town(town).key();
             PlanetCities.edit(server, p.planet(), c.index(), x -> CityDeals.keeps(x, team, WorldClock.day(server)));
             tell(server, level, c, town, "voyage.star_war.taken", c.name(), dev.primordia.neoforge.money.Money.text(CityDeals.tribute(c)));
@@ -190,10 +192,10 @@ public final class EmpireCities {
         else level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, c.x() + 0.5, c.y() + 6, c.z() + 0.5, 6, 12, 2, 12, 0.02);
     }
 
-    /** The white flag over the square's bell. */
+    /** The white flag over the square's bell. It never takes the place of another block. */
     private static void flag(PlanetLevel level, City c, boolean up) {
         BlockPos at = new BlockPos(c.x(), c.y() + 3, c.z());
-        if (level.isLoaded(at)) level.setBlock(at, up ? Blocks.WHITE_BANNER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        if (level.isLoaded(at) && (up ? level.isEmptyBlock(at) : level.getBlockState(at).is(Blocks.WHITE_BANNER))) level.setBlock(at, up ? Blocks.WHITE_BANNER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     /** With no city of the empire's left standing at the star, it is won. */

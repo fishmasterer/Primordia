@@ -87,7 +87,7 @@ public final class TalkTests {
                 Map<String, String> names = new LinkedHashMap<>(NAMES);
                 if (say != Say.ASK_CRAVES && say != Say.GIFT_CRAVED) names.put("spice", "");
                 if (say != Say.CALL_PLEA && say != Say.PLEA_YES) names.put("other", "");
-                if (say != Say.CALL_GREET && say != Say.CALL_GIFT && say != Say.GREET_FIRST) names.put("star", "");
+                if (say != Say.CALL_GREET && say != Say.CALL_GIFT && say != Say.CALL_SIEGE && say != Say.GREET_FIRST) names.put("star", "");
                 var a = TalkLines.pick(sets, say, who, 7, "", names);
                 if (a.isEmpty()) { everyone = false; continue; }
                 if (a.get().contains("{") && !a.get().contains("{spice}")) named = false;

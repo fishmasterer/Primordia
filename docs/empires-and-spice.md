@@ -507,14 +507,15 @@ planet's own people's (`docs/planet-peoples.md`), laid when someone first comes 
 | A city has turrets that fire on your ship | wall engines on its corners fire on the ships of a town the empire is hostile to or at war with; a bomb by a corner knocks one out for 30 s | |
 | You bomb a city until it raises a white flag | the same: 13 to 22 Ground bombs for a walled city, 8 to 13 for a town, by the highest rank of your town there (our numbers); left alone a minute it mends | only a town at war with the empire can hurt it, so one player's stray bomb never starts a war for the rest; each town's bombs are counted apart |
 | Spare it and it is yours, or keep firing and destroy it | hold your fire 10 s with someone near and it is your town's for good, and pays the town fund each dawn; 4 to 6 more bombs leave a ruin | the flag is for the town it was raised to |
-| All cities taken or gone, the system is yours | the same, for the town | never while another town has a colony at the star |
-| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony are your town's | |
-| An empire's home can be taken, and an empire wiped out | the same | |
+| All cities taken or gone, the system is yours | the same, for the town | never while another town has a colony at the star, a trade pact with that empire whose bar has begun to fill, or an open job of theirs there (as for the Frenzy); jobs any empire gave other towns there are withdrawn with no loss of standing. A town's own cities can't be bombed by anyone, even in a town war |
+| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it or in a pact with it, unless (for an alliance) the two towns are at war |
+| An empire's home can be taken, and an empire wiped out | the same | the home star not while another town is allied with it, unless the two towns are at war. An allied town is called (`Calls.Kind.SIEGE`) when a white flag goes up at any star of its ally |
 | A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
 | Star captures in a war change the price of peace | 10 off for each star you took (our number) | |
 
 Cities by star: one town on a raw colony, a walled city and a town on a grown one, and a third at the home star (our
-numbers). No War Banner can be planted at an empire's city: it falls from the air. A world
+numbers). No bomb or flag changes a block there: with `shipWeaponsBreakBlocks` on, an empire's city is still left whole. An
+empire never takes a town's star back; its raids go for colonies, and only while someone of the town is on. No War Banner can be planted at an empire's city: it falls from the air. A world
 somebody has built on gets no city over their blocks. Destroying a city that gave up is the deed `city_razed`, felt by its empire and
 that empire's allies. What is saved: the cities (`PlanetPeoplesData`), and in `primordia_realms` who built them
 (`Settled`) and how a star was passed on (`Passed`). A siege is not saved.

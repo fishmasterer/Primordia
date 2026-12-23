@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
@@ -9,6 +11,7 @@ import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.people.Cities;
 import dev.primordia.core.galaxy.people.City;
@@ -16,14 +19,21 @@ import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.fight.StarWar;
+import dev.primordia.core.voyage.talk.Calls;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.EmpireFleets;
 import dev.primordia.neoforge.voyage.EmpireRealms;
+import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.StarWars;
+import dev.primordia.neoforge.voyage.Talks;
+import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.people.EmpireCities;
 import dev.primordia.neoforge.voyage.people.PlanetCities;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
@@ -33,11 +43,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /** Taking a star by war: an empire's cities on the world it lives on, bombed, spared or destroyed; and what is left of a bought star's. */
 @GameTestHolder(Primordia.MODID)
@@ -168,6 +184,66 @@ public final class StarWarGameTests {
         helper.assertTrue(!w.level.getBlockState(new BlockPos(w.city(1).x(), w.city(1).y() + 2, w.city(1).z())).is(Blocks.BELL), "Its bell is gone");
         helper.assertTrue(PlanetCities.cityAt(w.level, w.city(1).x(), w.city(1).z()).isEmpty() && PlanetCities.cityAt(w.level, w.city(0).x(), w.city(0).z()).isPresent(), "And its ground is free, the other's is not");
         helper.assertTrue(w.holder().equals(EmpireLand.TOWN + w.r.town.id()), "With no city left the star is won: " + w.holder());
+    }
+
+    /** What another town has with an empire stands: its pact, its open job there, its ally's home star; and that ally calls it. */
+    @GameTest(template = "floor", batch = "star_kept", timeoutTicks = PATIENCE)
+    public static void anotherTownsWorkKeepsAStar(GameTestHelper helper) {
+        War w = new War(helper, 5);
+        TownSavedData towns = TownSavedData.get(w.server);
+        Town.Hall h = w.r.town.hall();
+        ServerPlayer q = TestPlayers.mock(helper);
+        Town other = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(h.dim(), h.x() + 400, h.y(), h.z()), TownStyle.MARTIAL, 1, 0);
+        towns.put(other);
+        try {
+            keepStar(helper, w, q, other);
+        } finally {
+            Relations.forget(w.server, Side.town(other.id()));
+            towns.remove(other.id());
+            Voyage.forTestsForget(w.server, other.id(), List.of(q.getUUID()));
+            w.end(1);
+        }
+        helper.succeed();
+    }
+
+    private static void keepStar(GameTestHelper helper, War w, ServerPlayer q, Town other) {
+        w.stand(-60, Stance.WAR);
+        w.r.flyTo(w.level, new BlockPos(0, 200, 0));
+        PlanetPeoples.forTestsTick(w.server);
+        w.over(0);
+        BlockPos flag = new BlockPos(w.city(0).x(), w.city(0).y() + 3, w.city(0).z());
+        String planet = w.id.dimension();
+        int enough = StarWar.bombs(CitySize.CITY, 1);
+
+        Empires.forTestsPactBar(w.server, other.id(), w.empire, 1);
+        w.bomb(0, enough);
+        helper.assertTrue(StarWars.barred(w.server, planet, w.r.town.id(), w.empire).equals(Optional.of("voyage.star_war.pact")) && w.level.isEmptyBlock(flag), "Another town's pact keeps their stars");
+        Empires.forTestsPactBar(w.server, other.id(), w.empire, 0);
+
+        EmpireJob job = new EmpireJob(EmpireJob.Kind.CURE, EmpireLand.STAR + w.star, 1, 10, 5);
+        Jobs.forTestsPut(w.server, other.id(), w.empire, job);
+        w.bomb(0, enough);
+        helper.assertTrue(StarWars.barred(w.server, planet, w.r.town.id(), w.empire).equals(Optional.of("voyage.star_war.job")) && w.level.isEmptyBlock(flag), "So does its open job there");
+        Jobs.forTestsPut(w.server, other.id(), w.empire, List.of());
+
+        Relations.restore(w.server, Side.town(other.id()), Empire.side(w.empire), new Relation(80, Stance.ALLIED, 0, 0, 0));
+        Star home = Galaxies.galaxy(w.server).star(EmpireRealms.realms(w.server).get(w.empire).home()).orElseThrow();
+        String homeWorld = StarPlanets.id(home.address(), EmpireLand.raisedPlanet(home)).dimension();
+        helper.assertTrue(StarWars.barred(w.server, homeWorld, w.r.town.id(), w.empire).equals(Optional.of("voyage.star_war.ally_home")), "An ally's home star is not taken from under it");
+        helper.assertTrue(StarWars.barred(w.server, homeWorld, other.id(), w.empire).isEmpty(), "A town's own alliance is its own business");
+        BlockState placed = Blocks.GOLD_BLOCK.defaultBlockState();
+        w.level.setBlockAndUpdate(flag, placed);
+        w.bomb(0, enough);
+        helper.assertTrue(Talks.forTestsCalls(q).stream().anyMatch(c -> c.kind() == Calls.Kind.SIEGE && c.empire().equals(w.empire)), "Its other stars are, and it is called: " + Talks.forTestsCalls(q));
+        helper.assertTrue(w.level.getBlockState(flag).equals(placed), "The flag takes no block's place");
+
+        // A job another empire gave there goes when the star does, and nobody thinks worse of the town.
+        String giver = EmpireRealms.realms(w.server).keySet().stream().filter(x -> !x.equals(w.empire)).findFirst().orElseThrow();
+        Jobs.forTestsPut(w.server, other.id(), giver, job);
+        Relations.restore(w.server, Side.town(other.id()), Empire.side(giver), new Relation(10, Stance.NEUTRAL, 0, 0, 0));
+        EmpireRealms.forTestsBuy(w.server, w.star, w.r.town.id());
+        helper.assertTrue(Jobs.forTestsOpen(w.server, other.id(), giver).stream().noneMatch(j -> j.target().equals(job.target())), "The job is withdrawn");
+        helper.assertTrue(Relations.ledger(w.server).meter(Side.town(other.id()), Empire.side(giver)) == 10, "With no hard feelings");
     }
 
     /** A bought star keeps half its cities, seen before or not. */

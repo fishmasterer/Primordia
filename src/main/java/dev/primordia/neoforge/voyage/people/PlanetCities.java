@@ -481,6 +481,13 @@ public final class PlanetCities {
         harmed(level, p, c, by);
     }
 
+    /** Whether this is an empire's city, or one that was: bombs wear it down as a whole, and break no block there. */
+    public static boolean empires(ServerLevel in, double x, double z) {
+        if (!(in instanceof PlanetLevel level)) return false;
+        PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
+        return p != null && at(p, x, z) != null && dev.primordia.neoforge.voyage.StarWars.builder(level.getServer(), p.planet()).isPresent();
+    }
+
     static void harmed(ServerLevel level, PlanetPeople p, City c, ServerPlayer by) {
         if (by.gameMode.isCreative()) return;
         String team = PlanetPeoples.team(level.getServer(), by.getUUID());

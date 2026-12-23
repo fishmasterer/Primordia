@@ -308,6 +308,7 @@ public final class EmpireRealms {
         if (had != null && !had.startsWith(EmpireLand.TOWN)) Data.get(server).passed.put(address, (Data.get(server).raw.contains(address) ? "raw|" : bought ? "bought|" : "given|") + had);
         land(server).put(address, EmpireLand.TOWN + town);
         dev.primordia.neoforge.voyage.people.EmpireCities.passed(server, address, town, bought);
+        Jobs.withdraw(server, town, address);
         Data.get(server).setDirty();
     }
 
