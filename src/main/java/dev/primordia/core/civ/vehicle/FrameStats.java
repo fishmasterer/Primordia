@@ -1,0 +1,211 @@
+package dev.primordia.core.civ.vehicle;
+
+import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
+import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
+import dev.primordia.core.voyage.ship.ModuleVariant;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+import dev.primordia.core.voyage.ship.Side;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static dev.primordia.core.civ.vehicle.VehicleTuning.*;
+
+/**
+ * What a vehicle built from parts can do: its parts added up. Whether it is any good is {@link VehicleCheck}'s to say.
+ *
+ * @param domain    land, sea or air, which its parts make it
+ * @param weight    what it weighs
+ * @param pull      the weight it moves at full speed: the crew's own and its engine's
+ * @param speed     blocks a second on the ground it likes best: a road, a river, or for a plane the road or water it takes off from
+ * @param openSea   the same out at sea, where a sail helps
+ * @param airSpeed  the same in the air, 0 for one that doesn't fly
+ * @param rough     the share of its speed it keeps on rough ground
+ * @param carry     the weight its wheels or legs hold up
+ * @param floats    the weight it keeps afloat
+ * @param lift      the weight its wings or gas bags lift
+ * @param hull      its hull
+ * @param cargo     its cargo, in item slots before they are made up to whole rows
+ * @param seats     riders, the driver with them
+ * @param turn      degrees a second it turns, in the air for one that flies
+ * @param steps     whether it steps up a whole block
+ * @param heavy     whether it is over {@link VehicleTuning#HEAVY}
+ * @param engine    whether it has an engine
+ * @param decks     parts to stand on
+ * @param power     its purpose parts' power
+ * @param voice     loyalty a day it brings, on top of a mast's; none with a weapon aboard
+ * @param purpose   what it is for
+ * @param buildTicks how long the Workshop takes
+ */
+public record FrameStats(Domain domain, int weight, int pull, double speed, double openSea, double airSpeed, double rough, int carry, int floats, int lift,
+                         int hull, int cargo, int seats, int turn, boolean steps, boolean heavy, boolean engine, int decks, int power, int voice, Purpose purpose,
+                         int buildTicks) {
+
+    /** What a vehicle is for. Its parts say: a weapon before all, then what sways, then what harvests, then what carries. */
+    public enum Purpose {
+        MILITARY("Military"), MISSIONARY("Missionary"), HARVESTER("Harvester"), TRADER("Trader"), NONE("No purpose yet");
+
+        public final String title;
+
+        Purpose(String title) {
+            this.title = title;
+        }
+    }
+
+    public static FrameStats of(ShipLayout l) {
+        List<VehiclePartSpec> all = specs(l);
+        Domain domain = domain(l);
+        int weight = 0, pull = CREW_PULL, carry = 0, floats = 0, wing = 0, bag = 0, hull = 0, cargo = 0, seats = 0, decks = 0, power = 0, voice = 0, turn = 0, sail = 0;
+        boolean burner = false, row = false, engine = false, crate = false, steps = false;
+        double rough = 1;
+        for (Placed p : l.modules()) weight += p.variant().map(ModuleVariant::mass).orElse(0);
+        for (VehiclePartSpec s : all) {
+            pull += s.pull();
+            carry += s.carry();
+            floats += s.floats();
+            wing += s.wing();
+            bag += s.bag();
+            hull += s.hull();
+            cargo += s.cargo();
+            seats += s.seats();
+            turn += s.turn();
+            sail += s.sail();
+            power += s.power();
+            voice += s.voice();
+            decks += s.deck() ? 1 : 0;
+            burner |= s.burner();
+            row |= s.row();
+            engine |= s.pull() > 0;
+            crate |= s.onBed();
+            steps |= s.step();
+            if (s.group() == Group.WHEELS) rough = Math.min(rough, s.rough());
+        }
+        boolean armed = any(all, Group.FIGHT), flies = domain == Domain.AIR, heavy = weight > HEAVY;
+        double over = Math.max(0, weight - pull) / OVER_A_SPEED;
+        double ground = switch (domain) {
+            case SEA -> speed(top(all, Group.BOAT), over, crate, 1);
+            case AIR -> top(all, Group.WHEELS) == 0 && floats > 0 && wing > 0 ? speed(FLOATS_TOP, over, crate, 1) : speed(top(all, Group.WHEELS), over, crate, steps ? VehicleRules.LEGS_FACTOR : 1);
+            default -> speed(top(all, Group.WHEELS), over, crate, steps ? VehicleRules.LEGS_FACTOR : 1);
+        };
+        int air = 0;
+        for (VehiclePartSpec s : all) if (s.group() == Group.AIR && s.moves()) air = Math.max(air, s.driven() && bag > 0 ? BALLOON_TOP : s.top());
+        int crew = Math.min(MOST_SEATS, row ? seats - 1 : seats);
+        Purpose purpose = armed ? Purpose.MILITARY : any(all, Group.SWAY) ? Purpose.MISSIONARY : any(all, Group.HARVEST) ? Purpose.HARVESTER : any(all, Group.TRADE) ? Purpose.TRADER : Purpose.NONE;
+        return new FrameStats(domain, weight, pull, ground, domain == Domain.SEA && ground > 0 ? speed(top(all, Group.BOAT) + sail, over, crate, 1) : ground,
+                flies ? speed(air, over, crate, 1) : 0, steps ? 1 : rough, carry, floats, wing > 0 ? wing : burner ? bag : 0,
+                Math.min(MOST_HULL, hull), cargo, Math.max(1, crew), !flies ? heavy ? TURN_HEAVY : TURN_LIGHT : wing > 0 ? TURN_PLANE + turn : TURN_BALLOON,
+                steps, heavy, engine, decks, power, armed ? 0 : voice, purpose,
+                flies ? AIR_BUILD_TICKS : heavy ? VehicleRules.HEAVY_BUILD_TICKS : VehicleRules.LIGHT_BUILD_TICKS);
+    }
+
+    /** Blocks a second with this top speed: a speed less for each {@link VehicleTuning#OVER_A_SPEED} over, never under the least, never over what crates allow. */
+    private static double speed(int top, double over, boolean crate, double share) {
+        if (top == 0) return 0;
+        double v = Math.max(VehicleRules.MIN_SPEED, top - over);
+        return (crate ? Math.min(v, VehicleRules.CARGO_SPEED_CAP) : v) * share;
+    }
+
+    /** The top speed of what moves it this way: the slowest of them, or 0 with none. */
+    private static int top(List<VehiclePartSpec> all, Group g) {
+        return all.stream().filter(s -> s.group() == g && s.moves()).mapToInt(VehiclePartSpec::top).min().orElse(0);
+    }
+
+    private static boolean any(List<VehiclePartSpec> all, Group g) {
+        return all.stream().anyMatch(s -> s.group() == g);
+    }
+
+    private static List<VehiclePartSpec> specs(ShipLayout l) {
+        List<VehiclePartSpec> out = new ArrayList<>();
+        for (Placed p : l.modules()) VehicleParts.spec(p).ifPresent(out::add);
+        return out;
+    }
+
+    /** Air with anything that lifts, else sea with anything that floats, else land. */
+    public static Domain domain(ShipLayout l) {
+        List<VehiclePartSpec> all = specs(l);
+        return all.stream().anyMatch(s -> s.wing() > 0 || s.bag() > 0) ? Domain.AIR : all.stream().anyMatch(s -> s.floats() > 0) ? Domain.SEA : Domain.LAND;
+    }
+
+    /** Blocks a second on this ground. */
+    public double on(VehicleRules.Ground g) {
+        boolean water = g == VehicleRules.Ground.OPEN_SEA || g == VehicleRules.Ground.RIVER;
+        if (domain == Domain.SEA) return water ? g == VehicleRules.Ground.OPEN_SEA ? openSea : speed : g == VehicleRules.Ground.AIR ? speed : speed * 0.1;
+        return switch (g) {
+            case ROAD -> speed;
+            case AIR -> domain == Domain.AIR ? airSpeed : speed;
+            case ROUGH -> speed * rough;
+            case OPEN_SEA, RIVER -> domain == Domain.AIR && floats > 0 ? speed : speed * 0.25;
+        };
+    }
+
+    /** Whether only a large body can drive it. */
+    public boolean needsPull() {
+        return heavy && !engine;
+    }
+
+    /** Spore's three bars, each from 0 to 1. */
+    public double speedBar() {
+        return Math.min(1, Math.max(airSpeed, Math.max(speed, openSea)) / FULL_SPEED);
+    }
+
+    public double healthBar() {
+        return Math.min(1, hull / FULL_HEALTH);
+    }
+
+    public double powerBar() {
+        return Math.min(1, power / FULL_POWER);
+    }
+
+    // ---- what its parts make of it, beyond sums ----------------------------------------------------------------
+
+    /**
+     * The share of a hit its plates let through on this mount: the front takes two that face ahead, the sides one each.
+     * The better sort counts.
+     */
+    public static double armour(ShipLayout l, Mount m) {
+        int front = 0, best = 0;
+        boolean left = false, right = false;
+        for (Placed p : l.modules()) {
+            int a = VehicleParts.spec(p).map(VehiclePartSpec::armour).orElse(0);
+            Side way = a == 0 ? null : p.open().orElse(null);
+            if (way == null || (m == Mount.FRONT ? way != Side.FRONT : m != Mount.SIDES || way.x == 0)) continue;
+            best = Math.max(best, a);
+            if (way == Side.FRONT) front++;
+            left |= way == Side.LEFT;
+            right |= way == Side.RIGHT;
+        }
+        return front >= 2 || left && right ? 1 - best / 100.0 : 1;
+    }
+
+    /** What the build takes, by item or tag, in the order of its parts. */
+    public static Map<String, Integer> cost(ShipLayout l) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (Placed p : l.modules()) p.variant().ifPresent(v -> v.cost().forEach((k, n) -> out.merge(k, n, Integer::sum)));
+        return out;
+    }
+
+    /** Its size in the world, in blocks. */
+    public record Box(double wide, double tall) {}
+
+    /** The one box it moves as: its body, without what is only hung on it. */
+    public static Box box(ShipLayout l) {
+        int x0 = 9, x1 = -1, y0 = 9, y1 = -1;
+        for (Placed p : l.modules()) if (!VehicleParts.spec(p).map(VehiclePartSpec::soft).orElse(true)) for (ShipLayout.Cell c : p.cells()) {
+            x0 = Math.min(x0, c.x());
+            x1 = Math.max(x1, c.x());
+            y0 = Math.min(y0, c.y());
+            y1 = Math.max(y1, c.y());
+        }
+        double tall = Math.clamp(0.8 * (y1 - y0 + 1) + 0.3, LEAST_TALL, MOST_TALL);
+        return new Box(Math.clamp(x1 - x0 + 1 - 0.8, LEAST_WIDE, MOST_WIDE), domain(l) == Domain.SEA ? tall - 0.3 : tall);
+    }
+
+    /** The first part that answers to one of the game's older rules' parts. */
+    public static Optional<Placed> part(ShipLayout l, VehiclePart is) {
+        return l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.is().equals(is.id)).orElse(false)).findFirst();
+    }
+}

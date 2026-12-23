@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Lantern",
+  "description": "Lights the way. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:lantern": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [7.3, 9, 0, 8.7, 10.4, 7, "engine"],
+    [6, 3, 4.5, 10, 8, 8.5, "glow"],
+    [5.5, 8, 4, 10.5, 9, 9, "engine"],
+    [5.5, 2, 4, 10.5, 3, 9, "engine"]
+  ]
+}

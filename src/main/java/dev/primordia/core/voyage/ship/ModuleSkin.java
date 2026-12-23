@@ -1,5 +1,6 @@
 package dev.primordia.core.voyage.ship;
 
+import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipMesh.Box;
 import dev.primordia.core.voyage.ShipMesh.Face;
@@ -12,7 +13,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * The one texture every module is drawn from: each module's faces, their places on it, and the paint. It is painted here
+ * The one texture every module and vehicle part is drawn from: each module's faces, their places on it, and the paint. It is painted here
  * and not kept as a picture, so a module added by a datapack has its texture too. The materials are the ones
  * {@code tools/ship-preview/paint.py} gives the ship parts.
  */
@@ -32,7 +33,7 @@ public final class ModuleSkin {
         this.version = version;
         List<Box> all = new ArrayList<>();
         Map<String, Integer> starts = new LinkedHashMap<>();
-        Modules.all().forEach((id, v) -> {
+        for (var known : List.of(Modules.all(), VehicleParts.looks())) known.forEach((id, v) -> {
             starts.put(Modules.shortId(id), all.size());
             for (Box b : boxes(id)) all.add(b.scaled());
         });
@@ -159,6 +160,7 @@ public final class ModuleSkin {
             case ENGINE -> s.engine();
             case GLOW, CORE, FLAME -> s.glow();
             case GLASS -> mix(base(m), s.glow(), 0.35);
+            case WOOD, CLOTH -> base(m);
         };
     }
 
@@ -170,6 +172,8 @@ public final class ModuleSkin {
             case GLASS -> 0x96D6F0;
             case GLOW, FLAME -> 0x78DCFF;
             case CORE -> 0xFFD65A;
+            case WOOD -> 0x8E6A42;
+            case CLOTH -> 0xE4E0D6;
         };
     }
 
@@ -194,7 +198,7 @@ public final class ModuleSkin {
     /** One face: grain and a fall of shade on walls, a rim, plate seams and rivets on hull, ribs on engine, a glint on glass. */
     private static int[][] face(int base, Mat m, int w, int h, char side, long seed) {
         Random rnd = new Random(seed);
-        boolean solid = m == Mat.HULL || m == Mat.TRIM || m == Mat.ENGINE;
+        boolean solid = m == Mat.HULL || m == Mat.TRIM || m == Mat.ENGINE || m == Mat.WOOD || m == Mat.CLOTH;
         int[][] px = new int[h][w];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             int c;
@@ -211,6 +215,10 @@ public final class ModuleSkin {
             px[y][x] = c;
         }
         if (!solid || w <= 2 || h <= 1) return px;
+        if (m == Mat.CLOTH) { // a weave and a hem, no metal rim
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (y == 0 || y == h - 1 || x % 6 == 5) px[y][x] = shade(px[y][x], 0.9);
+            return px;
+        }
         int dark = shade(base, 0.62), light = shade(base, 1.12);
         for (int x = 0; x < w; x++) {
             px[h - 1][x] = dark;
@@ -219,6 +227,13 @@ public final class ModuleSkin {
         for (int[] row : px) row[0] = row[w - 1] = dark;
         if (m == Mat.HULL && w >= 12) for (int x = 8; x < w - 2; x += 8) for (int y = 1; y < h - 1; y++) px[y][x] = dark;
         if (m == Mat.HULL && w >= 6 && h >= 5) for (int x : new int[]{2, w - 3}) for (int y : new int[]{2, h - 3}) px[y][x] = shade(base, 0.8);
+        if (m == Mat.WOOD) { // boards along the longer way, with a joint here and there
+            boolean along = w >= h;
+            for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) {
+                int across = along ? y : x, down = along ? x : y;
+                if (across % 4 == 3 || (down + across / 4 * 7) % 19 == 9) px[y][x] = shade(px[y][x], 0.78);
+            }
+        }
         if (m == Mat.ENGINE && h >= 4) for (int y = 2; y < h - 1; y += 3) for (int x = 1; x < w - 1; x++) px[y][x] = shade(base, 0.75);
         return px;
     }

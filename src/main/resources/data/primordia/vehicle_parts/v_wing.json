@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Wing",
+  "description": "Lifts 20 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 4, "#minecraft:wool": 2, "minecraft:stick": 4},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "vehicle": {"group": "air", "wing": 20, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7, 3, 32, 8, 14, "cloth"],
+    [0, 6.4, 12.5, 32, 8.8, 14.5, "wood"],
+    [0, 6.4, 5, 31, 8.4, 6.2, "wood"],
+    [9, 6.2, 3, 10.4, 8.6, 14, "wood"],
+    [20, 6.2, 3, 21.4, 8.6, 14, "wood"],
+    [30.6, 6, 2.6, 32.4, 9, 14.8, "hull"]
+  ]
+}

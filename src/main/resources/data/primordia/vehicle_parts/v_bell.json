@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Bell",
+  "description": "Rings as you go. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:gold_ingot": 2},
+  "join": ["down", "back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3, 0, 7, 4.5, 14, 9, "wood"],
+    [11.5, 0, 7, 13, 14, 9, "wood"],
+    [3, 14, 7, 13, 15.5, 9, "wood"],
+    [6, 7, 6, 10, 13, 10, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 18}],
+    [5, 5, 5, 11, 7, 11, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 18}]
+  ]
+}
