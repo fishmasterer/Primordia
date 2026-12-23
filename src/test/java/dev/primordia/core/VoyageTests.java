@@ -599,8 +599,8 @@ public final class VoyageTests {
         check("frost cools the ground and leaves ice on the sea", ShipPart.FROST_COMET.sideEffect().on(SideEffect.Hit.GROUND).heat() < 0 && ShipPart.FROST_COMET.sideEffect().on(SideEffect.Hit.SEA).water() > 0);
         check("a ship shot down thins the air", SideEffect.WRECK.on(SideEffect.Hit.GROUND).air() < 0 && SideEffect.WRECK.on(SideEffect.Hit.SEA).water() < 0 && SideEffect.WRECK.on(SideEffect.Hit.SKY).air() < 0);
         boolean marksAll = true;
-        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (BeltRules.tool(p).weapon()) marksAll &= !p.sideEffect().on(SideEffect.Hit.GROUND).isNone();
-        check("every weapon leaves a mark, and the scanner and the Lift beam none", marksAll && ShipPart.SURVEY_SCANNER.sideEffect().equals(SideEffect.NONE) && ShipPart.LIFT_BEAM.sideEffect().equals(SideEffect.NONE));
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (BeltRules.tool(p).weapon() && p != ShipPart.STATIC_LANCE) marksAll &= !p.sideEffect().on(SideEffect.Hit.GROUND).isNone();
+        check("every weapon that burns leaves a mark, and the Static lance, the scanner and the Lift beam none", marksAll && ShipPart.STATIC_LANCE.sideEffect().equals(SideEffect.NONE) && ShipPart.SURVEY_SCANNER.sideEffect().equals(SideEffect.NONE) && ShipPart.LIFT_BEAM.sideEffect().equals(SideEffect.NONE));
 
         Marks m = new Marks();
         for (int i = 0; i < 49; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);

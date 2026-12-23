@@ -44,12 +44,12 @@
       [9.5, 7.65, -1.5, 13.5, 8.35, -0.2, "engine", {"do": "swing", "on": "climb", "axis": "x", "at": [11.5, 8.0, -0.2], "to": 24}],
       [4.15, 5, -1.5, 4.85, 11, -0.1, "engine", {"do": "swing", "on": "turn", "axis": "y", "at": [4.5, 8.0, -0.1], "to": 28}],
       [2.5, 7.65, -1.5, 6.5, 8.35, -0.2, "engine", {"do": "swing", "on": "climb", "axis": "x", "at": [4.5, 8.0, -0.2], "to": 24}],
-      [10.25, 5.75, -10.9, 12.75, 10.25, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}],
-      [10.62, 6.12, -6.4, 12.38, 9.88, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}],
-      [10.172, 5.672, -19.9, 12.828, 10.328, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}],
-      [3.25, 5.75, -10.9, 5.75, 10.25, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}],
-      [3.62, 6.12, -6.4, 5.38, 9.88, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}],
-      [3.172, 5.672, -19.9, 5.828, 10.328, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}]
+      [10.25, 5.75, -27.4, 12.75, 10.25, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}],
+      [10.62, 6.12, -16.15, 12.38, 9.88, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}],
+      [10.172, 5.672, -49.9, 12.828, 10.328, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}],
+      [3.25, 5.75, -27.4, 5.75, 10.25, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}],
+      [3.62, 6.12, -16.15, 5.38, 9.88, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}],
+      [3.172, 5.672, -49.9, 5.828, 10.328, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}]
     ]}
   ]
 }

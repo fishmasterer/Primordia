@@ -1292,6 +1292,14 @@ public final class ShipyardTests {
     /** Engines against mass, a throttle that stays, a drift in the Deep, and never a tick that jumps. */
     /** Speed you can feel: wind, a wider view, bent light and the engines' sound all follow the ship, within their limits. */
     static void feels() {
+        // The burn is a cone, not a box: from the nozzle, narrowing to a point, brightest at the nozzle.
+        java.util.List<float[]> box = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) box.add(new float[]{(i & 1) * 4 - 2, (i >> 1 & 1) * 4 - 2, (i >> 2 & 1) * -20});
+        var plume = dev.primordia.core.voyage.ship.Plume.of(box, new float[]{0, 0, 0}, new float[]{0, 0, -1});
+        check("a flame box burns as a plume from its nozzle: " + plume, Math.abs(plume.length() - 20) < 1e-4 && Math.abs(plume.base()[2]) < 1e-4
+                && Math.abs(plume.base()[0]) < 1e-4 && Math.abs(plume.radius() - 2) < 1e-3);
+        check("it narrows to nothing and fades at its tail", dev.primordia.core.voyage.ship.Plume.width(1, 0, 3, 1) < 1e-6 && dev.primordia.core.voyage.ship.Plume.light(1, 0) < 1e-6
+                && dev.primordia.core.voyage.ship.Plume.light(0, 0) == 1 && dev.primordia.core.voyage.ship.Plume.width(0.2, 1, 3, 1) > 0);
         check("no wind past a slow ship, and most at top speed", dev.primordia.core.voyage.ship.SpeedFeel.wind(0.3, false) == 0
                 && dev.primordia.core.voyage.ship.SpeedFeel.wind(1, false) > dev.primordia.core.voyage.ship.SpeedFeel.wind(0.7, false)
                 && dev.primordia.core.voyage.ship.SpeedFeel.wind(1, true) <= 1);

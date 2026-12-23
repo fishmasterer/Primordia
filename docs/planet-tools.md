@@ -40,7 +40,7 @@ hit. Ours do too (`SideEffect`, on each `ShipPart` as `sideEffect()`), in points
 | Ember strike 0.25 | heat up | water down | none | heat up |
 | Frost comet 0.25 | heat down | water up (ice) | none | heat down |
 | A ship shot down | heat up 0.1, air down 0.05 | water down 0.1 | none | air down 0.05 |
-| Every other tool | none | none | none | none |
+| Every other tool, and the Static lance, which only takes a ship's power | none | none | none | none |
 
 - Marks add up through the day (`Marks`, saved with the climate) and whole points are laid on the gauges at dawn, before the
   devices work. What is left over waits. The Outpost screen's planet tab says what the last dawn brought.

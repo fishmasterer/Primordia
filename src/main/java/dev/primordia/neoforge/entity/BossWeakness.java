@@ -32,7 +32,7 @@ public final class BossWeakness {
      * Damage done from a distance by something that isn't a projectile: a ship's beam, seeker or bomb. A hide treats it as
      * a shot; to everything else it is the source it was made from.
      */
-    public static final class Ranged extends DamageSource {
+    public static class Ranged extends DamageSource {
         public Ranged(DamageSource s) {
             super(s.typeHolder(), s.getDirectEntity(), s.getEntity(), s.sourcePositionRaw());
         }

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.wild.events;
 
+import dev.primordia.core.wild.events.WildEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -39,4 +40,10 @@ interface Scene {
 
     /** Whether herds near it should take cover (falling stars). */
     default boolean sendsForCover() { return false; }
+
+    /** The last part of its warning's message key ({@code wild_events.<kind>.<this>}). */
+    default String warning() { return "warning"; }
+
+    /** How much likelier this check is for {@code anchor} than the file's chance (the Tidemaw, for a swimmer far out). */
+    default double chanceFactor(ServerLevel level, ServerPlayer anchor, WildEvent def) { return 1; }
 }

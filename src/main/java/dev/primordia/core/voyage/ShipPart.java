@@ -58,7 +58,7 @@ public enum ShipPart {
             "Weapon. Hold attack to fire pulses where you aim, up to 40 blocks. -1 speed.",
             Hull.cost("minecraft:blaze_rod", 4, "minecraft:iron_ingot", 8, "minecraft:redstone", 4)),
     WARD_SHIELD("ward_shield", "Ward shield", Slot.BELT, 0, 0, 0, 0, 0, 0, VoidRules.CORSAIR_FIND,
-            "Use to raise or lower it. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
+            "Use to raise or lower it. While up its pool, half the hull, takes hits first and refills after 6 quiet seconds. Light weapons drain it fast, slugs and pulses slowly. It mends the hull out of a fight and drains energy. Salvaged from a downed Corsair.",
             Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
     SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
             "Use to put the camps, cities and marks within 1024 blocks on your consoles, or to survey a creature within 20 blocks as the Survey Lens does.",
@@ -106,6 +106,10 @@ public enum ShipPart {
     REPAIR_PACK("repair_pack", "Repair pack", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use to mend a quarter of the hull anywhere, for 0.9 energy, once in 2 minutes. A crippled ship needs a dock.",
             Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 4, "minecraft:slime_ball", 4)),
+    /** The EM weapon (parts-and-flight.md section 3): it stops a ship rather than breaking it. */
+    STATIC_LANCE("static_lance", "Static lance", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Weapon. Use to throw a bolt of static at a ship within 32 blocks. It harms no hull and no shield, but knocks power out of the system it strikes for 20 seconds. Stop a Corsair's engines and it gives up its cargo.",
+            Hull.cost("minecraft:copper_ingot", 10, "minecraft:lightning_rod", 2, "minecraft:amethyst_shard", 6)),
     // ---- the climate tools for water ----
     RAIN_BRINGER("rain_bringer", "Rain bringer", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use over a planet to call down a downpour: its water goes up by 4. Your team can push a planet's water once a day.",
@@ -139,7 +143,7 @@ public enum ShipPart {
     public int standing() {
         return switch (this) {
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> 2;
-            case PULSE_CANNON, BEAM -> -1;
+            case PULSE_CANNON, BEAM, STATIC_LANCE -> -1;
             case SEEKER, GROUND_BOMB -> -2;
             default -> 0;
         };
