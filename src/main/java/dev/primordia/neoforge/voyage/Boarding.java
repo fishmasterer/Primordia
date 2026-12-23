@@ -7,14 +7,12 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -47,11 +45,13 @@ public final class Boarding {
     private Boarding() {}
 
     /** Where a boarder came in from, to be put back there. */
-    private record Back(ResourceKey<Level> dim, Vec3 at, @Nullable UUID ownShip) {}
+    private record Back(String dim, Vec3 at, @Nullable UUID ownShip) {}
 
     /** One boarding: its prize, its plot, its party, its clocks. */
     static final class Party {
         final UUID prize;
+        /** The world the prize is in, kept open while its party is aboard. */
+        final String prizeDim;
         final int plot;
         final String design;
         final String team;
@@ -66,8 +66,9 @@ public final class Boarding {
         int endedAt = -1;
         boolean repelled;
 
-        Party(UUID prize, int plot, String design, String team, UUID leader, BoardRules.Way way, int most, int started) {
+        Party(UUID prize, String prizeDim, int plot, String design, String team, UUID leader, BoardRules.Way way, int most, int started) {
             this.prize = prize;
+            this.prizeDim = prizeDim;
             this.plot = plot;
             this.design = design;
             this.team = team;
@@ -105,6 +106,20 @@ public final class Boarding {
                 fall(p, b);
             }
         });
+        // A backstop: should anything raise the damage past the check above, the death itself is turned into a fall.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && Interiors.is(p.level()) && of(Interiors.plotOf(p)) instanceof Party b) {
+                e.setCanceled(true);
+                fall(p, b);
+            }
+        });
+        // What a boarder drops aboard would be cleared away with the rooms: it stays in their hands.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {
+            if (e.getPlayer() instanceof ServerPlayer p && hostile(Interiors.plotOf(p))) {
+                e.setCanceled(true);
+                p.getInventory().add(e.getEntity().getItem());
+            }
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && of(Interiors.plotOf(p)) instanceof Party b) {
                 putBack(p, b);
@@ -139,6 +154,13 @@ public final class Boarding {
     static Party ofPrize(UUID prize) {
         for (Party b : parties.get().values()) if (b.prize.equals(prize) && !b.over()) return b;
         return null;
+    }
+
+    /** Whether a prize with its party inside is in this world, which then has to stay open. */
+    static boolean prizeIn(ServerLevel level) {
+        String dim = Voyage.dim(level);
+        for (Party b : parties.get().values()) if (!b.over() && b.prizeDim.equals(dim) && Interiors.anyone(level.getServer(), b.plot)) return true;
+        return false;
     }
 
     /** Whether a ship is being boarded now: it can't be hit, and its adrift clock waits. */
@@ -233,7 +255,7 @@ public final class Boarding {
         int slot = free(p.server);
         int plot = BoardRules.plot(slot);
         String code = prize.design().encode();
-        Party b = new Party(prize.getUUID(), plot, code, Voids.CorsairEntity.team(p), p.getUUID(), way,
+        Party b = new Party(prize.getUUID(), Voyage.dim(prize.level()), plot, code, Voids.CorsairEntity.team(p), p.getUUID(), way,
                 BoardRules.party(prize.kind().shipClass), p.server.getTickCount());
         parties.get().put(plot, b);
         Interiors.drawHostile(p.server, plot, prize.design());
@@ -255,7 +277,7 @@ public final class Boarding {
         }
         b.falls.putIfAbsent(p.getUUID(), 0);
         UUID own = Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).map(ShipEntity::getUUID).orElse(null);
-        b.back.put(p.getUUID(), new Back(p.level().dimension(), p.position(), own));
+        b.back.put(p.getUUID(), new Back(Voyage.dim(p.level()), p.position(), own));
         b.emptySince = -1;
         Interiors.toHostile(p, b.plot);
         Notify.bar(p, Notify.Tone.NEWS, "voyage.board.in", prize.getDisplayName());
@@ -298,9 +320,9 @@ public final class Boarding {
         Back to = b.back.get(p.getUUID());
         if (to != null && to.ownShip() != null) {
             Optional<ShipEntity> own = Jumps.find(p.server, to.ownShip());
-            if (own.isPresent() && own.get().level().dimension() == to.dim() && own.get().position().distanceTo(to.at()) < 64 && Interiors.enter(p, own.get())) return;
+            if (own.isPresent() && Voyage.dim(own.get().level()).equals(to.dim()) && own.get().position().distanceTo(to.at()) < 64 && Interiors.enter(p, own.get())) return;
         }
-        ServerLevel level = to == null ? null : p.server.getLevel(to.dim());
+        ServerLevel level = to == null ? null : Jumps.level(p.server, to.dim()); // opens a planet that closed meanwhile
         if (level == null) {
             Planets.sendHome(p);
             return;

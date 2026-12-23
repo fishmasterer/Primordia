@@ -256,11 +256,12 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
             BlockState st = p.level().getBlockState(e.getPos());
-            if (isShell(st)) return; // the helm, seats and room pieces ask for themselves
-            if (Boarding.hostile(plotOf(p))) { // aboard a prize nothing opens, places or pours
-                e.setCanceled(true);
+            if (Boarding.hostile(plotOf(p))) { // aboard a prize no item is used on anything: no eggs, frames, stands or blocks
+                e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+                if (!isShell(st)) e.setCanceled(true);
                 return;
             }
+            if (isShell(st)) return; // the helm, seats and room pieces ask for themselves
             boolean store = p.level().getBlockEntity(e.getPos()) != null, holding = !e.getItemStack().isEmpty();
             if (!store && !holding) return; // a guest may still use a door or a button
             if (furnishes(p, e.getPos())) return;
@@ -271,7 +272,9 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             var it = e.getItemStack().getItem();
             boolean pours = it instanceof net.minecraft.world.item.BucketItem || it instanceof net.minecraft.world.item.BoatItem || it instanceof net.minecraft.world.item.SpawnEggItem;
-            if (pours && e.getEntity() instanceof ServerPlayer p && is(p.level()) && (Boarding.hostile(plotOf(p)) || !furnishes(p, p.blockPosition()))) e.setCanceled(true);
+            if (!(e.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
+            if (Boarding.hostile(plotOf(p)) && !(it.components().has(net.minecraft.core.component.DataComponents.FOOD))) e.setCanceled(true); // aboard a prize: eat, nothing else
+            else if (pours && !furnishes(p, p.blockPosition())) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (e.getEntity() instanceof ServerPlayer p && guarded(p, e.getTarget())) e.setCanceled(true);
@@ -369,6 +372,7 @@ public final class Interiors {
 
     /** Whether the ship round someone inside is in this world: then it has to stay open. */
     public static boolean shipIn(ServerLevel level) {
+        if (Boarding.prizeIn(level)) return true; // a prize with its party inside it
         Voyage.Data d = null;
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
             int n = plotOf(p);
@@ -785,7 +789,8 @@ public final class Interiors {
 
     /** Clears a plot to nothing, and takes away all but players in it. Only ever a boarding's. */
     static void clearPlot(MinecraftServer server, int plot) {
-        if (!dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot)) throw new IllegalArgumentException("Only a boarding's plot is cleared: " + plot);
+        if (!dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot) || Voyage.Data.get(server).plots.containsKey(plot))
+            throw new IllegalArgumentException("Only a boarding's plot is cleared, never a ship's: " + plot);
         ServerLevel level = level(server);
         Rooms.Corner c = Rooms.corner(plot);
         for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))

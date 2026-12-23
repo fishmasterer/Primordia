@@ -801,7 +801,7 @@ public final class Voids {
             var SH = dev.primordia.core.voyage.ship.PowerSystem.SHIELD;
             var WE = dev.primordia.core.voyage.ship.PowerSystem.WEAPONS;
             var DR = dev.primordia.core.voyage.ship.PowerSystem.DRIVE;
-            if (leaving() && tickCount >= passageUntil || adrift() && AdriftRules.over(tickCount - adriftAt)) {
+            if (leaving() && tickCount >= passageUntil || adrift() && !boarded() && AdriftRules.over(tickCount - adriftAt)) {
                 // Its passage is over, or its time adrift: it mends and jumps away.
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
                 discard();

@@ -47,7 +47,7 @@ public final class BoardRules {
     public static final int RETURNS = 1;
 
     /** The first plot a boarding may use. Players' ships take plots from 1 up, one each, and never reach it. */
-    public static final int FIRST_PLOT = 20_000 * 1000 + 1;
+    public static final int FIRST_PLOT = 2_000 * 1000 + 1; // about 2 million blocks out: far past any ship's plot, near enough for a client to draw it true
 
     /** The plot of a boarding slot, from 0. */
     public static int plot(int slot) {
