@@ -20,7 +20,9 @@ public enum RoomKind {
     QUARTERS("Quarters", 1, ShipClass.A, 2, List.of(Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.BUNK), "the ship's home, with 2 bunks"),
     BUNKS("Bunk room", 2, ShipClass.A, 2, List.of(Rooms.Piece.BUNK, Rooms.Piece.BUNK), "2 bunks for crew"),
     GALLEY("Galley", 1, ShipClass.A, 0, List.of(Rooms.Piece.LARDER, Rooms.Piece.STOVE), "food eaten aboard fills 20% more"),
-    WORKSHOP("Workshop", 1, ShipClass.A, 0, List.of(Rooms.Piece.BENCH), "a crafting bench, and mends the hull from iron in the hold");
+    WORKSHOP("Workshop", 1, ShipClass.A, 0, List.of(Rooms.Piece.BENCH), "a crafting bench, and mends the hull from iron in the hold"),
+    /** The Gunner station (parts-and-flight.md, habs): a seat at the guns, reached from inside. */
+    GUNNERY("Gunnery", 1, ShipClass.A, 0, List.of(Rooms.Piece.GUN_DESK), "the gunner's seat: fires the weapons and points the turrets");
 
     public final String title;
     public final int cap;

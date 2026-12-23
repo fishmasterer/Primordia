@@ -73,6 +73,8 @@ public final class Rooms {
         LARDER, STOVE,
         /** In the Workshop: the Fitter's bench, a crafting grid; near it the hull is mended from iron. */
         BENCH,
+        /** In the Gunnery: the gunner's desk, which seats whoever uses it at the guns. */
+        GUN_DESK,
         /** Where players put blocks of their own. */
         FREE;
 

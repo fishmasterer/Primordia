@@ -626,7 +626,7 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 | Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
 | Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
 
-Later in this track: a Gunnery room, whose desk seats a player as the ship's gunner from inside.
+The Gunner station is the **Gunnery** room (`docs/ship-interiors.md`): it adds a seat, and its desk takes a player from inside to the gunner's seat.
 
 ## Power in flight
 
