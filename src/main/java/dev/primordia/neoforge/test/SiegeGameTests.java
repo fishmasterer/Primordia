@@ -4,8 +4,10 @@ import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
@@ -676,5 +678,59 @@ public final class SiegeGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** Worlds of 50 city sites to count over. One is enough to catch a break; six, which take a minute, gave the share in pull request text. */
+    private static final int COAST_WORLDS = 1;
+
+    /** Counts harbours over many city sites on the Overworld's own noise, with and without the cities that prefer the sea. No ground is loaded. */
+    @GameTest(template = "floor", batch = "siege_coast", timeoutTicks = 400)
+    public static void someCitiesStandByTheSea(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var settings = access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD);
+        var biomes = net.minecraft.world.level.biome.MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(net.minecraft.core.registries.Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getHolderOrThrow(net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists.OVERWORLD));
+        var gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomes, settings);
+        var shape = settings.value().noiseSettings();
+        var heights = net.minecraft.world.level.LevelHeightAccessor.create(shape.minY(), shape.height());
+        int sites = 0, before = 0, after = 0, moved = 0, prefer = 0;
+        long longest = 0, total = 0;
+        for (int world = 0; world < COAST_WORLDS; world++) {
+            var random = net.minecraft.world.level.levelgen.RandomState.create(settings.value(), access.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), 8100L + world);
+            CoastRules.Land land = RivalCities.land(gen, random, heights);
+            for (int i = 0; i < 50; i++) {
+                long seed = (world * 1000L + i) * 0x9E3779B97F4A7C15L;
+                int[] first = RivalCityRules.candidate(seed, RivalCityRules.BANDS.get(i % 3), 0, i * 2500, world * 2500);
+                if (land.sea(first[0], first[1]) || CoastRules.wet(land, first[0], first[1])) continue; // the usual rules look elsewhere
+                sites++;
+                boolean had = harbour(land, first);
+                if (had) before++;
+                int[] now = first;
+                if (CoastRules.prefers(seed)) {
+                    prefer++;
+                    long t = System.nanoTime();
+                    int hx = i * 2500, hz = world * 2500, band = i % 3;
+                    now = CoastRules.site(first, land, (x, z) -> RivalCityRules.bandAt(Math.hypot(x - hx, z - hz)).filter(RivalCityRules.BANDS.get(band)::equals).isPresent() && !land.sea(x, z)).orElse(first);
+                    t = System.nanoTime() - t;
+                    total += t;
+                    longest = Math.max(longest, t);
+                    if (now != first) moved++;
+                }
+                if (now == first ? had : harbour(land, now)) after++;
+            }
+        }
+        String all = sites + " city sites: " + before + " with a harbour before, " + after + " now; " + prefer + " prefer the sea, " + moved + " found a shore, the longest look " + longest / 1_000_000 + " ms, all of them " + total / 1_000_000 + " ms";
+        com.mojang.logging.LogUtils.getLogger().info("Harbours: {}", all);
+        helper.assertTrue(sites > 15 * COAST_WORLDS && moved > 0 && after > before, all);
+        helper.succeed();
+    }
+
+    /** Whether a city here would have a harbour by the lie of the land, read every 4 blocks. */
+    private static boolean harbour(CoastRules.Land land, int[] at) {
+        java.util.Map<Long, Boolean> seen = new java.util.HashMap<>();
+        return HarbourRules.find((g, out, along) -> {
+            int x = at[0] + g.dx * (RING + out) + (g.dx == 0 ? along : 0) >> 2, z = at[1] + g.dz * (RING + out) + (g.dz == 0 ? along : 0) >> 2;
+            return seen.computeIfAbsent((long) x << 32 | z & 0xFFFFFFFFL, k -> CoastRules.wet(land, x * 4 + 2, z * 4 + 2));
+        }).isPresent();
     }
 }
