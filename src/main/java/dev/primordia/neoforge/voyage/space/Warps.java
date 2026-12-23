@@ -201,6 +201,7 @@ public final class Warps {
     private static Optional<String> refusal(ServerPlayer p, String target, ShipEntity ship, Star from, Star to, int fuel) {
         if (!Deep.is(ship.level()) && ship.getY() < PlanetRules.CHART_ALTITUDE - 16) return Optional.of("voyage.hop.too_low");
         if (PlanetRules.HOME.equals(target)) return Optional.empty();
+        if (to.role() != Star.Role.HOME && dev.primordia.neoforge.voyage.StoryFlights.grounded(p)) return Optional.of("voyage.flight.no_drive");
         Planet file = Planets.all().get(target);
         Optional<String> no = file != null ? Jumps.tripRefusal(p, target, file, Integer.MAX_VALUE).map(r -> "voyage.jump." + r.name().toLowerCase(Locale.ROOT))
                 : Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), Jumps.reach(p), Integer.MAX_VALUE)

@@ -66,7 +66,7 @@ public class GalaxyMapScreen extends Screen {
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
-    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people, String sick) {
+    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people, String sick, int[] gone) {
         boolean charted() {
             return !name.isEmpty();
         }
@@ -204,7 +204,7 @@ public class GalaxyMapScreen extends Screen {
         orbit = galaxy.getBoolean("Orbit");
         stars.clear();
         for (var r : dev.primordia.core.galaxy.StarChart.read(galaxy.getByteArray("Stars")))
-            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.orbits(), r.by(), r.day(), r.people(), r.sick()));
+            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.orbits(), r.by(), r.day(), r.people(), r.sick(), r.gone()));
         furthest = stars.values().stream().mapToDouble(d -> Math.hypot(d.x, d.y)).max().orElse(0);
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
@@ -229,7 +229,7 @@ public class GalaxyMapScreen extends Screen {
         if (hunt >= hunts.size()) hunt = -1;
         dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
-        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false, ""));
+        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false, "", new int[0]));
     }
 
     /**
@@ -354,7 +354,7 @@ public class GalaxyMapScreen extends Screen {
         if (d.role.equals(Star.Role.HOME.id)) out.add(new World(PlanetRules.HOME, null, -1, 1, HOME_ANGLE));
         if (!d.role.isEmpty()) for (var e : new TreeMap<>(Planets.all()).entrySet())
             if (e.getValue().starRole().id.equals(d.role)) out.add(new World(e.getKey(), e.getValue(), -1, e.getValue().orbit() > 0 ? e.getValue().orbit() : 9, e.getValue().angle()));
-        for (int i = 0; i < d.orbits.length; i++) out.add(stub(d, i));
+        for (int i = 0; i < d.orbits.length; i++) if (!org.apache.commons.lang3.ArrayUtils.contains(d.gone, i)) out.add(stub(d, i));
         out.sort(Comparator.comparingInt(World::orbit));
         return out;
     }

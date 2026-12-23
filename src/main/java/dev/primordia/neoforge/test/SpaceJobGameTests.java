@@ -92,7 +92,7 @@ public final class SpaceJobGameTests {
      * Flies the rig's pilot over a planet with life made for the test, with the ground round them forced loaded, and runs
      * the rest a few ticks later, when those chunks tick and what is set down there can be found.
      */
-    private static void onPlanet(GameTestHelper helper, ShipToolsGameTests.Rig r, String name, java.util.function.BiConsumer<ServerLevel, String> rest) {
+    static void onPlanet(GameTestHelper helper, ShipToolsGameTests.Rig r, String name, java.util.function.BiConsumer<ServerLevel, String> rest) {
         MinecraftServer server = r.p.server;
         PlanetRecipe recipe = living(helper, name);
         String planet = recipe.id().dimension();
@@ -125,7 +125,7 @@ public final class SpaceJobGameTests {
     }
 
     /** A wild creature of one of a planet's species, set down near the pilot. */
-    private static CreatureEntity wildOne(ServerLevel level, String planet, ShipToolsGameTests.Rig r, int i) {
+    static CreatureEntity wildOne(ServerLevel level, String planet, ShipToolsGameTests.Rig r, int i) {
         var species = dev.primordia.neoforge.voyage.PlanetLife.species(level, dev.primordia.neoforge.voyage.Planets.get(planet).orElseThrow());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGenome(species.get(i % species.size()));

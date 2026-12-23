@@ -146,6 +146,10 @@ public final class Galaxies {
         Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
                 ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,
                 known(p).getOrDefault(address, Charting.State.UNKNOWN), Jumps.reach(p), rec.map(ShipRecord::fuel).orElse(0));
+        if (no.isEmpty() && to != null && to.role() != Star.Role.HOME && StoryFlights.grounded(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.flight.no_drive");
+            return false;
+        }
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hop." + no.get().name().toLowerCase(java.util.Locale.ROOT));
             return false;
@@ -186,11 +190,12 @@ public final class Galaxies {
     /** The stars this pilot's team knows, for {@link Jumps#chart}. The rest of the galaxy is never sent. */
     static CompoundTag chart(ServerPlayer p) {
         Data d = Data.get(p.server);
-        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), d.first, EmpireRealms.holders(p.server), d::peopleSeen, Sicknesses.byStar(p.server));
+        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), d.first, EmpireRealms.holders(p.server), d::peopleSeen, Sicknesses.byStar(p.server),
+                a -> WorldBreaker.gone(p.server, a).stream().mapToInt(Integer::intValue).sorted().toArray());
     }
 
     private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts, Map<Integer, String> owners,
-                                     java.util.function.IntPredicate peoples, Map<Integer, String> sick) {
+                                     java.util.function.IntPredicate peoples, Map<Integer, String> sick, java.util.function.IntFunction<int[]> gone) {
         CompoundTag t = new CompoundTag();
         t.putDouble("Radius", g.radius());
         t.putDouble("Extent", g.extent());
@@ -205,7 +210,7 @@ public final class Galaxies {
             First f = been ? firsts.get(address) : null;
             list.add(new StarChart.Row(address, s.x(), s.y(), s.kind(), s.role().id, been ? s.name() : "", owner, been ? s.link() : -1,
                     been ? s.planets().stream().mapToInt(Star.Stub::orbit).toArray() : new int[0], f == null ? "" : f.player(), f == null ? 0 : f.day(),
-                    been && peoples.test(address), been ? sick.getOrDefault(address, "") : ""));
+                    been && peoples.test(address), been ? sick.getOrDefault(address, "") : "", been ? gone.apply(address) : new int[0]));
         });
         t.putByteArray("Stars", StarChart.write(list));
         return t;
@@ -339,7 +344,7 @@ public final class Galaxies {
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
         t.put("Scan", scan);
-        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false, Map.of()));
+        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false, Map.of(), a -> new int[0]));
         ListTag crew = new ListTag(), alarms = new ListTag();
         for (int a : new int[]{2, last.address()}) {
             CompoundTag one = new CompoundTag();

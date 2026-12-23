@@ -24,6 +24,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -41,6 +42,15 @@ public final class DeepChunks extends ChunkGenerator {
     @Nullable private final Galaxy galaxy;
     private final Map<Integer, SystemLayout> layouts = new ConcurrentHashMap<>();
 
+    /** Which planets of a star are broken, by its address: their rubble is a belt. */
+    private final Map<Integer, Set<Integer>> gone = new ConcurrentHashMap<>();
+
+    /** Said on the server thread when a planet is broken, and as the server starts. Chunks made from now on know. */
+    void gone(int star, Set<Integer> planets) {
+        gone.put(star, Set.copyOf(planets));
+        layouts.remove(star);
+    }
+
     DeepChunks(BiomeSource biomes, @Nullable Galaxy galaxy) {
         super(biomes);
         this.galaxy = galaxy;
@@ -56,7 +66,7 @@ public final class DeepChunks extends ChunkGenerator {
         int star = SystemLayout.starAt(chunkX * 16 + 8, chunkZ * 16 + 8);
         if (galaxy == null || star < 0 || galaxy.star(star).isEmpty()) return Optional.empty();
         // Belts don't depend on the planets with a file, which can change on a reload.
-        return Asteroids.in(layouts.computeIfAbsent(star, s -> SystemLayout.of(galaxy.star(s).orElseThrow(), List.of())), chunkX, chunkZ);
+        return Asteroids.in(layouts.computeIfAbsent(star, s -> SystemLayout.of(galaxy.star(s).orElseThrow(), List.of(), gone.getOrDefault(s, Set.of()))), chunkX, chunkZ);
     }
 
     @Override

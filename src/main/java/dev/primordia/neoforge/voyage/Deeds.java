@@ -235,6 +235,11 @@ public final class Deeds {
         return rank(p.server, p.getUUID());
     }
 
+    /** The tier someone holds a badge at, 0 to 3. */
+    static int tier(MinecraftServer server, UUID who, String badge) {
+        return Badges.get(badge).flatMap(b -> Data.get(server).peek(who).map(r -> b.tier(r.count(b)))).orElse(0);
+    }
+
     static int rank(MinecraftServer server, UUID who) {
         return Ranks.rank(Data.get(server).peek(who).map(Row::points).orElse(0));
     }
@@ -353,6 +358,16 @@ public final class Deeds {
 
     public static void forTestsCatchUp(ServerPlayer p) {
         catchUp(p);
+    }
+
+    /** Gives a player a badge at a tier. */
+    public static void forTestsBadge(ServerPlayer p, String badge, int tier) {
+        Row r = Data.get(p.server).of(p.getUUID());
+        Badge b = Badges.get(badge).orElseThrow();
+        for (int i = 0; tier > 0 && r.count(b) < b.tiers().get(tier - 1); i++)
+            if (b.distinct()) r.subjects.computeIfAbsent(badge, k -> new java.util.TreeSet<>()).add("test" + i);
+            else r.sums.merge(badge, 1, Integer::sum);
+        r.paid.put(badge, tier);
     }
 
     /** Pays badges until the player has this rank. */

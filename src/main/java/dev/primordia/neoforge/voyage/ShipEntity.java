@@ -619,7 +619,7 @@ public class ShipEntity extends LivingEntity {
         tag.putString("Design", design.encode());
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putInt("Generation", generation);
-        tag.putInt("Power", power().pack());
+        tag.putInt("Power", ShipTools.sharing(this).pack());
         tag.putBoolean("Crippled", crippled());
         tag.putBoolean("MendPaid", paid);
         tag.putBoolean("Specimen", specimen);

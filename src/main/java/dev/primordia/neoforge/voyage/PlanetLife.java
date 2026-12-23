@@ -442,7 +442,7 @@ public final class PlanetLife {
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
-            if (player instanceof ServerPlayer p) {
+            if (player instanceof ServerPlayer p && !StoryFlights.scan(p, dev.primordia.core.voyage.FirstFlights.LENS)) {
                 Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), end = eye.add(look.scale(SurveyRules.LENS_RANGE));
                 EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, p, eye, end, new AABB(eye, end).inflate(1),
                         e -> e instanceof CreatureEntity && e.isAlive() && p.hasLineOfSight(e));

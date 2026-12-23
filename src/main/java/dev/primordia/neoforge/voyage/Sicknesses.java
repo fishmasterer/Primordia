@@ -180,7 +180,7 @@ public final class Sicknesses {
         return out;
     }
 
-    private static List<UUID> members(MinecraftServer server, Set<String> towns) {
+    static List<UUID> members(MinecraftServer server, Set<String> towns) {
         List<UUID> out = new ArrayList<>();
         for (String t : towns) TownSavedData.get(server).get(UUID.fromString(t)).ifPresent(town -> out.addAll(RivalCities.members(server, town)));
         return out;
@@ -262,18 +262,7 @@ public final class Sicknesses {
         d.seenBy.remove(c.planet());
         Planet planet = Planets.get(c.planet()).orElse(null);
         String name = planet == null ? c.planet() : planet.name(), kind = speciesName(server, planet, c.species()); // before it is gone
-        String dim = planet == null ? c.planet() : planet.dimension();
-        d.gone.computeIfAbsent(dim, k -> new LinkedHashSet<>()).add(c.species());
-        d.setDirty();
-        for (ServerLevel level : server.getAllLevels())
-            if (Planets.entryAt(level).map(Map.Entry::getKey).orElse("").equals(c.planet()))
-                for (Entity e : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) // a copy: discarding while walking the level's own skips some
-                    if (e instanceof CreatureEntity s && s.isAlive() && (c.planet().equals(s.getPersistentData().getString(TAG))
-                            || wild(s) && s.genome().map(g -> g.id().toString().equals(c.species())).orElse(false))) {
-                        level.sendParticles(ParticleTypes.POOF, s.getX(), s.getY() + 0.5, s.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
-                        ours.get().remove(s.getUUID());
-                        s.discard();
-                    }
+        vanish(server, c.planet(), c.species());
         UUID town = UUID.fromString(c.town());
         Optional<String> holder = holder(server, c.planet());
         // The empire remembers a species ended on its world (Spore's extinction event).
@@ -283,10 +272,45 @@ public final class Sicknesses {
                 (why == Sickness.Failure.HARM ? "voyage.sick.failed_harm" : "voyage.sick.failed_time") + (holder.flatMap(Empires::get).isPresent() ? "" : "_alone"), kind, name,
                 holder.flatMap(Empires::get).map(Empire::name).orElse(""), Math.abs(felt));
         for (String t : towns) Jobs.cureFailed(server, UUID.fromString(t), c.planet());
-        if (!colonyTowns(server, c.planet()).isEmpty()) { // a colony world: whoever's colonies they are, they were told and could cure it
-            Climates.dropLevel(server, c.planet());
-            Notify.newsAll(server, told, Notify.Tone.DANGER, "voyage.sick.colony_fell", name);
+        lost(server, c.planet(), told, name);
+    }
+
+    /**
+     * A town ends a species on a planet with a Species ender: gone as one lost to sickness is, with the same level lost
+     * on a colony world. Whoever holds the star remembers it. A sickness of that species there is over, and lost.
+     */
+    static void end(MinecraftServer server, String planetId, String species, @Nullable UUID town, ServerPlayer by) {
+        Data d = Data.get(server);
+        Sickness.Case sick = d.cases.get(planetId);
+        if (sick != null && sick.species().equals(species)) fail(server, sick, Sickness.Failure.HARM);
+        else {
+            vanish(server, planetId, species);
+            if (town != null) holder(server, planetId).ifPresent(h -> Standing.feel(server, town, h, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED, 1, by));
+            lost(server, planetId, List.of(by.getUUID()), Planets.get(planetId).map(Planet::name).orElse(planetId));
         }
+    }
+
+    /** A colony world that loses a species drops a level: whoever's colonies they are, they are told. */
+    private static void lost(MinecraftServer server, String planetId, List<UUID> told, String name) {
+        if (colonyTowns(server, planetId).isEmpty()) return;
+        Climates.dropLevel(server, planetId);
+        Notify.newsAll(server, told, Notify.Tone.DANGER, "voyage.sick.colony_fell", name);
+    }
+
+    /** A species is gone from a planet from now on, and every one of it there with it. */
+    private static void vanish(MinecraftServer server, String planetId, String species) {
+        Data d = Data.get(server);
+        d.gone.computeIfAbsent(Planets.get(planetId).map(Planet::dimension).orElse(planetId), k -> new LinkedHashSet<>()).add(species);
+        d.setDirty();
+        for (ServerLevel level : server.getAllLevels())
+            if (Planets.entryAt(level).map(Map.Entry::getKey).orElse("").equals(planetId))
+                for (Entity e : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) // a copy: discarding while walking the level's own skips some
+                    if (e instanceof CreatureEntity s && s.isAlive() && (planetId.equals(s.getPersistentData().getString(TAG)) || wild(s))
+                            && s.genome().map(g -> g.id().toString().equals(species)).orElse(false)) {
+                        level.sendParticles(ParticleTypes.POOF, s.getX(), s.getY() + 0.5, s.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
+                        ours.get().remove(s.getUUID());
+                        s.discard();
+                    }
     }
 
     private static String speciesName(MinecraftServer server, @Nullable Planet planet, String species) {
@@ -311,9 +335,14 @@ public final class Sicknesses {
         Planets.all().forEach((id, p) -> { if (p.reachable() && !p.life().isNone()) out.add(id); });
         for (var r : RuntimePlanets.all(server)) {
             Planet p = r.planet();
-            if (!p.life().isNone() && !out.contains(r.id().dimension())) out.add(r.id().dimension());
+            if (!p.life().isNone() && !WorldBreaker.broken(server, r.id().dimension()) && !out.contains(r.id().dimension())) out.add(r.id().dimension());
         }
         return out;
+    }
+
+    /** The planet is gone, and its sickness with it. */
+    static void forget(MinecraftServer server, String planet) {
+        if (Data.get(server).cases.remove(planet) != null) Data.get(server).setDirty();
     }
 
     /** The star a planet circles. */

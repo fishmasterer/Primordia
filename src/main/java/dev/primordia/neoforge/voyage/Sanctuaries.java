@@ -213,6 +213,12 @@ public final class Sanctuaries {
         return full;
     }
 
+    /** Whether a planet has no room to keep one more like this. */
+    static boolean full(ServerLevel level, Entity e) {
+        String here = planet(level);
+        return !here.isEmpty() && Sanctuary.full(Data.get(level.getServer()).get().on(here), Specimens.species(e)).isPresent();
+    }
+
     /** Somebody's own creature is their companion, not one of the wild ones here. */
     private static boolean owned(Entity e) {
         return e instanceof CreatureEntity c && (c.isTame() || c.groupOwner().isPresent()) || e instanceof OwnableEntity o && o.getOwnerUUID() != null;

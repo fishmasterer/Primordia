@@ -158,6 +158,9 @@ public final class ShipTools {
         /** The Shaper's work while use is held. */
         @Nullable Sculpting.Stroke stroke;
         @Nullable Tinting.Stroke tint;
+        @Nullable WorldBreaker.Charge charge;
+        /** How the power was shared out before a World breaker took it all. */
+        @Nullable PowerRules.Sharing before;
 
         Held(ShipPart part) {
             this.part = part;
@@ -201,6 +204,7 @@ public final class ShipTools {
     public static boolean shiftPower(ServerPlayer p, int system, boolean up) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || !p.isAlive() || !ship.isAlive() || !ship.engineer(p)
                 || system < 0 || system >= PowerSystem.values().length) return false;
+        if (charging(ship)) return false; // the World breaker has it all
         PowerRules.Sharing now = ship.power(), next = PowerRules.move(now, ship.powerWanted(), ship.stats().powerMade(), PowerSystem.values()[system], up);
         if (next.equals(now)) return false;
         ship.sharePower(next);
@@ -246,16 +250,19 @@ public final class ShipTools {
         int e = ship.design().tool(part).energy();
         if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return e;
         var server = level.getServer();
-        return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
+        return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0 || dev.primordia.core.voyage.FriendlyTools.cheer(part) > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
     }
 
     /** One use is paid for and the tool cools down; the whole crew's belts show it. */
-    private static void spend(ShipEntity ship, ShipPart part) {
+    static void spend(ShipEntity ship, ShipPart part) {
         var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - cost(ship, part));
-        dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
+        switch (part) { // a tool for a city's people is no fright to it
+            case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY, FIREWORKS, CROP_CIRCLER, MIND_WIPE, WORLD_WIPE -> { }
+            default -> dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
+        }
         long now = ship.level().getGameTime(), ready = now + cooldown;
         for (ShipPart p : ship.design().belt()) {
             // Guns share a trigger: the others wait this shot out too, unless they wait longer already.
@@ -382,19 +389,31 @@ public final class ShipTools {
             Held h = e.getValue();
             if (!(level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !p.isAlive() || p.getVehicle() != ship
                     || !ship.design().belt().contains(h.part) || !work(level, ship, p, h)) {
-                letGo(level, h);
+                letGo(level, ship, h);
                 it.remove();
             }
         }
     }
 
+    /** How the ship's power is shared out, or was before a World breaker took it all: what is saved. */
+    static PowerRules.Sharing sharing(ShipEntity ship) {
+        return ship.belt.held.values().stream().filter(h -> h.before != null).findFirst().map(h -> h.before).orElseGet(ship::power);
+    }
+
+    /** Whether a World breaker has the ship's power. */
+    private static boolean charging(ShipEntity ship) {
+        return ship.belt.held.values().stream().anyMatch(h -> h.before != null);
+    }
+
     /** Every hand comes off the ship's tools. */
     static void letGoAll(ShipEntity ship) {
-        if (ship.level() instanceof ServerLevel level) ship.belt.held.values().forEach(h -> letGo(level, h));
+        if (ship.level() instanceof ServerLevel level) ship.belt.held.values().forEach(h -> letGo(level, ship, h));
         ship.belt.held.clear();
     }
 
-    private static void letGo(ServerLevel level, Held h) {
+    private static void letGo(ServerLevel level, ShipEntity ship, Held h) {
+        if (h.before != null) ship.sharePower(h.before);
+        h.before = null;
         if (h.tint != null) Tinting.show(level, h.tint); // what was painted before a pass was through
         if (h.target != null) Specimens.drop(h.target);
         h.target = null;
@@ -419,7 +438,7 @@ public final class ShipTools {
         Optional<BeltRules.Refusal> no = refusal(p, ship, part);
         if (ship.crippled() && !setDown) no = Optional.of(BeltRules.Refusal.CRIPPLED);
         // A held tool that is still cooling starts by itself when it is ready.
-        if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown)) {
+        if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown && part != ShipPart.WORLD_BREAKER)) {
             refuse(p, no.get(), part);
             return;
         }
@@ -438,8 +457,13 @@ public final class ShipTools {
             }
             if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, dev.primordia.core.voyage.Sculpt.Mode.of(mode));
             if (part == ShipPart.TINTER && (h.tint = Tinting.stroke(p, (ServerLevel) ship.level(), mode)) == null) return;
+            if (part == ShipPart.WORLD_BREAKER && (h.charge = WorldBreaker.start(p, ship)) == null) return;
+            if (part == ShipPart.WORLD_BREAKER) {
+                h.before = ship.power();
+                ship.sharePower(PowerRules.all(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS, ship.powerWanted(), ship.stats().powerMade()));
+            }
             if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
-            else letGo((ServerLevel) ship.level(), h);
+            else letGo((ServerLevel) ship.level(), ship, h);
             return;
         }
         boolean used = switch (part) {
@@ -456,6 +480,12 @@ public final class ShipTools {
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case RIVER_LINE -> Sculpting.point(p, ship);
             case REPAIR_PACK -> patch(p, ship);
+            case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY, FIREWORKS -> dev.primordia.neoforge.voyage.people.PeopleTools.cheer(p, ship, part);
+            case CROP_CIRCLER -> dev.primordia.neoforge.voyage.people.PeopleTools.circle(p, ship);
+            case MIND_WIPE, WORLD_WIPE -> dev.primordia.neoforge.voyage.people.PeopleTools.wipe(p, ship, part == ShipPart.WORLD_WIPE);
+            case ENLARGER -> CreatureTools.enlarge(p, ship);
+            case SPECIES_ENDER -> CreatureTools.end(p, ship);
+            case SPECIES_SHAPER, SPECIES_MAKER -> CreatureTools.design(p, ship, part); // paid for once a species is made
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
             default -> false;
         };
@@ -478,7 +508,7 @@ public final class ShipTools {
     public static void release(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship)) return;
         Held h = ship.belt.held.remove(p.getUUID());
-        if (h != null) letGo((ServerLevel) ship.level(), h);
+        if (h != null) letGo((ServerLevel) ship.level(), ship, h);
     }
 
     static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {
@@ -509,6 +539,7 @@ public final class ShipTools {
         // Paid for by the column, and it works every tick, so its cooldown is nothing to tell anyone.
         if (h.part == ShipPart.SHAPER) return Sculpting.work(level, ship, p, h.stroke);
         if (h.part == ShipPart.TINTER) return Tinting.work(level, ship, p, h.tint);
+        if (h.part == ShipPart.WORLD_BREAKER) return WorldBreaker.work(level, ship, p, h.charge);
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
@@ -868,6 +899,11 @@ public final class ShipTools {
     }
 
     /** A tool is ready again at once, as if its cooldown had passed. */
+    /** Whether anyone aboard is holding a tool down. */
+    public static boolean forTestsHolding(ShipEntity ship) {
+        return !ship.belt.held.isEmpty();
+    }
+
     public static void forTestsReady(ShipEntity ship) {
         ship.belt.readyAt.clear();
     }

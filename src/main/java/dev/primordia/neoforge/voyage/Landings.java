@@ -142,6 +142,7 @@ public final class Landings {
 
     /** A generated planet by its id, kept or not. Waits for its star's planets if they aren't rolled. Empty for any other id. */
     static Optional<PlanetRecipe> recipe(MinecraftServer server, String planet) {
+        if (WorldBreaker.broken(server, planet)) return Optional.empty();
         Optional<PlanetRecipe> kept = RuntimePlanets.recipe(server, planet);
         if (kept.isPresent()) return kept;
         Optional<PlanetId> id = PlanetId.ofDimension(planet);
@@ -154,7 +155,7 @@ public final class Landings {
     public static Optional<PlanetRecipe> rolled(MinecraftServer server, String planet) {
         OptionalInt star = PlanetId.ofDimension(planet).map(StarPlanets::star).orElse(OptionalInt.empty());
         boolean waiting = star.isPresent() && !prepare(server, star.getAsInt()).isDone();
-        return waiting ? RuntimePlanets.recipe(server, planet) : recipe(server, planet);
+        return waiting && !WorldBreaker.broken(server, planet) ? RuntimePlanets.recipe(server, planet) : recipe(server, planet);
     }
 
     static Optional<Planet> planet(MinecraftServer server, String planet) {
@@ -179,11 +180,13 @@ public final class Landings {
     }
 
     static Opened open(MinecraftServer server, PlanetId id) {
+        if (WorldBreaker.broken(server, id.dimension())) return new Opened(null, "voyage.jump.broken");
         Optional<PlanetRecipe> recipe = recipe(server, id.dimension());
         if (recipe.isEmpty()) return new Opened(null, "voyage.jump.unknown");
         if (!RuntimePlanets.hasRoom(server, id)) return new Opened(null, "voyage.jump.planets_full");
         boolean first = RuntimePlanets.recipe(server, id.dimension()).isEmpty();
         ServerLevel level = RuntimePlanets.make(server, recipe.get());
+        if (level != null && first) WorldBreaker.watch(server, id.dimension());
         // The first to land on a world an empire has raised finds it raised.
         if (level != null && first) star(server, id.dimension()).flatMap(s -> EmpireRealms.raisedPlanet(server, s.address()))
                 .filter(id.dimension()::equals).ifPresent(p -> Climates.raise(server, p));
@@ -209,6 +212,7 @@ public final class Landings {
         CompoundTag out = new CompoundTag();
         int at = Galaxies.at(p).address();
         for (PlanetRecipe r : prepare(p.server, at).getNow(List.of())) {
+            if (WorldBreaker.broken(p.server, r.id().dimension())) continue;
             PlanetRecipe shown = RuntimePlanets.recipe(p.server, r.id().dimension()).orElse(r);
             read(p, shown, out);
             // Read from orbit, a people's camp fires or city lights are seen: the star is marked on everyone's map.
@@ -216,6 +220,10 @@ public final class Landings {
         }
         for (String id : Voyage.Data.get(p.server).planetsOf(p.getUUID())) if (!out.contains(id)) RuntimePlanets.recipe(p.server, id).ifPresent(r -> read(p, r, out));
         return out;
+    }
+
+    public static Opened forTestsOpen(MinecraftServer server, PlanetId id) {
+        return open(server, id);
     }
 
     public static CompoundTag forTestsScan(ServerPlayer p) {

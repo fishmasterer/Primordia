@@ -161,12 +161,12 @@ public final class Hunts {
                         && !holders.getOrDefault(s.address(), "").startsWith(EmpireLand.TOWN)) // never in a team's own space
                 .sorted(Comparator.comparingInt(Star::address)).toList();
         List<EmpireJob> out = new ArrayList<>();
-        hunt(g, seed, targets.stream().filter(s -> !s.planets().isEmpty()).toList(), from, pool, true)
+        hunt(server, g, seed, targets.stream().filter(s -> !s.planets().isEmpty()).toList(), from, pool, true)
                 .ifPresent(h -> out.add(new EmpireJob(EmpireJob.Kind.FETCH, StarPlanets.id(h.star.address(), h.planet).dimension(), 1,
                         24 + (int) Math.round(from.distance(h.star) / 2), 8).withClues(h.clues)));
         boolean far = e.trait().equals("scholar") || e.trait().equals("trader");
         if (far && Deep.on())
-            hunt(g, seed ^ 0x5DEECE66DL, targets.stream().filter(s -> s.kind() != Star.Kind.BLACK_HOLE).toList(), from, pool, false)
+            hunt(server, g, seed ^ 0x5DEECE66DL, targets.stream().filter(s -> s.kind() != Star.Kind.BLACK_HOLE).toList(), from, pool, false)
                     .ifPresent(h -> out.add(new EmpireJob(EmpireJob.Kind.SEEK, String.valueOf(h.star.address()), 1,
                             30 + (int) Math.round(from.distance(h.star) / 2), 6).withClues(h.clues)));
         return out;
@@ -175,12 +175,13 @@ public final class Hunts {
     private record Drawn(Star star, int planet, List<Clues.Clue> clues) {}
 
     /** A target drawn from the list, and clues to it; a few tries, since some stars can't be told apart from their neighbours. */
-    private static Optional<Drawn> hunt(Galaxy g, long seed, List<Star> from, Star origin, Set<Integer> pool, boolean planet) {
+    private static Optional<Drawn> hunt(MinecraftServer server, Galaxy g, long seed, List<Star> from, Star origin, Set<Integer> pool, boolean planet) {
         if (from.isEmpty()) return Optional.empty();
         SplittableRandom r = new SplittableRandom(seed);
         for (int tries = 0; tries < 6; tries++) {
             Star s = from.get(r.nextInt(from.size()));
             int p = planet ? r.nextInt(s.planets().size()) : -1;
+            if (planet && WorldBreaker.broken(server, StarPlanets.id(s.address(), p).dimension())) continue;
             Optional<List<Clues.Clue>> clues = Clues.make(g, r.nextLong(), s, p, origin, pool, pool);
             if (clues.isPresent()) return Optional.of(new Drawn(s, p, clues.get()));
         }

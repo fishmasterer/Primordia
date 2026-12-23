@@ -9,7 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server → client: open the editor for this body (sent from the Nest, /primordia edit or a Species Card).
- * {@code draft}, when present, starts the editor with that design loaded instead of the current body.
+ * {@code draft}, when present, starts the editor with that design loaded instead of the current body; for a ship's id it is
+ * the species a new one is made out of.
  */
 public record OpenEditorPayload(int entityId, java.util.Optional<dev.primordia.core.genome.Genome> draft) implements CustomPacketPayload {
     public OpenEditorPayload(int entityId) {

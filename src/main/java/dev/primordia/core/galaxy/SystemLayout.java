@@ -100,6 +100,14 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
 
     /** What is round a star. {@code story} are the planets with a file that belong to it. */
     public static SystemLayout of(Star star, List<Place> story) {
+        return of(star, story, Set.of());
+    }
+
+    /**
+     * What is round a star some of whose planets were broken (WorldBreaking), by their index: nothing is where they
+     * were, everything else is where it was, and where there was no belt their rubble makes one.
+     */
+    public static SystemLayout of(Star star, List<Place> story, Set<Integer> gone) {
         double mx = middleX(star.address()), mz = middleZ(star.address());
         long seed = seed(star);
         List<Body> out = new ArrayList<>();
@@ -117,8 +125,13 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
             int orbit = free(taken, p.orbit() > 0 ? p.orbit() : 1);
             out.add(ball(Kind.STORY, p.id(), -1, p.name(), mx, mz, orbit, p.angle(), size(p.gravity()), mix(seed + p.id().hashCode())));
         }
+        int rubble = 0;
         for (Star.Stub s : star.planets()) {
             int orbit = free(taken, s.orbit());
+            if (gone.contains(s.index())) {
+                rubble = orbit;
+                continue;
+            }
             double r = SMALLEST + (LARGEST - SMALLEST) * unit(mix(s.seed() + 5));
             out.add(ball(Kind.GENERATED, new PlanetId(Integer.toString(star.address()), s.index()).dimension(), s.index(), "", mx, mz, orbit,
                     angle(star.address(), s.index()), r, s.seed()));
@@ -130,6 +143,7 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
             int inside = 1 + (int) (unit(mix(seed + 3)) * 5);
             belt = Optional.of(new Belt(orbit(inside) + STEP / 2, 34, 20));
         }
+        if (belt.isEmpty() && rubble > 0) belt = Optional.of(new Belt(orbit(rubble), 34, 20));
         return new SystemLayout(star.address(), out, belt);
     }
 
