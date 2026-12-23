@@ -14,8 +14,8 @@ import java.util.List;
 public final class NpcShips {
     private NpcShips() {}
 
-    /** The raid kinds of brief W1. The others (interceptor, merchant, gunship, flagship) come with their briefs. */
-    public static final List<ShipKind> BUNDLED = List.of(ShipKind.FIGHTER, ShipKind.BOMBER, ShipKind.RAIDER);
+    /** Every kind has a file. Interceptors and merchants fly in W-b and W-c; gunships and flagships with war parties. */
+    public static final List<ShipKind> BUNDLED = List.of(ShipKind.values());
     private static final String NAMESPACE = "primordia:";
     public static final ContentRegistry<NpcShip> REGISTRY = new ContentRegistry<>("ships/npc");
 
@@ -35,6 +35,6 @@ public final class NpcShips {
     /** A kind's numbers: its data file's, or the bundled ones if a data pack took it away. */
     public static NpcShip of(ShipKind kind) {
         return REGISTRY.get(NAMESPACE + kind.id).filter(s -> s.kind() == kind)
-                .orElseGet(() -> BUNDLED.contains(kind) ? bundled(kind.id) : bundled(ShipKind.FIGHTER.id));
+                .orElseGet(() -> bundled(kind.id));
     }
 }
