@@ -185,6 +185,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
 | Colours (of a planet) | The sky and water a team chose for a Living planet of its own, in the Outpost screen | theme, skin |
+| Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |

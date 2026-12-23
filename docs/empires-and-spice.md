@@ -142,6 +142,7 @@ Where each kind is fired today:
 | `compliment`, `insult` | new choices on the Diplomacy topic, once a day each |
 | `spoke`, `visit` | the first dealing in a day: a hail (answered or made), or a landing at their post |
 | `ignored_hail` | a call of theirs that lapses unanswered (not a greeting) |
+| `sanctuary` | the town's sanctuary planet reached 5, 10 or 20 species, once each; Wardens feel it most, then Scholars |
 | `gift`, `rare_gift`, `trade_done` | a gift of spice (sized by its worth), a rare one, a lot bought or sold |
 | `job_done` | a job handed in, sized by its standing |
 | `embassy` | each dawn while the embassy stands and you are not at war (max 20) |

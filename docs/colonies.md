@@ -82,6 +82,11 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
 
+## Sanctuary
+
+Spore's zoo planets, as something a town makes ([young-worlds.md](young-worlds.md)): the last tab of the Outpost
+block's screen on a Living planet.
+
 ## Debug commands (operators)
 
 | Command | Does |

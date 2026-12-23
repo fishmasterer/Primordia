@@ -161,6 +161,7 @@ public final class Voyage {
         ClimateTools.register();
         Kiln.register();
         Tinting.register();
+        Sanctuaries.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
         modBus.addListener(Voyage::payloads);

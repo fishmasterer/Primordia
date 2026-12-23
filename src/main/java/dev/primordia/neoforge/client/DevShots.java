@@ -1853,12 +1853,27 @@ public final class DevShots {
                 dev.primordia.neoforge.voyage.Empires.stored(server, town, hush);
                 dev.primordia.neoforge.voyage.Empires.forTestsAgeStore(server, town, hush, 3);
                 var tag = dev.primordia.neoforge.voyage.ColonyDesk.screen(server, o);
+                var kept = new net.minecraft.nbt.CompoundTag(); // a sanctuary's board, to see the last tab
+                kept.putBoolean("Here", true);
+                kept.putBoolean("Lead", true);
+                kept.putInt("Pays", 8);
+                var board = new net.minecraft.nbt.ListTag();
+                for (String kind : new String[]{"Pig", "Longneck", "Sheep", "Marsh Strider", "Rabbit", "Ember Runner", "Ocelot", "Hush Drifter", "Frog", "Chicken", "Cow", "Verdant Grazer"}) {
+                    var e = new net.minecraft.nbt.CompoundTag();
+                    e.putString("Name", kind);
+                    e.putInt("N", 1 + kind.length() % 4);
+                    board.add(e);
+                }
+                kept.put("Kinds", board);
+                tag.put("Sanctuary", kept);
                 mc.execute(() -> mc.setScreen(new ColonyScreen(tag)));
             });
             case 900 -> shot(mc, "colony-screen-colony");
             case 905 -> { if (mc.screen instanceof ColonyScreen s) s.show(true); }
             case 930 -> shot(mc, "colony-screen-planet");
-            case 940 -> mc.stop();
+            case 935 -> { if (mc.screen instanceof ColonyScreen s) s.showSanctuary(); }
+            case 960 -> shot(mc, "colony-screen-sanctuary");
+            case 970 -> mc.stop();
             default -> {}
         }
     }

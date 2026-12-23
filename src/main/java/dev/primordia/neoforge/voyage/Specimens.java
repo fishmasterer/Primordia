@@ -110,6 +110,7 @@ public final class Specimens {
     public static boolean mayLift(ServerPlayer p, ShipEntity ship, Entity e) {
         if (!e.isAlive() || e.isPassenger() || e.isVehicle()) return false;
         if (e instanceof ItemEntity) return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.OPEN_CONTAINERS);
+        if (!Sanctuaries.mayLift(p, e)) return false;
         if (!(e instanceof Mob mob) || mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
         if (mob instanceof CreatureEntity c) {
             if (c.groupOwner().isPresent() || c.isApex() || c.isDowned()) return false;
@@ -249,14 +250,19 @@ public final class Specimens {
     }
 
     /** What a badge knows a creature by: its species' id, or for Minecraft's animals their kind's. */
-    private static String species(Entity e) {
+    static String species(Entity e) {
         return e instanceof CreatureEntity c && c.genome().isPresent() ? c.genome().get().id().toString() : EntityType.getKey(e.getType()).toString();
     }
 
     /** Whether a creature set down here has been brought to a planet that isn't its own: not where it was lifted, and not one its species lives on. */
     private static boolean settles(ServerLevel level, Specimen s, Entity e) {
         var here = Planets.entryAt(level);
-        return here.isPresent() && !here.get().getKey().equals(s.from()) && !PlanetLife.speciesIds(level, here.get().getValue()).contains(species(e));
+        return here.isPresent() && !here.get().getKey().equals(s.from()) && !nativeHere(level, e);
+    }
+
+    /** Whether a creature's species is one of this planet's own. */
+    private static boolean nativeHere(ServerLevel level, Entity e) {
+        return Planets.entryAt(level).map(here -> PlanetLife.speciesIds(level, here.getValue()).contains(species(e))).orElse(false);
     }
 
     /** Puts a specimen back in the world, or null if it can't be made. */
@@ -271,6 +277,7 @@ public final class Specimens {
         });
         if (e == null) return null;
         e.resetFallDistance();
+        Sanctuaries.mark(level, e, s.from(), nativeHere(level, e));
         if (!level.addFreshEntity(e)) return null;
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), false));
         return e;
@@ -381,5 +388,9 @@ public final class Specimens {
 
     public static boolean forTestsTake(ServerPlayer p, ShipEntity ship, Entity e) {
         return mayLift(p, ship, e) && take(p, ship, e);
+    }
+
+    public static boolean forTestsSetDown(ServerPlayer p, ShipEntity ship) {
+        return setDown(p, ship);
     }
 }

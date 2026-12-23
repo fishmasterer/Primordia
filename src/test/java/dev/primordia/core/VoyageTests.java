@@ -3,7 +3,10 @@ package dev.primordia.core;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.SpecimenRules;
+import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
@@ -56,6 +59,7 @@ public final class VoyageTests {
         climate();
         sculpting();
         colouring();
+        sanctuary();
         foodWeb();
         colonyPlots();
         vents();
@@ -1068,6 +1072,34 @@ public final class VoyageTests {
     }
 
     /** The Tinter's squares and choices, and the colours of a Living planet. */
+    static void sanctuary() {
+        check("only a Living planet can be a sanctuary", java.util.Arrays.stream(TerraRules.Stage.values()).allMatch(s ->
+                Sanctuary.refusal(true, false, false, s).isEmpty() == (s == TerraRules.Stage.LIVING)));
+        check("one for each town", Sanctuary.refusal(true, true, false, TerraRules.Stage.LIVING).orElse(null) == Sanctuary.Refusal.HAS_ONE);
+        check("and one town for each", Sanctuary.refusal(true, false, true, TerraRules.Stage.LIVING).orElse(null) == Sanctuary.Refusal.TAKEN);
+        check("the town's leaders decide", Sanctuary.refusal(false, false, false, TerraRules.Stage.LIVING).orElse(null) == Sanctuary.Refusal.NOT_LEAD);
+        Sanctuary s = Sanctuary.declare("p", 7);
+        check("it starts empty, with no visitors owed", s.species() == 0 && s.since() == 7 && s.visited() == 7 && Sanctuary.takings(0, 9) == 0);
+        for (int i = 0; i < 20; i++) {
+            s = s.with("a" + i, new Sanctuary.Resident("kind" + i, "Kind " + i, "from"));
+            int n = i + 1;
+            check(n + " species", s.species() == n && Sanctuary.tier(n) == (n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0));
+        }
+        Sanctuary all = s;
+        check("the same creature twice is no news", all.with("a0", new Sanctuary.Resident("kind0", "Kind 0", "from")) == all && all.without("nobody") == all);
+        check("a lone one and a pair are spared", all.spared("a0") && all.with("b", new Sanctuary.Resident("kind0", "Kind 0", "")).spared("a0"));
+        Sanctuary three = all.with("b", new Sanctuary.Resident("kind0", "Kind 0", "")).with("c", new Sanctuary.Resident("kind0", "Kind 0", ""));
+        check("a third is not, nor one that doesn't live there", !three.spared("a0") && !three.spared("nobody"));
+        check("the board counts each kind and keeps where the first came from", three.kinds().size() == 20 && three.kinds().get(0).equals(new Sanctuary.Kind("kind0", "Kind 0", "from", 3)));
+        check("one that leaves is counted no more", three.without("b").count("kind0") == 2 && all.without("a0").species() == 19);
+        check("the next milestone", Sanctuary.next(0) == 5 && Sanctuary.next(5) == 10 && Sanctuary.next(19) == 20 && Sanctuary.next(20) == 20);
+        check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 2 && Sanctuary.takings(20, 2) == 12
+                && Sanctuary.takings(20, 100) == 3 * Sanctuary.VISIT_PAYS * Sanctuary.VISITORS && Sanctuary.takings(20, 0) == 0);
+        check("the badge's tiers are the milestones", Badges.get("sanctuary_species").orElseThrow().tiers().equals(Sanctuary.MILESTONES));
+        loadTemperaments();
+        check("those who come are real temperaments", Temperament.REGISTRY.all().keySet().containsAll(Sanctuary.CURIOUS));
+    }
+
     static void colouring() {
         for (int radius = Sculpt.SMALLEST; radius <= Sculpt.LARGEST; radius++) {
             var cells = Sculpt.cells(-13, 21, radius, 4);

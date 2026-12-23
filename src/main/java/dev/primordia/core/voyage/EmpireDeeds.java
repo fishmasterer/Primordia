@@ -21,6 +21,8 @@ public final class EmpireDeeds {
             SPECIES_ENDED = "species_ended",
             /** A monolith on a world in their reach (fired by the young worlds' uplift). */
             UPLIFTED = "uplifted",
+            /** The town's sanctuary planet reached a milestone. */
+            SANCTUARY = "sanctuary",
             /** A planet breaker used (fired by the super weapons). Its row never decays. */
             USED_GREAT_WEAPON = "used_great_weapon",
             /** A tool with a galactic reach used for harm: every empire holding a star near the town's home hears (fired by the super weapons). */
@@ -89,7 +91,7 @@ public final class EmpireDeeds {
     public static final String OLD_STANDING = "old_standing", OLD_GRUDGE = "old_grudge", DECREE = "decree";
 
     public static final List<String> LIST = List.of(CHART_STAR, SURVEY_SPECIES, WORLD_RAISED, WORLD_LOWERED, HERD_LIFTED, DECLARE_WAR, MAKE_PEACE, SPECIES_ENDED,
-            UPLIFTED, USED_GREAT_WEAPON, GALACTIC_BAD, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, BE_NICE, BE_NASTY, RAIDED, SPOKE, VISIT, IGNORED_HAIL, GIFT,
+            UPLIFTED, SANCTUARY, USED_GREAT_WEAPON, GALACTIC_BAD, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, BE_NICE, BE_NASTY, RAIDED, SPOKE, VISIT, IGNORED_HAIL, GIFT,
             GIFT_ACCEPTED, RARE_GIFT, TRADE_DONE, TRADE_DECLINED, JOB_TAKEN, JOB_DONE, JOB_FAILED, EMBASSY, DEAL_BROKEN, DEMANDED, PUSHED_TOO_FAR,
             DEMAND_REFUSED, TRIBUTE_WITHHELD, GOOD_OFFER, BAD_OFFER, ALLIED, JOINED_ALLIANCE, ALLIANCE_BROKEN, DECLARED_WAR, WAS_AT_WAR, BEAT_THEM, SHARED_ENEMY, ALLY_OF_ENEMY, GLOAM_ALLY, SIDED, SIDED_AGAINST, TOOK_STAR, SHIP_DOWNED, ALLY_SHIP_DOWNED,
             BUILDING_BROKEN, CITIZEN_TAKEN, GOODS_STOLEN, CITY_FLOODED, CITY_PANICKED, TOOL_GOOD, TOOL_BAD, OLD_STANDING, OLD_GRUDGE, DECREE);
