@@ -174,12 +174,11 @@ SHORT = [(0, 4), (3.5, 4), (8, 1.9)]
 
 # ---- Dome ---------------------------------------------------------------------------------------------------------------
 
-def window():  # a round eye with four bolts about it, in a roof or in a flank
+def window():  # a round eye with four bolts about it
     d = dome(join=OVER + FLANK)
-    face = dome()
-    for r, x0, x1, m in ((1.56, 0, 0.35, 'engine'), (1.45, 0.3, 0.7, 'glass'), (1.15, 0.7, 1, 'glass'), (0.7, 1, 1.25, 'glass')):
-        for a, b in ((1, 0.42), (0.74, 0.74), (0.42, 1)): face.b(-4 + x0, 1.75 - r * a, 4 - r * b, -4 + x1, 1.75 + r * a, 4 + r * b, m)
-    face.b(-3.35, 1.69, 2.7, -2.7, 1.81, 5.3, 'engine').b(-3.35, 0.45, 3.94, -2.72, 3.05, 4.06, 'engine')
+    face = dome()  # in a flank it is square: a framed pane with its corners cut
+    for z, y in ((1.5, 1.05), (1.33, 1.2), (1.1, 1.33)): face.b(-4, 1.75 - y, 4 - z, -3.55, 1.75 + y, 4 + z, 'hull').b(-3.55, 1.75 - y + 0.12, 4 - z + 0.12, -3.3, 1.75 + y - 0.12, 4 + z - 0.12, 'engine')
+    face.b(-3.3, 0.85, 2.95, -3.19, 2.65, 5.05, 'glass').b(-3.25, 1.7, 2.8, -3.14, 1.8, 5.2, 'engine').b(-3.25, 0.7, 3.95, -3.14, 2.8, 4.05, 'engine')
     for r, y0, y1, m in ((1.56, 0, 0.35, 'engine'), (1.45, 0.3, 0.7, 'glass'), (1.15, 0.7, 1, 'glass'), (0.7, 1, 1.25, 'glass')):
         for a, b in ((1, 0.42), (0.74, 0.74), (0.42, 1)): d.b(-r * a, y0, 4 - r * b, r * a, y1, 4 + r * b, m)
     for x in (-2.35, 2.35):

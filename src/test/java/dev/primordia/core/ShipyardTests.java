@@ -497,7 +497,7 @@ public final class ShipyardTests {
      * two of each gun: a ship here has one of a kind.)
      */
     static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_quarters=213;works_workshop=214;cabin=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
-            + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;marlin_engine_10=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
+            + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;pearl_engine_13=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
             + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,1232,3232,232;iron_spine_2=124,324;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
             + "farlight_lance_3=0044;hammerfall_cannon_1=424;longwing_launcher_3=242";
 
