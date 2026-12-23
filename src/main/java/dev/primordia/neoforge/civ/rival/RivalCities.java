@@ -56,6 +56,7 @@ public final class RivalCities {
         WorldClock.every(200, RivalCities::ensureRings);
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();
+        Dealings.register();
     }
 
     static boolean enabled() {
@@ -295,7 +296,7 @@ public final class RivalCities {
                 Optional<RivalCity> c = data.get(id);
                 Optional<CityStanding> s0 = data.existing(id, t.id());
                 if (c.isEmpty() || s0.isEmpty()) continue;
-                CityStanding s = s0.get();
+                CityStanding s = dev.primordia.core.civ.rival.CityDealings.pausedDay(s0.get(), online);
                 driftRelation(server, c.get(), t);
                 boolean visited = s.lastVisitDay() >= online;
                 boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
@@ -313,6 +314,7 @@ public final class RivalCities {
                 after.held().ifPresent(h -> payTribute(server, c.get(), t, h, online));
             }
             mopUp(server, t);
+            Dealings.dawn(server, t);
         }
         FreeCities.newDay(server);
         Contest.newDay(server);
@@ -346,7 +348,10 @@ public final class RivalCities {
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
     }
 
-    /** Research 8: at three quarters of a town's Atlas held, the cities it never attacked join after 2 online days. */
+    /**
+     * Surrender (research 8): at three quarters of a town's Atlas held, the cities it never attacked and that no other town
+     * stands by hand themselves over after 2 online days, marked with the route the town has used most.
+     */
     static void mopUp(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         List<UUID> atlas = new ArrayList<>(data.atlas(t.id()));
@@ -362,9 +367,13 @@ public final class RivalCities {
         if (online - started.get()[0] < 2) return;
         for (UUID id : atlas) {
             CityStanding s = data.standing(id, t.id(), online);
-            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id())) continue;
-            join(server, id, t.id(), HeldKind.JOINED, Math.max(s.footing(), RivalCityRules.FORCE_JOIN));
+            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id()) || Dealings.hasAlly(server, id, t.id())) continue;
+            if (join(server, id, t.id(), HeldKind.JOINED, Math.max(s.footing(), RivalCityRules.FORCE_JOIN))) Dealings.surrendered(server, id, t);
         }
+    }
+
+    public static void forTestsMopUp(MinecraftServer server, Town t) {
+        mopUp(server, t);
     }
 
     // ---- hooks for the routes -----------------------------------------------------------------------------------
@@ -526,6 +535,7 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         data.put(data.standing(city, town, online).attackedNow());
+        Dealings.attacked(server, city, town);
     }
 
     /** No visitors come to the town until this online day (after a siege). */

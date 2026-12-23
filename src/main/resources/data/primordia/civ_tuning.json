@@ -11,6 +11,24 @@
     "insult_steps": -3,
     "generous_steps": 2
   },
+  "dealings": {
+    "gifts": [1000, 2000, 4000],
+    "gift_per_point": 100,
+    "treaty_gift_share": 3,
+    "word_steps": 1,
+    "pact_pays": 2000,
+    "pact_break": 4000,
+    "pact_from": 0,
+    "pact_sure": 80,
+    "pact_most": 0.95,
+    "tribute_per_level": 600,
+    "hire_from": 0,
+    "raid_reach": 1024,
+    "demand_days": 3,
+    "refuse_steps": -1,
+    "spare_days": 3,
+    "pause_days": 3
+  },
   "mood": {
     "neutral": 50,
     "approach": 0.2,

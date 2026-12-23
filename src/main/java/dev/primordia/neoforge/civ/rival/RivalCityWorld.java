@@ -1133,7 +1133,7 @@ public final class RivalCityWorld {
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
                 standing.map(CityStanding::attacked).orElse(false), want, salt);
         // The chief's words on a screen of their own, the chief drawn beside them (playtest 19 Dec).
-        CityTalk.chief(p, c, chief, lines);
+        CityTalk.chief(p, c, chief, town, lines);
     }
 
     public static String itemName(String id) {

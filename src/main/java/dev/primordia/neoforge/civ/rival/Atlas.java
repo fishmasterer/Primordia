@@ -113,7 +113,7 @@ public final class Atlas {
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
-                    free(server, id, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names))));
+                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names)))));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();
@@ -191,6 +191,13 @@ public final class Atlas {
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.event(p, "town", "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
+    }
+
+    /** What the town and the city have agreed goes at the top of its card. */
+    static List<String> dealings(net.minecraft.server.MinecraftServer server, RivalCity c, Town t, List<String> card) {
+        List<String> out = new ArrayList<>(Dealings.lines(server, c, t));
+        out.addAll(card);
+        return out;
     }
 
     /** A free city's card opens with who holds it and how (research 13.5). */
