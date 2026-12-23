@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Iron belly",
+  "description": "Armour that hangs under the bow and climbs forward.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 1, 2],
+  "join": ["back", "up"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [0.6, 0.0, 0.0, 15.4, 15.5, 6.4, "hull"],
+    [0.1, 12.5, 0.0, 15.9, 14.0, 6.4, "trim"],
+    [0.6, 3.1, 6.4, 15.4, 15.5, 12.8, "hull"],
+    [0.1, 12.5, 6.4, 15.9, 14.0, 12.8, "trim"],
+    [0.6, 6.2, 12.8, 15.4, 15.5, 19.2, "hull"],
+    [0.1, 12.5, 12.8, 15.9, 14.0, 19.2, "trim"],
+    [0.6, 9.3, 19.2, 15.4, 15.5, 25.6, "hull"],
+    [0.1, 12.5, 19.2, 15.9, 14.0, 25.6, "trim"],
+    [0.6, 12.4, 25.6, 15.4, 15.5, 32.0, "hull"]
+  ]
+}

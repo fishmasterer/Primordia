@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Dome high end",
+  "description": "A tall slope that comes down aft.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 2, 1],
+  "join": ["front", "down"],
+  "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [0.6, 0.0, 13.33, 15.4, 31.5, 16.0, "hull"],
+    [2.5, 31.5, 13.73, 13.5, 31.85, 15.6, "trim"],
+    [0.6, 0.0, 10.67, 15.4, 26.14, 13.33, "hull"],
+    [0.6, 0.0, 8.0, 15.4, 20.79, 10.67, "hull"],
+    [0.6, 0.0, 5.33, 15.4, 15.44, 8.0, "hull"],
+    [2.5, 15.44, 5.73, 13.5, 15.79, 7.6, "trim"],
+    [0.6, 0.0, 2.67, 15.4, 10.08, 5.33, "hull"],
+    [0.6, 0.0, 0.0, 15.4, 4.73, 2.67, "hull"]
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Dome low side run",
+  "description": "A straight flank plate, one cell high.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["left", "front", "back"],
+  "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [0.0, 0.75, 0.0, 15.0, 15.25, 16.0, "hull"],
+    [15.0, 3.2, 0.5, 15.5, 4.4, 15.5, "trim"],
+    [15.0, 11.84, 0.5, 15.5, 13.04, 15.5, "trim"],
+    [15.0, 6.4, 2.0, 15.6, 9.6, 4.5, "engine"],
+    [15.0, 6.4, 6.5, 15.6, 9.6, 9.0, "engine"],
+    [15.0, 6.4, 11.0, 15.6, 9.6, 13.5, "engine"]
+  ]
+}

@@ -1,11 +1,11 @@
 {
   "kind": "hold",
-  "name": "Pannier vault",
+  "name": "Pannier vault 2",
   "description": "Bags under grey flaps that hide them from a scanner. Corsairs find you less.",
   "class": "A",
   "mass": 42,
   "line": "pannier_vault",
-  "gives": {"cargo": 18, "hull": 4, "found": 80},
+  "gives": {"cargo": 18, "hull": 6, "found": 80},
   "cost": {"minecraft:iron_ingot": 4, "minecraft:chest": 1, "minecraft:leather": 2},
   "unlock": "rank6",
   "size": [1, 1, 2],

@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Lantern service plate",
+  "description": "A lit plinth to stand equipment on.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["up", "down"],
+  "skin": {"hull": "CED4E2", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},
+  "boxes": [
+    [0.5, 0.0, 0.5, 15.5, 2.0, 15.5, "hull"],
+    [1.5, 2.0, 1.5, 14.5, 3.0, 14.5, "engine"],
+    [2.5, 3.0, 2.5, 13.5, 13.0, 13.5, "hull"],
+    [0.5, 13.5, 0.5, 15.5, 16.0, 15.5, "trim"],
+    [2.2, 5.0, 4.0, 13.8, 11.0, 5.5, "glow"],
+    [2.2, 5.0, 7.5, 13.8, 11.0, 9.0, "glow"],
+    [2.2, 5.0, 11.0, 13.8, 11.0, 12.5, "glow"]
+  ]
+}

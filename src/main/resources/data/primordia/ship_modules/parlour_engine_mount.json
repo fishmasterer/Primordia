@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Parlour engine mount",
+  "description": "A solid block to bolt engines to, on any side.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
+  "boxes": [
+    [1.5, 1.5, 0.0, 14.5, 14.5, 16.0, "hull"],
+    [0.0, 5.5, 2.0, 16.0, 10.5, 14.0, "trim"],
+    [5.5, 0.0, 2.0, 10.5, 16.0, 14.0, "trim"],
+    [1.2, 1.2, 6.0, 3.5, 3.5, 10.0, "engine"],
+    [1.2, 12.5, 6.0, 3.5, 14.8, 10.0, "engine"],
+    [12.5, 1.2, 6.0, 14.8, 3.5, 10.0, "engine"],
+    [12.5, 12.5, 6.0, 14.8, 14.8, 10.0, "engine"]
+  ]
+}

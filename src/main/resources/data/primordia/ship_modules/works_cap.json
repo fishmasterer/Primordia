@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Works cap",
+  "description": "A low slatted cap for the middle of a roof.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},
+  "boxes": [
+    [0.5, 0.0, 0.0, 15.5, 8.3, 16.0, "hull"],
+    [0.0, 6.3, 0.0, 16.0, 7.9, 16.0, "trim"],
+    [2.0, 8.3, 2.0, 14.0, 8.7, 3.5, "engine"],
+    [2.0, 8.3, 6.5, 14.0, 8.7, 8.0, "engine"],
+    [2.0, 8.3, 11.0, 14.0, 8.7, 12.5, "engine"]
+  ]
+}

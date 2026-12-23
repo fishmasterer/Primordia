@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Parlour side cap",
+  "description": "A lid with a lamp that closes a flank.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["left"],
+  "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
+  "boxes": [
+    [0.0, 0.5, 0.5, 2.67, 15.5, 15.5, "hull"],
+    [0.5, 6.4, 0.2, 2.17, 9.6, 15.8, "trim"],
+    [2.67, 3.06, 2.29, 5.33, 12.94, 13.71, "engine"],
+    [5.33, 5.62, 4.08, 8.0, 10.38, 11.92, "hull"],
+    [8.0, 6.72, 4.8, 8.4, 8.64, 11.2, "glow"]
+  ]
+}

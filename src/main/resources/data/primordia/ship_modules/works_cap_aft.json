@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Works cap aft",
+  "description": "A blunt slope for the back of a roof.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "down"],
+  "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},
+  "boxes": [
+    [0.6, 0.0, 12.0, 15.4, 15.5, 16.0, "hull"],
+    [3.0, 15.5, 12.4, 13.0, 15.85, 15.6, "trim"],
+    [0.6, 0.0, 8.0, 15.4, 12.14, 12.0, "hull"],
+    [3.0, 12.14, 8.4, 13.0, 12.49, 11.6, "engine"],
+    [0.6, 0.0, 4.0, 15.4, 8.78, 8.0, "hull"],
+    [3.0, 8.78, 4.4, 13.0, 9.13, 7.6, "trim"],
+    [0.6, 0.0, 0.0, 15.4, 5.42, 4.0, "hull"],
+    [3.0, 5.42, 0.4, 13.0, 5.77, 3.6, "engine"]
+  ]
+}

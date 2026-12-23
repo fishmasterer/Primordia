@@ -2551,7 +2551,7 @@ public class ShipEditorScreen extends Screen {
         }
         List<ShipMesh.Face> faces = e.module() != null ? ModuleSkin.current().faces(e.module())
                 : e.ship() != null ? ShipMesh.model(ShipLayout.starter(e.ship())).faces() : e.own() != null ? ShipMesh.model(e.own().ship()).faces() : List.of();
-        if (!faces.isEmpty()) BeltClient.thumb(g, faces, ShipClient.ShipRenderer.modules(), ModuleSkin.current().height, cx, cy, size, trim, plates);
+        if (!faces.isEmpty()) BeltClient.thumb(g, faces, ShipClient.ShipRenderer.modules(), ModuleSkin.current().sheet(), cx, cy, size, trim, plates);
     }
 
     // ---- input ------------------------------------------------------------------------------------------------

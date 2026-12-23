@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Scale cowl 1",
+  "description": "A slope in lapped plates, to the bow or the stern.",
+  "class": "A",
+  "mass": 3,
+  "line": "scale_cowl",
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["back", "down"],
+  "skin": {"hull": "5C7468", "trim": "B48A44", "engine": "2A3230", "glow": "9AF0C8"},
+  "boxes": [
+    [0.6, 0.0, 0.0, 15.4, 15.5, 4.0, "hull"],
+    [1.5, 15.5, 0.4, 14.5, 15.95, 3.6, "engine"],
+    [0.6, 0.0, 4.0, 15.4, 11.37, 8.0, "hull"],
+    [1.5, 11.37, 4.4, 14.5, 11.82, 7.6, "trim"],
+    [0.6, 0.0, 8.0, 15.4, 7.23, 12.0, "hull"],
+    [1.5, 7.23, 8.4, 14.5, 7.68, 11.6, "engine"],
+    [0.6, 0.0, 12.0, 15.4, 3.1, 16.0, "hull"],
+    [1.5, 3.1, 12.4, 14.5, 3.55, 15.6, "trim"]
+  ]
+}

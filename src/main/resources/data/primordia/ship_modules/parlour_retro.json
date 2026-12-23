@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Parlour retro",
+  "description": "Two brass nozzles that point ahead. For looks: it doesn't brake the ship.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["down", "back"],
+  "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
+  "boxes": [
+    [2.3, 1.5, 0.0, 13.7, 8.5, 10.5, "hull"],
+    [2.0, 5.35, 0.0, 14.0, 6.85, 10.5, "trim"],
+    [3.8, 8.5, 1.0, 12.2, 8.85, 9.5, "trim"],
+    [1.0, 0.0, 0.0, 15.0, 1.5, 12.0, "engine"],
+    [3.62, 3.37, 10.5, 6.38, 6.13, 12.5, "engine"],
+    [2.7, 2.45, 12.5, 7.3, 7.05, 14.5, "trim"],
+    [3.39, 3.14, 14.5, 6.61, 6.36, 14.9, "glow"],
+    [9.62, 3.37, 10.5, 12.38, 6.13, 12.5, "engine"],
+    [8.7, 2.45, 12.5, 13.3, 7.05, 14.5, "trim"],
+    [9.39, 3.14, 14.5, 12.61, 6.36, 14.9, "glow"]
+  ]
+}

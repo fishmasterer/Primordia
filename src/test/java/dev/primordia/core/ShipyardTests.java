@@ -1309,7 +1309,7 @@ public final class ShipyardTests {
             check(id + " has six faces a box", skin.faces(id).size() == v.boxes().size() * 6);
             for (var f : skin.faces(id)) spots.add(new Spot(metal, f.box().mat(), f.u(), f.v(), f.w(), f.h(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'));
         }
-        boolean[][] used = new boolean[skin.height][ShipMesh.ATLAS_W];
+        boolean[][] used = new boolean[skin.height][ModuleSkin.WIDTH];
         boolean apart = true;
         for (Spot f : spots) for (int y = f.v(); y < f.v() + f.h(); y++) for (int x = f.u(); x < f.u() + f.w(); x++) {
             apart &= !used[y][x];
@@ -1318,8 +1318,8 @@ public final class ShipyardTests {
         check("only faces painted alike share a spot on the modules' texture", apart);
         check("the modules' texture fits any graphics card: " + skin.height, skin.height <= 4096);
         int[] paint = skin.paint();
-        boolean painted = paint.length == skin.height * ShipMesh.ATLAS_W;
-        for (int y = 0; y < skin.height; y++) for (int x = 0; x < ShipMesh.ATLAS_W; x++) painted &= !used[y][x] || paint[y * ShipMesh.ATLAS_W + x] >>> 24 == 0xFF;
+        boolean painted = paint.length == skin.height * ModuleSkin.WIDTH;
+        for (int y = 0; y < skin.height; y++) for (int x = 0; x < ModuleSkin.WIDTH; x++) painted &= !used[y][x] || paint[y * ModuleSkin.WIDTH + x] >>> 24 == 0xFF;
         check("every face is painted", painted);
     }
 
@@ -1908,6 +1908,13 @@ public final class ShipyardTests {
         check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
         check("its collar on the roof has a hatch", Rooms.of(l).hatch() != null);
         wholeInside(l);
+        // Hull shapes over it: a cowl on the front of the roof, a cap behind it, and a flank plate on each side. They hang together and it still flies.
+        ShipLayout dressed = l.remove(l.at(2, 2, 5).orElseThrow());
+        for (Placed p : List.of(new Placed("dome_low_cowl", 2, 2, 5), new Placed("dome_low_side_run", 3, 1, 4), new Placed("dome_low_side_run", 3, 1, 4).mirrored(), new Placed("dome_low_side_cowl", 3, 1, 5), new Placed("dome_low_side_cowl", 3, 1, 5).mirrored()))
+            dressed = dressed.place(p);
+        check("hull shapes close it in: " + FlightCheck.of(dressed, Yards.everything()), dressed.modules().size() == 24 && FlightCheck.flies(dressed, Yards.everything()));
+        ShipLayout big = classC();
+        for (String id : Modules.BUNDLED) if (Modules.get(id).orElseThrow().kind() == ModuleKind.STRUCTURE) check(id + " goes on a ship", Snap.best(big, id).isPresent());
         // Every big part with an inside, on a ship big enough for it.
         for (String id : Modules.BUNDLED) {
             ModuleVariant v = Modules.get(id).orElseThrow();

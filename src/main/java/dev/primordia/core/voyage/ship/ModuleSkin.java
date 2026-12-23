@@ -19,6 +19,8 @@ import java.util.Random;
 public final class ModuleSkin {
     private static volatile ModuleSkin current;
 
+    /** Wider than the parts' texture: it has many hundreds of modules on it. */
+    public static final int WIDTH = 1024;
     public final int version, height;
     /** The faces that what joins two modules is cut from: no module's id has a space in it. */
     private static final String NECK = " neck", PLATES = " plates", STRIPE = " stripe";
@@ -43,7 +45,7 @@ public final class ModuleSkin {
         faces.put(PLATES, List.copyOf(laid.subList(neck * 6 + 6, neck * 6 + 12)));
         faces.put(STRIPE, List.copyOf(laid.subList(neck * 6 + 12, neck * 6 + 18)));
         starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + boxes(id).size()) * 6))));
-        height = ShipMesh.atlasHeight(laid);
+        height = (laid.stream().mapToInt(f -> f.v() + f.h()).max().orElse(1) + 63) / 64 * 64;
     }
 
     /** What decides how a face is painted: two that agree in all of it are painted once and share the spot. */
@@ -67,7 +69,7 @@ public final class ModuleSkin {
         Map<Look, int[]> spots = new java.util.HashMap<>();
         int u = 0, v = 0, row = 0;
         for (Look l : order) {
-            if (u + l.w() > ShipMesh.ATLAS_W) {
+            if (u + l.w() > WIDTH) {
                 u = 0;
                 v += row;
                 row = 0;
@@ -96,6 +98,11 @@ public final class ModuleSkin {
         ModuleSkin s = current;
         if (s == null || s.version != Modules.version()) current = s = new ModuleSkin(Modules.version());
         return s;
+    }
+
+    /** The texture's size. */
+    public ShipMesh.Sheet sheet() {
+        return new ShipMesh.Sheet(WIDTH, height);
     }
 
     /** A module's own boxes, then those of each of its joints in turn. */
@@ -129,15 +136,15 @@ public final class ModuleSkin {
 
     // ---- paint ------------------------------------------------------------------------------------------------
 
-    /** The texture, {@link ShipMesh#ATLAS_W} wide, row by row in ARGB. */
+    /** The texture, {@link #WIDTH} wide, row by row in ARGB. */
     public int[] paint() {
-        int[] out = new int[ShipMesh.ATLAS_W * height];
+        int[] out = new int[WIDTH * height];
         java.util.Set<Integer> done = new java.util.HashSet<>();
         for (var some : faces.entrySet()) for (Face f : some.getValue()) {
-            int at = f.v() * ShipMesh.ATLAS_W + f.u();
+            int at = f.v() * WIDTH + f.u();
             if (!done.add(at)) continue;
             int[][] px = face(base(f.box().mat(), skin(some.getKey())), f.box().mat(), f.w(), f.h(), f.side(), at * 31L + 7);
-            for (int y = 0; y < f.h(); y++) for (int x = 0; x < f.w(); x++) out[(f.v() + y) * ShipMesh.ATLAS_W + f.u() + x] = 0xFF000000 | px[y][x];
+            for (int y = 0; y < f.h(); y++) for (int x = 0; x < f.w(); x++) out[(f.v() + y) * WIDTH + f.u() + x] = 0xFF000000 | px[y][x];
         }
         return out;
     }

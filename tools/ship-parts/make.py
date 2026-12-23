@@ -134,14 +134,14 @@ def barrow_vault(i, n):  # the crate under a lead-grey hood
 
 
 def pannier_vault(i, n):  # bags buttoned under grey flaps
-    s = pannier(1, n)
+    s = pannier(i, n)
     s.skin = ('A8A89C', '66704E', '45413A', 'FFE08A')
     s.both(17, 11, 1.5, 17.5, 13.6, 14.5, 'engine', side='right').both(15.5, 13, 1.5, 17, 14, 14.5, 'engine', side='right')
     return s.add(3, 14, 3, 13, 15.2, 13, 'engine', side='up')
 
 
 def creel_vault(i, n):  # the ribs again, with a slatted grey lid
-    s = creel(1, n)
+    s = creel(i, n)
     s.skin = ('AEA995', '6E5E44', '46423A', 'BFF08A')
     for z in (2.5, 6.8, 11.1): s.add(2.5, 14, z, 13.5, 15.2, z + 2.6, 'engine', side='up')
     return s.both(16.3, 5.5, 5.5, 17, 10.5, 10.5, 'engine', side='right').both(17, 7.4, 7.4, 17.3, 8.6, 8.6, 'glow', side='right')
@@ -822,6 +822,9 @@ PLACES = {
     'Palisade ward shield 15': (2, 1, ['down']), 'Tortoise ward shield 7': (1, 1, ['down']), 'Glance ward shield 14': (2, 1, ['down']), 'Moonshell ward shield 4': (1, 1, ['down']), 'Greenshell ward shield 1': (1, 1, ['down']),
     'Pannier vault 2': (1, 2, ALL), 'Creel vault 2': (1, 2, ALL),
     'Handclasp slim collar': (1, 1, ['down']), 'Crossing collar': (1, 1, ['down', 'left']), 'Anvil collar': (1, 1, ['back', 'left']),
+    # The third wave.
+    'Cistern cell 3': (1, 1, ALL), 'Gourd cell 4': (1, 2, ALL),
+    'Anvil gear 1': (1, 1, ['up']), 'Anvil gear 2': (1, 1, ['up']), 'Sandpiper gear 1': (1, 1, ['up', 'left']), 'Sandpiper gear 2': (1, 1, ['up', 'left']), 'Sandpiper gear 4': (2, 1, ['up', 'left']),
     'Long tongue bay door': (1, 1, ['up']), 'Broad step bay door': (1, 2, ['up']), 'Velvet bay door': (1, 1, ['up']),
 }
 # Lines made of the same thing over and over: a longer one has more of it.
@@ -850,7 +853,7 @@ def parts():
             if kind == 'cabin':  # as its plain one, but for its mass
                 room = json.load(open(os.path.join(OUT, hulls.ROOMS[design][0] + '.json')))
                 m = {**room['gives'], 'mass': room['mass'] + hulls.ROOMS[design][1], 'power': room.get('power', 0)}
-            elif kind == 'structure': m = {'hull': hulls.HULLS[design][1], 'mass': hulls.HULLS[design][2]}
+            elif kind == 'structure': m = hulls.weight(design, i, SHAPES[design](i, len(marks)).size)
             else: m = dict(f.split('=') for f in r['numbers'].split(';'))
             if kind == 'cockpit': m['stations'] = m['seats']
             finds, gun = [m.pop('needs')] if 'needs' in m else [], None

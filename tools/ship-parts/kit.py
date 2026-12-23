@@ -87,9 +87,9 @@ def grow(s, size, repeat=False):
 # Thirty-two units a cell, z to the bow, as in the mock-up the shapes were agreed on.
 
 MATS = {'plain': 'hull', 'crate': 'hull', 'eng': 'engine', 'dark': 'engine', 'steel': 'engine', 'bronze': 'trim', 'white': 'glow', 'red': 'glow', 'green': 'glow', 'warp': 'glow', 'hot': 'glow'}
-SKINS = {  # the five makers of the rooms and hull shapes
+SKINS = {  # the makers of the rooms and hull shapes
     'Dome': ('EAEAE4', '368CA0', '464A54', '78DCFF'), 'Iron': ('70747E', 'AA2C28', '2E303A', 'FFC46A'), 'Parlour': ('E2D6BE', 'C4963C', '46403A', 'FFE28A'),
-    'Lantern': ('CED4E2', '585CB0', '3E4058', 'B4C8FF'), 'Works': ('969AA0', 'E2A028', '32343C', 'FFE27A'),
+    'Lantern': ('CED4E2', '585CB0', '3E4058', 'B4C8FF'), 'Works': ('969AA0', 'E2A028', '32343C', 'FFE27A'), 'Scale': ('5C7468', 'B48A44', '2A3230', '9AF0C8'),
 }
 
 

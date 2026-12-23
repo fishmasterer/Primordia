@@ -432,11 +432,15 @@ a ship people know can be laid out the same way. They are judged by eye, not mea
 takes a whole one. A size can change until the part has been in a release, and not after. (The reactors, engines, drives, shields, cells, holds and guns that
 0.33.0 had in one cell each got theirs right after it: ships built with them fly on, and at their next refit whatever no longer joins has to be put right.)
 
+Hull shapes are in `tools/ship-parts/plates.py`: families (cowl, run, cap, nose, wing, spine, bumper, brace, ...) that are told
+their maker and size, and a table of every design with its words. They add hull and mass and nothing else. One for a flank
+joins to its left; flipping it makes the other side's.
+
 No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
 
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
-grows with the number of different looks, not of modules. A joining client is sent only the modules a datapack changed or
+grows with the number of different looks, not of modules. It is 1,024 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
 added (`ContentPipeline.syncPayload`), because it has the mod's own.
 
 A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an

@@ -318,22 +318,22 @@ Star drives,Bellows,Bellows drive 10,1,C,10,ring=3;throw=800;spool=92;hull=15;ma
 Star drives,Thimble,Thimble drive 8,3,C,7,ring=3;throw=605;spool=100;hull=11;mass=39;power=4;needs=ring3
 Star drives,Thimble,Thimble drive 9,1,C,8,ring=3;throw=645;spool=96;hull=13;mass=47;power=4;needs=ring3
 Star drives,Thimble,Thimble drive 10,3,C,10,ring=3;throw=680;spool=92;hull=15;mass=55;power=4;needs=ring3
-Energy cells,Gourd,Gourd cell 1,4,A,1,energy=1;mass=13;hull=2;power=0
+Energy cells,Gourd,Gourd cell 1,1,A,1,energy=1;mass=13;hull=2;power=0
 Energy cells,Gourd,Gourd cell 2,1,A,3,energy=2;mass=24;hull=3;power=0
 Energy cells,Gourd,Gourd cell 3,4,A,4,energy=3;mass=34;hull=3;power=0
-Energy cells,Gourd,Gourd cell 4,4,A,6,energy=4;mass=42;hull=4;power=0
+Energy cells,Gourd,Gourd cell 4,1,A,6,energy=4;mass=42;hull=4;power=0
 Energy cells,Cistern,Cistern cell 1,4,A,1,energy=3;mass=41;hull=5;power=0
 Energy cells,Cistern,Cistern cell 2,4,A,2,energy=4;mass=51;hull=6;power=0
-Energy cells,Cistern,Cistern cell 3,4,A,4,energy=4;mass=49;hull=8;power=0
+Energy cells,Cistern,Cistern cell 3,1,A,4,energy=4;mass=49;hull=8;power=0
 Energy cells,Cistern,Cistern cell 4,4,A,5,energy=5;mass=58;hull=9;power=0
 Energy cells,Cistern,Cistern cell 5,1,A,6,energy=6;mass=66;hull=10;power=0
 Energy cells,Flask,Flask cell 1,4,A,1,energy=1;mass=10;hull=1;power=1
 Energy cells,Flask,Flask cell 2,4,A,3,energy=2;mass=18;hull=1;power=1
 Energy cells,Flask,Flask cell 3,1,A,4,energy=2;mass=17;hull=2;power=1
-Energy cells,Flask,Flask cell 4,4,A,6,energy=3;mass=24;hull=2;power=1
+Energy cells,Flask,Flask cell 4,1,A,6,energy=3;mass=24;hull=2;power=1
 Energy cells,Waterskin,Waterskin cell 1,1,A,1,energy=1;mass=12;hull=1;power=0
 Energy cells,Waterskin,Waterskin cell 2,4,A,2,energy=2;mass=24;hull=1;power=0
-Energy cells,Waterskin,Waterskin cell 3,4,A,4,energy=3;mass=34;hull=2;power=0
+Energy cells,Waterskin,Waterskin cell 3,1,A,4,energy=3;mass=34;hull=2;power=0
 Energy cells,Waterskin,Waterskin cell 4,4,A,5,energy=4;mass=43;hull=2;power=0
 Energy cells,Waterskin,Waterskin cell 5,1,A,6,energy=5;mass=50;hull=2;power=0
 Energy cells,Great gourd,Great gourd cell 1,4,A,1,energy=2;mass=24;hull=4;power=1
@@ -391,51 +391,51 @@ Ward shields,Moonshell,Moonshell ward shield 5,1,C,7,shield=56;refill=100;hull=0
 Ward shields,Moonshell,Moonshell ward shield 6,3,C,8,shield=60;refill=104;hull=0;mass=39;power=5;needs=corsair
 Ward shields,Moonshell,Moonshell ward shield 7,3,C,10,shield=64;refill=108;hull=0;mass=50;power=5;needs=corsair
 Cockpits,Finch,Finch cockpit 1,1,A,1,seats=2;hull=8;belt=2;mass=17;cargo=0
-Cockpits,Finch,Finch cockpit 2,4,A,2,seats=2;hull=9;belt=2;mass=20;cargo=0
-Cockpits,Finch,Finch cockpit 3,4,A,4,seats=2;hull=10;belt=2;mass=22;cargo=0
-Cockpits,Finch,Finch cockpit 4,4,A,5,seats=2;hull=12;belt=2;mass=25;cargo=0
-Cockpits,Finch,Finch cockpit 5,4,A,6,seats=3;hull=13;belt=2;mass=27;cargo=0
+Cockpits,Finch,Finch cockpit 2,1,A,2,seats=2;hull=9;belt=2;mass=20;cargo=0
+Cockpits,Finch,Finch cockpit 3,1,A,4,seats=2;hull=10;belt=2;mass=22;cargo=0
+Cockpits,Finch,Finch cockpit 4,1,A,5,seats=2;hull=12;belt=2;mass=25;cargo=0
+Cockpits,Finch,Finch cockpit 5,1,A,6,seats=3;hull=13;belt=2;mass=27;cargo=0
 Cockpits,Curlew,Curlew cockpit 1,1,A,1,seats=2;hull=10;belt=2;mass=20;cargo=0
-Cockpits,Curlew,Curlew cockpit 2,4,A,2,seats=2;hull=12;belt=2;mass=23;cargo=0
-Cockpits,Curlew,Curlew cockpit 3,4,A,4,seats=2;hull=13;belt=2;mass=26;cargo=0
+Cockpits,Curlew,Curlew cockpit 2,1,A,2,seats=2;hull=12;belt=2;mass=23;cargo=0
+Cockpits,Curlew,Curlew cockpit 3,1,A,4,seats=2;hull=13;belt=2;mass=26;cargo=0
 Cockpits,Curlew,Curlew cockpit 4,1,A,5,seats=2;hull=14;belt=2;mass=29;cargo=0
-Cockpits,Curlew,Curlew cockpit 5,4,A,6,seats=3;hull=16;belt=2;mass=32;cargo=0
-Cockpits,Kestrel,Kestrel cockpit 1,4,A,1,seats=2;hull=14;belt=2;mass=25;cargo=0
-Cockpits,Kestrel,Kestrel cockpit 2,4,A,2,seats=2;hull=16;belt=2;mass=28;cargo=0
-Cockpits,Kestrel,Kestrel cockpit 3,4,A,3,seats=2;hull=17;belt=2;mass=31;cargo=0
-Cockpits,Kestrel,Kestrel cockpit 4,4,A,4,seats=2;hull=19;belt=2;mass=34;cargo=0
-Cockpits,Kestrel,Kestrel cockpit 5,4,A,5,seats=2;hull=21;belt=2;mass=37;cargo=0
+Cockpits,Curlew,Curlew cockpit 5,1,A,6,seats=3;hull=16;belt=2;mass=32;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 1,1,A,1,seats=2;hull=14;belt=2;mass=25;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 2,1,A,2,seats=2;hull=16;belt=2;mass=28;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 3,1,A,3,seats=2;hull=17;belt=2;mass=31;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 4,1,A,4,seats=2;hull=19;belt=2;mass=34;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 5,1,A,5,seats=2;hull=21;belt=2;mass=37;cargo=0
 Cockpits,Kestrel,Kestrel cockpit 6,1,A,6,seats=3;hull=22;belt=2;mass=40;cargo=0
-Cockpits,Mantis,Mantis cockpit 1,4,A,1,seats=2;hull=12;belt=2;mass=22;cargo=0
+Cockpits,Mantis,Mantis cockpit 1,1,A,1,seats=2;hull=12;belt=2;mass=22;cargo=0
 Cockpits,Mantis,Mantis cockpit 2,1,A,2,seats=2;hull=13;belt=2;mass=25;cargo=0
-Cockpits,Mantis,Mantis cockpit 3,4,A,3,seats=2;hull=15;belt=2;mass=27;cargo=0
-Cockpits,Mantis,Mantis cockpit 4,4,A,4,seats=2;hull=16;belt=2;mass=30;cargo=0
+Cockpits,Mantis,Mantis cockpit 3,1,A,3,seats=2;hull=15;belt=2;mass=27;cargo=0
+Cockpits,Mantis,Mantis cockpit 4,1,A,4,seats=2;hull=16;belt=2;mass=30;cargo=0
 Cockpits,Mantis,Mantis cockpit 5,1,A,5,seats=2;hull=18;belt=2;mass=33;cargo=0
-Cockpits,Mantis,Mantis cockpit 6,4,A,6,seats=3;hull=19;belt=2;mass=35;cargo=0
-Cockpits,Puffin,Puffin cockpit 1,4,A,1,seats=3;hull=10;belt=2;mass=27;cargo=0
-Cockpits,Puffin,Puffin cockpit 2,4,A,2,seats=3;hull=12;belt=2;mass=31;cargo=0
+Cockpits,Mantis,Mantis cockpit 6,1,A,6,seats=3;hull=19;belt=2;mass=35;cargo=0
+Cockpits,Puffin,Puffin cockpit 1,1,A,1,seats=3;hull=10;belt=2;mass=27;cargo=0
+Cockpits,Puffin,Puffin cockpit 2,1,A,2,seats=3;hull=12;belt=2;mass=31;cargo=0
 Cockpits,Puffin,Puffin cockpit 3,1,A,4,seats=3;hull=13;belt=2;mass=35;cargo=0
-Cockpits,Puffin,Puffin cockpit 4,4,A,5,seats=3;hull=14;belt=2;mass=39;cargo=0
-Cockpits,Puffin,Puffin cockpit 5,4,A,6,seats=4;hull=16;belt=2;mass=43;cargo=0
-Cockpits,Curlew,Curlew bridge 1,4,B,4,seats=3;hull=24;belt=2;mass=42;cargo=0
+Cockpits,Puffin,Puffin cockpit 4,1,A,5,seats=3;hull=14;belt=2;mass=39;cargo=0
+Cockpits,Puffin,Puffin cockpit 5,1,A,6,seats=4;hull=16;belt=2;mass=43;cargo=0
+Cockpits,Curlew,Curlew bridge 1,1,B,4,seats=3;hull=24;belt=2;mass=42;cargo=0
 Cockpits,Curlew,Curlew bridge 2,1,B,6,seats=3;hull=31;belt=2;mass=55;cargo=0
-Cockpits,Curlew,Curlew bridge 3,4,B,9,seats=4;hull=38;belt=2;mass=67;cargo=0
-Cockpits,Kestrel,Kestrel bridge 1,4,B,4,seats=3;hull=34;belt=2;mass=50;cargo=0
-Cockpits,Kestrel,Kestrel bridge 2,4,B,6,seats=3;hull=41;belt=2;mass=60;cargo=0
+Cockpits,Curlew,Curlew bridge 3,1,B,9,seats=4;hull=38;belt=2;mass=67;cargo=0
+Cockpits,Kestrel,Kestrel bridge 1,1,B,4,seats=3;hull=34;belt=2;mass=50;cargo=0
+Cockpits,Kestrel,Kestrel bridge 2,1,B,6,seats=3;hull=41;belt=2;mass=60;cargo=0
 Cockpits,Kestrel,Kestrel bridge 3,1,B,7,seats=3;hull=48;belt=2;mass=70;cargo=0
-Cockpits,Kestrel,Kestrel bridge 4,4,B,9,seats=4;hull=54;belt=2;mass=80;cargo=0
-Cockpits,Puffin,Puffin bridge 1,4,B,4,seats=4;hull=22;belt=2;mass=48;cargo=0
-Cockpits,Puffin,Puffin bridge 2,4,B,5,seats=4;hull=25;belt=2;mass=55;cargo=0
+Cockpits,Kestrel,Kestrel bridge 4,1,B,9,seats=4;hull=54;belt=2;mass=80;cargo=0
+Cockpits,Puffin,Puffin bridge 1,1,B,4,seats=4;hull=22;belt=2;mass=48;cargo=0
+Cockpits,Puffin,Puffin bridge 2,1,B,5,seats=4;hull=25;belt=2;mass=55;cargo=0
 Cockpits,Puffin,Puffin bridge 3,1,B,6,seats=4;hull=29;belt=2;mass=62;cargo=0
-Cockpits,Puffin,Puffin bridge 4,4,B,8,seats=4;hull=32;belt=2;mass=70;cargo=0
+Cockpits,Puffin,Puffin bridge 4,1,B,8,seats=4;hull=32;belt=2;mass=70;cargo=0
 Cockpits,Puffin,Puffin bridge 5,1,B,9,seats=5;hull=35;belt=2;mass=77;cargo=0
 Cockpits,Finch,Finch bridge 1,1,B,4,seats=3;hull=28;belt=2;mass=42;cargo=0
-Cockpits,Finch,Finch bridge 2,4,B,6,seats=3;hull=36;belt=2;mass=55;cargo=0
-Cockpits,Finch,Finch bridge 3,4,B,9,seats=4;hull=45;belt=2;mass=67;cargo=0
-Cockpits,Mantis,Mantis bridge 1,4,C,7,seats=4;hull=30;belt=2;mass=60;cargo=0
+Cockpits,Finch,Finch bridge 2,1,B,6,seats=3;hull=36;belt=2;mass=55;cargo=0
+Cockpits,Finch,Finch bridge 3,1,B,9,seats=4;hull=45;belt=2;mass=67;cargo=0
+Cockpits,Mantis,Mantis bridge 1,1,C,7,seats=4;hull=30;belt=2;mass=60;cargo=0
 Cockpits,Mantis,Mantis bridge 2,1,C,10,seats=5;hull=48;belt=2;mass=96;cargo=0
 Cockpits,Mantis,Mantis command bridge 1,1,C,7,seats=5;hull=32;belt=2;mass=66;cargo=0
-Cockpits,Heron,Heron bridge 1,4,C,7,seats=4;hull=26;belt=2;mass=56;cargo=0
+Cockpits,Heron,Heron bridge 1,1,C,7,seats=4;hull=26;belt=2;mass=56;cargo=0
 Cockpits,Heron,Heron bridge 2,1,C,10,seats=5;hull=42;belt=2;mass=90;cargo=0
 Holds,Pannier,Pannier hold 1,1,A,1,cargo=9;mass=16;hull=8;power=0
 Holds,Pannier,Pannier hold 2,4,A,3,cargo=18;mass=27;hull=8;power=0
@@ -467,12 +467,12 @@ Holds,Pantry,Pantry hold 4,1,A,5,cargo=27;mass=35;hull=6;power=0
 Holds,Pantry,Pantry hold 5,4,A,6,cargo=36;mass=46;hull=6;power=0
 Holds,Pantry,Pantry hold 6,4,B,4,cargo=36;mass=42;hull=6;power=0
 Holds,Pantry,Pantry hold 7,4,B,9,cargo=54;mass=63;hull=6;power=0
-Holds,Pannier,Pannier vault 1,4,A,1,cargo=9;mass=24;hull=4;power=0;found=90
-Holds,Pannier,Pannier vault 2,1,A,6,cargo=18;mass=42;hull=4;power=0;found=80
+Holds,Pannier,Pannier vault 1,1,A,1,cargo=9;mass=24;hull=6;power=0;found=90
+Holds,Pannier,Pannier vault 2,1,A,6,cargo=18;mass=42;hull=6;power=0;found=80
 Holds,Barrow,Barrow vault 1,1,A,1,cargo=9;mass=21;hull=4;power=0;found=90
-Holds,Creel,Creel vault 1,4,A,1,cargo=9;mass=22;hull=4;power=0;found=90
-Holds,Creel,Creel vault 2,1,A,6,cargo=18;mass=40;hull=4;power=0;found=80
-Holds,Coffer,Coffer vault 1,4,A,1,cargo=9;mass=20;hull=4;power=1;found=90
+Holds,Creel,Creel vault 1,1,A,1,cargo=9;mass=22;hull=5;power=0;found=90
+Holds,Creel,Creel vault 2,1,A,6,cargo=18;mass=40;hull=5;power=0;found=80
+Holds,Coffer,Coffer vault 1,1,A,1,cargo=9;mass=20;hull=4;power=1;found=90
 Holds,Coffer,Coffer vault 2,1,A,6,cargo=18;mass=36;hull=4;power=1;found=80
 Docking collars,Handclasp,Handclasp collar,1,A,1,hull=6;mass=12
 Docking collars,Handclasp slim,Handclasp slim collar,1,A,1,hull=3;mass=7
@@ -485,19 +485,19 @@ Bay doors,Broad step,Broad step bay door,1,A,3,hull=14;mass=15
 Bay doors,Foreman,Foreman bay door,1,A,3,hull=18;mass=20
 Bay doors,Velvet,Velvet bay door,1,A,3,hull=12;mass=12
 Landing gear,Stilt,Stilt gear 1,1,A,1,carry=150;mass=9;hull=2
-Landing gear,Stilt,Stilt gear 2,4,A,2,carry=180;mass=12;hull=3
+Landing gear,Stilt,Stilt gear 2,1,A,2,carry=180;mass=12;hull=3
 Landing gear,Stilt,Stilt gear 3,1,B,5,carry=260;mass=19;hull=4
 Landing gear,Cat paw,Cat paw gear 1,1,A,1,carry=200;mass=14;hull=2
-Landing gear,Anvil,Anvil gear 1,4,A,1,carry=165;mass=12;hull=5
-Landing gear,Anvil,Anvil gear 2,4,B,4,carry=300;mass=24;hull=8
+Landing gear,Anvil,Anvil gear 1,1,A,1,carry=165;mass=12;hull=5
+Landing gear,Anvil,Anvil gear 2,1,B,4,carry=300;mass=24;hull=8
 Landing gear,Anvil,Anvil gear 3,1,C,7,carry=520;mass=42;hull=12
-Landing gear,Sandpiper,Sandpiper gear 1,4,A,1,carry=160;mass=10;hull=2
-Landing gear,Sandpiper,Sandpiper gear 2,4,A,2,carry=210;mass=15;hull=3
+Landing gear,Sandpiper,Sandpiper gear 1,1,A,1,carry=160;mass=10;hull=2
+Landing gear,Sandpiper,Sandpiper gear 2,1,A,2,carry=210;mass=15;hull=3
 Landing gear,Sandpiper,Sandpiper gear 3,1,B,5,carry=330;mass=25;hull=5
-Landing gear,Sandpiper,Sandpiper gear 4,4,B,6,carry=420;mass=33;hull=6
-Landing gear,Pin,Pin gear 1,4,A,1,carry=140;mass=8;hull=1
+Landing gear,Sandpiper,Sandpiper gear 4,1,B,6,carry=420;mass=33;hull=6
+Landing gear,Pin,Pin gear 1,1,A,1,carry=140;mass=8;hull=1
 Landing gear,Pin,Pin gear 2,1,B,4,carry=280;mass=20;hull=3
-Landing gear,Pin,Pin gear 3,4,C,7,carry=460;mass=35;hull=5
+Landing gear,Pin,Pin gear 3,1,C,7,carry=460;mass=35;hull=5
 Equipment,Equipment,Baffle 1,4,A,2,found=85;mass=5;hull=3
 Equipment,Equipment,Baffle 2,1,A,4,found=70;mass=6;hull=4
 Equipment,Equipment,Baffle 3,4,A,7,found=50;mass=7;hull=5
@@ -605,108 +605,108 @@ Rooms,Loft,Loft 2x2,5,B,5,"does=cabin, two floors in one"
 Rooms,Loft,Loft 3x1,5,B,5,"does=cabin, two floors in one"
 Rooms,Loft,Loft 2x1,5,B,5,"does=cabin, two floors in one"
 Rooms,Dome,Dome frontier cabin,5,A,1,does=cabin
-Structure,Iron,Iron belly,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron belly end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bow top,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bow foot,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron brace,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron retro,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bumper,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bumper run,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bumper end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron belly,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron belly end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bow top,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bow foot,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron brace,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron retro,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bumper,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bumper run,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bumper end,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron cowl,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron slab,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron fins,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron skid,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron slab,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron fins,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron skid,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron keel,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 3,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 4,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 5,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 6,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron spine 7,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron tail,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 3,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 4,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 5,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 6,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 7,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron tail,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron wing 1,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 1 end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 3,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 4,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 4 end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 5,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron wing 5 end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 1 end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 3,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 4,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 4 end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 5,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 5 end,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Dome,Dome window,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome brace,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome retro,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome low cowl,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome low side cowl,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome low side run,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome low side end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome high side cowl,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome high side run,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome high side end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome high cowl,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome high run,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome high end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome struts,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome side fins,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome brace,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome retro,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low cowl,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low side cowl,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low side run,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low side end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high side cowl,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high side run,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high side end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high cowl,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high run,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome struts,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome side fins,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Dome,Dome top fins,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome fins,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome jets,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome wing,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome fins,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome jets,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome wing,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Dome,Dome nose cone,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Dome,Dome great nose,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour retro,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour cap fore,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour cap aft,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour side cap,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour tail cap,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour cowl 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour cowl 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour cowl 3,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour engine brace 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour engine brace 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour engine mount,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome great nose,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour retro,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cap fore,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cap aft,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour side cap,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour tail cap,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cowl 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cowl 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cowl 3,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour engine brace 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour engine brace 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour engine mount,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Parlour,Parlour brace,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Parlour,Parlour nose 1,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour nose 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour nose 3,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour nose 4,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Parlour,Parlour nose 5,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern service plate,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern retro,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern side retro,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern cowl,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern cowl end,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern end cap,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern feelers,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern mid cap 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern mid cap 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern nose,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern tail cap,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern side cap 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern side cap 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 3,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 4,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 5,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern service plate,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern retro,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern side retro,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern cowl,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern cowl end,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern end cap,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern feelers,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern mid cap 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern mid cap 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern nose,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern tail cap,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern side cap 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern side cap 2,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Lantern,Lantern slope,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern spine 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Lantern,Lantern spine 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works bumper,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works cap fore,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works cap mid,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works cap aft,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works cap 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern spine 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern spine 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works bumper,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap fore,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap mid,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap aft,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap 2,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Works,Works lamp mast,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works nose 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works nose 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works pipes fore,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works nose 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works nose 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works pipes fore,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Works,Works pipes 1,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works pipes 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works fins,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works riser 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works riser 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works cross brace,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Works,Works spine,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Scale,Scale mast,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Scale,Scale armour 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Scale,Scale armour 2,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Scale,Scale cowl 1,5,A,1,hull=2 to 5;mass=3 to 10
-Structure,Scale,Scale cowl 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works pipes 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works fins,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works riser 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works riser 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cross brace,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works spine,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale mast,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale armour 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale armour 2,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale cowl 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale cowl 2,1,A,1,hull=2 to 5;mass=3 to 10

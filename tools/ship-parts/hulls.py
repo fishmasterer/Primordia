@@ -1,7 +1,17 @@
 """Cockpits, bridges, rooms and hull shapes, each over as many cells as it fills. Thirty-two units a cell, z to the bow."""
 from kit import ALL, Kit
+import plates
 
 BACK, DOWN = 'back', 'down'
+
+
+def dress(k, i, y, xs, z):
+    """What tells a later mark from the first: more of it on the roof, which starts at {@code y}."""
+    a, e = xs
+    if i % 3 == 1: k.b(a, y, z, e, y + 2.6, z + 3, 'dark'); k.b(a + 1, y + .6, z + 3, e - 1, y + 2, z + 3.6, 'glow')  # a bar of lamps
+    if i % 3 == 2:
+        for x in (a, e - 4): k.b(x, y, z - 3, x + 4, y + 2.8, z + 5, 'trim')  # a pair of pods
+    if i >= 3: k.antenna((a + e) / 2, y, z - 2, 6 + 2 * i)
 
 
 # ---- cockpits and bridges: the pilot sits in the middle of the heart cell, and has to have hull or glass all over them -----
@@ -13,6 +23,7 @@ def finch(i, n, c):  # a round shell with a boxed-in canopy
     k.canopy(7, 14, 11, 25, 26, 31, nx=2, nz=2)
     k.rnd(8, 28, 2, 24, 29.5, 10, 'trim', 3); k.antenna(25, 28, 4, 9); k.dome(9, 28, 5, 3)
     k.lamps(2, 30, 14, 8); k.headlights((8, 24), 8, 29); k.b(3, 6, 12, 5, 10, 24, 'dark'); k.b(27, 6, 12, 29, 10, 24, 'dark')
+    dress(k, i, 29.5, (9, 23), 6)
     return k.done()
 
 
@@ -22,6 +33,7 @@ def curlew(i, n, c):  # brass over cream, and a tall round window
     k.rnd(3, 1, 14, 29, 12, 29, 'hull', 4); k.b(2, 11, 14, 30, 13, 31, 'trim')
     k.canopy(5, 13, 14, 27, 27, 30.5, nx=3, nz=2, ny=2, fr='trim'); k.b(9, 3, 29, 23, 9, 31, 'trim'); k.b(12, 4.5, 31, 20, 7.5, 31.6, 'glow')
     k.antenna(6, 30, 4, 7); k.dish(23, 30, 6, 4); k.lamps(1, 31, 20, 6); k.headlights((6, 26), 6, 30)
+    dress(k, i, 30, (9, 23), 7)
     return k.done()
 
 
@@ -34,6 +46,7 @@ def kestrel(i, n, c):  # armour ribs and a slit of glass under a brow
     k.b(11, 4, 30, 21, 10, 31, 'dark'); k.b(13, 5.5, 31, 15, 8.5, 31.6, 'glow'); k.b(17, 5.5, 31, 19, 8.5, 31.6, 'glow')
     k.headlights((6, 26), 8, 31); k.lamps(0, 32, 20, 20)
     k.dome(9, 30, 8, 4); k.antenna(25, 30, 5, 11); k.antenna(22, 30, 5, 7); k.b(13, 30, 12, 27, 31.5, 18, 'dark')
+    dress(k, i, 30, (6, 26), 22)
     return k.done()
 
 
@@ -45,6 +58,7 @@ def mantis(i, n, c):  # a long wedge, stepped glass down its back, a probe on it
     k.b(15, 5.5, 62, 17, 7.5, 74, 'steel'); k.b(14.5, 5, 74, 17.5, 8, 76, 'glow')
     for x in (2, 27): k.b(x, 12, 2, x + 3, 18, 30, 'trim'); k.b(x, 13, 30, x + 3, 17, 34, 'dark'); k.b(x + .5, 14, 34, x + 2.5, 16, 35, 'glow')
     k.b(15, 26, 2, 17, 36, 10, 'trim'); k.antenna(16, 26, 16, 8); k.lamps(4, 28, 15, 18); k.headlights((12, 20), 6, 62.5)
+    dress(k, i, 26, (6, 26), 12)
     return k.done()
 
 
@@ -58,6 +72,7 @@ def puffin(i, n, c):  # a cab in a roll cage, lamps along its roof
     k.antenna(6, 28, 6, 10); k.antenna(10, 28, 6, 6); k.dish(22, 28, 8, 4)
     for y in (6, 12, 18): k.b(30, y, 8, 31.5, y + 1, 16, 'dark')
     k.headlights((6, 26), 8, 31); k.lamps(2, 30, 20, 14)
+    dress(k, i, 28, (8, 24), 14)
     return k.done()
 
 
@@ -72,6 +87,7 @@ def curlew_bridge(i, n, c):  # a long cream hull with a wraparound gallery upsta
     k.canopy(34, 22, 62, 62, 28, 64, nx=4, fr='trim', t=.8)
     k.dish(30, 64.5, 14, 6); k.dome(62, 64.5, 16, 5); k.antenna(72, 63, 8, 14); k.antenna(76, 63, 8, 9); k.antenna(22, 63, 34, 7)
     k.headlights((30, 48, 66), 8, 64); k.lamps(0, 96, 24, 30)
+    dress(k, i, 64.5, (36, 60), 28)
     return k.done()
 
 
@@ -86,6 +102,7 @@ def puffin_bridge(i, n, c):  # one broad band of window under a visor
     for y in (6, 12, 18, 24): k.b(94, y, 14, 95.5, y + 1, 24, 'dark'); k.b(.5, y, 14, 2, y + 1, 24, 'dark')
     for x in (1.8, 94.2): k.portholes(x, 14, 4, 32, 9)
     k.headlights((10, 22, 74, 86), 8, 61); k.lamps(2, 94, 20, 30)
+    dress(k, i, 32, (36, 60), 28)
     return k.done()
 
 
@@ -98,6 +115,7 @@ def finch_bridge(i, n, c):  # the round shell again, three across, with a raised
     for x in (.8, 95.2): k.portholes(x, 13, 9, 24, 7)
     k.dome(16, 27, 14, 5); k.dish(80, 27, 14, 6); k.antenna(88, 25, 8, 13); k.antenna(8, 25, 8, 9)
     k.headlights((36, 48, 60), 7, 63); k.lamps(1, 95, 20, 28)
+    dress(k, i, 30, (34, 62), 16)
     return k.done()
 
 
@@ -123,6 +141,7 @@ def kestrel_bridge(i, n, c):  # a tall block of plates, and one slit of glass un
     for x in (20, 44, 68): k.b(x, 8, 63.6, x + 8, 16, 65, 'trim'); k.b(x + 2, 10, 65, x + 6, 14, 65.6, 'glow')
     k.dome(24, 64, 20, 6); k.antenna(74, 64, 12, 13); k.antenna(78, 64, 16, 8); k.dish(56, 64, 16, 5)
     k.headlights((32, 60), 24, 65); k.lamps(-1, 97, 32, 48)
+    dress(k, i, 64, (32, 62), 40)
     return k.done()
 
 
@@ -136,6 +155,7 @@ def mantis_long_bridge(i, n, c):  # the long wedge at full size: glass in three 
     k.dome(18, 28, 16, 5); k.dish(78, 28, 26, 5); k.antenna(48, 28, 10, 13)
     for x in (.8, 95.2): k.portholes(x, 14, 10, 32, 8)
     k.headlights((38, 58), 6, 95); k.lamps(0, 96, 10, 40)
+    dress(k, i, 28, (32, 64), 12)
     return k.done()
 
 
@@ -298,3 +318,19 @@ SAYS = {
     'Dome window': 'A round skylight. Turn a room\'s roof into a view.', 'Dome top fins': 'Cooling fins for the top of the ship.', 'Dome nose cone': 'A round nose for the front of a room.', 'Parlour brace': 'A strut that holds two parts a cell apart.',
     'Parlour nose': 'A pointed nose banded in brass.', 'Lantern slope': 'A smooth slope from a roof down to a deck.', 'Works lamp mast': 'A lamp on a post, to be seen by.', 'Works pipes': 'Pipework that runs along a roof.',
 }
+
+# The rest of the hull shapes, and the other makes of the ones above. Their hull and mass go by how many cells they fill.
+def _makes(first, more): return lambda i, n: more[i - 1]() if i else first(i, n)
+
+
+for line, more in plates.MORE.items(): HULLS[line] = (_makes(HULLS[line][0], more), *HULLS[line][1:])
+HULLS.update({name: (draw, None, None) for name, (draw, _) in plates.PLATES.items()})
+SAYS.update({name: says for name, (_, says) in plates.PLATES.items()})
+
+
+def weight(design, i, size):
+    """Hull and mass of a mark: two and three for one cell, and never more than five and ten."""
+    _, hull, mass = HULLS[design]
+    if hull is not None and i == 0: return {'hull': hull, 'mass': mass}
+    cells = size[0] * size[1] * size[2]
+    return {'hull': min(5, 1 + cells), 'mass': min(10, 1 + 2 * cells)}

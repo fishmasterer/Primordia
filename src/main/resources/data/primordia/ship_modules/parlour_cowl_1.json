@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Parlour cowl 1",
+  "description": "A slope from the roof down a flank: short, long, or three cells high.",
+  "class": "A",
+  "mass": 3,
+  "line": "parlour_cowl",
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["left", "down"],
+  "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
+  "boxes": [
+    [0.0, 0.0, 0.6, 2.67, 15.5, 15.4, "hull"],
+    [0.0, 14.0, 0.1, 2.67, 15.0, 15.9, "trim"],
+    [2.67, 0.0, 0.6, 5.33, 13.02, 15.4, "hull"],
+    [5.33, 0.0, 0.6, 8.0, 10.54, 15.4, "hull"],
+    [5.33, 9.04, 0.1, 8.0, 10.04, 15.9, "trim"],
+    [8.0, 0.0, 0.6, 10.67, 8.06, 15.4, "hull"],
+    [10.67, 0.0, 0.6, 13.33, 5.58, 15.4, "hull"],
+    [10.67, 4.08, 0.1, 13.33, 5.08, 15.9, "trim"],
+    [13.33, 0.0, 0.6, 16.0, 3.1, 15.4, "hull"]
+  ]
+}
