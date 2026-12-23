@@ -5,11 +5,13 @@ import java.util.Optional;
 /**
  * The town's buildings at level 1 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
  * districts). Each fills one 7x7 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
- * in {@code data/primordia/blueprints/town_<id>.json}. Temple, Workshop, House and Watchtower keep Spore's order of cost
- * in materials (2 to 3 to 4 to 5 for entertainment, factory, house and turret); wealth is our own. It is paid up front from the stockpile. The Shaper's Hall and the
+ * in {@code data/primordia/blueprints/town_<id>.json}. Playhouse, Works, House and Watchtower keep Spore's order of cost
+ * in materials (2 to 3 to 4 to 5 for entertainment, factory, house and turret), as the Temple and Workshop do; wealth is
+ * our own. A civic object costs next to nothing, as in Spore: its price is the plot. It is paid up front from the stockpile. The Shaper's Hall and the
  * Monument come later with landshaping and the Influence route.
  *
- * @param district the district a building of this kind names when it is the first in its quarter
+ * @param district the district a building of this kind names when it is the first in its quarter; null for a civic object,
+ *                 which names none
  */
 public enum TownBuilding {
     HOUSE("house", "House", District.HEARTH, 30, 0, "+4 citizens, beds to sleep in"),
@@ -19,6 +21,13 @@ public enum TownBuilding {
     BARRACKS("barracks", "Barracks", District.WORKS, 60, 10, "4 guard posts"),
     WORKSHOP("workshop", "Workshop", District.WORKS, 24, 20, "Builds vehicles"),
     TEMPLE("temple", "Temple", District.TEMPLE, 16, 30, "Festivals"),
+    /** Spore's entertainment building. */
+    PLAYHOUSE("playhouse", "Playhouse", District.TEMPLE, 16, 0, "Entertains 10 citizens. Best beside a House, never beside a Works"),
+    /** Spore's factory. It names a Market district, not a Works one, which would make the Houses that belong beside it unhappy. */
+    WORKS("works", "Works", District.MARKET, 24, 0, "Jobs for 5 citizens, and wealth every day beside a House"),
+    FOUNTAIN("fountain", "Fountain", null, 1, 0, "A decoration: keeps 5 citizens content"),
+    STATUE("statue", "Statue", null, 1, 0, "A decoration: keeps 5 citizens content"),
+    GARDEN("garden", "Garden", null, 1, 0, "A decoration: keeps 5 citizens content"),
     /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
     SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 60, "Hangs a banner for each city that joins you");
 
@@ -112,9 +121,17 @@ public enum TownBuilding {
     /** Why a building can't go on a plot, checked in this order. */
     public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SHORT, BLOCKED }
 
-    /** Whether it entertains the town's citizens: the Temple, with its stage. */
+    /** Whether it entertains the town's citizens: the Playhouse, and the Temple with its stage. */
     public boolean leisure() {
-        return this == TEMPLE;
+        return this == TEMPLE || this == PLAYHOUSE;
+    }
+
+    /**
+     * Whether it is a civic object: a small decoration on a plot. It pleases citizens and does nothing else: it names no
+     * district, adds no Renown and drops no Cheer, or a few of them would make a city.
+     */
+    public boolean civic() {
+        return district == null;
     }
 
     /** Only one of this kind per town. */

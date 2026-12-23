@@ -207,7 +207,7 @@ public final class TownBuildings {
 
     /**
      * Where and how a building goes when aimed at a plot: on the plot itself, or (a Granary, Market, Barracks,
-     * Workshop or Temple aimed into a free ward) across the whole ward; its blueprint, origin and turns, and the
+     * Workshop, Temple, Playhouse or Works aimed into a free ward) across the whole ward; its blueprint, origin and turns, and the
      * outline it fills.
      */
     public record Site(CityPlan.Plot plot, boolean ward, String blueprint, BlockPos origin, int turns, int x0, int z0, int size) {}
@@ -509,6 +509,7 @@ public final class TownBuildings {
                         if (leader != null) Notify.event(leader, "town", "civ.town_buildings.repaired", t.name(), b.kind().displayName);
                         continue;
                     }
+                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
                     // Cheer for the members who are there to see it (cheer-design.md).
                     ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                             net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));

@@ -57,17 +57,19 @@ public final class InfluenceRules {
 
     /**
      * A player town's Renown from its finished buildings: each Temple is a landmark, each district its buildings name
-     * counts once, and the town's cheer (good district links) counts double. {@code kindred} is the summed Renown of
+     * counts once, civic objects not at all, and the town's cheer (good district links) counts double. {@code kindred} is the summed Renown of
      * the Kindred cities it holds (3.7).
      */
     public static Renown town(Collection<TownBuilding> finished, int level, int cheer, int kindred) {
         Set<TownBuilding.District> d = EnumSet.noneOf(TownBuilding.District.class);
-        int landmarks = 0;
+        int landmarks = 0, buildings = 0;
         for (TownBuilding b : finished) {
+            if (b.civic()) continue;
+            buildings++;
             d.add(b.district);
             if (b == TownBuilding.TEMPLE) landmarks++;
         }
-        return new Renown(landmarks, d.size(), finished.size(), level, cheer, kindred);
+        return new Renown(landmarks, d.size(), buildings, level, cheer, kindred);
     }
 
     /** A rival city's Renown, by the same sum. */

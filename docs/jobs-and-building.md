@@ -55,6 +55,7 @@ the world every 10 seconds; nothing is saved.
 | House | Its beds are slept in like a Den's, after the Dens' are taken. |
 | Granary | Takes over the dawn meal from the Larder. |
 | Watchtower | As a Watch Post: 24 blocks, 5 damage. |
+| Playhouse, Works, Fountain, Statue, Garden | Nothing by themselves: they change the town's mood and daily wealth (`docs/town-mood.md`). |
 | Market, Barracks, Workshop, Temple, Unity Spire | Already worked in the world: caravans and traders, guard posts with kits, vehicles, festivals, banners. |
 
 A post's arrows are marked and pass anyone who is not a foe (`HutLife.arrowHit`). Creepers are never shot at.

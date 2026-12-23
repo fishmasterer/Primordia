@@ -1,0 +1,13 @@
+{
+  "name": "Playhouse",
+  "palette": {".": "minecraft:air", "C": "minecraft:cobblestone", "P": "minecraft:spruce_planks", "L": "minecraft:dark_oak_log[axis=y]", "R": "minecraft:red_wool", "W": "minecraft:white_wool", "B": "minecraft:light_blue_wool", "G": "minecraft:green_wool", "b": "minecraft:spruce_stairs[facing=north,half=bottom]", "H": "minecraft:lantern[hanging=true]", "S": "minecraft:dark_oak_slab[type=bottom]", "D": "minecraft:dark_oak_planks"},
+  "layers": [
+    ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"],
+    ["L...L", "bb.bb", ".....", "PPPPP", "LPPPL"],
+    ["L...L", ".....", ".....", "R...R", "LGGBL"],
+    ["L...L", ".....", ".....", "R...R", "LBBBL"],
+    ["RWRWR", "D...D", "D.H.D", "RRRRR", "LBBBL"],
+    ["SSSSS", "DDDDD", "DDDDD", "DDDDD", "DDDDD"],
+    [".....", "SSSSS", "SSSSS", "SSSSS", "SSSSS"]
+  ]
+}

@@ -43,6 +43,7 @@ public final class CivTests {
         cityPlan();
         townBuildings();
         townEffects();
+        playhouseWorksAndCivicObjects();
         townStreets();
         claimNodes();
         wellsprings();
@@ -601,7 +602,7 @@ public final class CivTests {
             int n = e.getKey().contains("_ward_") ? 14 : 7;
             sized &= bp.sizeX() == n && bp.sizeZ() == n && bp.sizeY() >= 6 && !bp.cost().isEmpty();
         }
-        check("every form is a blueprint 7 or 14 wide, in every look and wood", forms.size() == 6 * 7 * 6 && sized);
+        check("every form is a blueprint 7 or 14 wide, in every look and wood", forms.size() == 6 * 7 * 8 && sized);
         var wb = dev.primordia.core.civ.TownForms.blueprint(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true);
         int doorAir = 0, frontSolid = 0;
         for (var c : wb.cells()) if (c.y() >= 1 && c.y() <= 4) {
@@ -612,6 +613,36 @@ public final class CivTests {
         check("the Workshop opens on the blueprint's front (north) side", doorAir >= 16);
         check("a town in spruce builds in spruce", wb.cost().keySet().stream().anyMatch(id -> id.startsWith("minecraft:spruce")));
         check("an unknown wood falls back to oak", dev.primordia.core.civ.TownForms.wood("cherry").equals("oak"));
+    }
+
+    /** The Playhouse, the Works and the civic objects (civ-exact-spore step 11). */
+    static void playhouseWorksAndCivicObjects() {
+        var order = java.util.List.of(TownBuilding.PLAYHOUSE, TownBuilding.WORKS, TownBuilding.HOUSE, TownBuilding.WATCHTOWER);
+        boolean rising = true;
+        for (int i = 1; i < order.size(); i++) rising &= order.get(i - 1).materials < order.get(i).materials;
+        check("costs keep Spore's order: entertainment, factory, house, turret", rising && order.stream().allMatch(b -> b.wealth == 0));
+        var civic = java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).toList();
+        check("three civic objects, each cheaper than any building", civic.equals(java.util.List.of(TownBuilding.FOUNTAIN, TownBuilding.STATUE, TownBuilding.GARDEN))
+                && java.util.Arrays.stream(TownBuilding.values()).allMatch(b -> b.civic() || b.materials > TownBuilding.FOUNTAIN.materials));
+        boolean files = true;
+        for (TownBuilding b : order) files &= CivTests.class.getResource("/data/primordia/blueprints/town_" + b.id + ".json") != null;
+        for (TownBuilding b : civic) files &= CivTests.class.getResource("/data/primordia/blueprints/town_" + b.id + ".json") != null;
+        check("each has a blueprint for a single plot", files);
+        check("the Playhouse and the Works fill a free ward", dev.primordia.core.civ.TownForms.wardSized(TownBuilding.PLAYHOUSE)
+                && dev.primordia.core.civ.TownForms.wardSized(TownBuilding.WORKS) && civic.stream().noneMatch(dev.primordia.core.civ.TownForms::wardSized));
+        var form = dev.primordia.core.civ.TownForms.parse("primordia:town_form/works_ward_martial_spruce/cyan");
+        check("a form's id reads back", form.isPresent() && form.get().kind() == TownBuilding.WORKS && form.get().ward());
+
+        // Decorations alone make no city: no district, no Renown.
+        var garden = new TownBuilding.Placed(TownBuilding.GARDEN, new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0), java.util.UUID.randomUUID(), true);
+        var house = new TownBuilding.Placed(TownBuilding.HOUSE, new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 1), java.util.UUID.randomUUID(), true);
+        check("a civic object names no district", dev.primordia.core.civ.TownEffects.districts(java.util.List.of(garden)).isEmpty()
+                && dev.primordia.core.civ.TownEffects.namedDistricts(java.util.List.of(garden)) == 0
+                && dev.primordia.core.civ.TownEffects.districtFor(java.util.List.of(), dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, TownBuilding.GARDEN).isEmpty()
+                && dev.primordia.core.civ.TownEffects.districts(java.util.List.of(garden, house)).get(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST) == TownBuilding.District.HEARTH);
+        check("and adds no Renown", dev.primordia.core.civ.influence.InfluenceRules.town(java.util.List.of(TownBuilding.HOUSE, TownBuilding.GARDEN, TownBuilding.STATUE), 0, 0, 0)
+                .equals(dev.primordia.core.civ.influence.InfluenceRules.town(java.util.List.of(TownBuilding.HOUSE), 0, 0, 0)));
+        check("water goes in after its rim", dev.primordia.core.work.Blueprint.isAttached("minecraft:water") && !dev.primordia.core.work.Blueprint.isAttached("minecraft:water_cauldron"));
     }
 
     static void townEffects() {
@@ -1628,7 +1659,7 @@ public final class CivTests {
         check("A Merchant town in the plains builds in dark oak", dev.primordia.core.civ.TownForms.paletteIn("minecraft:plains",
                 dev.primordia.core.civ.CityKit.Look.MERCHANT).equals("merchant:dark_oak"));
         var all = dev.primordia.core.civ.TownForms.all();
-        check("Every look has every form in every wood", all.size() == 6 * 7 * 6 && all.containsKey("primordia:town_form/house_martial_spruce")
+        check("Every look has every form in every wood", all.size() == 6 * 7 * 8 && all.containsKey("primordia:town_form/house_martial_spruce")
                 && all.containsKey("primordia:town_form/house_oak"));
         var timber = dev.primordia.core.civ.TownWall.kit("oak");
         var martial = dev.primordia.core.civ.TownWall.kit("martial:oak");

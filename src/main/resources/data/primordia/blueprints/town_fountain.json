@@ -1,0 +1,11 @@
+{
+  "name": "Fountain",
+  "palette": {".": "minecraft:air", "s": "minecraft:stone_bricks", "p": "minecraft:prismarine_bricks", "c": "minecraft:chiseled_stone_bricks", "w": "minecraft:water", "W": "minecraft:stone_brick_wall", "l": "minecraft:stone_brick_slab[type=bottom]", "k": "minecraft:sea_lantern"},
+  "layers": [
+    [" sss ", "sppps", "spkps", "sppps", " sss "],
+    [" sss ", "swwws", "swcws", "swwws", " sss "],
+    [".....", ".....", "..W..", ".....", "....."],
+    [".....", ".....", "..c..", ".....", "....."],
+    [".....", ".....", "..l..", ".....", "....."]
+  ]
+}
