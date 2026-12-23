@@ -1347,7 +1347,7 @@ public class EditorScreen extends Screen {
         draft = GenomeEdits.setPart(draft, selected, p);
     }
 
-    /** Species whose whole body you know (every Keepsake): their colours are yours to wear. */
+    /** Species whose whole body you know: their colours are yours to wear. */
     private static List<dev.primordia.core.genome.Genome> wearable() {
         var snap = dev.primordia.neoforge.client.ClientJournal.latest().orElse(null);
         if (snap == null) return List.of();

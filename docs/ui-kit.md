@@ -195,6 +195,7 @@ its priority and a `primordia.status.<reason>` lang key; never draw a second mar
 `client/LookCard.java` shows a small card at the top of the screen for the creature or mod block under the crosshair:
 name, whose it is, an eased health bar and its status line, with growth, training and exact health on Shift. It waits
 for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the Impress banner.
+It sits under the boss bars and the goal lines (`Hud.cardTop`), so it never covers a goal.
 
 ## Tooltips
 

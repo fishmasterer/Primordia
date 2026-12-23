@@ -123,8 +123,8 @@ public final class HerdNests {
     }
 
     /**
-     * An allied herd leaves you a gift at its nest every few days: a Keepsake of one of its kind, Given (creature
-     * loot, step 2). The day of the last gift is kept on the player, per species.
+     * An allied herd leaves you a gift at its nest every few days: what one of its kind shed, which also teaches
+     * you a part of its body (creature loot, step 2). The day of the last gift is kept on the player, per species.
      */
     static void giftFor(ServerPlayer p, HerdNestBlockEntity nest, ServerLevel level) {
         if (nest.species().isEmpty() || LoopGoals.bond(p, nest.species()) != CreatureGoals.Bond.ALLIED) return;
@@ -133,13 +133,13 @@ public final class HerdNests {
         String key = "primordia_nest_gift/" + nest.species();
         var data = p.getPersistentData();
         long today = dev.primordia.neoforge.clock.WorldClock.day(p.server);
-        if (!dev.primordia.core.remains.Keepsakes.giftReady(today, data.contains(key) ? data.getLong(key) : -1)) return;
-        var part = dev.primordia.core.remains.Keepsakes.pickShed(design,
-                dev.primordia.neoforge.remains.KeepsakeGrants.pieces(p, nest.species()), new java.util.Random(level.getRandom().nextLong()));
+        if (!dev.primordia.core.remains.BodyPieces.giftReady(today, data.contains(key) ? data.getLong(key) : -1)) return;
+        var part = dev.primordia.core.remains.BodyPieces.pickShed(design,
+                dev.primordia.neoforge.remains.BodyStudy.pieces(p, nest.species()), new java.util.Random(level.getRandom().nextLong()));
         if (part.isEmpty()) return;
         data.putLong(key, today);
-        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("remains.keepsake.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
-        dev.primordia.neoforge.remains.KeepsakeGrants.giveGiven(p, design, part.get());
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("remains.piece.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.remains.BodyStudy.given(p, design, part.get());
     }
 
     /**

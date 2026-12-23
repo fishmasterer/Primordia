@@ -1333,6 +1333,44 @@ public final class ShipyardTests {
         return Math.hypot(s.x() + 0.5 - e.x(), s.z() + 0.5 - e.z()) <= far && s.y() == (int) e.y();
     }
 
+    /** The sky in a ship's windows turns evenly, though the server's messages come every few ticks and some come late. */
+    static void track() {
+        java.util.Random r = new java.util.Random(5);
+        RideRules.Place first = new RideRules.Place(0, 100, 0, 350);
+        var t = new dev.primordia.core.voyage.ship.RideTrack(first);
+        RideRules.Place from = first, to = first;
+        int age = 0, due = RideRules.EVERY;
+        double turned = 0, straight = 0, jerk = 0, jerkOld = 0, lastOld = 350, last = 350;
+        for (int tick = 1; tick <= 300; tick++) {
+            // Turning at 2 degrees a tick; each message is up to two ticks late.
+            if (tick >= due + r.nextInt(3)) {
+                RideRules.Place next = new RideRules.Place(due, 100, 0, (350 + 2 * due) % 360);
+                from = RideRules.between(from, to, age / (double) RideRules.EVERY);
+                to = next;
+                age = 0;
+                t.tell(next);
+                due += RideRules.EVERY;
+            }
+            age++;
+            t.tick();
+            double old = RideRules.between(from, to, age / (double) RideRules.EVERY).yaw();
+            double stepOld = Math.IEEEremainder(old - lastOld, 360), step = Math.IEEEremainder(t.is().yaw() - last, 360);
+            if (tick > 60) {
+                jerkOld = Math.max(jerkOld, Math.abs(stepOld - straight));
+                jerk = Math.max(jerk, Math.abs(step - turned));
+            }
+            straight = stepOld;
+            turned = step;
+            lastOld = old;
+            last = t.is().yaw();
+        }
+        check("the view turns evenly: " + jerk + " against " + jerkOld, jerk < jerkOld / 2.5);
+        check("and keeps up", Math.abs(t.is().x() - 300) < 14);
+        check("between two ticks it is between them", Math.abs(t.place(0.5f).x() - (t.was().x() + t.is().x()) / 2) < 1e-6);
+        t.tell(new RideRules.Place(9000, 0, 0, 0));
+        check("a jump isn't smoothed", t.place(0).x() == 9000 && t.place(1).x() == 9000);
+    }
+
     /** What is heard, felt and seen inside of the ship's flight. */
     static void ride() {
         steering();
@@ -1349,6 +1387,7 @@ public final class ShipyardTests {
         check("never far", Math.abs(RideRules.lean(180, 9, 0).nose()) <= 12 && Math.abs(RideRules.lean(180, 9, 0).bank()) <= 14);
         check("it gets there bit by bit", RideRules.Lean.NONE.toward(new RideRules.Lean(10, -10), 0.5).equals(new RideRules.Lean(5, -5)));
         check("a jump isn't smoothed", RideRules.between(a, new RideRules.Place(0, 100, 5000, 0), 0.1).z() == 5000);
+        track();
         double loud = -1, high = -1;
         for (double t = 0; t <= 1.5; t += 0.05) {
             check("engines are heard, and more so the harder they push: " + t, RideRules.hum(t) >= loud && RideRules.hum(t) > 0 && RideRules.hum(t) <= 1);
@@ -1930,6 +1969,16 @@ public final class ShipyardTests {
         check("the burn rises with the throttle, and there is no wind in the Deep", dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(1, 1) > dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(0.2, 0.2)
                 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, false, true) == 0 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, true) >= dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, false)
                 && dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(1) < dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(0));
+        int drone = 0;
+        for (int i = 0; i < 200; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double tenSeconds = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 50; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double between = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 10000; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double longest = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 60; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, false);
+        check("a long burn fades to nothing for those aboard, and three seconds' rest brings it back",
+                tenSeconds == 1 && between > 0 && between < 1 && longest == 0 && drone == 0 && dev.primordia.core.voyage.ship.SpeedFeel.heard(drone) == 1);
     }
 
     static void flies() {

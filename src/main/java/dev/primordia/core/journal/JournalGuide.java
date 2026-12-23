@@ -430,7 +430,7 @@ public final class JournalGuide {
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
-                    "You earn them by selling spice, by selling Keepsakes to market keepers and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
+                    "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
@@ -474,11 +474,10 @@ public final class JournalGuide {
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
-            new Page("keepsakes", "Keepsakes", List.of(
-                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part: after a clean kill it can be a Keepsake. Sneak and right-click to feed on it.",
-                    "Use a Keepsake to add it to that species' body outline in your journal. Know every part of a body and you can wear its colours in the editor.",
-                    "At a smithing table, with string, a Keepsake tips a tool or armour with a small effect. A Horn Keepsake blows its species' call, which makes them easier to impress for a minute.",
-                    "A Trophy Rack beside your Totem holds up to three Keepsakes, and each gives your tribe a small bonus.")),
+            new Page("remains", "Remains", List.of(
+                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
+                    "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
+                    "Know every part of a body and you can wear its colours in the editor.")),
             new Page("territory", "Marking your ground", List.of(
                     "A Scent Post marks your territory. Strangers who come close are told whose ground it is, you hear that someone came in, and your befriended creatures slowly heal there. It protects no blocks.",
                     "A Species Banner flies your species' colours and name. It keeps the ground in place of your Scent Posts nearby.",
@@ -510,7 +509,7 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
-                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",

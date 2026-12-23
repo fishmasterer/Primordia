@@ -28,8 +28,6 @@ public final class ItemLessons {
             Map.entry("migration_scent", "migration"),
             Map.entry("herd_nest", "herd_nests"),
             Map.entry("creature_egg", "eggs"),
-            Map.entry("keepsake", "keepsakes"),
-            Map.entry("trophy_rack", "keepsakes"),
             Map.entry("scent_post", "territory"),
             Map.entry("species_banner", "territory"),
             Map.entry("feeding_trough", "territory"),

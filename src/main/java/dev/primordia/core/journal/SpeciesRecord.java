@@ -13,7 +13,7 @@ import dev.primordia.core.progress.StudyLadder;
  *                   name, empty before)
  * @param study      study-ladder rungs already paid ({@link StudyLadder.Rung} bits, 0.18). A negative value, as in
  *                   saves from before the ladder, counts every rung already reached as paid.
- * @param pieces     Keepsakes held, by base part id: the stamp of the first piece of that part (creature loot, step 2)
+ * @param pieces     parts of its body you know, by base part id: the stamp of the first piece of that part (creature loot, step 2)
  * @param seen       where and when one of them was last seen near the player ({@link Sighting#NONE} before the first)
  */
 public record SpeciesRecord(String name, long firstMetDay, int befriended, int hunted, String bond, int study,
@@ -85,7 +85,7 @@ public record SpeciesRecord(String name, long firstMetDay, int befriended, int h
 
     public SpeciesRecord withHunted(int n) { return new SpeciesRecord(name, firstMetDay, befriended, n, bond, study, pieces, seen); }
 
-    /** Records a Keepsake of this part. The first piece's stamp is kept. */
+    /** Records that you know this part. The first piece's stamp is kept. */
     public SpeciesRecord withPiece(String basePart, String stamp) {
         if (basePart == null || basePart.isEmpty() || pieces.containsKey(basePart)) return this;
         java.util.Map<String, String> m = new java.util.HashMap<>(pieces);

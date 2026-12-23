@@ -59,7 +59,7 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   listed with who made them. The leader alone (`Act.LEAD`) may pay some out to a
   member who is online, themselves included, so route income can buy ships and licences too. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
   else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
-- **In Civilization** a market keeper sells its goods for credits and pays credits for Keepsakes, and the Fair's buyers pay
+- **In Civilization** a market keeper sells its goods for credits, and the Fair's buyers pay
   the town fund.
 - **Emeralds** change into credits at a Trade Post or a rival city's market keeper, one for one and never back, up to
   `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
