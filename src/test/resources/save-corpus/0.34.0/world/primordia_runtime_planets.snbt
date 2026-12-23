@@ -15,7 +15,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/gametest-strike109037/0",
+            id: "primordia:galaxy/gametest-strike109317/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",
@@ -130,7 +130,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/gametest-refusals109079/0",
+            id: "primordia:galaxy/gametest-refusals109359/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",

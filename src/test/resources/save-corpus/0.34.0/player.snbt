@@ -36,9 +36,9 @@
                 },
                 {
                     body: {
-                        author: "e6976ff9-7984-420e-aed9-c6e0f93fa6c1",
+                        author: "3b5a31c9-3013-4cb4-a7ad-ee878199947e",
                         format: 1,
-                        id: "29bd9d0e-3e3d-4f6d-9b40-a712acf9450f",
+                        id: "c94eba67-4315-408b-bc38-dd0ac73163a3",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -91,9 +91,9 @@
                 },
                 {
                     body: {
-                        author: "e6976ff9-7984-420e-aed9-c6e0f93fa6c1",
+                        author: "3b5a31c9-3013-4cb4-a7ad-ee878199947e",
                         format: 1,
-                        id: "29bd9d0e-3e3d-4f6d-9b40-a712acf9450f",
+                        id: "c94eba67-4315-408b-bc38-dd0ac73163a3",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -147,20 +147,20 @@
             ]
         },
         unlocked: [
+            "primordia:ears_long",
             "primordia:eyes_basic",
             "primordia:ears_pointed",
             "primordia:mouth_basic",
             "primordia:leg_stout",
-            "primordia:ears_round",
-            "primordia:ears_long"
+            "primordia:ears_round"
         ]
     },
     "primordia:form": {
         data_version: 1,
         founder: {
-            author: "ffd5eb98-9a59-4683-b895-f5407cd04731",
+            author: "e1988581-78c0-43d0-97d5-3b1c5e3fe175",
             format: 1,
-            id: "010805ee-8c48-48c0-b87a-7e8c6084150e",
+            id: "9e1369a3-c06a-419a-9d9d-4fc1981957ce",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -245,9 +245,9 @@
             }
         },
         genome: {
-            author: "ffd5eb98-9a59-4683-b895-f5407cd04731",
+            author: "e1988581-78c0-43d0-97d5-3b1c5e3fe175",
             format: 1,
-            id: "010805ee-8c48-48c0-b87a-7e8c6084150e",
+            id: "9e1369a3-c06a-419a-9d9d-4fc1981957ce",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -331,7 +331,7 @@
                 ]
             }
         },
-        species: "010805ee-8c48-48c0-b87a-7e8c6084150e",
+        species: "9e1369a3-c06a-419a-9d9d-4fc1981957ce",
         stage: "creature"
     },
     "primordia:home": [
@@ -344,9 +344,9 @@
         bodies: [
             {
                 body: {
-                    author: "99ebcd7e-5e74-445e-b347-e8071e63ec4c",
+                    author: "26a76d1c-ed88-4bc8-9ae4-695acdb4e601",
                     format: 1,
-                    id: "6eb930a6-8d8f-45aa-b67d-81dee94c3be0",
+                    id: "167f17b1-9066-4069-a2eb-7298456657e7",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -399,17 +399,17 @@
             {
                 detail: "sample",
                 kind: "part",
+                subject: "primordia:stun_gland"
+            },
+            {
+                detail: "sample",
+                kind: "part",
                 subject: "primordia:arm_shock"
             },
             {
                 detail: "sample",
                 kind: "part",
-                subject: "primordia:shock_fan"
-            },
-            {
-                detail: "sample",
-                kind: "part",
-                subject: "primordia:rail_spine"
+                subject: "primordia:beam_organ"
             },
             {
                 detail: "sample",
@@ -419,7 +419,7 @@
             {
                 detail: "sample",
                 kind: "part",
-                subject: "primordia:beam_organ"
+                subject: "primordia:rail_spine"
             },
             {
                 detail: "sample",
@@ -434,62 +434,7 @@
             {
                 detail: "sample",
                 kind: "part",
-                subject: "primordia:stun_gland"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:rail_spine_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_edge_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:stun_gland_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_shock_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:stun_gland_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:shock_fan_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:rail_spine_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:shock_fan_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_breaker_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_edge_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:shock_horn_2"
+                subject: "primordia:shock_fan"
             },
             {
                 detail: "refined",
@@ -499,12 +444,27 @@
             {
                 detail: "refined",
                 kind: "part",
+                subject: "primordia:arm_shock_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
                 subject: "primordia:arm_shock_3"
             },
             {
                 detail: "refined",
                 kind: "part",
-                subject: "primordia:beam_organ_3"
+                subject: "primordia:shock_fan_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:shock_horn_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:shock_fan_3"
             },
             {
                 detail: "refined",
@@ -514,12 +474,53 @@
             {
                 detail: "refined",
                 kind: "part",
+                subject: "primordia:stun_gland_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_edge_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:stun_gland_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_breaker_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:beam_organ_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
                 subject: "primordia:arm_breaker_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_edge_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:rail_spine_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:rail_spine_3"
             }
         ],
         data_version: 3,
         extras: {
             unread: [
+                "part:primordia:rail_spine",
                 "part:primordia:stun_gland_3",
                 "part:primordia:stun_gland_2",
                 "part:primordia:beam_organ",
@@ -543,8 +544,7 @@
                 "part:primordia:stun_gland",
                 "part:primordia:shock_fan",
                 "part:primordia:arm_shock_3",
-                "part:primordia:arm_shock_2",
-                "part:primordia:rail_spine"
+                "part:primordia:arm_shock_2"
             ]
         },
         learned: [
@@ -579,20 +579,20 @@
     },
     "primordia:nest_progress": {
         data_version: 1,
-        issued_at: 25968L,
+        issued_at: 26088L,
         required_pack: 1,
         scent_level: 2,
         scents_up_to: 2,
         site_dim: "minecraft:overworld",
-        site_x: -7697180,
-        site_z: 7759244
+        site_x: -7697762,
+        site_z: 7759822
     },
     "primordia:tide_pool": {
         data_version: 1,
         parent: {
-            author: "fefc3e02-0595-4192-b999-aa78af073645",
+            author: "bc47a702-45be-4a59-8b32-132d5aa2f0e0",
             format: 1,
-            id: "76b3e2fe-2944-4adc-bc77-cba3d8338cab",
+            id: "4b779a02-adc3-49e8-8c87-ba20c1db359a",
             name: "test-mock-player",
             parts: [
                 {
@@ -640,7 +640,7 @@
         },
         pool: {
             dimension: "minecraft:overworld",
-            pos: [I; -7697507, -59, 7760034]
+            pos: [I; -7697471, -59, 7760034]
         }
     }
 }

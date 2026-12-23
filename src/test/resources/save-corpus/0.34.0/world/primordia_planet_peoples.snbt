@@ -189,7 +189,14 @@
                         garrison: 12,
                         index: 0,
                         memories: {
-                            "player:1ee60ba9-af45-4f4e-b61d-f9e717254513": [
+                            "player:044c723a-32fc-43d0-810b-fec7f90b5814": [
+                                {
+                                    by: "",
+                                    day: 0L,
+                                    kind: "from_sky",
+                                    times: 1,
+                                    value: 10.0d
+                                },
                                 {
                                     by: "",
                                     day: 0L,
@@ -210,13 +217,6 @@
                                     kind: "harmed",
                                     times: 1,
                                     value: -20.0d
-                                },
-                                {
-                                    by: "",
-                                    day: 0L,
-                                    kind: "from_sky",
-                                    times: 1,
-                                    value: 10.0d
                                 }
                             ]
                         },
@@ -224,7 +224,7 @@
                         nation: 0,
                         rows: -1,
                         seen: [
-                            "player:1ee60ba9-af45-4f4e-b61d-f9e717254513"
+                            "player:044c723a-32fc-43d0-810b-fec7f90b5814"
                         ],
                         size: "CITY",
                         wall: 100,
