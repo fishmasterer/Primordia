@@ -460,12 +460,25 @@ public final class SaveFormats {
      * v3 (land forms): a recipe's {@code land} may carry {@code form} (a rift, a basin...). A recipe without one is plain
      * ground, as before. Nothing changes on disk: the version is there so that a release from before forms warns before
      * it saves a v3 file, which would drop the form and make the planet's new chunks plain beside the ones already made.
+     * v4 (life in grades): a character's {@code grade}, {@code giant} and {@code ecology} now decide what lives on the
+     * planet. Until v4 they were dealt and saved but read by nothing, so a kept planet has been fair and plain with no
+     * giant, and the step takes the three out for it to stay so.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .step(1, Versioned.introduced())
             .step(2, Versioned.introduced())
+            .step(3, SaveFormats::planetsKeepTheirLife)
             .build();
+
+    static CompoundTag planetsKeepTheirLife(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("planets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag planet) || !planet.contains("character", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
+            CompoundTag character = planet.getCompound("character");
+            for (String unread : java.util.List.of("grade", "giant", "ecology")) character.remove(unread);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")

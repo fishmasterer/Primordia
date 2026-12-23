@@ -116,6 +116,24 @@ public final class PlanetLifeGameTests {
         helper.startSequence().thenWaitUntil(() -> made.forEach(id -> closed(helper, id))).thenSucceed();
     }
 
+    /** A planet landed on while its grade, giant and ecology were saved but did nothing keeps the life it was played with. */
+    @GameTest(template = "floor", batch = "planet_life_tables")
+    public static void aPlanetFromBeforeGradesKeepsItsLife(GameTestHelper helper) {
+        for (var odd : List.of(recipe("Glow woods", "kept-garden", Grade.FAIR, false, Ecology.GARDEN), recipe("Glow woods", "kept-poor", Grade.POOR, true, Ecology.PLAIN))) {
+            var planets = new net.minecraft.nbt.ListTag();
+            planets.add(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, odd).getOrThrow());
+            var file = new net.minecraft.nbt.CompoundTag();
+            file.putInt("DataVersion", 3);
+            file.put("planets", planets);
+            var up = dev.primordia.neoforge.save.Versioned.upgrade(file, dev.primordia.neoforge.save.SaveFormats.RUNTIME_PLANETS).getList("planets", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            PlanetRecipe now = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, up.get(0)).getOrThrow();
+            var before = PlanetNatives.of(odd.seed(), odd.gravity(), odd.life().homes());
+            helper.assertTrue(!PlanetNatives.of(odd).equals(before) && PlanetNatives.of(now).equals(before), "The species it always had: " + PlanetNatives.of(now) + ", not " + PlanetNatives.of(odd));
+            helper.assertTrue(PlanetNatives.giant(now).isEmpty() && now.script().equals(odd.script()) && now.character().day().equals(odd.character().day()), "No giant, and nothing else is different");
+        }
+        helper.succeed();
+    }
+
     /** The garden's bushes are two blocks high and stand whole. */
     private static void bushes(GameTestHelper helper, PlanetLevel level) {
         int low = 0, high = 0, flowers = 0;

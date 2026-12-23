@@ -148,6 +148,9 @@ giant worlds each have a line in what a pilot reads from orbit; a fair one says 
 - **Colonies.** A planet's grade does not change the level it starts at (`TerraRules`): that is its climate and the rows
   of its food web. Wild creatures in colony land count towards its rows, so a rich planet fills its animal places sooner.
 
+- **Planets kept from before.** A planet landed on before `runtime_planets` v4 was played as fair and plain with no
+  giant, whatever its recipe had been dealt, and stays so (`SaveFormats.planetsKeepTheirLife`).
+
 ### The roaming giant
 
 One living planet in ten has a giant (`character.giant`): its largest plant eater's body at a giant's size
@@ -164,8 +167,7 @@ One living planet in ten has a giant (`character.giant`): its largest plant eate
 - **Falling.** Another walks the loop ten dawns later. The day it fell is the only thing kept (`Voyage.Data`,
   `GiantsFell`), and the new one knows nobody. Surveying it is a First for each player (60 DNA).
 - **Tracks.** `PlanetDresser` presses its prints into the ground along the loop the recipe gives, in what lies under the
-  surface. They don't move when a claim bends the loop. A planet kept from before P7 with a giant shows them only in
-  chunks nobody had seen.
+  surface. They don't move when a claim bends the loop.
 
 ## Sites
 
