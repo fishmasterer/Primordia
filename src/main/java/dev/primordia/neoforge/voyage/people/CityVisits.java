@@ -308,33 +308,37 @@ public final class CityVisits {
         MinecraftServer server = level.getServer();
         String key = key(p.planet(), c.index());
         long now = level.getGameTime();
-        boolean[] shut = new boolean[SiegeRules.Gate.values().length];
+        int n = SiegeRules.Gate.values().length;
+        List<List<CityDeals.Gate>> outside = new ArrayList<>();
+        for (int i = 0; i < n; i++) outside.add(new ArrayList<>());
+        List<CityDeals.Gate> inside = new ArrayList<>();
         for (ServerPlayer pl : level.players()) {
-            if (pl.isSpectator() || pl.gameMode.isCreative()) continue;
+            if (pl.isSpectator()) continue;
             String team = PlanetPeoples.team(server, pl.getUUID());
-            CityDeals.Gate how = CityDeals.gate(c, team, armed(pl), a != null);
-            boolean inside = PlanetCities.out(c, pl.getX(), pl.getZ()) == 0 && Math.max(Math.abs(pl.getX() - c.x() - 0.5), Math.abs(pl.getZ() - c.z() - 0.5)) < CityGrid.WALL;
-            if (how == CityDeals.Gate.OPEN) continue;
+            CityDeals.Gate how = pl.gameMode.isCreative() ? CityDeals.Gate.OPEN : CityDeals.gate(c, team, armed(pl), a != null);
+            boolean in = Math.max(Math.abs(pl.getX() - c.x() - 0.5), Math.abs(pl.getZ() - c.z() - 0.5)) < CityGrid.WALL;
+            if (in) inside.add(how);
+            boolean atAny = false;
             for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
                 int[] f = g.face(CityGrid.WALL + 3, 0);
-                boolean at = !inside && Math.hypot(pl.getX() - c.x() - f[0], pl.getZ() - c.z() - f[1]) <= AT_GATE;
-                if (!at && !(inside && how == CityDeals.Gate.ATTACK)) continue;
-                shut[g.ordinal()] = true;
-                if (how == CityDeals.Gate.SHUT) continue;
-                String told = pl.getUUID() + "|" + key;
-                if (now - warned.get().getOrDefault(told, -WARN_EVERY * 2L) >= (how == CityDeals.Gate.ATTACK ? THROW_EVERY : WARN_EVERY)) {
-                    warned.get().put(told, now);
-                    if (how == CityDeals.Gate.WARN)
-                        Notify.bar(pl, Notify.Tone.DANGER, armed(pl) ? "voyage.people.gate_weapon" : "voyage.people.gate_warn", c.name());
-                    else {
-                        Notify.bar(pl, Notify.Tone.DANGER, "voyage.people.gate_attack", c.name());
-                        for (CreatureEntity gd : guards(level, key)) if (gd.distanceTo(pl) <= THROW) ThrownSpear.launch(gd, pl, SPEAR);
-                    }
-                }
+                if (in || Math.hypot(pl.getX() - c.x() - f[0], pl.getZ() - c.z() - f[1]) > AT_GATE) continue;
+                outside.get(g.ordinal()).add(how);
+                atAny = true;
+            }
+            // The guards warn whoever a gate turns away, and throw at the Hated, outside the wall or in.
+            if (how == CityDeals.Gate.OPEN || how == CityDeals.Gate.SHUT || !(atAny || in && how == CityDeals.Gate.ATTACK)) continue;
+            String told = pl.getUUID() + "|" + key;
+            if (now - warned.get().getOrDefault(told, -WARN_EVERY * 2L) < (how == CityDeals.Gate.ATTACK ? THROW_EVERY : WARN_EVERY)) continue;
+            warned.get().put(told, now);
+            if (how == CityDeals.Gate.WARN)
+                Notify.bar(pl, Notify.Tone.DANGER, armed(pl) ? "voyage.people.gate_weapon" : "voyage.people.gate_warn", c.name());
+            else {
+                Notify.bar(pl, Notify.Tone.DANGER, "voyage.people.gate_attack", c.name());
+                for (CreatureEntity gd : guards(level, key)) if (gd.distanceTo(pl) <= THROW) ThrownSpear.launch(gd, pl, SPEAR);
             }
         }
         for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
-            boolean down = a != null ? !(g == a.gate && a.gateMeter >= 1) : shut[g.ordinal()];
+            boolean down = a != null ? !(g == a.gate && a.gateMeter >= 1) : CityDeals.drops(outside.get(g.ordinal()), inside, false);
             Sieges.portcullis(level, new BlockPos(c.x(), c.y(), c.z()), g, down, CityGrid.WALL);
         }
     }
@@ -655,7 +659,8 @@ public final class CityVisits {
                     Notify.text("voyage.people.keeper_source"), left > 0 && Money.balance(pl) >= price));
             if (CityDeals.band(c, team).atLeast(PeopleMood.Band.FRIENDLY))
                 acts.add(act(SELL_SPICE, Notify.text("voyage.people.keeper_sell", SpiceRules.LOT, new ItemStack(Empires.item(s)).getHoverName(), Money.text(CityDeals.spiceBuys(s))),
-                        Notify.text("voyage.people.keeper_buys"), pl.getInventory().countItem(Empires.item(s)) >= SpiceRules.LOT));
+                        Notify.text(c.book().deal(team).spiceDay() == day ? "voyage.people.keeper_not_back" : "voyage.people.keeper_buys"),
+                        CityDeals.buysSpice(c, team, day, false) && pl.getInventory().countItem(Empires.item(s)) >= SpiceRules.LOT));
         });
         send(pl, m, c, title, Notify.text("voyage.people.keeper_hello", c.name()), notes, acts);
     }
@@ -685,12 +690,15 @@ public final class CityVisits {
     private static void buySpice(ServerPlayer pl, String planet, City c, String team, long day) {
         Optional<Spice> s = Climates.spice(pl.server, planet);
         if (s.isEmpty() || !sells(pl, planet, c, team, day, CityDeals.spicePrice(s.get()))) return;
-        sold(pl, planet, c, team, day, new ItemStack(Empires.item(s.get()), SpiceRules.LOT));
+        ItemStack goods = new ItemStack(Empires.item(s.get()), SpiceRules.LOT);
+        if (!pl.getInventory().add(goods)) pl.drop(goods, false);
+        PlanetCities.edit(pl.server, planet, c.index(), x -> CityDeals.soldSpice(x, team, day));
+        rewards(pl.server, planet, team);
     }
 
     private static void sellSpice(ServerPlayer pl, String planet, City c, String team, long day) {
         Optional<Spice> s = Climates.spice(pl.server, planet);
-        if (s.isEmpty() || !CityDeals.band(c, team).atLeast(PeopleMood.Band.FRIENDLY) || assaulted(planet, c.index())) return;
+        if (s.isEmpty() || !CityDeals.buysSpice(c, team, day, assaulted(planet, c.index()))) return;
         Item item = Empires.item(s.get());
         if (pl.getInventory().countItem(item) < SpiceRules.LOT) return;
         int left = SpiceRules.LOT;
@@ -702,7 +710,7 @@ public final class CityVisits {
             left -= take;
         }
         Money.earn(pl, CityDeals.spiceBuys(s.get()), MoneyRules.SPICE_SOLD);
-        PlanetCities.edit(pl.server, planet, c.index(), x -> x.remember(team, PeopleMemory.TRADE_DONE, day));
+        PlanetCities.edit(pl.server, planet, c.index(), x -> CityDeals.traded(x, team, day));
         rewards(pl.server, planet, team);
     }
 

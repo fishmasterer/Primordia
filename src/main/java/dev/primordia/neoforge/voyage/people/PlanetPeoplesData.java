@@ -111,7 +111,9 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             Codec.INT.fieldOf("b").forGetter(PlanetPeople.Bond::b),
             WorldCodecs.byName(PlanetPeople.Tie.class).fieldOf("tie").forGetter(PlanetPeople.Bond::tie)).apply(i, PlanetPeople.Bond::new));
 
-    // A city's dealings: every field left out at its default, so a city nobody dealt with saves an empty book.
+    // A city's dealings: every field left out at its default, so a city nobody dealt with saves an empty book. Added with no
+    // save step while planet_peoples v3 is unreleased (P6-b): if a release ships v3 without it, add a no-op step here so an
+    // older jar can't load a newer file and drop the books.
     private static final Codec<CityBook.Deal> DEAL = RecordCodecBuilder.create(i -> i.group(
             Codec.LONG.optionalFieldOf("taken", -1L).forGetter(CityBook.Deal::taken),
             Codec.INT.optionalFieldOf("ask", 0).forGetter(CityBook.Deal::ask),
@@ -121,6 +123,7 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             Codec.LONG.optionalFieldOf("sold_day", -1L).forGetter(CityBook.Deal::soldDay),
             Codec.INT.optionalFieldOf("sold", 0).forGetter(CityBook.Deal::sold),
             Codec.LONG.optionalFieldOf("stole_day", -1L).forGetter(CityBook.Deal::stoleDay),
+            Codec.LONG.optionalFieldOf("spice_day", -1L).forGetter(CityBook.Deal::spiceDay),
             Codec.INT.optionalFieldOf("terms", -1).forGetter(CityBook.Deal::terms),
             Codec.INT.optionalFieldOf("trips", 0).forGetter(CityBook.Deal::trips)).apply(i, CityBook.Deal::new));
     private static final Codec<CityBook.Tribute> TRIBUTE = RecordCodecBuilder.create(i -> i.group(

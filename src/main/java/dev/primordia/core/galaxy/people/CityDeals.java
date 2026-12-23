@@ -39,6 +39,19 @@ public final class CityDeals {
         return Gate.OPEN;
     }
 
+    /**
+     * Whether a gate's portcullis drops: always in an assault; else only when someone it turns away is at it and nobody
+     * it would let in is at it or inside the wall. Nobody inside shuts a gate: the guards deal with them, and one may flee.
+     *
+     * @param outside how the gate takes each player at it, outside the wall
+     * @param inside  how it would take each player inside the wall
+     */
+    public static boolean drops(java.util.Collection<Gate> outside, java.util.Collection<Gate> inside, boolean assault) {
+        if (assault) return true;
+        if (outside.contains(Gate.OPEN) || inside.contains(Gate.OPEN)) return false;
+        return !outside.isEmpty();
+    }
+
     public static PeopleMood.Band band(City c, String team) {
         return PeopleMood.Band.of(c.mood(team));
     }
@@ -76,6 +89,19 @@ public final class CityDeals {
     /** What a Friendly city pays for a lot of its planet's spice from a team's colony: its whole worth. */
     public static int spiceBuys(Spice s) {
         return s.base;
+    }
+
+    /** A lot of the planet's spice sold to a team: a trade, and the market buys none back from it that day. */
+    public static City soldSpice(City c, String team, long day) {
+        return traded(c, team, day).deal(team, d -> d.withSpice(day));
+    }
+
+    /**
+     * Whether a city buys a lot of the planet's spice from a team now: Friendly, out of the same lots a day, and never on a
+     * day it sold that team spice, so buying and selling back is no loop.
+     */
+    public static boolean buysSpice(City c, String team, long day, boolean assault) {
+        return !assault && band(c, team).atLeast(PeopleMood.Band.FRIENDLY) && left(c, team, day) > 0 && c.book().deal(team).spiceDay() != day;
     }
 
     /** Lots left for a team today. */

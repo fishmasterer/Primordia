@@ -3509,6 +3509,7 @@
   "primordia.msg.voyage.people.keeper_buys": "It pays the spice's full worth.",
   "primordia.msg.voyage.people.keeper_hello": "Welcome to the market of %s.",
   "primordia.msg.voyage.people.keeper_left": "%s of %s lots left for you today.",
+  "primordia.msg.voyage.people.keeper_not_back": "It sold you spice today, so it buys none back until tomorrow.",
   "primordia.msg.voyage.people.keeper_not_yet": "%s doesn't know your team well enough to trade with you yet.",
   "primordia.msg.voyage.people.keeper_only_here": "Only this city sells it.",
   "primordia.msg.voyage.people.keeper_sell": "Sell %s %s (%s)",

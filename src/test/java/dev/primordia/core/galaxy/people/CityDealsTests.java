@@ -108,6 +108,14 @@ public final class CityDealsTests {
                 && CityDeals.gate(c, B, false, true) == CityDeals.Gate.SHUT);
         check("A friend is let in", CityDeals.gate(friend, A, false, false) == CityDeals.Gate.OPEN);
         check("One team's standing is not another's", CityDeals.gate(hated, B, false, false) == CityDeals.Gate.OPEN);
+        // One portcullis for everyone: two teams at one gate.
+        var open = CityDeals.Gate.OPEN; var warn = CityDeals.Gate.WARN; var attack = CityDeals.Gate.ATTACK;
+        check("Nobody at the gate: it stays up", !CityDeals.drops(List.of(), List.of(), false));
+        check("Only a team it turns away at the gate: it drops", CityDeals.drops(List.of(attack), List.of(), false) && CityDeals.drops(List.of(warn), List.of(), false));
+        check("A hated team and a welcome one at the gate: it stays up for the welcome one", !CityDeals.drops(List.of(attack, open), List.of(), false));
+        check("Someone welcome inside keeps it up, so nobody is trapped", !CityDeals.drops(List.of(attack), List.of(open), false));
+        check("Someone hated inside shuts nothing", !CityDeals.drops(List.of(), List.of(attack), false) && !CityDeals.drops(List.of(open), List.of(attack), false));
+        check("An assault shuts it whoever is there", CityDeals.drops(List.of(open), List.of(open), true));
     }
 
     private static void market() {
@@ -127,6 +135,16 @@ public final class CityDealsTests {
         check("Trade is remembered", sold.remembers(A, PeopleMemory.TRADE_DONE));
         check("Another team has its own lots", CityDeals.left(sold, B, 4) == CityDeals.LOTS);
         for (Spice s : Spice.values()) check(s + " sells at its source price and is bought back at its worth", CityDeals.spicePrice(s) <= s.base + 1 && CityDeals.spiceBuys(s) == s.base);
+        // Selling spice back: Friendly, out of the same lots, and never on a day it sold the team spice.
+        City f = friendly(c, A, 1);
+        check("Liked doesn't buy spice; Friendly does", !CityDeals.buysSpice(l, A, 4, false) && CityDeals.buysSpice(f, A, 4, false));
+        check("Nor in an assault", !CityDeals.buysSpice(f, A, 4, true));
+        City boughtSpice = CityDeals.soldSpice(f, A, 4);
+        check("A day it sold the team spice it buys none back", !CityDeals.buysSpice(boughtSpice, A, 4, false) && CityDeals.buysSpice(boughtSpice, A, 5, false));
+        check("Selling spice to it counts against the lots", CityDeals.left(boughtSpice, A, 4) == CityDeals.LOTS - 1);
+        City sells = f;
+        for (int i = 0; i < CityDeals.LOTS; i++) sells = CityDeals.traded(sells, A, 6);
+        check("Its lots spent, it buys no more that day", !CityDeals.buysSpice(sells, A, 6, false) && CityDeals.buysSpice(sells, A, 7, false));
         Optional<City> stole = CityDeals.stole(c, A, 3);
         check("Stealing spice is remembered", stole.isPresent() && stole.get().remembers(A, PeopleMemory.SPICE_STOLEN));
         check("Spice is stolen once a day", CityDeals.stole(stole.get(), A, 3).isEmpty() && CityDeals.stole(stole.get(), A, 4).isPresent());

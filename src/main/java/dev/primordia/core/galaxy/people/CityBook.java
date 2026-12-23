@@ -33,25 +33,28 @@ public record CityBook(Map<String, Deal> deals, Map<String, Tribute> tribute, in
      * @param soldDay  the day of {@code sold}
      * @param sold     lots the market sold the team that day
      * @param stoleDay the day the team last took spice from the city's vent, or -1
+     * @param spiceDay the day the market last sold the team its spice, or -1: it buys none back that day
      * @param terms    the city of the other side the team carries terms of peace to and from, or -1
      * @param trips    the trips made with them so far
      */
-    public record Deal(long taken, int ask, long done, int rewarded, boolean crew, long soldDay, int sold, long stoleDay, int terms, int trips) {
-        public static final Deal NONE = new Deal(-1, 0, -1, -1, false, -1, 0, -1, -1, 0);
+    public record Deal(long taken, int ask, long done, int rewarded, boolean crew, long soldDay, int sold, long stoleDay, long spiceDay, int terms, int trips) {
+        public static final Deal NONE = new Deal(-1, 0, -1, -1, false, -1, 0, -1, -1, -1, 0);
 
-        public Deal withTaken(long d, int kind) { return new Deal(d, kind, done, rewarded, crew, soldDay, sold, stoleDay, terms, trips); }
+        public Deal withTaken(long d, int kind) { return new Deal(d, kind, done, rewarded, crew, soldDay, sold, stoleDay, spiceDay, terms, trips); }
 
-        public Deal withDone(long d) { return new Deal(-1, 0, d, rewarded, crew, soldDay, sold, stoleDay, terms, trips); }
+        public Deal withDone(long d) { return new Deal(-1, 0, d, rewarded, crew, soldDay, sold, stoleDay, spiceDay, terms, trips); }
 
-        public Deal withRewarded(int b) { return new Deal(taken, ask, done, b, crew, soldDay, sold, stoleDay, terms, trips); }
+        public Deal withRewarded(int b) { return new Deal(taken, ask, done, b, crew, soldDay, sold, stoleDay, spiceDay, terms, trips); }
 
-        public Deal withCrew() { return new Deal(taken, ask, done, rewarded, true, soldDay, sold, stoleDay, terms, trips); }
+        public Deal withCrew() { return new Deal(taken, ask, done, rewarded, true, soldDay, sold, stoleDay, spiceDay, terms, trips); }
 
-        public Deal withSold(long day, int n) { return new Deal(taken, ask, done, rewarded, crew, day, n, stoleDay, terms, trips); }
+        public Deal withSold(long day, int n) { return new Deal(taken, ask, done, rewarded, crew, day, n, stoleDay, spiceDay, terms, trips); }
 
-        public Deal withStole(long d) { return new Deal(taken, ask, done, rewarded, crew, soldDay, sold, d, terms, trips); }
+        public Deal withSpice(long d) { return new Deal(taken, ask, done, rewarded, crew, soldDay, sold, stoleDay, d, terms, trips); }
 
-        public Deal withTerms(int city, int n) { return new Deal(taken, ask, done, rewarded, crew, soldDay, sold, stoleDay, city, n); }
+        public Deal withStole(long d) { return new Deal(taken, ask, done, rewarded, crew, soldDay, sold, d, spiceDay, terms, trips); }
+
+        public Deal withTerms(int city, int n) { return new Deal(taken, ask, done, rewarded, crew, soldDay, sold, stoleDay, spiceDay, city, n); }
 
         /** Lots sold the team on {@code day}. */
         public int soldOn(long day) {
@@ -95,7 +98,7 @@ public record CityBook(Map<String, Deal> deals, Map<String, Tribute> tribute, in
             Deal later = old.taken() >= into.taken() ? old : into;
             d.put(to, new Deal(later.taken(), later.ask(), Math.max(old.done(), into.done()), Math.max(old.rewarded(), into.rewarded()),
                     old.crew() || into.crew(), Math.max(old.soldDay(), into.soldDay()), old.soldDay() >= into.soldDay() ? old.sold() : into.sold(),
-                    Math.max(old.stoleDay(), into.stoleDay()), into.terms() >= 0 ? into.terms() : old.terms(), into.terms() >= 0 ? into.trips() : old.trips()));
+                    Math.max(old.stoleDay(), into.stoleDay()), Math.max(old.spiceDay(), into.spiceDay()), into.terms() >= 0 ? into.terms() : old.terms(), into.terms() >= 0 ? into.trips() : old.trips()));
         }
         Map<String, Tribute> t = new HashMap<>(tribute);
         Tribute owed = t.remove(from);

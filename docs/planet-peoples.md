@@ -359,10 +359,11 @@ is (`PeopleMemory`, the Brief G engine), and fades the same way: a team with nob
 The harm kinds (harmed, destroyed, abducted, spice stolen, fought against) turn its wall engines on the team's ship for
 three dawns. A flood and a bad tool frighten it but bring no guns.
 
-**The gate.** Each gateway has a portcullis (the siege's `city_gate` block). It is up, and drops in front of anyone the city
-won't let in: from Neutral, anyone who comes without a weapon in hand is let in; one with a weapon drawn, or of a team it
-dislikes, is warned by the guards; one of a team it hates has spears thrown at them, outside the wall or in. In an assault
-every gate is shut to everyone.
+**The gate.** Each gateway has a portcullis (the siege's `city_gate` block). From Neutral, anyone who comes without a weapon
+in hand is let in; one with a weapon drawn, or of a team it dislikes, is warned by the guards; one of a team it hates has
+spears thrown at them, outside the wall or in. The portcullis is one block for everyone, so it drops only while someone it
+turns away is at it and nobody it would let in is at it or inside the wall; nobody inside ever shuts a gate, and a hated
+player inside may flee (`CityDeals.drops`). In an assault every gate is shut to everyone.
 
 **The staff.** The chief is at its desk in the hall by day and night, and on the wall over the gate in an assault. The
 market keeper stands at the stall. Two guards stand inside the gate nearest a player. Use one to talk: the screen is the
@@ -370,7 +371,8 @@ home world's city talk screen, with the speaker drawn.
 
 **The market** (from Liked; not during an assault): four lots a day for each team, of the one good only this city sells on
 its planet (eight items) and of the planet's own spice at its source price (what a Trade Post asks for its own spice,
-undrifted). At Friendly the keeper also buys the planet's spice at its whole worth.
+undrifted). At Friendly the keeper also buys the planet's spice at its whole worth, out of the same four lots a day, and
+never on a day it sold that team spice, so buying and selling back is no loop.
 
 **Requests** (from Neutral, one done a day): carry a crate of goods to a city of a nation it trades with; bring something
 the planet lacks; clear a pack of three of the planet's hunters from its fields; or, on a nations world, side with it, which
@@ -394,7 +396,8 @@ attackers work that gate (four minutes on foot for a City, two for a Town, as a 
 guards answer; through it, they hold the square with no guard in it (`SiegeRules.meterTick`). Taken, the city is never the
 town's: it pays the town's fund 5 credits and a fifth of its wealth a day that a member is online, for ten days, then is free
 and remembers it was taken. The assault ends if its banner falls or no attacker is near for a minute, and does not outlast
-a restart. Refused, with the reason said: a city not yet built, a city already paying tribute, a city another team is Liked
+a restart. Refused, with the reason said: a city not yet built, a city already paying tribute (to any team, even one with
+nobody online, so a second team waits until those ten days are paid), a city another team is Liked
 at (unless the two teams are at war), and any city of a planet where another town has a colony (unless the two towns are at
 war and the server allows PvP).
 
