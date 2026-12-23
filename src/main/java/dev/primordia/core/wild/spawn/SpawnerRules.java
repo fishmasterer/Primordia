@@ -1,5 +1,7 @@
 package dev.primordia.core.wild.spawn;
 
+import dev.primordia.core.galaxy.PlanetCharacter;
+
 import java.util.Map;
 import java.util.random.RandomGenerator;
 
@@ -36,7 +38,32 @@ public final class SpawnerRules {
     public record Config(int land, int water, int air, int hardLimit, double density) {
         public static final Config DEFAULT = new Config(4, 2, 1, 24, 1.0);
 
+        /**
+         * These settings on a generated planet, by how much lives there and how: fewer herds on a poor one, more on a
+         * rich one, one herd of a swarm. The creatures in an area stay as many at most, whatever the planet.
+         */
+        public Config on(PlanetCharacter.Grade grade, PlanetCharacter.Ecology ecology) {
+            return switch (ecology) {
+                case SWARM -> new Config(1, water, air, hardLimit, density);
+                case SEA -> new Config(0, 5, air, hardLimit, density);
+                default -> switch (grade) {
+                    case POOR -> new Config(2, 1, air, hardLimit / 2, density);
+                    case FAIR -> this;
+                    case RICH -> new Config(7, 3, air, hardLimit, density);
+                };
+            };
+        }
+
         public Config withDensity(double d) { return new Config(land, water, air, hardLimit, d); }
+    }
+
+    /** All of a generated planet's wild creatures, as a multiple of what one area holds, however many teams are there. */
+    public static final double PLANET_LIMIT = 1.5;
+
+    /** How many more wild creatures a generated planet has room for, given all that are there and those in this area. */
+    public static int planetRoom(int onPlanet, int inArea, Config area, Config usual) {
+        long planet = Math.round(usual.hardLimit() * PLANET_LIMIT * usual.density()), here = Math.round(area.hardLimit() * area.density());
+        return (int) Math.max(0, Math.min(planet - onPlanet, here - inArea));
     }
 
     /** Which count a context falls under: surface schools count as water herds. */

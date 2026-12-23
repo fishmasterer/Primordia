@@ -154,7 +154,8 @@ public final class Giants {
         if (!(giant.level() instanceof ServerLevel level)) return;
         if (giant.tickCount % GiantRules.STEP_TICKS == 0 && giant.getDeltaMovement().horizontalDistanceSqr() > 4e-4) step(giant, level);
         if (giant.tickCount % 10 == 0) trample(giant, level);
-        if (giant.tickCount % 100 == 0) maybeLeave(giant, level);
+        if (giant.roams()) dev.primordia.neoforge.voyage.PlanetGiants.tick(giant);
+        else if (giant.tickCount % 100 == 0) maybeLeave(giant, level);
     }
 
     /** A heavy footstep, felt by players nearby. */
@@ -210,7 +211,7 @@ public final class Giants {
 
         @Override
         public boolean canUse() {
-            if (!giant.isGiant() || giant.isTame() || giant.getTarget() != null) return false;
+            if (!giant.isGiant() || giant.roams() || giant.isTame() || giant.getTarget() != null) return false;
             if (giant.getRandom().nextInt(40) != 0) return false;
             return pickAndGo();
         }
