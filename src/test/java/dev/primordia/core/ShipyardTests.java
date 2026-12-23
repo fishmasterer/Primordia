@@ -68,7 +68,7 @@ import java.util.UUID;
 /** Dependency-free checks for the Shipyard: modules, layouts, numbers, the flight check, costs and old ships. Run with {@code ./gradlew shipyardTests}. */
 public final class ShipyardTests {
     private static int passed, failed;
-    private static final Set<String> ALL = Set.of(ShipRules.OUTPOST_FIND, "ring2", "ring3", VoidRules.CORSAIR_FIND, "rank3", "rank4", "rank6", "rank7");
+    private static final Set<String> ALL = Set.of(ShipRules.OUTPOST_FIND, "ring2", "ring3", "ring4", "ring5", VoidRules.CORSAIR_FIND, "rank3", "rank4", "rank6", "rank7");
 
     public static void main(String[] args) throws Exception {
         moduleFiles();

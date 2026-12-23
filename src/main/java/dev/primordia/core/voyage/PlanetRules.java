@@ -1,5 +1,6 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.galaxy.CoreSpace;
 import dev.primordia.core.galaxy.DriveRange;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,9 @@ public final class PlanetRules {
     public static final int ARRIVE_ABOVE = 24;
 
     /** Why a jump can't happen. */
-    public enum JumpRefusal { NOT_PILOT, TOO_LOW, UNKNOWN, CLOSED, RING_LOCKED, TOO_HEAVY, NO_FUEL, ALREADY_THERE, KILN_SHUT }
+    public enum JumpRefusal { NOT_PILOT, TOO_LOW, UNKNOWN, CLOSED, RING_LOCKED, TOO_HEAVY, NO_FUEL, ALREADY_THERE,
+        /** The Kiln, for a drive too weak for the heart of the Gloam's space ({@link CoreSpace#HEART_DRIVE}). */
+        KILN_SHUT }
 
     /** Fuel for a jump: one unit per ring crossed from home; going home is always free (anti-grind rule 2). */
     public static int fuel(String target, Planet p) {
@@ -69,22 +72,13 @@ public final class PlanetRules {
      */
     public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
                                                     String here, String homeDim, int drive, int fuel) {
-        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, fuel, false);
-    }
-
-    /**
-     * @param kilnOpen the pilot's team holds the Waymarks that open the centre ({@link SurveyRules#kilnOpen}); the
-     *                 Kiln (ring 0) needs those and no drive
-     */
-    public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
-                                                    String here, String homeDim, int drive, int fuel, boolean kilnOpen) {
-        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, fuel, kilnOpen, fuel(target, planet));
+        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, fuel, fuel(target, planet));
     }
 
     /** As below, for a ship its drive throws the whole of its range. */
     public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
-                                                    String here, String homeDim, int drive, int fuel, boolean kilnOpen, int cost) {
-        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, DriveRange.of(drive), fuel, kilnOpen, cost);
+                                                    String here, String homeDim, int drive, int fuel, int cost) {
+        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, DriveRange.of(drive), fuel, cost);
     }
 
     /**
@@ -92,13 +86,13 @@ public final class PlanetRules {
      * @param cost  what this jump costs from where the ship is ({@link DriveRange#planetCost})
      */
     public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
-                                                    String here, String homeDim, int drive, double reach, int fuel, boolean kilnOpen, int cost) {
+                                                    String here, String homeDim, int drive, double reach, int fuel, int cost) {
         if (!pilot) return Optional.of(JumpRefusal.NOT_PILOT);
         if (altitude < CHART_ALTITUDE - 16) return Optional.of(JumpRefusal.TOO_LOW);
         if (HOME.equals(target)) return here.equals(homeDim) ? Optional.of(JumpRefusal.ALREADY_THERE) : Optional.empty();
         if (planet == null) return Optional.of(JumpRefusal.UNKNOWN);
         if (!planet.reachable()) return Optional.of(JumpRefusal.CLOSED);
-        if (planet.ring() == 0 && !kilnOpen) return Optional.of(JumpRefusal.KILN_SHUT);
+        if (planet.ring() == 0 && cost > 0 && drive < CoreSpace.HEART_DRIVE) return Optional.of(JumpRefusal.KILN_SHUT); // beside it already: down is open
         if (planet.ring() > drive) return Optional.of(JumpRefusal.RING_LOCKED);
         if (planet.dimension().equals(here)) return Optional.of(JumpRefusal.ALREADY_THERE);
         if (tooHeavy(planet, reach, cost)) return Optional.of(JumpRefusal.TOO_HEAVY);
