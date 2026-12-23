@@ -5,6 +5,7 @@ import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.terrain.LandForm;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,7 +36,8 @@ public final class PlanetVarietyTest {
                 return List.of(s.moons().size(), s.ring().kind(), s.secondSun(), s.giant().isPresent());
             }),
             new Axis("weather", r -> r.character().weather().kind()),
-            new Axis("hazards", PlanetRecipe::hazards));
+            new Axis("hazards", PlanetRecipe::hazards),
+            new Axis("land", r -> r.script().land() == null ? LandForm.Kind.PLAIN : r.script().land().form().kind()));
 
     /** Of the README's seven axes, any two planets in a run differ on four: three may be the same. */
     static int mustDiffer() {
@@ -72,6 +74,17 @@ public final class PlanetVarietyTest {
         }
         check("seed " + seed + ": any two planets in a run of " + RUN + " differ on " + mustDiffer() + " of " + AXES.size() + " axes (worst " + worst + ", " + worstPair + ")",
                 worst >= mustDiffer());
+        int twins = 0;
+        String twin = "";
+        for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < Math.min(all.size(), i + RUN); j++) {
+            var a = all.get(i).script().land();
+            var b = all.get(j).script().land();
+            if (a != null && b != null && a.form().kind() == b.form().kind() && look(all.get(i)).equals(look(all.get(j)))) {
+                twins++;
+                twin = all.get(i).name() + " and " + all.get(j).name() + " (" + a.form().kind() + ", " + look(all.get(i)) + ")";
+            }
+        }
+        check("seed " + seed + ": no two planets in a run of " + RUN + " share a land form and a look (" + twins + (twins > 0 ? ": " + twin : "") + ")", twins == 0);
         List<PlanetRecipe> living = all.stream().filter(r -> !r.life().isNone()).toList();
         int longest = 0, run = 0;
         for (PlanetRecipe r : living) {
@@ -84,6 +97,11 @@ public final class PlanetVarietyTest {
         boolean same = true;
         for (Star s : g.stars().stream().filter(s -> s.turn() >= 0 && s.turn() < 6).toList()) same &= StarPlanets.roll(s).equals(StarPlanets.roll(s));
         check("seed " + seed + ": every star gives the same planets twice", same);
+    }
+
+    /** A planet's look, as near as a recipe tells it: its own ground and the shapes standing on it. */
+    private static String look(PlanetRecipe r) {
+        return r.script().dressing() == null ? "" : r.script().dressing().top() + " " + r.script().dressing().things().stream().map(t -> t.shape().name()).toList();
     }
 
     private static void check(String name, boolean ok) {

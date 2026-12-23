@@ -221,6 +221,13 @@ tasks.register('shipyardTests', JavaExec) {
     if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
 }
 tasks.named('check') { dependsOn 'shipyardTests' }
+tasks.register('shipFightTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free ship fight tests: the money drop, and later the ship mind, aimed fire and adrift.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ShipFightTests'
+}
+tasks.named('check') { dependsOn 'shipFightTests' }
 tasks.register('galaxyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free galaxy, drive range and charting tests.'
@@ -320,6 +327,13 @@ tasks.register('characterTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.PlanetCharacterTests'
 }
 tasks.named('check') { dependsOn 'characterTests' }
+tasks.register('planetSkyTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet sky tests: time of day, sleeping, night light, sun, moons, rings and giants.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.PlanetSkyTests'
+}
+tasks.named('check') { dependsOn 'planetSkyTests' }
 tasks.register('planetVarietyTest', JavaExec) {
     group = 'verification'
     description = 'Walks the stars nearest home and checks that near planets differ (planets/README.md, the measure).'

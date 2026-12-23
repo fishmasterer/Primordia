@@ -239,6 +239,15 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client → server: the pilot wants a boost. The server checks that they fly, that it is ready and that there is energy for it. */
+    public record Boost() implements CustomPacketPayload {
+        public static final Type<Boost> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_boost"));
+        public static final StreamCodec<ByteBuf, Boost> STREAM_CODEC = StreamCodec.unit(new Boost());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: a hulk to claim or strip. {@code claim} is whether there is room in the hangar, {@code teaches} the module stripping it teaches, or "". */
     public record Hulk(int hulk, String design, boolean claim, String teaches, int seconds) implements CustomPacketPayload {
         public static final Type<Hulk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_hulk"));

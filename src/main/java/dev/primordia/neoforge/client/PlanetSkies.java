@@ -25,20 +25,13 @@ public final class PlanetSkies {
 
     /** The sky of a planet with no air: stars and sun as the overworld's, and no clouds. */
     private static final ResourceLocation AIRLESS = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "airless");
+    /** The sky of a planet with air: the overworld's, with the planet's own sun, moons, ring and giant. */
+    private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet");
 
     @SubscribeEvent
     public static void effects(RegisterDimensionSpecialEffectsEvent e) {
-        e.register(AIRLESS, new DimensionSpecialEffects.OverworldEffects() {
-            @Override
-            public float getCloudHeight() {
-                return Float.NaN;
-            }
-
-            @Override
-            public float[] getSunriseColor(float time, float partialTick) {
-                return null;
-            }
-        });
+        e.register(AIRLESS, new PlanetSkyEffects(false));
+        e.register(PLANET, new PlanetSkyEffects(true));
     }
 
     /** What was chosen for the world this client is in, and what every biome looked like before it was laid over them. */

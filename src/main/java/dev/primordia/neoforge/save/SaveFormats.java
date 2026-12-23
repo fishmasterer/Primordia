@@ -140,6 +140,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_planet_days} (PlanetDays.Data): game ticks slept through on each planet. */
+    public static final Migrations<CompoundTag> PLANET_DAYS = Versioned.nbt("planet_days")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -460,10 +465,14 @@ public final class SaveFormats {
      * is dealt people, day, sky and weather the next time it opens (never hazards, land or finds). The step changes
      * nothing on disk: the version is there so that a release from before characters warns before it saves a v2 file
      * and drops them.
+     * v3 (land forms): a recipe's {@code land} may carry {@code form} (a rift, a basin...). A recipe without one is plain
+     * ground, as before. Nothing changes on disk: the version is there so that a release from before forms warns before
+     * it saves a v3 file, which would drop the form and make the planet's new chunks plain beside the ones already made.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .step(1, Versioned.introduced())
+            .step(2, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */

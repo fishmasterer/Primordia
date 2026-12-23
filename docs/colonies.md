@@ -3,6 +3,10 @@
 Voyage's planets, once somebody lives on them. Rules without Minecraft are in `core/voyage`; the world side is in
 `neoforge/voyage`. Everything is decided on the server.
 
+Every "dawn" here is the world's: a planet's own day ([planet-sky.md](planet-sky.md)) moves only its light and sky,
+so a colony's gauges, spice, lots and raids keep the home world's day however long the planet's is, or whether its
+sun moves at all.
+
 | Part | Rules | World |
 | --- | --- | --- |
 | Air, heat, devices, slipping back | `Climate` | `Climates`, `Terraform` (the blocks) |

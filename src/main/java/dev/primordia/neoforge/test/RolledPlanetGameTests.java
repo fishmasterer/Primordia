@@ -7,6 +7,7 @@ import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.RolledPlanet;
 import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.Ground;
+import dev.primordia.core.terrain.LandForm;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.worldgen.PlanetGround;
 import dev.primordia.neoforge.worldgen.PlanetRecipes;
@@ -162,5 +163,55 @@ public final class RolledPlanetGameTests {
             }
             RuntimePlanets.drop(server, id);
         }).thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(id) && !RuntimePlanets.isFiling(id), "Waiting for it to close")).thenSucceed();
+    }
+
+    /** A planet of every land form saves and loads with it, and one with plain ground writes no form at all, as before there were any. */
+    @GameTest(template = "floor")
+    public static void everyLandFormSavesAndLoads(GameTestHelper helper) {
+        var file = TerrainScriptFunction.SCRIPT.codec();
+        for (LandForm.Kind kind : LandForm.Kind.values()) {
+            RolledPlanet p = PlanetRoller.ofForm(kind, 3);
+            PlanetRecipe r = recipe(p, "form-codec");
+            var tag = PlanetRecipes.CODEC.encodeStart(NbtOps.INSTANCE, r).getOrThrow();
+            PlanetRecipe back = PlanetRecipes.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+            helper.assertTrue(back.equals(r) && back.script().land().form().kind() == kind, kind + " saves and loads as it was");
+            var json = file.encodeStart(JsonOps.INSTANCE, r.script()).getOrThrow();
+            helper.assertTrue(file.parse(JsonOps.INSTANCE, json).getOrThrow().equals(r.script()), kind + "'s script can be written as a file and read back");
+            boolean written = json.getAsJsonObject().getAsJsonObject("land").has("form");
+            helper.assertTrue(written == (kind != LandForm.Kind.PLAIN), kind + (written ? " writes" : " leaves out") + " its form");
+            PlanetGround.settings(helper.getLevel().registryAccess(), r);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * One planet of every land form, made for real one after another: at each of its three pads there is standing
+     * ground, dry and where the roller judged it, and the world's ground is the judged ground where the form shows.
+     */
+    @GameTest(template = "floor", batch = "runtime_planets", timeoutTicks = PATIENCE)
+    public static void everyLandFormHasGroundAtItsPads(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var seq = helper.startSequence();
+        for (LandForm.Kind kind : LandForm.Kind.values()) {
+            RolledPlanet planet = PlanetRoller.ofForm(kind, 7);
+            PlanetRecipe recipe = planet.recipe(new PlanetId("gametest-forms", kind.ordinal()), planet.look(), "cratered_moon");
+            seq.thenExecute(() -> {
+                ServerLevel level = RuntimePlanets.make(server, recipe);
+                var script = StampPaintFeature.script(level.getChunkSource().randomState()).orElseThrow();
+                Ground judged = new Ground(planet.script());
+                int[] at = planet.script().land().form().showcase(planet.seed());
+                for (int dx = -120; dx <= 120; dx += 40) for (int dz = -120; dz <= 120; dz += 40)
+                    helper.assertTrue(Math.abs(script.height(at[0] + dx, at[1] + dz) - judged.height(at[0] + dx, at[1] + dz)) < 1e-9, kind + ": the world's ground is the judged ground");
+                for (var pad : planet.script().pads()) {
+                    level.getChunk(pad.x() >> 4, pad.z() >> 4); // a height map only answers for a chunk that is made
+                    int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pad.x(), pad.z());
+                    BlockState under = level.getBlockState(new BlockPos(pad.x(), ground - 1, pad.z()));
+                    helper.assertTrue(Math.abs(ground - 1 - judged.height(pad.x(), pad.z())) < 3, kind + ": the pad at " + pad.x() + ", " + pad.z() + " is where it was judged: " + ground);
+                    helper.assertTrue(under.isSolid() && under.getFluidState().isEmpty(), kind + ": there is standing ground at the pad at " + pad.x() + ", " + pad.z() + ": " + under);
+                }
+                RuntimePlanets.drop(server, recipe.id());
+            }).thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(recipe.id()) && !RuntimePlanets.isFiling(recipe.id()), "Waiting for " + kind + " to close"));
+        }
+        seq.thenSucceed();
     }
 }
