@@ -2,7 +2,10 @@ package dev.primordia.core.galaxy.people;
 
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetCharacter.Place;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.StarPlanets;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,6 +45,9 @@ public final class PlanetCityTests {
         wars();
         unwatched();
         space();
+        catchUp();
+        roads();
+        looks();
         System.out.println("Planet city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -191,5 +197,76 @@ public final class PlanetCityTests {
         for (int d = 1; d <= 20; d++) city = CitySim.dawn(city, 6, d, NONE, true, false).cities();
         check("until something starts it", city.program().stage() == Cities.Stage.SPACE);
         check("with no wealth past the most", city.cities().get(0).wealth() == CityRules.MOST_WEALTH);
+    }
+
+    private static void catchUp() {
+        PlanetPeople p = new PlanetPeople("p", 5, -1, List.of(), List.of(), java.util.Optional.of(nations(5, 4, 2)));
+        PlanetPeople first = CitySim.catchUp(p, 100, NONE, true).people();
+        check("a planet's first day is only noted", first.day() == 100 && first.cities().equals(p.cities()));
+        check("the same day passes once", CitySim.catchUp(first, 100, NONE, true).people().equals(first));
+        int before = first.cities().orElseThrow().cities().get(0).wealth();
+        PlanetPeople late = CitySim.catchUp(first, 500, NONE, true).people();
+        int earned = late.cities().orElseThrow().cities().get(0).wealth() - before;
+        check("a long time away is a few dawns: " + earned, late.day() == 500 && earned <= PeopleRules.CATCH_UP * (CitySim.WORK + CitySim.TRADE));
+        check("and only today's was watched", late.cities().orElseThrow().calm() <= first.cities().orElseThrow().calm() + 1);
+    }
+
+    private static void roads() {
+        for (long seed = 0; seed < 20; seed++) {
+            Cities all = nations(seed, 4, 2);
+            City a = all.cities().get(0), b = all.cities().get(1);
+            check("no cart by night", CityRoads.cart(a, b, 500) == null && CityRoads.cart(a, b, 12_000) == null && CityRoads.cart(a, b, 24_500) == null);
+            CityRoads.Spot last = null;
+            for (int t = CityRoads.LEAVES; t < CityRoads.ARRIVES; t += 100) {
+                CityRoads.Spot s = CityRoads.cart(a, b, t);
+                check("a cart is outside both walls", outside(a, s) >= 5 && outside(b, s) >= 5);
+                check("and never jumps", last == null || Math.hypot(s.x() - last.x(), s.z() - last.z()) < 5);
+                last = s;
+            }
+            check("it gets there", outside(b, last) < 12);
+            CityRoads.Spot camp = CityRoads.march(a, b, 18_000);
+            check("a party camps out of bowshot", outside(b, camp) > 50 && outside(b, camp) < 60 && CityRoads.assaults(18_000) && !CityRoads.assaults(6_000));
+            check("and is gone by dawn", CityRoads.march(a, b, 23_500) == null && !CityRoads.assaults(23_500));
+            int[] gate = CityRoads.gate(a, b);
+            check("its gate faces where it came from", gate[0] == -1 && gate[1] == 0);
+        }
+    }
+
+    private static double outside(City c, CityRoads.Spot s) {
+        return Math.max(Math.abs(s.x() - c.x() - 0.5), Math.abs(s.z() - c.z() - 0.5)) - dev.primordia.core.civ.CityGrid.WALL;
+    }
+
+    /** Cities of real planets, as the game would lay them. */
+    private static void looks() {
+        int lone = 0, many = 0;
+        for (var s : dev.primordia.core.galaxy.Galaxy.generate(42, 300).stars().stream().filter(x -> x.turn() >= 0).toList()) {
+            if (lone >= 4 && many >= 4) break;
+            for (PlanetRecipe r : StarPlanets.roll(s)) {
+                boolean one = r.character().tech() == PlanetCharacter.Tech.CITY, more = r.character().tech() == PlanetCharacter.Tech.NATIONS;
+                if (!(one && lone < 4 || more && many < 4)) continue;
+                Cities all = CityRules.found(r).orElseThrow();
+                check("one city, or several of two or three nations", one ? all.cities().size() == 1 : all.cities().size() >= 2 && all.nations().size() >= 2 && all.nations().size() <= 3);
+                for (City a : all.cities()) for (City b : all.cities())
+                    check("cities don't touch", a == b || Math.max(Math.abs(a.x() - b.x()), Math.abs(a.z() - b.z())) > CityRules.held(a) + CityRules.held(b));
+                City c = all.cities().get(0);
+                var plan = CityLook.plan(all, c, r, 7);
+                int[] n = new int[2];
+                plan.forEach((x, y, z, b) -> {
+                    n[0]++;
+                    if (b.startsWith("grass_block")) n[1]++;
+                });
+                check("a whole city, on the planet's own ground: " + n[0] + ", " + n[1], n[0] > 5_000 && (n[1] == 0 || CampKit.ground(r, c.x(), c.z()).endsWith("grass_block")));
+                if (one) lone++;
+                else many++;
+            }
+        }
+        check("seen both kinds: " + lone + ", " + many, lone == 4 && many == 4);
+        int last = 0;
+        for (int d = 0; d < CityRules.TO_SPACE; d++) {
+            int now = CityLook.tower(d, false, "red").size();
+            check("the tower only grows", now >= last);
+            last = now;
+        }
+        check("and is done with its ship", CityLook.tower(CityRules.TO_SPACE, true, "red").size() > last);
     }
 }
