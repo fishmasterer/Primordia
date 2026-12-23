@@ -78,6 +78,7 @@ public final class EmpireYards {
         Set<String> found = Voyage.found(p);
         int money = Money.balance(p);
         Optional<ShipPart> tool = ShipPart.byId(arg).filter(Yards.tools(e.trait())::contains);
+        if (act.equals("licence") && arg.startsWith("gear:")) return CaptainGear.buy(p, town, place, empireId, e);
         if (act.equals("licence") && tool.isPresent()) {
             if (refused(p, e, tool(p, town, place, empireId, tool.get(), found, money)) || !Money.pay(p, Yards.TOOL_LICENCE, MoneyRules.LICENCE)) return false;
             Voyage.Data.get(p.server).addDrive(p.getUUID(), ShipRules.licence(tool.get()));
@@ -184,6 +185,7 @@ public final class EmpireYards {
             t.put("Refill", m);
         });
         t.put("Tools", tools(e.trait(), part -> tool(p, town, place, empireId, part, found, money).orElse("")));
+        t.put("Gear", CaptainGear.goods(p, town, place, empireId, e));
         return t;
     }
 

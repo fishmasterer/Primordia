@@ -1,4 +1,21 @@
 {
+    "primordia:captain_gear": {
+        data_version: 1,
+        given: {
+            glider: 1,
+            mender: 2
+        },
+        on: [
+            {
+                kind: "glider",
+                tier: 1
+            },
+            {
+                kind: "mender",
+                tier: 2
+            }
+        ]
+    },
     "primordia:evolution": {
         data_version: 2,
         dna: 5400,

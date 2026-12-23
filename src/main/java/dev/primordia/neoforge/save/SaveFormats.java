@@ -50,6 +50,11 @@ public final class SaveFormats {
             .step(2, SaveFormats::journalChronicle)
             .build();
 
+    /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
+    public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
     public static final Migrations<Dynamic<?>> NEST_PROGRESS = Versioned.dynamic("nest_progress")
             .step(0, Versioned.introduced())
