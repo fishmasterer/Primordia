@@ -214,6 +214,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
+| Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
+| Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
 | Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
