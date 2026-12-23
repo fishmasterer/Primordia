@@ -236,6 +236,7 @@ public final class Standing {
         if (d.marks.remove(Talks.mark("demand", town, empireId)) != null | d.marks.remove(Talks.mark("warn", town, empireId)) != null) d.setDirty();
         EmpireDeals.peace(server, town, empireId);
         EmpireFleets.peace(town, empireId);
+        StarWars.afresh(server, town, empireId);
         Memories.Bond b = bond(server, town, empireId);
         Memories.peace(b.memories, EmpireDeeds.WAS_AT_WAR, row(EmpireDeeds.WAS_AT_WAR, e), WorldClock.day(server),
                 nature(e) + b.fitOr0(), dev.primordia.core.faction.RelationRules.PEACE_MIN);

@@ -47,20 +47,25 @@ public final class HelmClient {
     /** Lets the throttle go to nothing, and boosts. On foot these keys are abilities. */
     public static final KeyMapping CUT = new KeyMapping("key.primordia.cut_throttle", GLFW.GLFW_KEY_X, "key.categories.primordia"),
             BOOST = new KeyMapping("key.primordia.boost", GLFW.GLFW_KEY_R, "key.categories.primordia");
-    /** The same key sidesteps on foot: each counts only where it does something. */
-    private static final IKeyConflictContext ABOARD = where(true), AFOOT = where(false);
+    /** The same key sidesteps on foot, and another gives up while downed: each counts only where it does something. */
+    private static final IKeyConflictContext ABOARD = where(() -> !GiveUpClient.downed() && aboard()),
+            AFOOT = where(() -> !GiveUpClient.downed() && !aboard()), DOWNED = where(GiveUpClient::downed);
 
-    private static IKeyConflictContext where(boolean aboard) {
+    private static boolean aboard() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p != null && p.getVehicle() instanceof ShipEntity;
+    }
+
+    private static IKeyConflictContext where(java.util.function.BooleanSupplier here) {
         return new IKeyConflictContext() {
             @Override
             public boolean isActive() {
-                LocalPlayer p = Minecraft.getInstance().player;
-                return (p != null && p.getVehicle() instanceof ShipEntity) == aboard && Minecraft.getInstance().screen == null;
+                return here.getAsBoolean() && Minecraft.getInstance().screen == null;
             }
 
             @Override
             public boolean conflicts(IKeyConflictContext other) {
-                return other == this || other != ABOARD && other != AFOOT;
+                return other == this || other != ABOARD && other != AFOOT && other != DOWNED;
             }
         };
     }
@@ -103,6 +108,8 @@ public final class HelmClient {
         }
         for (KeyMapping k : new KeyMapping[]{EvadeClient.EVADE, PlayerFormClient.ABILITY[1], PlayerFormClient.STYLE_ABILITY}) k.setKeyConflictContext(AFOOT);
         e.register(LOOK);
+        GiveUpClient.GIVE_UP.setKeyConflictContext(DOWNED);
+        e.register(GiveUpClient.GIVE_UP);
     }
 
     @SubscribeEvent

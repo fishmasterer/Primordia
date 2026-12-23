@@ -7,6 +7,7 @@ import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.Stats;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.core.remains.BodyPieces;
 import dev.primordia.core.remains.RemainsRules;
 import dev.primordia.core.remains.RemainsRules.Family;
 import dev.primordia.core.remains.RemainsRules.Rank;
@@ -117,106 +118,64 @@ final class RemainsTests {
                 && Zone.ofAlong(Zone.along(90, 0.9, 0, 1)) == Zone.REAR);
         check("remains: a look past the ends stays in range", Zone.along(0, 0, 50, 1) == 1 && Zone.along(0, 0, -50, 1) == -1);
 
-        keepsakes();
-        uses();
-        towns();
+        pieces();
         balance();
-        tooltip();
-        inventory();
     }
 
-    static void keepsakes() {
-        // When a take gives a Keepsake
-        check("keepsake: a clean kill of your own gives a Taken piece",
-                dev.primordia.core.remains.Keepsakes.fromTake(true, Rank.ORDINARY, true, false).orElseThrow() == dev.primordia.core.remains.Keepsakes.Stamp.TAKEN);
-        check("keepsake: a rough kill of an ordinary creature gives none",
-                dev.primordia.core.remains.Keepsakes.fromTake(true, Rank.ORDINARY, false, false).isEmpty());
-        check("keepsake: an alpha or bigger always gives one to its hunter",
-                dev.primordia.core.remains.Keepsakes.fromTake(true, Rank.ALPHA, false, false).isPresent()
-                && dev.primordia.core.remains.Keepsakes.fromTake(true, Rank.APEX, false, false).isPresent());
-        check("keepsake: someone else's alpha gives a Found piece, their ordinary kill none",
-                dev.primordia.core.remains.Keepsakes.fromTake(false, Rank.ALPHA, false, false).orElseThrow() == dev.primordia.core.remains.Keepsakes.Stamp.FOUND
-                && dev.primordia.core.remains.Keepsakes.fromTake(false, Rank.ORDINARY, true, false).isEmpty());
-        check("keepsake: a burned part gives none", dev.primordia.core.remains.Keepsakes.fromTake(true, Rank.APEX, true, true).isEmpty());
+    static void pieces() {
+        // When a take teaches a piece
+        check("piece: a clean kill of your own gives a Taken piece",
+                BodyPieces.fromTake(true, Rank.ORDINARY, true, false).orElseThrow() == BodyPieces.Stamp.TAKEN);
+        check("piece: a rough kill of an ordinary creature gives none",
+                BodyPieces.fromTake(true, Rank.ORDINARY, false, false).isEmpty());
+        check("piece: an alpha or bigger always gives one to its hunter",
+                BodyPieces.fromTake(true, Rank.ALPHA, false, false).isPresent()
+                && BodyPieces.fromTake(true, Rank.APEX, false, false).isPresent());
+        check("piece: someone else's alpha gives a Found piece, their ordinary kill none",
+                BodyPieces.fromTake(false, Rank.ALPHA, false, false).orElseThrow() == BodyPieces.Stamp.FOUND
+                && BodyPieces.fromTake(false, Rank.ORDINARY, true, false).isEmpty());
+        check("piece: a burned part gives none", BodyPieces.fromTake(true, Rank.APEX, true, true).isEmpty());
 
         // The body outline
         Genome g = genome(List.of(place("primordia:mouth_fangs", 1.0, 0, 1, false), place("primordia:leg_stout", 0.4, 90, 1, true),
                 place("primordia:leg_stout", 0.2, 90, 1, true), place("primordia:detail_tail_club", 0.0, 0, 1, false)));
-        var outline = dev.primordia.core.remains.Keepsakes.outline(g);
-        check("keepsake: the outline has each part once", outline.equals(List.of("primordia:mouth_fangs", "primordia:leg_stout", "primordia:detail_tail_club")));
+        var outline = BodyPieces.outline(g);
+        check("piece: the outline has each part once", outline.equals(List.of("primordia:mouth_fangs", "primordia:leg_stout", "primordia:detail_tail_club")));
         Genome tiered = genome(List.of(place("primordia:mouth_fangs_2", 1.0, 0, 1, false)));
-        check("keepsake: a refined part counts as its base part", dev.primordia.core.remains.Keepsakes.outline(tiered).equals(List.of("primordia:mouth_fangs")));
+        check("piece: a refined part counts as its base part", BodyPieces.outline(tiered).equals(List.of("primordia:mouth_fangs")));
         Map<String, String> some = Map.of("primordia:mouth_fangs", "taken", "primordia:leg_stout", "given");
-        check("keepsake: two of three pieces is not the whole body", !dev.primordia.core.remains.Keepsakes.complete(outline, some)
-                && dev.primordia.core.remains.Keepsakes.held(outline, some) == 2);
+        check("piece: two of three pieces is not the whole body", !BodyPieces.complete(outline, some)
+                && BodyPieces.held(outline, some) == 2);
         Map<String, String> all = new HashMap<>(some);
         all.put("primordia:detail_tail_club", "found");
-        check("keepsake: every piece knows the body", dev.primordia.core.remains.Keepsakes.complete(outline, all));
-        check("keepsake: an empty body is never known", !dev.primordia.core.remains.Keepsakes.complete(List.of(), all));
+        check("piece: every piece knows the body", BodyPieces.complete(outline, all));
+        check("piece: an empty body is never known", !BodyPieces.complete(List.of(), all));
 
         // Sheds and gifts fill the outline first
         Random rng = new Random(3);
         boolean fills = true;
-        for (int i = 0; i < 50; i++) fills &= dev.primordia.core.remains.Keepsakes.pickShed(g, some, rng).orElseThrow().equals("primordia:detail_tail_club");
-        check("keepsake: a shed is a part you lack", fills);
-        check("keepsake: with the body known, any part can come", outline.contains(dev.primordia.core.remains.Keepsakes.pickShed(g, all, rng).orElseThrow()));
-        check("keepsake: a fed pack member moults after 3 days", dev.primordia.core.remains.Keepsakes.moults(13, 10, true)
-                && !dev.primordia.core.remains.Keepsakes.moults(12, 10, true) && !dev.primordia.core.remains.Keepsakes.moults(20, 10, false));
-        check("keepsake: an allied nest gifts at once, then every 3 days", dev.primordia.core.remains.Keepsakes.giftReady(5, -1)
-                && !dev.primordia.core.remains.Keepsakes.giftReady(7, 5) && dev.primordia.core.remains.Keepsakes.giftReady(8, 5));
-        check("keepsake: its name reads as a piece of a species", dev.primordia.core.remains.Keepsakes.title("Tail club", "Thornback").equals("Tail club of a Thornback"));
+        for (int i = 0; i < 50; i++) fills &= BodyPieces.pickShed(g, some, rng).orElseThrow().equals("primordia:detail_tail_club");
+        check("piece: a shed is a part you lack", fills);
+        check("piece: with the body known, any part can come", outline.contains(BodyPieces.pickShed(g, all, rng).orElseThrow()));
+        check("piece: a fed pack member moults after 3 days", BodyPieces.moults(13, 10, true)
+                && !BodyPieces.moults(12, 10, true) && !BodyPieces.moults(20, 10, false));
+        check("piece: an allied nest gifts at once, then every 3 days", BodyPieces.giftReady(5, -1)
+                && !BodyPieces.giftReady(7, 5) && BodyPieces.giftReady(8, 5));
+        check("piece: its name reads as a piece of a species", BodyPieces.title("Tail club", "Thornback").equals("Tail club of a Thornback"));
 
         // The journal record and the sixth rung
         var rec = new dev.primordia.core.journal.SpeciesRecord("Thornback", 1, 0, 0, "", 0);
         var withPiece = rec.withPiece("primordia:mouth_fangs", "taken");
-        check("keepsake: the journal keeps the first piece's stamp", withPiece.withPiece("primordia:mouth_fangs", "given").pieces().get("primordia:mouth_fangs").equals("taken"));
-        check("keepsake: pieces survive other record changes", withPiece.withHunted(3).withStudied(dev.primordia.core.progress.StudyLadder.Rung.MEET).pieces().size() == 1);
-        var j = dev.primordia.core.journal.Journal.EMPTY.keepsake("sp", "Thornback", 4, "primordia:leg_stout", "given");
-        check("keepsake: a piece of a species you never met journals it", j.hasMet("sp") && j.species().get("sp").pieces().containsKey("primordia:leg_stout"));
-        check("keepsake: Know its body is the sixth study rung", dev.primordia.core.progress.StudyLadder.RUNGS == 6
+        check("piece: the journal keeps the first piece's stamp", withPiece.withPiece("primordia:mouth_fangs", "given").pieces().get("primordia:mouth_fangs").equals("taken"));
+        check("piece: pieces survive other record changes", withPiece.withHunted(3).withStudied(dev.primordia.core.progress.StudyLadder.Rung.MEET).pieces().size() == 1);
+        var j = dev.primordia.core.journal.Journal.EMPTY.piece("sp", "Thornback", 4, "primordia:leg_stout", "given");
+        check("piece: a piece of a species you never met journals it", j.hasMet("sp") && j.species().get("sp").pieces().containsKey("primordia:leg_stout"));
+        check("piece: Know its body is the sixth study rung", dev.primordia.core.progress.StudyLadder.RUNGS == 6
                 && dev.primordia.core.progress.StudyLadder.Rung.KNOW_BODY.ordinal() == 5);
     }
 
-    static void uses() {
-        check("tip: a fang tips a sword, not a pickaxe", dev.primordia.core.remains.KeepsakeUses.tips(Family.FANG, dev.primordia.core.remains.KeepsakeUses.Gear.SWORD)
-                && !dev.primordia.core.remains.KeepsakeUses.tips(Family.FANG, dev.primordia.core.remains.KeepsakeUses.Gear.PICKAXE));
-        boolean everyFamily = true;
-        for (Family f : Family.values()) {
-            boolean any = false;
-            for (var g : dev.primordia.core.remains.KeepsakeUses.Gear.values()) any |= dev.primordia.core.remains.KeepsakeUses.tips(f, g);
-            everyFamily &= any && !dev.primordia.core.remains.KeepsakeUses.tipEffect(f, false).isEmpty() && !dev.primordia.core.remains.KeepsakeUses.rackBonus(f).isEmpty();
-        }
-        check("tip: every family tips something and says what it does", everyFamily);
-        check("tip: a fin's piece on boots swims, a feather's falls", !dev.primordia.core.remains.KeepsakeUses.tipEffect(Family.FEATHER, true)
-                .equals(dev.primordia.core.remains.KeepsakeUses.tipEffect(Family.FEATHER, false)));
-        check("rack: three fangs are one fang", dev.primordia.core.remains.KeepsakeUses.rackFamilies(List.of(Family.FANG, Family.FANG, Family.FANG)).size() == 1);
-        check("rack: only three Keepsakes count", dev.primordia.core.remains.KeepsakeUses.rackFamilies(List.of(Family.FANG, Family.CLAW, Family.HORN, Family.PLATE)).size() == 3);
-        check("rack: two racks share their families once", dev.primordia.core.remains.KeepsakeUses.tribeFamilies(List.of(
-                java.util.Set.of(Family.FANG, Family.HIDE), java.util.Set.of(Family.HIDE, Family.GLAND))).equals(List.of(Family.FANG, Family.HIDE, Family.GLAND)));
-    }
-
-    static void towns() {
-        check("town: rarer creatures' pieces are worth more", dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.ORDINARY)
-                < dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.ALPHA)
-                && dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.ALPHA) < dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.APEX));
-        var TAKEN = dev.primordia.core.remains.Keepsakes.Stamp.TAKEN;
-        var GIVEN = dev.primordia.core.remains.Keepsakes.Stamp.GIVEN;
-        check("town: a Blade city pays extra for a Taken fang", dev.primordia.core.remains.KeepsakeUses.cityPrice(
-                dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE, Family.FANG, TAKEN, Rank.ORDINARY) == 3);
-        check("town: a Blade city pays base for a Given fang or a Taken feather",
-                dev.primordia.core.remains.KeepsakeUses.cityPrice(dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE, Family.FANG, GIVEN, Rank.ORDINARY) == 1
-                && dev.primordia.core.remains.KeepsakeUses.cityPrice(dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE, Family.FEATHER, TAKEN, Rank.ORDINARY) == 1);
-        check("town: a Lantern city wants Given feathers and glands", dev.primordia.core.remains.KeepsakeUses.cityPrice(
-                dev.primordia.core.remains.KeepsakeUses.CityMark.LANTERN, Family.GLAND, GIVEN, Rank.ALPHA) == 6
-                && dev.primordia.core.remains.KeepsakeUses.cityPrice(dev.primordia.core.remains.KeepsakeUses.CityMark.LANTERN, Family.GLAND, TAKEN, Rank.ALPHA) == 2);
-        check("town: a Coin city pays fairly for anything", dev.primordia.core.remains.KeepsakeUses.cityPrice(
-                dev.primordia.core.remains.KeepsakeUses.CityMark.COIN, Family.HIDE, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY) == 2);
-        check("town: a city you don't hold pays base", dev.primordia.core.remains.KeepsakeUses.cityPrice(
-                dev.primordia.core.remains.KeepsakeUses.CityMark.NONE, Family.FANG, TAKEN, Rank.GIANT) == 3);
-    }
-
     /**
-     * Balance pass (creature loot): from the second hour on, befriending yields at least 70% of the hunter's Keepsakes
+     * Balance pass (creature loot): from the second hour on, befriending yields at least 70% of the hunter's body pieces
      * and vanilla items an hour, and never more than 130%, so neither route is the poor one.
      */
     static void balance() {
@@ -226,36 +185,11 @@ final class RemainsTests {
         for (int h = 1; h < 4; h++) {
             var a = LootPerHourSim.hunter(mix, h);
             var b = LootPerHourSim.befriender(mix, h);
-            double ks = b.keepsakes() / a.keepsakes(), it = b.items() / a.items();
-            check("loot balance hour " + (h + 1) + ": befriending Keepsakes within 70-130% of hunting (" + Math.round(ks * 100) + "%)", ks >= 0.7 && ks <= 1.3);
+            double ks = b.pieces() / a.pieces(), it = b.items() / a.items();
+            check("loot balance hour " + (h + 1) + ": befriending pieces within 70-130% of hunting (" + Math.round(ks * 100) + "%)", ks >= 0.7 && ks <= 1.3);
             check("loot balance hour " + (h + 1) + ": befriending vanilla items within 70-130% of hunting (" + Math.round(it * 100) + "%)", it >= 0.7 && it <= 1.3);
         }
-        var g = dev.primordia.core.remains.Keepsakes.givenDrops(def("mouth_fangs"), new java.util.Random(1));
+        var g = BodyPieces.givenDrops(def("mouth_fangs"), new java.util.Random(1));
         check("a Given fang piece comes with bone", g.stream().anyMatch(d -> d.item().equals("minecraft:bone") && d.count() >= 2));
-    }
-
-    /** Playtest: a Keepsake's tooltip lists what it is for. */
-    static void tooltip() {
-        check("tooltip: fang gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.FANG).equals("a sword, axe or trident"));
-        check("tooltip: plate gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.PLATE).equals("a shield"));
-        check("tooltip: hide gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.HIDE).equals("a chestplate"));
-        var fang = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FANG, false, dev.primordia.core.remains.Keepsakes.Stamp.TAKEN, Rank.ALPHA);
-        check("tooltip: lists smithing, rack, chest, market and outline", fang.size() == 5);
-        check("tooltip: a Taken alpha fang sells best to Blade cities", fang.get(3).contains("6 [money]") && fang.get(3).contains("Blade"));
-        check("tooltip: an alpha is 2 wealth", fang.get(2).contains("2 wealth"));
-        var fin = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FEATHER, true, dev.primordia.core.remains.Keepsakes.Stamp.GIVEN, Rank.ORDINARY);
-        check("tooltip: a fin piece swims", fin.get(0).contains("swim"));
-        check("tooltip: a Given feather sells best to Lantern cities", fin.get(3).contains("Lantern"));
-        var found = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.HIDE, false, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY);
-        check("tooltip: anything else sells best to Coin cities", found.get(3).contains("Coin") && found.get(3).contains("2 [money]"));
-    }
-
-    /** Playtest: Keepsakes filled the inventory too fast. */
-    static void inventory() {
-        check("inventory: a new piece is given", dev.primordia.core.remains.Keepsakes.givesItem(false, Rank.ORDINARY));
-        check("inventory: an ordinary repeat of a held piece is not", !dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.ORDINARY));
-        check("inventory: an alpha's repeat is still given as a spare", dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.ALPHA)
-                && dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.APEX));
-        check("inventory: Keepsakes stack", dev.primordia.core.remains.Keepsakes.STACK > 1);
     }
 }

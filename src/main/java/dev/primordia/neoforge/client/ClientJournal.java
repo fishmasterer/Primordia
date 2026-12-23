@@ -54,6 +54,7 @@ public final class ClientJournal {
         KeyMapping k = switch (token) {
             case "journal" -> PlayerFormClient.JOURNAL;
             case "evade" -> EvadeClient.EVADE;
+            case "giveup" -> GiveUpClient.GIVE_UP;
             case "stance" -> PlayerFormClient.STANCE;
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];

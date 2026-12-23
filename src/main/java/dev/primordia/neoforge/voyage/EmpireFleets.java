@@ -42,7 +42,9 @@ import java.util.UUID;
  * The empires' own ships in the world, after Spore's ({@link FleetRules}). In the space of a star an empire holds,
  * interceptors rise to meet a town it is hostile to or at war with, and follow until the town's ships leave, are beaten,
  * or make peace. Each of an empire's planets has ships of its own, which circle it, defend it and are built again when
- * lost; firing on them brings interceptors. Merchants fly between a star's planets by the clock.
+ * lost; firing on them brings interceptors. Merchants fly between a star's planets by the clock. While one empire raids
+ * another's star, a paid ally among them, its ships are over the world its people live on, and whoever shoots them all
+ * down has saved it.
  *
  * <p>For many players: a town meets one flight at a star however many of its ships are there; there are never more than
  * {@link FleetRules#MOST_SHIPS} such ships about one place; a ship is as tough as the rank of the town it fights, never
@@ -99,6 +101,22 @@ public final class EmpireFleets {
         }
     }
 
+    /** The ships of a raid on a planet, seen by whoever is there. */
+    private static final class Raiders {
+        final dev.primordia.core.voyage.mind.EmpireTurns.Raid raid;
+        Vec3 middle = Vec3.ZERO;
+        final List<CorsairEntity> ships = new ArrayList<>();
+        int lost;
+        /** The towns that fired on them. */
+        final Set<UUID> foes = new HashSet<>();
+
+        Raiders(dev.primordia.core.voyage.mind.EmpireTurns.Raid raid) {
+            this.raid = raid;
+        }
+    }
+
+    private static final ServerScoped<Map<String, Raiders>> raiders = ServerScoped.of(HashMap::new); // memory-only: the raid itself is saved, its ships come again
+
     private static String key(String planet, @Nullable UUID against) {
         return planet + "|" + (against == null ? "" : against);
     }
@@ -146,6 +164,10 @@ public final class EmpireFleets {
         if (c.duty == CorsairEntity.Duty.TRADE || !awake(p.server)) return false;
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         if (town == null || c.against != null && !c.against.equals(town)) return false;
+        if (c.duty == CorsairEntity.Duty.RAID) {
+            Raiders r = raiders.get().get(place(c.level(), c.position()));
+            return r != null && r.foes.contains(town) || hostile(p.server, town, c.empire);
+        }
         if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) return false; // a town the planet fights has ships of its own to meet
         Visit v = visits.get().get(place(c.level(), c.position()) + "|" + town);
         return v != null && v.struck || hostile(p.server, town, c.empire);
@@ -165,6 +187,7 @@ public final class EmpireFleets {
         Empire e = empireId == null ? null : Empires.get(empireId).orElse(null);
         if (e == null) return;
         boolean deep = Deep.is(level);
+        if (!deep) raid(p, level);
         if (!deep) guard(p, level, empireId, e);
         if (deep) merchant(p, level, empireId, e);
         Town town = Voyage.town(p).orElse(null);
@@ -229,6 +252,7 @@ public final class EmpireFleets {
             for (CorsairEntity c : g.ships) c.goal = round(g.middle, c.getId(), c.tickCount);
             return g.ships.isEmpty() && g.lost == 0;
         });
+        for (var x : List.copyOf(raiders.get().entrySet())) if (raided(server, x.getKey(), x.getValue())) raiders.get().remove(x.getKey());
         merchants.get().values().removeIf(c -> {
             if (c.isRemoved() || !c.isAlive()) return true;
             Vec3 at = lane(server, c.level(), c.position(), 20).orElse(null);
@@ -295,6 +319,60 @@ public final class EmpireFleets {
                 Notify.title(o, Notify.text("voyage.fleet.title"), Notify.text("voyage.fleet.sub", e.name(), v.flight.size()));
     }
 
+    // ---- a raid on another empire -----------------------------------------------------------------------------
+
+    /** A raid under way at this planet's star is over the world its people live on. */
+    private static void raid(ServerPlayer p, ServerLevel level) {
+        String planet = Planets.dim(level);
+        int star = StarWars.star(p.server, planet);
+        if (star < 0 || raiders.get().containsKey(planet) || StarWars.builder(p.server, planet).isEmpty()) return;
+        var raid = EmpireRealms.Data.get(p.server).raids.stream().filter(r -> r.star() == star).findFirst().orElse(null);
+        Empire e = raid == null ? null : Empires.get(raid.raider()).orElse(null);
+        if (e == null) return;
+        Raiders r = new Raiders(raid);
+        r.middle = middle(p, level);
+        int n = FleetRules.room(FleetRules.RAIDERS, about(level, r.middle));
+        for (int i = 0; i < n; i++) {
+            CorsairEntity c = make(p, level, raid.raider(), e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.RAID, round(r.middle, i * 7 + 3, 0));
+            if (c != null) r.ships.add(c);
+        }
+        if (r.ships.isEmpty()) return;
+        raiders.get().put(planet, r);
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.fleet.raid_seen", e.name(), Empires.get(raid.victim()).map(Empire::name).orElse("?"));
+    }
+
+    /** A raid's ships fly their round and drop their bombs, until it is settled or they are all shot down. Whether that is over. */
+    private static boolean raided(MinecraftServer server, String planet, Raiders r) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        for (var it = r.ships.iterator(); it.hasNext(); ) {
+            CorsairEntity c = it.next();
+            if (!c.isRemoved() && c.isAlive()) continue;
+            it.remove();
+            if (c.getRemovalReason() == null || c.getRemovalReason().shouldDestroy()) r.lost++;
+        }
+        if (!d.raids.contains(r.raid)) { // settled at a dawn
+            r.ships.forEach(EmpireFleets::leave);
+            return true;
+        }
+        if (r.ships.isEmpty()) {
+            if (r.lost == 0) return true; // their chunk went, not they
+            EmpireMinds.raidFails(server, r.raid);
+            return true;
+        }
+        if (r.ships.stream().allMatch(c -> c.level().getNearestPlayer(c, FAR) == null)) {
+            r.ships.forEach(net.minecraft.world.entity.Entity::discard);
+            return r.lost == 0; // with some shot down they are not whole again for whoever comes back
+        }
+        for (CorsairEntity c : r.ships) {
+            c.goal = round(r.middle, c.getId() + 3, -c.tickCount);
+            if (!(c.level() instanceof ServerLevel level) || level.getRandom().nextInt(4) != 0) continue;
+            BlockPos under = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.blockPosition());
+            level.sendParticles(ParticleTypes.EXPLOSION, under.getX(), under.getY() + 1, under.getZ(), 3, 1.5, 0.5, 1.5, 0);
+            level.playSound(null, under, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.9f);
+        }
+        return false;
+    }
+
     // ---- a planet's own ships ---------------------------------------------------------------------------------
 
     /** A planet an empire holds has its ships in the air over its post, or over whoever is there first. */
@@ -342,6 +420,11 @@ public final class EmpireFleets {
     static void struck(CorsairEntity c, ServerPlayer by) {
         UUID town = Voyage.town(by).map(Town::id).orElse(null);
         if (town == null || c.duty == CorsairEntity.Duty.INTERCEPT) return;
+        if (c.duty == CorsairEntity.Duty.RAID) {
+            Raiders r = raiders.get().get(place(c.level(), c.position()));
+            if (r != null) r.foes.add(town);
+            return;
+        }
         Visit v = visits.get().computeIfAbsent(place(c.level(), c.position()) + "|" + town, k -> new Visit());
         v.seen = Math.max(v.seen, now(by.server));
         v.struck = true;
@@ -428,6 +511,12 @@ public final class EmpireFleets {
         return g == null ? List.of() : List.copyOf(g.ships);
     }
 
+    /** The ships raiding this player's planet. */
+    public static List<CorsairEntity> forTestsRaiders(ServerPlayer p) {
+        Raiders r = raiders.get().get(Planets.dim(p.level()));
+        return r == null ? List.of() : List.copyOf(r.ships);
+    }
+
     /** The interceptors that came for this player's town where they are. */
     public static List<CorsairEntity> forTestsFlight(ServerPlayer p) {
         Visit v = visits.get().get(place(p.level(), p.position()) + "|" + Voyage.town(p).orElseThrow().id());
@@ -445,7 +534,9 @@ public final class EmpireFleets {
         Set<CorsairEntity> all = new HashSet<>(merchants.get().values());
         visits.get().values().forEach(v -> all.addAll(v.flight));
         guards.get().values().forEach(g -> all.addAll(g.ships));
+        raiders.get().values().forEach(r -> all.addAll(r.ships));
         all.forEach(net.minecraft.world.entity.Entity::discard);
+        raiders.get().clear();
         visits.get().clear();
         guards.get().clear();
         merchants.get().clear();

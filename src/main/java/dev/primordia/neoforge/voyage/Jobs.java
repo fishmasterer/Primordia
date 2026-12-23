@@ -192,6 +192,29 @@ public final class Jobs {
         });
     }
 
+    /** Whether a job is at a star, or on a planet of it. */
+    static boolean names(MinecraftServer server, EmpireJob j, int star) {
+        return EmpireRealms.starOf(server, j.target()).map(s -> s.address() == star).orElse(false);
+    }
+
+    /** A star changed hands: the jobs empires gave other towns there are taken back, with word of it and no hard feelings. */
+    static void withdraw(MinecraftServer server, UUID town, int star) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        d.boards.forEach((k, b) -> {
+            String giver = k.substring(k.indexOf('|') + 1);
+            if (k.startsWith(town.toString()) || giver.equals(TOWN)) return;
+            List<EmpireJob> gone = b.open.stream().filter(j -> names(server, j, star)).toList();
+            if (gone.isEmpty()) return;
+            b.open.removeAll(gone);
+            d.setDirty();
+            for (EmpireJob j : gone) {
+                Empires.dismissJob(JobDeeds.key(giver, j));
+                Empires.tell(server, UUID.fromString(k.substring(0, k.indexOf('|'))), Notify.Tone.NEWS, "voyage.job.withdrawn", Empires.get(giver).map(Empire::name).orElse(giver),
+                        net.minecraft.network.chat.Component.translatable("primordia.msg.voyage.job.kind." + j.kind().id));
+            }
+        });
+    }
+
     /** A town cured a planet: it counts for every Cure job it has open there. */
     static void cured(MinecraftServer server, UUID town, String planet) {
         count(server, town, j -> j.kind() == EmpireJob.Kind.CURE && j.target().equals(planet));

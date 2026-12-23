@@ -168,18 +168,18 @@ public final class Deals {
         return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank) / 10) * 10;
     }
 
-    /** What each part of a war adds to its price: a day of it, a star of the town's, a star of theirs, and a point of standing. */
-    static final double PER_DAY = -2, PER_OWN_STAR = 4, PER_THEIR_STAR = 8, PER_STANDING = -0.6;
+    /** What each part of a war adds to its price: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
+    static final double PER_DAY = -2, PER_OWN_STAR = 4, PER_THEIR_STAR = 8, PER_STANDING = -0.6, PER_CAPTURE = -10;
     /** No peace costs less than this, before the rank factor. */
     public static final int PEACE_LEAST = 10;
 
     /**
      * The empire's own price for peace, as Spore works it out: how long the war has gone on, how many stars each side
-     * holds and how it feels about the town, times a factor for the player's rank. Spore's code has the sum but not
+     * holds, how many the town has taken in it and how it feels about the town, times a factor for the player's rank. Spore's code has the sum but not
      * its numbers: those, and which way each pulls, are ours.
      */
-    public static int peacePrice(long days, int ownStars, int theirStars, int meter, int rank) {
-        double p = PER_DAY * Math.max(0, days) + PER_OWN_STAR * Math.max(0, ownStars) + PER_THEIR_STAR * Math.max(0, theirStars) + PER_STANDING * meter;
+    public static int peacePrice(long days, int ownStars, int theirStars, int captures, int meter, int rank) {
+        double p = PER_DAY * Math.max(0, days) + PER_OWN_STAR * Math.max(0, ownStars) + PER_THEIR_STAR * Math.max(0, theirStars) + PER_CAPTURE * captures + PER_STANDING * meter;
         return (int) Math.round(Math.max(PEACE_LEAST, p) * rankFactor(rank));
     }
 
@@ -283,6 +283,16 @@ public final class Deals {
     public static final int STRIKE_PER_TURRET = 10, STRIKE_PER_BUILDING = 2, STRIKE_FLAT = 40;
     /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
     public static final double STRIKE_PAID_GRUDGE = 0.5;
+
+    /** How much dearer each strike of an ally's that failed makes its next, until one is won. */
+    public static final double STRIKE_FAILED = 0.25;
+    /** The most failures that count. */
+    public static final int STRIKE_FAILS = 8;
+
+    /** An ally's price after this many of its strikes for the town have failed since the last it won. */
+    public static int strikeAfter(int price, int failed) {
+        return (int) Math.round(price * (1 + STRIKE_FAILED * Math.max(0, Math.min(STRIKE_FAILS, failed))));
+    }
 
     /** What an ally asks to strike a post: so much for each turret there and each building, and a flat sum. As in Spore, whose it is doesn't matter. */
     public static int strikePrice(int turrets, int buildings) {

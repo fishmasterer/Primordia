@@ -14,6 +14,7 @@ import com.mojang.math.Axis;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.RideRules;
+import dev.primordia.core.voyage.ship.RideTrack;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.PrimordiaClientConfig;
@@ -62,7 +63,7 @@ public final class RideOutside {
     private record Hull(ShipLayout design, int paint) {}
 
     /** A ship outside, on its way from where it was last seen to where it is. */
-    private record Other(RideRules.Place from, RideRules.Place to, boolean down) {}
+    private record Other(RideTrack track, boolean down) {}
 
     private static final Map<Land.Spot, Patch> land = new HashMap<>();
     @Nullable private static ResourceLocation over;
@@ -104,16 +105,14 @@ public final class RideOutside {
         for (VoyagePayloads.ShipSeen s : msg.ships()) {
             RideRules.Place to = new RideRules.Place(s.x(), s.y(), s.z(), s.yaw());
             Other was = others.get(s.id());
-            next.put(s.id(), new Other(was == null ? to : place(was, 0), to, s.down()));
+            RideTrack track = was == null ? new RideTrack(to) : was.track;
+            if (was != null) track.tell(to);
+            next.put(s.id(), new Other(track, s.down()));
         }
         others = next;
         own = msg.own();
         docked = msg.docked();
         age = 0;
-    }
-
-    private static RideRules.Place place(Other o, float partial) {
-        return RideRules.between(o.from, o.to, (age + partial) / RideRules.EVERY);
     }
 
     /** The squares of the coarser tile under this one, which make way for it, are to be laid out again. */
@@ -139,7 +138,7 @@ public final class RideOutside {
 
     /** Where the ships near this one are. */
     static java.util.List<RideRules.Place> near() {
-        return others.values().stream().map(Other::to).toList();
+        return others.values().stream().map(o -> o.track.told()).toList();
     }
 
     /** Each tick inside. */
@@ -152,6 +151,7 @@ public final class RideOutside {
             if (!want) bare();
         }
         if (++age > RideRules.STALE) others = Map.of();
+        others.values().forEach(o -> o.track.tick());
         if (r != null && age % 20 == 0) for (Land.Spot at : new HashSet<>(land.keySet())) if (!at.near(r.x(), r.z(), 1)) {
             land.remove(at).close();
             changed(at);
@@ -346,8 +346,13 @@ public final class RideOutside {
         }
         boolean down = RideClient.now() != null && RideClient.now().is(dev.primordia.neoforge.voyage.VoyagePayloads.Ride.GROUND);
         pose.pushPose();
-        pose.translate(at.x() - eye.x, at.y() - eye.y, at.z() - eye.z);
+        // The view tips as the ship leans, for the land and the sky. The hull is part of the rooms, which don't tip: it
+        // takes RideSky.turned back, or its window frames would swing away from the rooms' walls in every turn and climb.
+        RideRules.Lean lean = RideClient.lean();
         pose.mulPose(Axis.YP.rotationDegrees(-at.yaw()));
+        pose.mulPose(Axis.XP.rotationDegrees((float) -lean.nose()));
+        pose.mulPose(Axis.ZP.rotationDegrees((float) lean.bank()));
+        pose.translate(-on.x, -on.y, -on.z);
         ShipClient.ShipRenderer.draw(rest, mine.design, pose, buffers, light, OverlayTexture.NO_OVERLAY, mine.paint, down ? 0 : 1, down ? 0 : 1);
         pose.popPose();
     }
@@ -367,9 +372,9 @@ public final class RideOutside {
             Hull h = hulls.get(e.getKey());
             if (h == null) continue;
             Other o = e.getValue();
-            RideRules.Place p = place(o, partial);
-            double along = Math.hypot(o.to.x() - o.from.x(), o.to.z() - o.from.z());
-            float nose = (float) Math.toDegrees(Math.atan2(o.to.y() - o.from.y(), Math.max(0.2, along))) * 0.5f, middle = (float) ShipMesh.model(h.design).frame().high() / 2;
+            RideRules.Place p = o.track.place(partial), a = o.track.was(), b = o.track.is();
+            double along = Math.hypot(b.x() - a.x(), b.z() - a.z()) * RideRules.EVERY, up = (b.y() - a.y()) * RideRules.EVERY;
+            float nose = (float) Math.toDegrees(Math.atan2(up, Math.max(0.2, along))) * 0.5f, middle = (float) ShipMesh.model(h.design).frame().high() / 2;
             pose.pushPose();
             pose.translate(p.x() - eye.x, p.y() - eye.y, p.z() - eye.z);
             pose.mulPose(Axis.YP.rotationDegrees(-p.yaw()));

@@ -197,7 +197,7 @@ public final class Tribes {
     }
 
     /** The nearest Nest within {@code range} blocks of {@code pos} that the player may use, in loaded chunks. */
-    static Optional<NestBlockEntity> usableNestNear(ServerPlayer p, ServerLevel level, BlockPos pos, int range) {
+    public static Optional<NestBlockEntity> usableNestNear(ServerPlayer p, ServerLevel level, BlockPos pos, int range) {
         NestBlockEntity best = null;
         double bestD = (double) range * range;
         for (BlockEntity be : blockEntitiesNear(level, pos, range)) {

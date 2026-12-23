@@ -100,11 +100,6 @@ public final class TownChests {
         for (ItemStack stack : chest.slots()) {
             if (stack.isEmpty()) continue;
             Optional<TownGoods.Value> value = TownGoodsMap.of(stack);
-            // A Keepsake is wealth, worth more from rarer creatures (creature loot, step 4).
-            var keepsake = dev.primordia.neoforge.remains.KeepsakeItem.data(stack);
-            if (value.isPresent() && keepsake != null)
-                value = Optional.of(new TownGoods.Value(value.get().good(),
-                        value.get().amount() * dev.primordia.core.remains.KeepsakeUses.baseWorth(keepsake.parsedRank()), value.get().per()));
             if (value.isPresent()) {
                 TownGoods.Intake in = TownGoods.intake(ledger, value.get(), stack.getCount(), citizens, players, today);
                 if (in.itemsUsed() == 0) continue;

@@ -21,6 +21,11 @@ import java.util.List;
 public final class AcidPools {
     private AcidPools() {}
 
+    /** What a pool does: magic, but told apart so that a player's counts to the cap on what shots do to other players. */
+    public static final class Burn extends DamageSource {
+        Burn(net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> type, LivingEntity by) { super(type, null, by); }
+    }
+
     private record Pool(ServerLevel level, Vec3 at, LivingEntity by, float damage, long since) {}
 
     private static final ServerScoped<List<Pool>> pools = ServerScoped.of(ArrayList::new); // memory-only: gone in three seconds
@@ -56,7 +61,7 @@ public final class AcidPools {
             double r = Shot.POOL_RADIUS;
             if (age % 4 == 0) level.sendParticles(ParticleTypes.ITEM_SLIME, p.at().x, p.at().y + 0.05, p.at().z, 8, r * 0.45, 0.02, r * 0.45, 0);
             if (age % Shot.POOL_EVERY != 0) continue;
-            var source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.MAGIC), null, p.by());
+            var source = new Burn(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.MAGIC), p.by());
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(p.at(), p.at()).inflate(r, 0.6, r),
                     e -> e.isAlive() && !e.isSpectator() && SpitGlob.mayHit(p.by(), e) && e.position().subtract(p.at()).horizontalDistance() <= r + e.getBbWidth() / 2)) {
                 float share = SpitGlob.share(e, Shot.ACID, p.at());

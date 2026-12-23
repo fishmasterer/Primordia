@@ -470,8 +470,8 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         tame(player);
-        // Joining your pack, it gives you a piece of itself; then it moults one every few days while fed (loot, step 2).
-        dev.primordia.neoforge.remains.KeepsakeGrants.shed(player, this);
+        // Joining your pack, you learn a part of it; then it moults one every few days while fed (loot, step 2).
+        dev.primordia.neoforge.remains.BodyStudy.shed(player, this);
         moultDay = dev.primordia.neoforge.clock.WorldClock.day(player.server);
         fedSinceMoult = false;
         setOrder(Order.FOLLOW);
@@ -646,8 +646,6 @@ public class CreatureEntity extends TamableAnimal {
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return 0;
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? bandFor(p).fleeDistance() : 0;
-        // A chestplate tipped with this species' hide: it notices you later (creature loot, step 3).
-        flee *= (float) dev.primordia.neoforge.remains.KeepsakeTips.noticeFactor(p, dev.primordia.neoforge.social.Social.species(this));
         return flee * (float) dev.primordia.core.social.Approach.factor(p.isCrouching(), p.isSprinting(), offersFood(p));
     }
 
@@ -1370,10 +1368,7 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
-            if (dev.primordia.neoforge.util.Ticks.every(this, 200)) {
-                moultTick();
-                dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
-            }
+            if (dev.primordia.neoforge.util.Ticks.every(this, 200)) moultTick();
             champion.tick();
             recovery.tick();
             bossUnstick.tick();
@@ -1558,7 +1553,7 @@ public class CreatureEntity extends TamableAnimal {
         super.remove(reason);
     }
 
-    /** The day this pack member last moulted a Keepsake, and whether it was fed since. Server only, saved. */
+    /** The day this pack member last moulted a piece, and whether it was fed since. Server only, saved. */
     private long moultDay = -1;
     private boolean fedSinceMoult;
 
@@ -1567,10 +1562,10 @@ public class CreatureEntity extends TamableAnimal {
         if (!isTame() || isDowned() || !(getOwner() instanceof ServerPlayer owner) || distanceToSqr(owner) > 48 * 48) return;
         long today = dev.primordia.neoforge.clock.WorldClock.day(owner.server);
         if (moultDay < 0) moultDay = today;
-        if (!dev.primordia.core.remains.Keepsakes.moults(today, moultDay, fedSinceMoult)) return;
+        if (!dev.primordia.core.remains.BodyPieces.moults(today, moultDay, fedSinceMoult)) return;
         moultDay = today;
         fedSinceMoult = false;
-        dev.primordia.neoforge.remains.KeepsakeGrants.shed(owner, this);
+        dev.primordia.neoforge.remains.BodyStudy.shed(owner, this);
     }
 
     /** How the last hit landed (null for none, or one with no side), for a clean kill. Server only. */
@@ -2445,8 +2440,8 @@ public class CreatureEntity extends TamableAnimal {
         boolean toughHide = !level().isClientSide && weakness.applies();
         if (toughHide && hit == null && BossWeakness.isShot(source) && source.getSourcePosition() != null) hit = HitSides.of(this, source.getSourcePosition());
         toughHide &= hit != null;
-        // No opening bonus for a Space weapon's bolt from far off, nor after the first of a burst.
-        if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source instanceof Stuns.Weapon && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt
+        // No opening bonus for a player's shot or a Space weapon's bolt from far off, nor after the first of a burst.
+        if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt && (source instanceof Stuns.Weapon || bolt.rapid())
                 && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
         double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
@@ -2463,13 +2458,17 @@ public class CreatureEntity extends TamableAnimal {
             amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
         if (!level().isClientSide) lastHitKind = hit;
         var side = bossSides.of(source);
-        if (side != null) bossSides.before(side);
+        if (side != null) {
+            bossSides.before(side);
+            if (source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && g.rapid()) lastBlow(0); // each of a player's shots counts
+        }
         boolean hurt = super.hurt(source, amount);
         if (side != null) bossSides.after(side);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) {
-            addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit));
+            addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
+                    * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less
             if (toughHide) weakness.struck();
         }
         if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a

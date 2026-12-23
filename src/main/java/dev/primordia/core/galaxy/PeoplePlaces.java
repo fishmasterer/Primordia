@@ -49,6 +49,23 @@ public final class PeoplePlaces {
         };
     }
 
+    /** Room for up to {@code want} cities of one people that came from elsewhere, an empire's: fewer where fewer fit. */
+    public static List<Place> settlements(PlanetRecipe planet, long seed, int want) {
+        Random r = new Random(new SplittableRandom(seed ^ 0x5E771EL).nextLong());
+        Ground ground = new Ground(planet.script());
+        List<Place> out = new ArrayList<>();
+        while (out.size() < want) {
+            List<Place> have = out, one = List.of();
+            for (int i = 0; i < TRIES && one.isEmpty(); i++) {
+                int x = r.nextInt(FROM_MIDDLE * 2 + 1) - FROM_MIDDLE, z = r.nextInt(FROM_MIDDLE * 2 + 1) - FROM_MIDDLE;
+                if (clear(planet, have, x, z, city(), CITY_APART) && level(planet, ground, x, z, city(), RivalCityLayout.FOOTPRINT_RANGE)) one = List.of(new Place(x, z, r.nextInt(4), city(), 0));
+            }
+            if (one.isEmpty()) return out;
+            out.add(one.get(0));
+        }
+        return out;
+    }
+
     private static List<Place> camps(PlanetRecipe planet, Ground ground, Random r) {
         int want = CAMPS_FEWEST + r.nextInt(CAMPS_MOST - CAMPS_FEWEST + 1);
         var pad = planet.script().pads().get(0);

@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost");
+            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost", "giveup");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -58,8 +58,8 @@ public final class JournalGuide {
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
-                    "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
-                    "A Quill back looses a fan of quills with the same key, and an Acid sac lobs acid that leaves a pool. Each shot slows you while you wind it up, and a hit can spoil the bigger two.",
+                    "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
+                    "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
@@ -215,7 +215,8 @@ public final class JournalGuide {
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
             new Page("downed", "Going down", List.of(
                     "With a teammate close by, or a Loyal packmate that stands over you, a blow that would kill you knocks you down instead. You have a short while.",
-                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. If not, or if you leave the game, you die.",
+                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. Within 16 blocks of a Nest you may use, you get up by yourself in 10 seconds.",
+                    "If the whole team is down with nobody to help, you all die. Leaving the game while down is a death too. To give up, hold [key:giveup] for two seconds.",
                     "When you die, you come back at your Nest as your species.")),
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
@@ -346,7 +347,7 @@ public final class JournalGuide {
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
-                    "Hold [key:ability4] to aim and let go to fire. Each shot heats the organ: too many in a row and it overheats, so fire in bursts. Blows are your heavy move.",
+                    "Press [key:ability4] for ranged mode, then attack to fire and use to aim. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. So does an alpha, which gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
@@ -400,6 +401,11 @@ public final class JournalGuide {
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
+            new Page("star_war", "Taking a star by war", List.of(
+                    "An empire's people live in cities on one world of each star it holds. At war with them, drop Ground bombs on a city until its white flag goes up. Hold your fire for 10 seconds nearby and it is your town's, or bomb on and leave a ruin.",
+                    "Bombs do nothing unless your town is at war with that empire. The city's engines shoot at you; a bomb by a corner knocks one out for half a minute. Left alone for a minute, a city mends. Another town's colony, pact or job can save a star.",
+                    "With every city taken or gone, the star is your town's. Cities you spared pay your town fund each dawn. An empire that has lost enough may give up all its stars at once. A star you buy keeps half its cities.",
+                    "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. All raiders are tougher and pay more the higher your team's best rank there.",
                     "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is away. Get there in 5 minutes and keep them off the Outpost block. Two Watchtowers or an Uber Turret settle it.",
@@ -408,7 +414,7 @@ public final class JournalGuide {
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
-                    "You earn them by selling spice, by selling Keepsakes to market keepers and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
+                    "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
@@ -452,11 +458,10 @@ public final class JournalGuide {
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
-            new Page("keepsakes", "Keepsakes", List.of(
-                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part: after a clean kill it can be a Keepsake. Sneak and right-click to feed on it.",
-                    "Use a Keepsake to add it to that species' body outline in your journal. Know every part of a body and you can wear its colours in the editor.",
-                    "At a smithing table, with string, a Keepsake tips a tool or armour with a small effect. A Horn Keepsake blows its species' call, which makes them easier to impress for a minute.",
-                    "A Trophy Rack beside your Totem holds up to three Keepsakes, and each gives your tribe a small bonus.")),
+            new Page("remains", "Remains", List.of(
+                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
+                    "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
+                    "Know every part of a body and you can wear its colours in the editor.")),
             new Page("territory", "Marking your ground", List.of(
                     "A Scent Post marks your territory. Strangers who come close are told whose ground it is, you hear that someone came in, and your befriended creatures slowly heal there. It protects no blocks.",
                     "A Species Banner flies your species' colours and name. It keeps the ground in place of your Scent Posts nearby.",
@@ -488,12 +493,12 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
-                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal", "catalogue")));
 
     /**

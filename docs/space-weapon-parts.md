@@ -6,10 +6,10 @@ the creature editor, never items in the hand.
 
 | Part | Slot | Does | Key |
 |---|---|---|---|
-| Beam organ | detail | A fast bolt, 0.7 of an attack, 18 blocks; 6 shots, cools in 10.5 s | Spit |
-| Rail spine | detail | A long wind-up a hit can spoil, then 2.0, 28 blocks, no loss with distance; 3 shots, 16 s | Spit |
-| Stun gland | detail | Stuns, 1.0, 14 blocks; 4 shots, 9.5 s | Spit |
-| Shock fan | detail | Stuns, three sparks of 0.45, 8 blocks; 4 shots, 14 s | Spit |
+| Beam organ | detail | Automatic: hold to keep firing. 0.22 of an attack, 5 a second, 64 blocks | Ranged mode |
+| Rail spine | detail | The one that winds up (1.1 s, a hit can spoil it): 2.0, 96 blocks, no loss with distance | Ranged mode |
+| Stun gland | detail | Stuns. Semi-automatic: 0.45 a click, 48 blocks | Ranged mode |
+| Shock fan | detail | Stuns. Scatter: three sparks of 0.4 a click, 20 blocks | Ranged mode |
 | Arm edge | arm | A wide cut, 1.75 | Heavy |
 | Arm breaker | arm | A narrow blow, 2.0, knocks shields aside | Heavy |
 | Arm shock | arm | Stuns, a jab, 1.6 | Heavy |
@@ -17,17 +17,22 @@ the creature editor, never items in the hand.
 
 Each has three tiers. The light says what it does: coral or steel kills, blue stuns.
 
-**Firing them** (`ShotFeel`, `client/ShotClient`, `client/BoltRenderer`), after TaCZ, MrCrayfish's Gun Mod and Vic's Point Blank.
-Hold the Spit key to aim: the view zooms and four marks close on the crosshair until the shot is ready. Let go to fire. A
-ready shot waits 3 s, then goes by itself; you walk slowly meanwhile and a hit can still spoil it. The view kicks (never
-your aim; off with the screen shake setting), a flash and a streak show to everyone near, and a cross marks a hit: white,
-blue for a knockout, red for a kill. A tap fires as soon as it is ready. Damage is the same either way.
+**Firing them** (`FireRule`, `PlayerShots`, `ShotFeel`, `client/ShotClient`, `client/BoltRenderer`). The same for the three
+older parts (spit is semi-automatic, quills scatter, acid is a lob). The Spit key (G) turns **ranged mode** on and off. In it
+attack is the trigger and use aims: held, or tapped to stay aimed. Your hands do nothing else until it is off; social stance,
+going down and losing the part end it, and a crew seat's tool belt comes first. A shot leaves the moment you pull, and a
+click a moment too soon still counts. From the hip it strays a little and you may run; aimed it zooms, goes where you look,
+and you walk. The view kicks (never your aim; off with the screen shake setting), and a cross marks a hit: white, blue for
+a knockout, red for a kill. **Don't give the other parts a wind-up** (Sky, 23 Dec 2026).
 
-**Overheating** (`Strain`). There is no wait after a shot, but each heats the organ, a lost one too. At full heat it
-overheats: it steams, the creature pants, and it won't fire until it is cold. Stop sooner and it starts to cool by itself
-after a second, at the same rate, so short bursts keep it going. Winding up and holding to aim keep the heat in. Better
-tiers cool faster. The bar under the crosshair is the heat. Creatures don't overheat; they pace their shots to about the
-same over time. A whole cycle gives at most 0.3 of an attack a second, a burst at most 6 attacks (Fable, 23 Dec 2026).
+`Shot` holds a creature's numbers and tells, which must stay dodgeable; `FireRule` holds a player's. A player's shots each
+count inside the half second after a hit, without a new flinch or push.
+
+**Overheating** (`Strain`). There is no wait after a shot, but each heats the organ, a lost one too. At full heat, after 4
+to 9 seconds of fire, it overheats: it steams, the creature pants, and it won't fire until it is cold (6 to 11 s). Stop
+sooner and it starts to cool by itself after a second, at the same rate. Better tiers cool faster but hit no harder.
+Creatures don't overheat; they pace their shots. While it fires a part does 1 to 1.5 attacks a second, and at most 0.56
+over a whole cycle, about half of steady biting (balance review, 23 Dec 2026).
 
 **Finding them.** A ship shot down after it fired teaches one a third of the time (`SpaceParts.fromShip`); stripping a hulk
 always does. Unlock type `space`: hidden until the Space stage, never on wild creatures.
@@ -46,8 +51,8 @@ always does. Unlock type `space`: hidden until the Space stage, never on wild cr
 
 **Holding back.** With a stunning part on and the social stance up, bare blows and the pack's do half and never kill.
 
-**Limits.** One player's weapons, held-back blows and pack do at most 6 to another player within 5 seconds, every
-bonus counted. An opening pays nothing from over 20 blocks, nor after the first bolt of a burst,
+**Limits.** One player's shots of any kind, acid pools, Space weapons, held-back blows and pack do at most 6 to another player within 5 seconds, every
+bonus counted. An opening pays nothing from over 20 blocks, nor after the first shot of a burst,
 and never together with First Strike.
 
 Art: `tools/art/redesign/space_weapons.py`. Tests: `SpaceWeaponGameTests`, `ShotTests`.

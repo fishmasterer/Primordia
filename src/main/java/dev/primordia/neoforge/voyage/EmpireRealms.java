@@ -288,14 +288,33 @@ public final class EmpireRealms {
                 .map(i -> dev.primordia.core.galaxy.StarPlanets.id(address, i).dimension());
     }
 
+    public static void forTestsBuy(MinecraftServer server, int address, UUID town) {
+        give(server, address, town, true);
+    }
+
+    /** Forgets the cities of a planet, and how a star was passed on (none for -1). */
+    public static void forTestsUnsettle(MinecraftServer server, int address, String planet) {
+        Data.get(server).settled.remove(planet);
+        Data.get(server).passed.remove(address);
+    }
+
     public static Optional<String> forTestsRaised(MinecraftServer server, int address) {
         return raisedPlanet(server, address);
     }
 
     /** Gives a star to a town, out of whoever's hands it was in. A world raised there stays raised. */
     static void give(MinecraftServer server, int address, UUID town) {
+        give(server, address, town, false);
+    }
+
+    /** {@code bought}: only a share of its cities stay (Spore), and the rest of its people leave with their empire. */
+    static void give(MinecraftServer server, int address, UUID town, boolean bought) {
         if (raisedPlanet(server, address).isPresent()) Data.get(server).raised.add(address);
+        String had = land(server).get(address);
+        if (had != null && !had.startsWith(EmpireLand.TOWN)) Data.get(server).passed.put(address, (Data.get(server).raw.contains(address) ? "raw|" : bought ? "bought|" : "given|") + had);
         land(server).put(address, EmpireLand.TOWN + town);
+        dev.primordia.neoforge.voyage.people.EmpireCities.passed(server, address, town, bought);
+        Jobs.withdraw(server, town, address);
         Data.get(server).setDirty();
     }
 
@@ -389,6 +408,9 @@ public final class EmpireRealms {
         final Map<String, Long> demands = new TreeMap<>(), dealt = new TreeMap<>();
         /** Town id to every war party it ever beat. */
         final Map<String, Integer> wins = new TreeMap<>();
+        /** Who paid for a raid that is under way, by raider|star: the town|empire; and how many of an ally's paid strikes have failed since it won one. */
+        final Map<String, String> paidStrikes = new TreeMap<>();
+        final Map<String, Integer> strikeFails = new TreeMap<>();
         /** player|empire for each ally whose ship flies with a player; the day they last lost that ship, by the same key; and the day the Gloam last raided a player. */
         final Set<String> lent = new java.util.TreeSet<>();
         /** Allies that have sent a pilot a ship since they allied, as player|empire: one comes by itself once, and is asked for after. */
@@ -408,6 +430,10 @@ public final class EmpireRealms {
         final Set<Integer> raw = new java.util.TreeSet<>();
         /** Stars a town got from an empire that had raised a world there: the world stays raised for whoever lands first. */
         final Set<Integer> raised = new java.util.TreeSet<>();
+        /** Planets with an empire's own cities, and the empire that built them. */
+        final Map<String, String> settled = new TreeMap<>();
+        /** Stars a town got from an empire: how ("bought", "given" or, either way, "raw" for a colony not grown yet), a bar, and which. Its cities come with it, seen or not. */
+        final Map<Integer, String> passed = new TreeMap<>();
         final Map<String, dev.primordia.core.faction.Memories.Bond> minds = new TreeMap<>();
         final Map<String, dev.primordia.core.voyage.mind.Means> means = new TreeMap<>();
         final List<dev.primordia.core.voyage.mind.EmpireTurns.Raid> raids = new ArrayList<>();
@@ -506,6 +532,12 @@ public final class EmpireRealms {
             tag.put("Dealt", longs(dealt));
             tag.put("Offers", longs(offers));
             tag.put("Wins", ints(wins));
+            if (!strikeFails.isEmpty()) tag.put("StrikeFails", ints(strikeFails));
+            if (!paidStrikes.isEmpty()) {
+                CompoundTag paid = new CompoundTag();
+                paidStrikes.forEach(paid::putString);
+                tag.put("PaidStrikes", paid);
+            }
             tag.put("Lent", strings(lent));
             if (!sent.isEmpty()) tag.put("ShipsSent", strings(sent));
             tag.put("ShipLost", longs(shipLost));
@@ -534,6 +566,11 @@ public final class EmpireRealms {
             if (!tl.isEmpty()) tag.put("Told", tl);
             // Empires with minds (v4), each only when there is something.
             if (!raised.isEmpty()) tag.putIntArray("Raised", raised.stream().mapToInt(Integer::intValue).toArray());
+            CompoundTag st = new CompoundTag(), ps = new CompoundTag();
+            settled.forEach(st::putString);
+            passed.forEach((k, v) -> ps.putString(Integer.toString(k), v));
+            if (!st.isEmpty()) tag.put("Settled", st);
+            if (!ps.isEmpty()) tag.put("Passed", ps);
             if (!raw.isEmpty()) tag.putIntArray("Raw", raw.stream().mapToInt(Integer::intValue).toArray());
             CompoundTag mi = new CompoundTag(), me = new CompoundTag();
             minds.forEach((k, bond) -> mi.put(k, writeBond(bond)));
@@ -647,6 +684,8 @@ public final class EmpireRealms {
             longs(tag.getCompound("Dealt"), d.dealt);
             longs(tag.getCompound("Offers"), d.offers);
             ints(tag.getCompound("Wins"), d.wins);
+            ints(tag.getCompound("StrikeFails"), d.strikeFails);
+            for (String k : tag.getCompound("PaidStrikes").getAllKeys()) d.paidStrikes.put(k, tag.getCompound("PaidStrikes").getString(k));
             longs(tag.getCompound("ShipLost"), d.shipLost);
             longs(tag.getCompound("Raided"), d.raided);
             CompoundTag h = tag.getCompound("Memories"), cl = tag.getCompound("Calls"), tl = tag.getCompound("Told");
@@ -663,6 +702,9 @@ public final class EmpireRealms {
             longs(tag.getCompound("Marks"), d.marks);
             for (int a : tag.getIntArray("Raw")) d.raw.add(a);
             for (int a : tag.getIntArray("Raised")) d.raised.add(a);
+            CompoundTag st = tag.getCompound("Settled"), ps = tag.getCompound("Passed");
+            for (String k : st.getAllKeys()) d.settled.put(k, st.getString(k));
+            for (String k : ps.getAllKeys()) d.passed.put(Integer.parseInt(k), ps.getString(k));
             CompoundTag mi = tag.getCompound("Minds"), me = tag.getCompound("Means");
             for (String k : mi.getAllKeys()) d.minds.put(k, readBond(mi.getCompound(k)));
             for (String k : me.getAllKeys()) {
@@ -768,8 +810,9 @@ public final class EmpireRealms {
     public static void forTestsForget(MinecraftServer server, UUID town, UUID player, String holder) {
         Data d = Data.get(server);
         String t = town.toString();
-        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards, d.offers);
+        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards, d.offers, d.strikeFails);
         maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
+        d.paidStrikes.values().removeIf(k -> k.startsWith(t));
         d.embassies.removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));
         d.lent.removeIf(k -> k.startsWith(player.toString()));

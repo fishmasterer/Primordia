@@ -298,7 +298,7 @@ public final class Talks {
             pending.get().remove(p.getUUID());
             CompoundTag t = Empires.screen(p, place);
             Say say = TalkRules.honest(call.kind().say, call.kind() == Calls.Kind.WAR ? -1 : call.kind() == Calls.Kind.PEACE ? 1 : call.delta());
-            speak(t, p, town.id(), empireId, e, say, call.delta(), call.kind() == Calls.Kind.GREET || call.kind() == Calls.Kind.GIFT ? call.arg() : "", other);
+            speak(t, p, town.id(), empireId, e, say, call.delta(), call.kind() == Calls.Kind.GREET || call.kind() == Calls.Kind.GIFT || call.kind() == Calls.Kind.SIEGE ? call.arg() : "", other);
             if (call.kind() != Calls.Kind.PLEA && call.kind() != Calls.Kind.SUE && call.kind() != Calls.Kind.ALLIANCE && call.kind() != Calls.Kind.DEMAND && call.kind() != Calls.Kind.PURSE) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
             Net.send(p, new VoyagePayloads.Envoy(t));
             return true;

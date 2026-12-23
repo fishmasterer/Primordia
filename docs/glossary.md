@@ -67,6 +67,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Micro-swimmer | Any wild life of the Tide Pool: Glimmerfry, Needlemaw, Stingbell, Shellmite, Lurkjaw, Gulper, Kelpcoil, Ringfin, Leechling, Spitfry, Bloatfin, Driftjaw, Linkworm, Popbladder, Nipper, Pebbleshell, Seepling, the Old One (names are placeholders) | cell, microbe |
 | Spark gland, Ink sac, Sucker mouth, Cilia | The Tide Pool's zap, poison-cloud, drain and turning parts; the first two sit on the ability keys in the water | electric organ, poison, proboscis |
 | The Old One | The Tide Pool's optional boss: a giant swimmer that passes as a shadow from step 3 and can be fought from step 4. Leaves the Old One's crest (a swim part) | dragon, boss cell, epic |
+| Remains | The body a creature leaves: take a part from it or feed on it | corpse, carcass |
+| Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
@@ -106,7 +108,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
-| Overheat | A Space shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
+| Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |
+| Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
 | Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
 | Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: close fights. Hand Axe: breaking a rival's Totem. War Spear: thrown | armoury, weapon hut |
@@ -180,6 +183,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
+| White flag, ruin (an empire's city) | A city bombed enough raises a **white flag**: hold your fire to take it, keep bombing to leave a **ruin** | surrender, capture point |
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
 | Sickness, sick | One species of a planet with life falls ill: destroy six **sick** creatures with ship weapons or the Lift beam within four days, or the species is gone from that planet. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |

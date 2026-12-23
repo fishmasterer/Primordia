@@ -182,7 +182,6 @@ public final class PlayerFormClient {
         public static void tick(ClientTickEvent.Post e) {
             ClientForms.tick();
             Minecraft mc = Minecraft.getInstance();
-            ShotClient.tick(mc, ABILITY[ShotClient.KEY].isDown());
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
             while (SHIP_POWER.consumeClick()) useShipPower();
@@ -221,12 +220,14 @@ public final class PlayerFormClient {
                     var ability = ActiveAbility.slot(i, selfAbilities()).orElse(null);
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
+                    if (i == ShotClient.KEY && ShotClient.toggle(mc)) { // ranged mode: attack fires and use aims
+                        KeyLearning.pressed(i, now);
+                        continue;
+                    }
                     if (ability.availableWith(selfAbilities()) && !ability.effect.equals(ActiveAbility.DASH.effect) // a Dash costs stamina instead
-                            && !(i == ShotClient.KEY && ShotClient.mine() != null) // and a Space part runs hot instead
                             && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
                     if (ability.availableWith(selfAbilities())) KeyLearning.pressed(i, now);
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));
-                    if (i == ShotClient.KEY) ShotClient.pressed();
                 }
             }
         }

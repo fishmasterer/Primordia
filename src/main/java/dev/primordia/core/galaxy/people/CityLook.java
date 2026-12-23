@@ -39,6 +39,17 @@ public final class CityLook {
         return b.endsWith("_fence") && !b.startsWith("crimson") && !b.startsWith("warped") ? b.substring(0, b.length() - "_fence".length()) : look.defaultWood;
     }
 
+    /** What bombs leave of a city: its ground, and stumps of its walls a few blocks high. */
+    public static CityBuilder.Plan ruin(CityBuilder.Plan whole, long seed) {
+        CityBuilder.Plan out = new CityBuilder.Plan(whole.half);
+        whole.forEach((x, y, z, b) -> {
+            // The same height for each patch of three by three, so walls are left as stumps and not as a scatter of blocks.
+            int h = Math.floorMod(new java.util.SplittableRandom(seed * 31 + Math.floorDiv(x, 3) * 73_856_093L + Math.floorDiv(z, 3) * 19_349_663L).nextInt(), 8);
+            if (y <= 0 || y <= h - 3) out.set(x, y, z, b);
+        });
+        return out;
+    }
+
     public static CityBuilder.Plan plan(Cities all, City c, PlanetRecipe planet, long seed) {
         CityBuilder.Plan built = CityBuilder.build(kit(all, c, planet), c.size(), (int) (seed + c.index()));
         CampPlan.Biome own = CampKit.of(planet, c.x(), c.z());

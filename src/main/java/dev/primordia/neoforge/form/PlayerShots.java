@@ -2,6 +2,7 @@ package dev.primordia.neoforge.form;
 
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.FireRule;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.Strain;
@@ -33,28 +34,32 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The Spit key: your body's {@link Shot}, wound up like any creature's. You slow to a walk through the tell and a moment
- * after, and can't bite, lunge, dash or make a heavy move in that time; a hit taken in a heavy tell loses the shot. It
- * goes where you look when it leaves (a Space part's when you let go of the key, if you hold it to aim), or at whatever is close to the middle of your view.
+ * Shooting as your creature. The Spit key puts you in ranged mode (client only, {@code ShotClient}), where attack is the
+ * trigger and use aims; this keeps the rate of fire, the heat and where a shot goes. Each part fires its own way
+ * ({@link FireRule}): at once and for as long as you hold it, once a pull, in a scatter or an arc. Only the rail spine winds
+ * up; held, it waits until you let go, and a hit meanwhile loses it. Fired from the hip a shot strays a little and you may
+ * run; aimed it goes where you look, or onto whatever is close to that, and you walk.
  */
 public final class PlayerShots {
     private PlayerShots() {}
 
-    private record Windup(Shot shot, long firesAt) {}
+    /** What a player's trigger is doing. */
+    private static final class Trigger {
+        boolean held, aiming;
+        /** When the part can fire again, when it was pulled too early (-1: it wasn't), and when a charge is full (-1: none). */
+        long ready, early = -1, full = -1;
+        /** What is being charged. */
+        Shot shot;
+    }
 
-    private static final ServerScoped<Map<UUID, Windup>> winding = ServerScoped.perPlayer(HashMap::new); // memory-only: a shot being wound up
-    /** Players holding the key to aim: a Space part's shot waits, ready, until they let go. */
-    private static final ServerScoped<java.util.Set<UUID>> aiming = ServerScoped.perPlayer(java.util.HashSet::new); // memory-only: a few seconds
-    /** Until when a player is still committed to a shot that has left. */
-    private static final ServerScoped<Map<UUID, Long>> spent = ServerScoped.perPlayer(HashMap::new); // memory-only: under a second
+    private static final ServerScoped<Map<UUID, Trigger>> triggers = ServerScoped.perPlayer(HashMap::new); // memory-only: a finger on a button
 
-    /** How hot each player's Space part is. */
-    private static final ServerScoped<Map<UUID, Strain>> heat = ServerScoped.perPlayer(HashMap::new); // memory-only: cold within 14 s
+    private static Trigger trigger(Player p) { return triggers.get().computeIfAbsent(p.getUUID(), id -> new Trigger()); }
+
+    /** How hot each player's part is. */
+    private static final ServerScoped<Map<UUID, Strain>> heat = ServerScoped.perPlayer(HashMap::new); // memory-only: cold within 12 s
 
     public static Strain strain(Player p) { return heat.get().getOrDefault(p.getUUID(), Strain.COLD); }
-
-    /** This player's shot is a Space part's, which overheats instead of recharging after each one. */
-    static boolean runsHot(ServerPlayer p) { return Shot.of(Forms.abilities(p)).filter(Shot::fromSpace).isPresent(); }
 
     /** Cool enough to fire; if not, the player hears it sputter. */
     static boolean cool(ServerPlayer p, long now) {
@@ -114,83 +119,128 @@ public final class PlayerShots {
         });
     }
 
-    /** Winding up a shot, or in the moment after one. */
+    /** Winding up a shot, or in the moment after one: no bite, lunge or heavy move, and no other shot. */
     public static boolean busy(ServerPlayer p) {
-        return winding.get().containsKey(p.getUUID()) || spent.get().getOrDefault(p.getUUID(), 0L) > p.level().getGameTime();
+        Trigger t = triggers.get().get(p.getUUID());
+        return t != null && (t.full >= 0 || t.ready > p.level().getGameTime());
     }
 
-    /** The key is held to aim, or let go to fire. Only a Space part's shot waits, and never past {@link ShotFeel#HOLD_TICKS}. */
-    public static void hold(ServerPlayer p, boolean held) {
-        Windup w = winding.get().get(p.getUUID());
-        if (held && w != null && w.shot().fromSpace()) aiming.get().add(p.getUUID());
-        else aiming.get().remove(p.getUUID());
+    /** Winding up a shot. */
+    public static boolean charging(ServerPlayer p) {
+        Trigger t = triggers.get().get(p.getUUID());
+        return t != null && t.full >= 0;
     }
 
-    static void wind(ServerPlayer p, long now) {
+    /** The player's finger, as their client says: on the trigger now, pulled since last time, and whether they aim. */
+    public static void trigger(ServerPlayer p, boolean held, boolean pulled, boolean aiming) {
+        Trigger t = trigger(p);
+        long now = p.level().getGameTime();
+        t.held = held;
+        t.aiming = aiming;
+        if (!pulled) return;
+        if (t.full < 0 && t.ready > now) t.early = now; // a click a moment too soon still counts
+        else ActiveAbilities.use(p, ActiveAbility.SPIT.key);
+    }
+
+    /** One pull of the trigger, allowed and cool enough: it fires, or starts to wind up. */
+    static void pull(ServerPlayer p, long now) {
         Shot s = Shot.of(Forms.abilities(p)).orElse(Shot.SPIT);
-        winding.get().put(p.getUUID(), new Windup(s, now + s.tell()));
-        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, s.tell() + s.after(), 2, false, false));
-        aiming.get().remove(p.getUUID());
-        if (s.fromSpace()) {
-            heat(p, strain(p).wind(now));
-            p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.charge(s), SoundSource.PLAYERS, 0.7f, 1);
-            Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.CHARGE, s.ordinal()));
-        } else dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
+        FireRule rule = FireRule.of(s);
+        Trigger t = trigger(p);
+        t.early = -1;
+        if (rule.charge() == 0) {
+            fire(p, s, now);
+            return;
+        }
+        t.shot = s;
+        t.full = now + rule.charge();
+        heat(p, strain(p).wind(now));
+        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.charge(s), SoundSource.PLAYERS, 0.7f, 1);
+        Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.CHARGE, s.ordinal()));
     }
 
-    /** Runs a player's wind-up (also called by tests, whose mock players don't tick). */
+    /** Runs a player's trigger (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p, long now) {
-        Windup w = winding.get().get(p.getUUID());
-        if (w == null) return;
-        if (Forms.isDowned(p) || !p.isAlive()) {
+        Trigger t = triggers.get().get(p.getUUID());
+        if (t == null) return;
+        if (Forms.isDowned(p) || !p.isAlive() || p.isSpectator()) {
+            Shot lost = t.full >= 0 ? t.shot : null;
             forget(p.getUUID());
-            if (w.shot().fromSpace()) heated(p, w.shot(), now); // or the heat would never leave it
+            if (lost != null) heated(p, lost, now); // or the heat would never leave it
             return;
         }
-        if (now < w.firesAt() || aiming.get().contains(p.getUUID()) && now < w.firesAt() + ShotFeel.HOLD_TICKS) {
-            if (now >= w.firesAt()) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 8, 2, false, false));
-            if (now % 4 == 0) preview(p, w.shot());
+        if (t.aiming) {
+            if (now % 4 == 0) {
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 8, 1, false, false));
+                if (Shot.of(Forms.abilities(p)).filter(s -> s == Shot.ACID).isPresent()) preview(p);
+            }
+        }
+        if (t.full >= 0) {
+            if (now < t.full || t.held && now < t.full + ShotFeel.HOLD_TICKS) {
+                if (now % 4 == 0) p.serverLevel().sendParticles(ParticleTypes.CRIT, p.getX(), p.getY(0.8), p.getZ(), 2, 0.25, 0.15, 0.25, 0);
+                return;
+            }
+            Shot s = t.shot;
+            t.full = -1;
+            fire(p, s, now);
             return;
         }
-        winding.get().remove(p.getUUID());
-        aiming.get().remove(p.getUUID());
-        spent.get().put(p.getUUID(), now + w.shot().after());
-        double attack = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * ActiveAbilities.power(p, ActiveAbility.SPIT.effect);
-        SpitGlob.launch(p, w.shot(), aim(p, w.shot()), attack);
-        if (w.shot().fromSpace()) {
-            Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.FIRED, w.shot().ordinal()));
-            heated(p, w.shot(), now);
-        }
-        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.sound(w.shot()), SoundSource.PLAYERS, 1.0f,
-                (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale())));
+        if (now < t.ready) return;
+        boolean early = t.early >= 0 && now - t.early <= FireRule.EARLY_TICKS;
+        t.early = -1;
+        if (early || t.held && !strain(p).spent(now) && Shot.of(Forms.abilities(p)).filter(s -> FireRule.of(s).mode() == FireRule.Mode.AUTO).isPresent())
+            ActiveAbilities.use(p, ActiveAbility.SPIT.key);
     }
 
-    /** Where the shot goes: the target nearest the middle of the view, within a few degrees; else where the player looks. */
-    private static Vec3 aim(ServerPlayer p, Shot s) {
+    private static void fire(ServerPlayer p, Shot s, long now) {
+        FireRule rule = FireRule.of(s);
+        trigger(p).ready = now + rule.every();
+        double attack = p.getAttributeValue(Attributes.ATTACK_DAMAGE); // a better part cools faster (heated); hitting harder too would beat biting, from afar
+        SpitGlob.launch(p, s, aim(p, s, true), attack, rule);
+        Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.FIRED, s.ordinal()));
+        heated(p, s, now);
+        boolean rapid = rule.mode() == FireRule.Mode.AUTO;
+        if (!rapid) p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.sound(s), SoundSource.PLAYERS, rapid ? 0.6f : 1.0f,
+                (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale()) + (p.getRandom().nextDouble() - 0.5) * 0.08));
+    }
+
+    /**
+     * Where the shot goes: the target nearest the middle of the view, within a few degrees and not far off; else where the
+     * player looks. Not aiming, it strays ({@code stray}).
+     */
+    private static Vec3 aim(ServerPlayer p, Shot s, boolean stray) {
+        FireRule rule = FireRule.of(s);
+        boolean aiming = trigger(p).aiming;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        double near = Math.min(rule.reach(), FireRule.HELP_RANGE);
         LivingEntity best = null;
-        double most = Math.cos(Math.toRadians(Shot.AIM_HELP_DEG));
-        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(s.range),
-                e -> e != p && e.isAlive() && !e.isSpectator() && e.isPickable() && e.distanceTo(p) <= s.range && SpitGlob.mayHit(p, e))) {
+        double most = Math.cos(Math.toRadians(aiming ? FireRule.HELP_AIMED_DEG : FireRule.HELP_DEG));
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(near),
+                e -> e != p && e.isAlive() && !e.isSpectator() && e.isPickable() && e.distanceTo(p) <= near && SpitGlob.mayHit(p, e))) {
             double on = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(eye).normalize().dot(look);
             if (on > most && p.hasLineOfSight(e)) {
                 most = on;
                 best = e;
             }
         }
-        if (best != null) return SpitGlob.aimAt(p, best, s);
-        Vec3 end = eye.add(look.scale(s.range));
-        if (s != Shot.ACID) return end;
-        var hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        if (s == Shot.ACID) {
+            if (best != null) return best.position();
+            Vec3 end = eye.add(look.scale(rule.reach()));
+            var hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        }
+        Vec3 to = best != null ? best.position().add(0, best.getBbHeight() * 0.5, 0) : eye.add(look.scale(rule.reach()));
+        if (best != null && s == Shot.SPIT) to = to.add(0, rule.drop(to.subtract(eye).horizontalDistance()), 0);
+        if (!stray || aiming || rule.spread() <= 0) return to;
+        double off = Math.tan(Math.toRadians(rule.spread())) * to.distanceTo(eye);
+        var r = p.getRandom();
+        return to.add((r.nextDouble() - 0.5) * 2 * off, (r.nextDouble() - 0.5) * 2 * off, (r.nextDouble() - 0.5) * 2 * off);
     }
 
-    /** The body gathers itself; for a lob, dots along the arc it would take now, seen by the shooter. */
-    private static void preview(ServerPlayer p, Shot s) {
-        p.serverLevel().sendParticles(s == Shot.QUILLS || s == Shot.RAIL ? ParticleTypes.CRIT : s.fromSpace() ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.ITEM_SLIME, p.getX(), p.getY(0.8), p.getZ(), 2, 0.25, 0.15, 0.25, 0);
-        if (s != Shot.ACID) return;
-        Vec3 at = p.getEyePosition().add(0, -0.1, 0), to = aim(p, s), v = SpitGlob.lob(at, to);
+    /** Aiming a lob: dots along the arc it would take now, seen by the shooter. */
+    private static void preview(ServerPlayer p) {
+        Vec3 at = p.getEyePosition().add(0, -0.1, 0), to = aim(p, Shot.ACID, false), v = SpitGlob.lob(at, to);
         int ticks = Shot.lobTicks(to.subtract(at).horizontalDistance());
         for (int i = 1; i <= ticks; i++) {
             at = at.add(v);
@@ -199,24 +249,17 @@ public final class PlayerShots {
         }
     }
 
-    /** Hurt in a heavy tell: the shot is lost, and its recharge runs on. */
+    /** Hurt while a shot winds up: it is lost, and its heat stays. */
     static void hurt(ServerPlayer p, float damage) {
-        Windup w = winding.get().get(p.getUUID());
-        if (w == null || !Shot.spoiledBy(w.shot().kind, damage)) return;
-        winding.get().remove(p.getUUID());
-        aiming.get().remove(p.getUUID());
-        if (w.shot().fromSpace()) {
-            Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.LOST, w.shot().ordinal()));
-            heated(p, w.shot(), p.level().getGameTime());
-        }
+        Trigger t = triggers.get().get(p.getUUID());
+        if (t == null || t.full < 0 || !Shot.spoiledBy(t.shot.kind, damage)) return;
+        t.full = -1;
+        Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.LOST, t.shot.ordinal()));
+        heated(p, t.shot, p.level().getGameTime());
         Notify.bar(p, Notify.Tone.NOTE, "form.player_shots.spoiled");
     }
 
-    private static void forget(UUID id) {
-        winding.get().remove(id);
-        aiming.get().remove(id);
-        spent.get().remove(id);
-    }
+    private static void forget(UUID id) { triggers.get().remove(id); }
 
     /** Test hooks. */
     public static void resetForTest(ServerPlayer p) {
@@ -226,6 +269,6 @@ public final class PlayerShots {
 
     public static void hurtForTest(ServerPlayer p, float damage) { hurt(p, damage); }
 
-    /** Fires the shot being wound up now. */
+    /** Fires the shot being wound up now, if one is. */
     public static void fireForTest(ServerPlayer p) { tick(p, p.level().getGameTime() + 1000); }
 }

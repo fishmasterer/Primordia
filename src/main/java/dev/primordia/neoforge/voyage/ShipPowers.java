@@ -385,14 +385,8 @@ public final class ShipPowers {
         Long rest = d.offers.get(town.id() + FRENZY_KEY);
         if (rest != null && rest >= today) return refuse(p, "voyage.power.frenzy_rest", rest - today + 1);
         // Another town's paid progress with this empire stands: its pact's bar toward a star, or an open job at this star.
-        String mine = town.id().toString();
-        for (var x : d.pacts.entrySet())
-            if (!x.getKey().startsWith(mine) && x.getKey().endsWith("|" + empire) && x.getValue() > 0) return refuse(p, "voyage.power.frenzy_pact");
-        for (var x : d.boards.entrySet()) {
-            if (x.getKey().startsWith(mine) || !x.getKey().endsWith("|" + empire)) continue;
-            for (var j : x.getValue().open)
-                if (EmpireRealms.starOf(p.server, j.target()).map(s -> s.address() == at.address()).orElse(false)) return refuse(p, "voyage.power.frenzy_job");
-        }
+        if (StarWars.anothersPact(p.server, town.id(), empire)) return refuse(p, "voyage.power.frenzy_pact");
+        if (StarWars.anothersJob(p.server, town.id(), empire, at.address())) return refuse(p, "voyage.power.frenzy_job");
         d.offers.put(town.id() + FRENZY_KEY, today + Philosophy.FRENZY_REST_DAYS);
         d.setDirty();
         EmpireRealms.give(p.server, at.address(), town.id());

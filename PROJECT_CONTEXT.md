@@ -86,6 +86,8 @@ recap card at each stage change.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
 - Empires' own ships are `Voids.CorsairEntity`s of the type `empire_ship` (`corsair()` is false, `empire()` names whose);
   `voyage/EmpireFleets` makes them near players and never saves them. Anything that fires by itself asks `hostileTo(player)`.
+- An empire's own cities are a planet people's cities (`PlanetPeoplesData`) that `voyage/people/EmpireCities` founds and `voyage/StarWars` ties to who
+  holds the star. Every way a star passes to a town goes through `EmpireRealms.give`, which hands the cities over.
 - What Spore reads the player's level for goes through `core/voyage/fight/RankScale` with `Deeds.rankAround(player)` (the highest rank of
   the town's members in the same world) or `Deeds.topRank`. Don't scale a fight by ring, party size or ship.
 - `Climate.water()` is what a planet shows; `ownWater()` is what is saved. Only air and heat set a level.
@@ -194,6 +196,14 @@ recap card at each stage change.
   (`neoforge/clock/WorldClock`, world data `primordia_clock`: game tick, day, repeating work, saved jobs, cooldowns).
   Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
 - Space weapon parts and knocking creatures out: `docs/space-weapon-parts.md` (`core/companion/WeaponRules`, `neoforge/entity/Stuns`).
+
+### No creature-part items (Sky's rule, 23 Dec 2026)
+
+Creatures never drop or give their parts as items. Keepsakes, Trophy Racks and Keepsake tool tips were removed, and nothing
+like them may be added back. A part taken from remains gives vanilla items (bone, leather, feathers) and may unlock that
+part in the editor; what you learn of a body is written straight into the journal (`BodyStudy`). The one exception is the Genetic
+Sample a player gets before they hatch, which unlocks a part later (`Samples`). `RetiredKeepsakes` only
+keeps old saves loading. Ship and wreck parts from Space (`SpaceParts`) are a different thing and stay.
 
 ## Multiplayer model
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and

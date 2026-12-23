@@ -764,7 +764,8 @@ public final class ShipTools {
 
     /**
      * A Ground bomb goes off: it hurts the creatures and ships in reach that its shooter may hurt. Blocks break only with
-     * the server's {@code shipWeaponsBreakBlocks}, and never on claimed land, whoever owns it.
+     * the server's {@code shipWeaponsBreakBlocks}, and never on claimed land, whoever owns it,
+     * nor in an empire's city.
      */
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
@@ -774,7 +775,7 @@ public final class ShipTools {
             if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);
         }
         boolean breaks = forTestsBreakBlocks != null ? forTestsBreakBlocks : PrimordiaConfig.get(PrimordiaConfig.SHIP_WEAPONS_BREAK_BLOCKS);
-        if (!breaks) return;
+        if (!breaks || dev.primordia.neoforge.voyage.people.PlanetCities.empires(level, at.x, at.z)) return;
         level.explode(shooter, null, new ExplosionDamageCalculator() {
             @Override
             public boolean shouldBlockExplode(Explosion ex, BlockGetter g, BlockPos pos, BlockState state, float power) {
