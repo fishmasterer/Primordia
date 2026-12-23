@@ -137,7 +137,8 @@ time, so every player stands in the same storm and nothing is saved.
 from a ship coming down, a place to land clear of it.
 
 **With a hazard.** In a storm with open sky overhead (nothing at all above you in the heightmap) a planet's hazard
-fills the meter half again as fast (`PlanetWeathers.hazardPace`, used by `Planets.second`). Any roof stops that.
+fills the meter twice as fast (`PlanetWeathers.hazardPace`, used by `Planets.second`). Any roof stops that, and being
+shut in empties the meter ([Small finds](small-finds.md#the-hazard-meter)).
 
 **Aurora.** On a cold world dealt one, three green curtains sway low in the northern sky at night.
 

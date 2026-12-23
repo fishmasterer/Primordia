@@ -37,6 +37,13 @@ public record PlanetPage(List<Entry> planets, int waymarks, int waymarksNeeded) 
             return new Entry(id, name, blurb, family, cover, lines, t);
         }
 
+        /** With these after its own. */
+        public Entry withLines(List<Line> more) {
+            List<Line> all = new java.util.ArrayList<>(lines);
+            all.addAll(more);
+            return new Entry(id, name, blurb, family, cover, all, traits);
+        }
+
         public int done() {
             int n = 0;
             for (Line l : lines) if (l.done()) n++;

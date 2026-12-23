@@ -1,0 +1,293 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "soil": "primordia:block/small/soil",
+  "straw": "primordia:block/small/straw",
+  "particle": "primordia:block/small/soil"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    2,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "texture": "#soil",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    2,
+    4
+   ],
+   "to": [
+    12,
+    4,
+    12
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      12,
+      12,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      4,
+      12,
+      12,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      4,
+      12,
+      12,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      4,
+      12,
+      12,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#soil"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    4,
+    6
+   ],
+   "to": [
+    10,
+    5,
+    10
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      11,
+      10,
+      12
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      6,
+      11,
+      10,
+      12
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      6,
+      11,
+      10,
+      12
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      6,
+      11,
+      10,
+      12
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      6,
+      6,
+      10,
+      10
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      6,
+      6,
+      10,
+      10
+     ],
+     "texture": "#soil"
+    }
+   }
+  },
+  {
+   "from": [
+    9,
+    3,
+    8
+   ],
+   "to": [
+    10,
+    9,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      7,
+      7,
+      13
+     ],
+     "texture": "#straw"
+    },
+    "south": {
+     "uv": [
+      9,
+      7,
+      10,
+      13
+     ],
+     "texture": "#straw"
+    },
+    "west": {
+     "uv": [
+      8,
+      7,
+      9,
+      13
+     ],
+     "texture": "#straw"
+    },
+    "east": {
+     "uv": [
+      7,
+      7,
+      8,
+      13
+     ],
+     "texture": "#straw"
+    },
+    "up": {
+     "uv": [
+      9,
+      8,
+      10,
+      9
+     ],
+     "texture": "#straw"
+    },
+    "down": {
+     "uv": [
+      9,
+      7,
+      10,
+      8
+     ],
+     "texture": "#straw"
+    }
+   },
+   "rotation": {
+    "axis": "z",
+    "angle": -22.5,
+    "origin": [
+     9,
+     3,
+     8
+    ]
+   }
+  }
+ ]
+}

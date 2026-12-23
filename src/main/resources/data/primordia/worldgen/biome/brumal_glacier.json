@@ -39,7 +39,8 @@
       "minecraft:spruce_on_snow"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "primordia:small_finds"
     ]
   ]
 }

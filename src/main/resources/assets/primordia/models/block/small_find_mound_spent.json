@@ -1,0 +1,215 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "soil": "primordia:block/small/soil",
+  "particle": "primordia:block/small/soil"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    1,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "texture": "#soil",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    1,
+    2
+   ],
+   "to": [
+    5,
+    3,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11,
+      13,
+      14,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      2,
+      13,
+      5,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      2,
+      13,
+      14,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      2,
+      13,
+      14,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      2,
+      2,
+      5,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      2,
+      2,
+      5,
+      14
+     ],
+     "texture": "#soil"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    1,
+    11
+   ],
+   "to": [
+    14,
+    2,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      14,
+      11,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      5,
+      14,
+      14,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      11,
+      14,
+      14,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      2,
+      14,
+      5,
+      15
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      5,
+      11,
+      14,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      5,
+      2,
+      14,
+      5
+     ],
+     "texture": "#soil"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "cloth": "primordia:block/small/cloth",
+  "hide": "primordia:block/small/hide",
+  "particle": "primordia:block/small/hide"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    5
+   ],
+   "to": [
+    12,
+    2,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ],
+     "texture": "#hide"
+    },
+    "south": {
+     "uv": [
+      4,
+      14,
+      12,
+      16
+     ],
+     "texture": "#hide"
+    },
+    "west": {
+     "uv": [
+      5,
+      14,
+      11,
+      16
+     ],
+     "texture": "#hide"
+    },
+    "east": {
+     "uv": [
+      5,
+      14,
+      11,
+      16
+     ],
+     "texture": "#hide"
+    },
+    "up": {
+     "uv": [
+      4,
+      5,
+      12,
+      11
+     ],
+     "texture": "#hide"
+    },
+    "down": {
+     "uv": [
+      4,
+      5,
+      12,
+      11
+     ],
+     "texture": "#hide",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    2,
+    6
+   ],
+   "to": [
+    10,
+    3,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      13,
+      11,
+      14
+     ],
+     "texture": "#cloth"
+    },
+    "south": {
+     "uv": [
+      5,
+      13,
+      10,
+      14
+     ],
+     "texture": "#cloth"
+    },
+    "west": {
+     "uv": [
+      6,
+      13,
+      9,
+      14
+     ],
+     "texture": "#cloth"
+    },
+    "east": {
+     "uv": [
+      7,
+      13,
+      10,
+      14
+     ],
+     "texture": "#cloth"
+    },
+    "up": {
+     "uv": [
+      5,
+      6,
+      10,
+      9
+     ],
+     "texture": "#cloth"
+    },
+    "down": {
+     "uv": [
+      5,
+      7,
+      10,
+      10
+     ],
+     "texture": "#cloth"
+    }
+   }
+  }
+ ]
+}

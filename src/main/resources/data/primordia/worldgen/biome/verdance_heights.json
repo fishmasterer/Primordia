@@ -49,6 +49,8 @@
       "minecraft:red_mushroom_normal",
       "minecraft:vines"
     ],
-    []
+    [
+      "primordia:small_finds"
+    ]
   ]
 }

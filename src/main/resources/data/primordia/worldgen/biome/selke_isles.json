@@ -39,6 +39,8 @@
       "minecraft:sea_pickle",
       "minecraft:warm_ocean_vegetation"
     ],
-    []
+    [
+      "primordia:small_finds"
+    ]
   ]
 }

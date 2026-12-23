@@ -1,0 +1,218 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "husk": "primordia:block/small/husk",
+  "stalk": "primordia:block/small/stalk",
+  "particle": "primordia:block/small/husk"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    5
+   ],
+   "to": [
+    12,
+    1.5,
+    7
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      14.5,
+      12,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "south": {
+     "uv": [
+      4,
+      14.5,
+      12,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "west": {
+     "uv": [
+      5,
+      14.5,
+      7,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "east": {
+     "uv": [
+      9,
+      14.5,
+      11,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "up": {
+     "uv": [
+      4,
+      5,
+      12,
+      7
+     ],
+     "texture": "#husk"
+    },
+    "down": {
+     "uv": [
+      4,
+      9,
+      12,
+      11
+     ],
+     "texture": "#husk",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    0,
+    9
+   ],
+   "to": [
+    12,
+    1.5,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      14.5,
+      12,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "south": {
+     "uv": [
+      4,
+      14.5,
+      12,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "west": {
+     "uv": [
+      9,
+      14.5,
+      11,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "east": {
+     "uv": [
+      5,
+      14.5,
+      7,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "up": {
+     "uv": [
+      4,
+      9,
+      12,
+      11
+     ],
+     "texture": "#husk"
+    },
+    "down": {
+     "uv": [
+      4,
+      5,
+      12,
+      7
+     ],
+     "texture": "#husk",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    0,
+    7.5
+   ],
+   "to": [
+    5,
+    1,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11,
+      15,
+      14,
+      16
+     ],
+     "texture": "#stalk"
+    },
+    "south": {
+     "uv": [
+      2,
+      15,
+      5,
+      16
+     ],
+     "texture": "#stalk"
+    },
+    "west": {
+     "uv": [
+      7.5,
+      15,
+      8.5,
+      16
+     ],
+     "texture": "#stalk"
+    },
+    "east": {
+     "uv": [
+      7.5,
+      15,
+      8.5,
+      16
+     ],
+     "texture": "#stalk"
+    },
+    "up": {
+     "uv": [
+      2,
+      7.5,
+      5,
+      8.5
+     ],
+     "texture": "#stalk"
+    },
+    "down": {
+     "uv": [
+      2,
+      7.5,
+      5,
+      8.5
+     ],
+     "texture": "#stalk",
+     "cullface": "down"
+    }
+   }
+  }
+ ]
+}
