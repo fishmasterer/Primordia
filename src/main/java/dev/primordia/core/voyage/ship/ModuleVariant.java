@@ -47,9 +47,13 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         joints = List.copyOf(joints);
     }
 
-    /** How many cells a module fills: across, up and along, as its file has it. */
-    public record Size(int wide, int high, int length) {
-        public static final Size ONE = new Size(1, 1, 1);
+    /**
+     * How many cells a module fills: across, up and along, as its file has it.
+     *
+     * @param heart its {@code "heart"}, across, up and along: which cell its work is done in, or empty for the middle of its open side
+     */
+    public record Size(int wide, int high, int length, List<Integer> heart) {
+        public static final Size ONE = new Size(1, 1, 1, List.of());
         /** The most cells a side. */
         public static final int MOST = 4;
 
@@ -60,9 +64,10 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
 
     /**
      * The cell its work is done in, counted from its first: where the helm of a wide cockpit is, or the way out of a long bay
-     * door. In the middle of the side that is open, or the first cell with none.
+     * door. As its file says, or in the middle of the side that is open, or the first cell with none.
      */
     int[] heart() {
+        if (!size.heart.isEmpty()) return size.heart.stream().mapToInt(Integer::intValue).toArray();
         if (open == null || size.cells() == 1) return new int[3];
         return new int[]{open.x > 0 ? size.wide - 1 : open.x < 0 ? 0 : (size.wide - 1) / 2, open.y > 0 ? size.high - 1 : 0,
                 open.z > 0 ? size.length - 1 : open.z < 0 ? 0 : (size.length - 1) / 2};
@@ -198,7 +203,13 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         var a = o.getAsJsonArray("size");
         if (a.size() != 3) throw bad("size is cells across, up and along");
         for (JsonElement e : a) if (e.getAsInt() < 1 || e.getAsInt() > Size.MOST) throw bad("size must be 1 to " + Size.MOST + " cells a side");
-        return new Size(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+        List<Integer> heart = new ArrayList<>();
+        if (o.has("heart")) {
+            for (JsonElement e : o.getAsJsonArray("heart")) heart.add(e.getAsInt());
+            if (heart.size() != 3) throw bad("heart is a cell: across, up and along");
+            for (int i = 0; i < 3; i++) if (heart.get(i) < 0 || heart.get(i) >= a.get(i).getAsInt()) throw bad("its heart must be one of its cells");
+        }
+        return new Size(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), List.copyOf(heart));
     }
 
     private static Gun gun(JsonObject o, ModuleKind kind) {

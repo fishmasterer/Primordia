@@ -1,0 +1,26 @@
+{
+  "kind": "structure",
+  "name": "Iron wing",
+  "description": "A thick armoured wing with a mount on its back. Flip it for the other side.",
+  "class": "A",
+  "mass": 10,
+  "line": "iron_wing",
+  "gives": {"hull": 5},
+  "cost": {"minecraft:iron_ingot": 3},
+  "size": [2, 1, 2],
+  "join": ["left", "up"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [0.0, 4.5, 2.0, 14.0, 10.5, 30.0, "hull"],
+    [14.0, 5.0, 2.0, 24.0, 10.0, 26.0, "hull"],
+    [24.0, 5.5, 2.0, 31.0, 9.5, 21.0, "hull"],
+    [29.0, 2.5, 1.0, 31.5, 14.0, 15.0, "trim"],
+    [0.0, 10.5, 5.0, 12.0, 11.25, 27.0, "trim"],
+    [3.0, 11.25, 9.0, 10.0, 16.0, 23.0, "engine"],
+    [14.5, 10.0, 6.0, 23.0, 10.5, 9.0, "engine"],
+    [14.5, 10.0, 12.0, 23.0, 10.5, 15.0, "engine"],
+    [14.5, 10.0, 18.0, 23.0, 10.5, 21.0, "engine"],
+    [29.75, 7.5, 15.0, 30.75, 9.0, 16.0, "glow"],
+    [2.0, 3.5, 7.0, 12.0, 4.5, 25.0, "engine"]
+  ]
+}

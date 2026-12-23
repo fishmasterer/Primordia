@@ -6,7 +6,7 @@
   "mass": 10,
   "gives": {"hull": 10},
   "cost": {"minecraft:iron_ingot": 3, "minecraft:copper_ingot": 1},
-  "join": ["back", "front", "left", "up", "down"],
+  "join": ["up"],
   "open": "right",
   "skin": {"hull": "D8CFC0", "trim": "7A5638", "engine": "4A4038", "glow": "FFC87A"},
   "boxes": [

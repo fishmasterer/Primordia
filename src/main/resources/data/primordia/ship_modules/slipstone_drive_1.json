@@ -9,7 +9,7 @@
   "gives": {"hull": 4, "ring": 1, "throw": 455, "spool": 90},
   "cost": {"minecraft:iron_ingot": 6, "minecraft:blaze_rod": 2, "minecraft:amethyst_shard": 4},
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "join": ["front", "back", "down"],
   "skin": {"hull": "EAF0F2", "trim": "4A7A9A", "engine": "3C4854", "glow": "8AF0FF"},
   "boxes": [
     [4.4, 4.4, 2, 11.6, 11.6, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],

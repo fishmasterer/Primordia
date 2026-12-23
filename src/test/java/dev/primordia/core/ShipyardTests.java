@@ -105,6 +105,7 @@ public final class ShipyardTests {
         onAController();
         collars();
         bigModules();
+        counterparts();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -124,7 +125,8 @@ public final class ShipyardTests {
         for (var e : Modules.all().entrySet()) {
             ModuleVariant v = e.getValue();
             // A ramp lies out of its door, where nothing can hit it.
-            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5
+                    && b.x1() <= 16 * v.size().wide() + 1.5 && b.y1() <= 16 * v.size().high() + 1.5 && b.z1() <= 16 * v.size().length() + 1.5);
             check(e.getKey() + " says what it does and keeps to its cell but for trimmings", !v.name().isBlank() && !v.description().isBlank() && inCell);
             check(e.getKey() + "'s open face isn't one that joins", v.open() == null || !v.joins().contains(v.open()));
         }
@@ -836,7 +838,9 @@ public final class ShipyardTests {
         for (String id : Modules.BUNDLED) for (Placed p : Snap.points(DART, id, 1, false))
             good &= ShipClass.A.holds(p.x(), p.y(), p.z()) && DART.at(p.x(), p.y(), p.z()).isEmpty() && !codes(FlightCheck.of(DART.place(p), ALL)).contains(Code.LOOSE);
         check("every gold point is free, in the box and joins the ship", good);
-        for (String id : Modules.BUNDLED) check("a " + id + " has somewhere to go on a Dart", !Snap.points(DART, id, 0, false).isEmpty());
+        ShipLayout haven = classC();
+        for (String id : Modules.BUNDLED) check("a " + id + " has somewhere to go on a Dart, or on a ship of its class", !Snap.points(DART, id, 0, false).isEmpty()
+                || Modules.get(id).orElseThrow().shipClass() == ShipClass.C && !Snap.points(without(haven, ModuleKind.COCKPIT), id, 0, false).isEmpty());
         Placed right = Snap.at(DART, "wing", 4, 1, 1, 0, false).orElseThrow();
         List<Placed> pair = Snap.placed(DART, right, true);
         check("the mirror places both sides", pair.size() == 2 && pair.get(1).x() == 0 && pair.get(1).flip() != right.flip() && !codes(FlightCheck.of(DART.place(pair.get(0)).place(pair.get(1)), ALL)).contains(Code.LOOSE));
@@ -1006,7 +1010,8 @@ public final class ShipyardTests {
             double[] seat = m.seats()[0];
             double x = seat[0] * 16 - m.origin()[0], feet = (seat[1] - 0.6) * 16 - m.origin()[1], z = seat[2] * 16 - m.origin()[2];
             double top = feet + SteerRules.HIGH * 16, half = SteerRules.LONG * 8, side = SteerRules.WIDE * 8;
-            boolean covered = z - half >= -2 && z + half <= ShipLayout.PIXELS + 2;
+            double cell = new Placed(e.getKey(), 0, 0, 0).heart().z() * ShipLayout.PIXELS;
+            boolean covered = z - half >= cell - 2 && z + half <= cell + ShipLayout.PIXELS + 2;
             String gap = "";
             for (double at = z - half; at <= z + half; at += 1) for (double across : new double[]{x - side * 0.5, x, x + side * 0.5}) {
                 double over = 0;
@@ -1729,6 +1734,36 @@ public final class ShipyardTests {
                 && FlightCheck.of(DART, ALL).stream().noneMatch(i -> i.code() == Code.ROOM));
     }
 
+    /** The parts sized after another game's build a ship laid out cell for cell like that game's first one, and it can be walked through. */
+    static void counterparts() {
+        ShipLayout l = ShipLayout.empty("Wayfarer");
+        for (Object[] m : new Object[][]{{"finch_cockpit_1", 2, 1, 6}, {"dome_bunk_room", 2, 1, 4}, {"dome_bunk_room", 2, 1, 2}, {"pulseheart_reactor_1", 2, 1, 1}, {"slipstone_drive_1", 2, 1, 0},
+                {"gourd_cell_2", 1, 1, 2}, {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 0}, {"drawbridge_bay_door", 2, 0, 5},
+                {"handclasp_collar", 2, 2, 4}, {"glance_ward_shield_1", 2, 2, 2}, {"dome_top_fins", 2, 2, 1}, {"dome_window", 2, 2, 5}, {"pannier_hold_1", 2, 0, 3}, {"pannier_hold_1", 2, 0, 2},
+                {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 1, 0, 2}, {"stilt_gear_1", 3, 0, 2}, {"stilt_gear_1", 2, 0, 6}})
+            l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
+        l = l.place(new Placed("pearl_engine_5", 3, 1, 0).mirrored());
+        check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
+        check("its collar on the roof has a hatch", Rooms.of(l).hatch() != null);
+        wholeInside(l);
+        // Every big part with an inside, on a ship big enough for it.
+        for (String id : Modules.BUNDLED) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            if (v.size().cells() == 1 || !v.kind().room()) continue;
+            ShipLayout of = Set.of(ModuleKind.COCKPIT, ModuleKind.REACTOR, ModuleKind.BAY_DOOR).contains(v.kind()) ? without(classC(), v.kind()) : classC();
+            boolean any = false;
+            for (Placed p : Snap.points(of, id, 0, false)) {
+                ShipLayout with = of.place(p).withName(id);
+                if (Rooms.walked(with, true).stream().noneMatch(p::equals)) continue;
+                any = true;
+                wholeInside(with);
+                if (v.kind() == ModuleKind.COCKPIT) check(id + " has one helm", Rooms.of(with).pieces().values().stream().filter(x -> x == Rooms.Piece.HELM).count() == 1);
+                break;
+            }
+            check(id + " can be walked into somewhere", any);
+        }
+    }
+
     private static ModuleVariant module(String json) {
         return ModuleVariant.read(JsonParser.parseString(json));
     }
@@ -1853,7 +1888,12 @@ public final class ShipyardTests {
         for (String id : Modules.ids()) for (ModuleVariant.Joint j : Modules.joints(id)) {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
-            for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) {
+                // A mast or a probe stands further out, and only while nothing is there.
+                ModuleVariant.Size z = Modules.get(id).orElseThrow().size();
+                double up = j.with().equals("open") && j.sides().equals(Set.of(Side.UP)) ? 9 : 1.5, on = j.with().equals("open") && j.sides().equals(Set.of(Side.FRONT)) ? 7 : 1.5;
+                check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && b.x1() <= 16 * z.wide() + 1.5 && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
+            }
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }
