@@ -83,7 +83,7 @@ public final class TownChests {
 
     /** How much more of {@code good} the town's chests may take in today at full value. */
     public static int room(MinecraftServer server, UUID town, Resource good) {
-        return TownSavedData.get(server).ledger(town).room(good, capCitizens(server, town), players(server, town), WorldClock.day(server));
+        return TownSavedData.get(server).ledger(town).room(good, capCitizens(server, town), players(server, town), WorldClock.day(server), Moods.pay(server, town));
     }
 
     /** Converts what it can of the chest's items. Returns whether anything changed. */
@@ -95,13 +95,14 @@ public final class TownChests {
         TownSavedData data = TownSavedData.get(server);
         long today = WorldClock.day(server);
         int citizens = capCitizens(server, id), players = players(server, id);
+        double pay = Moods.pay(server, id);
         TownGoods.Ledger ledger = data.ledger(id), before = ledger;
         boolean changed = false;
         for (ItemStack stack : chest.slots()) {
             if (stack.isEmpty()) continue;
             Optional<TownGoods.Value> value = TownGoodsMap.of(stack);
             if (value.isPresent()) {
-                TownGoods.Intake in = TownGoods.intake(ledger, value.get(), stack.getCount(), citizens, players, today);
+                TownGoods.Intake in = TownGoods.intake(ledger, value.get(), stack.getCount(), citizens, players, today, pay);
                 if (in.itemsUsed() == 0) continue;
                 stack.shrink(in.itemsUsed());
                 ledger = in.ledger();

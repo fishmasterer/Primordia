@@ -338,7 +338,9 @@ public final class RivalCities {
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
-        for (var e : split.town().entrySet()) ledger = ledger.receive(e.getKey(), e.getValue());
+        double mood = dev.primordia.neoforge.civ.Moods.pay(server, t); // a happy town's cities pay it more wealth, an angry one's less
+        for (var e : split.town().entrySet())
+            ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
     }

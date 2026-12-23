@@ -1,0 +1,261 @@
+package dev.primordia.core;
+
+import com.google.gson.JsonParser;
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownEffects;
+import dev.primordia.core.civ.TownGoods;
+import dev.primordia.core.civ.influence.InfluenceRules;
+import dev.primordia.core.civ.mood.MoodState;
+import dev.primordia.core.civ.mood.MoodState.Kind;
+import dev.primordia.core.civ.mood.MoodState.News;
+import dev.primordia.core.civ.mood.MoodTuning;
+import dev.primordia.core.civ.mood.MoodValue;
+import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.civ.mood.TownMood.Band;
+import dev.primordia.core.civ.mood.TownMood.Civic;
+import dev.primordia.core.civ.mood.TownMood.Faces;
+import dev.primordia.core.civ.mood.TownMood.Needs;
+import dev.primordia.core.civ.mood.TownMood.Row;
+import dev.primordia.core.civ.mood.TownMood.Source;
+import dev.primordia.core.sim.Resource;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Dependency-free checks for a town's mood ({@code core.civ.mood}). Run with {@code ./gradlew moodTests}. */
+public final class MoodTests {
+    private static int passed, failed;
+
+    /** Fed, housed, at work, but with nothing else. */
+    private static final Needs PLAIN = new Needs(new Faces(0, 0), 2, 6, 0, 0, false, 0, Civic.NONE, false);
+    /** Ten citizens with no food, no homes past the camp's, two idle and nothing to do. */
+    private static final Needs BLEAK = new Needs(new Faces(0, 4), 0, 10, 0, 2, true, 0, Civic.NONE, false);
+
+    public static void main(String[] args) throws Exception {
+        tuningFile();
+        bands();
+        rows();
+        links();
+        pay();
+        approach();
+        protestAndRiot();
+        promises();
+        partiesFestivalsRaids();
+        smallParts();
+        System.out.println("Mood tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void tuningFile() throws Exception {
+        Map<String, Double> section = new LinkedHashMap<>();
+        JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/civ_tuning.json"))).getAsJsonObject()
+                .getAsJsonObject("mood").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+        List<String> problems = new ArrayList<>();
+        MoodTuning file = MoodTuning.read(section, problems);
+        check("the data file names only known numbers: " + problems, problems.isEmpty());
+        check("the data file gives every number: missing " + file.missing(), file.missing().isEmpty());
+        boolean same = true;
+        for (MoodValue v : MoodValue.values()) same &= file.of(v) == v.usual;
+        check("the usual numbers are the file's", same);
+
+        MoodTuning bad = MoodTuning.read(Map.of("happiness", 3.0, "party_pay", Double.NaN, "riot_pay", 0.25), problems);
+        check("an unknown name and a number that is none are reported and left out", problems.size() == 2 && bad.of(MoodValue.PARTY_PAY) == 2);
+        MoodTuning.use(bad);
+        check("a pack's number is used", MoodValue.RIOT_PAY.get() == 0.25);
+        MoodTuning.use(MoodTuning.USUAL);
+    }
+
+    static void bands() {
+        check("the words start where they should", TownMood.band(100) == Band.JOYFUL && TownMood.band(80) == Band.JOYFUL && TownMood.band(79.9) == Band.CONTENT
+                && TownMood.band(50) == Band.CONTENT && TownMood.band(49.9) == Band.RESTLESS && TownMood.band(35) == Band.RESTLESS
+                && TownMood.band(34) == Band.WEARY && TownMood.band(20) == Band.WEARY && TownMood.band(19) == Band.ANGRY && TownMood.band(0) == Band.ANGRY);
+        boolean falls = true;
+        for (int i = 1; i < Band.values().length; i++)
+            falls &= Band.values()[i].pay() < Band.values()[i - 1].pay() && Band.values()[i].work() < Band.values()[i - 1].work();
+        check("the lower the mood, the less wealth and the slower the work", falls);
+        check("a content town is the town as it was", Band.CONTENT.pay() == 1 && Band.CONTENT.work() == 1);
+        check("a new town is content", MoodState.NEW.band() == Band.CONTENT && MoodState.NEW.pay(0, false) == 1);
+        check("mood stays in 0 to 100, whatever a save says", MoodState.of(400).mood() == 100 && MoodState.of(-3).mood() == 0 && MoodState.of(Double.NaN).mood() == 50);
+    }
+
+    private static int value(Needs n, Source s) {
+        return value(n, MoodState.NEW, 0, s);
+    }
+
+    private static int value(Needs n, MoodState st, long online, Source s) {
+        return TownMood.rows(n, st, online).stream().filter(r -> r.source() == s).findFirst().orElseThrow().value();
+    }
+
+    private static Needs people(int citizens, int beds, int leisure, Civic civic) {
+        return new Needs(new Faces(0, 0), 2, citizens, beds, 0, false, leisure, civic, false);
+    }
+
+    static void rows() {
+        check("a town with nothing special stays neutral", TownMood.target(TownMood.rows(PLAIN, MoodState.NEW, 0)) == 50);
+        check("food: none, under a day, some, plenty", foodAt(0) == -15 && foodAt(0.5) == -8 && foodAt(2) == 0 && foodAt(3) == 8);
+        check("homes: each citizen without a bed counts, and spare room a little", value(people(8, 0, 1, Civic.NONE), Source.HOMES) == -6
+                && value(people(8, 4, 1, Civic.NONE), Source.HOMES) == 4 && value(people(30, 0, 9, Civic.NONE), Source.HOMES) == -20);
+        check("work: the idle, and plans with no builder", value(BLEAK, Source.WORK) == -7
+                && value(new Needs(new Faces(0, 0), 2, 14, 8, 14, false, 2, Civic.NONE, false), Source.WORK) == -10);
+        check("entertainment: one for every ten citizens, or it only hurts", value(people(20, 14, 0, Civic.NONE), Source.LEISURE) == -10
+                && value(people(20, 14, 1, Civic.NONE), Source.LEISURE) == -5 && value(people(20, 14, 2, Civic.NONE), Source.LEISURE) == 10);
+        check("a small town needs none", value(people(6, 0, 0, Civic.NONE), Source.LEISURE) == 0);
+        check("civic objects: one for every five citizens, five of a kind count", TownMood.civicCount(9, 2, 0).equals(new Civic(11, 7))
+                && value(people(20, 14, 2, new Civic(3, 3)), Source.CIVIC) == 0 && value(people(20, 14, 2, new Civic(4, 4)), Source.CIVIC) == 4);
+        // Spore weighs them the same, so none may outweigh the others.
+        Needs best = new Needs(new Faces(50, 0), 99, 1, 90, 0, false, 40, new Civic(900, 900), true), worst = new Needs(new Faces(0, 50), 0, 90, 0, 90, true, 0, Civic.NONE, false);
+        check("links, homes, entertainment and civic objects give 20 at most", value(best, Source.LINKS) == 20 && value(best, Source.HOMES) == 20
+                && value(best, Source.LEISURE) == 20 && value(best, Source.CIVIC) == 20);
+        check("and take 20 at most", value(worst, Source.LINKS) == -20 && value(worst, Source.HOMES) == -20 && value(worst, Source.LEISURE) == -20 && value(worst, Source.CIVIC) == 0);
+        check("the mood heads no further than 0 and 100", TownMood.target(TownMood.rows(best, MoodState.NEW, 0)) == 100 && TownMood.target(TownMood.rows(worst, MoodState.NEW, 0)) == 0);
+        check("an empty town has no wants", TownMood.target(TownMood.rows(new Needs(new Faces(0, 0), 0, 0, 0, 0, false, 0, Civic.NONE, false), MoodState.NEW, 0)) >= 50);
+        check("every line is there once, in order", TownMood.rows(PLAIN, MoodState.NEW, 0).stream().map(Row::source).toList()
+                .equals(List.of(Source.LINKS, Source.FOOD, Source.HOMES, Source.WORK, Source.LEISURE, Source.CIVIC, Source.SAFETY, Source.FESTIVAL, Source.PARTY)));
+    }
+
+    private static int foodAt(double days) {
+        return value(new Needs(new Faces(0, 0), days, 6, 0, 0, false, 0, Civic.NONE, false), Source.FOOD);
+    }
+
+    static void links() {
+        CityPlan.Plot a = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 0), b = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1);
+        check("a Market and a House earn, whichever comes first", wealth(TownBuilding.HOUSE, a, TownBuilding.MARKET, b) == 1 && wealth(TownBuilding.MARKET, a, TownBuilding.HOUSE, b) == 1);
+        check("so do a Workshop and a Market", wealth(TownBuilding.WORKSHOP, a, TownBuilding.MARKET, b) == 1 && wealth(TownBuilding.MARKET, a, TownBuilding.WORKSHOP, b) == 1);
+        check("a Temple and a House earn nothing", wealth(TownBuilding.TEMPLE, a, TownBuilding.HOUSE, b) == 0);
+        check("a Temple minds a Workshop next door", TownEffects.links(town(TownBuilding.WORKSHOP, a), b, TownBuilding.TEMPLE, 3).stream().anyMatch(l -> l.cheer() == -1)
+                && TownEffects.links(town(TownBuilding.TEMPLE, a), b, TownBuilding.WORKSHOP, 3).stream().anyMatch(l -> l.cheer() == -1));
+        check("happy and unhappy points are counted apart", TownMood.faces(List.of(new TownEffects.Link("", 2), new TownEffects.Link("", -1), new TownEffects.Link("", 0, 1))).equals(new Faces(2, 1)));
+        check("pips are the difference, five at most", new Faces(4, 1).pips() == 3 && new Faces(9, 0).pips() == 5 && new Faces(0, 9).pips() == -5);
+        check("other lines give a face for every 3 mood", Faces.of(new Faces(2, 0), List.of(new Row(Source.LINKS, 6, 0, 0), new Row(Source.FOOD, 8, 0, 0), new Row(Source.HOMES, -6, 0, 0)))
+                .equals(new Faces(5, 2)));
+    }
+
+    private static List<TownBuilding.Placed> town(TownBuilding k, CityPlan.Plot p) {
+        return List.of(new TownBuilding.Placed(k, p, UUID.randomUUID(), true));
+    }
+
+    private static int wealth(TownBuilding k, CityPlan.Plot p, TownBuilding l, CityPlan.Plot q) {
+        List<TownBuilding.Placed> t = new ArrayList<>(town(k, p));
+        t.addAll(town(l, q));
+        return TownEffects.wealth(t, 3);
+    }
+
+    static void pay() {
+        MoodState happy = MoodState.of(60).party(4), sad = MoodState.of(40).party(4);
+        check("a party doubles the day's wealth over 50", happy.pay(4, false) == 2 && happy.pay(5, false) == 1);
+        check("but not at 50 or under", MoodState.of(50).party(4).pay(4, false) == 1 && sad.pay(4, false) == Band.RESTLESS.pay());
+        check("a festival does the same", MoodState.of(60).festival(4, 3).pay(4, false) == 2);
+        MoodState riot = riot(10, 30);
+        check("a riot halves it under 50", riot.pay(10, false) == Band.WEARY.pay() * 0.5);
+        check("until the second dusk", riot.rioting(10, true) && riot.rioting(11, false) && !riot.rioting(11, true) && riot.pay(11, true) == Band.WEARY.pay());
+        check("but not over 50", riot(10, 60).pay(10, false) == 1);
+        check("the chests' daily wealth follows, their materials don't", TownGoods.dailyCap(Resource.WEALTH, 10, 1, 2) == 2 * TownGoods.dailyCap(Resource.WEALTH, 10, 1)
+                && TownGoods.dailyCap(Resource.MATERIALS, 10, 1, 2) == TownGoods.dailyCap(Resource.MATERIALS, 10, 1));
+        check("an angry town still takes some", TownGoods.dailyCap(Resource.WEALTH, 1, 1, 0.01) >= 1);
+        check("a joyful town is spoken of, and a riot too", MoodState.of(90).renown(0, false) == 2 && riot.renown(10, false) == -5 && MoodState.NEW.renown(0, false) == 0);
+        check("Renown shows it in a line", InfluenceRules.town(List.of(), 3, 0, 0).withMood(2).total() == InfluenceRules.town(List.of(), 3, 0, 0).total() + 2);
+    }
+
+    private static MoodState riot(long since, double mood) {
+        return new MoodState(mood, 0, 0, Civic.NONE, false, MoodState.Timed.NONE, new MoodState.Unrest(Kind.RIOT, since, 3, false, Source.FOOD, -15), java.util.Optional.empty());
+    }
+
+    static void approach() {
+        double target = TownMood.target(TownMood.rows(BLEAK, MoodState.NEW, 1));
+        MoodState s = MoodState.NEW.dawn(BLEAK, 1).state();
+        check("a fifth of the way each dawn", Math.abs(s.mood() - (50 + (target - 50) * 0.2)) < 1e-9);
+        MoodState up = MoodState.of(20);
+        for (int d = 1; d < 60; d++) up = up.dawn(PLAIN, d).state();
+        check("it settles at its target", Math.abs(up.mood() - 50) < 0.1);
+        MoodState seen = MoodState.NEW.dawn(new Needs(new Faces(0, 0), 2, 6, 0, 0, false, 0, new Civic(7, 5), true), 1).state();
+        check("what was seen of the town is kept", seen.civic().equals(new Civic(7, 5)) && seen.walls());
+    }
+
+    static void protestAndRiot() {
+        MoodState s = MoodState.NEW;
+        long day = 0;
+        while (s.band().atLeast(Band.RESTLESS)) s = s.dawn(BLEAK, ++day).state();
+        long low = day;
+        News news = News.NONE;
+        while (news != News.PROTEST && day < 100) {
+            var d = s.dawn(BLEAK, ++day);
+            s = d.state();
+            news = d.news();
+        }
+        check("weary for three whole days, or angry for one: they protest", s.unrest().kind() == Kind.PROTEST && day - low <= 3 && day > low);
+        check("for what is worst", s.unrest().cause() == MoodState.worst(TownMood.rows(BLEAK, s, day)).orElseThrow().source());
+        check("a protest nobody saw doesn't turn into a riot", unseen(s, day).unrest().kind() == Kind.PROTEST);
+
+        MoodState held = s;
+        long d = day;
+        for (int i = 0; i < 3; i++) held = held.stood().dawn(BLEAK, ++d).state();
+        check("three days of standing there do", held.unrest().kind() == Kind.RIOT && held.unrest().since() == d && held.rioting(d, false));
+        check("a party doesn't end a riot", held.calmed().unrest().kind() == Kind.RIOT);
+        held = held.dawn(BLEAK, ++d).state();
+        check("it goes on the day after", held.rioting(d, false));
+        var over = held.dawn(BLEAK, ++d);
+        check("and is over at the third dawn", over.news() == News.RIOT_OVER && over.state().unrest().kind() == Kind.CALM);
+
+        Source cause = s.unrest().cause();
+        Needs fixed = new Needs(new Faces(0, 0), 5, 10, 8, 0, false, 1, Civic.NONE, false);
+        check("putting it right sends them home at once", s.seen(TownMood.rows(fixed, s, day)).unrest().kind() == Kind.CALM
+                && s.seen(TownMood.rows(BLEAK, s, day)) == s && cause.asked);
+        check("a party or a festival does too", s.party(day).unrest().kind() == Kind.CALM && s.festival(day, 2).unrest().kind() == Kind.CALM);
+        check("nobody protests in a town that only lacks luck", MoodState.worst(TownMood.rows(PLAIN, MoodState.NEW, 0)).isEmpty());
+        check("a fifth of the citizens, two at least, no more than may", MoodState.protesters(20, 18) == 4 && MoodState.protesters(6, 5) == 2 && MoodState.protesters(6, 1) == 1);
+    }
+
+    private static MoodState unseen(MoodState s, long day) {
+        for (int i = 0; i < 10; i++) s = s.dawn(BLEAK, ++day).state();
+        return s;
+    }
+
+    static void promises() {
+        MoodState protest = new MoodState(30, 0, 4, Civic.NONE, false, MoodState.Timed.NONE, new MoodState.Unrest(Kind.PROTEST, 5, 1, true, Source.FOOD, -15), java.util.Optional.empty());
+        check("there is nothing to promise a calm town", MoodState.NEW.promised(5).isEmpty() && riot(5, 30).promised(5).isEmpty());
+        MoodState s = protest.promised(5).orElseThrow();
+        check("a promise sends them home", s.unrest().kind() == Kind.CALM && s.promise().orElseThrow().source() == Source.FOOD);
+        MoodState waiting = s.dawn(BLEAK, 6).state();
+        check("they wait, and don't protest meanwhile", waiting.promise().isPresent() && waiting.unrest().kind() == Kind.CALM);
+        var broken = waiting.dawn(BLEAK, 7);
+        double plain = waiting.mood() + (TownMood.target(TownMood.rows(BLEAK, waiting, 7)) - waiting.mood()) * 0.2;
+        check("a broken promise costs 10", broken.news() == News.PROMISE_BROKEN && Math.abs(broken.state().mood() - (plain - 10)) < 1e-9 && broken.state().promise().isEmpty());
+        var kept = waiting.dawn(PLAIN, 7);
+        check("a kept one costs nothing", kept.news() == News.PROMISE_KEPT && kept.state().mood() > waiting.mood());
+    }
+
+    static void partiesFestivalsRaids() {
+        MoodState p = MoodState.NEW.party(3);
+        check("a party lifts the mood by 5 for two days", value(PLAIN, p, 3, Source.PARTY) == 5 && value(PLAIN, p, 4, Source.PARTY) == 5 && value(PLAIN, p, 5, Source.PARTY) == 0);
+        check("one every three days", MoodState.NEW.partyWait(0) == 0 && p.partyWait(3) == 3 && p.partyWait(5) == 1 && p.partyWait(6) == 0);
+        MoodState f = MoodState.NEW.festival(3, 5);
+        check("a festival by its stars, for three days", value(PLAIN, f, 5, Source.FESTIVAL) == 10 && value(PLAIN, f, 6, Source.FESTIVAL) == 0
+                && value(PLAIN, MoodState.NEW.festival(3, 2), 3, Source.FESTIVAL) == 4);
+        check("a raid lost hurts for three days, one beaten helps for two", value(PLAIN, MoodState.NEW.raid(3, false), 5, Source.SAFETY) == -10
+                && value(PLAIN, MoodState.NEW.raid(3, false), 6, Source.SAFETY) == 0 && value(PLAIN, MoodState.NEW.raid(3, true), 4, Source.SAFETY) == 5
+                && value(PLAIN, MoodState.NEW.raid(3, true), 5, Source.SAFETY) == 0);
+        check("a wall helps", value(new Needs(new Faces(0, 0), 2, 6, 0, 0, false, 0, Civic.NONE, true), Source.SAFETY) == 3);
+    }
+
+    static void smallParts() {
+        check("an angry city is easier to sway than a happy one", TownMood.sway(0) == 1.5 && TownMood.sway(50) == 1 && TownMood.sway(100) == 0.5);
+        double colony = TownMood.target(TownMood.forColony(5, 4, 0, false, 1)), hard = TownMood.target(TownMood.forColony(0, 12, 0, true, 0));
+        check("a colony has a shorter list by the same rules", colony > 50 && hard < 20 && TownMood.forColony(5, 4, 0, false, 1).size() == 4);
+        check("sources and numbers keep their names", Source.byId("leisure").orElseThrow() == Source.LEISURE && Source.byId("nope").isEmpty()
+                && MoodValue.byId("party_pay").orElseThrow() == MoodValue.PARTY_PAY);
+    }
+
+    private static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL: " + name);
+        }
+    }
+}

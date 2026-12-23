@@ -23,12 +23,20 @@ import java.util.List;
  * @param offers    after founding: offers from saved tribes waiting to be answered
  * @param level     town level; {@code size} its city size, {@code nextSize} the next one ("" at the top) and
  *                  {@code growth} what that size still needs
+ * @param mood      after founding: how its citizens feel and why, or {@link Mood#NONE} with moods off
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
                                   List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city,
-                                  List<Held> held, int offers)
+                                  List<Held> held, int offers, Mood mood)
         implements CustomPacketPayload {
+    public OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk, int citizens, int huts,
+                               int claimFrom, int claimTo, List<Check> checks, long foundedDay, List<Good> goods, int level, String size,
+                               String nextSize, List<Check> growth, String city, List<Held> held, int offers) {
+        this(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods, level, size, nextSize,
+                growth, city, held, offers, Mood.NONE);
+    }
+
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
 
     /** One "Ready to found" line and whether it is met. */
@@ -40,6 +48,45 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
     /** One city the town holds, for the ledger: what it is, how loyal, its governor's focus and anything wrong. */
     public record Held(String id, String name, String kind, int level, String size, int loyalty, String focus, String note,
                        long materials, long wealth) {}
+
+    /** One line of the Mood tab: a source, the mood it gives, and the two numbers that explain it. */
+    public record MoodRow(String source, int value, int have, int need) {}
+
+    /**
+     * The Mood tab. {@code target} is where the mood is heading, {@code pay} the percent of its usual daily wealth the
+     * town gets now. {@code unrest} is "", "protest", "riot" or "promise", about {@code cause}. {@code partyWait} is
+     * online days until the next street party, and {@code may} whether this player may throw one or make a promise.
+     */
+    public record Mood(String band, int mood, int target, int happy, int unhappy, int pay, List<MoodRow> rows, String unrest, String cause,
+                       boolean partying, int partyWait, boolean may, int partyFood, int partyPrice) {
+        public static final Mood NONE = new Mood("", 50, 50, 0, 0, 100, List.of(), "", "", false, 0, false, 0, 0);
+
+        public boolean shown() {
+            return !band.isEmpty();
+        }
+
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(band);
+            if (!shown()) return;
+            b.writeVarInt(mood); b.writeVarInt(target); b.writeVarInt(happy); b.writeVarInt(unhappy); b.writeVarInt(pay);
+            b.writeVarInt(rows.size());
+            for (MoodRow r : rows) {
+                b.writeUtf(r.source); b.writeInt(r.value); b.writeInt(r.have); b.writeInt(r.need);
+            }
+            b.writeUtf(unrest); b.writeUtf(cause); b.writeBoolean(partying); b.writeVarInt(partyWait); b.writeBoolean(may);
+            b.writeVarInt(partyFood); b.writeVarInt(partyPrice);
+        }
+
+        static Mood read(FriendlyByteBuf b) {
+            String band = b.readUtf();
+            if (band.isEmpty()) return NONE;
+            int mood = b.readVarInt(), target = b.readVarInt(), happy = b.readVarInt(), unhappy = b.readVarInt(), pay = b.readVarInt(), n = b.readVarInt();
+            List<MoodRow> rows = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) rows.add(new MoodRow(b.readUtf(), b.readInt(), b.readInt(), b.readInt()));
+            return new Mood(band, mood, target, happy, unhappy, pay, rows, b.readUtf(), b.readUtf(), b.readBoolean(), b.readVarInt(), b.readBoolean(),
+                    b.readVarInt(), b.readVarInt());
+        }
+    }
 
     public static final StreamCodec<FriendlyByteBuf, OpenTownHallPayload> STREAM_CODEC = StreamCodec.of(OpenTownHallPayload::write, OpenTownHallPayload::read);
 
@@ -78,6 +125,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             b.writeVarInt(h.loyalty); b.writeUtf(h.focus); b.writeUtf(h.note); b.writeVarLong(h.materials); b.writeVarLong(h.wealth);
         }
         b.writeVarInt(m.offers);
+        m.mood.write(b);
     }
 
     static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
@@ -117,7 +165,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             held.add(new Held(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
                     b.readVarLong(), b.readVarLong()));
         return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
-                level, size, nextSize, growth, city, held, b.readVarInt());
+                level, size, nextSize, growth, city, held, b.readVarInt(), Mood.read(b));
     }
 
     @Override

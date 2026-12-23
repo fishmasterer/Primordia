@@ -31,6 +31,9 @@ public class TownHallScreen extends Screen {
     private EditBox name;
     /** Showing the ledger of held cities instead of the town (research 13.1). */
     private boolean ledger;
+    /** Showing how the citizens feel and why. */
+    private boolean mood;
+    private static final int MOOD_ROW = 14, PARTY_W = 90;
     private static final int ROW_H = 20, ROWS = 7;
     /** The bottom row's button widths and the gap between them; the name box takes the rest (at least 84 wide). */
     static final int CITIES_W = 64, CITIZENS_W = 56, TOWNS_W = 44, BLUEPRINT_W = 58, RENAME_W = 50, GAP = 4;
@@ -87,6 +90,18 @@ public class TownHallScreen extends Screen {
         // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
         // Citizens, Towns, then Blueprint, the name box taking what's left, and Rename.
         int bx = f.x() + 12, by = f.bottom() - 30;
+        if (mood && hall.mood().shown()) {
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.ledger_back"), b -> { mood = false; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
+            var party = addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.party"), b -> send(TownHallActionPayload.PARTY, ""),
+                    f.right() - 12 - PARTY_W, by, PARTY_W).theme(T));
+            party.active = hall.mood().may() && hall.mood().partyWait() == 0 && !hall.mood().unrest().equals("riot");
+            if (hall.mood().unrest().equals("protest")) {
+                var promise = addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.promise_it"), b -> send(TownHallActionPayload.PROMISE, ""),
+                        f.right() - 12 - 2 * PARTY_W - GAP, by, PARTY_W).theme(T));
+                promise.active = hall.mood().may();
+            }
+            return;
+        }
         if (!hall.held().isEmpty()) {
             addRenderableWidget(TidepoolButton.of(ledger ? Tidepool.tr("town.ledger_back") : Tidepool.tr("town.ledger", hall.held().size()),
                     b -> { ledger = !ledger; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
@@ -116,6 +131,10 @@ public class TownHallScreen extends Screen {
                     .bounds(f.x() + 18, f.y() + 24 + CARD_H - 24, half - 12, Tidepool.BUTTON_H).theme(T).primary().build());
             ring.active = hall.checks().stream().allMatch(OpenTownHallPayload.Check::met);
         }
+        // How the citizens feel, on the size card beside their number.
+        if (hall.mood().shown())
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.button", band()), b -> { mood = true; rebuildWidgets(); },
+                    f.right() - 12 - 6 - PARTY_W, f.y() + 24 + CARD_H - 24, PARTY_W).theme(T));
         addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.take_blueprint"), b -> send(TownHallActionPayload.BLUEPRINT, ""),
                 bx, by, BLUEPRINT_W).theme(T));
         bx += BLUEPRINT_W + GAP;
@@ -143,11 +162,16 @@ public class TownHallScreen extends Screen {
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, hall.founded() ? hall.name() : Tidepool.tr("town.found_title"), f.cx(), f.y() + 4);
-        if (hall.founded() && ledger) renderLedger(g, f);
+        boolean feeling = hall.founded() && mood && hall.mood().shown();
+        if (feeling) renderMood(g, f);
+        else if (hall.founded() && ledger) renderLedger(g, f);
         else if (hall.founded()) renderTown(g, f);
         else renderFounding(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (hall.founded() && !ledger) {
+        if (feeling) {
+            var tip = moodTip(f, mouseX, mouseY);
+            if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        } else if (hall.founded() && !ledger) {
             String tip = tipAt(f, mouseX, mouseY);
             if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
             else for (StatBox b : statBoxes) if (b.r().contains(mouseX, mouseY)) {
@@ -334,6 +358,74 @@ public class TownHallScreen extends Screen {
         }
         out.add(new Stat("path_middle", hall.style(), java.util.List.of(Tidepool.tr("town.style_tip"), hall.perk())));
         return out;
+    }
+
+    // ---- the Mood tab -------------------------------------------------------------------------------------------
+
+    private String band() {
+        return Tidepool.tr("town.mood.band." + hall.mood().band());
+    }
+
+    private static int moodColour(int v) {
+        return v > 0 ? GOOD : v < 0 ? BAD : T.cardText();
+    }
+
+    /** Left: the mood, where it is heading, its faces and what it does to the day's wealth. Right: what makes it, a line each. */
+    private void renderMood(GuiGraphics g, Tidepool.Rect f) {
+        var m = hall.mood();
+        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, h = f.h() - 24 - 36, tw = half - 12;
+        T.card(g, x, top, half, h);
+        T.heading(g, font, Tidepool.tr("town.mood.title", band(), m.mood()), x + 6, top + 4, tw);
+        T.bar(g, x + 6, top + 20, tw, m.mood() / 100.0, m.mood() >= 50 ? GOOD : BAD);
+        g.fill(x + 6 + tw / 2, top + 17, x + 7 + tw / 2, top + 28, T.cardText()); // neutral
+        String going = m.target() == m.mood() ? Tidepool.tr("town.mood.heading_same")
+                : Tidepool.tr(m.target() > m.mood() ? "town.mood.heading_up" : "town.mood.heading_down", m.target());
+        g.drawString(font, going, x + 6, top + 32, moodColour(m.target() - m.mood()), false);
+        // Five pips: happy points minus unhappy ones.
+        int pips = new dev.primordia.core.civ.mood.TownMood.Faces(m.happy(), m.unhappy()).pips();
+        for (int i = 0; i < 5; i++) {
+            int px = x + 6 + i * 12, py = top + 47;
+            g.fill(px, py, px + 9, py + 9, 0xFF6E604A);
+            g.fill(px + 1, py + 1, px + 8, py + 8, i < Math.abs(pips) ? pips > 0 ? GOOD : BAD : 0xFFD9CBAA);
+        }
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.mood.faces", m.happy(), m.unhappy()), tw - 64), x + 6 + 64, top + 48, T.cardText(), false);
+        int y = wrap(g, Tidepool.tr("town.mood.pay", m.pay()), x + 6, top + 64, tw, moodColour(m.pay() - 100)) + 4;
+        if (m.partying()) y = wrap(g, Tidepool.tr("town.mood.partying"), x + 6, y, tw, GOOD) + 4;
+        if (!m.unrest().isEmpty())
+            wrap(g, Tidepool.tr("town.mood." + m.unrest(), Tidepool.tr("town.mood.want." + m.cause())), x + 6, y, tw, m.unrest().equals("promise") ? T.head() : BAD);
+
+        int rx = x + half + 8;
+        T.card(g, rx, top, half, h);
+        T.heading(g, font, Tidepool.tr("town.mood.why"), rx + 6, top + 4, tw);
+        y = top + 20;
+        for (var r : m.rows()) {
+            String n = (r.value() > 0 ? "+" : "") + r.value();
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.mood.row." + r.source()), tw - 26), rx + 6, y, T.cardText(), false);
+            g.drawString(font, n, rx + half - 6 - font.width(n), y, moodColour(r.value()), false);
+            y += MOOD_ROW;
+        }
+    }
+
+    /** What the mouse is over on the Mood tab, explained: a line's reason, or a button's price. */
+    private java.util.List<String> moodTip(Tidepool.Rect f, int mx, int my) {
+        var m = hall.mood();
+        int half = (f.w() - 24 - 8) / 2, rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (f.y() + 24 + 18), MOOD_ROW);
+        if (mx >= rx && mx < rx + half && i >= 0 && i < m.rows().size()) {
+            var r = m.rows().get(i);
+            return lines(Tidepool.tr("town.mood.tip." + r.source(), r.have(), r.need()));
+        }
+        int by = f.bottom() - 30, px = f.right() - 12 - PARTY_W;
+        if (my < by || my >= by + Tidepool.BUTTON_H) return java.util.List.of();
+        if (mx >= px && mx < px + PARTY_W)
+            return lines(!m.may() ? Tidepool.tr("town.mood.tip_rank") : m.unrest().equals("riot") ? Tidepool.tr("town.mood.tip_riot")
+                    : m.partyWait() > 0 ? Tidepool.tr("town.mood.tip_wait", m.partyWait())
+                    : Tidepool.tr("town.mood.tip_party", m.partyFood(), Tidepool.money(m.partyPrice()), dev.primordia.core.civ.mood.MoodValue.PARTY_GAP.whole()));
+        if (m.unrest().equals("protest") && mx >= px - GAP - PARTY_W && mx < px - GAP) return lines(Tidepool.tr("town.mood.tip_promise"));
+        return java.util.List.of();
+    }
+
+    private static java.util.List<String> lines(String tip) {
+        return java.util.List.of(tip.split("\\|"));
     }
 
     /** Every city the town holds: kind, level and size, loyalty, stock, and what needs attention; a button sets its governor's focus. */

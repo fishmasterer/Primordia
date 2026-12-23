@@ -467,6 +467,11 @@ public final class TownRaids {
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
         switch (outcome) {
+            case DEFENDED, HELD_AWAY -> dev.primordia.neoforge.civ.Moods.raid(server, t, true);
+            case LOST, LOST_AWAY -> dev.primordia.neoforge.civ.Moods.raid(server, t, false);
+            default -> {}
+        }
+        switch (outcome) {
             case DEFENDED -> {
                 RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
                 // Cheer for each member who stood in the defence (cheer-design.md).

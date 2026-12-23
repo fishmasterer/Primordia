@@ -1,0 +1,63 @@
+# Town mood
+
+How the citizens of a player's town feel, 0 to 100, with 50 as neutral. The rules are in `core/civ/mood`
+(`TownMood`: what makes a mood and what it does; `MoodState`: what is kept from day to day). The world side is
+`neoforge/civ/Moods`. Players see it on the Town Hall's **Mood** page.
+
+Mood is not Cheer. Cheer is money the bell spends; mood is never spent. A festival raises both.
+
+## What makes it
+
+Every line is on the Mood page, with a tooltip. The target is 50 plus all lines; at each dawn of a day a member was
+on, the mood moves a fifth of the way to it.
+
+| Line | Gives |
+| --- | --- |
+| Building links | 3 for each point, -20 to +20 |
+| Food | none -15, under a day -8, 3 days or more +8 |
+| Homes | -3 for each citizen without a bed, +2 for each spare one, -20 to +20. Six sleep at the camp without minding |
+| Work | -2 for each idle citizen, -3 while something is planned and nobody builds, -10 at most |
+| Entertainment | One needed for every 10 citizens. Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
+| Lamps and decorations | Block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
+| Safety | A town wall +3, a raid beaten +5 for 2 days, a raid lost -10 for 3 days |
+| Festivals | +2 a star for 3 days |
+| Street party | +5 for 2 days |
+
+Links carry wealth too: a Market by a House, and a Workshop by a Market, earn 1 wealth a day each; a Temple by a
+Workshop is one unhappy point. The building ghost shows both before you place it.
+
+## What it does
+
+| Mood | Word | Daily wealth | Work speed |
+| --- | --- | --- | --- |
+| 80 and up | Joyful | x1.2 | x1.1 |
+| 50 | Content | x1 | x1 |
+| 35 | Restless | x0.9 | x0.95 |
+| 20 | Weary | x0.75 | x0.85 |
+| below 20 | Angry | x0.5 | x0.75 |
+
+Daily wealth is the Town Chests' cap for the day, the links' wealth and held cities' tribute. On the day of a street
+party or festival it is **doubled** while the mood is over 50. During a riot it is **halved** while the mood is under
+50. A joyful town has 2 more Renown, a riot takes 5.
+
+## Protests and riots
+
+- After a whole day Angry, or three Weary or worse, a fifth of the citizens (two at least, never guards) stop work
+  from noon to dusk and stand round the Hall with signs. Use one to hear what they want.
+- They go home when it is put right, at a street party or a festival, or when the leader or a steward promises it
+  (sneak-use a protester, or the Mood page). A promise not kept in 2 days costs 10 mood.
+- After three days of protest that a member was near enough to see, the town riots until the second dusk.
+- A street party costs 20 food and 30 credits (fund or purse), once every 3 days, not in a riot.
+
+Every day counted is an online day: a town with nobody on keeps its mood as it is. The leader and stewards may throw
+parties and make promises. The server setting `townMoods` turns all of it off.
+
+## Numbers
+
+All in `data/primordia/civ_tuning.json`, section `mood`, read through `MoodValue`. A data pack may replace the file.
+From Spore: neutral 50, the doubling and halving, a party's +5, the equal 20 that links, homes, entertainment and
+civic objects may give, 10 citizens to an entertainment building and 5 to a civic object, a fifth of citizens
+protesting. The rest are ours.
+
+`TownMood.sway` (how easily a city's people are swayed, by its mood) and `TownMood.forColony` are ready for later
+steps and used nowhere yet.
