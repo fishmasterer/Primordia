@@ -188,10 +188,10 @@ public final class SiegeRules {
 
     /** Why a town may not declare on a city now, or empty. */
     public static java.util.Optional<String> declareRefusal(boolean inTown, boolean byDay, double fromGate, boolean holdsIt,
-                                                            boolean heldByAnotherNotAtWar, boolean alreadyBesieged) {
+                                                            boolean heldByAnother, boolean alreadyBesieged) {
         if (!inTown) return java.util.Optional.of("Only a town can declare a siege. Found or join one first.");
         if (holdsIt) return java.util.Optional.of("This city is already yours.");
-        if (heldByAnotherNotAtWar) return java.util.Optional.of("Another town holds this city. Be at war with that town first.");
+        if (heldByAnother) return java.util.Optional.of("Another town holds this city. Only a war declared for it lets you besiege it.");
         if (alreadyBesieged) return java.util.Optional.of("This city is already under siege.");
         if (!byDay) return java.util.Optional.of("Plant a War Banner by day. The siege opens at the next dusk.");
         if (fromGate > BANNER_RANGE) return java.util.Optional.of("Plant the banner within " + BANNER_RANGE + " blocks of the city's gate.");
