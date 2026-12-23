@@ -27,7 +27,9 @@ public final class StatusBoard {
          * Its job has had nothing it could do for ten seconds and nothing else to help with (job system redesign,
          * "Stuck bubble"). Detail: the job's reason code ({@code dev.primordia.core.job.Reason}).
          */
-        STUCK(Priority.PENDING);
+        STUCK(Priority.PENDING),
+        /** Its town makes it unhappy. Detail: what is missing ({@code core.civ.mood.TownMood.Source}). */
+        MOOD(Priority.PENDING);
 
         public final Priority priority;
 
