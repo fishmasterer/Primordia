@@ -563,9 +563,27 @@ public final class Voids {
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
-            boolean hit = super.hurt(source, amount);
+            // Aimed fire (4.2): at a system, a hit past the shield always takes a pip from it and does half to the hull.
+            var aim = Marks.aimOf(source.getEntity(), this);
+            var sys = aim.system().orElse(null);
+            if (sys != null && source instanceof ShipShot shot && dev.primordia.core.voyage.ship.Combat.kind(shot.weapon) == dev.primordia.core.voyage.ship.Combat.Kind.EM) {
+                if (isInvulnerableTo(source) || isDeadOrDying() || !(level() instanceof ServerLevel sl)) return false;
+                knock(sys); // EM takes pips only, from the system it is aimed at
+                ShipTools.lanced(sl, this, source);
+                return true;
+            }
+            float was = getHealth();
+            boolean hit = super.hurt(source, sys == null ? amount : dev.primordia.core.voyage.fight.AimRules.hull(amount, aim));
+            if (hit && sys != null && getHealth() < was && isAlive()) knock(sys);
             if (hit && stance == ShipMind.Stance.RUN) spooled = ShipMind.spoolAfterHit(spooled); // a hit sets a spool back by half (P3)
             return hit;
+        }
+
+        /** An AI ship mends a knocked pip only once it has been quiet a while (4.2). */
+        @Override
+        void mendKnocks(boolean station) {
+            if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
+            else super.mendKnocks(station);
         }
 
         /** Its mind: a stance every two seconds, pips to what the stance wants, a raised shield that refills, a run. */

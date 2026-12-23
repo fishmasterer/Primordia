@@ -97,6 +97,7 @@ public final class ItemLessons {
             Map.entry("kiln_fire", "kiln"),
             Map.entry("relic", "planets"),
             Map.entry("relic_case", "planets"),
+            Map.entry("ship_locker", "ship_inside"),
             Map.entry("outpost_kit", "colonies"),
             Map.entry("emitter", "terraforming"),
             Map.entry("air_pump", "terraforming"),

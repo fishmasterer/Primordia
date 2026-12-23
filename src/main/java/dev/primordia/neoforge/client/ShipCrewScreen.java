@@ -15,10 +15,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-/** Who besides you may fly your ship, and who may rebuild it: only you, your team, or the players you name. Opened from the Shipyard. */
+/**
+ * Who besides you may fly your ship, rebuild it, furnish its rooms and berth crew in it: only you, your team, or the players
+ * you name; and a switch that locks furnishing for everyone but you. Opened from the Shipyard.
+ */
 public class ShipCrewScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 240, H = 190, ROWS = 4;
+    private static final int W = 240, H = 250, ROWS = 4;
+    /** The rows of rights, top to bottom, by the act each sends. */
+    private static final String[] RIGHTS = {"fly", "rebuild", "furnish", "crew"};
+    /** How far down the name box is: below the rights and the lock. */
+    private static final int NAMES = 24 + RIGHTS.length * 20 + 26;
     private final ShipEditorScreen shipyard;
     private VoyagePayloads.ShipEditor msg;
     private int page;
@@ -50,7 +57,7 @@ public class ShipCrewScreen extends Screen {
     }
 
     private int rowY(int i) {
-        return frame().y() + 90 + i * 14;
+        return frame().y() + NAMES + 20 + i * 14;
     }
 
     @Override
@@ -59,13 +66,20 @@ public class ShipCrewScreen extends Screen {
         Tidepool.Rect f = frame();
         CrewRights c = crew();
         int x = f.x() + 12, w = f.w() - 24, col = w / 2;
-        for (int i = 0; i < 2; i++) {
-            final boolean fly = i == 0;
-            CrewRights.Access a = fly ? c.fly() : c.rebuild();
-            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.crew.access." + a.id())), b -> send(fly ? "fly" : "rebuild", a.next().id()))
-                    .bounds(x + col, f.y() + 24 + i * 20, col, 17).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr(fly ? "voyage.crew.fly.tip" : "voyage.crew.rebuild.tip")))).build());
+        for (int i = 0; i < RIGHTS.length; i++) {
+            String right = RIGHTS[i];
+            CrewRights.Access a = switch (right) {
+                case "fly" -> c.fly();
+                case "rebuild" -> c.rebuild();
+                case "furnish" -> c.furnish();
+                default -> c.crew();
+            };
+            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.crew.access." + a.id())), b -> send(right, a.next().id()))
+                    .bounds(x + col, f.y() + 24 + i * 20, col, 17).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.crew." + right + ".tip")))).build());
         }
-        EditBox name = new EditBox(font, x, f.y() + 70, w - 50, 15, Component.literal(Tidepool.tr("voyage.crew.name")));
+        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(c.locked() ? "voyage.crew.locked" : "voyage.crew.unlocked")), b -> send("lock", ""))
+                .bounds(x + col, f.y() + 24 + RIGHTS.length * 20, col, 17).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.crew.lock.tip")))).build());
+        EditBox name = new EditBox(font, x, f.y() + NAMES, w - 50, 15, Component.literal(Tidepool.tr("voyage.crew.name")));
         name.setMaxLength(16);
         name.setHint(Component.literal(Tidepool.tr("voyage.crew.name")));
         name.setValue(typed);
@@ -75,7 +89,7 @@ public class ShipCrewScreen extends Screen {
             if (typed.isBlank()) return;
             send("name", typed.strip());
             typed = "";
-        }).bounds(f.right() - 12 - 46, f.y() + 69, 46, 17).theme(T).build());
+        }).bounds(f.right() - 12 - 46, f.y() + NAMES - 1, 46, 17).theme(T).build());
         List<String> names = List.copyOf(c.named().values());
         int pages = Math.max(1, (names.size() + ROWS - 1) / ROWS);
         page = Math.min(page, pages - 1);
@@ -112,8 +126,8 @@ public class ShipCrewScreen extends Screen {
         Tidepool.Rect f = frame();
         int x = f.x() + 12, w = f.w() - 24;
         T.titlePlate(g, font, Tidepool.tr("voyage.crew.title"), f.cx(), f.y() + 4);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew.fly"), w / 2 - 4), x, f.y() + 29, T.text(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew.rebuild"), w / 2 - 4), x, f.y() + 49, T.text(), false);
+        for (int i = 0; i < RIGHTS.length; i++) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew." + RIGHTS[i]), w / 2 - 4), x, f.y() + 29 + i * 20, T.text(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew.lock"), w / 2 - 4), x, f.y() + 29 + RIGHTS.length * 20, T.text(), false);
         List<String> names = List.copyOf(crew().named().values());
         for (int i = 0; i < ROWS && page * ROWS + i < names.size(); i++) g.drawString(font, names.get(page * ROWS + i), x + 2, rowY(i) + 3, T.text(), false);
         if (names.isEmpty()) {
