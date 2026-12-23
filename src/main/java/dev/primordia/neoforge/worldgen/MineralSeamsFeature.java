@@ -36,18 +36,22 @@ public class MineralSeamsFeature extends Feature<NoneFeatureConfiguration> {
         BlockState seam = Minerals.set(mineral).seam().get().defaultBlockState();
         RandomSource r = context.random();
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15, low = level.getMinBuildHeight() + 6;
-        int seams = 0;
+        int seams = 0, more = barren(level.getLevel()) ? PlanetMinerals.DEAD : 1;
         if (r.nextDouble() < PlanetMinerals.FLOOR) {
             int x = r.nextInt(16), z = r.nextInt(16), top = top(level, x0 + x, z0 + z);
             if (water(level, new BlockPos(x0 + x, top + PlanetMinerals.DEEP, z0 + z)) && lay(level, seam, r, x0, z0, x, top, z)) seams++;
         }
-        for (int n = 0; n < PlanetMinerals.LOOKS && seams < PlanetMinerals.SEAMS; n++) {
+        for (int n = 0; n < PlanetMinerals.LOOKS * more && seams < PlanetMinerals.SEAMS * more; n++) {
             int x = r.nextInt(16), z = r.nextInt(16), top = top(level, x0 + x, z0 + z) - PlanetMinerals.UNDER;
             if (top <= low) continue;
             int from = r.nextInt(100) < PlanetMinerals.HIGH ? Math.max(low, top - 40) : low;
             if (lay(level, seam, r, x0, z0, x, from + r.nextInt(top - from + 1), z)) seams++;
         }
         return seams > 0;
+    }
+
+    private static boolean barren(net.minecraft.server.level.ServerLevel level) {
+        return level instanceof PlanetLevel made ? made.recipe().life().isNone() : dev.primordia.neoforge.voyage.Planets.at(level).map(p -> p.life().isNone()).orElse(false);
     }
 
     /** The highest block of the land itself in a column, under any tree and water. */

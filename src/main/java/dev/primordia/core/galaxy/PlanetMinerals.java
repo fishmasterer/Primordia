@@ -41,6 +41,8 @@ public final class PlanetMinerals {
 
     /** How many places in a chunk are looked at for open rock, the most seams a chunk has, and the most blocks in one. */
     public static final int LOOKS = 56, SEAMS = 2, SEAM = 4;
+    /** How many times as many looks and seams a world has where nothing lives. */
+    public static final int DEAD = 2;
     /** Of the looks, how many in a hundred are near the top of the ground, where cliffs are. */
     public static final int HIGH = 35;
     /** How far under the top of its own column a seam lies, unless it is on a sea floor; and how deep that sea must be. */

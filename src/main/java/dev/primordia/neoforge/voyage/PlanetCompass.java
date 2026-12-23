@@ -128,6 +128,8 @@ public final class PlanetCompass {
                 if (c.seen().contains(team)) out.add(new Entry(Mark.CAMP, "", at));
                 else if (pulse && Math.hypot(c.x() + 0.5 - p.getX(), c.z() + 0.5 - p.getZ()) <= Bearings.PULSE_RANGE) out.add(new Entry(Mark.UNKNOWN, "", at));
             }));
+            if (pulse) for (var relic : RelicHunt.buried(p, id)) if (Math.hypot(relic.x() + 0.5 - p.getX(), relic.z() + 0.5 - p.getZ()) <= Bearings.PULSE_RANGE)
+                out.add(new Entry(Mark.UNKNOWN, "", new BlockPos(relic.x(), 0, relic.z())));
             var life = made.recipe().life();
             if (pulse && life.apex() && !firsts.contains(SurveyRules.APEX) && Math.hypot(life.lairX() + 0.5 - p.getX(), life.lairZ() + 0.5 - p.getZ()) <= Bearings.PULSE_RANGE)
                 out.add(new Entry(Mark.UNKNOWN, "", new BlockPos(life.lairX(), 0, life.lairZ())));

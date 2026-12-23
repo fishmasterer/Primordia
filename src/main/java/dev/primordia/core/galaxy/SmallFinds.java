@@ -61,8 +61,10 @@ public final class SmallFinds {
 
     /** How many kinds a planet has. */
     public static final int KINDS = 6;
-    /** The share of chunks with one: about one every three chunks, and one every two where nothing lives. */
-    public static final double SHARE = 0.32, DEAD_SHARE = 0.5;
+    /** The share of chunks with one: about one every three chunks, and twice as many where nothing lives. */
+    public static final double SHARE = 0.32, DEAD_SHARE = 0.62;
+    /** The share of a dead world's small finds that are puffcaps, its way of getting about. */
+    public static final double LEAPS = 0.2;
     /** The share of a planet's small finds that are pods, where there are any. */
     public static final double PODS = 0.3;
     /** Spots tried in a chunk before it goes without. */
@@ -77,6 +79,11 @@ public final class SmallFinds {
     public record Deck(long seed, List<Kind> kinds, double share) {
         public Deck {
             kinds = List.copyOf(kinds);
+        }
+
+        /** Whether nothing lives there. */
+        public boolean dead() {
+            return share >= DEAD_SHARE;
         }
     }
 
@@ -97,6 +104,10 @@ public final class SmallFinds {
         if (hazard) out.add(Kind.POD);
         out.add(Kind.GEODE);
         if (weather) out.add(Kind.BLOOM);
+        if (!alive) { // a digger's world, crossed in leaps
+            out.add(Kind.PUFF);
+            out.add(Kind.STAR_STONE);
+        }
         for (Kind k : Kind.values()) if (!out.contains(k) && k != Kind.POD && k != Kind.BLOOM && (k != Kind.CLUTCH || herds)) rest.add(k);
         SplittableRandom r = new SplittableRandom(seed ^ 0x510E527FADE682D1L);
         while (out.size() < KINDS) out.add(rest.remove(r.nextInt(rest.size())));
@@ -114,6 +125,7 @@ public final class SmallFinds {
         List<Kind> kinds = deck.kinds();
         boolean pods = kinds.contains(Kind.POD);
         if (pods && r.nextDouble() < PODS) return Optional.of(Kind.POD);
+        if (deck.dead() && r.nextDouble() < LEAPS) return Optional.of(Kind.PUFF);
         int from = pods ? 1 : 0;
         return Optional.of(kinds.get(from + r.nextInt(kinds.size() - from)));
     }

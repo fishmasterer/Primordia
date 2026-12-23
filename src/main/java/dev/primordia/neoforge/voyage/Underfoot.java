@@ -482,9 +482,14 @@ public final class Underfoot {
     }
 
     /** About eight blocks up at home's weight and higher where a body weighs less, and down softly. */
+    /** How hard a dead world's puffcap throws a body forward, in blocks a tick. */
+    private static final double LEAP = 1.1;
+
     private static void throwUp(ServerPlayer p, Planet planet) {
+        // Where nothing lives they grow fat, and throw a body the way it looks: a leap of forty blocks or so on a light world.
+        double on = planet.life().isNone() ? LEAP : 0, yaw = Math.toRadians(p.getYRot());
         Vec3 v = p.getDeltaMovement();
-        p.setDeltaMovement(v.x * 1.5, 1.25 * Math.sqrt(Math.min(1.5, planet.gravity())), v.z * 1.5);
+        p.setDeltaMovement(v.x * 1.5 - Math.sin(yaw) * on, 1.25 * Math.sqrt(Math.min(1.5, planet.gravity())), v.z * 1.5 + Math.cos(yaw) * on);
         p.hurtMarked = true;
         p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false, true));
     }

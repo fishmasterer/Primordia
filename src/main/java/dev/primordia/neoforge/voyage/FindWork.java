@@ -121,8 +121,11 @@ public final class FindWork {
         return firsts.contains(FindTasks.DONE + find) || firsts.contains(dev.primordia.core.voyage.FindRules.LOOT + find);
     }
 
-    private static String line(Site s, String what) {
-        return "voyage.find.task." + s.kind().id() + "." + what;
+    /** What a task tells its team, each a line of the find's own. */
+    private enum Say { ASK, GOT, GO, COUNT, LATE, WAY, DONE }
+
+    private static String line(Site s, Say what) {
+        return "voyage.find.task." + s.kind().id() + "." + what.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     // ---- the chest ------------------------------------------------------------------------------------------------
@@ -148,7 +151,7 @@ public final class FindWork {
             return true;
         }
         if (task != Task.RUN) g.begun = true;
-        Notify.alert(p, Notify.text(line(h.site(), "ask"), task == Task.RUN ? FindTasks.RUN : FindTasks.HOLD));
+        Notify.alert(p, Notify.text(line(h.site(), Say.ASK), task == Task.RUN ? FindTasks.RUN : FindTasks.HOLD));
         show(g, players(g));
         return false;
     }
@@ -227,7 +230,7 @@ public final class FindWork {
         hunt(g, in);
         g.level.sendParticles(ParticleTypes.END_ROD, mid.getX() + 0.5, mid.getY() + 1, mid.getZ() + 0.5, 3 + g.seconds, 4, 0.5, 4, 0.02);
         if (g.seconds >= FindTasks.HOLD) done(g, in.getFirst());
-        else for (ServerPlayer p : in) Notify.bar(p, Notify.Tone.HINT, line(g.site, "count"), FindTasks.HOLD - g.seconds);
+        else for (ServerPlayer p : in) Notify.bar(p, Notify.Tone.HINT, line(g.site, Say.COUNT), FindTasks.HOLD - g.seconds);
     }
 
     private static void beast(Going g, List<ServerPlayer> team) {
@@ -261,7 +264,7 @@ public final class FindWork {
                     done(g, p);
                     return;
                 }
-                for (ServerPlayer o : team) Notify.alert(o, Notify.text(line(g.site, "got"), g.got.size(), spots.size()));
+                for (ServerPlayer o : team) Notify.alert(o, Notify.text(line(g.site, Say.GOT), g.got.size(), spots.size()));
                 break;
             }
         }
@@ -289,7 +292,7 @@ public final class FindWork {
             for (ServerPlayer p : team) if (flat(p, start[0], start[1]) <= FindTasks.AT + 1) {
                 g.begun = true;
                 g.seconds = 0;
-                for (ServerPlayer o : team) Notify.alert(o, Notify.text(line(g.site, "go"), FindTasks.RUN));
+                for (ServerPlayer o : team) Notify.alert(o, Notify.text(line(g.site, Say.GO), FindTasks.RUN));
                 g.level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 1f, 1.5f);
                 return;
             }
@@ -303,11 +306,11 @@ public final class FindWork {
         int left = FindTasks.RUN - g.seconds;
         if (left <= 0) {
             g.begun = false;
-            for (ServerPlayer p : team) Notify.alert(p, Notify.text(line(g.site, "late")));
+            for (ServerPlayer p : team) Notify.alert(p, Notify.text(line(g.site, Say.LATE)));
             return;
         }
         for (ServerPlayer p : team) {
-            Notify.bar(p, Notify.Tone.HINT, line(g.site, "count"), left);
+            Notify.bar(p, Notify.Tone.HINT, line(g.site, Say.COUNT), left);
             if (left <= 10) p.playNotifySound(SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 0.7f, 1f);
         }
     }
@@ -319,7 +322,7 @@ public final class FindWork {
         g.load = null;
         g.begun = true;
         hide(g, 0);
-        Notify.alert(p, Notify.text(line(g.site, "ask")));
+        Notify.alert(p, Notify.text(line(g.site, Say.ASK)));
         g.level.playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 1f, 0.8f);
     }
 
@@ -361,7 +364,7 @@ public final class FindWork {
         }
         has.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, true, false));
         g.level.sendParticles(ParticleTypes.GLOW, has.getX(), has.getY() + has.getBbHeight() + 0.4, has.getZ(), 4, 0.2, 0.1, 0.2, 0);
-        Notify.bar(has, Notify.Tone.HINT, line(g.site, "way"), (int) Math.round(far));
+        Notify.bar(has, Notify.Tone.HINT, line(g.site, Say.WAY), (int) Math.round(far));
     }
 
     /** Where a carrier's load goes: a mine's mouth, or the nearest of their ship, their Landing Beacon and the landing pads. */
@@ -384,7 +387,7 @@ public final class FindWork {
             if (p != by && p.distanceTo(by) > FindTasks.WITH && flat(p, g.site.x(), g.site.z()) > FindTasks.WITH) continue;
             if (!Voyage.Data.get(p.server).addFirst(p.getUUID(), g.planet, FindTasks.DONE + g.find)) continue;
             Progression.giveDna(p, FindTasks.DNA, "a find's task on " + planet.name());
-            Notify.Toast.of("planet_firsts").title("voyage.life.site." + g.site.kind().id()).detail(Notify.text(line(g.site, "done"))).icon(icon(g.site.kind())).send(p);
+            Notify.Toast.of("planet_firsts").title("voyage.life.site." + g.site.kind().id()).detail(Notify.text(line(g.site, Say.DONE))).icon(icon(g.site.kind())).send(p);
             p.playNotifySound(PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.1f);
             // What was carried away is opened where it was brought: nobody walks back for it.
             if (g.task == Task.CARRY || g.task == Task.HAUL)

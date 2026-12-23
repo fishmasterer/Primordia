@@ -26,6 +26,8 @@ public final class Relics {
     public static final int SITE_CHANCE = 40;
     /** One planet with life in this many has a relic buried away from its sites, which the Survey Lens points to. */
     public static final int BURIED_ONE_IN = 3;
+    /** Where nothing lives there is always one, and in one of so many planets a second: a dead world is a digger's. */
+    public static final int DEAD_SECOND_ONE_IN = 2;
     /** How near you must stand to a buried relic for the lens to bring it up. */
     public static final int DIG_RANGE = 4;
 
@@ -91,6 +93,9 @@ public final class Relics {
 
     // ---- where they lie ----------------------------------------------------------------------------------------
 
+    /** What kind of ground a planet has for things to be buried in: a story planet's holds none. */
+    public enum Ground { STORY, LIVING, DEAD }
+
     /** Where a relic lies. */
     public enum Where {
         /** At one of a generated planet's sites: found by reaching it. */
@@ -122,15 +127,20 @@ public final class Relics {
      * @param life    whether anything lives there
      * @param edge    half the width of its charted area, for a buried relic's spot
      */
-    public static List<Placed> on(long worldSeed, String planetId, int sites, boolean waymark, boolean life, int edge) {
+    public static List<Placed> on(long worldSeed, String planetId, int sites, boolean waymark, Ground ground, int edge) {
         Random r = new Random(SpiceRules.mix(worldSeed * 31 + planetId.hashCode()) ^ 0x5E11C5L);
         List<String> all = all();
         List<Placed> out = new ArrayList<>();
         for (int i = 0; i < sites; i++) if (r.nextInt(100) < SITE_CHANCE) out.add(new Placed(all.get(r.nextInt(all.size())), Where.SITE, i, 0, 0));
         if (waymark) out.add(new Placed(all.get(r.nextInt(all.size())), Where.WAYMARK, 0, 0, 0));
-        if (life && r.nextInt(BURIED_ONE_IN) == 0) {
+        int buried = switch (ground) {
+            case STORY -> 0;
+            case LIVING -> r.nextInt(BURIED_ONE_IN) == 0 ? 1 : 0;
+            case DEAD -> r.nextInt(DEAD_SECOND_ONE_IN) == 0 ? 2 : 1;
+        };
+        for (int i = 0; i < buried; i++) {
             int reach = Math.max(32, edge / 2);
-            out.add(new Placed(all.get(r.nextInt(all.size())), Where.BURIED, 0, r.nextInt(2 * reach + 1) - reach, r.nextInt(2 * reach + 1) - reach));
+            out.add(new Placed(all.get(r.nextInt(all.size())), Where.BURIED, i, r.nextInt(2 * reach + 1) - reach, r.nextInt(2 * reach + 1) - reach));
         }
         return out;
     }

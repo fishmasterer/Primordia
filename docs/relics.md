@@ -16,6 +16,7 @@ together with those you found before you joined.
 | A generated planet's site (ruin, wreck, vault and so on) | 40 in 100 sites hold one. Reaching the site gives it |
 | A story planet's Waymark | Each has one. Taking the mark gives it |
 | Buried, on 1 in 3 generated planets with life | The Survey Lens points to it (crouch, or once there is nothing else to point to). Standing within 4 blocks and using the lens brings it up |
+| Buried, on every generated planet without life | One, and a second on half of them, found the same way |
 
 Derelicts and asteroid belts can be added as more `Where` kinds later. Taking the relic of a site sometimes starts an
 adventure close by (`docs/adventures.md`).
