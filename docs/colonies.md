@@ -84,6 +84,11 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
   of its colonies' blights. If the sickness fails, the colony's planet drops a level.
 
+## Sanctuary
+
+Spore's zoo planets, as something a town makes ([young-worlds.md](young-worlds.md)): the last tab of the Outpost
+block's screen on a Living planet.
+
 ## Debug commands (operators)
 
 | Command | Does |

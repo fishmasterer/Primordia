@@ -191,6 +191,7 @@ public final class PlanetChanges {
     private static boolean wild(CompoundTag e) {
         if (!e.getString("id").equals(CREATURE)) return false;
         CompoundTag own = e.getCompound(dev.primordia.neoforge.entity.CreatureRecord.KEY);
+        if (e.getCompound("NeoForgeData").contains(dev.primordia.neoforge.voyage.Sanctuaries.TAG)) return false; // brought here by ship
         return !e.hasUUID("Owner") && !e.contains("leash") && e.getString(CreatureEntity.TAG_GIVEN_NAME).isEmpty()
                 && own.getString("group_owner").isEmpty() && !own.contains("kept_at") && !own.contains("bond")
                 && !holdsMore(e.getList("Passengers", Tag.TAG_COMPOUND));
