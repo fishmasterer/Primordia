@@ -697,6 +697,9 @@ public final class ShipMesh {
     /** How far the painted frame of a window stands into the view, in blocks of the room. */
     private static final double POST = 0.22;
 
+    /** How far back in a cockpit's cell the pilot sits, in sixteenths from its back. */
+    public static final float PILOT = 8;
+
     private static List<Seat> seated(ShipLayout l, float[] origin) {
         List<Placed> rooms = new ArrayList<>(l.modules().stream().filter(p -> p.variant().map(v -> v.gives().seats() > 0).orElse(false)).toList());
         rooms.sort(Comparator.comparing((Placed p) -> p.variant().orElseThrow().kind() == ModuleKind.STATION)
@@ -711,7 +714,8 @@ public final class ShipMesh {
                 int k = i - first, row = k < 0 ? 0 : k / 2;
                 boolean alone = k < 0 || k % 2 == 0 && i == n - 1;
                 float c = ShipLayout.SCALE;
-                float[] s = spot(p, (alone ? 8 : k % 2 == 0 ? 4 : 12) * c, 5 * c, (k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6) * c);
+                // The pilot sits well back under the glass, not in the nose, so all of them is inside it.
+                float[] s = spot(p, (alone ? 8 : k % 2 == 0 ? 4 : 12) * c, 5 * c, (k < 0 ? PILOT : (first == 1 ? 2.5f : 8) - row * 6) * c);
                 out.add(new Seat(p, new double[]{(s[0] + origin[0]) / 16.0, (s[1] + origin[1]) / 16.0, (s[2] + origin[2]) / 16.0}));
             }
         }
