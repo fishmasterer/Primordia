@@ -623,6 +623,10 @@ public final class EmpireRealms {
             return kept + " " + waits + " " + marks + " " + told;
         }
 
+        public List<YoungEmpire> forTestsYoung() {
+            return young;
+        }
+
         /** Everything kept of empires with minds, in one line, to compare before and after a restart. */
         public String forTestsMinds() {
             Map<String, Object> kept = new TreeMap<>();

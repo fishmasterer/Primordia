@@ -49,6 +49,8 @@ public final class PlanetCityTests {
         mended();
         roads();
         looks();
+        monoliths();
+        youngEmpires();
         System.out.println("Planet city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -288,5 +290,92 @@ public final class PlanetCityTests {
             last = now;
         }
         check("and is done with its ship", CityLook.tower(CityRules.TO_SPACE, true, "red").size() > last);
+    }
+
+    private static final String US = "town:us", THEM = "town:them";
+
+    private static PlanetPeople tribe() {
+        List<Camp> camps = List.of(PlanetPeopleTests.camp(0, 8, 12, 20), PlanetPeopleTests.camp(1, 8, 12, 20));
+        return new PlanetPeople("primordia:galaxy/7/1", 99, 0, camps, List.of(new PlanetPeople.Bond(0, 1, PlanetPeople.Tie.FEUD)));
+    }
+
+    /** Dawns until something happened, or -1. */
+    private static int until(PlanetPeople[] p, java.util.function.Predicate<PlanetPeople> done, boolean teamHere, boolean space) {
+        for (int d = 1; d <= 60; d++) {
+            PlanetPeople now = teamHere ? UpliftRules.dawn(p[0]).people() : p[0];
+            // Only a Monolith's own work is under test, so the camps' days are left out.
+            now = now.cities().isPresent() ? CitySim.catchUp(now, now.day() + 1, NONE, space, Set.of(US), teamHere ? UpliftRules.HASTE : 0).people() : now.withDay(now.day() + 1);
+            p[0] = now;
+            if (done.test(now)) return d;
+        }
+        return -1;
+    }
+
+    private static boolean inSpace(PlanetPeople p) {
+        return p.cities().filter(c -> c.program().stage() == Cities.Stage.SPACE).isPresent();
+    }
+
+    private static void monoliths() {
+        PlanetPeople t = tribe();
+        Camp c = t.camps().get(0);
+        check("no people near", UpliftRules.refusal(t, c.x() + 5000, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.NOBODY)));
+        check("one each", UpliftRules.refusal(t, c.x() + 5, c.z(), true).equals(java.util.Optional.of(UpliftRules.No.ONE_EACH)));
+        check("by a camp", UpliftRules.refusal(t, c.x() + UpliftRules.REACH, c.z(), false).isEmpty() && UpliftRules.refusal(t, c.x() - UpliftRules.REACH - 1, c.z(), false).isPresent());
+        PlanetPeople on = UpliftRules.start(t, US, c.x() + 5, 70, c.z(), 3);
+        check("it is at work, and they remember who", on.uplift().rising() && on.uplift().camp() == 0 && on.camps().stream().allMatch(x -> x.memories().getOrDefault(US, java.util.Map.of()).containsKey(PeopleMemory.UPLIFTED)));
+        check("one to a planet", UpliftRules.refusal(on, c.x() + 5, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.TAKEN)));
+
+        PlanetPeople[] p = {on};
+        check("nothing moves while its team is away", until(p, x -> x.cities().isPresent(), false, true) == -1);
+        p[0] = on;
+        check("a village after two dawns", until(p, x -> x.cities().isPresent(), true, true) == UpliftRules.STEP);
+        City v = p[0].cities().orElseThrow().cities().get(0);
+        check("where the camp was, in its name, with its memories", v.x() == c.x() && v.z() == c.z() && v.name().equals(c.name()) && v.size() == CitySize.VILLAGE && v.remembers(US, PeopleMemory.UPLIFTED));
+        check("and the camp is no camp now, nor in a feud", p[0].grown(0) && !p[0].grown(1) && p[0].tie(0, 1) != PlanetPeople.Tie.FEUD);
+        PlanetPeople village = p[0];
+        check("a town two later", until(p, x -> x.cities().orElseThrow().cities().get(0).size() == CitySize.TOWN, true, true) == UpliftRules.STEP);
+        check("a city two later, its tower begun", until(p, x -> x.cities().orElseThrow().cities().get(0).size() == CitySize.CITY, true, true) == UpliftRules.STEP
+                && p[0].cities().orElseThrow().program().stage() == Cities.Stage.BUILDING);
+        p[0] = on;
+        int all = until(p, PlanetCityTests::inSpace, true, false);
+        check("a camp reaches space in the days the Journal says, whatever the server's option: " + all, all == UpliftRules.dawns(true) || all == UpliftRules.dawns(true) - 1);
+
+        // Taken up again: they stay what they are, and another may begin where it left off.
+        PlanetPeople left = UpliftRules.stop(village);
+        check("taken up, the village stays", !left.uplift().rising() && left.cities().equals(village.cities()) && left.grown(0));
+        check("and another may go on from there", UpliftRules.refusal(left, v.x() + 30, v.z(), false).isEmpty());
+        p[0] = UpliftRules.start(left, THEM, v.x() + 30, 70, v.z(), 9);
+        check("as far as space", p[0].uplift().team().equals(THEM) && until(p, PlanetCityTests::inSpace, true, true) > 0);
+
+        // By a city: the wars stop and the tower begins at once.
+        PlanetPeople world = new PlanetPeople("primordia:galaxy/9/0", 5, 0, List.of(), List.of()).withCities(nations(5, 3, 2));
+        City small = world.cities().orElseThrow().cities().stream().filter(x -> x.size() == CitySize.TOWN).findFirst().orElse(world.cities().orElseThrow().cities().get(0));
+        p[0] = UpliftRules.start(world, US, small.x() + 50, 70, small.z(), 1);
+        Cities up = p[0].cities().orElseThrow();
+        check("wars stop", world.cities().orElseThrow().atWar() && !up.atWar() && up.program().stage() == Cities.Stage.BUILDING);
+        check("the city it stands by is the one that goes", UpliftRules.launches(p[0]).index() == small.index());
+        int days = until(p, PlanetCityTests::inSpace, true, true);
+        check("seven dawns from a city: " + days, days == UpliftRules.dawns(false));
+        check("and the wars never came back", !p[0].cities().orElseThrow().atWar());
+        check("the days the Journal gives", UpliftRules.dawns(true) == 13 && UpliftRules.dawns(false) == 7);
+    }
+
+    private static void youngEmpires() {
+        var g = dev.primordia.core.galaxy.Galaxy.generate(42, 300);
+        var star = g.stars().stream().filter(s -> dev.primordia.core.galaxy.EmpireGen.holdable(g, s) && !s.planets().isEmpty()).findFirst().orElseThrow();
+        int at = star.address();
+        check("home is their own star", dev.primordia.core.galaxy.YoungEmpire.home(g, at, Set.of()).equals(java.util.Optional.of(at)));
+        int next = dev.primordia.core.galaxy.YoungEmpire.home(g, at, Set.of(at)).orElseThrow();
+        check("or the nearest free one", next != at && dev.primordia.core.galaxy.EmpireGen.holdable(g, g.stars().get(next)));
+        Set<Integer> every = new HashSet<>();
+        g.stars().forEach(s -> every.add(s.address()));
+        check("or none", dev.primordia.core.galaxy.YoungEmpire.home(g, at, every).isEmpty());
+        int near = dev.primordia.core.galaxy.YoungEmpire.home(g, g.home().address(), Set.of()).orElseThrow();
+        check("never the home star", near != g.home().address());
+        var a = dev.primordia.core.galaxy.YoungEmpire.of("primordia:galaxy/9/0", 5, "Oruvi", RivalTrait.BUILDER, 0xFF0000, at, US, 4, Set.of());
+        check("its id is a side's", dev.primordia.core.voyage.Empire.idOf(dev.primordia.core.voyage.Empire.side(a.id())).equals(a.id()) && dev.primordia.core.galaxy.YoungEmpire.is(a.id()));
+        check("named after its city", a.name().startsWith("the Oruvi "));
+        check("never by a name that is taken", !dev.primordia.core.galaxy.YoungEmpire.of("primordia:galaxy/9/0", 5, "Oruvi", RivalTrait.BUILDER, 0, at, US, 4, Set.of(a.name())).name().equals(a.name()));
+        check("one star to begin with", a.realm().stars().equals(List.of(at)) && a.realm().home() == at);
     }
 }

@@ -97,4 +97,14 @@ public final class YoungEmpires {
     public static java.util.List<YoungEmpire> all(MinecraftServer server) {
         return EmpireRealms.Data.get(server).young;
     }
+
+    /** Undoes one, as if its people had never left. */
+    public static void forTestsForget(MinecraftServer server, String planet) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String id = YoungEmpire.id(planet);
+        d.young = d.young.stream().filter(y -> !y.planet().equals(planet)).toList();
+        d.means.remove(id);
+        EmpireRealms.land(server).values().removeIf(id::equals);
+        d.setDirty();
+    }
 }

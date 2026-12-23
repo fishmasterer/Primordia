@@ -104,7 +104,7 @@ public final class Monoliths {
     /** Lets one down from the ship a player sits in. */
     static boolean letDown(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship)) return false;
-        String no = ship.stats().room() <= 0 ? "no_bay" : below(ship).isEmpty() ? "too_high" : "";
+        String no = ship.design().of(dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).isEmpty() ? "no_bay" : below(ship).isEmpty() ? "too_high" : "";
         if (!no.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.monolith.no." + no);
             return false;
@@ -124,7 +124,7 @@ public final class Monoliths {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (!(p.getVehicle() instanceof ShipEntity ship) || !p.getMainHandItem().is(Voyage.MONOLITH_ITEM.get())) continue;
             BlockPos at = below(ship).orElse(null);
-            String no = ship.stats().room() <= 0 ? "no_bay" : at == null ? "too_high" : refusal(p, p.serverLevel(), at).orElse("");
+            String no = ship.design().of(dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).isEmpty() ? "no_bay" : at == null ? "too_high" : refusal(p, p.serverLevel(), at).orElse("");
             if (!no.isEmpty()) {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.monolith.no." + no);
                 continue;
@@ -170,7 +170,7 @@ public final class Monoliths {
         boolean own = u.team().equals(PlanetPeoples.team(p.server, p.getUUID()));
         Notify.newsAll(p.server, members(p.server, u.team()), own ? Notify.Tone.NOTE : Notify.Tone.DANGER, own ? "voyage.monolith.taken_up" : "voyage.monolith.lost", name(people));
         PlanetPeoples.put(p.server, UpliftRules.stop(people));
-        if (own && !p.isCreative()) net.minecraft.world.level.block.Block.popResource(level, foot, Voyage.MONOLITH_ITEM.get().getDefaultInstance());
+        if (own && !p.gameMode.isCreative()) p.getInventory().placeItemBackInInventory(Voyage.MONOLITH_ITEM.get().getDefaultInstance());
     }
 
     /** Whether a column of a growing city is left alone: the Monolith's own, and land somebody has claimed. */

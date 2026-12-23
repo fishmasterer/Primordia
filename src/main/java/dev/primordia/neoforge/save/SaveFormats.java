@@ -527,7 +527,15 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::campsRememberByKind)
             .step(2, Versioned.introduced())
+            .step(3, SaveFormats::monolithsAtWork)
             .build();
+
+    /** v4 (Monoliths): {@code uplift} says which camp or city a Monolith raises, where it stands and how far it is. Nothing ever wrote the shape from before. */
+    static CompoundTag monolithsAtWork(CompoundTag in) {
+        CompoundTag peoples = in.getCompound("peoples");
+        for (String planet : peoples.getAllKeys()) peoples.getCompound(planet).remove("uplift");
+        return in;
+    }
 
     /**
      * P5-b: a camp keeps one memory a kind for each team, as brief G's engine does, where P5-a kept a list of events.
