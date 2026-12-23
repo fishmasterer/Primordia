@@ -631,7 +631,7 @@ public final class ShipTools {
 
     /**
      * A Static lance struck a ship: sparks. A Corsair with its engines stopped limps while its shield holds and is adrift
-     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's, the Gloam's) gives
+     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's) gives
      * up its cargo as before.
      */
     static void lanced(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {

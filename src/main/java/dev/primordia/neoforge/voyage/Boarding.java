@@ -317,7 +317,7 @@ public final class Boarding {
         Set<UUID> seen = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             ShipEntity ship = Jumps.piloting(p).orElse(null);
-            if (ship == null || !hasCollar(ship) || ship.docked() != 0) continue;
+            if (ship == null || !hasCollar(ship) || ship.docked() != 0 || collaredTo(ship.getUUID()) != null) continue;
             ServerLevel level = (ServerLevel) ship.level();
             Voids.CorsairEntity near = null;
             for (Voids.CorsairEntity c : level.getEntitiesOfClass(Voids.CorsairEntity.class, ship.getBoundingBox().inflate(BoardRules.COLLAR_RANGE + 16),
@@ -348,6 +348,18 @@ public final class Boarding {
         joining.get().keySet().retainAll(seen);
     }
 
+    /** The boarding a ship's collar is joined to, if any. */
+    @Nullable
+    static Party collaredTo(UUID ship) {
+        for (Party b : parties.get().values()) if (!b.over() && ship.equals(b.collarShip)) return b;
+        return null;
+    }
+
+    /** Whether a ship's collar is joined to a prize, so it can't dock to another ship meanwhile. */
+    static boolean collared(ShipEntity ship) {
+        return collaredTo(ship.getUUID()) != null;
+    }
+
     /** Someone used the hatch inside their own ship: if its collar is joined to a prize, they cross into it. Whether it was for this. */
     static boolean throughHatch(ServerPlayer p, int plot) {
         for (Party b : parties.get().values()) {
@@ -366,6 +378,11 @@ public final class Boarding {
         ShipEntity ship = Jumps.find(server, b.collarShip).orElse(null);
         if (ship != null && prize != null && collarGap(ship, prize) <= BoardRules.COLLAR_RANGE + 6) return;
         b.collarShip = null;
+        // Those who crossed by it now leave by the prize's door, beside it, not back into a ship that flew off.
+        if (prize != null) {
+            Vec3 by = prize.position().add(0, prize.getBbHeight() + 0.5, 0);
+            b.back.replaceAll((id, back) -> back.ownShip() != null && back.dim().equals(Voyage.dim(Interiors.level(server))) ? new Back(Voyage.dim(prize.level()), by, null) : back);
+        }
         for (ServerPlayer p : aboard(server, b)) Notify.bar(p, Notify.Tone.DANGER, "voyage.board.collar_broke");
     }
 
@@ -446,7 +463,7 @@ public final class Boarding {
             boolean anyone = Interiors.anyone(server, b.plot);
             if (prize != null) Jumps.hold((ServerLevel) prize.level(), prize.blockPosition()); // the prize stays while anyone is inside
             holdCollar(server, b, prize);
-            if (anyone) b.emptySince = -1;
+            if (anyone || b.falls.isEmpty()) b.emptySince = -1; // nobody has crossed yet (a collar's crew is on its way): no clock
             else if (b.emptySince < 0) b.emptySince = now;
             if (prize == null || !prize.isAlive() || now - b.started >= BoardRules.MOST_SECONDS * 20
                     || !anyone && now - b.emptySince >= BoardRules.EMPTY_SECONDS * 20) end(server, b, true);

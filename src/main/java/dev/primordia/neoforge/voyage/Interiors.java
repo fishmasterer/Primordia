@@ -345,7 +345,7 @@ public final class Interiors {
         return level != null && level.dimension() == KEY;
     }
 
-    private static ServerLevel level(MinecraftServer server) {
+    static ServerLevel level(MinecraftServer server) {
         return java.util.Objects.requireNonNull(server.getLevel(KEY), "The ships' insides aren't open");
     }
 
@@ -826,7 +826,7 @@ public final class Interiors {
             for (int rx = c.x() >> 9; rx <= (c.x() + Rooms.WIDE - 1) >> 9 && !there; rx++)
                 for (int rz = c.z() >> 9; rz <= (c.z() + Rooms.LONG - 1) >> 9 && !there; rz++)
                     there = java.nio.file.Files.exists(root.resolve("region").resolve("r." + rx + "." + rz + ".mca"));
-            if ((there || always) && !Boarding.hostile(plot)) clearPlot(server, plot);
+            if ((there || always) && !Boarding.hostile(plot) && !Voyage.Data.get(server).plots.containsKey(plot)) clearPlot(server, plot);
         }
     }
 

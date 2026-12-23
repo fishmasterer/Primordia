@@ -503,6 +503,8 @@ public class MakerGameTests {
             Voids.CorsairEntity c = adriftShip(y, p, y.pad.above(8));
             helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsCollar(p, mine, c) != null, "The collar joins");
             int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c) == plot, "Nobody has crossed yet, and it waits for them");
             helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, mine), "Inside our own ship");
             int own = dev.primordia.neoforge.voyage.Interiors.plotOf(p);
             helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own) && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == plot,
