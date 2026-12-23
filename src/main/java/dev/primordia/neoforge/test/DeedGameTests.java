@@ -313,8 +313,12 @@ public final class DeedGameTests {
                 dev.primordia.neoforge.voyage.Galaxies.forTestsOrbit(t.p, star);
                 t.use();
                 helper.assertTrue(land.get(star).equals(dev.primordia.core.galaxy.EmpireLand.TOWN + t.town.id()), "The star turns to the town, not the player: " + land.get(star));
+                land.put(star, had);
+                ShipPowers.forTestsRested(t.p);
+                t.keeps("Five days of play before the town's faith turns another");
             } finally {
                 land.put(star, had);
+                ShipPowers.forTestsForgetFrenzy(t.p.server, t.town.id());
             }
         }, A, A, A, P);
     }

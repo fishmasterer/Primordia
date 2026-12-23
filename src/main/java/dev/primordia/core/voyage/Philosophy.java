@@ -64,6 +64,8 @@ public enum Philosophy {
     public static final int CLING_RANGE = 64, CLING_SECONDS = 20;
     /** Scientist's Gravitation Wave: how near the pilot an empire's post must be to be levelled, in blocks. */
     public static final int WAVE_RANGE = 96;
+    /** Zealot's Fanatical Frenzy: days the town must play before it may turn another star. */
+    public static final int FRENZY_REST_DAYS = 5;
 
     public final Path path;
     public final String displayName;

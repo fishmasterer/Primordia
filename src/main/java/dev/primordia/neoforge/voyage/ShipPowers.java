@@ -364,6 +364,9 @@ public final class ShipPowers {
      * broken. Never an empire's home star or the Gloam's, never a star a town holds, and never where another town has a
      * colony at this star. Where there is no star to turn, ours: the nearest empire's war party fights for the pilot.
      */
+    /** The key of a town's Frenzy rest among an empire's asks: the day it ends, put back a day for each day the town didn't play. */
+    static final String FRENZY_KEY = "|frenzy";
+
     private static boolean frenzy(ServerPlayer p, ServerLevel level, ShipEntity ship) {
         Town town = Voyage.town(p).orElse(null);
         Star at = Galaxies.at(p);
@@ -374,6 +377,21 @@ public final class ShipPowers {
         for (Outpost o : Voyage.Data.get(p.server).allOutposts())
             if (!o.town().equals(town.id()) && EmpireRealms.starOf(p.server, o.planet()).map(s -> s.address() == at.address()).orElse(false))
                 return refuse(p, "voyage.power.another_town");
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        long today = WorldClock.day(p.server);
+        Long rest = d.offers.get(town.id() + FRENZY_KEY);
+        if (rest != null && rest >= today) return refuse(p, "voyage.power.frenzy_rest", rest - today + 1);
+        // Another town's paid progress with this empire stands: its pact's bar toward a star, or an open job at this star.
+        String mine = town.id().toString();
+        for (var x : d.pacts.entrySet())
+            if (!x.getKey().startsWith(mine) && x.getKey().endsWith("|" + empire) && x.getValue() > 0) return refuse(p, "voyage.power.frenzy_pact");
+        for (var x : d.boards.entrySet()) {
+            if (x.getKey().startsWith(mine) || !x.getKey().endsWith("|" + empire)) continue;
+            for (var j : x.getValue().open)
+                if (EmpireRealms.starOf(p.server, j.target()).map(s -> s.address() == at.address()).orElse(false)) return refuse(p, "voyage.power.frenzy_job");
+        }
+        d.offers.put(town.id() + FRENZY_KEY, today + Philosophy.FRENZY_REST_DAYS);
+        d.setDirty();
         EmpireRealms.give(p.server, at.address(), town.id());
         Empires.addNews(p.server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_TAKEN, empire, dev.primordia.core.galaxy.EmpireLand.TOWN + town.id(),
                 dev.primordia.core.galaxy.EmpireLand.STAR + at.address(), WorldClock.day(p.server)));
@@ -483,6 +501,11 @@ public final class ShipPowers {
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------
+
+    /** Forgets a town's Frenzy rest. */
+    public static void forTestsForgetFrenzy(MinecraftServer server, java.util.UUID town) {
+        EmpireRealms.Data.get(server).offers.remove(town + FRENZY_KEY);
+    }
 
     /** Forgets a day's use, so a test can go again. */
     public static void forTestsRested(ServerPlayer p) {
