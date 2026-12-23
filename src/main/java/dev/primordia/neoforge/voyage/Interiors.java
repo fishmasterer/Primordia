@@ -115,7 +115,7 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> MEDIC = Voyage.BLOCKS.register("ship_medic", () -> new PanelBlock(Rooms.Piece.MEDIC, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> ENGINE_BOARD = Voyage.BLOCKS.register("ship_engine_board", () -> new PanelBlock(Rooms.Piece.ENGINE_BOARD, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> STUDY_BENCH = Voyage.BLOCKS.register("ship_study_bench", () -> new PanelBlock(Rooms.Piece.STUDY_BENCH, shell().noOcclusion().lightLevel(s -> 5)));
-    public static final DeferredBlock<PieceBlock> CHART_TABLE = Voyage.BLOCKS.register("ship_chart_table", () -> new PanelBlock(Rooms.Piece.CHART_TABLE, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> CHART_TABLE = Voyage.BLOCKS.register("ship_chart_table", () -> new TableBlock(Rooms.Piece.CHART_TABLE, shell().noOcclusion().lightLevel(s -> 5)));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -1188,6 +1188,20 @@ public final class Interiors {
         /** What using this one does. */
         Rooms.Piece piece(BlockState state, Level level, BlockPos pos) {
             return piece;
+        }
+    }
+
+    /** The chart table: a panel whose screen lies flat on a waist-high top, so it stands as the table does. */
+    public static class TableBlock extends PanelBlock {
+        private static final VoxelShape TOP = net.minecraft.world.level.block.Block.box(0, 0, 0, 16, 15, 16);
+
+        TableBlock(Rooms.Piece piece, Properties props) {
+            super(piece, props);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return TOP;
         }
     }
 
