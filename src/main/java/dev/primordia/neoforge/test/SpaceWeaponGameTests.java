@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.test;
 
-import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
@@ -35,10 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 /** The Space stage's weapon parts: what stuns, who is knocked out, and winning them over (core.companion.WeaponRules). */
 @GameTestHolder(Primordia.MODID)
@@ -67,8 +63,8 @@ public final class SpaceWeaponGameTests {
         return c;
     }
 
-    private static DamageSource weapon(ServerPlayer p, boolean stuns, Map<UUID, Float> done) {
-        return new Stuns.Weapon(p.damageSources().playerAttack(p), stuns, done);
+    private static DamageSource weapon(ServerPlayer p, boolean stuns) {
+        return new Stuns.Weapon(p.damageSources().playerAttack(p), stuns);
     }
 
     /** One hit, past the moment of safety after the last. */
@@ -78,7 +74,7 @@ public final class SpaceWeaponGameTests {
     }
 
     private static void knockOut(GameTestHelper helper, CreatureEntity c, ServerPlayer p) {
-        hit(c, weapon(p, true, new HashMap<>()), 500);
+        hit(c, weapon(p, true), 500);
         helper.assertTrue(c.isKnockedOut() && c.isAlive() && c.getHealth() == 1, "Knocked out at 1 health: " + c.getHealth());
     }
 
@@ -94,9 +90,9 @@ public final class SpaceWeaponGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(c.isKnockedOut() && c.getHealth() == 1, "Not out yet: " + c.getHealth());
             helper.assertFalse(hit(c, p.damageSources().generic(), 5), "Nothing but a player harms it now");
-            helper.assertFalse(hit(c, weapon(p, true, new HashMap<>()), 5), "Nor another stun");
+            helper.assertFalse(hit(c, weapon(p, true), 5), "Nor another stun");
             helper.assertTrue(c.getTarget() == null && !dev.primordia.neoforge.voyage.Specimens.mayLift(p, null, c), "No beam lifts it");
-            hit(c, weapon(p, false, new HashMap<>()), 50);
+            hit(c, weapon(p, false), 50);
             helper.assertFalse(c.isAlive(), "A blow meant to kill does");
         });
     }
@@ -114,14 +110,35 @@ public final class SpaceWeaponGameTests {
         PlayerShots.hold(p, false);
         PlayerShots.tick(p, now + tell + 21);
         helper.assertTrue(bolts(helper, p) == 1, "Let go, it leaves");
-        ActiveAbility beam = ActiveAbility.slot(3, Forms.abilities(p)).orElseThrow();
-        helper.assertTrue(ActiveAbilities.cooldownLeft(p, beam) >= beam.cooldownTicks && !ActiveAbilities.use(p, 3), "And only then it recharges, in full");
         ActiveAbilities.resetForTest(p);
         helper.assertTrue(ActiveAbilities.use(p, 3), "Again");
         PlayerShots.hold(p, true);
         PlayerShots.tick(p, now + tell + dev.primordia.core.companion.ShotFeel.HOLD_TICKS);
         helper.assertTrue(bolts(helper, p) == 2, "It goes by itself in the end");
         helper.succeed();
+    }
+
+    /** Six beams one after another, and then it is too hot until it cools. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 400)
+    public static void aPartOverheatsAndCools(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "beam_organ");
+        int[] fired = {0};
+        long[] hotAt = {0};
+        helper.onEachTick(() -> {
+            long now = helper.getLevel().getGameTime();
+            if (hotAt[0] == 0) {
+                if (ActiveAbilities.use(p, 3)) {
+                    PlayerShots.tick(p, now + dev.primordia.core.companion.Shot.BEAM.tell());
+                    fired[0]++;
+                    if (PlayerShots.strain(p).overheated()) hotAt[0] = now;
+                }
+            } else if (now - hotAt[0] == 60) helper.assertFalse(ActiveAbilities.use(p, 3), "Too hot to fire");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hotAt[0] > 0 && helper.getLevel().getGameTime() - hotAt[0] > 61 && !PlayerShots.strain(p).spent(helper.getLevel().getGameTime()), "Still hot, or never was: " + fired[0]);
+            helper.assertTrue(fired[0] == dev.primordia.core.companion.Strain.shots(dev.primordia.core.companion.Shot.BEAM), "After " + fired[0] + " shots");
+            helper.assertTrue(ActiveAbilities.use(p, 3), "Cold, it fires again");
+        });
     }
 
     private static int bolts(GameTestHelper helper, ServerPlayer p) {
@@ -178,10 +195,10 @@ public final class SpaceWeaponGameTests {
         ServerPlayer p = player(helper);
         CreatureEntity g = wild(helper);
         g.setRank(dev.primordia.core.progress.StageGoals.Rank.GIANT);
-        for (int i = 0; i < 5; i++) hit(g, weapon(p, true, new HashMap<>()), 5000);
+        for (int i = 0; i < 5; i++) hit(g, weapon(p, true), 5000);
         helper.assertTrue(g.isAlive() && !g.isKnockedOut() && g.getHealth() >= 1, "A giant keeps its feet: " + g.getHealth());
         var pig = helper.spawn(EntityType.PIG, new BlockPos(1, 1, 5));
-        hit(pig, weapon(p, true, new HashMap<>()), 500);
+        hit(pig, weapon(p, true), 500);
         helper.assertTrue(pig.isAlive() && pig.getHealth() == 1 && pig.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "A pig reels: " + pig.getHealth());
         helper.succeed();
     }
@@ -194,14 +211,17 @@ public final class SpaceWeaponGameTests {
             other.setHealth(other.getMaxHealth());
             float before = other.getHealth();
             p.server.setPvpAllowed(false);
-            hit(other, weapon(p, true, new HashMap<>()), 40);
+            hit(other, weapon(p, true), 40);
             helper.assertTrue(other.getHealth() == before && !other.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "With fights between players off, nothing at all");
             p.server.setPvpAllowed(true);
-            Map<UUID, Float> one = new HashMap<>();
-            for (int i = 0; i < 3; i++) hit(other, weapon(p, false, one), 40);
+            for (int i = 0; i < 3; i++) hit(other, weapon(p, false), 40);
             helper.assertTrue(before - other.getHealth() > 0 && before - other.getHealth() <= WeaponRules.PLAYER_CAP + 0.01f, "Took " + (before - other.getHealth()));
+            float held = other.getHealth();
+            hit(other, weapon(p, true), 40);
+            helper.assertTrue(other.getHealth() == held, "Nor does a stun after it add more");
+            Stuns.resetForTest(); // five seconds later
             other.setHealth(2);
-            hit(other, weapon(p, true, new HashMap<>()), 40);
+            hit(other, weapon(p, true), 40);
             p.server.setPvpAllowed(false);
             helper.assertTrue(other.isAlive() && other.getHealth() == 1 && other.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Left at 1 and slowed: " + other.getHealth());
             helper.succeed();

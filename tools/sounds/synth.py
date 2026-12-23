@@ -391,6 +391,14 @@ def shot_charge(rng, sec, lo, hi, buzz):
     return norm(fade(tone * np.linspace(0.1, 1, n) ** 1.5, 0.02), 0.5)
 
 
+def shot_overheat(rng):
+    """A part run too hot: a falling groan under a long hiss of steam."""
+    total, n = 0.9, int(0.9 * SR)
+    hiss = highpass(noise(rng, total), 3000) * env(n, 0.03, 0.8, 3) * 0.5
+    groan = sine(np.linspace(260, 90, n), total) * env(n, 0.02, 0.5, 4) * 0.5
+    return norm(fade(mix(hiss, groan), 0.05), 0.7)
+
+
 def shot_mark(rng, notes):
     """What your shot did: a dry tick for a hit, two falling notes for a knockout."""
     total = 0.08 + 0.11 * len(notes)
@@ -447,6 +455,7 @@ def render():
     S["shot/charge_rail"] = (255, lambda r: shot_charge(r, 1.2, 90, 720, 0.4))
     S["shot/charge_stun"] = (256, lambda r: shot_charge(r, 0.8, 160, 520, 0.8))
     S["shot/charge_sparks"] = (257, lambda r: shot_charge(r, 0.8, 300, 900, 0.9))
+    S["shot/overheat"] = (260, shot_overheat)
     S["shot/mark_hit"] = (258, lambda r: shot_mark(r, (1900,)))
     S["shot/mark_out"] = (259, lambda r: shot_mark(r, (880, 587)))
     S.update(voices.render())

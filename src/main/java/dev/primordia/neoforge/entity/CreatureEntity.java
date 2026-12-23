@@ -2438,9 +2438,9 @@ public class CreatureEntity extends TamableAnimal {
         boolean toughHide = !level().isClientSide && weakness.applies();
         if (toughHide && hit == null && BossWeakness.isShot(source) && source.getSourcePosition() != null) hit = HitSides.of(this, source.getSourcePosition());
         toughHide &= hit != null;
-        // No opening bonus for a Space weapon's bolt from far off.
+        // No opening bonus for a Space weapon's bolt from far off, nor after the first of a burst.
         if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source instanceof Stuns.Weapon && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt
-                && bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
+                && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
         double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
             weakness.bounce(source);

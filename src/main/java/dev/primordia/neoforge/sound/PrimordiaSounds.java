@@ -149,6 +149,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_STUN = register("shot.charge_stun");
     /** Shock fan charges. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_SPARKS = register("shot.charge_sparks");
+    /** Organ overheats. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOT_OVERHEAT = register("shot.overheat");
     /** Shot lands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MARK_HIT = register("shot.mark_hit");
     /** Creature knocked out. */

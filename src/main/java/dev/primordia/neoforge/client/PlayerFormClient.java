@@ -222,6 +222,7 @@ public final class PlayerFormClient {
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
                     if (ability.availableWith(selfAbilities()) && !ability.effect.equals(ActiveAbility.DASH.effect) // a Dash costs stamina instead
+                            && !(i == ShotClient.KEY && ShotClient.mine() != null) // and a Space part runs hot instead
                             && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
                     if (ability.availableWith(selfAbilities())) KeyLearning.pressed(i, now);
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));

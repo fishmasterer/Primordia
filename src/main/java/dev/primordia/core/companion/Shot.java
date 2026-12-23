@@ -32,19 +32,19 @@ public enum Shot {
     /** Acid sac: a slow glob in a high arc that leaves a pool. */
     ACID("primordia:acid_gland", "Acid lob", Kind.ACID_LOB, 240, 1, 1.2, 14),
     /** Beam organ (Space): one fast, flat bolt of light. */
-    BEAM("primordia:beam_organ", "Beam", Kind.BEAM, 100, 1, 1.3, 18, 3.0, false),
+    BEAM("primordia:beam_organ", "Beam", Kind.BEAM, 47, 1, 0.7, 18, 3.0, false),
     /** Rail spine (Space): a long wind-up anyone can spoil, then a spike that keeps its force all the way. */
-    RAIL("primordia:rail_spine", "Rail spike", Kind.RAIL, 240, 1, 3.0, 28, 3.4, false),
+    RAIL("primordia:rail_spine", "Rail spike", Kind.RAIL, 134, 1, 2.0, 28, 3.4, false),
     /** Stun gland (Space): a slow charge that stuns and never kills. */
-    STUN("primordia:stun_gland", "Stun bolt", Kind.STUN_BOLT, 120, 1, 1.5, 14, 1.4, true),
+    STUN("primordia:stun_gland", "Stun bolt", Kind.STUN_BOLT, 68, 1, 1.0, 14, 1.4, true),
     /** Shock fan (Space): three sparks for close by, which stun and never kill. */
-    SPARKS("primordia:shock_fan", "Shock fan", Kind.STUN_FAN, 160, 3, 0.8, 8, 1.4, true);
+    SPARKS("primordia:shock_fan", "Shock fan", Kind.STUN_FAN, 90, 3, 0.45, 8, 1.4, true);
 
     /** The passive ability a part grants for it. */
     public final String ability;
     public final String displayName;
     public final Kind kind;
-    public final int cooldownTicks;
+    public final int cooldownTicks; // for a Space shot, the pace creatures keep; a player's part runs hot instead (Strain)
     /** Projectiles in one shot, and what each does as a share of the shooter's attack. */
     public final int count;
     public final double damage;
@@ -115,7 +115,10 @@ public enum Shot {
     /** The least one projectile does, so a weak body's shot still tells. */
     public static final double MIN_DAMAGE = 1;
     /** Slowness on the shooter lasts through the tell and this much longer, ticks (players; creatures stand still). */
-    public static final int AFTER_TICKS = 8;
+    private static final int AFTER_TICKS = 8;
+
+    /** That moment for this shot: a Space part is quick to fire again, until it overheats ({@link Strain}). */
+    public int after() { return fromSpace() ? 4 : AFTER_TICKS; }
 
     public double hit(double attack) {
         return this == SPIT ? CombatRules.spitDamage(attack) : Math.max(MIN_DAMAGE, attack * damage);

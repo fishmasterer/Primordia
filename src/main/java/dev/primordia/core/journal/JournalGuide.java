@@ -338,8 +338,8 @@ public final class JournalGuide {
                     "Seen from behind, the white cross is where a shot lands and the small square is the way the ship goes. The dash shows where you are, how high, and the places near you. Use a Survey scanner to find more of them.")),
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
-                    "Four are made to kill: the Beam organ and the Rail spine shoot, the Arm edge cuts wide and the Arm breaker knocks shields aside.",
-                    "Four only stun and glow blue: the Stun gland and the Shock fan shoot, the Arm shock jabs and the Shock horn sweeps. Hold [key:ability4] to aim and let go to fire; blows are your heavy move.",
+                    "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
+                    "Hold [key:ability4] to aim and let go to fire. Each shot heats the organ: too many in a row and it overheats, so fire in bursts. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. So does an alpha, which gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),

@@ -6,10 +6,10 @@ the creature editor, never items in the hand.
 
 | Part | Slot | Does | Key |
 |---|---|---|---|
-| Beam organ | detail | A fast bolt, 1.3 of an attack, 5 s, 18 blocks | Spit |
-| Rail spine | detail | A long wind-up a hit can spoil, then 3.0, 12 s, 28 blocks, no loss with distance | Spit |
-| Stun gland | detail | Stuns, 1.5, 6 s, 14 blocks | Spit |
-| Shock fan | detail | Stuns, three sparks of 0.8, 8 s, 8 blocks | Spit |
+| Beam organ | detail | A fast bolt, 0.7 of an attack, 18 blocks; 6 shots, cools in 10.5 s | Spit |
+| Rail spine | detail | A long wind-up a hit can spoil, then 2.0, 28 blocks, no loss with distance; 3 shots, 16 s | Spit |
+| Stun gland | detail | Stuns, 1.0, 14 blocks; 4 shots, 9.5 s | Spit |
+| Shock fan | detail | Stuns, three sparks of 0.45, 8 blocks; 4 shots, 14 s | Spit |
 | Arm edge | arm | A wide cut, 1.75 | Heavy |
 | Arm breaker | arm | A narrow blow, 2.0, knocks shields aside | Heavy |
 | Arm shock | arm | Stuns, a jab, 1.6 | Heavy |
@@ -22,8 +22,12 @@ Hold the Spit key to aim: the view zooms and four marks close on the crosshair u
 ready shot waits 3 s, then goes by itself; you walk slowly meanwhile and a hit can still spoil it. The view kicks (never
 your aim; off with the screen shake setting), a flash and a streak show to everyone near, and a cross marks a hit: white,
 blue for a knockout, red for a kill. A tap fires as soon as it is ready. Damage is the same either way.
-Every shot recharges for 5 to 12 s, counted from when it leaves, so holding never hides the wait; a bar under the crosshair
-shows how much is left.
+
+**Overheating** (`Strain`). There is no wait after a shot, but each heats the organ, a lost one too. At full heat it
+overheats: it steams, the creature pants, and it won't fire until it is cold. Stop sooner and it starts to cool by itself
+after a second, at the same rate, so short bursts keep it going. Winding up and holding to aim keep the heat in. Better
+tiers cool faster. The bar under the crosshair is the heat. Creatures don't overheat; they pace their shots to about the
+same over time. A whole cycle gives at most 0.3 of an attack a second, a burst at most 6 attacks (Fable, 23 Dec 2026).
 
 **Finding them.** A ship shot down after it fired teaches one a third of the time (`SpaceParts.fromShip`); stripping a hulk
 always does. Unlock type `space`: hidden until the Space stage, never on wild creatures.
@@ -42,7 +46,8 @@ always does. Unlock type `space`: hidden until the Space stage, never on wild cr
 
 **Holding back.** With a stunning part on and the social stance up, bare blows and the pack's do half and never kill.
 
-**Limits.** One use does at most 6 to a player, every bonus and spark counted. An opening pays nothing from over 20 blocks,
+**Limits.** One player's weapons, held-back blows and pack do at most 6 to another player within 5 seconds, every
+bonus counted. An opening pays nothing from over 20 blocks, nor after the first bolt of a burst,
 and never together with First Strike.
 
 Art: `tools/art/redesign/space_weapons.py`. Tests: `SpaceWeaponGameTests`, `ShotTests`.

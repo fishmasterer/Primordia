@@ -2092,6 +2092,15 @@
       }
     ]
   },
+  "shot.overheat": {
+    "subtitle": "subtitles.primordia.shot.overheat",
+    "sounds": [
+      {
+        "name": "primordia:shot/overheat",
+        "weight": 12
+      }
+    ]
+  },
   "shot.mark_hit": {
     "subtitle": "subtitles.primordia.shot.mark_hit",
     "sounds": [

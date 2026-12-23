@@ -37,19 +37,15 @@ public final class Stuns {
     /** Damage from a Space weapon part. Otherwise it is the source it was made from. */
     public static final class Weapon extends DamageSource {
         final boolean stuns;
-        /** What one use has done to each player so far, shared by all the sparks of a fan. */
-        private final Map<UUID, Float> done;
-
-        public Weapon(DamageSource s, boolean stuns, Map<UUID, Float> done) {
+        public Weapon(DamageSource s, boolean stuns) {
             super(s.typeHolder(), s.getDirectEntity(), s.getEntity(), s.sourcePositionRaw());
             this.stuns = stuns;
-            this.done = done;
         }
     }
 
     /** {@code base}, as a blow of this kind deals it. */
     static DamageSource blow(DamageSource base, Kind k) {
-        return WeaponRules.MELEE.contains(k) ? new Weapon(base, k.stuns(), new HashMap<>()) : base;
+        return WeaponRules.MELEE.contains(k) ? new Weapon(base, k.stuns()) : base;
     }
 
     public static DamageSource playerBlow(ServerPlayer p, Kind k) { return blow(p.damageSources().playerAttack(p), k); }
@@ -88,13 +84,28 @@ public final class Stuns {
         DamageSource s = e.getSource();
         if (heldBack(s)) e.setAmount(e.getAmount() * WeaponRules.HELD_BACK);
         else if (s instanceof Weapon w && w.stuns && boss(target)) e.setAmount(e.getAmount() * WeaponRules.BOSS_SHARE);
-        if (s instanceof Weapon w && target instanceof Player p) {
-            float before = w.done.getOrDefault(p.getUUID(), 0f), now = Math.min(e.getAmount(), WeaponRules.PLAYER_CAP - before);
-            w.done.put(p.getUUID(), before + Math.max(0, now));
+        if (target instanceof Player p && (s instanceof Weapon || heldBack(s))) {
+            Map<UUID, Float> done = budget(s, target.level().getGameTime());
+            float before = done.getOrDefault(p.getUUID(), 0f), now = Math.min(e.getAmount(), WeaponRules.PLAYER_CAP - before);
+            done.put(p.getUUID(), before + Math.max(0, now));
             if (now <= 0) e.setCanceled(true);
             else e.setAmount(now);
         }
     }
+
+    private record Budget(long since, Map<UUID, Float> done) {}
+
+    /** What each player's weapons, and their pack's, have done to other players lately. */
+    private static final ServerScoped<Map<UUID, Budget>> budgets = ServerScoped.of(HashMap::new); // memory-only: seconds long
+
+    private static Map<UUID, Float> budget(DamageSource s, long now) {
+        ServerPlayer p = by(s);
+        budgets.get().values().removeIf(b -> now - b.since() >= WeaponRules.CAP_TICKS);
+        return budgets.get().computeIfAbsent(p != null ? p.getUUID() : s.getEntity() == null ? new UUID(0, 0) : s.getEntity().getUUID(), k -> new Budget(now, new HashMap<>())).done();
+    }
+
+    /** Test hook: forget what players have done to each other. */
+    public static void resetForTest() { budgets.get().clear(); }
 
     /** What reaches its health: a stun leaves the last point, and knocks out what it would have killed. */
     private static void lands(LivingDamageEvent.Pre e) {

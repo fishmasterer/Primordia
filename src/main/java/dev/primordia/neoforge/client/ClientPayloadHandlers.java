@@ -200,6 +200,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> EvadeClient.state = msg);
     }
 
+    public static void strain(dev.primordia.neoforge.network.StrainPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ShotClient.strain = msg.strain());
+    }
+
     public static void shotFeedback(dev.primordia.neoforge.network.ShotFeedbackPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ShotClient.feedback(msg));
     }

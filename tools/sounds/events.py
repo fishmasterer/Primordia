@@ -89,6 +89,7 @@ EVENTS = {
     "CHARGE_RAIL": ("shot.charge_rail", "Rail spine charges", [("primordia:shot/charge_rail", 1, 1, 1)], {}),
     "CHARGE_STUN": ("shot.charge_stun", "Stun gland charges", [("primordia:shot/charge_stun", 1, 1, 1)], {}),
     "CHARGE_SPARKS": ("shot.charge_sparks", "Shock fan charges", [("primordia:shot/charge_sparks", 1, 1, 1)], {}),
+    "SHOT_OVERHEAT": ("shot.overheat", "Organ overheats", [("primordia:shot/overheat", 1, 1, 1)], {}),
     "MARK_HIT": ("shot.mark_hit", "Shot lands", [("primordia:shot/mark_hit", 1, 1, 1)], {}),
     "MARK_OUT": ("shot.mark_out", "Creature knocked out", [("primordia:shot/mark_out", 1, 1, 1)], {}),
     "SPIT_HIT": ("move.spit_hit", "Spit splatters", [("entity.slime.squish_small", 1, 1, 1)], {"spread": True}),

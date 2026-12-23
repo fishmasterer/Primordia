@@ -5,6 +5,7 @@ import dev.primordia.core.companion.CreatureTactics;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
+import dev.primordia.core.companion.Strain;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.social.SocialRules;
@@ -77,6 +78,26 @@ public final class ShotTests {
             var f = dev.primordia.core.companion.ShotFeel.of(s);
             check(s + " kicks up and settles", f.kickAt(0) == 0 && f.kickAt(1) == f.kick() && f.kickAt(3) < f.kick() && f.kickAt(f.settle()) == 0 && f.settle() < s.cooldownTicks);
             check(s + "'s streak starts where it left", f.tailAt(0.5) == 0.5 && f.tailAt(100) == f.tail() && f.zoom() > 1);
+        }
+        for (Shot s : Shot.values()) if (s.fromSpace()) {
+            Strain h = Strain.COLD;
+            long now = 1000;
+            int n = 0, each = s.tell() + s.after();
+            while (!h.overheated()) {
+                h = h.wind(now).shot(s, now + s.tell(), 1);
+                now += each;
+                n++;
+            }
+            now -= s.after();
+            check(s + " overheats after " + n + " in a row", n == Strain.shots(s) && h.spent(now) && h.left(now) == Strain.coolTicks(s));
+            check(s + " fires again once cold", h.spent(now + Strain.coolTicks(s) - 1) && !h.spent(now + Strain.coolTicks(s)));
+            double rate = Strain.rate(s, n), paced = s.damage * s.count / (s.cooldownTicks / 20.0);
+            check(s + " run hot gives a creature's pace: " + rate + " and " + paced, rate > 0.28 && rate <= 0.3 && paced <= 0.305 && Math.abs(rate / paced - 1) < 0.05);
+            check(s + "'s burst is no more than 6", Strain.burst(s) <= 6);
+            for (int k = 1; k < n; k++) check(s + " stopped after " + k + " gives no more than overheating", Strain.rate(s, k) <= rate);
+            Strain one = Strain.COLD.wind(0).shot(s, 0, 1);
+            check(s + " cools after a breath, not while held", one.at(Strain.BREATH_TICKS) == one.heat() && one.at(Strain.BREATH_TICKS + 20) < one.heat()
+                    && one.wind(0).at(100000) == one.heat() && Strain.COLD.shot(s, 0, 0.7).coolTicks() < Strain.coolTicks(s));
         }
         int usual = WeaponRules.goal(Reputation.Band.NEUTRAL, false);
         check("half as much again for a kind that hates you, or an alpha, and once for both", usual == SocialRules.RAPPORT_GOAL

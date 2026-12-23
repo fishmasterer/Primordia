@@ -72,15 +72,6 @@ public final class ActiveAbilities {
     }
 
     /** Returns true if the ability fired. */
-    /** The Spit key's recharge begins now, {@code late} ticks after the press: a shot held to aim doesn't recharge meanwhile. */
-    static void rechargeFromNow(ServerPlayer p, long late) {
-        ActiveAbility.slot(ActiveAbility.SPIT.key, Forms.abilities(p)).ifPresent(a -> {
-            Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
-            if (used.computeIfPresent(a.id, (k, at) -> at + late) != null)
-                Net.send(p, new CombatFeedbackPayload(0, a.key, a.cooldownLeft(used.get(a.id), p.level().getGameTime())));
-        });
-    }
-
     public static boolean use(ServerPlayer p, int slot) {
         // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);
@@ -96,6 +87,12 @@ public final class ActiveAbilities {
         var run = EFFECTS.get(ability.effect);
         if (run == null) return false; // the registry only accepts known effects, so this is a client/server mismatch
         if (ability.effect.equals(ActiveAbility.DASH.effect)) return Evade.dash(p); // stamina, not a recharge
+        if (ability.effect.equals(ActiveAbility.SPIT.effect) && PlayerShots.runsHot(p)) { // it heats up instead of recharging
+            if (!PlayerShots.cool(p, now)) return false;
+            Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
+            run.accept(p, now);
+            return true;
+        }
         Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
         if (left > 0) {

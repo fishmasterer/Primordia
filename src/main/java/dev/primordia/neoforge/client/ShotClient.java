@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.math.Axis;
-import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
+import dev.primordia.core.companion.Strain;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -49,6 +49,13 @@ public final class ShotClient {
     private static boolean held;
     private static double zoomWas, zoom;
 
+    /** How hot your part is, as the server last said. */
+    static Strain strain = Strain.COLD;
+    private static long refusedAt = -100;
+
+    /** The Space shot your body has, or null. */
+    @Nullable static Shot mine() { return Shot.of(PlayerFormClient.selfAbilities()).filter(Shot::fromSpace).orElse(null); }
+
     static void pressed() { held = true; }
 
     static void tick(Minecraft mc, boolean down) {
@@ -81,6 +88,11 @@ public final class ShotClient {
                 firedAt = now;
             }
             case ShotFeedbackPayload.LOST -> charging = null;
+            case ShotFeedbackPayload.TOO_HOT -> {
+                held = false;
+                refusedAt = now;
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(PrimordiaSounds.SHOT_OVERHEAT.get(), 1.6f, 0.25f));
+            }
             default -> {
                 if (now - markedAt < 3 && msg.event() < mark) return; // a knockout isn't hidden by the hit that made it
                 boolean again = now == markedAt && msg.event() == mark; // three sparks at once are one sound
@@ -95,6 +107,7 @@ public final class ShotClient {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
         charging = null;
+        strain = Strain.COLD;
         held = false;
         zoom = zoomWas = 0;
         firedAt = markedAt = -100;
@@ -132,16 +145,13 @@ public final class ShotClient {
             double share = Math.min(1, (now - since) / charging.tell());
             marks(g, 0, (float) (14 - 8 * share), 4, share >= 1 ? 0xFF000000 | ShotFeel.of(charging).colour() : 0xB0FFFFFF);
         }
-        // Under the crosshair, how much of the recharge is done: so the next shot can be planned.
-        var ability = charging != null ? null : ActiveAbility.slot(KEY, PlayerFormClient.selfAbilities()).orElse(null);
-        Shot mine = ability == null || ClientState.socialStance ? null : Shot.of(PlayerFormClient.selfAbilities()).filter(Shot::fromSpace).orElse(null);
-        if (mine != null) {
-            int left = ability.cooldownLeft(PlayerFormClient.lastUsed[KEY], mc.level.getGameTime());
-            if (left > 0) {
-                int x = g.guiWidth() / 2 - 8, y = g.guiHeight() / 2 + 10;
-                g.fill(x, y, x + 16, y + 2, 0x80000000);
-                g.fill(x, y, x + Math.round(16f * (1 - (float) left / ability.cooldownTicks)), y + 2, 0xC0000000 | ShotFeel.of(mine).colour());
-            }
+        // Under the crosshair, how hot the part is; overheated, it blinks red and runs down until it will fire again.
+        double hot = ClientState.socialStance ? 0 : strain.at(now);
+        if (hot > 0 && mine() != null) {
+            int x = g.guiWidth() / 2 - 10, y = g.guiHeight() / 2 + 10;
+            boolean blink = strain.overheated() && (now % 10 < 5 || now - refusedAt < 4);
+            g.fill(x, y, x + 20, y + 3, 0x80000000);
+            g.fill(x, y, x + (int) Math.ceil(20 * hot), y + 3, strain.overheated() ? blink ? 0xFFFF5A3C : 0xFFB03A28 : hot < 0.5 ? 0xD0F2D06B : 0xF0F4A261);
         }
         double age = now - markedAt;
         if (age >= 0 && age < MARK_TICKS) {

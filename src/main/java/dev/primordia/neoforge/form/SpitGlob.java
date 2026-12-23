@@ -52,9 +52,6 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> WEAPON =
             net.minecraft.network.syncher.SynchedEntityData.defineId(SpitGlob.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
 
-    /** What the sparks of one shot have done to each player between them ({@code Stuns}). */
-    private java.util.Map<UUID, Float> done = new java.util.HashMap<>();
-
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -71,12 +68,11 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         double ahead = 0.2 + by.getBbWidth() * 0.5;
         Vec3 start = eye.add(0, -0.1, 0).add(dir.scale(ahead));
         Set<UUID> volley = shot.count > 1 ? new HashSet<>() : null;
-        java.util.Map<UUID, Float> done = new java.util.HashMap<>();
         for (int i = 0; i < shot.count; i++) {
             SpitGlob g = new SpitGlob(switch (shot) { case SPIT -> Primordia.SPIT.get(); case QUILLS -> Primordia.QUILL.get(); case ACID -> Primordia.ACID.get(); case BEAM, RAIL, STUN, SPARKS -> Primordia.BOLT.get(); }, by.level());
             g.setOwner(by);
             if (shot.fromSpace()) g.entityData.set(WEAPON, (byte) shot.ordinal());
-            g.done = done;
+            g.follows = by instanceof net.minecraft.server.level.ServerPlayer p && PlayerShots.strain(p).heat() > 0;
             g.damage = (float) shot.hit(attack);
             g.pool = (float) Math.max(Shot.MIN_DAMAGE / 2, attack * Shot.POOL_DAMAGE);
             g.volley = volley;
@@ -121,6 +117,11 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     }
 
     public float damage() { return damage; }
+
+    private boolean follows;
+
+    /** Not the first of a burst: its shooter's part was already warm. */
+    public boolean follows() { return follows; }
 
     /** How far it has flown, blocks. */
     public double flown() { return from == null ? 0 : from.distanceTo(position()); }
@@ -204,7 +205,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         if (!(level() instanceof ServerLevel level) || !(getOwner() instanceof LivingEntity owner)) return;
         Entity target = hit.getEntity();
         net.minecraft.world.damagesource.DamageSource source = damageSources().spit(this, owner);
-        if (shot().fromSpace()) source = new dev.primordia.neoforge.entity.Stuns.Weapon(source, shot().stuns, done);
+        if (shot().fromSpace()) source = new dev.primordia.neoforge.entity.Stuns.Weapon(source, shot().stuns);
         float share = share(target, shot(), from == null ? owner.position() : from);
         if (share <= 0) { // turned away: no harm, no poison and no pool
             level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.SPIT_HIT.get(), SoundSource.PLAYERS, 0.4f, 0.7f);

@@ -21,9 +21,14 @@ public final class WeaponRules {
     /** The four blows, in the order a body with several makes them. */
     public static final List<Kind> MELEE = List.of(Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP);
 
-    /** The most one use of a Space weapon does to a player, all bonuses and every spark of a fan counted: an iron sword's hit. */
+    /**
+     * The most one player's Space weapons do to another player within {@link #CAP_TICKS}, all bonuses counted: every spark
+     * and bolt of a burst, blows held back, and the pack's. An iron sword's hit.
+     */
     public static final float PLAYER_CAP = 6;
-    /** A bolt gets nothing for an opening from further off than this, blocks. */
+    /** Five seconds: firing fast doesn't get round the limit. */
+    public static final int CAP_TICKS = 100;
+    /** A bolt gets nothing for an opening from further off than this, blocks; nor does any bolt of a burst after the first. */
     public static final double OPENING_RANGE = 20;
 
     // ---- stunning ------------------------------------------------------------------------------------------------
