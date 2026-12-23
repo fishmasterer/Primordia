@@ -191,7 +191,8 @@ public final class ColonyGameTests {
             BlockState[] bare = blocks(level, at);
             String air = biome(level, at);
             helper.assertTrue(Climates.stage(server, id) == Stage.BARREN && Climates.climate(server, id).air() < 10, "An airless moon starts Barren: " + Climates.climate(server, id));
-            for (Climate.Device d : new Climate.Device[]{Climate.Device.AIR_PUMP, Climate.Device.AIR_PUMP, Climate.Device.AIR_PUMP, Climate.Device.HEATER, Climate.Device.HEATER})
+            for (Climate.Device d : new Climate.Device[]{Climate.Device.AIR_PUMP, Climate.Device.AIR_PUMP, Climate.Device.AIR_PUMP, Climate.Device.HEATER, Climate.Device.HEATER,
+                    Climate.Device.WATER_PUMP, Climate.Device.WATER_PUMP})
                 Climates.forTestsDevice(server, id, d);
             for (int i = 0; i < 2; i++) Climates.forTestsDawn(server, id, true);
             helper.assertTrue(Climates.stage(server, id) == Stage.BARREN, "Two dawns are not enough");
@@ -233,7 +234,7 @@ public final class ColonyGameTests {
             TerraChunks.forTestsTurn(level, at);
             helper.assertTrue(differences(bare, blocks(level, at)) == 0, "Its own ground is back: " + differences(bare, blocks(level, at)) + " blocks differ");
             helper.assertTrue(biome(level, at).equals(air), "And its air: " + biome(level, at));
-            helper.assertTrue(Climates.forTestsDevices(server, id) == 5 && Voyage.Data.get(server).outposts(o.town()).containsKey(id), "Nothing built was lost");
+            helper.assertTrue(Climates.forTestsDevices(server, id) == 7 && Voyage.Data.get(server).outposts(o.town()).containsKey(id), "Nothing built was lost");
         } finally {
             forget(server, recipe, o);
         }
@@ -425,7 +426,7 @@ public final class ColonyGameTests {
                 "Two teams' land on one planet: the better stage and every Emitter: " + hush);
         helper.assertTrue(scald.getInt("Level") == 1 && scald.getList("Devices", Tag.TAG_COMPOUND).getCompound(0).getString("Kind").equals("emitter"), "Stirring land is Sheltered: " + scald);
         helper.assertTrue(now.getList("Outposts", Tag.TAG_COMPOUND).stream().noneMatch(t -> ((CompoundTag) t).contains("Terra")), "The outposts let go of it");
-        Climate rooted = Climate.begin("primordia:hush", List.of("no_air")).raisedTo(3).withRooted(3);
+        Climate rooted = Climate.begin("primordia:hush", List.of("no_air"), 0).raisedTo(3).withRooted(3);
         for (int i = 0; i < 30; i++) rooted = rooted.dawn(List.of(), 0, 1, true);
         helper.assertTrue(rooted.level() == 3, "And no food web is asked of it");
         helper.succeed();

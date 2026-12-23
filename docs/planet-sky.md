@@ -119,10 +119,11 @@ fills the meter half again as fast (`PlanetWeathers.hazardPace`, used by `Planet
 
 **Aurora.** On a cold world dealt one, three green curtains sway low in the northern sky at night.
 
-**Colonies move it.** Once a team's devices have moved a planet's air or heat from where they started, its kind
+**Colonies move it.** Once a team has moved a planet's air, heat or water from where they started, its kind
 follows Spore's grid (`PlanetWeather.kind`): thin air (under 15) carries nothing; heat under 30 gives snow; over 90
 ash, over 65 dust (thunder with a sea); mild with a sea gives rain, without one fog; air over 70 turns either to
-thunder. A Living planet is never ash or dust: thunder instead. A planet dealt no storms that gets one this way has
+thunder. Water over 70 counts as a sea, and storms come 50% of the time and up to 60%; under 25 there is no rain or
+thunder at all, whatever the sea. A Living planet is never ash or dust: thunder instead. A planet dealt no storms that gets one this way has
 them 30% of the time. The aurora stays only while the planet is cold. Worked out every 10 seconds, sent when it
 changes.
 

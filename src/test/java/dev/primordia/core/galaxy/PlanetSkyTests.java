@@ -230,8 +230,16 @@ public final class PlanetSkyTests {
         check("a Living planet is never ash or dust", neverDry);
         var dealt = new PlanetCharacter.Weather(PlanetCharacter.WeatherKind.DUST, 0.3, false);
         check("untouched, a planet keeps what it was dealt", PlanetWeather.now(dealt, null, false, false, false, true).equals(dealt)
-                && PlanetWeather.now(dealt, new int[]{40, 70, 40, 70}, false, false, false, true).equals(dealt));
-        check("moved, it follows the grid", PlanetWeather.now(dealt, new int[]{50, 50, 40, 70}, true, false, false, true).kind() == PlanetCharacter.WeatherKind.RAIN);
+                && PlanetWeather.now(dealt, new int[]{40, 70, 50, 40, 70, 50}, false, false, false, true).equals(dealt));
+        check("moved, it follows the grid", PlanetWeather.now(dealt, new int[]{50, 50, 50, 40, 70, 50}, true, false, false, true).kind() == PlanetCharacter.WeatherKind.RAIN);
+        var wet = PlanetWeather.now(dealt, new int[]{50, 50, 90, 50, 50, 50}, false, false, false, true);
+        check("a planet made wet rains often, sea or no sea", wet.kind() == PlanetCharacter.WeatherKind.RAIN && wet.share() == PlanetCharacter.Weather.MOST);
+        boolean dry = true;
+        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) {
+            var k = PlanetWeather.now(dealt, new int[]{air, heat, 20, 50, 50, 50}, true, false, false, true).kind();
+            dry &= k != PlanetCharacter.WeatherKind.RAIN && k != PlanetCharacter.WeatherKind.THUNDER;
+        }
+        check("one made dry never has rain or thunder", dry);
         check("weather off: clear", PlanetWeather.now(dealt, null, false, false, false, false).kind() == PlanetCharacter.WeatherKind.CLEAR);
         check("no air: clear", PlanetWeather.now(dealt, null, false, false, true, true).kind() == PlanetCharacter.WeatherKind.CLEAR);
     }

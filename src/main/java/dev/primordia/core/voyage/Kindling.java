@@ -54,6 +54,7 @@ public final class Kindling {
     public static boolean neverLowers(Climate was) {
         Climate now = raised(was);
         return Math.abs(now.air() - Climate.BEST) <= Math.abs(was.air() - Climate.BEST) && Math.abs(now.heat() - Climate.BEST) <= Math.abs(was.heat() - Climate.BEST)
+                && Math.abs(now.water() - Climate.BEST) <= Math.abs(was.water() - Climate.BEST)
                 && now.rooted() >= was.rooted();
     }
 
@@ -63,11 +64,11 @@ public final class Kindling {
     }
 
     /**
-     * The climate a planet is given: both gauges at their best and every row of life counted as filled, so it holds at
+     * The climate a planet is given: every gauge at its best and every row of life counted as filled, so it holds at
      * Living without a census. Where it began is kept, as a raised world's always is.
      */
     public static Climate raised(Climate was) {
-        return was.withGauges(Climate.BEST, Climate.BEST).withRooted(3);
+        return was.withGauges(Climate.BEST, Climate.BEST, Climate.BEST).withRooted(3);
     }
 
     // ---- the forge's voice -------------------------------------------------------------------------------------

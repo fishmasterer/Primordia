@@ -269,7 +269,14 @@ public final class PlanetWeatherGameTests {
             helper.assertTrue(PlanetWeathers.hazardPace(p) == 1, "Under a roof, as usual");
             PlanetWeathers.forTestsRelease(level);
             helper.assertTrue(PlanetWeathers.forTestsWorked(level).equals(recipe.character().weather()), "Untouched, it keeps the weather it was dealt");
+            dev.primordia.neoforge.voyage.Climates.forTestsSet(level.getServer(), recipe.id().dimension(), 50, 50, 3);
+            dev.primordia.neoforge.voyage.Climates.forTestsWater(level.getServer(), recipe.id().dimension(), 90);
+            Weather wet = PlanetWeathers.forTestsWorked(level);
+            helper.assertTrue(wet.kind() == WeatherKind.RAIN && wet.share() >= 0.6, "Made wet, it rains there often: " + wet);
+            dev.primordia.neoforge.voyage.Climates.forTestsWater(level.getServer(), recipe.id().dimension(), 20);
+            helper.assertTrue(PlanetWeathers.forTestsWorked(level).kind() == WeatherKind.FOG, "Made dry, never: fog, as on any dry mild planet");
         } finally {
+            dev.primordia.neoforge.voyage.Climates.forTestsForget(level.getServer(), recipe.id().dimension());
             p.teleportTo(helper.getLevel(), 0.5, 2, 0.5, 0, 0);
             drop(level, recipe);
         }

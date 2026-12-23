@@ -3,7 +3,7 @@
 Tools on the ship's belt that work on the planet below. They are belt tools like any other (`ShipPart`, `BeltRules`,
 `ShipTools`): the pilot or the operator uses them, and they cost energy.
 
-## Air and heat
+## Air, heat and water
 
 | Tool | Gauge | What is seen |
 | --- | --- | --- |
@@ -11,6 +11,8 @@ Tools on the ship's belt that work on the planet below. They are belt tools like
 | Vaporiser | air down | a shimmer, and the clouds burn off |
 | Ember strike | heat up | 14 small meteors fall and glow |
 | Frost comet | heat down | an ice comet breaks up into snow |
+| Rain bringer | water up | dark clouds, thunder and a downpour |
+| Dry wind | water down | dust blown over the land, all one way |
 
 The rules are in `Climate` (`Push`, `pushed`, `refusal`), the world side in `ClimateTools`.
 
@@ -25,6 +27,29 @@ The rules are in `Climate` (`Push`, `pushed`, `refusal`), the world side in `Cli
 - They open at rank 3. A Builder or Warden empire that likes your town (standing 20) sells each one's licence sooner, for 32
   credits, under Ship tools in its Shipyard. The tool still costs its items at the pad.
 - The show is particles and sound only: no block changes and nothing is hurt.
+- What water does to a planet (rain, dry grass, floods, the sea in new land) is in `docs/colonies.md`, "Water".
+
+## The marks tools and weapons leave
+
+In Spore every tool carries twelve numbers: what a hit does to the planet's air, water and heat, for each of four things it can
+hit. Ours do too (`SideEffect`, on each `ShipPart` as `sideEffect()`), in points of a gauge:
+
+| Tool | Ground | Sea | A creature or ship | The air |
+| --- | --- | --- | --- | --- |
+| Pulse cannon 0.003, Beam 0.004, Seeker 0.015, Ground bomb 0.02 | heat up, air down by half that | heat up, water down | heat up by half | heat up by half |
+| Ember strike 0.25 | heat up | water down | none | heat up |
+| Frost comet 0.25 | heat down | water up (ice) | none | heat down |
+| A ship shot down | heat up 0.1, air down 0.05 | water down 0.1 | none | air down 0.05 |
+| Every other tool, and the Static lance, which only takes a ship's power | none | none | none | none |
+
+- Marks add up through the day (`Marks`, saved with the climate) and whole points are laid on the gauges at dawn, before the
+  devices work. What is left over waits. The Outpost screen's planet tab says what the last dawn brought.
+- A team moves a gauge 2 points a day at most, counting both ways. All teams together move one 4 at
+  most. Spore has no such limits; ours are there for shared worlds.
+- Where another team has a colony, no mark or push brings the water past 85, where shores flood. That holds in a war too.
+- While another team's colony there is spared (as for a push, above), no mark moves a gauge away from 50.
+- Only a player's shots and kills count, so a fight nobody is at changes nothing.
+- If the marks lower the planet's level, each team that made them has done `EmpireDeeds.WORLD_LOWERED`.
 
 ## Shaping the ground
 

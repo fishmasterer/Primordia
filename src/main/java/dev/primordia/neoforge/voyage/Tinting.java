@@ -298,7 +298,8 @@ public final class Tinting {
     private static void showTint(Player player) {
         if (!(player instanceof ServerPlayer p)) return;
         PlanetTint t = Planets.entryAt(p.level()).map(e -> shown(p.server, e.getKey())).orElse(PlanetTint.NONE);
-        Net.send(p, new VoyagePayloads.Tint(p.level().dimension().location(), t.sky(), t.water(), t.strength()));
+        int gauge = Planets.entryAt(p.level()).map(e -> Climates.peek(p.server, e.getKey()).water()).orElse(dev.primordia.core.voyage.Climate.BEST);
+        Net.send(p, new VoyagePayloads.Tint(p.level().dimension().location(), t.sky(), t.water(), t.strength(), gauge));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
