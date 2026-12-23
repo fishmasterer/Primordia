@@ -510,10 +510,11 @@ public final class Hud {
             // The Spit slot only shows once you have something to spit with, so the bar stays at three for most.
             if (i == ActiveAbility.SPIT.key && !a.availableWith(abilities)) continue;
             boolean usable = a.availableWith(abilities);
-            boolean runsHot = usable && i == ShotClient.KEY && ShotClient.mine() != null;
+            boolean runsHot = usable && i == ShotClient.KEY && ShotClient.mine() != null; // a shot heats up instead
             int left = runsHot ? ShotClient.strain.left(now) : usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
             Tidepool.slot(g, font, x, y, StatusScreen.glyph(i, abilities), key(PlayerFormClient.ABILITY[i]),
                     left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), usable, tint);
+            if (i == ShotClient.KEY && ShotClient.on()) g.renderOutline(x - 2, y - 2, 26, 26, Tidepool.GILT); // ranged mode
             if (KeyLearning.showing(i, now)) slotName(g, font, a.displayName, x, y);
             if (left > 0) {
                 String s = String.valueOf((left + 19) / 20);

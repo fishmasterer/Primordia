@@ -165,10 +165,10 @@ public class StatusScreen extends Screen {
             plate(g, ax, ry, glyph(i, p.abilities()), PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
                 int abilityLv = Math.max(1, p.level(a.requires));
-                var hot = i == ShotClient.KEY ? dev.primordia.core.companion.Shot.of(p.abilities()).filter(dev.primordia.core.companion.Shot::fromSpace).orElse(null) : null;
+                var hot = i == ShotClient.KEY ? dev.primordia.core.companion.Shot.of(p.abilities()).orElse(null) : null;
                 int cd = (int) Math.round((hot != null ? dev.primordia.core.companion.Strain.coolTicks(hot) : a.cooldownTicks) * dev.primordia.core.part.PartTiers.cooldownShare(abilityLv));
                 tip = List.of(Tidepool.tr("status.ability.level", a.displayName, abilityLv, dev.primordia.core.part.PartTiers.MAX), a.effect.equals(ActiveAbility.DASH.effect)
-                                ? Tidepool.tr("status.ability.stamina", (int) dev.primordia.core.companion.EvadeRules.Step.DASH.cost) : hot != null ? Tidepool.tr("status.ability.overheats", dev.primordia.core.companion.Strain.shots(hot), (cd + 19) / 20) : Tidepool.tr("cooldown", (cd + 19) / 20),
+                                ? Tidepool.tr("status.ability.stamina", (int) dev.primordia.core.companion.EvadeRules.Step.DASH.cost) : hot != null ? Tidepool.tr("ranged.mode." + dev.primordia.core.companion.FireRule.of(hot).mode().id()) + " " + Tidepool.tr("status.ability.overheats", dev.primordia.core.companion.Strain.shots(hot), (cd + 19) / 20) : Tidepool.tr("cooldown", (cd + 19) / 20),
                         Tidepool.tr("key", PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString()));
             }
             ax += 25;
