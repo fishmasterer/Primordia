@@ -233,9 +233,9 @@ public final class EmpireMinds {
             case OFFER -> { Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
             case FRIENDLY -> { Talks.callTown(server, town, id, Calls.Kind.FRIENDLY, "", 0); yield true; }
             case DEMAND -> {
-                // Tribute is demanded once. Until deals land (brief H), the demand comes as a warning call.
+                // Tribute is demanded once (brief H2): a war-minded empire asks a sum; any other only warns.
                 d.marks.put(demand, today);
-                Talks.callTown(server, town, id, Calls.Kind.WARNING, "tribute", 0);
+                if (!EmpireDeals.demand(server, town, id, e)) Talks.callTown(server, town, id, Calls.Kind.WARNING, "", 0);
                 yield true;
             }
             case DECLARE -> Empires.theyDeclare(server, town, id, e);

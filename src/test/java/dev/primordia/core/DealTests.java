@@ -17,6 +17,9 @@ public final class DealTests {
         stars();
         peace();
         pacts();
+        tribute();
+        strikes();
+        purses();
         System.out.println("DealTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -125,6 +128,33 @@ public final class DealTests {
         boolean rising = true;
         for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.pactCap(r + 1) >= Deals.pactCap(r);
         check("the cap grows with rank", rising);
+    }
+
+    static void tribute() {
+        int[][] table = {{1, 80}, {2, 120}, {3, 160}, {4, 240}};
+        for (int[] row : table) check("tribute of tier " + row[0], Deals.tribute(row[0]) == row[1]);
+        var warlike = new dev.primordia.core.voyage.Temperament("W", true, 0, 1, 0, -35, -35, true, false, true, 0, java.util.List.of(), java.util.Map.of(), java.util.List.of(), "");
+        check("a demanding temperament demands once", Deals.demands(warlike, false) && !Deals.demands(warlike, true));
+        check("any other only warns", !Deals.demands(dev.primordia.core.voyage.Temperament.PLAIN, false));
+        check("a day passes only with someone on", Deals.tributeLeft(3, true) == 2 && Deals.tributeLeft(3, false) == 3);
+        check("never below none", Deals.tributeLeft(0, true) == 0);
+    }
+
+    static void strikes() {
+        check("four targets at most", Deals.STRIKE_TARGETS == 4);
+        check("a bare post costs the peace base", Deals.strikePrice(1, 0, 0) == 40);
+        check("turrets and buildings add", Deals.strikePrice(1, 2, 0) == 60 && Deals.strikePrice(1, 0, 4) == 50 && Deals.strikePrice(4, 5, 2) == 280);
+        boolean rising = true;
+        for (int t = 0; t < 5; t++) rising &= Deals.strikePrice(2, t + 1, 1) > Deals.strikePrice(2, t, 1);
+        check("each turret level costs more", rising);
+    }
+
+    static void purses() {
+        check("none at war", Deals.purseChance(true, 100, true) == 0);
+        check("none under 50", Deals.purseChance(true, 49, false) == 0);
+        check("generous from 50, others from 70", Deals.purseChance(true, 50, false) == 0.25 && Deals.purseChance(false, 69, false) == 0 && Deals.purseChance(false, 70, false) == 0.1);
+        check("a fair gift, by the quirk", Deals.purse(1, 1) == 25 && Deals.purse(1, 1.25) == 30 && Deals.purse(4, 0.75) == 55);
+        check("never under five", Deals.purse(1, 0) == 5);
     }
 
     private static void check(String name, boolean ok) {

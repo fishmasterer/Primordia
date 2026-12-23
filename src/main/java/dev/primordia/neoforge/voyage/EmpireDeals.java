@@ -215,6 +215,8 @@ final class EmpireDeals {
                 Talks.callTown(server, town, empireId, Calls.Kind.SALE, "", 0);
         }
         d.setDirty();
+        demands(server);
+        purses(server);
     }
 
     /** A star's worth on the screen. */
@@ -285,5 +287,262 @@ final class EmpireDeals {
     static int pactsHeld(MinecraftServer server, UUID town) {
         String prefix = town + "|";
         return (int) EmpireRealms.Data.get(server).pacts.keySet().stream().filter(k -> k.startsWith(prefix)).count();
+    }
+
+    // ---- tribute (brief H2, section 6) ------------------------------------------------------------------------
+
+    private static String tribute(UUID town, String empireId) { return Talks.mark("tribute", town, empireId); }
+
+    private static String tributeSum(UUID town, String empireId) { return Talks.mark("tribute_sum", town, empireId); }
+
+    /**
+     * A war-minded empire demands tribute, in place of a plain warning: a call with the sum, and {@link Deals#TRIBUTE_DAYS}
+     * days to answer, counted only on days someone of the town is on. Returns false for a temperament that only warns.
+     */
+    static boolean demand(MinecraftServer server, UUID town, String empireId, Empire e) {
+        return demand(server, town, empireId, e, false);
+    }
+
+    static boolean demand(MinecraftServer server, UUID town, String empireId, Empire e, boolean anyTemperament) {
+        if (!anyTemperament && !dev.primordia.core.voyage.Temperament.of(e.trait()).demands()) return false;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        int sum = Deals.tribute(tier(server, empireId, e));
+        d.marks.put(tribute(town, empireId), (long) Deals.TRIBUTE_DAYS);
+        d.marks.put(tributeSum(town, empireId), (long) sum);
+        d.setDirty();
+        Talks.callTown(server, town, empireId, Calls.Kind.DEMAND, String.valueOf(sum), 0);
+        return true;
+    }
+
+    /** The sum an open demand asks, or 0 for none. */
+    static int tributeOpen(MinecraftServer server, UUID town, String empireId) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        return d.marks.containsKey(tribute(town, empireId)) ? (int) (long) d.marks.getOrDefault(tributeSum(town, empireId), 0L) : 0;
+    }
+
+    /** Days left on an open demand. */
+    static int tributeDays(MinecraftServer server, UUID town, String empireId) {
+        return (int) (long) EmpireRealms.Data.get(server).marks.getOrDefault(tribute(town, empireId), 0L);
+    }
+
+    private static void closeDemand(MinecraftServer server, UUID town, String empireId) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        d.marks.remove(tribute(town, empireId));
+        d.marks.remove(tributeSum(town, empireId));
+        for (ServerPlayer q : EmpireHails.online(server, town))
+            Talks.waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.DEMAND && c.empire().equals(empireId));
+        d.setDirty();
+    }
+
+    /** The town's leader pays the demand, from the purse or the town fund. */
+    static boolean payTribute(ServerPlayer p, Town town, String empireId) {
+        int sum = tributeOpen(p.server, town.id(), empireId);
+        if (sum <= 0 || !dev.primordia.neoforge.civ.Roles.check(p, town, dev.primordia.core.civ.TownRoles.Act.LEAD)) return false;
+        if (!Money.payForTown(p, town.id(), sum, MoneyRules.TRIBUTE)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return false; }
+        closeDemand(p.server, town.id(), empireId);
+        Standing.feel(p.server, town.id(), empireId, EmpireDeeds.TRIBUTE_PAID, 1, p);
+        return true;
+    }
+
+    /** The town's leader refuses the demand. */
+    static boolean refuseTribute(ServerPlayer p, Town town, String empireId) {
+        if (tributeOpen(p.server, town.id(), empireId) <= 0 || !dev.primordia.neoforge.civ.Roles.check(p, town, dev.primordia.core.civ.TownRoles.Act.LEAD)) return false;
+        withhold(p.server, town.id(), empireId, p);
+        return true;
+    }
+
+    /**
+     * Tribute withheld, refused or let run out: remembered, and it counts as their warning, so the empire's next
+     * turn may declare war from the next day if the town is under its line (brief I decides that, not this).
+     */
+    private static void withhold(MinecraftServer server, UUID town, String empireId, @javax.annotation.Nullable ServerPlayer by) {
+        closeDemand(server, town, empireId);
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        d.marks.putIfAbsent(Talks.mark("warn", town, empireId), WorldClock.day(server));
+        Standing.feel(server, town, empireId, EmpireDeeds.TRIBUTE_WITHHELD, 1, by);
+        if (by == null) Empires.tell(server, town, Notify.Tone.DANGER, "voyage.deal.tribute.lapsed", Empires.get(empireId).map(Empire::name).orElse(""));
+    }
+
+    /** Peace ends any demand of the war that was: the next war may bring a fresh one. */
+    static void peace(MinecraftServer server, UUID town, String empireId) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (d.marks.remove(tribute(town, empireId)) != null | d.marks.remove(tributeSum(town, empireId)) != null) d.setDirty();
+    }
+
+    /** A dawn: each open demand loses a day if someone of its town is on, and is withheld when none are left. */
+    static void demands(MinecraftServer server) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        for (String key : java.util.List.copyOf(d.marks.keySet())) {
+            if (!key.startsWith("tribute|")) continue;
+            String[] parts = key.split("\\|", 3);
+            if (parts.length < 3) continue;
+            UUID town;
+            try { town = UUID.fromString(parts[1]); } catch (IllegalArgumentException ex) { continue; }
+            int left = Deals.tributeLeft((int) (long) d.marks.get(key), !EmpireHails.online(server, town).isEmpty());
+            if (left > 0) d.marks.put(key, (long) left);
+            else withhold(server, town, parts[2], null);
+        }
+        d.setDirty();
+    }
+
+    // ---- an empire's gift of money (decomp check, item 1) -----------------------------------------------------
+
+    private static String purse(UUID town, String empireId) { return Talks.mark("purse", town, empireId); }
+
+    private static String purseSum(UUID town, String empireId) { return Talks.mark("purse_sum", town, empireId); }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.concurrent.atomic.AtomicReference<Boolean>> purseRolled =
+            dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.concurrent.atomic.AtomicReference<>(null)); // memory-only: a test's forced roll
+
+    static void forTestsPurseRoll(MinecraftServer server, Boolean yes) {
+        purseRolled.get().set(yes);
+    }
+
+    /**
+     * A dawn: an empire that likes a town with someone on may offer it money, out of its own treasury, at most once in
+     * {@link Deals#PURSE_DAYS}. The offer waits on the screen until taken or declined.
+     */
+    static void purses(MinecraftServer server) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        long today = WorldClock.day(server);
+        for (Town t : TownSavedData.get(server).all()) {
+            if (EmpireHails.online(server, t.id()).isEmpty()) continue;
+            for (var x : EmpireRealms.everyone(server).entrySet()) {
+                String id = x.getKey();
+                Empire e = x.getValue();
+                if (e.core() || d.marks.containsKey(purseSum(t.id(), id))) continue;
+                if (!dev.primordia.neoforge.faction.Relations.ledger(server).known(dev.primordia.core.faction.Side.town(t.id()), Empire.side(id))) continue;
+                Long last = d.marks.get(purse(t.id(), id));
+                if (last != null && today - last < Deals.PURSE_DAYS) continue;
+                Relation r = Empires.relation(server, t.id(), id);
+                var quirk = EmpireMinds.means(server, id).quirk();
+                double chance = Deals.purseChance(quirk == dev.primordia.core.voyage.mind.Quirk.GENEROUS, r.meter(), r.stance() == Stance.WAR);
+                Boolean forced = purseRolled.get().get();
+                boolean yes = forced != null ? forced && chance > 0 : Deals.roll(Deals.seed(t.id().toString(), id + "|purse", today)) < chance;
+                if (!yes) continue;
+                int sum = Deals.purse(tier(server, id, e), quirk.gifts);
+                long treasury = d.treasury.getOrDefault(id, 0L);
+                if (treasury < sum) continue;
+                d.treasury.put(id, treasury - sum); // set aside: given back if declined
+                d.marks.put(purse(t.id(), id), today);
+                d.marks.put(purseSum(t.id(), id), (long) sum);
+                Talks.callTown(server, t.id(), id, Calls.Kind.PURSE, String.valueOf(sum), 0);
+            }
+        }
+        d.setDirty();
+    }
+
+    /** The sum an empire offers the town, or 0 for none. */
+    static int purseOpen(MinecraftServer server, UUID town, String empireId) {
+        return (int) (long) EmpireRealms.Data.get(server).marks.getOrDefault(purseSum(town, empireId), 0L);
+    }
+
+    /** Taken, the money goes to whoever took it and the empire remembers it kindly; declined, it goes back. */
+    static boolean answerPurse(ServerPlayer p, UUID town, String empireId, boolean take) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        int sum = purseOpen(p.server, town, empireId);
+        if (sum <= 0) return false;
+        d.marks.remove(purseSum(town, empireId));
+        for (ServerPlayer q : EmpireHails.online(p.server, town))
+            Talks.waiting(p.server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.PURSE && c.empire().equals(empireId));
+        if (take) {
+            Money.earn(p, sum, MoneyRules.EMPIRE_GIFT);
+            Standing.feel(p.server, town, empireId, EmpireDeeds.GIFT_ACCEPTED, 1, p);
+        } else d.treasury.merge(empireId, (long) sum, Long::sum);
+        d.setDirty();
+        return true;
+    }
+
+    // ---- an ally's strike (brief H2, section 7) ---------------------------------------------------------------
+
+    /** A post an ally could strike: the star, whose it is, the price, and whether a raid is on there already. */
+    record Target(int star, String empire, int price, boolean busy) {}
+
+    /**
+     * Up to {@link Deals#STRIKE_TARGETS} stars an ally could strike for the town, nearest the ally's home first: posts of
+     * empires neither of them is allied with. Never a star with any town's colony or home on it, so no attack is
+     * ever bought on players.
+     */
+    static java.util.List<Target> strikeTargets(MinecraftServer server, UUID town, String allyId) {
+        Galaxy g = Galaxies.galaxy(server);
+        EmpireGen.Realm realm = EmpireRealms.realms(server).get(allyId);
+        if (realm == null) return java.util.List.of();
+        Star home = g.star(realm.home()).orElse(null);
+        if (home == null) return java.util.List.of();
+        java.util.Set<Integer> players = new java.util.TreeSet<>(EmpireRealms.townStars(server).keySet());
+        EmpireRealms.colonies(server, (star, t) -> players.add(star));
+        var ledger = dev.primordia.neoforge.faction.Relations.ledger(server);
+        java.util.Set<Integer> busy = new java.util.TreeSet<>();
+        EmpireRealms.Data.get(server).raids.forEach(r -> busy.add(r.star()));
+        java.util.Map<String, Integer> postsAt = new java.util.HashMap<>();
+        Empires.owners(server).forEach((planet, owner) -> postStar(g, planet).ifPresent(a -> postsAt.merge(a + "|" + owner, 1, Integer::sum)));
+        java.util.List<Target> out = new java.util.ArrayList<>();
+        EmpireRealms.land(server).entrySet().stream()
+                .filter(x -> !x.getValue().equals(allyId) && !x.getValue().startsWith(EmpireLand.TOWN) && !players.contains(x.getKey()))
+                .filter(x -> Empires.get(x.getValue()).filter(v -> !v.core()).isPresent())
+                .filter(x -> ledger.get(dev.primordia.core.faction.Side.town(town), Empire.side(x.getValue())).stance() != Stance.ALLIED)
+                .filter(x -> ledger.get(Empire.side(allyId), Empire.side(x.getValue())).stance() != Stance.ALLIED)
+                .filter(x -> g.star(x.getKey()).isPresent())
+                .sorted(java.util.Comparator.comparingDouble((java.util.Map.Entry<Integer, String> x) -> home.distance(g.star(x.getKey()).orElseThrow())).thenComparingInt(java.util.Map.Entry::getKey))
+                .limit(Deals.STRIKE_TARGETS)
+                .forEach(x -> {
+                    String victim = x.getValue();
+                    int price = Deals.strikePrice(tier(server, victim, Empires.get(victim).orElseThrow()), EmpireMinds.means(server, victim).arms(),
+                            postsAt.getOrDefault(x.getKey() + "|" + victim, 0));
+                    out.add(new Target(x.getKey(), victim, price, busy.contains(x.getKey())));
+                });
+        return out;
+    }
+
+    /** The star a post's planet is at: a fixed planet by its star's role, a star's own planet by its id. */
+    private static java.util.OptionalInt postStar(Galaxy g, String planet) {
+        java.util.OptionalInt own = dev.primordia.core.galaxy.PlanetId.ofDimension(planet).map(dev.primordia.core.galaxy.StarPlanets::star).orElse(java.util.OptionalInt.empty());
+        if (own.isPresent()) return own;
+        var fixed = Planets.get(planet).filter(pl -> pl.starRole() != Star.Role.NONE);
+        return fixed.isPresent() ? java.util.OptionalInt.of(g.role(fixed.get().starRole()).address()) : java.util.OptionalInt.empty();
+    }
+
+    /** The leader pays an ally to strike one of the targets, once a day: the ally raids it, as its own turn would. */
+    static Optional<String> strike(ServerPlayer p, UUID town, String allyId, Empire ally, int index) {
+        MinecraftServer server = p.server;
+        if (Empires.relation(server, town, allyId).stance() != Stance.ALLIED) return Optional.empty();
+        String asked = Empires.key(town, allyId) + "|strike";
+        if (askedToday(server, asked)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.strike.asked", ally.name()); return Optional.empty(); }
+        java.util.List<Target> targets = strikeTargets(server, town, allyId);
+        if (index < 0 || index >= targets.size()) return Optional.empty();
+        Target t = targets.get(index);
+        if (Money.payer(p, town, t.price()).isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(t.price())); return Optional.empty(); }
+        if (!Money.payForTown(p, town, t.price(), MoneyRules.STRIKE)) return Optional.empty();
+        if (!EmpireMinds.raid(server, allyId, t.star())) { Money.earn(p, t.price(), MoneyRules.STRIKE); return Optional.empty(); } // nothing to raid after all: the money back
+        markToday(server, asked);
+        String star = Galaxies.galaxy(server).star(t.star()).map(Star::name).orElse("");
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.deal.strike.made", ally.name(), Empires.get(t.empire()).map(Empire::name).orElse(""), star);
+        return Optional.of("strike");
+    }
+
+    /** What the deals' second part adds to the hail screen. */
+    static void screenDemands(CompoundTag t, ServerPlayer p, UUID town, String empireId) {
+        MinecraftServer server = p.server;
+        int tribute = tributeOpen(server, town, empireId);
+        if (tribute > 0) {
+            t.putInt("Tribute", tribute);
+            t.putInt("TributeDays", tributeDays(server, town, empireId));
+        }
+        int purse = purseOpen(server, town, empireId);
+        if (purse > 0) t.putInt("Purse", purse);
+        if (Empires.relation(server, town, empireId).stance() == Stance.ALLIED) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            Galaxy g = Galaxies.galaxy(server);
+            for (Target x : strikeTargets(server, town, empireId)) {
+                CompoundTag row = new CompoundTag();
+                row.putString("Star", g.star(x.star()).map(Star::name).orElse(""));
+                row.putString("Empire", Empires.get(x.empire()).map(Empire::name).orElse(""));
+                row.putInt("Price", x.price());
+                row.putBoolean("Busy", x.busy());
+                list.add(row);
+            }
+            t.put("Strikes", list);
+            t.putBoolean("StrikeAsked", askedToday(server, Empires.key(town, empireId) + "|strike"));
+        }
     }
 }

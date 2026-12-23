@@ -12,7 +12,7 @@ public final class MoneyRules {
     // What money was earned or spent on. An add-on may use ids of its own.
     public static final String SPICE_SOLD = "spice_sold", SPICE_BOUGHT = "spice_bought", ROUTE = "route", JOB = "job", SHIP_POWER = "ship_power",
             LICENCE = "licence", SHIP = "ship", MEND = "mend", REFILL = "refill", EMBASSY = "embassy", STAR = "star", EMERALDS = "emeralds", PAID = "paid", FUND = "fund", PAID_OUT = "paid_out", MARKET = "market", KEEPSAKE = "keepsake", FAIR = "fair", DEBUG = "debug",
-            RELIC_SOLD = "relic_sold", SANCTUARY = "sanctuary", EMPIRE_GIFT = "empire_gift", PEACE = "peace";
+            RELIC_SOLD = "relic_sold", SANCTUARY = "sanctuary", EMPIRE_GIFT = "empire_gift", PEACE = "peace", TRIBUTE = "tribute", STRIKE = "strike";
 
     /** Emeralds a player may still change today. */
     public static int left(int limit, long lastDay, int changedThatDay, long today) {

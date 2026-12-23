@@ -245,4 +245,98 @@ public final class DealGameTests {
         }
         helper.succeed();
     }
+
+    /** A demand for tribute: paid, refused, and let run out on days someone of the town was on. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void aDemandForTributeIsPaidRefusedOrLetRunOut(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Tithebury");
+        EmpireGen.Realm realm = realm(helper, 0);
+        String id = realm.id(), call = Talks.CALL + id;
+        var server = p.server;
+        try {
+            stand(p, town, id, -20, Stance.NEUTRAL);
+            Empires.forTestsDemand(server, town.id(), id);
+            helper.assertTrue(Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == Calls.Kind.DEMAND), "They call with a demand");
+            var talk = Empires.screen(p, call).getCompound("Talk");
+            int sum = talk.getInt("Tribute");
+            helper.assertTrue(sum > 0 && talk.getInt("TributeDays") == Deals.TRIBUTE_DAYS, "The screen shows the sum and the days: " + talk);
+            purse(p, sum);
+            helper.assertTrue(Empires.act(p, call, "tribute_pay", "", true) && Money.balance(p) == 0, "Paid from the purse");
+            helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.TRIBUTE_PAID), "And remembered");
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Tribute") && Talks.forTestsCalls(p).stream().noneMatch(c -> c.kind() == Calls.Kind.DEMAND), "The demand is closed");
+
+            Empires.forTestsDemand(server, town.id(), id);
+            helper.assertTrue(Empires.act(p, call, "tribute_no", "", true), "Withheld");
+            helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.TRIBUTE_WITHHELD), "And remembered against the town");
+
+            stand(p, town, id, -20, Stance.NEUTRAL);
+            Standing.forTestsForgetMemories(server, town.id(), id);
+            Empires.forTestsDemand(server, town.id(), id);
+            for (int day = 1; day < Deals.TRIBUTE_DAYS; day++) Empires.forTestsDemandsDawn(server, false);
+            helper.assertTrue(Empires.screen(p, call).getCompound("Talk").getInt("TributeDays") == 1, "A day goes for each dawn with someone on");
+            Empires.forTestsDemandsDawn(server, false);
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Tribute") && Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.TRIBUTE_WITHHELD),
+                    "Run out, it is tribute withheld");
+        } finally {
+            forget(p, town, id);
+        }
+        helper.succeed();
+    }
+
+    /** An ally is paid to strike a post: one a day, from a list of up to four, never at a town's world. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void anAllyIsPaidToStrike(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Strikemoor");
+        EmpireGen.Realm realm = realm(helper, 0);
+        String id = realm.id(), home = EmpireLand.STAR + realm.home();
+        var server = p.server;
+        int raids = EmpireRealms.forTestsRaids(server);
+        try {
+            stand(p, town, id, 80, Stance.NEUTRAL);
+            helper.assertTrue(!Empires.screen(p, home).getCompound("Talk").contains("Strikes"), "Only an ally is asked to strike");
+            stand(p, town, id, 80, Stance.ALLIED);
+            var strikes = Empires.screen(p, home).getCompound("Talk").getList("Strikes", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(!strikes.isEmpty() && strikes.size() <= Deals.STRIKE_TARGETS, "Up to four posts to strike: " + strikes.size());
+            int price = strikes.getCompound(0).getInt("Price");
+            purse(p, 2 * price);
+            helper.assertTrue(Empires.act(p, home, "strike", "0", false) && Money.balance(p) == price, "Paid " + price);
+            helper.assertTrue(EmpireRealms.forTestsRaids(server) == raids + 1, "The ally raids it");
+            helper.assertTrue(!Empires.act(p, home, "strike", "0", false) && Money.balance(p) == price, "One a day");
+        } finally {
+            EmpireRealms.forTestsDropRaids(server, raids);
+            forget(p, town, id);
+        }
+        helper.succeed();
+    }
+
+    /** A friendly empire offers the town money out of its treasury: taken, it is remembered kindly. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void anEmpireOffersMoney(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Pursewick");
+        EmpireGen.Realm realm = realm(helper, 0);
+        String id = realm.id(), call = Talks.CALL + id;
+        var server = p.server;
+        long was = Empires.forTestsTreasury(server, id, 1000);
+        try {
+            stand(p, town, id, 30, Stance.NEUTRAL);
+            Empires.forTestsDemandsDawn(server, true);
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse"), "Not while they only half like the town");
+            stand(p, town, id, 80, Stance.NEUTRAL);
+            Empires.forTestsDemandsDawn(server, true);
+            int sum = Empires.screen(p, call).getCompound("Talk").getInt("Purse");
+            helper.assertTrue(sum > 0 && Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == Calls.Kind.PURSE), "They call with a gift of " + sum);
+            purse(p, 0);
+            helper.assertTrue(Empires.act(p, call, "purse_yes", "", true) && Money.balance(p) == sum, "Taken");
+            helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.GIFT_ACCEPTED), "And remembered");
+            Empires.forTestsDemandsDawn(server, true);
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse"), "Not again so soon");
+        } finally {
+            Empires.forTestsTreasury(server, id, was);
+            forget(p, town, id);
+        }
+        helper.succeed();
+    }
 }

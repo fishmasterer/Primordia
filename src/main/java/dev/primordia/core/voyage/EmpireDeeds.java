@@ -55,7 +55,7 @@ public final class EmpireDeeds {
             /** The town demanded tribute of them, and a third demand in thirty days. */
             DEMANDED = "demanded", PUSHED_TOO_FAR = "pushed_too_far",
             /** Their demands of the town refused, tribute withheld, and offers when haggling (fired by deals and demands). */
-            DEMAND_REFUSED = "demand_refused", TRIBUTE_WITHHELD = "tribute_withheld", GOOD_OFFER = "good_offer", BAD_OFFER = "bad_offer";
+            DEMAND_REFUSED = "demand_refused", TRIBUTE_WITHHELD = "tribute_withheld", TRIBUTE_PAID = "tribute_paid", GOOD_OFFER = "good_offer", BAD_OFFER = "bad_offer";
 
     // ---- stances and wars ----
     public static final String ALLIED = "allied", ALLIANCE_BROKEN = "alliance_broken",
@@ -93,7 +93,7 @@ public final class EmpireDeeds {
     public static final List<String> LIST = List.of(CHART_STAR, SURVEY_SPECIES, WORLD_RAISED, WORLD_LOWERED, HERD_LIFTED, DECLARE_WAR, MAKE_PEACE, SPECIES_ENDED,
             UPLIFTED, SANCTUARY, USED_GREAT_WEAPON, GALACTIC_BAD, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, BE_NICE, BE_NASTY, RAIDED, SPOKE, VISIT, IGNORED_HAIL, GIFT,
             GIFT_ACCEPTED, RARE_GIFT, TRADE_DONE, TRADE_DECLINED, JOB_TAKEN, JOB_DONE, JOB_FAILED, EMBASSY, DEAL_BROKEN, DEMANDED, PUSHED_TOO_FAR,
-            DEMAND_REFUSED, TRIBUTE_WITHHELD, GOOD_OFFER, BAD_OFFER, ALLIED, JOINED_ALLIANCE, ALLIANCE_BROKEN, DECLARED_WAR, WAS_AT_WAR, BEAT_THEM, SHARED_ENEMY, ALLY_OF_ENEMY, GLOAM_ALLY, SIDED, SIDED_AGAINST, TOOK_STAR, SHIP_DOWNED, ALLY_SHIP_DOWNED,
+            DEMAND_REFUSED, TRIBUTE_WITHHELD, TRIBUTE_PAID, GOOD_OFFER, BAD_OFFER, ALLIED, JOINED_ALLIANCE, ALLIANCE_BROKEN, DECLARED_WAR, WAS_AT_WAR, BEAT_THEM, SHARED_ENEMY, ALLY_OF_ENEMY, GLOAM_ALLY, SIDED, SIDED_AGAINST, TOOK_STAR, SHIP_DOWNED, ALLY_SHIP_DOWNED,
             BUILDING_BROKEN, CITIZEN_TAKEN, GOODS_STOLEN, CITY_FLOODED, CITY_PANICKED, TOOL_GOOD, TOOL_BAD, OLD_STANDING, OLD_GRUDGE, DECREE);
     public static final Set<String> ALL = Set.copyOf(LIST);
     /** Deeds an empire never calls a town about: they happen in the middle of a talk with it, or every day. */
