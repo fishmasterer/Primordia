@@ -117,10 +117,16 @@ public final class StarshipTests {
 
     /** The way to the Kiln goes star by star through the Gloam's space, and there is one in every galaxy. */
     static void kilnTrip() {
+        for (int size : new int[]{Galaxy.MIN_SIZE, 300, Galaxy.MAX_SIZE}) kilnTrip(size);
+        Galaxy g = Galaxy.generate(42, 300);
+        check("elsewhere a drive goes as far as ever", g.coreSpace().reach(g.home(), g.home(), 44) == 44);
+    }
+
+    private static void kilnTrip(int size) {
         boolean reached = true, legs = true;
-        int stops = 0, least = 99, most = 0, n = 40;
+        int stops = 0, least = 99, most = 0, n = size > 300 ? 12 : 40;
         for (int seed = 0; seed < n; seed++) {
-            Galaxy g = Galaxy.generate(seed * 7919L + 1, 300);
+            Galaxy g = Galaxy.generate(seed * 7919L + 1, size);
             var core = g.coreSpace();
             Map<Integer, Charting.State> all = new HashMap<>();
             for (Star s : g.stars()) all.put(s.address(), Charting.State.SEEN);
@@ -139,11 +145,9 @@ public final class StarshipTests {
                 if (drive == 3) { stops += inside; least = Math.min(least, inside); most = Math.max(most, inside); }
             }
         }
-        check("the Kiln can be reached in every galaxy", reached);
-        check("no drive leaps through the Gloam's space", legs);
-        check("the way there stops at 2 or 3 of the Gloam's stars, not " + least + " to " + most, least >= 1 && most <= 5 && stops >= 2 * n);
-        Galaxy g = Galaxy.generate(42, 300);
-        check("elsewhere a drive goes as far as ever", g.coreSpace().reach(g.home(), g.home(), 44) == 44);
+        check("the Kiln can be reached in every galaxy of " + size, reached);
+        check("no drive leaps through the Gloam's space in a galaxy of " + size, legs);
+        check("the way there stops at a few of the Gloam's stars in a galaxy of " + size + ", not " + least + " to " + most + ", " + stops + " over " + n, least >= 1 && most <= 5 && stops >= (size < 300 ? 1 : 2) * n); // the smallest galaxies have few stars there to stop at
     }
 
     static void fighting() {

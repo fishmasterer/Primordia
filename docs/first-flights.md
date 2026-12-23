@@ -9,7 +9,7 @@ Spore's opening story jobs (`FirstFlights`, `StoryFlights`): Flight School (`SPM
 | scan | scan the one species not yet scanned | a shining goat near the pad; the Survey scanner within 64 blocks or the Survey Lens within 24 |
 | lift | lift an animal, set it down in a city | any animal, set down within 64 blocks of the town's hall |
 | sick | kill 5 sick animals | a sick herd near the pad; one herd serves every pilot near, and each kill counts for all of them. It drops nothing |
-| wreck | scan a wreck on another planet of the home system; it gives the drive and the Mini Proton Missile | a wreck on whichever other planet of the home star the pilot lands on; it gives the drive and the Seeker |
+| wreck | scan a wreck on another planet of the home system; it gives the drive and the Mini Proton Missile | a wreck on whichever other planet of the home star the pilot lands on; it gives the Far drive's parts and licence, to fit in the Shipyard, and the Seeker |
 | ruins | fly to the star it names, scan the ruins | the nearest star to home that nobody holds; any of its planets |
 | drones | three drones attack | three fighters come for that pilot, once aboard a ship, and again if outrun. They break off when the hull is down to 30%, and a pilot who lasts 90 seconds is through |
 | home | go home | within 96 blocks of the pad |

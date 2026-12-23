@@ -19,6 +19,8 @@ public final class Threats {
     public static final int COUNTED = 3;
     /** Whole days a town is left alone after a threat, or after a planet in its reach fell sick. */
     public static final int CALM = 1;
+    /** Days after its last trouble before an empire at war with a town raids one of its colonies. */
+    public static final int WAR_CALM = 3;
     /** Dawns a new colony is left alone. */
     public static final int PEACE = 3;
     /** Ticks the team has to reach a colony in their system before its turrets settle it. */
@@ -42,6 +44,11 @@ public final class Threats {
     /** Whether a town is still being left alone after its last trouble. */
     public static boolean calm(long day, long lastTrouble) {
         return day - lastTrouble <= CALM;
+    }
+
+    /** Whether an empire at war with a town still holds off: its raids come on top of the dawn's own. */
+    public static boolean warCalm(long day, long lastTrouble) {
+        return day - lastTrouble <= WAR_CALM;
     }
 
     /**

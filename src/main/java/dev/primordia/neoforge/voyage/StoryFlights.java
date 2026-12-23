@@ -477,6 +477,11 @@ public final class StoryFlights {
         return out(p, s, 2 * NEAR);
     }
 
+    /** The step a pilot is on, done. */
+    public static void forTestsDone(ServerPlayer p) {
+        forTestsState(p).flatMap(State::at).ifPresent(s -> count(p, s, s.need));
+    }
+
     public static boolean forTestsGrounded(ServerPlayer p) {
         return grounded(p);
     }
