@@ -437,7 +437,7 @@ public final class Voids {
          */
         public boolean takeTerms(ServerPlayer p) {
             if (!(level() instanceof ServerLevel sl)) return false;
-            if (terms.taken() || leaving() || !isAlive() || !(adrift() || struck()) || p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) {
+            if (terms.taken() || leaving() || boarded() || !isAlive() || !(adrift() || struck()) || p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.none");
                 return false;
             }
@@ -479,7 +479,38 @@ public final class Voids {
 
         @Override
         public boolean isInvulnerableTo(DamageSource source) {
-            return leaving() || super.isInvulnerableTo(source);
+            return leaving() || boardedBy != null || super.isInvulnerableTo(source); // nobody destroys a ship people are inside
+        }
+
+        // ---- Boarding (B2). Memory-only, as the ship is. ----
+
+        /** The team boarding it now, or null. */
+        @Nullable private String boardedBy;
+        /** Teams whose boarding it threw back: they can't board it again. */
+        private final java.util.Set<String> repelledTeams = new java.util.HashSet<>();
+
+        /** A boarding started: its adrift clock waits and nothing can hit it. */
+        void boardedBy(String team) {
+            boardedBy = team;
+        }
+
+        /** A boarding ended. Thrown back, it mends and leaves, and that team can't board it again. */
+        void boardingEnded(String team, boolean repelled) {
+            boardedBy = null;
+            if (!repelled || !(level() instanceof ServerLevel sl)) return;
+            repelledTeams.add(team);
+            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
+            discard();
+        }
+
+        /** Whether a team's boarding of it was thrown back. */
+        public boolean repelled(String team) {
+            return repelledTeams.contains(team);
+        }
+
+        /** Whether a boarding of it is on. */
+        public boolean boarded() {
+            return boardedBy != null;
         }
 
         /** Its kind and numbers, from the kind's data file (brief W). Corsairs met while flying are fighters. */
@@ -590,7 +621,9 @@ public final class Voids {
 
         @Override
         public InteractionResult interact(Player player, InteractionHand hand) {
-            return InteractionResult.PASS;
+            if (level().isClientSide) return adrift() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            // An adrift ship is boarded by holding use on it (B2): its bay door on the ground, by hand in the Deep or the air.
+            return hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp && Boarding.use(sp, this) ? InteractionResult.CONSUME : InteractionResult.PASS;
         }
 
         @Nullable
@@ -775,6 +808,7 @@ public final class Voids {
                 return;
             }
             if (adrift()) {
+                if (boarded()) adriftAt += 20; // while it is boarded its adrift clock waits
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 6, 1, 0.5, 1, 0.2);
                 return;
             }

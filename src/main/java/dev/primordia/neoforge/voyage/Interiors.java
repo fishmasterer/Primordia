@@ -180,6 +180,7 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
         Lockers.register();
         Docking.register();
+        Boarding.register();
         Rides.register();
         Outlook.register();
         Charted.register();
@@ -226,7 +227,7 @@ public final class Interiors {
         // The shell stays whole even for a player in creative.
         NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
             if (!(e.getLevel() instanceof Level l) || !is(l)) return;
-            if (isShell(e.getState())) e.setCanceled(true);
+            if (isShell(e.getState()) || Boarding.hostile(Rooms.plotAt(e.getPos().getX(), e.getPos().getZ()))) e.setCanceled(true); // nothing is broken aboard a prize
             // Only whoever may furnish the ship breaks what is in its rooms (interiors brief R1).
             else if (e.getPlayer() instanceof ServerPlayer p && !furnishes(p, e.getPos())) e.setCanceled(true);
             else if (e.getPlayer() instanceof ServerPlayer p) note(p, e.getPos(), e.getState(), false);
@@ -234,6 +235,11 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
             if (!(e.getLevel() instanceof Level l) || !is(l)) return;
             BlockPos at = e.getPos();
+            if (Boarding.hostile(Rooms.plotAt(at.getX(), at.getZ()))) { // nothing is placed aboard a prize
+                e.setCanceled(true);
+                if (e.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.not_here");
+                return;
+            }
             if (l.getServer() != null && pieceAt(l.getServer(), at) == Rooms.Piece.FREE && !(e.getPlacedBlock().getBlock() instanceof TownHallBlock)) {
                 if (!(e.getEntity() instanceof ServerPlayer p)) return;
                 if (furnishes(p, at)) {
@@ -251,6 +257,10 @@ public final class Interiors {
             if (!(e.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
             BlockState st = p.level().getBlockState(e.getPos());
             if (isShell(st)) return; // the helm, seats and room pieces ask for themselves
+            if (Boarding.hostile(plotOf(p))) { // aboard a prize nothing opens, places or pours
+                e.setCanceled(true);
+                return;
+            }
             boolean store = p.level().getBlockEntity(e.getPos()) != null, holding = !e.getItemStack().isEmpty();
             if (!store && !holding) return; // a guest may still use a door or a button
             if (furnishes(p, e.getPos())) return;
@@ -261,7 +271,7 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             var it = e.getItemStack().getItem();
             boolean pours = it instanceof net.minecraft.world.item.BucketItem || it instanceof net.minecraft.world.item.BoatItem || it instanceof net.minecraft.world.item.SpawnEggItem;
-            if (pours && e.getEntity() instanceof ServerPlayer p && is(p.level()) && !furnishes(p, p.blockPosition())) e.setCanceled(true);
+            if (pours && e.getEntity() instanceof ServerPlayer p && is(p.level()) && (Boarding.hostile(plotOf(p)) || !furnishes(p, p.blockPosition()))) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (e.getEntity() instanceof ServerPlayer p && guarded(p, e.getTarget())) e.setCanceled(true);
@@ -293,12 +303,14 @@ public final class Interiors {
         }
     });
 
-    private static Rooms.Shell shellOf(String design) {
+    static Rooms.Shell shellOf(String design) {
         return shells.get().computeIfAbsent(design, k -> Rooms.of(ShipLayout.decode(k).orElseGet(() -> ShipLayout.empty("?"))));
     }
 
     /** The rooms of a plot as they stand. */
     private static Rooms.Shell shellOf(MinecraftServer server, int plot) {
+        String prize = Boarding.design(plot);
+        if (prize != null) return shellOf(prize); // a boarding's: never in the saved plots
         Plot x = Voyage.Data.get(server).plots.get(plot);
         return shellOf(x == null ? "" : x.shape());
     }
@@ -443,7 +455,7 @@ public final class Interiors {
     /** Gives a ship its plot if it has none yet and draws its rooms as they should be. Returns the plot. */
     static int prepare(MinecraftServer server, ShipEntity ship, ShipRecord r) {
         Voyage.Data d = Voyage.Data.get(server);
-        if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
+        if (r.plot() == 0) d.putShip(r = r.withPlot(d.lastPlot = dev.primordia.core.voyage.fight.BoardRules.nextShipPlot(d.lastPlot))); // never a boarding's plot
         seen(d, r.plot(), r.owner(), ship);
         draw(server, r.plot(), r.design());
         return r.plot();
@@ -707,6 +719,10 @@ public final class Interiors {
     private static void second(ServerPlayer p) {
         int plot = plotOf(p);
         if (!is(p.level()) || !p.isAlive()) return;
+        if (dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot)) {
+            Boarding.inside(p, plot); // a prize's rooms: none of a player's ship's rules
+            return;
+        }
         Voyage.Data d = Voyage.Data.get(p.server);
         Optional<ShipRecord> r = ship(d, plot);
         if (r.isEmpty()) {
@@ -749,6 +765,46 @@ public final class Interiors {
     private static AABB bounds(int plot) {
         Rooms.Corner c = Rooms.corner(plot);
         return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
+    }
+
+    // ---- boarding (B2) ----------------------------------------------------------------------------------------
+
+    /** Draws a boarding's rooms in its hostile plot from the prize's design. Nothing of it goes in the saved plots. */
+    static void drawHostile(MinecraftServer server, int plot, ShipLayout design) {
+        ServerLevel level = level(server);
+        clearPlot(server, plot);
+        Rooms.Shell now = shellOf(design.encode());
+        now.pieces().forEach((s, piece) -> {
+            Block want = PIECES.get().get(piece);
+            if (want == null) return;
+            BlockState as = want.defaultBlockState();
+            if (now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side) as = as.setValue(PanelBlock.FACING, net.minecraft.core.Direction.getNearest(side.x, 0, side.z));
+            level.setBlock(place(plot, s), as, QUIET);
+        });
+    }
+
+    /** Clears a plot to nothing, and takes away all but players in it. Only ever a boarding's. */
+    static void clearPlot(MinecraftServer server, int plot) {
+        if (!dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot)) throw new IllegalArgumentException("Only a boarding's plot is cleared: " + plot);
+        ServerLevel level = level(server);
+        Rooms.Corner c = Rooms.corner(plot);
+        for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
+            if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+        for (Entity e : level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player))) e.discard();
+    }
+
+    /** Puts a boarder in a prize's rooms, by its way in. */
+    static void toHostile(ServerPlayer p, int plot) {
+        toDoor(p, plot);
+    }
+
+    /** Whether any block stands in a plot, for tests. */
+    public static boolean forTestsAnyBlock(MinecraftServer server, int plot) {
+        ServerLevel level = level(server);
+        Rooms.Corner c = Rooms.corner(plot);
+        for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
+            if (!level.getBlockState(at).isAir()) return true;
+        return false;
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
@@ -795,6 +851,11 @@ public final class Interiors {
     /** Someone clicked a piece. What takes them somewhere is a door, and the picture goes dark first; the rest happens at once. */
     private static void click(ServerPlayer p, Rooms.Piece piece) {
         int plot = plotOf(p);
+        if (Boarding.hostile(plot)) { // a prize's door leads back out; the rest of its pieces aren't ours (yet)
+            if (piece == Rooms.Piece.DOOR || piece == Rooms.Piece.HATCH) Boarding.leave(p, plot);
+            else Notify.bar(p, Notify.Tone.NOTE, "voyage.board.not_ours");
+            return;
+        }
         if (piece != Rooms.Piece.DOOR && piece != Rooms.Piece.HATCH && piece != Rooms.Piece.HELM && piece != Rooms.Piece.DASH && piece != Rooms.Piece.CONSOLE) {
             use(p, piece);
             return;
