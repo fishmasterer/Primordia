@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-/** The parts of {@code -Pshots=release} that look at money, sieges, boss fights and a ship's working rooms ({@link DevShots} has the rest). */
+/** The parts of {@code -Pshots=release} that look at money, sieges, boss fights and a ship's working rooms, and what is new in 0.34.0 ({@link DevShots} has the rest). */
 final class ReleaseShots {
     private ReleaseShots() {}
 
@@ -262,6 +262,136 @@ final class ReleaseShots {
         String now = "phase " + b.phase().now() + ", " + b.brain().lastMove() + " for " + b.brain().lastWhy() + " (move " + b.brain().made() + ")";
         if (!now.equals(said)) LOG.info("Shots: {} at {}: {}", f.name, t, now);
         said = now;
+    }
+
+    /** How long the window's part lasts: a burn long enough for the engines to fall silent. */
+    private static final int WINDOW_AT = 420, WINDOW_END = WINDOW_AT + 400;
+    @Nullable private static volatile CreatureEntity target;
+    /** Set by the server's thread once the shooting ground is laid and the player stands on it; the scene counts from a moment after. */
+    private static volatile boolean ready;
+    private static int readyAt = -1;
+
+    /** Ranged mode with an automatic and a scatter part, being downed and seeing a downed friend, then a ship's window over a long burn in the Deep. */
+    static boolean shooting(Minecraft mc, ClientPacketListener c, int now) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) return false;
+        UUID me = mc.player.getUUID();
+        mc.getToasts().clear();
+        BlockPos at = new BlockPos(-1024, 141, 900);
+        if (now == 5) server.execute(() -> {
+            layShooting(server, server.getPlayerList().getPlayer(me), at);
+            ready = true;
+        });
+        // A fresh world is slow to make new land: count only once it is there and has reached the client.
+        if (!ready || mc.level.getBlockState(at.below()).isAir()) return false;
+        if (readyAt < 0) readyAt = now - 25;
+        int tick = now - readyAt;
+        if (tick >= WINDOW_AT) return window(mc, c, server, me, tick - WINDOW_AT);
+        if (tick >= 60 && tick < 335) {
+            mc.player.setYRot(180);
+            mc.player.setXRot(tick < 240 ? 4 : 0);
+        }
+        // Held from here to there: the beam fires by itself, runs hot and overheats; then it aims.
+        mc.options.keyAttack.setDown(tick >= 80 && tick < 195);
+        mc.options.keyUse.setDown(tick >= 150 && tick < 190);
+        GiveUpClient.GIVE_UP.setDown(tick >= 342 && tick < 365);
+        switch (tick) {
+            case 65 -> net.minecraft.client.KeyMapping.click(PlayerFormClient.ABILITY[ShotClient.KEY].getKey());
+            case 75 -> {
+                DevShots.shot(mc, "new-1-ranged-on");
+                LOG.info("Shots: ranged mode {} with {}", ShotClient.on(), ShotClient.mine());
+            }
+            case 100 -> DevShots.shot(mc, "new-2-beam-firing");
+            case 140 -> DevShots.shot(mc, "new-3-beam-hot");
+            case 175 -> DevShots.shot(mc, "new-4-beam-aimed");
+            case 194 -> {
+                DevShots.shot(mc, "new-5-beam-later");
+                CreatureEntity k = target;
+                LOG.info("Shots: heat {}, overheated {}, target at {}", ShotClient.strain.at(mc.level.getGameTime()), ShotClient.strain.overheated(), k == null ? "none" : k.getHealth() + " of " + k.getMaxHealth());
+            }
+            case 200 -> server.execute(() -> dev.primordia.neoforge.form.Forms.set(server.getPlayerList().getPlayer(me), java.util.Optional.of(DevShots.wearing("mouth_beak", "quill_back", "leg_fast"))));
+            case 230 -> {
+                if (!ShotClient.on()) net.minecraft.client.KeyMapping.click(PlayerFormClient.ABILITY[ShotClient.KEY].getKey());
+            }
+            case 236 -> net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+            case 239 -> {
+                DevShots.shot(mc, "new-6-quills");
+                LOG.info("Shots: ranged mode {} with {}", ShotClient.on(), ShotClient.mine());
+            }
+            case 250 -> server.execute(() -> {
+                CreatureEntity k = target;
+                if (k != null) k.discard();
+                target = null;
+            });
+            // A friend down 28 blocks off, as the server would tell of one.
+            case 260 -> ClientState.downed = new dev.primordia.neoforge.network.DownedAlliesPayload(List.of(
+                    new dev.primordia.neoforge.network.DownedAlliesPayload.Marker(-1, "Friend", at.getX() + 0.5, at.getY(), at.getZ() - 27.5, 20, true)));
+            case 275 -> DevShots.shot(mc, "new-7-friend-down");
+            // A mod block with a card, under the goal line.
+            case 276 -> server.execute(() -> server.overworld().setBlockAndUpdate(at.offset(0, 1, -3), dev.primordia.neoforge.voyage.Interiors.WINDOW.get().defaultBlockState()));
+            case 304 -> DevShots.shot(mc, "new-7b-ship-window-card");
+            case 280 -> ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
+            case 305 -> server.execute(() -> {
+                ServerPlayer p = server.getPlayerList().getPlayer(me);
+                dev.primordia.neoforge.form.Forms.knockDownForTest(p);
+                dev.primordia.neoforge.form.Forms.forceSync(p);
+            });
+            case 335 -> DevShots.shot(mc, "new-8-downed");
+            case 360 -> DevShots.shot(mc, "new-9-giving-up"); // let go before the two seconds are up
+            case 370 -> LOG.info("Shots: let go of give up, health {}, dead {}", mc.player.getHealth(), mc.player.isDeadOrDying());
+            case 372 -> server.execute(() -> {
+                ServerPlayer p = server.getPlayerList().getPlayer(me);
+                p.setGameMode(GameType.CREATIVE);
+                dev.primordia.neoforge.form.Forms.revive(p, p);
+            });
+            default -> { }
+        }
+        return false;
+    }
+
+    private static void layShooting(MinecraftServer server, ServerPlayer p, BlockPos at) {
+        ServerLevel level = server.overworld();
+        level.setDayTime(6000);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-18, -1, -40), at.offset(18, -1, 18))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(DevShots.wearing("mouth_beak", "beam_organ", "leg_fast")));
+        p.setGameMode(GameType.SURVIVAL);
+        p.getInventory().clearContent(); // a journal in the hand opens on the aim key
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 4);
+        CreatureEntity k = Giants.spawnAt(level, at.offset(0, 0, -16));
+        if (k != null) k.setNoAi(true);
+        target = k;
+    }
+
+    /** In the cockpit: the ship goes ahead in the Deep at full speed, then turns and leans. */
+    private static boolean window(Minecraft mc, ClientPacketListener c, MinecraftServer server, UUID me, int t) {
+        var ship = working(0);
+        int plot = PLOT;
+        if (t == 0) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            dev.primordia.neoforge.voyage.Interiors.forTestsRoom(p, plot, ship);
+            dev.primordia.neoforge.voyage.space.Deep.show(p, dev.primordia.neoforge.voyage.Galaxies.galaxy(server).home());
+        });
+        // In the cockpit, by its glass, looking ahead.
+        if (t == 20) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            var corner = dev.primordia.core.voyage.ship.Rooms.corner(plot);
+            p.teleportTo(p.serverLevel(), corner.x() + 3 * 5 + 4.3, corner.y() + 4 + 1, corner.z() + 7 * 5 + 1.3, 16, 6);
+        });
+        if (t >= 25) {
+            // Ahead at its full speed; from 350 on it turns.
+            int turn = Math.max(0, t - 350);
+            RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), 0, 150, t * 1.5, turn * 2, 1.5f,
+                    dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, 0.72f, 0.45f, "Tau Mirel", 0, 0, 0,
+                    net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
+        }
+        // The same view three times, ten ticks apart, to see the near stars go by faster than the far ones.
+        if (t == 80 || t == 90 || t == 100) DevShots.shot(mc, "new-10-stars-" + t);
+        if (t == 60 || t == 200 || t == 250 || t == 330) LOG.info("Shots: {} ticks into the burn the engines are heard at {}", t - 25, RideClient.heardForShots());
+        if (t == 390) DevShots.shot(mc, "new-11-window-banking");
+        if (t < WINDOW_END - WINDOW_AT - 1) return false;
+        c.sendCommand("execute in minecraft:overworld run tp @s 0 150 0");
+        return true;
     }
 
     /** The pieces with a screen in the working rooms, and the ship each is in: a hull with three rooms holds three of them. */
