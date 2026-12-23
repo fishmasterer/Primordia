@@ -45,6 +45,14 @@ final class ReleaseShots {
     private static final BlockPos[] AT = new BlockPos[FIGHTS.size()];
     @Nullable private static volatile CreatureEntity boss;
     private static String said = "";
+    /** Set by the server's thread once every fight's ground is laid; the fights count from the client tick after. */
+    private static volatile boolean laid;
+    private static int start = -1;
+    /** The rival tribe of the chief raid after the boss fights. */
+    @Nullable private static volatile UUID rival;
+    /** The player's tribe made for the raid, taken away after it so the later parts find a player with no tribe. */
+    @Nullable private static volatile UUID tribe;
+    private static final int RAID = 360;
 
     /** The purse, the town fund, the real market keeper of a rival city, and a siege camp. */
     static boolean screens(Minecraft mc, ClientPacketListener c, int tick) {
@@ -91,11 +99,15 @@ final class ReleaseShots {
                 p.setGameMode(GameType.SURVIVAL);
                 ground(server.overworld());
                 p.teleportTo(server.overworld(), AT[0].getX() + 0.5, AT[0].getY(), AT[0].getZ() + 10.5, 180, 5);
+                laid = true;
             });
         }
-        int n = Math.floorDiv(tick - 60, LENGTH), t = Math.floorMod(tick - 60, LENGTH);
+        // Making the ground can take longer than a few ticks: wait for it, then give the world a moment to arrive.
+        if (!laid) return false;
+        if (start < 0) start = tick + 40;
+        int n = Math.floorDiv(tick - start, LENGTH), t = Math.floorMod(tick - start, LENGTH);
         if (n < 0) return false;
-        if (n >= FIGHTS.size()) return true;
+        if (n >= FIGHTS.size()) return raid(mc, c, tick - start - FIGHTS.size() * LENGTH);
         Fight f = FIGHTS.get(n);
         if (t == 0) server.execute(() -> begin(server, server.getPlayerList().getPlayer(me), n));
         CreatureEntity b = boss;
@@ -121,8 +133,12 @@ final class ReleaseShots {
             Fight f = FIGHTS.get(i);
             int x = -1024 + i * 90, z = 704;
             if (f.lair != null) {
+                // Generate the land round the site first: a chunk never loaded has no height, so the arena came out at
+                // the bottom of the world and the player fell out of it (0.31.0).
+                for (int cx = (x - 64) >> 4; cx <= (x + 64) >> 4; cx++) for (int cz = (z - 64) >> 4; cz <= (z + 64) >> 4; cz++) level.getChunk(cx, cz);
                 BlockPos site = LairSites.near(level, x, z, 40, 14);
                 AT[i] = Arenas.build(level, site, f.lair);
+                if (AT[i].getY() <= level.getMinBuildHeight() + 4) LOG.warn("Shots: {}'s arena is at the bottom of the world, {}", f.name, AT[i]);
             } else {
                 AT[i] = new BlockPos(x, 141, z);
                 for (BlockPos at : BlockPos.betweenClosed(AT[i].offset(-18, -1, -18), AT[i].offset(18, -1, 18))) level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
@@ -152,6 +168,81 @@ final class ReleaseShots {
             if (f.lair != null) LairSites.settle(level, b, at, at, at, 14);
         }
         boss = b;
+    }
+
+    /**
+     * A chief raid: a rival tribe's camp on the flat after the boss fights, its chief and guards out, then a blow that
+     * makes the chief a champion, worn down to half health, where it calls its guards. A picture every 12 ticks.
+     */
+    private static boolean raid(Minecraft mc, ClientPacketListener c, int t) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        UUID me = mc.player.getUUID();
+        if (t >= RAID) {
+            server.execute(() -> {
+                CreatureEntity b = boss;
+                if (b != null) b.discard();
+                boss = null;
+                ServerPlayer p = server.getPlayerList().getPlayer(me);
+                if (p != null) p.setGameMode(GameType.CREATIVE);
+                // In 0.32.0 the tribe stayed, so the hail and the city keeper later found a tribe's chief and no town.
+                UUID made = tribe;
+                if (made != null) dev.primordia.neoforge.tribe.TribeSavedData.get(server).remove(made);
+                server.setDifficulty(Difficulty.PEACEFUL, true);
+            });
+            c.sendCommand("primordia test god");
+            return true;
+        }
+        if (t == 0) server.execute(() -> camp(server, server.getPlayerList().getPlayer(me)));
+        UUID r = rival;
+        CreatureEntity chief = r == null ? null : dev.primordia.neoforge.tribe.RivalCamps.chief(server, r);
+        if (chief != null && mc.level.getEntity(chief.getId()) instanceof CreatureEntity seen) {
+            Vec3 to = seen.position().add(0, seen.getBbHeight() * 0.5, 0).subtract(mc.player.getEyePosition());
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
+        }
+        if (t == 60 && chief == null) LOG.warn("Shots: no rival chief came out for the raid");
+        if (chief != null) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            if (p == null || !chief.isAlive()) return;
+            if (t == 80 || t > 80 && t % 40 == 0) {
+                chief.invulnerableTime = 0;
+                chief.hurt(p.damageSources().playerAttack(p), 1);
+            }
+            if (t == 200) chief.setHealth(chief.getMaxHealth() * 0.45f);
+            String now = "boss " + chief.fightsAsBoss() + ", phase " + chief.phase().now() + ", " + chief.brain().lastMove() + " for " + chief.brain().lastWhy();
+            if (!now.equals(said)) LOG.info("Shots: chief at {}: {}", t, now);
+            said = now;
+        });
+        if (t % 12 == 0 && t >= 36) DevShots.shot(mc, "raid-chief-" + String.format("%03d", t));
+        return false;
+    }
+
+    /** Makes the player a tribe's chief and puts a rival camp in the middle of the last flat, the player 9 blocks off. */
+    private static void camp(MinecraftServer server, @Nullable ServerPlayer p) {
+        if (p == null) return;
+        CreatureEntity last = boss;
+        if (last != null) last.discard();
+        boss = null;
+        said = "";
+        p.removeAllEffects();
+        ServerLevel level = server.overworld();
+        BlockPos at = new BlockPos(-1024 + FIGHTS.size() * 90, 141, 704);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-18, -1, -18), at.offset(18, -1, 18))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+        var totem = new dev.primordia.core.tribe.Tribe.Totem(level.dimension().location().toString(), at.getX() - 12, at.getY(), at.getZ() + 12);
+        var t = dev.primordia.core.tribe.Tribe.found(UUID.randomUUID(), p.getUUID(), "Shots Tribe", totem,
+                new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(), StageGoals.Style.KINDRED), 0, 0, 0);
+        dev.primordia.neoforge.tribe.TribeSavedData.get(server).put(t);
+        tribe = t.id();
+        // Rivals come by a tribe's size, and this one has nobody yet: bring them all.
+        var r = dev.primordia.neoforge.tribe.Rivals.appearAll(server, t).get(0);
+        r = new dev.primordia.core.tribe.RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
+                new dev.primordia.core.tribe.Tribe.Totem(totem.dim(), at.getX(), at.getY(), at.getZ()), r.members(), r.size(), r.food(),
+                true, 0, 0, null, null, null, null);
+        dev.primordia.neoforge.tribe.RivalSavedData.get(server).put(r);
+        level.setBlockAndUpdate(at, Primordia.RIVAL_TOTEM.get().defaultBlockState());
+        rival = r.id();
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 9.5, 180, 5);
+        LOG.info("Shots: the raid's camp is {} at {}", r.name(), at);
     }
 
     private static void fight(@Nullable ServerPlayer p, Fight f, CreatureEntity b, int t) {

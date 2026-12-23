@@ -137,6 +137,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
 | First ship | The guide in the Shipyard that teaches it, one thing to do at a time | tutorial, onboarding |
 | What do you want? | The Shipyard's row of goals: Faster, Tougher, More cargo, Farther, More crew, Fight | upgrades tab, presets |
+| Overview | The Shipyard's screen, looking at the whole ship from outside | editor view, build menu |
+| Walk mode | Building the ship on the pad in first person, hovering round it | first-person mode, build mode, fly mode |
+| The plan | What the Shipyard or Walk mode would change on a ship, before Build. One for each ship, shared by all who may rebuild it. Not a Ship Plan | draft, blueprint, pending changes |
+| Dark yard | The dark backdrop with a grid that Walk mode draws round the ship, on the builder's game only | void, studio, hangar view |
+| Section | Modules of a ship painted their own way | zone, region |
 | Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
 | Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |
@@ -208,8 +213,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
-| Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level | rings, halo |
+| Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
 | Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
+| Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
+| Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |

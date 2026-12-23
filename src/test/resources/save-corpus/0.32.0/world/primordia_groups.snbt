@@ -1,0 +1,63 @@
+{
+    DataVersion: 1,
+    Groups: [
+        {
+            dimension: "minecraft:overworld",
+            id: "764edf7d-6e7f-4dc8-b828-b211cf4ba7b7",
+            last_day: 4L,
+            members: [
+                {
+                    id: "184a249d-7378-4db9-3170-e56c4c5c3bbc",
+                    role: "gatherer",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "12456bbd-aefb-d703-9e80-3130704356e5",
+                    role: "builder",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "efbebaab-51c5-872d-7446-7c7770cc200c",
+                    role: "gatherer",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "d5198844-4807-38d1-b6d9-d2663c6abac2",
+                    role: "hunter",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "5ab15e14-d7ca-ae85-60a2-8c771a2955f8",
+                    role: "builder",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "f44b30b6-b5ce-0d70-b2cc-7b7bdc603ab1",
+                    role: "trader",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "8c995a76-1714-ed1f-73b3-1ce2bf5391f9",
+                    role: "gatherer",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                },
+                {
+                    id: "23321c32-f4da-1099-ff85-603a30131615",
+                    role: "builder",
+                    species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f"
+                }
+            ],
+            name: "Test tribe",
+            owner: "species:a29ab11c-25cc-40f3-a902-729fc2f9b65f",
+            species: "a29ab11c-25cc-40f3-a902-729fc2f9b65f",
+            stock: {
+                amounts: {
+                    food: 80L
+                }
+            },
+            x: -7697435,
+            y: -59,
+            z: 7760152
+        }
+    ]
+}

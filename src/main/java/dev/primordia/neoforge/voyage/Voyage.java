@@ -109,6 +109,10 @@ public final class Voyage {
     public static final DeferredBlock<PlanetLife.WaymarkBlock> WAYMARK = BLOCKS.register("waymark",
             () -> new PlanetLife.WaymarkBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1f, 3600000f)
                     .sound(SoundType.AMETHYST).lightLevel(s -> 12).noOcclusion().noLootTable()));
+    /** The block a find that does something is worked by ({@link Finds}): never broken in survival, never held. */
+    public static final DeferredBlock<Finds.FindBlock> FIND = BLOCKS.register("find",
+            () -> new Finds.FindBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1f, 3600000f)
+                    .sound(SoundType.STONE).lightLevel(s -> 6).noLootTable()));
     /** The Kiln's fire: it burns on the forge's pillars once the Kiln is rekindled, and the one who lit it carries one home. */
     public static final DeferredBlock<Block> KILN_FIRE = BLOCKS.register("kiln_fire",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.5f, 1200f)
@@ -144,6 +148,7 @@ public final class Voyage {
         Hunts.register(modBus);
         Interiors.register(modBus);
         ShipTools.register();
+        Walks.register();
         Empires.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
@@ -166,6 +171,7 @@ public final class Voyage {
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         Landings.register();
         PlanetLife.register();
+        Finds.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
         // Whoever is in a seat has the ship's air, wherever it is.
@@ -230,6 +236,7 @@ public final class Voyage {
         r.playToClient(dev.primordia.neoforge.worldgen.PlanetListed.TYPE, dev.primordia.neoforge.worldgen.PlanetListed.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetListed(msg)));
         ShipTools.payloads(r);
+        Walks.payloads(r);
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) build(p, msg.pos(), msg.owner(), msg.design(), msg.fresh()); }));
         r.playToServer(VoyagePayloads.Yard.TYPE, VoyagePayloads.Yard.STREAM_CODEC,
@@ -559,7 +566,11 @@ public final class Voyage {
         yard.putBoolean("Mine", mine);
         yard.putBoolean("None", rec.isEmpty());
         yard.putBoolean("Crippled", rec.map(ShipRecord::crippled).orElse(false));
-        yard.putString("Plan", plan);
+        // A plan kept from Walk mode is what the Overview opens on.
+        yard.putString("Plan", plan.isEmpty() && rec.isPresent() ? d.plan(owner).map(ShipLayout::encode).orElse("") : plan);
+        // For the Overview to keep up with others who build the ship in first person meanwhile (Walks).
+        yard.putInt("Body", rec.flatMap(r -> findBody(p.server, r)).map(ShipEntity::getId).orElse(-1));
+        yard.putInt("PlanRev", Walks.rev(owner));
         yard.put("Deck", Decks.write(p, pos));
         if (mine) {
             ShipLessons.announce(p);
@@ -642,7 +653,7 @@ public final class Voyage {
             return false;
         }
         ShipLayout from = rec.get().design();
-        if (to.equals(from)) return false;
+        if (to.equals(from) || Walks.behind(p, owner, to)) return false;
         if (body.get().docked() != 0) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.undock_first");
             return false;
@@ -666,7 +677,9 @@ public final class Voyage {
         }
         if (Decks.refused(p, pos, to.shipClass())) return false;
         if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
-        return DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()));
+        if (!DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()))) return false;
+        Walks.built(p.server, owner); // a plan from Walk mode is done with
+        return true;
     }
 
     private static boolean refused(ServerPlayer p, java.util.List<FlightCheck.Issue> issues) {
@@ -984,6 +997,11 @@ public final class Voyage {
         return forTestsBody(p).orElseThrow();
     }
 
+    /** Whether the dry dock has a job on this owner's ship. */
+    public static boolean forTestsJob(MinecraftServer server, UUID owner) {
+        return Data.get(server).jobs.containsKey(owner);
+    }
+
     /** The saved data written out and read back, as a server restart would. */
     public static Data forTestsReload(MinecraftServer server) {
         return Data.load(Data.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
@@ -1131,6 +1149,44 @@ public final class Voyage {
             return java.util.Set.copyOf(drives.getOrDefault(player, java.util.Set.of()));
         }
 
+        /**
+         * The plans being built in Walk mode, or kept from it, by the owner of the ship (the one that is out), as share codes
+         * ({@link Walks}), and for each the ship as built that it was planned on ({@link #planFor}). A plan belongs to that ship
+         * as it stands: once another ship is out, or this one was rebuilt some other way, the plan is gone. Kept over a restart:
+         * an older save has none.
+         */
+        final Map<UUID, String> plans = new HashMap<>();
+        final Map<UUID, String> planFor = new HashMap<>();
+
+        Optional<ShipLayout> plan(UUID owner) {
+            String code = plans.get(owner);
+            if (code == null) return Optional.empty();
+            String built = ship(owner).map(r -> r.design().encode()).orElse(null);
+            Optional<ShipLayout> plan = built != null && built.equals(planFor.get(owner)) ? ShipLayout.decode(code) : Optional.empty();
+            if (plan.isEmpty()) { // planned on a ship that is no longer the one out, or no longer as it was
+                plans.remove(owner);
+                planFor.remove(owner);
+                setDirty();
+            }
+            return plan;
+        }
+
+        /** @return whether the plan changed */
+        boolean plan(UUID owner, Optional<ShipLayout> plan) {
+            String built = ship(owner).map(r -> r.design().encode()).orElse(null);
+            String now = built == null ? null : plan.map(ShipLayout::encode).orElse(null);
+            if (java.util.Objects.equals(now, plans.get(owner)) && (now == null || built.equals(planFor.get(owner)))) return false;
+            if (now == null) {
+                plans.remove(owner);
+                planFor.remove(owner);
+            } else {
+                plans.put(owner, now);
+                planFor.put(owner, built);
+            }
+            setDirty();
+            return true;
+        }
+
         /** What each player has learnt of the Shipyard ({@link ShipLessons}). */
         final Map<UUID, java.util.Set<String>> learnt = new HashMap<>();
 
@@ -1170,6 +1226,34 @@ public final class Voyage {
             boolean added = firsts.computeIfAbsent(player, k -> new LinkedHashMap<>()).computeIfAbsent(planet, k -> new java.util.LinkedHashSet<>()).add(first);
             if (added) setDirty();
             return added;
+        }
+
+        /**
+         * What each team has done with each planet's finds ({@link dev.primordia.core.voyage.FindRules}), by team id
+         * (a town's, or a player's with none) and planet id. A save from before there were any has none.
+         */
+        final Map<UUID, Map<String, java.util.Set<String>>> teamFinds = new HashMap<>();
+        /** Until when each team's beacon on each planet is lit, in game ticks. */
+        final Map<UUID, Map<String, Long>> findsLit = new HashMap<>();
+
+        public java.util.Set<String> teamFinds(UUID team, String planet) {
+            return java.util.Set.copyOf(teamFinds.getOrDefault(team, Map.of()).getOrDefault(planet, java.util.Set.of()));
+        }
+
+        /** Records what a team did with a find. True if it is new. */
+        boolean addTeamFind(UUID team, String planet, String what) {
+            boolean added = teamFinds.computeIfAbsent(team, k -> new LinkedHashMap<>()).computeIfAbsent(planet, k -> new java.util.LinkedHashSet<>()).add(what);
+            if (added) setDirty();
+            return added;
+        }
+
+        public long litUntil(UUID team, String planet) {
+            return findsLit.getOrDefault(team, Map.of()).getOrDefault(planet, 0L);
+        }
+
+        void light(UUID team, String planet, long until) {
+            findsLit.computeIfAbsent(team, k -> new HashMap<>()).put(planet, until);
+            setDirty();
         }
 
         public Optional<Site> waymark(String planet) {
@@ -1213,6 +1297,26 @@ public final class Voyage {
                 fl.add(e);
             }));
             tag.put("Firsts", fl);
+            ListTag tf = new ListTag();
+            teamFinds.forEach((team, m) -> m.forEach((planet, set) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Team", team);
+                e.putString("Planet", planet);
+                ListTag l = new ListTag();
+                for (String x : set) l.add(net.minecraft.nbt.StringTag.valueOf(x));
+                e.put("Done", l);
+                tf.add(e);
+            }));
+            tag.put("TeamFinds", tf);
+            ListTag lit = new ListTag();
+            findsLit.forEach((team, m) -> m.forEach((planet, until) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Team", team);
+                e.putString("Planet", planet);
+                e.putLong("Until", until);
+                lit.add(e);
+            }));
+            tag.put("FindsLit", lit);
             CompoundTag wm = new CompoundTag();
             waymarks.forEach((planet, site) -> {
                 CompoundTag e = new CompoundTag();
@@ -1273,6 +1377,14 @@ public final class Voyage {
             CompoundTag free = new CompoundTag();
             plates.forEach((town, n) -> free.putInt(town.toString(), n));
             tag.put("Plates", free);
+            CompoundTag walkPlans = new CompoundTag();
+            plans.forEach((owner, code) -> {
+                CompoundTag one = new CompoundTag();
+                one.putString("Plan", code);
+                one.putString("For", planFor.getOrDefault(owner, ""));
+                walkPlans.put(owner.toString(), one);
+            });
+            tag.put("WalkPlans", walkPlans);
             tag.putInt("LastPlot", lastPlot);
             ListTag pl = new ListTag();
             plots.forEach((n, x) -> pl.add(x.write(n)));
@@ -1314,6 +1426,19 @@ public final class Voyage {
                 for (String item : dp.getCompound(k).getAllKeys()) m.put(item, dp.getCompound(k).getInt(item));
                 d.depots.put(UUID.fromString(k), m);
             }
+            CompoundTag walkPlans = tag.getCompound("WalkPlans");
+            for (String k : walkPlans.getAllKeys()) {
+                try {
+                    UUID who = UUID.fromString(k);
+                    CompoundTag one = walkPlans.getCompound(k);
+                    ShipLayout.decode(one.getString("Plan")).filter(l -> !one.getString("For").isEmpty()).ifPresent(l -> {
+                        d.plans.put(who, l.encode());
+                        d.planFor.put(who, one.getString("For"));
+                    });
+                } catch (IllegalArgumentException e) {
+                    // Not a player's id: a plan isn't worth losing the rest of the save over.
+                }
+            }
             CompoundTag free = tag.getCompound("Plates");
             for (String k : free.getAllKeys()) d.plates.put(UUID.fromString(k), free.getInt(k));
             for (Tag t : tag.getList("Plots", Tag.TAG_COMPOUND)) d.plots.put(((CompoundTag) t).getInt("Plot"), Interiors.Plot.read((CompoundTag) t));
@@ -1336,6 +1461,16 @@ public final class Voyage {
                 var set = d.firsts.computeIfAbsent(e.getUUID("Player"), k -> new LinkedHashMap<>())
                         .computeIfAbsent(e.getString("Planet"), k -> new java.util.LinkedHashSet<>());
                 for (Tag x : e.getList("Firsts", Tag.TAG_STRING)) set.add(x.getAsString());
+            }
+            for (Tag t : tag.getList("TeamFinds", Tag.TAG_COMPOUND)) { // none in saves from before finds did anything
+                CompoundTag e = (CompoundTag) t;
+                var set = d.teamFinds.computeIfAbsent(e.getUUID("Team"), k -> new LinkedHashMap<>())
+                        .computeIfAbsent(e.getString("Planet"), k -> new java.util.LinkedHashSet<>());
+                for (Tag x : e.getList("Done", Tag.TAG_STRING)) set.add(x.getAsString());
+            }
+            for (Tag t : tag.getList("FindsLit", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.findsLit.computeIfAbsent(e.getUUID("Team"), k -> new HashMap<>()).put(e.getString("Planet"), e.getLong("Until"));
             }
             CompoundTag wm = tag.getCompound("Waymarks");
             for (String k : wm.getAllKeys()) d.waymarks.put(k, new Site(wm.getCompound(k).getString("Dim"), BlockPos.of(wm.getCompound(k).getLong("Pos"))));
