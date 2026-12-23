@@ -17,6 +17,9 @@ import java.util.Set;
  * Who your earlier lives made you (Galaxy phase 8). The paths of the four stages before Voyage settle it once, on
  * entering Voyage, and it never changes after. Each philosophy has one ship power and leans one way with the empires.
  * Pure; the game side is {@code neoforge.voyage.Deeds} and {@code ShipPowers}. Names are placeholders.
+ *
+ * <p>Spore first (parity brief D1): each one is one of Spore's archetypes and its power is that archetype's, doing what
+ * Spore's does; a power of ours may sit beside it. See {@link #archetype}.
  */
 public enum Philosophy {
     SHEPHERD(Path.PEACEFUL, "Shepherd", Set.of("devout", "minstrel"), Set.of("warlike")),
@@ -25,6 +28,12 @@ public enum Philosophy {
     SCHOLAR(Path.MIDDLE, "Scholar", Set.of("builder", "scholar"), Set.of("warlike")),
     CONQUEROR(Path.AGGRESSIVE, "Conqueror", Set.of("warlike"), Set.of("devout", "warden")),
     ZEALOT(Path.AGGRESSIVE, "Zealot", Set.of("devout"), Set.of("trader", "envoy")),
+    /** Peaceful and middle, two of each. */
+    BARD(Path.PEACEFUL, "Bard", Set.of("minstrel", "envoy"), Set.of("warlike")),
+    /** Peaceful and aggressive, two of each. */
+    KNIGHT(Path.AGGRESSIVE, "Knight", Set.of("warden", "warlike"), Set.of("minstrel")),
+    /** Middle and aggressive, two of each. */
+    DIPLOMAT(Path.MIDDLE, "Diplomat", Set.of("envoy", "trader"), Set.of("warlike")),
     WANDERER(Path.NONE, "Wanderer", Set.of(), Set.of());
 
     /** The stages that count, in order. */
@@ -45,6 +54,16 @@ public enum Philosophy {
     public static final int RAIDERS = 3, RAIDER_SECONDS = 60;
     /** Zealot: how near a war party must be, and how long it fights for you. */
     public static final int TURN_RANGE = 64, TURN_SECONDS = 30;
+    /** Shepherd (Ecologist's Safari Vacuum): how far it reaches, and how many of each species come up. */
+    public static final int SAFARI_RANGE = 96, SAFARI_PAIR = 2;
+    /** Bard (Soothing Song): what each empire near adds to the meter, and how far is near, in map units. */
+    public static final int SONG_STANDING = 4;
+    /** Knight (Summon Mini-U): how long the ship stays. */
+    public static final int ESCORT_SECONDS = 180;
+    /** Diplomat (Static Cling): how far it reaches and how long what it holds stays held. */
+    public static final int CLING_RANGE = 64, CLING_SECONDS = 20;
+    /** Scientist's Gravitation Wave and the Zealot's Fanatical Frenzy break the code: what every empire that knows the town takes. */
+    public static final int CODE_BROKEN = -12;
 
     public final Path path;
     public final String displayName;
@@ -75,6 +94,10 @@ public enum Philosophy {
         Map<Path, Integer> n = new EnumMap<>(Path.class);
         for (Path p : paths) if (p != Path.NONE) n.merge(p, 1, Integer::sum);
         Path top = commonest(n);
+        if (top == Path.NONE && n.size() == 2 && n.values().stream().allMatch(v -> v == 2)) {
+            boolean peace = n.containsKey(Path.PEACEFUL), middle = n.containsKey(Path.MIDDLE);
+            return peace && middle ? BARD : peace ? KNIGHT : DIPLOMAT;
+        }
         if (top == Path.NONE || n.get(top) < 2) return WANDERER;
         boolean all = n.get(top) == STAGES.size();
         return switch (top) {
@@ -114,6 +137,30 @@ public enum Philosophy {
         Map<Path, Integer> n = new EnumMap<>(Path.class);
         for (HeldKind k : cities) if (Path.of(k) != Path.NONE) n.merge(Path.of(k), 1, Integer::sum);
         return commonest(n);
+    }
+
+    /** Spore's archetype this one is, by its {@code cEmpire::eArchetype} name; empty for the Wanderer, which is ours. */
+    public String archetype() {
+        return switch (this) {
+            case SHEPHERD -> "Ecologist";
+            case WARDEN -> "Shaman";
+            case MERCHANT -> "Trader";
+            case SCHOLAR -> "Scientist";
+            case CONQUEROR -> "Warrior";
+            case ZEALOT -> "Zealot";
+            case BARD -> "Bard";
+            case KNIGHT -> "Knight";
+            case DIPLOMAT -> "Diplomat";
+            case WANDERER -> "";
+        };
+    }
+
+    /**
+     * Whether a power that acts on a planet's own (Fanatical Frenzy, Raider Rally, Gravitation Wave, Static Cling) may
+     * be used there: never where another town has a colony or claim, nor at a star a town holds. No bought PvP.
+     */
+    public static boolean mayStrike(boolean otherTownThere, boolean townHoldsStar) {
+        return !otherTownThere && !townHoldsStar;
     }
 
     /** What a first meeting with an empire of this temperament adds to the meter. */

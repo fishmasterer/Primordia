@@ -312,14 +312,20 @@ public final class ShipTools {
         boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
         // Anything spent since last second (a tool, a hop) starts the quiet spell again.
         if (ship.energyWas >= 0 && had < ship.energyWas) ship.spentAt = ship.tickCount;
-        int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20);
+        boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.CHARGE);
+        int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20, charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1);
         // Spore's energy comes back by itself: after a quiet spell the reactor fills the tank, twice as fast with a Star
         // scoop up high (parts-and-flight.md 2.2).
         if (now < full && StarTravel.quiet((ship.tickCount - ship.spentAt) / 20)) {
             boolean high = ship.design().has(ShipPart.FUEL_SCOOP) && (ship.getY() >= dev.primordia.core.voyage.ShipRules.SCOOP_ALTITUDE
                     || dev.primordia.neoforge.voyage.space.Deep.is(level));
-            now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high));
+            now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high) * (charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1));
         }
+        // Mend: a still ship patches itself up a little, once the fight has been quiet a while. Never a crippled one: only a dock mends that.
+        if (!ship.crippled() && ship.tickCount - ship.lastHit >= dev.primordia.core.voyage.StagePower.MEND_QUIET_SECONDS * 20
+                && ship.getHealth() < ship.getMaxHealth() && ship.getDeltaMovement().lengthSqr() < 1e-3 && ship.owner() != null
+                && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.MEND))
+            ship.heal(ship.getMaxHealth() * dev.primordia.core.voyage.StagePower.MEND_PER_SECOND / 100f);
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
         // A raised Ward shield's pool refills after a quiet spell, by the power the SHIELD system runs on.

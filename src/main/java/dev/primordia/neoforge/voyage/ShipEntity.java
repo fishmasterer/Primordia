@@ -1606,6 +1606,10 @@ public class ShipEntity extends LivingEntity {
         benchAt = -1000;
     }
 
+    public void forTestsHit() {
+        lastHit = tickCount;
+    }
+
     // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
 
     /** Whether its hull was shot away and no dock has mended enough of it yet: it limps, can't fight and can't be hurt. */

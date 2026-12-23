@@ -358,6 +358,8 @@ public final class ShipToolsGameTests {
     @GameTest(template = "floor", batch = "ship_tools_lift", timeoutTicks = 200, skyAccess = true)
     public static void theLiftBeamPullsAPigAboardAndSetsItDown(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.LIFT_BEAM));
+        // No marks, so no Deep Bay stage power to make room for a second pig.
+        dev.primordia.neoforge.voyage.Deeds.forTestsSettle(r.p, java.util.Collections.nCopies(4, dev.primordia.core.lineage.Path.NONE));
         Mob pig = r.spawn(EntityType.PIG, 3, 2, 3);
         pig.setNoAi(false);
         UUID id = pig.getUUID();
