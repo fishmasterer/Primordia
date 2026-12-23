@@ -13,6 +13,7 @@ import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.CitySim;
 import dev.primordia.core.galaxy.people.PeopleMemory;
 import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.core.galaxy.people.UpliftRules;
 import dev.primordia.core.terrain.Ground;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -193,7 +194,10 @@ public final class PlanetCities {
                 case WAR -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.nations_fall_out", people(all, e.from()), people(all, e.to()));
                 case UNITED -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.united", people(all, e.from()));
                 case PROGRAM -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.program", from);
-                case SPACE -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.reached_space", from);
+                case SPACE -> {
+                    Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.reached_space", from);
+                    Monoliths.space(level, p);
+                }
             }
         }
     }
@@ -220,7 +224,7 @@ public final class PlanetCities {
         if (from >= rows) {
             int half = RivalCityLayout.footprint(c.size()) - 1;
             if (!RivalCityWorld.loaded(level, c.x(), c.z(), half + RivalCityLayout.TAPER)) return;
-            RivalCityWorld.taper(level, blocks(level, c), half);
+            RivalCityWorld.taper(level, blocks(level, p, c), half);
             done(level, p, c, City.DONE);
             plans.get().remove(key(p, c));
             return;
@@ -235,7 +239,7 @@ public final class PlanetCities {
             plans.get().put(key(p, c), b = new Built(c.nation(), CityLook.plan(p.cities().orElseThrow().city(c.index(), x -> now), c, level.recipe(), p.seed())));
         int half = b.plan().half;
         int first = Math.max(0, from - (held - half)), last = Math.min(2 * half + 1, to - (held - half));
-        if (first < last) RivalCityWorld.stampRows(level, blocks(level, c), b.plan(), first, last);
+        if (first < last) RivalCityWorld.stampRows(level, blocks(level, p, c), b.plan(), first, last);
         if (from <= held && held < to) bell(level, c);
         for (int r = from; r < to; r++)
             for (int z = c.z() - held; z <= c.z() + held; z++) {
@@ -265,9 +269,9 @@ public final class PlanetCities {
         return RivalCityLayout.plazaY(samples);
     }
 
-    private static RivalCityWorld.Ground blocks(PlanetLevel level, City c) {
+    private static RivalCityWorld.Ground blocks(PlanetLevel level, PlanetPeople p, City c) {
         BlockState top = state(dev.primordia.core.galaxy.people.CampKit.ground(level.recipe(), c.x(), c.z()), Blocks.GRASS_BLOCK);
-        return new RivalCityWorld.Ground(c.x(), c.y(), c.z(), (x, z) -> true, top, state(level.recipe().palette().under(), Blocks.DIRT));
+        return new RivalCityWorld.Ground(c.x(), c.y(), c.z(), (x, z) -> !Monoliths.spared(level, p, x, z), top, state(level.recipe().palette().under(), Blocks.DIRT));
     }
 
     private static BlockState state(String id, Block otherwise) {
@@ -285,7 +289,7 @@ public final class PlanetCities {
         Cities all = p.cities().orElseThrow();
         if (all.program().stage() == Cities.Stage.NONE) return;
         boolean done = all.program().stage() == Cities.Stage.SPACE;
-        City c = all.largest();
+        City c = UpliftRules.launches(p);
         int stage = done ? CityRules.TO_SPACE + 1 : all.program().dawns();
         if (!c.built() || towers.get().getOrDefault(p.planet(), -1) == stage) return;
         int x = c.x() + RivalCityLayout.footprint(c.size()) + CityLook.TOWER_OUT, z = c.z();

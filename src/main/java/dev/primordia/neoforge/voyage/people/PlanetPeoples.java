@@ -26,6 +26,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.worldgen.PlanetChanges;
@@ -377,6 +378,11 @@ public final class PlanetPeoples {
 
     private static boolean refused(Entity who, Level level, BlockPos pos) {
         if (!(who instanceof ServerPlayer p) || p.gameMode.isCreative()) return false;
+        if (level instanceof ServerLevel sl && level.getBlockState(pos).is(Voyage.MONOLITH.get())) {
+            if (!Monoliths.kept(p, sl, pos)) return false;
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.monolith.kept");
+            return true;
+        }
         Optional<Camp> c = campAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
         if (c.isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.people.ground_held", c.get().name());
@@ -388,8 +394,14 @@ public final class PlanetPeoples {
     }
 
     private static void onBreak(BlockEvent.BreakEvent e) {
-        if (!(e.getLevel() instanceof Level level) || !refused(e.getPlayer(), level, e.getPos())) return;
+        if (!(e.getLevel() instanceof Level level)) return;
+        boolean monolith = e.getState().is(Voyage.MONOLITH.get());
+        if (!refused(e.getPlayer(), level, e.getPos())) {
+            if (monolith && level instanceof ServerLevel sl && e.getPlayer() instanceof ServerPlayer p) Monoliths.broken(p, sl, e.getPos());
+            return;
+        }
         e.setCanceled(true);
+        if (monolith) return;
         // Nothing breaks, but trying is harm to the camp's huts and tools, and they remember it.
         if (e.getPlayer() instanceof ServerPlayer p)
             of(level.getServer(), level.dimension().location().toString()).ifPresent(pp -> campAt(level, e.getPos().getX() + 0.5, e.getPos().getZ() + 0.5)

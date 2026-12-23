@@ -194,6 +194,7 @@ public final class SaveFormats {
             .step(1, tag -> tag)
             .step(2, SaveFormats::realmsMemories)
             .step(3, SaveFormats::realmsMinds)
+            .step(4, SaveFormats::realmsYoung)
             .build();
 
     /**
@@ -217,6 +218,11 @@ public final class SaveFormats {
      * step changes nothing.
      */
     static CompoundTag realmsMinds(CompoundTag in) {
+        return in;
+    }
+
+    /** v5 (Monoliths): optional {@code Young}, the empires that began in this world. An older world has none, so the step changes nothing. */
+    static CompoundTag realmsYoung(CompoundTag in) {
         return in;
     }
 

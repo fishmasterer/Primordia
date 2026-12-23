@@ -151,7 +151,8 @@ public final class EmpireHails {
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", sale.isEmpty() || r.stance() == Stance.WAR ? "not_offered" : EmpireRules.buyRefusal(d.pacts.containsKey(key), d.pacts.getOrDefault(key, 0),
                         home(server, empireId, sale.get()), money, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "");
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "",
+                "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 
     /** Does one of the acts above, or hands in a job ({@code arg} is its place in the list). */
@@ -203,6 +204,11 @@ public final class EmpireHails {
                 if (!Money.payForTown(p, town, EmpireRules.starPrice(s.planets().size()), MoneyRules.STAR)) return false;
                 d.pacts.put(key, d.pacts.get(key) - EmpireRules.LOTS_FOR_STAR);
                 gain(server, town, empireId, s.address(), "bought");
+            }
+            case "monolith" -> {
+                if (!Money.payForTown(p, town, EmpireRules.MONOLITH_PRICE, MoneyRules.MONOLITH)) return false;
+                Empires.give(p, Voyage.MONOLITH_ITEM.get(), 1);
+                Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.monolith", e.name());
             }
             default -> {
                 if (d.lent.remove(p.getUUID() + "|" + empireId)) {

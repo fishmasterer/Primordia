@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.part.PartDefinition;
@@ -102,7 +103,8 @@ public final class EmpireRealms {
     ).apply(i, Bands::new));
 
     /** Everything worked out from the seed and the data, and the data it came from (a reload makes it again). */
-    private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all) {}
+    private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all,
+                        List<YoungEmpire> young) {}
 
     private static final ServerScoped<Map<String, Made>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed (one entry)
     private static final ServerScoped<Map<String, Genome>> people = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
@@ -134,12 +136,15 @@ public final class EmpireRealms {
     private static Made made(MinecraftServer server) {
         Map<String, Empire> written = Empires.REGISTRY.all();
         Map<String, Temperament> temperaments = Temperament.REGISTRY.all();
+        List<YoungEmpire> young = Data.get(server).young;
         Made m = made.get().get("");
-        if (m == null || m.empires != written || m.temperaments != temperaments) {
-            Map<String, EmpireGen.Realm> realms = EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written);
+        if (m == null || m.empires != written || m.temperaments != temperaments || m.young != young) {
+            Map<String, EmpireGen.Realm> realms = new LinkedHashMap<>(EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written));
+            // Empires that began in this world come after the ones it was made with.
+            young.forEach(y -> realms.put(y.id(), y.realm()));
             Map<String, Empire> all = new LinkedHashMap<>(written);
             realms.forEach((id, r) -> all.put(id, r.empire()));
-            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all));
+            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all), young);
             made.get().put("", m);
             people.get().clear();
         }
@@ -159,14 +164,14 @@ public final class EmpireRealms {
     /** An empire made from the seed, on a running server. */
     static Optional<Empire> made(String id) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        return server == null || !id.startsWith(EmpireGen.ID) ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
+        return server == null || !id.startsWith(EmpireGen.ID) && !YoungEmpire.is(id) ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
     }
 
     /** The body an empire's people have: the written ones' own design, or one from the species generator in its colour. */
     public static Genome body(ServerLevel level, String id) {
         Empire e = everyone(level.getServer()).get(id);
         if (!e.body().isEmpty()) return ApexDesigns.load(level, ResourceLocation.parse(e.body()));
-        return people.get().computeIfAbsent(id, k -> people(e, realms(level.getServer()).get(id).people()));
+        return people.get().computeIfAbsent(id, k -> YoungEmpires.body(level.getServer(), id).orElseGet(() -> people(e, realms(level.getServer()).get(id).people())));
     }
 
     private static Genome people(Empire e, long seed) {
@@ -368,6 +373,16 @@ public final class EmpireRealms {
         final Map<String, dev.primordia.core.voyage.mind.Means> means = new TreeMap<>();
         final List<dev.primordia.core.voyage.mind.EmpireTurns.Raid> raids = new ArrayList<>();
 
+        /** Empires that began in this world, the oldest first; a new list each time one does ({@link EmpireRealms#made}). */
+        List<YoungEmpire> young = List.of();
+
+        void began(YoungEmpire y) {
+            List<YoungEmpire> all = new ArrayList<>(young);
+            all.add(y);
+            young = List.copyOf(all);
+            setDirty();
+        }
+
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
         }
@@ -480,6 +495,20 @@ public final class EmpireRealms {
             if (!treasury.isEmpty()) tag.put("Treasury", longs(treasury));
             if (!me.isEmpty()) tag.put("Means", me);
             if (!ra.isEmpty()) tag.put("Raids", ra);
+            ListTag yo = new ListTag();
+            for (YoungEmpire y : young) {
+                CompoundTag e = new CompoundTag();
+                e.putString("Planet", y.planet());
+                e.putString("Name", y.name());
+                e.putString("Trait", y.trait());
+                e.putInt("Colour", y.colour());
+                e.putString("Craves", y.craves());
+                e.putInt("Home", y.home());
+                if (!y.raised().isEmpty()) e.putString("Raised", y.raised());
+                e.putLong("Day", y.day());
+                yo.add(e);
+            }
+            if (!yo.isEmpty()) tag.put("Young", yo);
             return Versioned.stamp(tag, SaveFormats.REALMS);
         }
 
@@ -571,6 +600,12 @@ public final class EmpireRealms {
                 CompoundTag e = (CompoundTag) t;
                 d.raids.add(new dev.primordia.core.voyage.mind.EmpireTurns.Raid(e.getString("Raider"), e.getString("Victim"), e.getInt("Star"), e.getLong("Day")));
             }
+            for (Tag t : tag.getList("Young", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.began(new YoungEmpire(e.getString("Planet"), e.getString("Name"), e.getString("Trait"), e.getInt("Colour"), e.getString("Craves"), e.getInt("Home"),
+                        e.getString("Raised"), e.getLong("Day")));
+            }
+            d.setDirty(false);
             for (String k : tl.getAllKeys()) {
                 Set<Integer> stars = new java.util.TreeSet<>();
                 for (int a : tl.getIntArray(k)) stars.add(a);
