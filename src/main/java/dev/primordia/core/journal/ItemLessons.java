@@ -13,7 +13,7 @@ public final class ItemLessons {
     private ItemLessons() {}
 
     /** Item path to the guide page that teaches it. */
-    public static final Map<String, String> PAGES = Map.ofEntries(
+    public static final Map<String, String> PAGES = withMinerals(Map.ofEntries(
             // Tide Pool
             Map.entry("drift_meat", "tidepool_grow"),
             Map.entry("drift_plant", "tidepool_grow"),
@@ -122,7 +122,14 @@ public final class ItemLessons {
             Map.entry("frostclove", "empires"),
             Map.entry("glowmace", "empires"),
             Map.entry("skyanise", "empires"),
-            Map.entry("dustroot", "empires"));
+            Map.entry("dustroot", "empires")));
+
+    /** Each planet mineral and all that is made of it. */
+    private static Map<String, String> withMinerals(Map<String, String> pages) {
+        Map<String, String> all = new java.util.HashMap<>(pages);
+        for (var m : dev.primordia.core.galaxy.PlanetMinerals.Mineral.values()) for (String of : java.util.List.of("", "_seam", "_block", "_bricks", "_brick_stairs", "_brick_slab", "_lamp")) all.put(m.id + of, "gear");
+        return Map.copyOf(all);
+    }
 
     /** Items with no page on purpose, and why. */
     public static final Map<String, String> NO_PAGE = Map.of(

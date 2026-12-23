@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "brick_stairs",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "primordia:violite_bricks"
+  }
+ },
+ "result": {
+  "id": "primordia:violite_brick_stairs",
+  "count": 4
+ }
+}

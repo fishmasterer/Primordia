@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.galaxy.PlanetMinerals;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.journal.PlanetPage;
@@ -798,7 +799,8 @@ public final class PlanetLife {
             Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
             out.add(SurveyRules.page(id, planet, species, recipe.map(dev.primordia.core.wild.PlanetNatives::giant).orElse(Optional.empty()).isPresent(), recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
                     .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of()))
-                    .withLines(small(p.server, planet, recipe, d.firsts(p.getUUID(), id))));
+                    .withLines(small(p.server, planet, recipe, d.firsts(p.getUUID(), id)))
+                    .withLines(mineral(planet, recipe, d.firsts(p.getUUID(), id))));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
     }
@@ -812,6 +814,13 @@ public final class PlanetLife {
         if (deck == null) return List.of();
         int known = dev.primordia.core.galaxy.SmallFinds.known(deck, firsts), of = deck.kinds().size();
         return List.of(new PlanetPage.Line("small", known + " / " + of, known >= of, dev.primordia.core.galaxy.SmallFinds.ALL_DNA));
+    }
+
+    /** A planet's mineral, by name once the player has broken a seam of it there. */
+    private static List<PlanetPage.Line> mineral(Planet planet, Optional<PlanetRecipe> recipe, Set<String> firsts) {
+        boolean known = firsts.contains(PlanetMinerals.FIRST);
+        return recipe.map(PlanetMinerals::of).orElseGet(() -> PlanetMinerals.ofStory(planet.dimension()))
+                .map(m -> new PlanetPage.Line("mineral." + (known ? m.id : "unknown"), "", known, PlanetMinerals.FIRST_DNA)).stream().toList();
     }
 
     /** The Planets tab with the team's relics under {@code Relics}, for the Relics tab. */

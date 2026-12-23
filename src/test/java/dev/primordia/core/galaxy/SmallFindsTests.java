@@ -24,6 +24,7 @@ public final class SmallFindsTests {
         walk();
         shut();
         compass();
+        minerals();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -129,6 +130,18 @@ public final class SmallFindsTests {
         check("turning past a round changes nothing", near(Bearings.off(3, 7, 725), Bearings.off(3, 7, 5)));
         check("the strip shows what is ahead", Bearings.shown(80) && !Bearings.shown(-140));
         check("its middle is its middle, and its end its end", Bearings.at(0, 180) == 0 && Bearings.at(Bearings.SPAN / 2, 180) == 90);
+    }
+
+    private static void minerals() {
+        Set<String> looks = new HashSet<>();
+        for (int l = 0; l < dev.primordia.core.planetgen.PlanetRoller.looks(); l++) looks.add(dev.primordia.core.planetgen.PlanetRoller.ofLook(l, 7).kind());
+        Set<String> worlds = new HashSet<>(), stories = new HashSet<>();
+        for (PlanetMinerals.Mineral m : PlanetMinerals.Mineral.values()) {
+            check(m + " is of a real kind of world, and its only mineral", looks.contains(m.world) && worlds.add(m.world));
+            check(m + " has a story planet of its own", m.story.isEmpty() || stories.add(m.story) && PlanetMinerals.ofStory("primordia:" + m.story).get() == m);
+        }
+        for (String k : looks) check(k + " has a mineral", worlds.contains(k) || k.equals("Anomaly"));
+        check("the Kiln has none", PlanetMinerals.ofStory("primordia:kiln").isEmpty() && PlanetMinerals.ofStory("").isEmpty());
     }
 
     private static boolean near(double a, double b) {

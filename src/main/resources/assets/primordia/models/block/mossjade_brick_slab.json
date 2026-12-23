@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "primordia:block/mossjade_bricks",
+  "top": "primordia:block/mossjade_bricks",
+  "side": "primordia:block/mossjade_bricks"
+ }
+}

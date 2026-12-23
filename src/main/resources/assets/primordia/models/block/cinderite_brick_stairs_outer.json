@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "primordia:block/cinderite_bricks",
+  "top": "primordia:block/cinderite_bricks",
+  "side": "primordia:block/cinderite_bricks"
+ }
+}

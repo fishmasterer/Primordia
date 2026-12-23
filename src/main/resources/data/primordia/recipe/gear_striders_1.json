@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "MMM",
+  "ACA",
+  "MMM"
+ ],
+ "key": {
+  "M": {
+   "tag": "primordia:minerals"
+  },
+  "A": {
+   "item": "minecraft:leather"
+  },
+  "C": {
+   "item": "minecraft:sugar"
+  }
+ },
+ "result": {
+  "id": "primordia:gear_striders",
+  "count": 1,
+  "components": {
+   "minecraft:custom_data": "{Tier:1}"
+  }
+ }
+}

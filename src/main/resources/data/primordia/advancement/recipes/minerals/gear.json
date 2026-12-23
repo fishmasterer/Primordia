@@ -1,0 +1,36 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_it": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "#primordia:minerals"
+     }
+    ]
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_it"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "primordia:gear_shield_band_1",
+   "primordia:gear_shield_band_2",
+   "primordia:gear_jump_pack_1",
+   "primordia:gear_jump_pack_2",
+   "primordia:gear_glider_1",
+   "primordia:gear_glider_2",
+   "primordia:gear_striders_1",
+   "primordia:gear_striders_2",
+   "primordia:gear_mender_1",
+   "primordia:gear_mender_2",
+   "primordia:gear_pack_caller_1",
+   "primordia:gear_pack_caller_2"
+  ]
+ }
+}

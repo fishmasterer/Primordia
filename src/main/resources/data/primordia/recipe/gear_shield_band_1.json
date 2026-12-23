@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "MMM",
+  "ACA",
+  "MMM"
+ ],
+ "key": {
+  "M": {
+   "tag": "primordia:minerals"
+  },
+  "A": {
+   "item": "minecraft:iron_ingot"
+  },
+  "C": {
+   "item": "minecraft:shield"
+  }
+ },
+ "result": {
+  "id": "primordia:gear_shield_band",
+  "count": 1,
+  "components": {
+   "minecraft:custom_data": "{Tier:1}"
+  }
+ }
+}

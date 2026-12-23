@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "lamp",
+ "pattern": [
+  " M ",
+  "MTM",
+  " M "
+ ],
+ "key": {
+  "M": {
+   "item": "primordia:moonpearl"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  }
+ },
+ "result": {
+  "id": "primordia:moonpearl_lamp",
+  "count": 4
+ }
+}

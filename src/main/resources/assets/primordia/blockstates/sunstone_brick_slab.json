@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "primordia:block/sunstone_brick_slab"
+  },
+  "type=double": {
+   "model": "primordia:block/sunstone_bricks"
+  },
+  "type=top": {
+   "model": "primordia:block/sunstone_brick_slab_top"
+  }
+ }
+}

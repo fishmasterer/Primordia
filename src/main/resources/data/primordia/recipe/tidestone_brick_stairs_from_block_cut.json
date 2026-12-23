@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "primordia:tidestone_block"
+ },
+ "result": {
+  "id": "primordia:tidestone_brick_stairs",
+  "count": 1
+ }
+}

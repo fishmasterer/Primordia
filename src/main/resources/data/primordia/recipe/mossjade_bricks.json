@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "bricks",
+ "pattern": [
+  "BB",
+  "BB"
+ ],
+ "key": {
+  "B": {
+   "item": "primordia:mossjade_block"
+  }
+ },
+ "result": {
+  "id": "primordia:mossjade_bricks",
+  "count": 4
+ }
+}

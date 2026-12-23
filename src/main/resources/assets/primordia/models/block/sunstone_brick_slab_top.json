@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "primordia:block/sunstone_bricks",
+  "top": "primordia:block/sunstone_bricks",
+  "side": "primordia:block/sunstone_bricks"
+ }
+}

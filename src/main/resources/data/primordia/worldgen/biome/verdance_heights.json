@@ -36,7 +36,8 @@
       "minecraft:ore_copper",
       "minecraft:ore_gold",
       "minecraft:ore_lapis",
-      "minecraft:ore_emerald"
+      "minecraft:ore_emerald",
+      "primordia:mineral_seams"
     ],
     [],
     [],

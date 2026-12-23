@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "primordia:violite_block"
+ },
+ "result": {
+  "id": "primordia:violite_brick_slab",
+  "count": 2
+ }
+}

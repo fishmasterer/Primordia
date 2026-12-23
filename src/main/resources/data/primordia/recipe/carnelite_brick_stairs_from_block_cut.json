@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "primordia:carnelite_block"
+ },
+ "result": {
+  "id": "primordia:carnelite_brick_stairs",
+  "count": 1
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "brick_slab",
+ "pattern": [
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "primordia:moonpearl_bricks"
+  }
+ },
+ "result": {
+  "id": "primordia:moonpearl_brick_slab",
+  "count": 6
+ }
+}

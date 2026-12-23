@@ -435,7 +435,11 @@ public final class Underfoot {
         LootParams params = new LootParams.Builder(p.serverLevel()).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
         net.minecraft.network.chat.MutableComponent names = net.minecraft.network.chat.Component.empty();
         boolean any = false;
-        for (ItemStack s : table.getRandomItems(params, FindRules.shareSeed(deck.seed(), kind.ordinal(), ChunkPos.asLong(pos), p.getUUID()))) {
+        long share = FindRules.shareSeed(deck.seed(), kind.ordinal(), ChunkPos.asLong(pos), p.getUUID());
+        List<ItemStack> found = new java.util.ArrayList<>(table.getRandomItems(params, share));
+        // A geode holds a piece or two of the planet's own mineral besides.
+        if (kind == Kind.GEODE) Minerals.of(p.serverLevel()).ifPresent(m -> found.addFirst(new ItemStack(Minerals.set(m).piece().get(), 1 + (int) (share & 1))));
+        for (ItemStack s : found) {
             if (any) names.append(", ");
             names.append(s.getCount() > 1 ? s.getCount() + " " : "").append(s.getHoverName());
             any = true;

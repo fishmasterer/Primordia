@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "bricks",
+ "pattern": [
+  "BB",
+  "BB"
+ ],
+ "key": {
+  "B": {
+   "item": "primordia:sunstone_block"
+  }
+ },
+ "result": {
+  "id": "primordia:sunstone_bricks",
+  "count": 4
+ }
+}

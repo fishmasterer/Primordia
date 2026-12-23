@@ -1,6 +1,7 @@
 package dev.primordia.core.voyage;
 
 import dev.primordia.core.galaxy.Site;
+import dev.primordia.core.galaxy.PlanetMinerals;
 import dev.primordia.core.galaxy.SmallFinds;
 import dev.primordia.core.journal.PlanetPage;
 import dev.primordia.core.part.PartDefinition;
@@ -46,6 +47,7 @@ public final class SurveyRules {
         return switch (first) {
             case ALL_SITES -> ALL_SITES_DNA;
             case SmallFinds.ALL -> SmallFinds.ALL_DNA;
+            case PlanetMinerals.FIRST -> PlanetMinerals.FIRST_DNA;
             case ALL_SPECIES -> ALL_SPECIES_DNA;
             case APEX_SEEN -> APEX_SEEN_DNA;
             case GIANT -> GIANT_DNA;

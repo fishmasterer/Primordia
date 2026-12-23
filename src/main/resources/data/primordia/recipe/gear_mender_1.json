@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "MMM",
+  "ACA",
+  "MMM"
+ ],
+ "key": {
+  "M": {
+   "tag": "primordia:minerals"
+  },
+  "A": {
+   "item": "minecraft:gold_ingot"
+  },
+  "C": {
+   "item": "minecraft:golden_apple"
+  }
+ },
+ "result": {
+  "id": "primordia:gear_mender",
+  "count": 1,
+  "components": {
+   "minecraft:custom_data": "{Tier:1}"
+  }
+ }
+}
