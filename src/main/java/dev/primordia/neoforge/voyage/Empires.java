@@ -197,6 +197,7 @@ public final class Empires {
             if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) for (var item : SPICE.values()) e.accept(item.get());
         });
         WorldClock.everyPlayer(20, Empires::second);
+        WorldClock.every(20, EmpireFleets::second);
         WorldClock.everyPlayer(20, EmpireHails::second);
         WorldClock.every(20, Empires::step);
         WorldClock.every(100, Empires::tick);

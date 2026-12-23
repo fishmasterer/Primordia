@@ -257,7 +257,7 @@ public final class Deeds {
 
     /** A Corsair brought down counts for whoever did it and everyone aboard with them. */
     private static void corsairDown(LivingDeathEvent e) {
-        if (!(e.getEntity() instanceof Voids.CorsairEntity) || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
+        if (!(e.getEntity() instanceof Voids.CorsairEntity c) || !c.corsair() || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
         Set<ServerPlayer> crew = new LinkedHashSet<>(List.of(by));
         if (by.getVehicle() instanceof ShipEntity s) for (Entity r : s.getPassengers()) if (r instanceof ServerPlayer sp) crew.add(sp);
         for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.CORSAIR_BEATEN, ""));

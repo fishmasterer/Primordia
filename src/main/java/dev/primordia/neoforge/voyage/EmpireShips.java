@@ -197,8 +197,8 @@ public final class EmpireShips {
             return pilot != null && level() instanceof ServerLevel sl && sl.getPlayerByUUID(pilot) instanceof ServerPlayer p && p.isAlive() ? p : null;
         }
 
-        private static boolean hostile(LivingEntity e) {
-            return e.isAlive() && (e instanceof Voids.CorsairEntity || e instanceof Enemy || e.getPersistentData().contains(Empires.TAG_PARTY));
+        private boolean hostile(LivingEntity e) {
+            return e.isAlive() && (e instanceof Voids.CorsairEntity c && c.hostileTo(pilot()) || e instanceof Enemy || e.getPersistentData().contains(Empires.TAG_PARTY));
         }
 
         @Override
@@ -244,7 +244,7 @@ public final class EmpireShips {
             }
             alone = 0;
             if (foe != null || convoy) return;
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(VoidRules.CORSAIR_RANGE), AllyShip::hostile))
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(VoidRules.CORSAIR_RANGE), this::hostile))
                 if (foe == null || e.distanceToSqr(p) < foe.distanceToSqr(p)) foe = e;
         }
 

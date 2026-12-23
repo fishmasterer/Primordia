@@ -74,7 +74,7 @@ public final class Jobs {
             if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED, 1, e.getServerPlayer()));
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
-            if (e.getEntity() instanceof Voids.CorsairEntity && e.getSource().getEntity() instanceof ServerPlayer p) corsairDown(p, Galaxies.at(p));
+            if (e.getEntity() instanceof Voids.CorsairEntity c && c.corsair() && e.getSource().getEntity() instanceof ServerPlayer p) corsairDown(p, Galaxies.at(p));
         });
         NeoForge.EVENT_BUS.addListener((SpecimenEvent.Released e) -> {
             if (e.getPlayer().isPresent() && !e.isWreck() && e.getPlanet().isPresent()) fetched(e.getPlayer().get(), e.getCreature(), e.getPlanet().get());

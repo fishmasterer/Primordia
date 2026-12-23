@@ -8,6 +8,8 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.ship.ShipClass;
 
@@ -20,6 +22,7 @@ public final class ShipFightTests {
 
     public static void main(String[] args) {
         kinds();
+        fleets();
         dropChances();
         dropSizes();
         dropGrowsWithStrengthOnly();
@@ -37,6 +40,29 @@ public final class ShipFightTests {
         boarding();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The empires' own ships: who they fight, how many there are, and the merchants' timetable. */
+    static void fleets() {
+        var band = dev.primordia.core.social.Reputation.Band.HOSTILE;
+        check("at war or hostile, they come", FleetRules.hostile(Stance.WAR, null) && FleetRules.hostile(Stance.NEUTRAL, band));
+        check("nobody else", !FleetRules.hostile(Stance.ALLIED, band) && java.util.Arrays.stream(dev.primordia.core.social.Reputation.Band.values())
+                .filter(b -> b != band).noneMatch(b -> FleetRules.hostile(Stance.NEUTRAL, b)));
+        check("two to four ships circle a planet", FleetRules.ownShips(1) == 2 && FleetRules.ownShips(3) == 3 && FleetRules.ownShips(5) == 4 && FleetRules.ownShips(99) == 4);
+        check("never more than eight about one place", FleetRules.room(3, 6) == 2 && FleetRules.room(3, 8) == 0 && FleetRules.room(3, 20) == 0 && FleetRules.room(3, 0) == 3);
+        check("one lost ship is built again each half minute", FleetRules.rebuilt(29, 2) == 0 && FleetRules.rebuilt(30, 2) == 1 && FleetRules.rebuilt(600, 2) == 2);
+        check("no merchant with one planet", FleetRules.merchant(5, 1, 0).isEmpty());
+        long round = (FleetRules.LEG_TICKS + FleetRules.WAIT_TICKS) * 3;
+        boolean smooth = true, same = true;
+        java.util.Set<Integer> from = new java.util.HashSet<>();
+        for (long t = 0; t < round; t += 20) {
+            var a = FleetRules.merchant(77, 3, t);
+            same &= a.equals(FleetRules.merchant(77, 3, t + round));
+            a.ifPresent(l -> from.add(l.from()));
+            var b = FleetRules.merchant(77, 3, t + 20);
+            if (a.isPresent() && b.isPresent()) smooth &= a.get().to() == b.get().to() && b.get().along() > a.get().along();
+        }
+        check("a merchant calls at each planet in turn, on a timetable", smooth && same && from.size() == 3);
     }
 
     static void kinds() {

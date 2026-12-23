@@ -149,6 +149,7 @@ public final class Voyage {
     public static void register(IEventBus modBus) {
         Decks.register();
         DockPanel.register();
+        UberTurrets.register();
         Voids.register(modBus);
         Hulks.register(modBus);
         Hunts.register(modBus);
@@ -201,6 +202,7 @@ public final class Voyage {
                 e.accept(LAUNCH_PAD_ITEM.get());
                 e.accept(Decks.PLATE_ITEM.get());
                 e.accept(DockPanel.ITEM.get());
+                e.accept(UberTurrets.ITEM.get());
                 e.accept(Outposts.KIT.get());
                 for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM,
                         Terraform.WATER_PUMP_ITEM, Terraform.DRAIN_ITEM)) e.accept(d.get());
@@ -1160,6 +1162,8 @@ public final class Voyage {
         final Map<String, Climates.World> climates = new LinkedHashMap<>();
         /** Each town's outposts, by {@link dev.primordia.core.voyage.Outpost#key}: the planet's id for the first there. */
         final Map<UUID, Map<String, dev.primordia.core.voyage.Outpost>> outposts = new LinkedHashMap<>();
+        /** Where each colony's Uber Turret stands, by the colony's key in {@link Climates#landKey}. */
+        final Map<String, BlockPos> turrets = new java.util.TreeMap<>();
         /** Deck plates each town has had for nothing ({@link Decks}). */
         final Map<UUID, Integer> plates = new HashMap<>();
         /** What the colony routes have brought each town and its pad hasn't yet put in a chest, by item id. */
@@ -1187,6 +1191,7 @@ public final class Voyage {
         void removeOutpost(UUID town, String planet) {
             Map<String, dev.primordia.core.voyage.Outpost> m = outposts.get(town);
             if (m != null && m.remove(planet) != null) setDirty();
+            turrets.remove(town + "|" + planet);
         }
 
         public Map<String, Integer> depot(UUID town) {
@@ -1440,6 +1445,9 @@ public final class Voyage {
             ListTag ol = new ListTag();
             for (dev.primordia.core.voyage.Outpost o : allOutposts()) ol.add(Outposts.write(o));
             tag.put("Outposts", ol);
+            CompoundTag ut = new CompoundTag();
+            turrets.forEach((k, at) -> ut.putLong(k, at.asLong()));
+            tag.put("UberTurrets", ut);
             tag.put("Climates", Climates.write(climates));
             CompoundTag dp = new CompoundTag();
             depots.forEach((town, m) -> {
@@ -1509,6 +1517,8 @@ public final class Voyage {
             }
             for (Tag t : tag.getList("Outposts", Tag.TAG_COMPOUND)) Outposts.read((CompoundTag) t).ifPresent(o ->
                     d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.key(), o));
+            CompoundTag ut = tag.getCompound("UberTurrets");
+            for (String k : ut.getAllKeys()) d.turrets.put(k, BlockPos.of(ut.getLong(k)));
             Climates.read(tag.getList("Climates", Tag.TAG_COMPOUND), d.climates);
             CompoundTag dp = tag.getCompound("Depots");
             for (String k : dp.getAllKeys()) {

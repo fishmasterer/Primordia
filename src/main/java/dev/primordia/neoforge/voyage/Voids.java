@@ -79,6 +79,10 @@ public final class Voids {
     public static final DeferredHolder<EntityType<?>, EntityType<CorsairEntity>> CORSAIR = Voyage.ENTITIES.register("corsair",
             () -> EntityType.Builder.<CorsairEntity>of(CorsairEntity::new, MobCategory.MISC)
                     .sized(1.7f, 1.2f).clientTrackingRange(16).updateInterval(1).build("corsair"));
+    /** An empire's ship: it flies and fights as a Corsair does, by its empire's quarrels ({@link EmpireFleets}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<CorsairEntity>> EMPIRE_SHIP = Voyage.ENTITIES.register("empire_ship",
+            () -> EntityType.Builder.<CorsairEntity>of(CorsairEntity::new, MobCategory.MISC)
+                    .sized(1.7f, 1.2f).clientTrackingRange(16).updateInterval(1).build("empire_ship"));
     public static final DeferredHolder<EntityType<?>, EntityType<FoldEntity>> FOLD = Voyage.ENTITIES.register("fold",
             () -> EntityType.Builder.<FoldEntity>of(FoldEntity::new, MobCategory.MISC)
                     .sized(3f, 3f).clientTrackingRange(16).updateInterval(10).fireImmune().build("fold"));
@@ -89,8 +93,10 @@ public final class Voids {
     record Running(VoidRules.Event event, long ends) {}
 
     static void register(IEventBus modBus) {
-        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
-                e.put(CORSAIR.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build()));
+        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> {
+            e.put(CORSAIR.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build());
+            e.put(EMPIRE_SHIP.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build());
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (e.getServer().getTickCount() % 20 == 0) second(e.getServer());
         });
@@ -552,6 +558,74 @@ public final class Voids {
             return carry;
         }
 
+        /** What an empire's ship is for. */
+        enum Duty {
+            /** An interceptor: it came for one town's ships, and leaves with them. */
+            INTERCEPT,
+            /** One of a planet's own ships: it circles, and defends. */
+            GUARD,
+            /** A merchant: it fights nobody. */
+            TRADE
+        }
+
+        /** The empire whose ship it is, or "" for a Corsair's and the Gloam's raiders. */
+        String empire = "";
+        Duty duty = Duty.GUARD;
+        /** An Uber Turret fired the last shot at it: brought down that way it leaves nothing, so a turret earns nobody anything. */
+        boolean byTurret;
+        /** The town an interceptor came for. */
+        @Nullable java.util.UUID against;
+
+        /** The empire whose ship it is, or "" if it is a Corsair or a raider of the Gloam. */
+        public String empire() {
+            return empire;
+        }
+
+        /** Whether it is out for anyone it meets: a Corsair, or the Gloam's raider. */
+        public boolean corsair() {
+            return empire.isEmpty();
+        }
+
+        /** Whether it goes for this player's ship, and so whether what fights by itself may fight it for them. */
+        public boolean hostileTo(@Nullable ServerPlayer p) {
+            return corsair() || p != null && EmpireFleets.fights(this, p);
+        }
+
+        /** Once a second for an empire's ship: the nearest ship it has a quarrel with, a pilot's or one of their fleet. */
+        private void acquire(ServerLevel sl) {
+            prey = null;
+            quarry = null;
+            if (duty == Duty.TRADE) return;
+            double best = VoidRules.CORSAIR_LEASH;
+            for (ServerPlayer p : sl.players()) {
+                if (p.gameMode.isCreative() || p.isSpectator() || !(p.getVehicle() instanceof ShipEntity s) || s.getControllingPassenger() != p || !hostileTo(p)) continue;
+                if (!s.crippled() && distanceTo(s) < best) {
+                    best = distanceTo(s);
+                    prey = p.getUUID();
+                    quarry = null;
+                }
+                for (EmpireShips.AllyShip a : sl.getEntitiesOfClass(EmpireShips.AllyShip.class, getBoundingBox().inflate(best), a -> a.isAlive() && p.getUUID().equals(a.pilot)))
+                    if (distanceTo(a) < best) {
+                        best = distanceTo(a);
+                        quarry = a.getUUID();
+                    }
+            }
+        }
+
+        /** An empire's ship, of a kind, in one of its own yard's designs, as strong as its empire's arms. */
+        void flyFor(String empireId, dev.primordia.core.voyage.Empire e, ShipKind kind, Duty duty, Random r) {
+            MinecraftServer server = java.util.Objects.requireNonNull(level().getServer());
+            this.empire = empireId;
+            this.duty = duty;
+            this.kind = kind;
+            this.spec = NpcShips.of(kind);
+            this.ring = dev.primordia.core.voyage.fight.FleetRules.step(EmpireMinds.means(server, empireId).arms());
+            var yard = e.core() ? List.<dev.primordia.core.voyage.ship.ShipLayout>of() : EmpireYards.offers(server, empireId, e);
+            dress(yard.isEmpty() ? dev.primordia.core.voyage.ship.Yards.gloam(r) : yard.get(kind == ShipKind.MERCHANT ? yard.size() - 1 : 0));
+            setCustomName(Notify.text("voyage.fleet." + (duty == Duty.GUARD ? "guard" : kind.id), e.name()));
+            arm();
+        }
+
         /** Picks the ship it flies, as a fighter. */
         void fly(boolean gloam, Random r) {
             fly(gloam, ShipKind.FIGHTER, r);
@@ -648,6 +722,10 @@ public final class Voids {
                 if (q instanceof LivingEntity l && l.isAlive() && distanceTo(q) <= VoidRules.CORSAIR_LEASH) return l;
                 quarry = null;
             }
+            if (!corsair()) { // an empire's ship chooses once a second, by its empire's quarrels, and only ever a ship
+                Entity p = prey == null ? null : sl.getEntity(prey);
+                return p != null && p.getVehicle() instanceof ShipEntity s && !s.crippled() && s.isAlive() && distanceTo(s) <= VoidRules.CORSAIR_LEASH ? s : null;
+            }
             Entity p = prey == null ? null : sl.getEntity(prey);
             if (p == null || !p.isAlive() || p.level() != level() || distanceTo(p) > VoidRules.CORSAIR_LEASH) {
                 p = null;
@@ -694,7 +772,12 @@ public final class Voids {
             Vec3 to = goal != null ? goal : shadow;
             if (t == null && to != null) {
                 Vec3 d = to.subtract(position());
-                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
+                // A merchant keeps to its timetable, so everyone sees it in the same place.
+                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(duty == Duty.TRADE && !corsair() ? 3 : fast, d.length() * 0.1));
+                if (!corsair() && d.horizontalDistanceSqr() > 1) {
+                    setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+                    yBodyRot = getYRot();
+                }
             } else if (t == null) want = new Vec3(0, fast > 0 ? 0.4 : 0, 0); // nothing to hunt: climb away, unless its engines are stopped
             else {
                 boolean pass = stance == ShipMind.Stance.PASS; // a fighter's strafing run: wider and faster
@@ -746,9 +829,11 @@ public final class Voids {
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
+            if (source.getEntity() != null) byTurret = false;
             int was = knockedPips();
             boolean hit = fight(source, amount);
             if (hit && source.getEntity() instanceof ServerPlayer by) {
+                if (!corsair()) EmpireFleets.struck(this, by);
                 lastBy = by.getUUID();
                 int now = knockedPips();
                 if (now > was) claim.hit(team(by), now - was, level().getGameTime()); // the claim counts system damage
@@ -849,12 +934,13 @@ public final class Voids {
 
         @Override
         protected void onSecond(ServerLevel level) {
+            if (!corsair()) acquire(level);
             checkAdrift(null);
             think(level);
             if (isRemoved()) return;
             // Its reactor keeps its gun fed: a long fight (a flagship's is five minutes) never runs its tank dry.
             energy = Math.min(2 * BeltRules.UNIT, energy + BeltRules.tool(ShipPart.PULSE_CANNON).energy());
-            if (raiding || adrift() || leaving()) bored = 0;
+            if (raiding || adrift() || leaving() || !corsair()) bored = 0; // an empire's ship goes when its fleet says so
             else if (target() == null && shadowed() == null) {
                 if (++bored > VoidRules.CORSAIR_PATIENCE) discard();
             } else bored = 0;
@@ -864,11 +950,13 @@ public final class Voids {
         public void die(DamageSource source) {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
-                if (!gaveUp) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
+                if (!gaveUp && !byTurret) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
                 if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+                if (duty == Duty.TRADE && !corsair()) EmpireFleets.merchantLost(this);
                 if (by != null) {
-                    downed(by);
+                    if (corsair()) downed(by);
+                    else EmpireFleets.downed(this, by);
                     dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : ring >= 0 ? ring : Planets.at(sl).map(Planet::ring).orElse(1), by);
                     if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
@@ -1286,6 +1374,24 @@ public final class Voids {
             c.tickCount += 20;
             c.think((ServerLevel) c.level());
         }
+    }
+
+    /** What a ship is after now. */
+    @Nullable public static LivingEntity forTestsTarget(CorsairEntity c) {
+        return c.target();
+    }
+
+    public static void forTestsCripple(ShipEntity s) {
+        s.cripple(1);
+    }
+
+    /** One of an empire's ships, for tests. */
+    public static CorsairEntity forTestsEmpireShip(ServerLevel level, BlockPos at, String empireId, ShipKind kind) {
+        CorsairEntity c = EMPIRE_SHIP.get().create(level);
+        c.flyFor(empireId, Empires.get(empireId).orElseThrow(), kind, kind == ShipKind.MERCHANT ? CorsairEntity.Duty.TRADE : CorsairEntity.Duty.GUARD, random(level));
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(c);
+        return c;
     }
 
     public static CorsairEntity forTestsShip(ServerLevel level, BlockPos at, ShipKind kind) {

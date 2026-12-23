@@ -106,6 +106,7 @@ public final class ItemLessons {
             Map.entry("monolith", "planet_peoples"),
             Map.entry("ship_locker", "ship_inside"),
             Map.entry("outpost_kit", "colonies"),
+            Map.entry("uber_turret", "raiders"),
             Map.entry("emitter", "terraforming"),
             Map.entry("air_pump", "terraforming"),
             Map.entry("air_vent", "terraforming"),
