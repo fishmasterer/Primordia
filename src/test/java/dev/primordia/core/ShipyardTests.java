@@ -113,7 +113,8 @@ public final class ShipyardTests {
         }
         for (var e : Modules.all().entrySet()) {
             ModuleVariant v = e.getValue();
-            boolean inCell = v.boxes().stream().allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            // A ramp lies out of its door, where nothing can hit it.
+            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
             check(e.getKey() + " says what it does and keeps to its cell but for trimmings", !v.name().isBlank() && !v.description().isBlank() && inCell);
             check(e.getKey() + "'s open face isn't one that joins", v.open() == null || !v.joins().contains(v.open()));
         }
@@ -499,7 +500,7 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
                     && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.3 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
             check("a click on any of its modules lands", covered);
         }
@@ -884,7 +885,8 @@ public final class ShipyardTests {
             boolean same = true, flames = false;
             for (var f : m.faces()) {
                 if (f.box().mat() == ShipMesh.Mat.FLAME) flames |= !ShipAnim.Moment.STILL.gone(f.motions());
-                else for (float[] c : f.corners()) {
+                // An open ramp leans down to the ground.
+                else if (f.box().moves() != ShipMesh.Moves.RAMP) for (float[] c : f.corners()) {
                     float[] at = c.clone();
                     ShipAnim.Moment.STILL.place(f.motions(), at);
                     same &= java.util.Arrays.equals(at, c) && ShipAnim.Moment.STILL.bright(f.motions()) == 1;
@@ -920,6 +922,12 @@ public final class ShipyardTests {
             float[] rest = c.clone();
             r.at(1).place(m.tools().get(0).motions(), rest);
             check("and comes back", java.util.Arrays.equals(rest, c));
+            r.tell(ShipAnim.On.AIM, 0.25);
+            r.tell(ShipAnim.On.TILT, 0.2);
+            for (int i = 0; i < 40; i++) r.tick();
+            double[] was = middle(m.tools(), null), looks = middle(m.tools(), r.at(1));
+            check(h.id + "'s gun follows its pilot's eye, right and down: " + (looks[0] - was[0]) + ", " + (looks[1] - was[1]), looks[0] < was[0] - 0.3 && looks[1] < was[1] - 0.1);
+            gear(h, m);
         }
         ShipAnim.Running r = new ShipAnim.Running();
         r.tick();
@@ -933,7 +941,44 @@ public final class ShipyardTests {
         check("it sinks a little: " + most, most > 0.1 && most < 0.25 && r.at(1).dip == 0);
         check("a box that does nothing sensible is turned away", throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"dance\", \"on\": \"boost\", \"to\": 1}]")
                 && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"tuesday\", \"to\": 1}]") && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\"}]")
-                && !throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\", \"to\": 1}]"));
+                && !throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\", \"to\": 1}]")
+                && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"gear\", \"to\": 1, \"span\": [0.8, 0.2]}]"));
+        ShipAnim.Motion waits = new ShipAnim.Motion(ShipAnim.Does.SWING, ShipAnim.On.GEAR, 0, 90, new float[3], new float[]{1, 0, 0}, null, new float[]{0.2f, 0.6f}, true);
+        check("a part that waits for another moves only in its span, eased", waits.share(0.1f) == 0 && Math.abs(waits.share(0.4f) - 0.5f) < 1e-4 && waits.share(0.25f) < 0.125f && waits.share(0.9f) == 1);
+    }
+
+    /** The middle of some faces' corners, where they are at a moment, or as built. */
+    private static double[] middle(List<ShipMesh.Face> faces, ShipAnim.Moment now) {
+        double[] sum = new double[3];
+        int n = 0;
+        for (var f : faces) for (float[] c : f.corners()) {
+            float[] at = c.clone();
+            if (now != null) now.place(f.motions(), at);
+            for (int k = 0; k < 3; k++) sum[k] += at[k];
+            n++;
+        }
+        return new double[]{sum[0] / n, sum[1] / n, sum[2] / n};
+    }
+
+    /** Landing gear opens its doors, folds its legs up behind them and shuts them, in that order. */
+    private static void gear(Hull h, ShipMesh.Model m) {
+        List<ShipMesh.Face> doors = m.faces().stream().filter(f -> f.box().mat() == ShipMesh.Mat.HULL && f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.GEAR)).toList(),
+                legs = m.faces().stream().filter(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.GEAR && x.does() == ShipAnim.Does.SLIDE)).toList();
+        if (legs.isEmpty()) return;
+        ShipAnim.Moment down = ShipAnim.Moment.still(0, 0), half = ShipAnim.Moment.still(0.5f, 0), up = ShipAnim.Moment.still(1, 0);
+        double[] doorsDown = middle(doors, down), doorsHalf = middle(doors, half), doorsUp = middle(doors, up), legsDown = middle(legs, down), legsHalf = middle(legs, half);
+        check(h.id + "'s gear doors stay open while its legs fold", !doors.isEmpty() && java.util.Arrays.equals(doorsDown, doorsHalf) && legsHalf[1] > legsDown[1] + 1);
+        double lowestLeg = legs.stream().flatMap(f -> java.util.Arrays.stream(f.corners()).map(c -> {
+            float[] at = c.clone();
+            up.place(f.motions(), at);
+            return at[1];
+        })).mapToDouble(v -> v).min().orElseThrow();
+        double lowestDoor = doors.stream().flatMap(f -> java.util.Arrays.stream(f.corners()).map(c -> {
+            float[] at = c.clone();
+            up.place(f.motions(), at);
+            return at[1];
+        })).mapToDouble(v -> v).min().orElseThrow();
+        check(h.id + "'s legs fold away above the shut doors: " + lowestLeg + " over " + lowestDoor, doorsUp[1] > doorsDown[1] + 1 && lowestLeg >= lowestDoor);
     }
 
     private static boolean throwsBad(String box) {

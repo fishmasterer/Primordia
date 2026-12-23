@@ -172,7 +172,10 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         throw bad("unknown material \"" + m + "\"");
     }
 
-    /** What a box does: {@code {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, 0], "to": 25}}. */
+    /**
+     * What a box does: {@code {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, 0], "to": 25}}, and if it waits for others,
+     * {@code "span": [0.2, 0.8], "ease": true}. {@code "sided": true} turns it the other way on the other side of a ship.
+     */
     private static ShipAnim.Anim anim(JsonObject o, float[] c) {
         ShipAnim.Does does = named(ShipAnim.Does.values(), text(o, "do", ""), "a box can't");
         ShipAnim.On on = named(ShipAnim.On.values(), text(o, "on", ""), "a box moves on no");
@@ -185,7 +188,13 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         way[k] = back ? -1 : 1;
         if (does == ShipAnim.Does.STRETCH) at[k] = back ? c[k + 3] : c[k];
         if (o.has("at")) for (int i = 0; i < 3; i++) at[i] = o.getAsJsonArray("at").get(i).getAsFloat();
-        return new ShipAnim.Anim(does, on, o.has("from") ? o.get("from").getAsFloat() : 0, o.get("to").getAsFloat(), at, way);
+        float[] span = ShipAnim.Anim.WHOLE;
+        if (o.has("span")) {
+            span = new float[]{o.getAsJsonArray("span").get(0).getAsFloat(), o.getAsJsonArray("span").get(1).getAsFloat()};
+            if (span[0] >= span[1]) throw bad("a span runs from less to more");
+        }
+        return new ShipAnim.Anim(does, on, o.has("from") ? o.get("from").getAsFloat() : 0, o.get("to").getAsFloat(), at, way, span,
+                o.has("ease") && o.get("ease").getAsBoolean(), o.has("sided") && o.get("sided").getAsBoolean());
     }
 
     private static <T extends Enum<T>> T named(T[] all, String name, String why) {

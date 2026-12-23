@@ -525,8 +525,11 @@ the pad again the next time its owner uses it.
 ## Moving parts
 
 A ship has channels that say what it is doing (`ShipAnim.On`): throttle, boost, turn, climb, drift, brake, speed, gear,
-ramp, collar, spool, load, shield, hit and energy. Each module's file says what its boxes do with them (`ShipAnim.Does`):
-glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without code of its own.
+ramp, collar, spool, load, shield, hit, energy, and aim and tilt (where the pilot looks). Each module's file says what its
+boxes do with them (`ShipAnim.Does`): glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without
+code of its own. A box can wait for others with `"span": [0.2, 0.8]`, moving only while its channel is in that stretch, and
+`"ease": true` starts and stops it gently. `"sided": true` turns it the other way on a flipped module, for a door hinged at
+its edge or a flap that drops on one wing as it rises on the other. Boxes are drawn where they stand on a still ship.
 
 - Every game works the channels out for itself from what the ship already sends (`ShipEntity.animate`) and eases them a
   little each tick (`ShipAnim.Running`). The only new synced value is the star drive's charge, `ShipEntity.setSpool`, in
@@ -534,6 +537,14 @@ glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves w
 - Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
+- Landing gear goes in steps, as on an aircraft: the doors swing open, the leg folds back and up into its well, and the
+  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down.
+- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed.
+- Wings have a flap at the back that rises in a climb and works as an aileron in a turn, opposite on each side. A fin's rudder
+  swings with the turn.
+- Tools follow the pilot's eye: a turret under a tool mount all the way round and from a little above level to well down, a
+  gun on a hardpoint or under the cockpit 25 degrees across and 15 up or down. They turn a little behind the eye, and the
+  recoil kicks along the barrel wherever it points. Every game sees it from the pilot's head, which it already has.
 - The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
 
 ## Speed you can feel

@@ -57,6 +57,11 @@ public final class ShipMesh {
         };
     }
 
+    /** Whether a box folds or closes as its file says, on its own hinges, instead of only rising out of the way. */
+    public static boolean hinged(Box b) {
+        return b.moves() != Moves.STILL && b.anims().stream().anyMatch(a -> a.on() == ShipAnim.On.GEAR || a.on() == ShipAnim.On.RAMP);
+    }
+
     /** A box, in pixels (a module's file has it in sixteenths of its cell). */
     public record Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, Moves moves, List<ShipAnim.Anim> anims) {
         public Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat) {
@@ -172,9 +177,26 @@ public final class ShipMesh {
     /** How far a tool jumps back as it fires, in pixels. */
     private static final float RECOIL = 2.2f;
 
+    /** How far a gun on a hardpoint follows its pilot's eye, in degrees either way: across, and up and down. */
+    static final float GIMBAL = 25, GIMBAL_TILT = 15;
+
+    /**
+     * A tool jumps back as it fires and turns after its pilot's eye: a turret under a tool mount all the way round and from a
+     * little above level to well below, a gun on a hardpoint or under a cockpit a little either way. Looks only: it works from
+     * its {@link #muzzle} where it points.
+     */
     private static Face fires(Face f, ShipPart tool, Placed on) {
-        return new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(),
-                List.of(new Motion(ShipAnim.Does.SLIDE, ShipAnim.On.FIRE, 0, RECOIL, new float[3], way(on, new float[]{0, 0, -1}, true), tool)));
+        boolean turret = on.variant().map(v -> v.kind() == ModuleKind.TOOL_MOUNT).orElse(false);
+        float k = ShipLayout.SCALE;
+        float[] pivot = turret ? spot(on, 8 * k, 9 * k, 8 * k) : spot(on, 8 * k, 7 * k, 6 * k);
+        // A mount turned a quarter faces a quarter round, so a turret first turns back to the ship's nose.
+        float facing = 90f * on.turn(), wide = turret ? 180 : GIMBAL, tilt = turret ? 60 : GIMBAL_TILT, up = turret ? 20 : GIMBAL_TILT;
+        float[] across = {-wide / 180f, wide / 180f}, down = {-up / 90f, tilt / 90f};
+        List<Motion> m = List.of(
+                new Motion(ShipAnim.Does.SLIDE, ShipAnim.On.FIRE, 0, RECOIL, new float[3], way(on, new float[]{0, 0, -1}, true), tool),
+                new Motion(ShipAnim.Does.SWING, ShipAnim.On.TILT, -up, tilt, pivot, way(on, new float[]{1, 0, 0}, false), tool, down, false),
+                new Motion(ShipAnim.Does.SWING, ShipAnim.On.AIM, wide - (turret ? facing : 0), -wide - (turret ? facing : 0), pivot, new float[]{0, 1, 0}, tool, across, false));
+        return new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(), m);
     }
 
     /**
@@ -464,7 +486,9 @@ public final class ShipMesh {
         return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v(), cellKey(p.x(), p.y(), p.z()), f.box().anims().stream().map(a -> {
             boolean turns = a.does() == ShipAnim.Does.SPIN || a.does() == ShipAnim.Does.SWING;
             // What turns goes the same way round on both sides of a ship: a vane swings with the ship, not with its mirror image.
-            return new Motion(a.does(), a.on(), a.from(), a.to(), spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, a.way(), !turns), null);
+            // Unless it is sided: a door hinged at its edge, or a flap that drops on one wing as it rises on the other.
+            float[] w = a.sided() && p.flip() ? new float[]{-a.way()[0], -a.way()[1], -a.way()[2]} : a.way();
+            return new Motion(a.does(), a.on(), a.from(), a.to(), spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, w, !turns), null, a.span(), a.ease());
         }).toList());
     }
 
