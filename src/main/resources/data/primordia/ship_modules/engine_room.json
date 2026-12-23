@@ -1,0 +1,188 @@
+{
+  "kind": "cabin",
+  "name": "Engine room",
+  "description": "The engine board: knocked-out systems mend twice as fast (five times with crew at the engine station too), and the drive's spool, the energy and the hull are read on its screen. Makes no energy and adds no reach. Opens at rank 3.",
+  "room": "engine_room",
+  "class": "A",
+  "mass": 25,
+  "power": 1,
+  "gives": {
+    "hull": 4
+  },
+  "cost": {
+    "minecraft:iron_ingot": 8,
+    "minecraft:redstone": 8,
+    "minecraft:copper_ingot": 6
+  },
+  "unlock": "rank3",
+  "join": [
+    "back",
+    "front",
+    "left",
+    "right",
+    "up",
+    "down"
+  ],
+  "boxes": [
+    [
+      0.5,
+      1,
+      0,
+      15.5,
+      10,
+      16,
+      "hull"
+    ],
+    [
+      0,
+      4.5,
+      2,
+      0.5,
+      7.5,
+      14,
+      "trim"
+    ],
+    [
+      15.5,
+      4.5,
+      2,
+      16,
+      7.5,
+      14,
+      "trim"
+    ],
+    [
+      2,
+      10,
+      1.5,
+      14,
+      11,
+      14.5,
+      "trim"
+    ],
+    [
+      3,
+      11,
+      2.5,
+      13,
+      14.5,
+      13.5,
+      "glass"
+    ]
+  ],
+  "joints": [
+    {
+      "side": [
+        "front"
+      ],
+      "with": "room",
+      "boxes": [
+        [
+          0,
+          4.5,
+          14,
+          0.5,
+          7.5,
+          16,
+          "trim"
+        ],
+        [
+          15.5,
+          4.5,
+          14,
+          16,
+          7.5,
+          16,
+          "trim"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "back"
+      ],
+      "with": "room",
+      "boxes": [
+        [
+          0,
+          4.5,
+          0,
+          0.5,
+          7.5,
+          2,
+          "trim"
+        ],
+        [
+          15.5,
+          4.5,
+          0,
+          16,
+          7.5,
+          2,
+          "trim"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "front"
+      ],
+      "with": "open",
+      "boxes": [
+        [
+          1.5,
+          1.75,
+          16,
+          14.5,
+          9.25,
+          16.75,
+          "hull"
+        ],
+        [
+          3,
+          4.25,
+          16.75,
+          13,
+          6.75,
+          17.4,
+          "trim"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "back"
+      ],
+      "with": "open",
+      "boxes": [
+        [
+          3,
+          3,
+          -0.5,
+          13,
+          8,
+          0,
+          "engine"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "left"
+      ],
+      "with": "joined",
+      "hide": [
+        1
+      ]
+    },
+    {
+      "side": [
+        "right"
+      ],
+      "with": "joined",
+      "hide": [
+        2
+      ]
+    }
+  ]
+}

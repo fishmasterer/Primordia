@@ -67,7 +67,8 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         }
         VoyagePayloads.Ride r = RideClient.now();
         RideRules.Place at = r == null ? null : RideClient.place(partial);
-        if (at == null) return;
+        boolean medic = be.getBlockState().is(Interiors.MEDIC.get()); // it reads you, not the ride, so it shows parked too
+        if (at == null && !medic) return;
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(Interiors.PanelBlock.FACING).toYRot()));
@@ -77,9 +78,11 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         pose.scale(1 / 128f, -1 / 128f, 1 / 128f);
         pose.translate(-WIDE / 2f, 0, 0);
         Screen s = new Screen(pose, buffers);
-        if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at, RideClient.speed());
+        if (medic) medic(s);
+        else if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at, RideClient.speed());
         else if (be.getBlockState().is(Interiors.DASH.get())) map(s, r, at);
         else if (be.getBlockState().is(Interiors.GUN_DESK.get())) guns(s, r, at);
+        else if (be.getBlockState().is(Interiors.ENGINE_BOARD.get())) board(s, r);
         else engines(s, r, RideClient.thrust());
         pose.popPose();
     }
@@ -191,6 +194,32 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         bar(s, "warp", r.warping(), 36, TEAL);
         bar(s, "hull", r.hull(), 48, r.hull() < 0.3 ? RED : TEAL);
         bar(s, "energy", r.tank(), 60, ORANGE);
+    }
+
+    /** The Sick bay's station: the health of whoever looks at it, and the rule by which it mends aboard. */
+    private void medic(Screen s) {
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        s.text(ui("medic"), 8, 5, TEXT, 0, 1);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        if (me == null) return;
+        float share = me.getHealth() / Math.max(1, me.getMaxHealth());
+        s.text(ui("health"), 8, 20, FAINT, 0, 0.75f);
+        s.text(Component.literal(Math.round(me.getHealth()) + " / " + Math.round(me.getMaxHealth())), WIDE - 8, 20, share < 0.3f ? RED : TEXT, 1, 0.75f);
+        s.box(8, 29, WIDE - 8, 33, LINE);
+        s.over(8, 29, 8 + Mth.clamp(share, 0, 1) * (WIDE - 16), 33, share < 0.3f ? RED : TEAL);
+        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rate", dev.primordia.core.voyage.ship.SickBay.EVERY_SECONDS), 8, 40, TEXT, 0, WIDE - 16);
+        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rest", dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS), 8, 50, FAINT, 0, WIDE - 16);
+        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.quiet", dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS), 8, 59, FAINT, 0, WIDE - 16);
+    }
+
+    /** The Engine room's board: the drive's spool, the energy and the hull, and how fast knocked-out systems come back. */
+    private void board(Screen s, VoyagePayloads.Ride r) {
+        s.text(ui("board"), 8, 6, TEXT, 0, 1);
+        s.box(6, 17, WIDE - 6, 18, LINE);
+        bar(s, "warp", r.warping(), 23, TEAL);
+        bar(s, "energy", r.tank(), 34, ORANGE);
+        bar(s, "hull", r.hull(), 45, r.hull() < 0.3 ? RED : TEAL);
+        s.fit(Component.translatable("primordia.ui.voyage.panel.board.mends", dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS), 8, 57, FAINT, 0, WIDE - 16);
     }
 
     /** The Larder's door: a smaller display set flat in it, with what the ship's food store holds. */

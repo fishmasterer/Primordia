@@ -112,6 +112,8 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> STOVE = Voyage.BLOCKS.register("ship_stove", () -> new FurnitureBlock(Rooms.Piece.STOVE, shell().noOcclusion().lightLevel(s -> 6), 1, 0, 1, 15, 14, 15));
     public static final DeferredBlock<PieceBlock> BENCH = Voyage.BLOCKS.register("ship_bench", () -> new FurnitureBlock(Rooms.Piece.BENCH, shell().noOcclusion(), 0, 0, 1, 16, 14, 15));
     public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new PanelBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> MEDIC = Voyage.BLOCKS.register("ship_medic", () -> new PanelBlock(Rooms.Piece.MEDIC, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> ENGINE_BOARD = Voyage.BLOCKS.register("ship_engine_board", () -> new PanelBlock(Rooms.Piece.ENGINE_BOARD, shell().noOcclusion().lightLevel(s -> 5)));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -121,7 +123,7 @@ public final class Interiors {
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
-            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get()).build(null));
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get(), MEDIC.get(), ENGINE_BOARD.get()).build(null));
 
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
@@ -132,7 +134,8 @@ public final class Interiors {
             Map.entry(Rooms.Piece.HELM, HELM.get()), Map.entry(Rooms.Piece.CONSOLE, CONSOLE.get()), Map.entry(Rooms.Piece.BAY, BAY.get()),
             Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()), Map.entry(Rooms.Piece.NEST, NEST.get()),
             Map.entry(Rooms.Piece.BUNK, BUNK.get()), Map.entry(Rooms.Piece.LARDER, LARDER.get()), Map.entry(Rooms.Piece.STOVE, STOVE.get()),
-            Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()))));
+            Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()),
+            Map.entry(Rooms.Piece.MEDIC, MEDIC.get()), Map.entry(Rooms.Piece.ENGINE_BOARD, ENGINE_BOARD.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -749,6 +752,15 @@ public final class Interiors {
         if (!p.isSpectator() && (at == null || !at.open())) toDoor(p, plot);
         if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> workshop(p, s));
+        if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
+            Voyage.findBody(p.server, r.get()).ifPresent(s -> {
+                SickBays.tend(s, p);
+                // Creatures in the rooms mend too: once a second for the plot, whoever of its players comes first.
+                if (SickBays.firstThisSecond(p.server, plot))
+                    for (net.minecraft.world.entity.LivingEntity c : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, bounds(plot),
+                            c -> !(c instanceof Player) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)))
+                        SickBays.tend(s, c);
+            });
         sweep(p.serverLevel(), plot);
     }
 
@@ -964,6 +976,10 @@ public final class Interiors {
             }
             case STOVE -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.galley", Math.round(dev.primordia.core.voyage.ship.RoomKind.GALLEY_FILLS * 100));
             case BENCH -> bench(p, plot);
+            case MEDIC -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY) ? "voyage.inside.sick_bay" : "voyage.inside.room_cut",
+                    dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS, dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS);
+            case ENGINE_BOARD -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM) ? "voyage.inside.engine_room" : "voyage.inside.room_cut",
+                    dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS);
             case BAY -> {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
