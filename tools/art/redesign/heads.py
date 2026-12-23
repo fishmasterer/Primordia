@@ -38,6 +38,17 @@ def teeth_row(top=True):
     return pl(lambda a, b, na, nb: ("fixed", TOOTH) if a % 2 == 0 else None)
 
 
+def bridge(p, w, top=4, back=1, ch=BASE):
+    """The slope from a forehead down onto a muzzle: two steps behind the muzzle, so a face has a profile and no flat
+    box front. It starts inside the head, so no seam shows where a mouth meets a skull."""
+    p.box("socket", [-w / 2, top, -1], [w, 2, 2 + back], sh(ch))
+    p.box("socket", [-w / 2 + 1, top, -3], [w - 2, 1, 2], sh(ch))
+
+
+def nostril(p, x, y, z):
+    p.box("socket", [x - 0.5, y, z], [1, 1, 1], flat(NOSE))
+
+
 BITE = [(0, [0, 0, 0]), (0.3, [-36, 0, 0]), (0.44, [-36, 0, 0]), (0.5, [3, 0, 0]), (0.58, [0, 0, 0]), (1, [0, 0, 0])]
 
 
@@ -45,11 +56,13 @@ def mouth_basic():
     """An all-rounder's muzzle: a bridge that narrows to a nose with a dark nose pad, a slim jaw and two small canines."""
     p = Part("mouth_basic")
     p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-3.5, 0, -4], [7, 4, 5], sh(BASE))
+    p.box("socket", [-3.5, 0, -4], [7, 4, 6], sh(BASE))
+    bridge(p, 7)
     p.box("socket", [-2.5, 0, -7], [5, 3, 4], snout(BASE, nostrils=False))
-    p.box("socket", [-1.5, 1.5, -7.5], [3, 2, 1], flat(NOSE))                  # nose pad
-    p.box("jaw", [-3, -2, -4], [6, 2, 5], jaw())
-    p.box("jaw", [-2, -2, -6.5], [4, 2, 3], jaw())
+    p.box("socket", [-1.5, 3, -6], [3, 1, 2], sh(BASE))                        # the nose's own rise
+    p.box("socket", [-1, 2, -7.5], [2, 1, 1], flat(NOSE))                      # a small nose pad
+    p.box("jaw", [-3, -1.5, -4], [6, 2, 5], jaw())
+    p.box("jaw", [-2, -1.5, -6.5], [4, 2, 3], jaw())
     for x in (-2.5, 1.5):
         p.box("socket", [x, -1.5, -6.8], [1, 2, 1], horn())
     p.clip("bite", 1.0, {"jaw": BITE})
@@ -60,11 +73,13 @@ def mouth_grazer():
     """A plant eater's muzzle: broad and blunt, a soft wide lip, flared nostrils, a row of flat front teeth and a chin tuft."""
     p = Part("mouth_grazer")
     p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4.5, -0.5, -7], [9, 4, 4], snout(ACCENT, nostrils=False))
-    for x in (-4, 2):
-        p.box("socket", [x, 2, -7.4], [2, 2, 1], flat(NOSE))               # nostrils
-    p.box("jaw", [-3.5, -2.5, -5.5], [7, 2, 6], jaw())
+    p.box("socket", [-4, 0, -4], [8, 4, 6], sh(BASE))
+    bridge(p, 8)
+    p.box("socket", [-4, 0, -7], [8, 4, 3], snout(BASE, nostrils=False, lip=False))
+    p.box("socket", [-4.5, -0.5, -8], [9, 2, 2], sh(ACCENT))                # the soft wide lip
+    for x in (-2.5, 2.5):
+        nostril(p, x, 2.5, -7.4)
+    p.box("jaw", [-3.5, -2, -5.5], [7, 2, 6], jaw())
     p.box("jaw", [-2.5, -0.8, -6], [5, 1, 1], flat_teeth())
     p.box("jaw", [0, -6, -4.5], [0, 4, 3], pl(lambda a, b, na, nb: None if (a + b) % 2 and b < 2 or (b == 0 and a != 1)
                                               else (MID if b > 1 else LIGHT, DETAIL)))  # chin tuft
@@ -93,9 +108,12 @@ def mouth_fangs():
         if face == "down":
             return fix(MOUTH)
         return None
-    p.box("socket", [-3.5, 0, -4], [7, 4, 5], sh(BASE, stripe))
+    p.box("socket", [-3.5, 0, -4], [7, 4, 6], sh(BASE, stripe))
+    bridge(p, 7)
     p.box("socket", [-2.5, 0, -8], [5, 3, 5], sh(BASE, stripe))
-    p.box("socket", [-1.5, 0.5, -11], [3, 2, 4], snout(BASE))
+    p.box("socket", [-1.5, 3, -7], [3, 1, 3], sh(BASE))                        # the muzzle's ridge
+    p.box("socket", [-2, 0, -11], [4, 3, 4], snout(BASE, nostrils=False))
+    p.box("socket", [-1, 2.5, -11.5], [2, 1, 1], flat(NOSE))
     p.box("jaw", [-3, -2, -4], [6, 2, 5], jaw())
     p.box("jaw", [-2, -1.5, -10], [4, 1, 7], jaw())
     for s in (-1, 1):
@@ -113,8 +131,11 @@ def mouth_crusher():
     teeth standing outside the lip and a chin boss."""
     p = Part("mouth_crusher")
     p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-4.5, 0, -3], [9, 4, 4], snout(BASE))
+    p.box("socket", [-4.5, 0, -3], [9, 4, 5], snout(BASE, nostrils=False))
+    bridge(p, 9)
     p.box("socket", [-2, 3, -4], [4, 2, 3], sh(BASE))                          # nose ridge
+    for x in (-1.5, 1.5):
+        nostril(p, x, 2, -3.4)
     p.box("jaw", [-5, -4, -5], [10, 4, 6], jaw())
     p.box("jaw", [-3, -5, -4.5], [6, 1, 3], dark(DETAIL))                      # chin boss
     for s in (-1, 1):
@@ -174,7 +195,8 @@ def mouth_tusks():
     eyes, over two small upper tusks."""
     p = Part("mouth_tusks")
     p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-3.5, 0, -4], [7, 4, 5], sh(BASE))
+    p.box("socket", [-3.5, 0, -4], [7, 4, 6], sh(BASE))
+    bridge(p, 7)
     p.box("socket", [-3, 0, -6.5], [6, 3, 3], snout(BASE, nostrils=False))
     p.box("socket", [-2.5, 0.5, -7.5], [5, 3, 1], snout(DETAIL, lip=False))    # disc nose
     p.box("jaw", [-4, -2, -5], [8, 2, 6], jaw())
