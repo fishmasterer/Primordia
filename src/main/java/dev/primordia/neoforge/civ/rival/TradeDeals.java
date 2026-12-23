@@ -173,11 +173,11 @@ public final class TradeDeals {
         var ledger = towns.ledger(town.id());
         int relation = RivalCities.relation(server, c, town);
         Optional<TradeContracts.Refusal> no = TradeContracts.buyoutRefusal(done(server, c.id(), town.id(), 3), relation, loyalty,
-                ledger.amount(Resource.WEALTH), price, RivalCities.heldByAnotherNotAtWar(server, c.id(), town.id()));
+                ledger.amount(Resource.WEALTH), price, RivalCities.heldByAnother(server, c.id(), town.id()));
         if (no.isPresent()) {
             p.displayClientMessage(Component.literal(switch (no.get()) { // a refusal: the action bar
                 case NOT_OFFERED -> c.name() + " isn't for sale yet: keep its three contracts first, or deliver until it joins at 100.";
-                case HELD -> "Another town holds " + c.name() + ". It won't join you unless you are at war with them.";
+                case HELD -> "Another town holds " + c.name() + ". Its market won't sell it.";
                 case RELATION -> "The buyout needs relation +" + TradeContracts.BUYOUT_RELATION + "; it is " + relation + ".";
                 case LOYALTY -> "The buyout needs loyalty " + TradeContracts.BUYOUT_LOYALTY + "; it is " + loyalty + ".";
                 case WEALTH -> "The buyout costs " + price + " wealth; your stockpile holds " + ledger.amount(Resource.WEALTH) + ".";
