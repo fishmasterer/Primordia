@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.worldgen;
 
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.terrain.PlanetDepth;
 import dev.primordia.core.terrain.TerrainScript;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.core.HolderGetter;
@@ -114,24 +115,29 @@ public final class PlanetGround {
         DensityFunction closed = mul(constant(10), add(constant(1), mul(constant(-1), open)));
         DensityFunction solid = add(mul(constant(16), depth), mul(open, mul(constant(g.rough()), noise(hush(noises, "rough"), 1, 1))));
 
-        // The game's caves, as Hush has them.
-        DensityFunction entrances = add(cave(access, "entrances"), closed);
+        // The game's caves, as Hush has them, bent by the planet's own numbers; one with none has them unbent.
+        PlanetDepth.Caves c = r.depth().caves();
+        DensityFunction entrances = bent(c.mouths(), add(cave(access, "entrances"), closed));
         DensityFunction layer = mul(constant(4), noise(minecraft(noises, "cave_layer"), 1, 8).square());
-        DensityFunction cheese = add(layer, add(add(constant(0.27), noise(minecraft(noises, "cave_cheese"), 1, 2 / 3.0)).clamp(-1, 1),
+        DensityFunction cheese = add(layer, add(add(constant(0.27 + c.halls()), noise(minecraft(noises, "cave_cheese"), c.wide(), 2 / 3.0 * c.tall())).clamp(-1, 1),
                 add(constant(1.5), mul(constant(-0.64), solid)).clamp(0, 0.5)));
         DensityFunction pillars = cave(access, "pillars");
         DensityFunction under = max(
-                min(min(cheese, entrances), add(cave(access, "spaghetti_2d"), cave(access, "spaghetti_roughness_function"))),
+                min(min(cheese, entrances), bent(c.tunnels(), add(cave(access, "spaghetti_2d"), cave(access, "spaghetti_roughness_function")))),
                 DensityFunctions.rangeChoice(pillars, -1000000, 0.03, constant(-1000000), pillars));
         DensityFunction rock = DensityFunctions.rangeChoice(solid, -1000000, 1.5625, min(solid, mul(constant(5), entrances)), under);
         DensityFunction shape = mul(constant(0.64), DensityFunctions.interpolated(DensityFunctions.blendDensity(slide(rock)))).squeeze();
-        DensityFunction density = min(shape, add(cave(access, "noodle"), closed));
+        DensityFunction density = min(shape, bent(c.threads(), add(cave(access, "noodle"), closed)));
 
         // Ore veins are the game's own, placed by noise.
         NoiseRouter home = access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).noiseRouter();
         DensityFunction none = DensityFunctions.zero();
         return new NoiseRouter(none, none, none, none, none, none, none, none, depth, none, slide(mul(constant(16), depth)), density,
                 home.veinToggle(), home.veinRidged(), home.veinGap());
+    }
+
+    private static DensityFunction bent(double by, DensityFunction f) {
+        return by == 0 ? f : add(constant(by), f);
     }
 
     /** Fades the ground out at the top of the world and closes it at the bottom, with the overworld's numbers. */

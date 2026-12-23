@@ -66,7 +66,14 @@ public record Site(Kind kind, int x, int z, int turn, long seed) {
         /** A quay on a shore, and a hull sunk beside it. */
         DOCK(15, 6),
         /** A small lander of somebody's, still ticking. */
-        PROBE(5, 4);
+        PROBE(5, 4),
+        // ---- under a sea, and dealt nowhere else ({@link PlanetSites#sea}) ----
+        /** A glass dome on legs with air in it still, and a way in through its floor. */
+        DOME(9, 5),
+        /** A shell as big as a house, a little open. */
+        SHELL(8, 5),
+        /** Black chimneys round a warm vent, with bubbles all the way up. */
+        VENTS(10, 6);
 
         public final int radius, level;
         /** For a long kind, half its width; 0 for a round one. */
@@ -87,6 +94,11 @@ public record Site(Kind kind, int x, int z, int turn, long seed) {
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** Whether it lies on a sea's floor. */
+        public boolean sunk() {
+            return this == DOME || this == SHELL || this == VENTS;
         }
 
         public static Optional<Kind> byId(String id) {

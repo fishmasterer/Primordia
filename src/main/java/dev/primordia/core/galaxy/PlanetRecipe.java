@@ -1,5 +1,6 @@
 package dev.primordia.core.galaxy;
 
+import dev.primordia.core.terrain.PlanetDepth;
 import dev.primordia.core.terrain.TerrainScript;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Planet;
@@ -28,10 +29,12 @@ import java.util.List;
  * @param sites     what was left there to be found ({@link PlanetSites}); none on a planet from before there were any
  * @param dealt     its character ({@link PlanetCharacters}); empty on a planet saved before planets had one, which
  *                  {@link #character()} reads as {@link PlanetCharacter#none}
+ * @param deep      its caves ({@link PlanetDepth}); empty on a planet saved before planets had their own, whose ground
+ *                  must stay as it was
  */
 public record PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
                            int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life, String kind,
-                           List<Site> sites, java.util.Optional<PlanetCharacter> dealt) {
+                           List<Site> sites, java.util.Optional<PlanetCharacter> dealt, java.util.Optional<PlanetDepth> deep) {
     /** Half the width of the charted area. A story planet's is 1,500. */
     public static final int EDGE = 1000;
 
@@ -39,6 +42,7 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
         hazards = List.copyOf(hazards);
         sites = List.copyOf(sites);
         java.util.Objects.requireNonNull(dealt);
+        java.util.Objects.requireNonNull(deep);
         if (gravity <= 0 || gravity > 3) throw new IllegalArgumentException(name + ": gravity " + gravity);
         for (String h : hazards) if (Hazard.byId(h).isEmpty()) throw new IllegalArgumentException(name + ": no hazard called " + h);
         if (script.pads().isEmpty()) throw new IllegalArgumentException(name + ": a planet needs a pad to land on");
@@ -54,45 +58,55 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
     public PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
                         int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life, String kind,
                         List<Site> sites) {
-        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, java.util.Optional.empty());
+        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, java.util.Optional.empty(), java.util.Optional.empty());
     }
 
     /** The same ground with this life on it, and made of the biome that goes with it. */
     public PlanetRecipe withLife(Life l) {
         String biome = PlanetFamily.byId(l.family()).map(PlanetFamily::archetype).orElse(PlanetFamily.BARREN);
-        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l, kind, sites, dealt);
+        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l, kind, sites, dealt, deep);
     }
 
     public PlanetRecipe named(String n) {
-        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, dealt);
+        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, dealt, deep);
     }
 
     public PlanetRecipe ofKind(String k) {
-        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, k, sites, dealt);
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, k, sites, dealt, deep);
     }
 
     public PlanetRecipe withSites(List<Site> found) {
-        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, found, dealt);
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, found, dealt, deep);
     }
 
     /** The same planet with this character. */
     public PlanetRecipe withCharacter(PlanetCharacter c) {
-        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, java.util.Optional.of(c));
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, java.util.Optional.of(c), deep);
     }
 
     /** The same planet with these hazards: only while it is being rolled, never once someone has landed. */
     public PlanetRecipe withHazards(List<String> h) {
-        return new PlanetRecipe(id, name, seed, archetype, gravity, h, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, dealt);
+        return new PlanetRecipe(id, name, seed, archetype, gravity, h, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, dealt, deep);
+    }
+
+    /** The same planet with this under it: only while it is being rolled, never once someone has landed. */
+    public PlanetRecipe withDepth(PlanetDepth d) {
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, dealt, java.util.Optional.of(d));
     }
 
     /** The same planet dressed another way: only while it is being rolled, never once someone has landed. */
     PlanetRecipe withScript(TerrainScript s) {
-        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, s, life, kind, sites, dealt);
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, s, life, kind, sites, dealt, deep);
     }
 
     /** What it is like beyond its ground; {@link PlanetCharacter#none} on a planet saved before planets had one. */
     public PlanetCharacter character() {
         return dealt.orElseGet(() -> PlanetCharacter.none(life));
+    }
+
+    /** Its caves; {@link PlanetDepth#PLAIN} on a planet saved before planets had their own. */
+    public PlanetDepth depth() {
+        return deep.orElse(PlanetDepth.PLAIN);
     }
 
     /** Whether it has a sea of water. */

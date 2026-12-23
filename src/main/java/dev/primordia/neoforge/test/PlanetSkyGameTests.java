@@ -46,7 +46,7 @@ public final class PlanetSkyGameTests {
         PlanetRecipe m = TestPlanets.moon(new PlanetId("gametest-sky-" + name, 0), seed);
         // A generated planet's own kind of world, with air: not the story moon's, whose night never ends.
         PlanetRecipe base = new PlanetRecipe(m.id(), m.name(), m.seed(), "rolled_barren", m.gravity(), List.of(), m.seaLevel(), m.fluid(), m.palette(),
-                0x78A7FF, 0xC0D8FF, m.ground(), m.script(), m.life(), m.kind(), m.sites(), Optional.empty());
+                0x78A7FF, 0xC0D8FF, m.ground(), m.script(), m.life(), m.kind(), m.sites(), Optional.empty(), m.deep());
         PlanetCharacter c = PlanetCharacter.none(base.life()).withDay(day)
                 .withSky(new Sky(List.of(MOON, MOON, MOON), PlanetCharacter.Ring.NONE, false, Optional.empty()));
         return base.withCharacter(c);

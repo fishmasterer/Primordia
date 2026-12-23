@@ -30,7 +30,8 @@
       "minecraft:ore_iron_middle",
       "minecraft:ore_copper",
       "minecraft:ore_coal_upper",
-      "primordia:mineral_seams"
+      "primordia:mineral_seams",
+      "primordia:cave_life"
     ],
     [],
     [],

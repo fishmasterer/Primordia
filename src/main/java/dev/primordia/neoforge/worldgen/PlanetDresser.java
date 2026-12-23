@@ -157,12 +157,14 @@ final class PlanetDresser {
                 case AIR -> Blocks.AIR.defaultBlockState();
                 case STEP -> state(with.stairs()).setValue(StairBlock.FACING, facing(site.turn()));
                 case CHEST -> Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing(site.turn()))
-                        .setValue(ChestBlock.WATERLOGGED, site.kind() == Site.Kind.DOCK);
+                        .setValue(ChestBlock.WATERLOGGED, site.kind() == Site.Kind.DOCK || site.kind() == Site.Kind.SHELL || site.kind() == Site.Kind.VENTS);
                 case ICE -> hot() ? Blocks.ORANGE_STAINED_GLASS.defaultBlockState() : Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
                 case SOIL -> Blocks.MOSS_BLOCK.defaultBlockState();
                 case PLANT -> plant(site);
                 case FLUID -> hot() ? Blocks.LAVA.defaultBlockState() : Blocks.WATER.defaultBlockState();
                 case SEA -> Blocks.WATER.defaultBlockState();
+                case VENT -> Blocks.SOUL_SAND.defaultBlockState();
+                case BUBBLES -> Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(net.minecraft.world.level.block.BubbleColumnBlock.DRAG_DOWN, false);
                 case ORE -> state(dev.primordia.core.galaxy.PlanetOres.of(recipe).getLast().block());
                 case WOOD -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
                 case POST -> Blocks.DARK_OAK_FENCE.defaultBlockState();
@@ -172,6 +174,7 @@ final class PlanetDresser {
                 case USE -> dev.primordia.neoforge.voyage.Finds.block(site.kind());
             };
             if (role == SiteShapes.Role.FILL && !level.getBlockState(pos).canBeReplaced()) return; // the ground already lines it
+            if (role == SiteShapes.Role.BUBBLES && y >= recipe.seaLevel()) return; // up to the top of the sea
             level.setBlock(pos, block, Block.UPDATE_CLIENTS);
             if (role != SiteShapes.Role.FOOTING) return;
             for (int down = 1; down <= DEEPEST; down++) {

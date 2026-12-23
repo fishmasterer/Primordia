@@ -47,6 +47,8 @@ public final class PlanetMinerals {
     public static final int HIGH = 35;
     /** How far under the top of its own column a seam lies, unless it is on a sea floor; and how deep that sea must be. */
     public static final int UNDER = 3, DEEP = 4;
+    /** Under this height the rock is rich: this many more seams a chunk, each up to so many blocks, and this many more looks for them. */
+    public static final int RICH = -8, RICH_SEAMS = 1, RICH_SEAM = 9, RICH_LOOKS = 40;
     /** The share of a sea's chunks with a seam on the floor. */
     public static final double FLOOR = 0.25;
 

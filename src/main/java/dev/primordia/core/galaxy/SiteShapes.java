@@ -36,7 +36,9 @@ public final class SiteShapes {
         /** The planet's rock, where there is none: a tunnel's lining through a cave. What is there already stays. */
         FILL,
         /** The block a player right-clicks to work a find that does something ({@code FindRules}). */
-        USE
+        USE,
+        /** Sand that sends up bubbles, and the bubbles, wherever there is water to hold them: a diver can breathe there. */
+        VENT, BUBBLES
     }
 
     @FunctionalInterface
@@ -73,6 +75,9 @@ public final class SiteShapes {
             case ARCHIVE -> archive(site.seed(), turned);
             case DOCK -> dock(site.seed(), turned);
             case PROBE -> probe(turned);
+            case DOME -> dome(site.seed(), turned);
+            case SHELL -> shell(site.seed(), turned);
+            case VENTS -> vents(site.seed(), turned);
         }
     }
 
@@ -685,5 +690,79 @@ public final class SiteShapes {
         out.put(0, 4, 0, Role.LIGHT);
         out.put(0, 0, 0, Role.CHEST);
         out.put(0, 1, 0, Role.AIR);
+    }
+
+    /** How far up a vent's bubbles go: past any sea a find lies under. */
+    static final int BUBBLES = 48;
+
+    private static void vent(int x, int y, int z, Sink out) {
+        out.put(x, y - 1, z, Role.FOOTING);
+        out.put(x, y, z, Role.VENT);
+        for (int up = 1; up <= BUBBLES; up++) out.put(x, y + up, z, Role.BUBBLES);
+    }
+
+    /** A glass dome on four legs. Water never rises into it through the hole in its floor, so there is air in it still. */
+    private static void dome(long seed, Sink out) {
+        int floor = 4;
+        for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) {
+            out.put(s * 4, 0, t * 4, Role.FOOTING);
+            for (int y = 1; y < floor; y++) out.put(s * 4, y, t * 4, Role.WALL);
+        }
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int y = 0; y <= 7; y++) {
+            double far = Math.sqrt(x * x + z * z + y * y * 1.1);
+            if (far > 7.2) continue;
+            boolean skin = far > 6.1, rib = x == 0 || z == 0 || y == 0;
+            Role role = y == 0 ? Math.abs(x) <= 1 && Math.abs(z) <= 1 ? Role.SEA : skin ? Role.TRIM : Role.WALL
+                    : skin ? rib ? Role.METAL : Role.GLASS : Role.AIR;
+            out.put(x, floor + y, z, role);
+        }
+        out.put(0, floor + 6, 0, Role.LIGHT);
+        for (int x = -5; x <= -3; x++) out.put(x, floor + 1, 3, Role.WOOD); // a bench along the wall
+        out.put(4, floor + 1, 0, Role.CHEST);
+        if (worn(seed, 1, 1, 1) < 0.5) out.put(-4, floor + 1, -2, Role.SOIL);
+        vent(8, -1, 0, out);
+    }
+
+    /** Two ribbed valves hinged at the west, open to the east, and a pearl of light over what lies in it. */
+    private static void shell(long seed, Sink out) {
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            double far = Math.hypot(x, z * 1.05);
+            double edge = 6.6 + 0.6 * StrictMath.cos(StrictMath.atan2(z, x + 7) * 14); // scalloped
+            if (far > edge) continue;
+            double bowl = 3.2 * (far / 6.6) * (far / 6.6);
+            int low = (int) Math.round(bowl) - 1, gape = (int) Math.round((x + 7) * 0.42);
+            for (int y = -1; y < low; y++) out.put(x, y, z, Role.BONE);
+            out.put(x, low, z, (z & 1) == 0 ? Role.BONE : Role.HULL);
+            for (int y = low + 1; y <= 7 - (int) Math.round(bowl) + gape; y++) out.put(x, y, z, Role.SEA);
+            out.put(x, 7 - (int) Math.round(bowl) + gape, z, (z & 1) == 0 ? Role.BONE : Role.HULL);
+        }
+        out.put(-3, 0, 0, Role.LIGHT);
+        out.put(-3, 1, 0, Role.LIGHT);
+        out.put(1, 0, 0, Role.CHEST);
+        out.put(1, 1, 0, Role.SEA);
+        vent(8, -1, worn(seed, 2, 2, 2) < 0.5 ? 3 : -3, out);
+    }
+
+    /** Five to seven chimneys of the planet's rock, veined with its ore, about a spring of bubbles. */
+    private static void vents(long seed, Sink out) {
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (Math.abs(x) + Math.abs(z) < 5) {
+            out.put(x, -1, z, Role.TRIM);
+            for (int y = 0; y <= 6; y++) out.put(x, y, z, Role.SEA);
+        }
+        int n = 5 + (int) (worn(seed, 1, 0, 0) * 3);
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * (i + worn(seed, i, 1, 0) * 0.5) / n, r = 5 + worn(seed, i, 2, 0) * 2;
+            int cx = (int) Math.round(StrictMath.cos(a) * r), cz = (int) Math.round(StrictMath.sin(a) * r), h = 4 + (int) (worn(seed, i, 3, 0) * 6);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                int top = x == 0 && z == 0 ? h : Math.abs(x) + Math.abs(z) == 1 ? h * 2 / 3 : h / 3;
+                out.put(cx + x, 0, cz + z, Role.FOOTING);
+                for (int y = 1; y <= top; y++) out.put(cx + x, y, cz + z, worn(seed, cx + x, y, cz + z) < 0.12 ? Role.ORE : Role.WALL);
+            }
+            if (i % 2 == 0) out.put(cx, h + 1, cz, Role.LIGHT);
+        }
+        vent(0, -1, 0, out);
+        vent(-1, -1, 1, out);
+        out.put(2, 0, 0, Role.CHEST);
+        out.put(2, 1, 0, Role.SEA);
     }
 }

@@ -26,6 +26,7 @@ public final class PlanetWorldgen {
         FEATURES.register("small_finds", () -> new SmallFindsFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
         FEATURES.register("planet_ores", () -> new PlanetOresFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
         FEATURES.register("mineral_seams", () -> new MineralSeamsFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+        FEATURES.register("cave_life", () -> new CaveLifeFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
         DENSITY_FUNCTIONS.register("terrain_script", TerrainScriptFunction.CODEC::codec);
         DENSITY_FUNCTIONS.register("open_ground", OpenGroundFunction.CODEC::codec);
         DENSITY_FUNCTIONS.register("stamp_region", StampRegionFunction.CODEC::codec);

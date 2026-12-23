@@ -41,6 +41,10 @@ public class MineralSeamsFeature extends Feature<NoneFeatureConfiguration> {
             int x = r.nextInt(16), z = r.nextInt(16), top = top(level, x0 + x, z0 + z);
             if (water(level, new BlockPos(x0 + x, top + PlanetMinerals.DEEP, z0 + z)) && lay(level, seam, r, x0, z0, x, top, z)) seams++;
         }
+        for (int n = 0, rich = 0; n < PlanetMinerals.RICH_LOOKS && rich < PlanetMinerals.RICH_SEAMS; n++) {
+            int x = r.nextInt(16), z = r.nextInt(16), y = low + r.nextInt(PlanetMinerals.RICH - low);
+            if (y < top(level, x0 + x, z0 + z) - PlanetMinerals.UNDER && lay(level, seam, r, x0, z0, x, y, z)) rich++;
+        }
         for (int n = 0; n < PlanetMinerals.LOOKS * more && seams < PlanetMinerals.SEAMS * more; n++) {
             int x = r.nextInt(16), z = r.nextInt(16), top = top(level, x0 + x, z0 + z) - PlanetMinerals.UNDER;
             if (top <= low) continue;
@@ -50,7 +54,7 @@ public class MineralSeamsFeature extends Feature<NoneFeatureConfiguration> {
         return seams > 0;
     }
 
-    private static boolean barren(net.minecraft.server.level.ServerLevel level) {
+    static boolean barren(net.minecraft.server.level.ServerLevel level) {
         return level instanceof PlanetLevel made ? made.recipe().life().isNone() : dev.primordia.neoforge.voyage.Planets.at(level).map(p -> p.life().isNone()).orElse(false);
     }
 
@@ -67,8 +71,9 @@ public class MineralSeamsFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean lay(WorldGenLevel level, BlockState seam, RandomSource r, int x0, int z0, int x, int y, int z) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         if (!fits(level, x0, z0, x, y, z, pos)) return false;
-        int want = 2 + r.nextInt(PlanetMinerals.SEAM - 1);
-        for (int tries = 0, laid = 0; tries < 16 && laid < want; tries++) {
+        boolean rich = y < PlanetMinerals.RICH;
+        int want = rich ? PlanetMinerals.SEAM + r.nextInt(PlanetMinerals.RICH_SEAM - PlanetMinerals.SEAM + 1) : 2 + r.nextInt(PlanetMinerals.SEAM - 1);
+        for (int tries = 0, laid = 0; tries < (rich ? 32 : 16) && laid < want; tries++) {
             if (fits(level, x0, z0, x, y, z, pos)) {
                 level.setBlock(pos.set(x0 + x, y, z0 + z), seam, Block.UPDATE_CLIENTS);
                 laid++;

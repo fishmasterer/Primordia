@@ -66,8 +66,7 @@ bent into one big shape of nine (`LandForm`), each one feature large enough to s
 - **Cost.** Each form reads at most two more noises a column; a planet with its re-rolls takes about a fifth longer.
 - **Saved planets are untouched.** A recipe's `land` with no `form` is plain, and plain is never written, so a recipe
   reads and writes as it did. `upgradeSavedPlanets` never changes ground.
-- **Not here:** caves, hollow worlds and floating islands want 3D density, not a height (layer 3 of
-  [the terrain plan](planet-terrain-plan.md)).
+- **Not here:** caves, and land that hangs over land, want 3D density, not a height: [planet depth](planet-depth.md).
 - **Names.** "Land form" is a code and docs word; a player reads a form's name from orbit once that read is in.
 
 ## Regions

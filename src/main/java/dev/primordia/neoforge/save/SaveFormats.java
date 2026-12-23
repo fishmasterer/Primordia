@@ -571,12 +571,16 @@ public final class SaveFormats {
      * v4 (life in grades): a character's {@code grade}, {@code giant} and {@code ecology} now decide what lives on the
      * planet. Until v4 they were dealt and saved but read by nothing, so a kept planet has been fair and plain with no
      * giant, and the step takes the three out for it to stay so.
+     * v5 (planet depth): a recipe may carry {@code depth} (caves of its own). One without it keeps the caves it had.
+     * Nothing changes on disk: the version is there so that a release from before warns before it saves a v5 file, which
+     * would drop the depth and make the planet's new chunks meet the old ones badly.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .step(1, Versioned.introduced())
             .step(2, Versioned.introduced())
             .step(3, SaveFormats::planetsKeepTheirLife)
+            .step(4, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps and city world's cities, by planet (0.31.x, P5-a). Version 3 may hold cities (P6-a), which an older one would drop. */
