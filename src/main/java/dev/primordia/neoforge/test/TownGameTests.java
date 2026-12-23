@@ -3940,7 +3940,12 @@ public final class TownGameTests {
             var other = dev.primordia.neoforge.voyage.Empires.wants(server, hush).stream().filter(sp -> sp != craved).findFirst().orElseThrow();
             int neutralPrice = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, other);
             p.getInventory().clearContent();
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "At 70 they ally");
+            dev.primordia.neoforge.voyage.Empires.forTestsAllyRoll(true); // the alliance roll is 95% up here: not left to chance
+            try {
+                helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "At 70 they ally");
+            } finally {
+                dev.primordia.neoforge.voyage.Empires.forTestsAllyRoll(null);
+            }
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.ALLIED, "Allied");
             helper.assertTrue(p.getInventory().items.stream().filter(st -> dev.primordia.neoforge.voyage.Empires.spiceOf(st).isPresent()).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum()
                     == dev.primordia.core.voyage.EmpireRules.ALLY_GIFT_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "A new ally's gift of spice");
