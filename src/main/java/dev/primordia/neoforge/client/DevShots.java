@@ -48,6 +48,8 @@ public final class DevShots {
     static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
     static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=catalogue}: a card of each kind on the journal's Catalogue tab, from the title screen. */
+    static final boolean CATALOGUE = "catalogue".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deep}: flying in the Deep, drawn from the title screen: beside home, coming to a planet, a warp and a black hole. */
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
@@ -63,7 +65,7 @@ public final class DevShots {
     static final boolean FLY = java.util.Set.of("fly", "smooth", "hull").contains(System.getProperty("primordia.shots", ""));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || PAINT || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -93,6 +95,13 @@ public final class DevShots {
         }
         if (DEEP) {
             deep(mc);
+            return;
+        }
+        if (CATALOGUE) {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) mc.setScreen(new TitleScreen());
+            else if (tick >= 0 || mc.screen instanceof TitleScreen) {
+                if (CatalogueShots.run(mc, ++tick)) mc.stop();
+            }
             return;
         }
         if (DEEDS) {
@@ -142,6 +151,7 @@ public final class DevShots {
                 case 5 -> first(mc);
                 case 6 -> { if (ReleaseShots.screens(mc, c, tick)) releaseNext(mc); }
                 case 7 -> { if (ReleaseShots.fights(mc, c, tick)) releaseNext(mc); }
+                case 9 -> { if (CatalogueShots.run(mc, tick)) releaseNext(mc); }
                 default -> rooms(mc, c);
             }
             return;
@@ -546,7 +556,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {7, 0, 1, 2, 3, 4, 5, 6, 8};
+    private static final int[] RELEASE_ORDER = {7, 0, 1, 2, 3, 4, 5, 6, 9, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
