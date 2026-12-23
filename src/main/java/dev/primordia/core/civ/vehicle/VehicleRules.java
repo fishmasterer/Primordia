@@ -37,6 +37,7 @@ public final class VehicleRules {
 
     /** Every reason a design can't be built, in plain words; empty when it can. */
     public static List<String> problems(VehicleDesign d) {
+        if (d.frame() != null) return VehicleCheck.of(d.frame().layout(), false).stream().filter(VehicleCheck.Issue::error).map(VehicleCheck.Issue::text).toList();
         List<String> out = new ArrayList<>();
         VehiclePart c = d.chassis();
         if (!c.chassis()) {
@@ -94,6 +95,7 @@ public final class VehicleRules {
     public static double damageFactor(VehicleDesign d, double degrees) {
         var m = facing(degrees);
         if (m.isEmpty()) return 1.0;
+        if (d.frame() != null) return FrameStats.armour(d.frame().layout(), m.get());
         double f = 1.0;
         for (VehiclePart p : d.on(m.get()))
             if (p == VehiclePart.DIAMOND_PLATING) f = Math.min(f, DIAMOND_ARMOUR);
@@ -119,11 +121,17 @@ public final class VehicleRules {
      * @param cargo     cargo units (item slots in the hold, see {@link #holdSlots})
      * @param seats     riders, the driver included
      * @param needsPull a heavy chassis with no engine: only a large body can drive it
+     * @param voice     loyalty a day its horns and stages bring where it is parked, on top of a Banner mast's
      */
     public record Stats(double speed, double seaSpeed, int cargo, int hull, int seats, double stepHeight, boolean needsPull,
-                        boolean ram, boolean catapult, boolean boltThrower, boolean siegeTower, boolean bannerMast, int buildTicks) {}
+                        boolean ram, boolean catapult, boolean boltThrower, boolean siegeTower, boolean bannerMast, int voice, int buildTicks) {}
 
     public static Stats stats(VehicleDesign d) {
+        if (d.frame() != null) {
+            FrameStats s = d.frame().stats();
+            return new Stats(s.speed(), s.openSea(), s.cargo(), s.hull(), s.seats(), s.steps() ? 1.0 : 0.6, s.needsPull(), d.has(VehiclePart.RAM), d.has(VehiclePart.CATAPULT),
+                    d.has(VehiclePart.BOLT_THROWER), d.has(VehiclePart.SIEGE_TOWER), d.has(VehiclePart.BANNER_MAST), s.voice(), s.buildTicks());
+        }
         VehiclePart c = d.chassis();
         int speed = c.speed, cargo = c.cargo, hull = c.hull;
         for (VehiclePart p : d.parts()) {
@@ -144,7 +152,7 @@ public final class VehicleRules {
         return new Stats(land, sea, cargo, hull, seats, d.has(VehiclePart.LEGS) ? 1.0 : 0.6,
                 c.heavy() && !d.has(VehiclePart.SPRING_ENGINE), d.has(VehiclePart.RAM), d.has(VehiclePart.CATAPULT),
                 d.has(VehiclePart.BOLT_THROWER), d.has(VehiclePart.SIEGE_TOWER),
-                d.has(VehiclePart.BANNER_MAST), c.heavy() ? HEAVY_BUILD_TICKS : LIGHT_BUILD_TICKS);
+                d.has(VehiclePart.BANNER_MAST), 0, c.heavy() ? HEAVY_BUILD_TICKS : LIGHT_BUILD_TICKS);
     }
 
     /** Legs run at three-quarter speed everywhere. */
@@ -175,6 +183,7 @@ public final class VehicleRules {
 
     /** Blocks a second on this ground. */
     public static double speedOn(VehicleDesign d, Ground g) {
+        if (d.frame() != null) return d.frame().stats().on(g);
         Stats s = stats(d);
         boolean sea = d.chassis().domain == VehiclePart.Domain.SEA;
         double base = sea && g == Ground.OPEN_SEA ? s.seaSpeed() : s.speed();
@@ -190,6 +199,7 @@ public final class VehicleRules {
 
     /** Everything the build takes, merged by item or tag, in part order. */
     public static Map<String, Integer> cost(VehicleDesign d) {
+        if (d.frame() != null) return FrameStats.cost(d.frame().layout());
         Map<String, Integer> out = new LinkedHashMap<>();
         d.chassis().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
         for (VehiclePart p : d.parts()) p.cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
@@ -204,21 +214,37 @@ public final class VehicleRules {
 
     /**
      * Why a built vehicle can't be refitted to a new design, if it can't (vehicle-design-review.md 3.5): the chassis
-     * stays (a new chassis is a new vehicle), the new design must be buildable, and it must change something.
+     * stays (a new chassis is a new vehicle), or for one from the vehicle editor whether it goes by land or sea; the new design must be buildable, and it must change something.
      */
     public static List<String> refitProblems(VehicleDesign from, VehicleDesign to) {
         List<String> out = new ArrayList<>(problems(to));
-        if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
+        if (to.frame() != null) {
+            VehiclePart.Domain was = FrameStats.domain(from.layout()), now = to.frame().stats().domain();
+            if (was != now) out.add(0, "A refit keeps it " + kind(was) + ". Build a new one instead.");
+            else if (from.layout().withName(to.name()).equals(to.frame().layout())) out.add("Nothing to change.");
+            return out;
+        }
+        if (from.frame() != null) out.add(0, "A vehicle of parts can't go back to an old design.");
+        else if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
         else if (from.fitted().equals(to.fitted()) && from.looks().equals(to.looks())) out.add("Nothing to change.");
         return out;
     }
 
+    private static String kind(VehiclePart.Domain d) {
+        return switch (d) {
+            case SEA -> "a boat";
+            case AIR -> "an air vehicle";
+            default -> "a land vehicle";
+        };
+    }
+
     /**
      * What a refit takes: for each item, what the new design costs beyond what the old one already holds, so only new
-     * parts and trims are paid for and nothing comes back for parts taken off (no free swaps, research 4.4).
+     * parts and trims are paid for and nothing comes back for parts taken off (no free swaps, research 4.4). An old design counts
+     * as the parts the vehicle editor makes of it, so none of those is paid for twice.
      */
     public static Map<String, Integer> refitCost(VehicleDesign from, VehicleDesign to) {
-        Map<String, Integer> had = cost(from), out = new LinkedHashMap<>();
+        Map<String, Integer> had = to.frame() != null ? FrameStats.cost(from.layout()) : cost(from), out = new LinkedHashMap<>();
         cost(to).forEach((k, v) -> {
             int more = v - had.getOrDefault(k, 0);
             if (more > 0) out.put(k, more);

@@ -204,6 +204,36 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return new Box(Math.clamp(x1 - x0 + 1 - 0.8, LEAST_WIDE, MOST_WIDE), domain(l) == Domain.SEA ? tall - 0.3 : tall);
     }
 
+    /** Whether it has a tap rig, which works a Claim Post it is parked by. */
+    public static boolean taps(ShipLayout l) {
+        return any(specs(l), Group.HARVEST);
+    }
+
+    /** Where its riders sit, the driver first and then from the front back: across, up and along from its foot in blocks, and the quarter turns to the right each faces. */
+    public static List<double[]> seats(ShipLayout l) {
+        Placed helm = VehicleParts.helm(l).orElse(null);
+        List<Placed> benches = l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.seats() > 0).orElse(false))
+                .sorted(java.util.Comparator.comparing((Placed p) -> p != helm).thenComparingInt(p -> -p.z()).thenComparingInt(Placed::y)).toList();
+        List<double[]> out = new ArrayList<>();
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        for (Placed p : benches) {
+            int n = VehicleParts.spec(p).orElseThrow().seats();
+            for (int i = 0; i < n; i++) {
+                List<ShipLayout.Cell> cells = p.cells();
+                ShipLayout.Cell c = cells.get(cells.size() > 1 ? i % cells.size() : 0);
+                // Two on a bench sit side by side, across the way it faces.
+                double side = n > 1 && cells.size() == 1 ? i == 0 ? -SIDE : SIDE : 0;
+                boolean across = p.turn() % 2 == 0;
+                out.add(new double[]{c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.PIXELS, c.y() + SEAT + o[1] / ShipLayout.PIXELS,
+                        c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.PIXELS, p.turn()});
+            }
+        }
+        return out;
+    }
+
+    /** How far from the middle of a bench each of two sits, and how high a seat is, in blocks. */
+    private static final double SIDE = 0.24, SEAT = 0.5;
+
     /** The first part that answers to one of the game's older rules' parts. */
     public static Optional<Placed> part(ShipLayout l, VehiclePart is) {
         return l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.is().equals(is.id)).orElse(false)).findFirst();

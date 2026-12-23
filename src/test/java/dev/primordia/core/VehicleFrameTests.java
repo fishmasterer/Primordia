@@ -14,6 +14,7 @@ import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
+import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.FlightCheck;
@@ -25,6 +26,7 @@ import dev.primordia.core.voyage.ship.Snap;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -35,14 +37,17 @@ import static dev.primordia.core.civ.vehicle.VehiclePart.*;
 public final class VehicleFrameTests {
     private static int passed, failed;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         parts();
         starters();
+        editorStarters();
         everyOldDesign();
         air();
         rules();
+        designs();
         check();
         seam();
+        words();
         System.out.println("Vehicle frame tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -53,6 +58,32 @@ public final class VehicleFrameTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    /** What the editor starts from can be built, holds together and is for what it says. */
+    static void editorStarters() {
+        Set<FrameStats.Purpose> for_ = new HashSet<>();
+        for (VehicleStarter s : VehicleStarter.values()) {
+            ShipLayout l = s.layout(VehicleLooks.DEFAULT);
+            check(s.title + " builds: " + VehicleCheck.error(VehicleCheck.of(l, false)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(l, false));
+            check(s.title + " is painted and named", l.hullPaint() == VehicleLooks.DEFAULT.paint() && l.name().equals(s.title));
+            check(s.title + " comes back from its code", VehicleDesign.decode(VehicleDesign.framed(l).encode()).map(VehicleDesign::layout).filter(l::equals).isPresent());
+            for_.add(FrameStats.of(l).purpose());
+        }
+        check("there is a starter for every purpose", for_.size() == FrameStats.Purpose.values().length);
+        check("the crew wagon seats six", FrameStats.of(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)).seats() == 6);
+    }
+
+    /** The editor says the Shipyard's words, or its own where those are about ships. */
+    static void words() throws Exception {
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        String screen = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/client/VehicleEditorScreen.java"));
+        var key = java.util.regex.Pattern.compile("\"(vehicle\\.[a-z_.]*[a-z_])\"").matcher(screen);
+        while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
+        for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "minutes"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
+        for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.editor.fine." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
+        var own = java.util.regex.Pattern.compile("primordia\\.ui\\.vehicle\\.[a-z_.0-9]+\": \"((?:[^\"\\\\]|\\\\.)*)\"").matcher(lang);
+        while (own.find()) check("no ship in " + own.group(1), !own.group(1).matches("(?i).*\\b(ship|module|shipyard|flight)s?\\b.*"));
     }
 
     static ShipLayout layout(Placed... all) {
@@ -173,6 +204,16 @@ public final class VehicleFrameTests {
                 }
             }
             if (!ShipLayout.decode(l.encode()).map(l::equals).orElse(false) || l.encode().length() > VehicleTuning.MOST_CODE) wrong = of + ": code";
+            // The rules that ask in the old terms get the same answers of the one built from parts.
+            VehicleDesign f = VehicleDesign.framed(l);
+            if (f.chassis() != d.chassis() || VehicleRules.warVehicle(f) != VehicleRules.warVehicle(d) || !VehicleRules.valid(f)) wrong = of + ": as " + f.chassis();
+            for (VehiclePart p : VehiclePart.values()) if (!p.chassis() && (d.count(p) != f.count(p) || p.plating() && (d.hasOn(p, Mount.FRONT) != f.hasOn(p, Mount.FRONT) || d.hasOn(p, Mount.SIDES) != f.hasOn(p, Mount.SIDES)))) wrong = of + ": " + p + " x" + f.count(p);
+            VehicleRules.Stats fs = VehicleRules.stats(f);
+            if (fs.hull() != was.hull() || fs.seats() != was.seats() || fs.ram() != was.ram() || fs.catapult() != was.catapult() || fs.boltThrower() != was.boltThrower()
+                    || fs.siegeTower() != was.siegeTower() || fs.bannerMast() != was.bannerMast() || fs.voice() != 0 || VehicleRules.canDrive(f, 1) != VehicleRules.canDrive(d, 1)) wrong = of + ": " + fs;
+            if (FrameStats.seats(l).size() < is.seats()) wrong = of + ": " + FrameStats.seats(l).size() + " places to sit";
+            if (!VehicleDesign.decode(f.encode()).map(f::equals).orElse(false)) wrong = of + ": v3 code";
+            if (!VehicleRules.refitProblems(d, f).equals(List.of("Nothing to change.")) || !VehicleRules.refitCost(d, f).isEmpty()) wrong = of + ": a refit to itself";
             if (!l.equals(LegacyVehicles.convert(d))) wrong = of + ": not the same twice";
         }
         check("every old design (" + all.size() + ") builds with the same hull, seats, hold, armour and parts. " + wrong, wrong.isEmpty());
@@ -209,6 +250,31 @@ public final class VehicleFrameTests {
         check("a balloon needs its burner to lift", FrameStats.of(balloon().remove(at("v_burner", 2, 1, 3))).lift() == 0);
         check("neither builds before its town holds enough cities", !VehicleCheck.builds(plane(), false) && !VehicleCheck.builds(balloon(), false));
         check("the parts it takes to fly are all it is locked for", VehicleCheck.of(plane(), false).stream().filter(VehicleCheck.Issue::error).allMatch(i -> i.code() == Code.LOCKED));
+    }
+
+    /** Vehicles from the editor as designs: their code, their seats, and refits. */
+    static void designs() {
+        VehicleDesign cart = VehicleDesign.framed(old(CART, WHEELS, CARGO_CRATE)), horned = VehicleDesign.framed(with(cart.layout(), at("v_horn", 2, 1, 2)));
+        check("a name goes with the parts, cleaned", cart.withName(" A|b ").name().equals("Ab") && cart.withName(" A|b ").layout().name().equals("Ab") && cart.withName("").name().equals("Vehicle"));
+        check("a code says it is of parts, and reads back whole", cart.encode().startsWith("v3|m1|") && VehicleDesign.decode("  " + horned.encode() + "\n").orElseThrow().equals(horned));
+        check("old codes read as they did", VehicleDesign.decode("v1|Cart|cart|wheels,cargo_crate|9c6b3c|e8dcc0|1|none").orElseThrow().frame() == null
+                && VehicleDesign.decode(VehicleDesign.starter(VehicleLooks.DEFAULT).encode()).orElseThrow().equals(VehicleDesign.starter(VehicleLooks.DEFAULT)));
+        check("a ship's code is no vehicle's", VehicleDesign.decode("v3|" + ShipLayout.starter(Hull.values()[0]).encode()).isEmpty() && VehicleDesign.decode("v3|").isEmpty() && VehicleDesign.decode("v3|m1|x|-,-||").isEmpty());
+        List<Placed> many = new ArrayList<>();
+        for (int i = 0; i < 41; i++) many.add(at("v_beam", i % 5, i / 35, i / 5 % 7));
+        VehicleDesign crowd = VehicleDesign.framed(layout(many.toArray(Placed[]::new)));
+        check("41 parts are refused, and not even read from a code", VehicleRules.problems(crowd).contains("40 parts at most.") && VehicleDesign.decode(crowd.encode()).isEmpty());
+        check("a vehicle of parts never becomes an old design", !VehicleRules.refitProblems(cart, VehicleDesign.of("Test", CART, List.of(WHEELS), VehicleLooks.DEFAULT)).isEmpty());
+        check("air vehicles wait for their own release", !VehicleRules.valid(VehicleDesign.framed(plane())));
+        check("a horn is heard, and costs only itself in a refit", VehicleRules.stats(horned).voice() == 1 && VehicleRules.refitProblems(cart, horned).isEmpty()
+                && VehicleRules.refitCost(cart, horned).equals(VehicleParts.get("v_horn").orElseThrow().look().cost()) && VehicleRules.refitCost(horned, cart).isEmpty());
+        check("so it does on a cart from before the editor", VehicleRules.refitCost(VehicleDesign.of("Test", CART, List.of(WHEELS, CARGO_CRATE), VehicleLooks.DEFAULT), horned).equals(VehicleParts.get("v_horn").orElseThrow().look().cost()));
+        check("a cart is never refitted into a boat", VehicleRules.refitProblems(cart, VehicleDesign.framed(old(SKIFF, SAIL))).get(0).equals("A refit keeps it a land vehicle. Build a new one instead."));
+        var seats = FrameStats.seats(old(WAGON, WHEELS));
+        check("the driver sits in front, two on a bench side by side, and the back bench looks back", seats.size() == 4 && seats.get(0)[2] > 0 && seats.get(0)[2] == seats.get(1)[2]
+                && seats.get(0)[0] == -seats.get(1)[0] && seats.get(3)[2] < 0 && seats.get(3)[3] == 2 && seats.stream().allMatch(x -> x[1] > 1 && x[1] < 2));
+        check("a tap rig is one, a crate isn't", FrameStats.taps(with(old(CART, WHEELS), at("v_tap_rig", 2, 1, 3))) && !FrameStats.taps(cart.layout()));
+        check("a rig adds a quarter, at least 1, and nothing to nothing", dev.primordia.core.civ.ClaimNodes.rigBonus(8) == 2 && dev.primordia.core.civ.ClaimNodes.rigBonus(3) == 1 && dev.primordia.core.civ.ClaimNodes.rigBonus(0) == 0);
     }
 
     static void rules() {

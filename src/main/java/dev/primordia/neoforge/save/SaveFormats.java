@@ -882,9 +882,13 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_vehicles} (VehicleSavedData). */
+    /**
+     * World data {@code primordia_vehicles} (VehicleSavedData). From v2 a design in the book may be a {@code v3} line, one
+     * built from parts; older lines stay as they were written and are read as before.
+     */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
+            .step(1, t -> t)
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */

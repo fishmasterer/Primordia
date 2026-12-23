@@ -21,6 +21,7 @@ public final class VehiclePreview {
      * transform from vehicle space to the screen, for marking spots on it.
      */
     public static org.joml.Matrix4f draw(GuiGraphics g, VehicleDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch) {
+        if (d.frame() != null) return ShipPreview.draw(g, d.frame().layout(), x0, y0, x1, y1, yaw, pitch, dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT.accent());
         double t = Util.getMillis() / 50.0;
         List<VehicleMesh.Piece> pieces = VehicleMesh.pieces(d, t, true, 0);
         // Frame on the reach of the boxes from the middle, so it fits at any turn.

@@ -9,7 +9,6 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.FlightCheck;
-import dev.primordia.core.voyage.ship.FlightCheck.Issue;
 import dev.primordia.core.voyage.ship.Lines;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
@@ -74,14 +73,21 @@ import java.util.Set;
  * is new and gives back what came off.
  */
 public class ShipEditorScreen extends Screen {
-    private static final Theme T = Theme.VOYAGE;
+    static final Theme T = Theme.VOYAGE;
     private static final int[] PALETTE = {
             0xF2F4F6, 0xC8CED6, 0x8A929E, 0x3A4048, 0x1E2228, 0xE8D9A8, 0xD8A23A, 0xC8553A,
             0x9A2E2A, 0x7A3E8A, 0x3A5AA8, 0x2E8CA0, 0x3E9A6A, 0x8AB84A, 0xE87A9A, 0x5A3A26};
     private static final int GOLD = 0xFFFFD65A;
 
+    /** One of the lists that what can be added is split into: its name, and what stands for it on its button. */
+    interface Shelf {
+        String title();
+
+        Entry picture();
+    }
+
     /** The groups the list is split into. Every kind is in one, so a module a datapack adds always shows. */
-    private enum Group {
+    private enum Group implements Shelf {
         SHIPS, COCKPITS(ModuleKind.COCKPIT), CABINS(ModuleKind.CABIN, ModuleKind.STATION, ModuleKind.COLLAR), POWER(ModuleKind.REACTOR, ModuleKind.CELL, ModuleKind.SHIELD),
         DRIVES(ModuleKind.DRIVE), ENGINES(ModuleKind.ENGINE), HOLDS(ModuleKind.HOLD, ModuleKind.BAY_DOOR, ModuleKind.PEN), WEAPONS(ModuleKind.HARDPOINT),
         TOOLS(ModuleKind.TOOL_MOUNT, ModuleKind.FITTING), STRUCTURE(ModuleKind.STRUCTURE, ModuleKind.GEAR);
@@ -97,12 +103,14 @@ public class ShipEditorScreen extends Screen {
             return STRUCTURE;
         }
 
-        String title() {
+        @Override
+        public String title() {
             return Tidepool.tr("voyage.editor.group." + name().toLowerCase(Locale.ROOT));
         }
 
         /** What stands for it on its button: its first module, or a ship. */
-        Entry picture() {
+        @Override
+        public Entry picture() {
             if (this == SHIPS) return Entry.of(Hull.DART);
             for (ModuleKind k : ModuleKind.values()) if (kinds.contains(k)) for (String id : Modules.ids())
                 if (Modules.get(id).filter(v -> v.kind() == k && v.maker().isEmpty()).isPresent()) return Entry.of(id);
@@ -110,32 +118,32 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
-    private final VoyagePayloads.ShipEditor msg;
+    final VoyagePayloads.ShipEditor msg;
     /** What Build starts from: the ship on the pad, or nothing for a new one. */
-    private ShipLayout from;
+    ShipLayout from;
     private final Set<String> found;
     private FlightCheck.Aboard aboard;
     /** Held back from what comes off, since the ship was made again at half price. */
     private Map<String, Integer> owed;
     /** Whether a new ship is being drawn up, in place of a change to the one on the pad. */
-    private boolean fresh;
+    boolean fresh;
     /** The row of the hangar that is picked, or -1. */
     private int hangarRow = -1;
     private CompoundTag yard;
-    private ShipLayout design;
-    private String nameValue;
-    private Group group = Group.COCKPITS;
+    ShipLayout design;
+    String nameValue;
+    Shelf group = Group.COCKPITS;
     /** The module picked on the ship, or null. */
     private Placed selected;
     /** The belt slot picked, or -1. */
     private int beltSlot = -1;
 
-    private final Deque<ShipLayout> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+    final Deque<ShipLayout> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private String note = "";
     private long noteAt;
 
     // What the mouse carries: a module (from the list, or lifted off the ship), or a belt tool (from the list, or off the belt).
-    private Entry carried;
+    Entry carried;
     private Placed lifted;
     private int fromBelt = -1;
     private int turn;
@@ -181,8 +189,8 @@ public class ShipEditorScreen extends Screen {
     /** The angles to swing to. */
     private float[] swing;
 
-    private ShipLayout checked;
-    private List<Issue> issues = List.of();
+    ShipLayout checked;
+    private List<Line> issues = List.of();
 
     // Paint: which colour the picker is on (0 plates, 1 trim, 2 glow), or -1 when it is closed.
     private int paintSlot = -1;
@@ -201,14 +209,14 @@ public class ShipEditorScreen extends Screen {
     /** Which side panel is open where only one can be: 1 the modules, 2 the flight check, 0 neither. */
     private int open;
     private EditBox search;
-    private String searched = "";
-    private static boolean onlyMine;
+    String searched = "";
+    static boolean onlyMine;
     private final List<Row> rows = new ArrayList<>();
     private ShipModuleList list;
     private final double[] listScroll = {0};
     /** The mark each line's row was turned to, by line ({@link Lines}). */
     private final Map<String, String> marks = new java.util.HashMap<>();
-    private Button refitButton;
+    Button refitButton;
     /** What is picked under "What do you want?", or null: the list then has what helps with it, from every group. */
     private ShipGoals.Goal goal;
     /** Whether the goals are shown in place of the list. */
@@ -216,7 +224,7 @@ public class ShipEditorScreen extends Screen {
     private Map<String, ShipGoals.Help> helps = Map.of();
     private Button goalButton, paintButton, addButton, checkButton, letGoButton;
     private final ShipGuide guide;
-    private String pendingTip;
+    String pendingTip;
 
     public ShipEditorScreen(VoyagePayloads.ShipEditor msg) {
         super(Component.literal(Tidepool.tr("voyage.editor.title")));
@@ -237,6 +245,26 @@ public class ShipEditorScreen extends Screen {
         if (!yard.getList("Hangar", Tag.TAG_COMPOUND).isEmpty()) group = Group.SHIPS;
         // With no ship to look at, what to begin with comes first.
         if (fresh) open = 1;
+    }
+
+    /** For something else that is put together the same way: it has no pad, no hangar, no guide and nobody aboard. */
+    ShipEditorScreen(String title, net.minecraft.core.BlockPos pos, ShipLayout from, ShipLayout design, Shelf shelf) {
+        super(Component.literal(title));
+        this.msg = new VoyagePayloads.ShipEditor(pos, "", List.of(), 0, new VoyagePayloads.Aboard(0, 0, 0), new CompoundTag());
+        this.yard = msg.yard();
+        this.found = Set.of();
+        this.guide = new ShipGuide(yard, what -> {});
+        this.aboard = FlightCheck.Aboard.NOTHING;
+        this.owed = Map.of();
+        this.from = from;
+        this.design = design;
+        this.nameValue = design.name();
+        this.group = shelf;
+    }
+
+    /** Words for the screen. An editor of something else says some of them its own way. */
+    String word(String key, Object... args) {
+        return Tidepool.tr(key, args);
     }
 
     /** Works on the ship on the pad, from how it is now. */
@@ -264,6 +292,7 @@ public class ShipEditorScreen extends Screen {
 
     /** Opens on the list that was open before the hangar changed. */
     void like(ShipEditorScreen old) {
+        if (old.getClass() != getClass()) return;
         group = old.group;
         listScroll[0] = old.listScroll[0];
         marks.putAll(old.marks);
@@ -287,11 +316,11 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What Build takes and gives back. */
-    private ShipCost.Change cost() {
+    ShipCost.Change cost() {
         return ShipCost.refit(from, current(), owed);
     }
 
-    private static TidepoolButton.Builder tb(String text, Button.OnPress onPress) {
+    static TidepoolButton.Builder tb(String text, Button.OnPress onPress) {
         return TidepoolButton.tide(Component.literal(text), onPress).theme(T);
     }
 
@@ -299,7 +328,7 @@ public class ShipEditorScreen extends Screen {
     public void devShow(ShipLayout l, String groupName, String carry, int x, int y, int z) {
         design = l;
         nameValue = l.name();
-        group = Group.valueOf(groupName);
+        group = shelf(groupName);
         selected = null;
         lookAt = focus = swing = null;
         fitted = 0;
@@ -443,10 +472,10 @@ public class ShipEditorScreen extends Screen {
     /** The strip along the bottom, and the button at its end. */
     private static final int BELT = 18, BAR_H = 23, BUILD_W = 62;
     /** Left of the screen: the ship's name and power, and the card of what is picked. */
-    private static final int CARD_W = 142;
+    static final int CARD_W = 142;
 
     /** Nothing but the ship is on the screen until it is asked for: what can be added, or the flight check, one at a time. */
-    private boolean listOpen() {
+    boolean listOpen() {
         return open == 1;
     }
 
@@ -493,7 +522,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What is in the open group, or with something typed in the search box, everything whose name has it. */
-    private List<Entry> entries() {
+    List<Entry> entries() {
         List<Entry> out = new ArrayList<>();
         String want = searched.strip().toLowerCase(Locale.ROOT);
         helps = Map.of();
@@ -534,7 +563,7 @@ public class ShipEditorScreen extends Screen {
             return out;
         }
         List<String> modules = new ArrayList<>();
-        for (String id : Modules.ids()) if (Modules.get(id).map(v -> (want.isEmpty() ? group.kinds.contains(v.kind()) : v.name().toLowerCase(Locale.ROOT).contains(want)) && shown(id, v)).orElse(false)) modules.add(id);
+        for (String id : Modules.ids()) if (Modules.get(id).map(v -> (want.isEmpty() ? group instanceof Group gr && gr.kinds.contains(v.kind()) : v.name().toLowerCase(Locale.ROOT).contains(want)) && shown(id, v)).orElse(false)) modules.add(id);
         for (String id : Lines.folded(modules, marks, id -> usable(Entry.of(id)), design.shipClass())) out.add(Entry.of(id));
         if (!want.isEmpty() || group == Group.WEAPONS || group == Group.TOOLS)
             for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
@@ -551,7 +580,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What keeps something in the list from being yours, or "". */
-    private String unlock(Entry e) {
+    String unlock(Entry e) {
         if (e.own() != null) return "";
         if (e.tool() != null) return ShipRules.available(e.tool(), found) || from.belt().contains(e.tool()) ? "" : e.tool().unlock;
         if (e.variant() != null) return FlightCheck.available(e.variant(), found) || from.count(e.module()) > 0 ? "" : e.variant().missing(found);
@@ -569,18 +598,53 @@ public class ShipEditorScreen extends Screen {
 
     private static final int GROUPS_ACROSS = 5, GROUP_H = 17;
 
+    /** The lists, in the order their buttons stand. The first is of whole ones to start from. */
+    List<? extends Shelf> shelves() {
+        return List.of(Group.values());
+    }
+
+    /** The list by this name, for development screenshots. */
+    Shelf shelf(String name) {
+        return Group.valueOf(name);
+    }
+
+    /** The list a module stands in. */
+    Shelf shelfOf(String module) {
+        return Group.of(Modules.get(module).orElseThrow().kind());
+    }
+
+    /** Whether the list of whole ones is open. */
+    private boolean wholes() {
+        return group == shelves().get(0) && goal == null;
+    }
+
+    /** Something the player can say they want, over the list. {@code lead} is the one the guide points at. */
+    record Ask(String title, String tip, boolean lead, Runnable press) {}
+
+    List<Ask> asks() {
+        List<Ask> out = new ArrayList<>();
+        for (ShipGoals.Goal g : ShipGoals.Goal.values()) out.add(new Ask(Tidepool.tr("voyage.goal." + g.id()), Tidepool.tr("voyage.goal." + g.id() + ".tip"), g == ShipGoals.Goal.FASTER, () -> want(g)));
+        return out;
+    }
+
+    /** Whether what the player wants can be asked now. */
+    boolean asking() {
+        return group != Group.SHIPS || goal != null || guide.on();
+    }
+
     /** The left panel: the groups as pictures, a search box, and the list. */
     private void buildList() {
         int x = rightX + 6, w = rightW - 12, y = 18, each = w / GROUPS_ACROSS;
-        for (Group gr : Group.values()) {
-            int i = gr.ordinal();
+        List<? extends Shelf> shelves = shelves();
+        for (int i = 0; i < shelves.size(); i++) {
+            Shelf gr = shelves.get(i);
             var b = tb("", btn -> open(gr)).bounds(x + i % GROUPS_ACROSS * each, y + i / GROUPS_ACROSS * GROUP_H, each - 1, GROUP_H - 1).tooltip(Tooltip.create(Component.literal(gr.title())));
             if (gr == group && goal == null) b.primary();
             addRenderableWidget(b.build());
         }
-        y += 2 * GROUP_H + 2;
-        if (group != Group.SHIPS || goal != null || guide.on()) {
-            var want = tb(goal == null ? Tidepool.tr("voyage.goal.ask") : Tidepool.tr("voyage.goal." + goal.id()) + "  x", b -> {
+        y += (shelves.size() + GROUPS_ACROSS - 1) / GROUPS_ACROSS * GROUP_H + 2;
+        if (asking()) {
+            var want = tb(goal == null ? word("voyage.goal.ask") : Tidepool.tr("voyage.goal." + goal.id()) + "  x", b -> {
                 if (goal != null) want(null);
                 else {
                     goals = !goals;
@@ -591,9 +655,9 @@ public class ShipEditorScreen extends Screen {
             goalButton = addRenderableWidget(want.build());
             y += 16;
             if (goals) {
-                for (ShipGoals.Goal g : ShipGoals.Goal.values()) {
-                    Button b = addRenderableWidget(tb(Tidepool.tr("voyage.goal." + g.id()), btn -> want(g)).bounds(x, y, w, 15).tooltip(tip("voyage.goal." + g.id() + ".tip")).build());
-                    if (g == ShipGoals.Goal.FASTER) goalButton = b;
+                for (Ask ask : asks()) {
+                    Button b = addRenderableWidget(tb(ask.title(), btn -> ask.press().run()).bounds(x, y, w, 15).tooltip(Tooltip.create(Component.literal(ask.tip()))).build());
+                    if (ask.lead()) goalButton = b;
                     y += 16;
                 }
                 return;
@@ -619,7 +683,7 @@ public class ShipEditorScreen extends Screen {
         if (onlyMine) mineOnly.primary();
         addRenderableWidget(mineOnly.build());
         y += 17;
-        boolean codes = group == Group.SHIPS && goal == null;
+        boolean codes = wholes();
         list = new ShipModuleList(x, y, w, barY - 5 - y - (codes ? 17 : 0), T, entries(), listScroll, new ShipModuleList.Host() {
             @Override public void press(Entry e, double mx, double my) { pick(e, mx, my); }
             @Override public boolean usable(Entry e) { return ShipEditorScreen.this.usable(e); }
@@ -643,6 +707,7 @@ public class ShipEditorScreen extends Screen {
                 Tidepool.click();
                 if (list != null) list.swap(entries());
             }
+            @Override public String badge(Entry e) { return ShipEditorScreen.this.badge(e); }
             @Override public boolean isNew(Entry e) { return e.module() != null && guide.isNew(e.module()); }
             @Override public void thumb(GuiGraphics g, Entry e, int cx, int cy, int size) { ShipEditorScreen.this.thumb(g, e, cx, cy, size); }
         });
@@ -650,21 +715,35 @@ public class ShipEditorScreen extends Screen {
         if (!codes) return;
         int half = (w - 2) / 2;
         addRenderableWidget(tb(Tidepool.tr("voyage.editor.copy"), b -> {
-            Minecraft.getInstance().keyboardHandler.setClipboard(current().encode());
+            Minecraft.getInstance().keyboardHandler.setClipboard(code());
             say(Tidepool.tr("voyage.editor.copied"));
         }).bounds(x, barY - 19, half, 14).tooltip(tip("voyage.editor.copy.tip")).build());
         addRenderableWidget(tb(Tidepool.tr("voyage.editor.paste"), b -> paste()).bounds(x + half + 2, barY - 19, half, 14)
                 .tooltip(tip("voyage.editor.paste.tip")).build());
     }
 
-    private static Tooltip tip(String key) {
-        return Tooltip.create(Component.literal(Tidepool.tr(key)));
+    Tooltip tip(String key) {
+        return Tooltip.create(Component.literal(word(key)));
+    }
+
+    /** The share code of what is on the screen. */
+    String code() {
+        return current().encode();
+    }
+
+    java.util.Optional<ShipLayout> read(String code) {
+        return ShipLayout.decode(code);
+    }
+
+    /** What stands small at the end of a row: a module's class. */
+    String badge(Entry e) {
+        return e.variant() == null ? "" : String.valueOf(e.variant().shipClass());
     }
 
     private void paste() {
-        var pasted = ShipLayout.decode(Minecraft.getInstance().keyboardHandler.getClipboard());
+        var pasted = read(Minecraft.getInstance().keyboardHandler.getClipboard());
         if (pasted.isEmpty()) {
-            say(Tidepool.tr("voyage.editor.no_code"));
+            say(word("voyage.editor.no_code"));
             return;
         }
         nameValue = pasted.get().name();
@@ -682,7 +761,7 @@ public class ShipEditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void open(Group gr) {
+    void open(Shelf gr) {
         goal = null;
         goals = false;
         if (gr != group) listScroll[0] = 0;
@@ -695,7 +774,8 @@ public class ShipEditorScreen extends Screen {
     /** What a module gives, the main thing first: "+6 thrust". Nearly everything gives some hull, so that comes last. */
     private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "found", "em", "lock", "hull", "stations");
 
-    private static List<String> gives(ModuleVariant v) {
+    List<String> gives(Entry e) {
+        ModuleVariant v = e.variant();
         List<String> out = new ArrayList<>();
         int[] n = v.gives().values();
         if (v.gun() != null) {
@@ -718,11 +798,28 @@ public class ShipEditorScreen extends Screen {
         return out;
     }
 
+    /** The rest there is to know of a module: what it weighs, wants and needs. The power it wants comes second, if it wants any. */
+    List<String> asksFor(Entry e) {
+        ModuleVariant v = e.variant();
+        List<String> out = new ArrayList<>(List.of(weighs(v)));
+        if (v.power() > 0) out.add(Tidepool.tr("voyage.editor.gives.power", v.power()));
+        return out;
+    }
+
+    String weighs(ModuleVariant v) {
+        return v.mass() + " " + word("voyage.editor.gives.mass");
+    }
+
+    /** How to get what isn't yours yet. */
+    String howFound(String unlock) {
+        return ShipRules.howFound(unlock);
+    }
+
     /** The small line of a row: a module's main number and the power it wants, or what would open it. */
     private void rowLine(GuiGraphics g, Entry e, int x, int y, int w) {
         String u = unlock(e);
         if (!u.isEmpty()) {
-            g.drawString(font, Tidepool.fit(font, ShipRules.howFound(u), w), x, y, T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, howFound(u), w), x, y, T.muted(), false);
             return;
         }
         ModuleVariant v = e.variant();
@@ -744,18 +841,17 @@ public class ShipEditorScreen extends Screen {
             g.fill(px - 5, y + 1, px - 2, y + 7, GOLD);
             w -= font.width(p) + 8;
         }
-        List<String> gives = gives(v);
+        List<String> gives = gives(e);
         String both = gives.size() > 1 ? gives.get(0) + ", " + gives.get(1) : "";
         if (!both.isEmpty() && font.width(both) <= w) gives = List.of(both);
-        g.drawString(font, Tidepool.fit(font, gives.isEmpty() ? v.mass() + " " + Tidepool.tr("voyage.editor.gives.mass") : gives.get(0), w), x, y, gives.isEmpty() ? T.muted() : Tidepool.GOOD, false);
+        g.drawString(font, Tidepool.fit(font, gives.isEmpty() ? weighs(v) : gives.get(0), w), x, y, gives.isEmpty() ? T.muted() : Tidepool.GOOD, false);
     }
 
-    private String tipFor(Entry e) {
+    String tipFor(Entry e) {
         String u = unlock(e), about;
         if (e.variant() != null) {
-            List<String> all = gives(e.variant());
-            all.add(e.variant().mass() + " " + Tidepool.tr("voyage.editor.gives.mass"));
-            if (e.variant().power() > 0) all.add(Tidepool.tr("voyage.editor.gives.power", e.variant().power()));
+            List<String> all = gives(e);
+            all.addAll(asksFor(e));
             about = e.title() + "\n" + String.join(", ", all) + "\n" + e.variant().description() + costLine(e.variant().cost());
         }
         else if (e.tool() != null) about = e.tool().description + costLine(e.tool().cost);
@@ -764,21 +860,33 @@ public class ShipEditorScreen extends Screen {
         else about = Tidepool.tr("voyage.editor.empty_ship.tip");
         ShipGoals.Help help = goal == null ? null : helps.get(e.module() != null ? e.module() : e.tool() != null ? e.tool().id : "");
         if (help != null) about = help.says() + Tidepool.tr("voyage.goal.here") + (help.swaps().isEmpty() ? "" : " " + Tidepool.tr("voyage.goal.swaps", help.swaps())) + (help.needs().isEmpty() ? "" : "\n" + help.needs() + ".") + "\n" + about;
-        return u.isEmpty() ? about : about + "\n" + (e.tool() != null ? ShipRules.howFound(e.tool()) : ShipRules.howFound(u));
+        return u.isEmpty() ? about : about + "\n" + (e.tool() != null ? ShipRules.howFound(e.tool()) : howFound(u));
     }
 
     private static String costLine(Map<String, Integer> cost) {
         return cost.isEmpty() ? "" : "\n" + Tidepool.tr("voyage.editor.costs", items(cost));
     }
 
-    private static String items(Map<String, Integer> cost) {
+    static String items(Map<String, Integer> cost) {
         List<String> items = new ArrayList<>();
         cost.forEach((k, v) -> items.add(v + " " + Vehicles.itemWords(k)));
         return String.join(", ", items);
     }
 
     /** A line of the flight check and what is offered for it. */
-    private record Row(Issue issue, ShipFixes.Fix fix, int y, int h, int first) {}
+    private record Row(Line issue, ShipFixes.Fix fix, int y, int h, int first) {}
+
+    /**
+     * One line of the check.
+     *
+     * @param where the module at fault, or null when no one is
+     * @param kind  the kind of module that is missing, or null
+     * @param shelf the list to look in for what is missing, or null
+     * @param deck  whether it is about the landing deck, and not the ship
+     * @param why   why it matters, or ""
+     * @param fix   what is offered for it
+     */
+    record Line(String text, boolean error, Placed where, ModuleKind kind, Shelf shelf, boolean deck, String why, java.util.function.Supplier<java.util.Optional<ShipFixes.Fix>> fix) {}
 
     /** The top of the flight check. */
     private int checkY() {
@@ -791,7 +899,12 @@ public class ShipEditorScreen extends Screen {
 
     /** The card stands under the ship's name, and under the guide while that is out. */
     private int cardY() {
-        return 32 + guide.high(font, CARD_W);
+        return underName() + guide.high(font, CARD_W);
+    }
+
+    /** The first line that is free under the name, and what stands under that. */
+    int underName() {
+        return 32;
     }
 
     /** Whether there is a card of what is carried or picked, or of the hangar. */
@@ -815,18 +928,14 @@ public class ShipEditorScreen extends Screen {
         if (!layRows(true)) layRows(false);
     }
 
-    private String why(Issue i) {
-        return i.code() == FlightCheck.Code.DECK ? dev.primordia.core.voyage.ship.DeckRules.why(design) : ShipFixes.why(i);
-    }
-
     private boolean layRows(boolean why) {
         rows.clear();
         int y = checkY() + 21, w = rightW - 16 - 9 - adviceW() - 3;
-        for (Issue i : issues()) {
+        for (Line i : issues()) {
             int first = Math.max(why ? 12 : 0, 10 * font.split(Component.literal(i.text()), w).size());
-            int h = Math.max(15, first + (why ? 10 * font.split(Component.literal(why(i)), rightW - 16 - 9).size() : 0) + 3);
+            int h = Math.max(15, first + (why ? 10 * (i.why().isEmpty() ? 0 : font.split(Component.literal(i.why()), rightW - 16 - 9).size()) : 0) + 3);
             if (y + h > barY - (rows.size() + 1 < issues().size() ? 15 : 6) && !(rows.isEmpty() && !why)) return false; // room to say how many more
-            rows.add(new Row(i, ShipFixes.of(i, design, found, from).orElse(null), y, h, why ? first : 0));
+            rows.add(new Row(i, i.fix().get().orElse(null), y, h, why ? first : 0));
             y += h;
         }
         return true;
@@ -852,7 +961,7 @@ public class ShipEditorScreen extends Screen {
         layRows();
         x = rightX + 8;
         w = rightW - 16;
-        for (Row r : rows) if (r.issue.code() == FlightCheck.Code.DECK) addRenderableWidget(deckButton(x + w - adviceW(), r.y - 3));
+        for (Row r : rows) if (r.issue.deck()) addRenderableWidget(deckButton(x + w - adviceW(), r.y - 3));
         for (Row r : rows) if (r.fix != null)
             addRenderableWidget(tb(advice(r.fix.how()), b -> take(r)).bounds(x + w - adviceW(), r.y - 3, adviceW(), 14).tooltip(Tooltip.create(Component.literal(r.fix.says()))).build());
     }
@@ -872,7 +981,7 @@ public class ShipEditorScreen extends Screen {
                 rebuildWidgets();
             }
             case ADD -> {
-                group = Group.of(Modules.get(f.module()).orElseThrow().kind());
+                group = shelfOf(f.module());
                 searched = "";
                 carry(Entry.of(f.module()));
             }
@@ -880,7 +989,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** Whether the card has the hangar's buttons: the list of ships is open and nothing is picked on the ship. */
-    private boolean yardPanel() {
+    boolean yardPanel() {
         return listOpen() && group == Group.SHIPS && goal == null && carried == null && selected == null && design.onBelt(beltSlot) == null;
     }
 
@@ -900,12 +1009,12 @@ public class ShipEditorScreen extends Screen {
 
     /** The ship's name, which a click changes, with the guide's button after it; on the right what can be undone, and the decks. */
     private void buildTop() {
-        EditBox name = new EditBox(font, 7, 6, CARD_W - 18, 11, Component.literal(Tidepool.tr("voyage.editor.name")));
+        EditBox name = new EditBox(font, 7, 6, CARD_W - 18, 11, Component.literal(word("voyage.editor.name")));
         name.setBordered(false);
-        name.setMaxLength(ShipDesign.MAX_NAME);
+        name.setMaxLength(ShipDesign.MAX_NAME); // a vehicle's name has as many
         name.setValue(nameValue);
         name.setTextColor(GOLD);
-        name.setHint(Component.literal(Tidepool.tr("voyage.editor.name")));
+        name.setHint(Component.literal(word("voyage.editor.name")));
         name.setTooltip(tip("voyage.editor.name.tip"));
         name.setResponder(v -> {
             nameValue = v;
@@ -934,7 +1043,7 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
-    private Button hint(String cap, String says, Button.OnPress press, boolean on, String tip) {
+    Button hint(String cap, String says, Button.OnPress press, boolean on, String tip) {
         return hint(cap, says, "", 0, press, on, tip);
     }
 
@@ -963,22 +1072,12 @@ public class ShipEditorScreen extends Screen {
             if (taken) row.add(hint("Del", Tidepool.tr("voyage.editor.remove"), b -> remove(), false, "voyage.editor.remove.tip"));
             row.add(letGoButton = hint("Esc", Tidepool.tr("voyage.editor.let_go"), b -> unpick(), false, "voyage.editor.let_go.tip"));
         } else {
-            row.add(addButton = hint("G", Tidepool.tr("voyage.editor.add"), b -> toggle(1), open == 1, "voyage.editor.add.tip"));
+            row.add(addButton = hint("G", word("voyage.editor.add"), b -> toggle(1), open == 1, "voyage.editor.add.tip"));
             row.add(checkHint());
             row.add(paintHint());
             row.add(hint("M", Tidepool.tr("voyage.editor.mirror"), b -> toggleMirror(), mirror, "voyage.editor.mirror.tip"));
             row.add(hint("V", angle.title(), b -> view(Angle.values()[(angle.ordinal() + 1) % Angle.values().length]), false, "voyage.editor.view." + angle.name().toLowerCase(Locale.ROOT) + ".tip"));
-            if (open == 0) {
-                Button board = hint("", Tidepool.tr("voyage.editor.board"), b -> {
-                    PacketDistributor.sendToServer(new VoyagePayloads.Board(msg.pos()));
-                    onClose();
-                }, false, "voyage.editor.board.tip");
-                board.active = mine() && !yard.getBoolean("None");
-                row.add(board);
-                Button walk = hint("Tab", Tidepool.tr("voyage.editor.walk"), b -> walk(), false, "voyage.editor.walk.tip");
-                walk.active = canWalk();
-                row.add(walk);
-            }
+            if (open == 0) doors(row);
             row.add(hint("Esc", Tidepool.tr(open == 0 ? "voyage.editor.close" : "voyage.editor.back"), b -> {
                 if (open != 0) toggle(open);
                 else onClose();
@@ -999,9 +1098,22 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
+    /** What else can be done with the ship while no panel is open: into it, or onto it to build in first person. */
+    void doors(List<Button> row) {
+        Button board = hint("", Tidepool.tr("voyage.editor.board"), b -> {
+            PacketDistributor.sendToServer(new VoyagePayloads.Board(msg.pos()));
+            onClose();
+        }, false, "voyage.editor.board.tip");
+        board.active = mine() && !yard.getBoolean("None");
+        row.add(board);
+        Button walk = hint("Tab", Tidepool.tr("voyage.editor.walk"), b -> walk(), false, "voyage.editor.walk.tip");
+        walk.active = canWalk();
+        row.add(walk);
+    }
+
     private Button checkHint() {
-        int wrong = (int) issues().stream().filter(Issue::error).count(), all = issues().size();
-        return checkButton = hint("C", Tidepool.tr("voyage.editor.check.short"), all == 0 ? Tidepool.tr("voyage.editor.check.ready") : String.valueOf(all), wrong > 0 ? Tidepool.BAD_LIGHT : all > 0 ? GOLD : Tidepool.GOOD,
+        int wrong = (int) issues().stream().filter(Line::error).count(), all = issues().size();
+        return checkButton = hint("C", word("voyage.editor.check.short"), all == 0 ? word("voyage.editor.check.ready") : String.valueOf(all), wrong > 0 ? Tidepool.BAD_LIGHT : all > 0 ? GOLD : Tidepool.GOOD,
                 b -> toggle(2), open == 2, "voyage.editor.check.tip");
     }
 
@@ -1018,12 +1130,12 @@ public class ShipEditorScreen extends Screen {
 
     /** At the end of the strip: Build. */
     private void buildBar() {
-        refitButton = tb(Tidepool.tr(fresh ? "voyage.editor.build_new" : "voyage.editor.refit"), b -> refit()).bounds(width - BUILD_W, barY + 3, BUILD_W - 4, 17).primary().tooltip(tip("voyage.editor.refit.tip")).build();
+        refitButton = tb(word(fresh ? "voyage.editor.build_new" : "voyage.editor.refit"), b -> refit()).bounds(width - BUILD_W, barY + 3, BUILD_W - 4, 17).primary().tooltip(tip("voyage.editor.refit.tip")).build();
         refitButton.active = canRefit();
         addRenderableWidget(refitButton);
     }
 
-    private void say(String s) {
+    void say(String s) {
         note = s;
         noteAt = net.minecraft.Util.getMillis();
     }
@@ -1061,7 +1173,7 @@ public class ShipEditorScreen extends Screen {
     private void deck(int by) {
         int top = 0;
         for (Placed p : design.modules()) top = Math.max(top, p.y());
-        if (carried != null) top = Math.min(top + 1, design.shipClass().high - 1);
+        if (carried != null) top = Math.min(top + 1, space().high() - 1);
         deck = deck < 0 ? by > 0 ? 0 : top : deck + by > top || deck + by < 0 ? -1 : deck + by;
         if (selected != null && !onDeck(selected)) selected = null;
         chosen.removeIf(p -> !onDeck(p));
@@ -1076,24 +1188,35 @@ public class ShipEditorScreen extends Screen {
 
     // ---- editing ----------------------------------------------------------------------------------------------
 
-    private ShipLayout current() {
+    ShipLayout current() {
         return design.withName(nameValue);
     }
 
+    /** The build space, which grows with a ship's class. */
+    ShipLayout.Space space() {
+        return design.space();
+    }
+
     /** What is wrong with the ship as it is now, worked out again only when it changes. */
-    private List<Issue> issues() {
+    final List<Line> issues() {
         if (checked != design) {
-            issues = FlightCheck.of(design, found, from, aboard);
-            // The deck comes after what is wrong with the ship and before the warnings.
-            String deck = dev.primordia.core.voyage.ship.DeckRules.says(design.shipClass(), deckState());
-            if (!deck.isEmpty()) {
-                issues = new ArrayList<>(issues);
-                int at = (int) issues.stream().filter(Issue::error).count();
-                issues.add(at, new Issue(FlightCheck.Code.DECK, deck, null, null));
-            }
+            issues = check();
             checked = design;
         }
         return issues;
+    }
+
+    /** What is wrong with the design, errors first. */
+    List<Line> check() {
+        ShipLayout l = design, was = from;
+        List<Line> out = new ArrayList<>();
+        for (FlightCheck.Issue i : FlightCheck.of(l, found, was, aboard))
+            out.add(new Line(i.text(), i.error(), i.where(), i.kind(), i.kind() != null ? Group.of(i.kind()) : i.code() == FlightCheck.Code.LOCKED || i.code() == FlightCheck.Code.BELT ? Group.TOOLS : null, false,
+                    ShipFixes.why(i), () -> ShipFixes.of(i, l, found, was)));
+        // The deck comes after what is wrong with the ship and before the warnings.
+        String deck = dev.primordia.core.voyage.ship.DeckRules.says(l.shipClass(), deckState());
+        if (!deck.isEmpty()) out.add((int) out.stream().filter(Line::error).count(), new Line(deck, true, null, null, null, true, dev.primordia.core.voyage.ship.DeckRules.why(l), java.util.Optional::empty));
+        return out;
     }
 
     /** How the landing deck at this pad stands for the ship's class; ready where none is needed. */
@@ -1170,7 +1293,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** Every change goes through here, so each is one undo step. */
-    private void change(ShipLayout next) {
+    void change(ShipLayout next) {
         proposal = null;
         if (!next.equals(design)) {
             undo.push(design);
@@ -1218,18 +1341,7 @@ public class ShipEditorScreen extends Screen {
             focus = null;
             undo.clear();
             redo.clear();
-            switch (e.own().kind()) {
-                case OUT -> startOut();
-                case NEW -> {
-                    startNew();
-                    say(Tidepool.tr("voyage.hangar.new.note"));
-                }
-                case PLAN -> {
-                    nameValue = e.own().ship().name();
-                    change(e.own().ship());
-                }
-                case HANGAR -> hangarRow = e.own().row();
-            }
+            take(e.own());
             rebuildWidgets();
             return;
         }
@@ -1256,6 +1368,22 @@ public class ShipEditorScreen extends Screen {
         }
         carry(e);
         press(mx, my);
+    }
+
+    /** A whole one was picked in the list. */
+    void take(Own own) {
+        switch (own.kind()) {
+            case OUT -> startOut();
+            case NEW -> {
+                startNew();
+                say(Tidepool.tr("voyage.hangar.new.note"));
+            }
+            case PLAN -> {
+                nameValue = own.ship().name();
+                change(own.ship());
+            }
+            case HANGAR -> hangarRow = own.row();
+        }
     }
 
     /** Takes a module or a tool in the hand. */
@@ -1475,14 +1603,10 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** Turns the view to what an issue is about, or opens the list where the missing module is. */
-    private void fix(Issue i) {
+    private void fix(Line i) {
         drop();
-        if (i.where() == null) {
-            if (i.kind() != null) open(Group.of(i.kind()));
-            else if (i.code() == FlightCheck.Code.LOCKED || i.code() == FlightCheck.Code.BELT) open(Group.TOOLS);
-            return;
-        }
-        show(i.where());
+        if (i.where() != null) show(i.where());
+        else if (i.shelf() != null) open(i.shelf());
     }
 
     /** Picks a module and turns the view to it. */
@@ -1517,8 +1641,8 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What it costs doesn't matter here: the dry dock takes it from the chests by the pad, and waits for what is missing. */
-    private boolean canRefit() {
-        return !current().equals(from) && FlightCheck.error(issues()).isEmpty() && fits();
+    boolean canRefit() {
+        return !current().equals(from) && issues().stream().noneMatch(Line::error) && fits();
     }
 
     /** What a ship in the hangar has aboard, short enough for its row. */
@@ -1533,7 +1657,7 @@ public class ShipEditorScreen extends Screen {
         return aboard.fits(s) && aboard.crew() <= s.seats();
     }
 
-    private void refit() {
+    void refit() {
         guide.built();
         PacketDistributor.sendToServer(new VoyagePayloads.Refit(msg.pos(), yard.getUUID("Owner"), current().encode(), fresh));
         onClose();
@@ -1542,7 +1666,7 @@ public class ShipEditorScreen extends Screen {
     // ---- Walk mode --------------------------------------------------------------------------------------------
 
     /** Whether the ship on the pad can be built in first person from here: there is one, and this isn't a new ship. */
-    private boolean canWalk() {
+    boolean canWalk() {
         return !fresh && !yard.getBoolean("None") && !yard.getBoolean("Crippled");
     }
 
@@ -1555,7 +1679,8 @@ public class ShipEditorScreen extends Screen {
 
     // ---- paint ------------------------------------------------------------------------------------------------
 
-    private int speciesPaint() {
+    /** The trim of what has none of its own. */
+    int speciesPaint() {
         return ShipClient.speciesPaint(Minecraft.getInstance().player);
     }
 
@@ -1563,8 +1688,13 @@ public class ShipEditorScreen extends Screen {
     private static final String[] PAINT_KEYS = {"voyage.editor.paint.plates", "voyage.editor.paint.trim", "voyage.editor.paint.glow"};
 
     /** What comes with a slot: white plates, trim in your species colour, glow as each module has it. */
-    private int stockColour(int slot) {
+    int stockColour(int slot) {
         return slot == 1 ? speciesPaint() : 0xFFFFFF;
+    }
+
+    /** What the button for the stock colour paints a whole ship. */
+    int stock(int slot) {
+        return ShipLayout.STOCK;
     }
 
     private static int own(ShipLayout d, int slot) {
@@ -1598,7 +1728,7 @@ public class ShipEditorScreen extends Screen {
         }
         ShipLayout out = d.withCoats(coats);
         if (out == d && !coats.isEmpty() && coats.stream().anyMatch(c -> d.coat(c.x(), c.y(), c.z()).filter(c::equals).isEmpty()))
-            say(Tidepool.tr("voyage.editor.paint.too_many"));
+            say(word("voyage.editor.paint.too_many"));
         return out;
     }
 
@@ -1695,18 +1825,25 @@ public class ShipEditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** Where the strip over the picker starts: the palettes, what is being painted, and Test. */
-    private static final int PAINT_STRIP = 40;
+    /** How high the strip over the picker is: the palettes and Test, and under them what is being painted. */
+    private int paintStrip() {
+        return glows() ? 40 : 20;
+    }
+
+    /** Whether there is a glow to paint, colours are kept to use again, and the ship's lights and gear can be tried. A vehicle has none of these. */
+    boolean glows() {
+        return true;
+    }
 
     /** The creature editor's picker card, low on the right so the ship stays in view, with the palettes over it. */
     private void buildPaintPicker() {
-        int x = Math.max(4, width - PaintPicker.W - 6), y = Math.max(4 + PAINT_STRIP, height - PaintPicker.H - 6);
+        int x = Math.max(4, width - PaintPicker.W - 6), y = Math.max(4 + paintStrip(), height - PaintPicker.H - 6);
         int colour = slotColour(design, paintSlot);
         picker = new PaintPicker(x, y, T, PALETTE, () -> recentColours, colour, this::setColour);
         addRenderableWidget(picker);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < (glows() ? 3 : 2); i++) {
             final int slot = i;
-            var b = tb(Tidepool.tr(PAINT_KEYS[i]), btn -> { if (slot != paintSlot) openPaint(slot); }).bounds(x + 8 + i * 52, y + 6, 48, 14);
+            var b = tb(word(PAINT_KEYS[i]), btn -> { if (slot != paintSlot) openPaint(slot); }).bounds(x + 8 + i * 52, y + 6, 48, 14);
             if (i == paintSlot) b.primary();
             if (i == 2) b.tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.editor.paint.glow.tip"))));
             addRenderableWidget(b.build());
@@ -1726,10 +1863,10 @@ public class ShipEditorScreen extends Screen {
 
         int by = y + PaintPicker.H - 22;
         boolean section = !painting.isEmpty();
-        addRenderableWidget(tb(Tidepool.tr(section ? "voyage.editor.paint.like_ship" : "voyage.editor.paint.stock"), b -> {
-            design = painted(design, paintSlot, ShipLayout.STOCK);
+        addRenderableWidget(tb(word(section ? "voyage.editor.paint.like_ship" : "voyage.editor.paint.stock"), b -> {
+            design = painted(design, paintSlot, section ? ShipLayout.STOCK : stock(paintSlot));
             rebuildWidgets();
-        }).bounds(x + 8, by, 102, 16).tooltip(Tooltip.create(Component.literal(Tidepool.tr(section ? "voyage.editor.paint.like_ship.tip" : "voyage.editor.paint.stock.tip")))).build());
+        }).bounds(x + 8, by, 102, 16).tooltip(Tooltip.create(Component.literal(word(section ? "voyage.editor.paint.like_ship.tip" : "voyage.editor.paint.stock.tip")))).build());
         Button revert = tb(Tidepool.tr("voyage.editor.paint.revert"), b -> {
             design = paintOpenedWith;
             rebuildWidgets();
@@ -1739,7 +1876,13 @@ public class ShipEditorScreen extends Screen {
         paintButton = addRenderableWidget(tb(Tidepool.tr("voyage.editor.paint.done"), b -> closePaint()).bounds(x + 174, by, 50, 16).primary().build());
 
         // Over the card: the kept palettes, then what is being painted and the Test button.
-        int sy = y - PAINT_STRIP;
+        int sy = y - paintStrip();
+        if (section) addRenderableWidget(tb(word("voyage.editor.paint.whole"), b -> {
+            rememberColour();
+            painting.clear();
+            rebuildWidgets();
+        }).bounds(x + PaintPicker.W - 62, y - 19, 54, 14).build());
+        if (!glows()) return;
         var pals = palettes();
         for (int i = 0; i < ShipPalettes.SLOTS; i++) {
             final int slot = i;
@@ -1751,21 +1894,16 @@ public class ShipEditorScreen extends Screen {
             rebuildWidgets();
         }).bounds(x + PaintPicker.W - 52, sy + 2, 44, 16).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.editor.paint.test.tip")))).build();
         addRenderableWidget(test);
-        if (section) addRenderableWidget(tb(Tidepool.tr("voyage.editor.paint.whole"), b -> {
-            rememberColour();
-            painting.clear();
-            rebuildWidgets();
-        }).bounds(x + PaintPicker.W - 62, sy + 21, 54, 14).build());
     }
 
     /** The line over the picker that says what is being painted. */
     private void renderPaintScope(GuiGraphics g) {
         if (picker == null) return;
-        int x = picker.getX(), sy = picker.getY() - PAINT_STRIP;
-        glass(g, x, sy, PaintPicker.W, PAINT_STRIP - 2);
-        String what = painting.isEmpty() ? Tidepool.tr("voyage.editor.paint.scope.ship")
+        int x = picker.getX(), sy = picker.getY() - paintStrip();
+        glass(g, x, sy, PaintPicker.W, paintStrip() - 2);
+        String what = painting.isEmpty() ? word("voyage.editor.paint.scope.ship")
                 : Tidepool.tr("voyage.editor.paint.scope.sections", painting.size());
-        g.drawString(font, font.plainSubstrByWidth(what, PaintPicker.W - (painting.isEmpty() ? 16 : 76)), x + 8, sy + 24, T.text(), false);
+        g.drawString(font, font.plainSubstrByWidth(what, PaintPicker.W - (painting.isEmpty() ? 16 : 76)), x + 8, picker.getY() - 16, T.text(), false);
     }
 
     /** One kept palette: a click puts it on, a right click (or Shift) keeps what is on the ship there. */
@@ -1852,6 +1990,7 @@ public class ShipEditorScreen extends Screen {
         glass(g, 0, barY, width, BAR_H);
         renderNumbers(g, mouseX, mouseY);
         renderPower(g, mouseX, mouseY);
+        renderCost(g, mouseX, mouseY);
         if (carded()) {
             // As tall as what it said a moment ago.
             glass(g, 4, cardY(), CARD_W, Math.min(cardTall, cardH()) + 2);
@@ -1862,10 +2001,10 @@ public class ShipEditorScreen extends Screen {
         if (listOpen()) {
             String title = searched.isBlank() ? goal != null ? Tidepool.tr("voyage.goal.title") : group.title() : Tidepool.tr("voyage.editor.found");
             T.heading(g, font, title, rightX + 6, 6, 0);
-            if (goal == null) Tidepool.right(g, font, Tidepool.fit(font, Tidepool.money(MoneyClient.balance()), rightW - font.width(title) - 24), width - 6, 6, T.muted(), false);
+            if (goal == null) Tidepool.right(g, font, Tidepool.fit(font, aside(), rightW - font.width(title) - 24), width - 6, 6, T.muted(), false);
             int each = (rightW - 12) / GROUPS_ACROSS;
-            for (Group gr : Group.values()) if (gr.picture() instanceof Entry e)
-                thumb(g, e, rightX + 6 + gr.ordinal() % GROUPS_ACROSS * each + each / 2, 18 + gr.ordinal() / GROUPS_ACROSS * GROUP_H + 8, 13);
+            for (int i = 0; i < shelves().size(); i++) if (shelves().get(i).picture() instanceof Entry e)
+                thumb(g, e, rightX + 6 + i % GROUPS_ACROSS * each + each / 2, 18 + i / GROUPS_ACROSS * GROUP_H + 8, 13);
         }
         Tidepool.centred(g, font, deck < 0 ? Tidepool.tr("voyage.editor.deck.all") : Tidepool.tr("voyage.editor.deck", deck + 1), deckX + deckW / 2, (rowY - 40) / 2 + 15, deck < 0 ? T.muted() : GOLD, false);
         light(g, mouseX, mouseY);
@@ -1878,12 +2017,17 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
+    /** What stands over the list, beside its name: the player's money. */
+    String aside() {
+        return Tidepool.money(MoneyClient.balance());
+    }
+
     // ---- the First ship guide ---------------------------------------------------------------------------------
 
     /** Shows the guide what the player has done, and lays it out again when that finished a step. */
     private void teach(int mouseX, int mouseY) {
         if (!guide.on()) return;
-        boolean broken = issues().stream().anyMatch(i -> i.error() && i.code() != FlightCheck.Code.DECK);
+        boolean broken = issues().stream().anyMatch(i -> i.error() && !i.deck());
         boolean number = paintSlot < 0 && carried == null && mouseX >= 6 && mouseX < 6 + numbersW() && mouseY >= barY;
         boolean painted = paintSlot < 0 && (design.hullPaint() != from.hullPaint() || design.trimPaint() != from.trimPaint()
                 || design.glowPaint() != from.glowPaint() || !design.coats().equals(from.coats()));
@@ -1938,7 +2082,7 @@ public class ShipEditorScreen extends Screen {
     /** The button beside the first line about the ship, or about its deck. */
     private int[] fixAt(boolean deck) {
         if (!checkOpen()) return orLetGo(checkButton);
-        for (Row r : rows) if (r.issue.error() && deck == (r.issue.code() == FlightCheck.Code.DECK)) return new int[]{rightX + rightW - 8 - adviceW(), r.y - 3, adviceW(), 14};
+        for (Row r : rows) if (r.issue.error() && deck == r.issue.deck()) return new int[]{rightX + rightW - 8 - adviceW(), r.y - 3, adviceW(), 14};
         return null;
     }
 
@@ -1951,7 +2095,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** The ship as it would be with what is carried, or offered, in its place. */
-    private ShipLayout shown() {
+    ShipLayout shown() {
         if (proposal != null) return proposal.ship();
         if (step != null) return Snap.moved(design, chosen, step[0], step[1], step[2]).orElse(design);
         return snap == null ? base() : with(base(), Snap.placed(base(), snap, mirror));
@@ -1981,7 +2125,7 @@ public class ShipEditorScreen extends Screen {
         pvTop = 2;
         pvBottom = rowY - 2;
         if (paintSlot >= 0) {
-            int pickerX = Math.max(4, width - PaintPicker.W - 6), pickerY = Math.max(4 + PAINT_STRIP, height - PaintPicker.H - 6) - PAINT_STRIP;
+            int pickerX = Math.max(4, width - PaintPicker.W - 6), pickerY = Math.max(4 + paintStrip(), height - PaintPicker.H - 6) - paintStrip();
             pvTop = 4;
             pvBottom = height - 10;
             // Beside the picker when there is room, else above it.
@@ -2060,8 +2204,8 @@ public class ShipEditorScreen extends Screen {
 
     /** The yard's floor under the build space: a faint grid that fades outward. */
     private void floor(List<ShipPreview.Plate> out) {
-        ShipClass c = design.shipClass();
-        float x0 = c.x0 - 3, x1 = c.x0 + c.wide + 3, z0 = c.z0 - 3, z1 = c.z0 + c.length + 3, y = -0.35f, thin = 0.02f;
+        ShipLayout.Space c = space();
+        float x0 = c.x0() - 3, x1 = c.x0() + c.wide() + 3, z0 = c.z0() - 3, z1 = c.z0() + c.length() + 3, y = -0.35f, thin = 0.02f;
         for (float x = x0; x <= x1; x++) out.add(new ShipPreview.Plate(new float[]{x - thin, y, z0, x + thin, y, z0, x + thin, y, z1, x - thin, y, z1}, line(Math.min(x - x0, x1 - x))));
         for (float z = z0; z <= z1; z++) out.add(new ShipPreview.Plate(new float[]{x0, y, z - thin, x1, y, z - thin, x1, y, z + thin, x0, y, z + thin}, line(Math.min(z - z0, z1 - z))));
     }
@@ -2175,14 +2319,14 @@ public class ShipEditorScreen extends Screen {
     private void renderMarks(GuiGraphics g, int mouseX, int mouseY) {
         g.enableScissor(0, 0, open != 0 ? rightX : width, barY);
         if (carried != null && carried.module() != null) {
-            ShipClass c = design.shipClass();
-            frame(g, c.x0, 0, c.z0, c.x0 + c.wide, c.high, c.z0 + c.length, 0x409CC0E4, 6);
+            ShipLayout.Space c = space();
+            frame(g, c.x0(), 0, c.z0(), c.x0() + c.wide(), c.high(), c.z0() + c.length(), 0x409CC0E4, 6);
             if (snap != null) for (Placed p : Snap.placed(base(), snap, mirror)) cell(g, p, GOLD);
         } else if (proposal != null) {
             for (Placed p : proposal.ship().modules()) if (!design.modules().contains(p)) cell(g, p, GOLD);
             if (proposal.where() != null && proposal.module() == null) cell(g, proposal.where(), Tidepool.BAD_LIGHT);
         } else {
-            for (Issue i : issues()) if (i.error() && i.where() != null && !i.where().equals(selected)) cell(g, i.where(), Tidepool.BAD_LIGHT);
+            for (Line i : issues()) if (i.error() && i.where() != null && !i.where().equals(selected)) cell(g, i.where(), Tidepool.BAD_LIGHT);
             if (step != null) for (Placed p : chosen) cell(g, p.to(p.x() + step[0], p.y() + step[1], p.z() + step[2], p.turn(), p.flip()), GOLD);
             else for (Placed p : chosen) cell(g, p, GOLD);
             if (selected != null) {
@@ -2204,9 +2348,8 @@ public class ShipEditorScreen extends Screen {
         // What to do next along the top of the ship, what just happened, or else its class and size.
         boolean said = !note.isEmpty() && net.minecraft.Util.getMillis() - noteAt < 4000;
         String key = carried != null ? carried.tool() != null ? "belt" : "carry" : proposal != null ? "fix" : step != null ? "step" : chosen.size() > 1 ? "group" : null;
-        ShipMesh.Frame f = ShipMesh.model(design).frame();
-        String hint = said ? note : key != null ? key.equals("fix") ? proposal.says() + " " + Tidepool.tr("voyage.editor.hint.fix") : Tidepool.tr("voyage.editor.hint." + key)
-                : Tidepool.tr(design.modules().isEmpty() ? "voyage.editor.class" : "voyage.editor.class_size", design.shipClass().toString(), Math.round(f.hw() * 2), Math.round(f.hl() * 2));
+        String hint = said ? note : key != null ? key.equals("fix") ? proposal.says() + " " + word("voyage.editor.hint.fix") : word("voyage.editor.hint." + key)
+                : size();
         guide.draw(g, font, T, 4, 30, CARD_W);
         if (!said && key == null) {
             g.drawString(font, hint, 6, rowY - 11, T.muted(), true);
@@ -2220,6 +2363,12 @@ public class ShipEditorScreen extends Screen {
             g.drawString(font, ln, x, y, said || key != null ? T.text() : T.muted(), false);
             y += 10;
         }
+    }
+
+    /** The line that says how big it is: its class, and its blocks across and along. */
+    String size() {
+        ShipMesh.Frame f = ShipMesh.model(design).frame();
+        return Tidepool.tr(design.modules().isEmpty() ? "voyage.editor.class" : "voyage.editor.class_size", design.shipClass().toString(), Math.round(f.hw() * 2), Math.round(f.hl() * 2));
     }
 
     private void cell(GuiGraphics g, Placed p, int colour) {
@@ -2268,7 +2417,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** The belt is there while it matters: with the tools open, one in hand, or a slot picked. */
-    private boolean beltShown() {
+    boolean beltShown() {
         return beltSlot >= 0 || carried != null && carried.tool() != null || listOpen() && goal == null && (group == Group.WEAPONS || group == Group.TOOLS);
     }
 
@@ -2297,41 +2446,56 @@ public class ShipEditorScreen extends Screen {
         return width - BUILD_W - 10;
     }
 
-    private static String word(ShipReasons.Number n) {
-        return Tidepool.tr("voyage.editor.stat." + n.name().toLowerCase(Locale.ROOT));
+    /**
+     * One of the numbers under the ship, before and now.
+     *
+     * @param by     how much it went up or down
+     * @param better over 0 when that is good, under 0 when it is bad
+     * @param had    what share of its bar it filled, from 0 to 1, and {@code has} now
+     * @param bad    whether something is wrong with it
+     * @param tip    what it is, and what gives it
+     */
+    record Number(String name, String was, String now, double by, int better, double had, double has, boolean bad, java.util.function.Supplier<String> tip) {
+        boolean same() {
+            return was.equals(now);
+        }
     }
 
-    private static String value(ShipReasons.Number n, int v) {
-        return n == ShipReasons.Number.SHIELD ? v + "%" : String.valueOf(v);
+    /** The numbers of what is shown against those of another. */
+    List<Number> numbers(ShipLayout before, ShipLayout after) {
+        ShipStats was = ShipStats.of(before), now = ShipStats.of(after);
+        List<Number> out = new ArrayList<>();
+        for (ShipReasons.Number n : ShipReasons.Number.values()) {
+            int a = n.of(was), b = n.of(now);
+            String key = "voyage.editor.stat." + n.name().toLowerCase(Locale.ROOT), sign = n == ShipReasons.Number.SHIELD ? "%" : "";
+            out.add(new Number(Tidepool.tr(key), a + sign, b + sign, b - a, n.better(b, a), n.share(was), n.share(now), n == ShipReasons.Number.MASS && now.mass() > now.carry(),
+                    () -> Tidepool.tr(key + ".tip") + "\n" + ShipReasons.why(n, after)));
+        }
+        return out;
     }
 
     /** The ship's numbers with a bar each, green or red where they are better or worse than those of the ship you have. */
     private void renderNumbers(GuiGraphics g, int mouseX, int mouseY) {
-        ShipLayout shown = shown();
-        ShipStats was = ShipStats.of(from), now = ShipStats.of(shown);
-        ShipReasons.Number[] all = ShipReasons.Number.values();
-        int each = numbersW() / all.length, y = barY + 3;
-        for (int i = 0; i < all.length; i++) {
-            ShipReasons.Number n = all[i];
-            int x = 6 + i * each, a = n.of(was), b = n.of(now), better = n.better(b, a), colour = better > 0 ? Tidepool.GOOD : better < 0 ? Tidepool.BAD_LIGHT : T.text();
-            boolean over = n == ShipReasons.Number.MASS && now.mass() > now.carry();
-            small(g, word(n), x, y, each - 3, T.muted());
-            String v = value(n, b);
-            label(g, v, x, y + 7, each - 3, over ? Tidepool.BAD_LIGHT : colour);
-            String by = (b > a ? "+" : "\u2212") + Math.abs(b - a);
-            if (b != a && font.width(v) + font.width(by) + 5 < each) g.drawString(font, by, x + font.width(v) + 3, y + 7, colour, false);
-            int w = each - 4, full = (int) Math.round(w * n.share(now)), had = (int) Math.round(w * n.share(was));
+        List<Number> all = numbers(from, shown());
+        int each = numbersW() / all.size(), y = barY + 3;
+        for (int i = 0; i < all.size(); i++) {
+            Number n = all.get(i);
+            int x = 6 + i * each, colour = n.better() > 0 ? Tidepool.GOOD : n.better() < 0 ? Tidepool.BAD_LIGHT : T.text();
+            small(g, n.name(), x, y, each - 3, T.muted());
+            label(g, n.now(), x, y + 7, each - 3, n.bad() ? Tidepool.BAD_LIGHT : colour);
+            String by = (n.by() > 0 ? "+" : "\u2212") + dev.primordia.core.civ.vehicle.VehicleCheck.speed(Math.abs(n.by()));
+            if (!n.same() && n.by() != 0 && font.width(n.now()) + font.width(by) + 5 < each) g.drawString(font, by, x + font.width(n.now()) + 3, y + 7, colour, false);
+            int w = each - 4, full = (int) Math.round(w * n.has()), had = (int) Math.round(w * n.had());
             g.fill(x, y + 17, x + w, y + 18, T.trough());
-            g.fill(x, y + 17, x + full, y + 18, over ? Tidepool.BAD_LIGHT : 0xFFB8C4CE);
+            g.fill(x, y + 17, x + full, y + 18, n.bad() ? Tidepool.BAD_LIGHT : 0xFFB8C4CE);
             if (full > had) g.fill(x + had, y + 17, x + full, y + 18, colour);
             else if (full < had) g.fill(x + full, y + 17, x + had, y + 18, 0x80000000 | colour & 0xFFFFFF);
-            if (mouseX >= x && mouseX < x + each && mouseY >= barY) pendingTip = Tidepool.tr("voyage.editor.stat." + n.name().toLowerCase(Locale.ROOT) + ".tip") + "\n" + ShipReasons.why(n, shown)
-                    + (a == b ? "" : "\n" + Tidepool.tr("voyage.editor.stat.change", value(n, a), v));
+            if (mouseX >= x && mouseX < x + each && mouseY >= barY) pendingTip = n.tip().get() + (n.same() ? "" : "\n" + word("voyage.editor.stat.change", n.was(), n.now()));
         }
     }
 
     /** A word over a number, at three quarters of its size. */
-    private void small(GuiGraphics g, String text, int x, int y, int room, int colour) {
+    void small(GuiGraphics g, String text, int x, int y, int room, int colour) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         float k = Math.min(0.75f, room / (float) Math.max(1, font.width(text)));
@@ -2341,7 +2505,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** A word made narrower where it has less room than it needs. */
-    private void label(GuiGraphics g, String text, int x, int y, int room, int colour) {
+    void label(GuiGraphics g, String text, int x, int y, int room, int colour) {
         float k = Math.min(1, room / (float) Math.max(1, font.width(text)));
         g.pose().pushPose();
         g.pose().translate(x, y + 4 * (1 - k), 0);
@@ -2350,8 +2514,8 @@ public class ShipEditorScreen extends Screen {
         g.pose().popPose();
     }
 
-    /** Under the name, one pip for each power the reactor makes, lit for what the ship wants; over the keys, what the refit costs and gives back. */
-    private void renderPower(GuiGraphics g, int mouseX, int mouseY) {
+    /** Under the name, one pip for each power the reactor makes, lit for what the ship wants. */
+    void renderPower(GuiGraphics g, int mouseX, int mouseY) {
         ShipStats s = ShipStats.of(shown());
         int x0 = 6, y = 18, made = s.powerMade(), wanted = s.powerWanted();
         String power = Tidepool.tr("voyage.editor.power") + " " + Tidepool.tr("voyage.editor.power_used", wanted, made);
@@ -2361,10 +2525,11 @@ public class ShipEditorScreen extends Screen {
         for (int i = 0; i < pips && i * step < room; i++)
             g.fill(px + i * step, y + 1, px + i * step + step - 1, y + 7, i >= made ? Tidepool.BAD_LIGHT : i < wanted ? GOLD : 0xFF1C4A70);
         if (mouseX >= x0 && mouseX < CARD_W && mouseY >= y && mouseY < y + 9) pendingTip = Tidepool.tr("voyage.editor.power.tip");
+    }
 
-        // Over the ship's class and size, and only once there is something to pay.
-        y = rowY - 22;
-        int right = prevX1 - 30, x = 6;
+    /** Over the ship's class and size, and only once there is something to pay: what the refit costs and gives back. */
+    private void renderCost(GuiGraphics g, int mouseX, int mouseY) {
+        int y = rowY - 22, right = prevX1 - 30, x = 6;
         ShipCost.Change c = cost();
         var p = Minecraft.getInstance().player;
         boolean free = p != null && p.getAbilities().instabuild;
@@ -2391,14 +2556,21 @@ public class ShipEditorScreen extends Screen {
                 g.pose().pushPose();
                 g.pose().translate(x, y - 1, 0);
                 g.pose().scale(0.625f, 0.625f, 1);
-                g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                        net.minecraft.resources.ResourceLocation.parse(e.getKey()))), 0, 0);
+                g.renderItem(picture(e.getKey()), 0, 0);
                 g.pose().popPose();
                 x += 13;
             }
         }
-        if (!c.owed().equals(owed)) says.add(Tidepool.tr("voyage.editor.owed"));
+        if (!c.owed().equals(owed)) says.add(word("voyage.editor.owed"));
         if (!says.isEmpty() && mouseX >= 6 && mouseX < right && mouseY >= y && mouseY < y + 10) pendingTip = String.join("\n", says);
+    }
+
+    /** What stands for an item, or for a tag of them ("#minecraft:planks"): a plain one, or its first. */
+    private static net.minecraft.world.item.ItemStack picture(String cost) {
+        net.minecraft.world.item.Item plain = Vehicles.representative(cost);
+        if (plain != net.minecraft.world.item.Items.AIR || !cost.startsWith("#")) return new net.minecraft.world.item.ItemStack(plain);
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.parse(cost.substring(1))))
+                .flatMap(t -> t.stream().findFirst()).map(net.minecraft.world.item.ItemStack::new).orElse(net.minecraft.world.item.ItemStack.EMPTY);
     }
 
     // ---- the card and the flight check -------------------------------------------------------------------------------------
@@ -2428,14 +2600,14 @@ public class ShipEditorScreen extends Screen {
         ModuleVariant v = e.variant();
         if (v == null) {
             ShipPart t = e.tool();
-            if (t == null) y = lines(g, Tidepool.tr("voyage.editor.unknown"), x, y, w, bottom, T.muted());
+            if (t == null) y = lines(g, word("voyage.editor.unknown"), x, y, w, bottom, T.muted());
             else y = lines(g, costLine(t.cost).strip(), x, lines(g, t.description, x, y, w, bottom, T.text()), w, bottom, T.muted());
             return y - cardY() + 2;
         }
         if (snap != null && lifted == null) {
             // What the ship's numbers become with it there.
             ShipStats a = ShipStats.of(design), b = ShipStats.of(shown());
-            for (ShipReasons.Number n : ShipReasons.Number.values()) if (n.of(a) != n.of(b)) y = change(g, word(n), value(n, n.of(a)), value(n, n.of(b)), n.better(n.of(b), n.of(a)), n.share(a), n.share(b), x, y, w, bottom);
+            for (Number n : numbers(design, shown())) if (!n.same()) y = change(g, n.name(), n.was(), n.now(), n.better(), n.had(), n.has(), x, y, w, bottom);
             if (a.powerWanted() != b.powerWanted() || a.powerMade() != b.powerMade()) {
                 double most = Math.max(1, b.powerMade());
                 y = change(g, Tidepool.tr("voyage.editor.power"), a.powerWanted() + "/" + a.powerMade(), b.powerWanted() + "/" + b.powerMade(), b.powerWanted() > b.powerMade() ? -1 : 1,
@@ -2443,11 +2615,10 @@ public class ShipEditorScreen extends Screen {
             }
             return y - cardY() + 2;
         }
-        List<String> adds = gives(v);
+        List<String> adds = gives(e);
         int good = adds.size();
-        adds.add(v.mass() + " " + Tidepool.tr("voyage.editor.gives.mass"));
-        if (v.power() > 0) adds.add(Tidepool.tr("voyage.editor.gives.power", v.power()));
-        adds.add(Tidepool.tr("voyage.editor.class", String.valueOf(v.shipClass())));
+        adds.addAll(asksFor(e));
+        if (!badge(e).isEmpty()) adds.add(Tidepool.tr("voyage.editor.class", badge(e)));
         int cx = x;
         for (int i = 0; i < adds.size(); i++) {
             int aw = font.width(adds.get(i));
@@ -2456,7 +2627,7 @@ public class ShipEditorScreen extends Screen {
                 y += 10;
             }
             if (y + 9 > bottom) break;
-            g.drawString(font, adds.get(i), cx, y, i >= good ? i == good + 1 && v.power() > 0 ? T.dna() : T.muted() : adds.get(i).startsWith("+") ? Tidepool.GOOD : Tidepool.BAD_LIGHT, false);
+            g.drawString(font, adds.get(i), cx, y, i >= good ? i == good + 1 && v.power() > 0 ? T.dna() : T.muted() : adds.get(i).startsWith("\u2212") ? Tidepool.BAD_LIGHT : Tidepool.GOOD, false);
             cx += aw + 7;
         }
         y = lines(g, v.description(), x, y + 11, w, bottom, T.text());
@@ -2481,13 +2652,13 @@ public class ShipEditorScreen extends Screen {
     /** The flight check: what is wrong first, errors before warnings, then what is there. */
     private void renderCheck(GuiGraphics g, int mouseX, int mouseY) {
         int x = rightX + 8, w = rightW - 16, y = checkY() + 21, bottom = barY - 5;
-        T.heading(g, font, Tidepool.tr("voyage.editor.check"), x, checkY() + 8, w);
+        T.heading(g, font, word("voyage.editor.check"), x, checkY() + 8, w);
         for (Row r : rows) {
             int colour = r.issue.error() ? Tidepool.BAD_LIGHT : T.head();
             g.drawString(font, r.issue.error() ? "x" : "!", x, r.y, colour, false);
             lines(g, r.issue.text(), x + 9, r.y, w - 9 - adviceW() - 3, bottom, colour);
-            if (r.first > 0) lines(g, why(r.issue), x + 9, r.y + r.first, w - 9, bottom, T.muted());
-            else if (r.issue == issueAt(mouseX, mouseY) && !overWidget(mouseX, mouseY)) pendingTip = why(r.issue);
+            if (r.first > 0) lines(g, r.issue.why(), x + 9, r.y + r.first, w - 9, bottom, T.muted());
+            else if (!r.issue.why().isEmpty() && r.issue == issueAt(mouseX, mouseY) && !overWidget(mouseX, mouseY)) pendingTip = r.issue.why();
             y = r.y + r.h;
         }
         if (rows.size() < issues().size()) {
@@ -2495,13 +2666,7 @@ public class ShipEditorScreen extends Screen {
             return;
         }
         if (aboard.crew() > ShipStats.of(design).seats()) y = lines(g, Tidepool.tr("voyage.editor.riders"), x + 9, y, w - 9, bottom, Tidepool.BAD_LIGHT);
-        ShipStats s = ShipStats.of(design);
-        for (ModuleKind k : ModuleKind.values()) {
-            List<Placed> all = design.of(k);
-            if (all.isEmpty() || !k.needed && k != ModuleKind.GEAR || issues().stream().anyMatch(i -> i.error() && i.kind() == k)) continue;
-            String line = k == ModuleKind.GEAR ? Tidepool.tr("voyage.editor.check.gear", s.carry())
-                    : all.size() > 1 ? k.title + " x" + all.size()
-                    : k == ModuleKind.REACTOR ? Tidepool.tr("voyage.editor.check.reactor", String.valueOf(all.get(0).variant().map(ModuleVariant::shipClass).orElse(ShipClass.A))) : k.title;
+        for (String line : fine()) {
             if (y + 9 > bottom) return;
             g.drawString(font, "+", x, y, Tidepool.GOOD, false);
             g.drawString(font, Tidepool.fit(font, line, w - 9), x + 9, y, T.text(), false);
@@ -2509,8 +2674,22 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
+    /** What is there and right, a line each. */
+    List<String> fine() {
+        List<String> out = new ArrayList<>();
+        ShipStats s = ShipStats.of(design);
+        for (ModuleKind k : ModuleKind.values()) {
+            List<Placed> all = design.of(k);
+            if (all.isEmpty() || !k.needed && k != ModuleKind.GEAR || issues().stream().anyMatch(i -> i.error() && i.kind() == k)) continue;
+            out.add(k == ModuleKind.GEAR ? Tidepool.tr("voyage.editor.check.gear", s.carry())
+                    : all.size() > 1 ? k.title + " x" + all.size()
+                    : k == ModuleKind.REACTOR ? Tidepool.tr("voyage.editor.check.reactor", String.valueOf(all.get(0).variant().map(ModuleVariant::shipClass).orElse(ShipClass.A))) : k.title);
+        }
+        return out;
+    }
+
     /** The issue whose line is under the mouse, or null. */
-    private Issue issueAt(double mx, double my) {
+    private Line issueAt(double mx, double my) {
         if (!checkOpen() || mx < rightX || mx >= rightX + rightW) return null;
         for (Row r : rows) if (my >= r.y && my < r.y + r.h) return r.issue;
         return null;
@@ -2626,7 +2805,7 @@ public class ShipEditorScreen extends Screen {
             return true;
         }
         if (button != 0) return false;
-        Issue i = issueAt(mx, my);
+        Line i = issueAt(mx, my);
         if (i != null) {
             Tidepool.click();
             fix(i);
@@ -2906,7 +3085,7 @@ public class ShipEditorScreen extends Screen {
             // The first press only shows the list.
             int on = listOpen() ? by : 0;
             open = 1;
-            open(Group.values()[Math.floorMod(group.ordinal() + on, Group.values().length)]);
+            open(shelves().get(Math.floorMod(shelves().indexOf(group) + on, shelves().size())));
         }
         if (list != null) setFocused(list);
     }

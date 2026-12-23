@@ -1,18 +1,31 @@
 package dev.primordia.core.civ.vehicle;
 
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.Side;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * A vehicle design: a name, a chassis, the parts fitted to its mounts and its looks. Immutable. Saved in the team's
- * blueprint book, on the Workshop while it builds and on the vehicle itself, as one line ({@link #encode}); the same
- * line is the share code players paste to each other.
+ * A vehicle design. One from the vehicle editor is its {@link Frame}: parts on a grid, which say all there is to know
+ * about it. Its chassis, fitted parts and looks are then worked out from those, for the rules that ask in the old terms.
+ * One from before the editor has no frame, and is a chassis with parts fitted to its mounts; it stays as it was built.
+ * Immutable. Saved in the team's blueprint book, on the Workshop while it builds and on the vehicle itself, as one line
+ * ({@link #encode}); the same line is the share code players paste to each other.
+ *
+ * @param frame the parts it was built from, or null for a design from before the vehicle editor
  */
-public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitted, VehicleLooks looks) {
+public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitted, VehicleLooks looks, Frame frame) {
     public static final int MAX_NAME = 24;
+    /** What a design from the vehicle editor starts with; its layout's own code follows. */
+    private static final String FRAMED = "v3|";
     /** The longest code {@link #decode} reads, so a pasted wall of text is refused cheaply. */
-    public static final int MAX_CODE = 400;
+    public static final int MAX_CODE = VehicleTuning.MOST_CODE + FRAMED.length();
+    private static final int MAX_OLD_CODE = 400;
+
+    /** The parts of a vehicle from the editor, and what they come to. */
+    public record Frame(ShipLayout layout, FrameStats stats) {}
 
     /** A part on a mount. */
     public record Fitted(VehiclePart part, Mount mount) {}
@@ -21,6 +34,52 @@ public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitte
         name = cleanName(name);
         fitted = List.copyOf(fitted);
         looks = looks == null ? VehicleLooks.DEFAULT : looks;
+    }
+
+    /** A design from before the vehicle editor: a chassis and what is fitted to it. */
+    public VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitted, VehicleLooks looks) {
+        this(name, chassis, fitted, looks, null);
+    }
+
+    /** A design from the vehicle editor. */
+    public static VehicleDesign framed(ShipLayout l) {
+        ShipLayout named = l.withName(cleanName(l.name()));
+        FrameStats s = FrameStats.of(named);
+        boolean sea = s.domain() == VehiclePart.Domain.SEA;
+        VehiclePart chassis = sea ? s.heavy() ? VehiclePart.BARGE : VehiclePart.SKIFF : s.heavy() ? VehiclePart.WAGON : VehiclePart.CART;
+        VehicleLooks looks = new VehicleLooks(named.hullPaint() >= 0 ? named.hullPaint() : VehicleLooks.DEFAULT.paint(),
+                named.trimPaint() >= 0 ? named.trimPaint() : VehicleLooks.DEFAULT.accent(), false, List.of());
+        return new VehicleDesign(named.name(), chassis, roles(named), looks, new Frame(named, s));
+    }
+
+    /**
+     * The parts of the old rules that a layout's parts answer to. What there is one of on a vehicle however many pieces it is
+     * made of (its wheels, legs and oars) counts once, and plates once for each side they shield.
+     */
+    private static List<Fitted> roles(ShipLayout l) {
+        List<Fitted> out = new ArrayList<>();
+        for (ShipLayout.Placed p : l.modules()) {
+            VehiclePart is = VehicleParts.spec(p).flatMap(s -> VehiclePart.byId(s.is())).filter(x -> !x.chassis()).orElse(null);
+            if (is == null) continue;
+            if (is.plating()) {
+                Mount m = p.open().map(way -> way.x != 0 ? Mount.SIDES : way == Side.FRONT ? Mount.FRONT : null).orElse(null);
+                if (m != null && FrameStats.armour(l, m) < 1) once(out, new Fitted(is, m));
+            } else {
+                Fitted f = new Fitted(is, is.mounts().isEmpty() ? Mount.DECK : is.mounts().get(0));
+                if (is == VehiclePart.CARGO_CRATE) out.add(f);
+                else once(out, f);
+            }
+        }
+        return out;
+    }
+
+    private static void once(List<Fitted> out, Fitted f) {
+        if (!out.contains(f)) out.add(f);
+    }
+
+    /** This design as a layout for the vehicle editor: its own, or an old one made over into parts. */
+    public ShipLayout layout() {
+        return frame != null ? frame.layout() : LegacyVehicles.convert(this);
     }
 
     /** A design from bare parts, each on the first of its mounts with room (as {@link #withParts}). */
@@ -69,7 +128,7 @@ public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitte
         return n;
     }
 
-    public VehicleDesign withName(String n) { return new VehicleDesign(n, chassis, fitted, looks); }
+    public VehicleDesign withName(String n) { return frame != null ? framed(frame.layout().withName(cleanName(n))) : new VehicleDesign(n, chassis, fitted, looks); }
 
     public VehicleDesign withLooks(VehicleLooks l) { return new VehicleDesign(name, chassis, fitted, l); }
 
@@ -127,8 +186,9 @@ public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitte
         return new VehicleDesign(name, c, autoMount(c, kept), looks);
     }
 
-    /** One line: {@code v2|name|chassis|part@mount,...|paint|accent|crest|trim@anchor,...}. */
+    /** One line: {@code v3|} and the layout's code, or for an old design {@code v2|name|chassis|part@mount,...|paint|accent|crest|trim@anchor,...}. */
     public String encode() {
+        if (frame != null) return FRAMED + frame.layout().encode();
         StringBuilder ps = new StringBuilder();
         for (Fitted f : fitted) ps.append(ps.isEmpty() ? "" : ",").append(f.part().id).append('@').append(f.mount().id);
         StringBuilder ts = new StringBuilder();
@@ -137,11 +197,14 @@ public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitte
                 + Integer.toHexString(looks.accent()) + "|" + (looks.crest() ? 1 : 0) + "|" + ts;
     }
 
-    /** Reads a line from {@link #encode}, or an older {@code v1} line (one trim, mounts chosen for it). */
+    /** Reads a line from {@link #encode}, whichever it is, or an older {@code v1} line (one trim, mounts chosen for it). */
     public static Optional<VehicleDesign> decode(String s) {
         if (s == null) return Optional.empty();
         s = s.strip();
         if (s.length() > MAX_CODE) return Optional.empty();
+        if (s.startsWith(FRAMED)) return ShipLayout.decode(s.substring(FRAMED.length())).filter(ShipLayout::vehicle)
+                .filter(l -> l.modules().size() <= VehicleTuning.MOST_PARTS).map(VehicleDesign::framed); // counted before its parts are added up, which a crafted code would make slow
+        if (s.length() > MAX_OLD_CODE) return Optional.empty();
         String[] f = s.split("\\|", -1);
         if (f.length != 8 || !(f[0].equals("v1") || f[0].equals("v2"))) return Optional.empty();
         boolean v1 = f[0].equals("v1");

@@ -212,9 +212,9 @@ public final class JournalScenes {
                     step("Waystations keep robbers off.", "20 materials guard the road.", you(Spot.LEFT), item("primordia:waystation", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("vehicles", List.of(
                     step("Build a Workshop first.", "Its Blueprint is at the Town Hall.", item("primordia:town_hall", Spot.LEFT), item("primordia:town_blueprint", Spot.MID), you(Spot.RIGHT)),
-                    step("Design at the Vehicle Workshop.", "A chassis, then parts.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Design at the Vehicle Workshop.", "A body, a bench and wheels, then a job.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
                     step("Pay the materials in person.", "Ready in 2 minutes, or 4 if heavy.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
-                    step("Heavy needs pulling power.", "A large body or a Spring engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
+                    step("Heavy needs pulling power.", "A large body or an engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),

@@ -15,7 +15,7 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Items to pay and items given back | `ShipCost` |
 | Drawing | `ShipMesh.of(layout)`, `ModuleSkin`, `client/ShipClient` |
 | Classes, the body, power | `ShipClass`, `ShipBody`, `PowerRules` |
-| The screen | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview`; on a controller `ShipEditorScreenProcessor` |
+| The screen (the Vehicle Workshop's, `VehicleEditorScreen`, is built on it: `docs/vehicles.md`) | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview`; on a controller `ShipEditorScreenProcessor` |
 | Why a number is what it is, what to do about a line of the check | `ShipReasons`, `ShipFixes` |
 | Asking for a ship on the server | `Voyage.build` |
 | The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DryDockScreen`, `DryDockArm` |

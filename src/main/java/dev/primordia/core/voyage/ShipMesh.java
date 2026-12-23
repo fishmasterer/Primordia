@@ -289,7 +289,7 @@ public final class ShipMesh {
     private static List<Face> joined(ShipLayout l, ModuleSkin skin, List<Placed> out) {
         List<Shown> all = new ArrayList<>();
         for (Placed p : l.modules()) if (!out.contains(p)) all.addAll(shown(l, p));
-        List<Box> necks = necks(l, out);
+        List<Box> necks = l.vehicle() ? List.of() : necks(l, out); // a vehicle's parts meet as they are
         List<float[]> walls = new ArrayList<>();
         for (Shown b : all) if (b.stays() && b.mat() != Mat.GLASS) walls.add(b.box());
         for (Box b : necks) walls.add(new float[]{b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()});
