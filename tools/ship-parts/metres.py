@@ -8,8 +8,9 @@ THROTTLE = {'do': 'glow', 'on': 'throttle', 'from': 0.55, 'to': 1}
 
 
 class Draw:
-    def __init__(self, skin, size=(1, 1, 1), join=ALL, open_=None, other=False):
-        self.s, self.tail, self.jets = Shape(join, open_, skin, size), [], []
+    def __init__(self, skin, size=(1, 1, 1), join=ALL, open_=None, other=False, heart=None, over=False):
+        self.s, self.tail, self.jets = Shape(join, open_, skin, size, heart), [], []
+        self.over = {} if over else None  # what bulges out of its cells anywhere but behind, by the side
         self.other = other  # drawn for the other flank: what is said of its right is done on its left
 
     def _at(self, x0, y0, z0, x1, y1, z1):
@@ -20,8 +21,27 @@ class Draw:
     def b(self, x0, y0, z0, x1, y1, z1, mat, *how):
         """A box. What is behind the part's cells is drawn only while nothing is there."""
         for a, b in ((min(z0, 0), min(z1, 0)), (max(z0, 0), max(z1, 0))):
-            if b - a > 1e-6: (self.tail if b <= 0 else self.s.boxes).append(self._at(x0, y0, a, x1, y1, b) + [mat, *how])
+            if b - a <= 1e-6: continue
+            box = self._at(x0, y0, a, x1, y1, b)
+            if self.over is not None: box = self._inside(box, [mat, *how])
+            if box: (self.tail if b <= 0 else self.s.boxes).append(box + [mat, *how])
         return self
+
+    def _inside(self, c, what):
+        """What of a box is in the part's cells. The rest of it is drawn only while nothing is on that side."""
+        for side, axis, end in (('front', 2, 16 * self.s.size[2]), ('up', 1, 16 * self.s.size[1]), ('down', 1, 0), ('right', 0, 16 * self.s.size[0]), ('left', 0, 0)):
+            low = end == 0
+            if not (c[axis] < -0.6 if low else c[axis + 3] > end + 0.6): continue
+            far = list(c)
+            if low: far[axis + 3] = min(c[axis + 3], 0); c[axis] = 0
+            else: far[axis] = max(c[axis], end); c[axis + 3] = end
+            self.over.setdefault(side, []).append(far + what)
+            if c[axis + 3] - c[axis] <= 0.01: return None
+        return c
+
+    def done(self):
+        for side, boxes in (self.over or {}).items(): self.s.when([side], 'open', boxes)
+        return self.s
 
     def m(self, x0, y0, z0, x1, y1, z1, mat, *how):
         """The box and its mirror image."""

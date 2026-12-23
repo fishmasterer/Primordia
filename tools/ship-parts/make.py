@@ -11,6 +11,7 @@ and hull shapes. PLACES says how many cells a mark fills and where it joins. A r
 """
 import csv, json, os, re, sys
 
+import cabs_and_rooms
 import drives
 import engines
 import hulls
@@ -646,7 +647,7 @@ SAYS = {
 
 SAYS.update(hulls.SAYS)
 BY_CLASS.update(hulls.COCKPITS)
-SHAPES.update({name: hulls.room(name.split()[0], wide, long_) for name, (_, _, wide, long_) in hulls.ROOMS.items()})
+SHAPES.update({name: (lambda i, n, w=wide, l=long_, maker=name.split()[0]: cabs_and_rooms.room(maker, w, l)) for name, (_, _, wide, long_) in hulls.ROOMS.items()})
 SHAPES.update({name: draw for name, (draw, _, _) in hulls.HULLS.items()})
 
 SAYS.update({f'{line} {style}': f'{says} {GUNS[line][3]}' for line in GUNS for style, says in WAYS.items()})
@@ -764,7 +765,7 @@ def whole_part(name, design, class_, k):
     if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)
     for of in (iron_and_dome, parlour_lantern_works):
         if name in of.SHAPES: return of.SHAPES[name]().s
-    return stores.store(name, design, class_, k)
+    return cabs_and_rooms.cab_or_room(name, design, k) or stores.store(name, design, class_, k)
 
 
 def parts():

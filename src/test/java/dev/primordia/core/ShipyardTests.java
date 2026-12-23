@@ -2081,7 +2081,10 @@ public final class ShipyardTests {
                 ModuleVariant.Size z = Modules.get(id).orElseThrow().size();
                 double up = j.with().equals("open") && j.sides().equals(Set.of(Side.UP)) ? 9 : 1.5, on = j.with().equals("open") && j.sides().equals(Set.of(Side.FRONT)) ? 7 : 1.5;
                 double back = j.with().equals("open") && j.sides().equals(Set.of(Side.BACK)) ? 3 : 1.5;
-                check(id + "'s joints stay by its cell", Math.min(b.x0(), b.y0()) >= -1.5 && b.z0() >= -back && b.x1() <= 16 * z.wide() + 1.5 && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
+                // A cockpit's belly and flanks may bulge out of its cells too: a wide head is broader than the neck it sits on.
+                boolean bulges = Modules.get(id).orElseThrow().kind() == ModuleKind.COCKPIT && j.with().equals("open");
+                double down = bulges && j.sides().equals(Set.of(Side.DOWN)) ? 5.5 : 1.5, left = bulges && j.sides().equals(Set.of(Side.LEFT)) ? 5.5 : 1.5, right = bulges && j.sides().equals(Set.of(Side.RIGHT)) ? 5.5 : 1.5;
+                check(id + "'s joints stay by its cell", b.x0() >= -left && b.y0() >= -down && b.z0() >= -back && b.x1() <= 16 * z.wide() + right && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
             }
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
