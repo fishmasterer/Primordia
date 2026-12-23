@@ -263,8 +263,12 @@ public final class Decks {
         List<BlockPos> plates = new ArrayList<>();
         ShipClass c = ShipClass.A;
         int most = DeckRules.reach(ShipClass.C);
+        // A plate nearer another town's pad is part of that deck, not this one.
+        String dim = Voyage.dim(level);
+        List<BlockPos> others = Voyage.Data.get(level.getServer()).pads.values().stream().filter(o -> o.dim().equals(dim) && !o.pos().equals(pad)
+                && o.pos().getY() == pad.getY() && o.pos().distManhattan(pad) <= 4 * most).map(Voyage.Site::pos).toList();
         for (BlockPos b : BlockPos.betweenClosed(pad.offset(-most, 0, -most), pad.offset(most, 0, most))) {
-            if (!level.isLoaded(b)) continue;
+            if (!level.isLoaded(b) || nearer(b, pad, others)) continue;
             BlockState s = level.getBlockState(b);
             if (!s.is(PLATE.get())) continue;
             plates.add(b.immutable());
@@ -278,6 +282,12 @@ public final class Decks {
                     .setValue(PlateBlock.FACING, Direction.from2DDataValue(to.turn() + 2));
             if (level.getBlockState(b) != s) level.setBlock(b, s, Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** Whether a spot is nearer one of some other pads than this one, counted as a deck reaches: the farther of across and along. */
+    private static boolean nearer(BlockPos b, BlockPos pad, List<BlockPos> others) {
+        int own = Math.max(Math.abs(b.getX() - pad.getX()), Math.abs(b.getZ() - pad.getZ()));
+        return others.stream().anyMatch(o -> Math.max(Math.abs(b.getX() - o.getX()), Math.abs(b.getZ() - o.getZ())) < own);
     }
 
     private static int turns(Direction d) {
