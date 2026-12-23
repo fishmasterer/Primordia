@@ -96,7 +96,7 @@ A planet's weather is one kind, from `Weather.kind`, and where it falls is its *
 | Kind | Looks like | Rule |
 | --- | --- | --- |
 | `RAIN` | The game's rain streaks, tinted toward the planet's water | Puts out fires; foraging herds go under cover |
-| `SNOW` | The game's snow | A tenth slower on foot off made ground; lays one layer on the planet's own ground, which melts by day once the storm has gone |
+| `SNOW` | The game's snow | A tenth slower on foot off made ground; lays one layer on the planet's own ground; a snow world keeps its snow, which melts by day only once colonies have warmed it out of snow |
 | `DUST` | Brown fog, sight to 24 blocks, brown streaks blown sideways | Nameplates hidden beyond 24 blocks; wild herds lie down where they stand |
 | `ASH` | Grey fall and fog, dim light | Crops and saplings do not grow under it |
 | `FOG` | Pale fog, sight to 40 blocks, nothing falls | A hunter comes twice as near before it goes for you, and sees half as far |
@@ -136,8 +136,10 @@ are its own), and its rain and thunder levels are 0, so the overworld's rain nev
 pictures, tinted for the kind, with splashes and rain sound for wet kinds.
 
 **Where it never changes the ground.** In a claim (a player's, a town's or a people's camp), within a colony's reach
-(`TerraRules.REACH` of an outpost), or on made blocks, snow is never laid and lightning is light and sound only: it
-burns nothing and hurts nothing. A ship on a planet takes no harm from lightning anywhere. Snow laid and melted
+(`TerraRules.REACH` of an outpost), on ground another system holds (`PlanetWeathers.addHeldGround`, for a people's
+camp), or on made blocks, snow is never laid and lightning is light and sound only: it burns nothing and hurts nothing.
+A strike still goes for the tallest thing, so a tower of planks outside a claim draws it harmlessly. The snow's slow
+comes off as soon as a player leaves the planet. A ship on a planet takes no harm from lightning anywhere. Snow laid and melted
 happens inside the chunk's own tick, so `PlanetChanges` counts it as "by itself".
 
 ## Where else it shows
@@ -165,8 +167,8 @@ The game draws the sun as its own square picture; the soft glow round it in thes
 
 - **No ash layer.** The game has no ash block, so falling ash lays nothing; it only stops plants growing.
 - **Map markers** are not hidden in a dust storm, only nameplates.
-- **Snow that melts** is any single layer on the planet's own ground or rock, by day, outside a cell, on a snow planet:
-  a layer the land was made with melts too.
+- **Snow that melts** on a snow world warmed out of snow is any single layer on its own ground or rock, by day, the
+  land's own layers too.
 - **A ship's windows** show a planet's sky but not its storms.
 - The game's rain in a cauldron or on farmland does not happen on a planet: those ask the biome, which never rains.
 

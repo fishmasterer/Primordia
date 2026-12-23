@@ -132,14 +132,20 @@ public final class PlanetWeatherGameTests {
         var chunk = Claims.chunk(level.dimension(), new BlockPos(42, Y, 42));
         try {
             PlanetWeathers.forTestsHold(level, WeatherKind.THUNDER, 40, 40, 80);
-            floor(level, 40, 40, Blocks.STONE);
-            for (int y = 0; y < 8; y++) level.setBlockAndUpdate(new BlockPos(42, Y + y, 42), Blocks.STONE.defaultBlockState());
+            Block rock = ownGround(level);
+            floor(level, 40, 40, rock);
+            for (int y = 0; y < 8; y++) level.setBlockAndUpdate(new BlockPos(42, Y + y, 42), rock.defaultBlockState());
             var wild = PlanetWeathers.forTestsStrike(level, new BlockPos(40, Y, 40));
             helper.assertTrue(wild.at().equals(new BlockPos(42, Y + 8, 42)), "It hits the top of the tower: " + wild.at());
-            helper.assertTrue(wild.harmful(), "On open ground it can burn");
+            helper.assertTrue(wild.harmful(), "On the planet's own rock, out in the open, it can burn");
             Claims.claim(server, chunk, owner, 0, null);
             var claimed = PlanetWeathers.forTestsStrike(level, new BlockPos(40, Y, 40));
             helper.assertTrue(claimed.at().equals(wild.at()) && !claimed.harmful(), "In a claim it breaks and burns nothing");
+
+            floor(level, 100, 100, rock);
+            for (int y = 0; y < 8; y++) level.setBlockAndUpdate(new BlockPos(102, Y + y, 102), Blocks.OAK_PLANKS.defaultBlockState());
+            var made = PlanetWeathers.forTestsStrike(level, new BlockPos(100, Y, 100));
+            helper.assertTrue(made.at().equals(new BlockPos(102, Y + 8, 102)) && !made.harmful(), "A plank tower outside any claim draws the strike, but takes no harm: " + made);
         } finally {
             Claims.unclaim(server, chunk, owner);
             drop(level, recipe);
@@ -147,7 +153,7 @@ public final class PlanetWeatherGameTests {
         helper.succeed();
     }
 
-    /** Snow slows a walker off made ground, lays a layer outside claims, and the layer melts in sun once the storm has gone. */
+    /** Snow slows a walker off made ground (only on its planet), lays a layer outside claims, and melts only once a colony has warmed the world out of snow. */
     @GameTest(template = "floor", batch = "planet_weather", timeoutTicks = 200)
     public static void snowSlowsLaysAndMelts(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -165,6 +171,11 @@ public final class PlanetWeatherGameTests {
             PlanetWeathers.forTestsSecond(server);
             double slowed = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
             helper.assertTrue(Math.abs(slowed - base * (1 - PlanetWeathers.SNOW_SLOW)) < 1e-6, "On the planet's own ground a tenth slower: " + base + " to " + slowed);
+            p.teleportTo(helper.getLevel(), 0.5, 2, 0.5, 0, 0);
+            PlanetWeathers.forTestsSecond(server);
+            helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - base) < 1e-6, "Gone home mid-storm, at full speed again");
+            p.teleportTo(level, wild.getX() + 0.5, wild.getY(), wild.getZ() + 0.5, 0, 0);
+            PlanetWeathers.forTestsSecond(server);
             p.teleportTo(level, made.getX() + 0.5, made.getY(), made.getZ() + 0.5, 0, 0);
             PlanetWeathers.forTestsSecond(server);
             helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - base) < 1e-6, "On made ground at full speed");
@@ -179,7 +190,10 @@ public final class PlanetWeatherGameTests {
 
             PlanetWeathers.forTestsHold(level, WeatherKind.SNOW, 5_000, 5_000, 100); // the storm has moved on; its sun stands at noon
             PlanetWeathers.forTestsPrecipitation(level, wild);
-            helper.assertTrue(level.getBlockState(wild).isAir(), "The layer melts in the sun");
+            helper.assertTrue(level.getBlockState(wild).is(Blocks.SNOW), "While it is a snow world, its snow stays");
+            PlanetWeathers.forTestsHold(level, WeatherKind.RAIN, 5_000, 5_000, 100); // a colony has warmed it to rain
+            PlanetWeathers.forTestsPrecipitation(level, wild);
+            helper.assertTrue(level.getBlockState(wild).isAir(), "Warmed out of snow, the layer melts in the sun");
         } finally {
             Claims.unclaim(server, chunk, owner);
             p.teleportTo(helper.getLevel(), 0.5, 2, 0.5, 0, 0);

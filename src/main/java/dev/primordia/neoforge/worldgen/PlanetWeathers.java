@@ -204,12 +204,23 @@ public final class PlanetWeathers {
      */
     static boolean wild(PlanetLevel level, BlockPos pos) {
         if (Claims.ownerAt(level.getServer(), level.dimension(), pos).isPresent()) return false;
+        for (var held : HELD_GROUND) if (held.test(level, pos)) return false;
         long reach = (long) TerraRules.REACH * TerraRules.REACH;
         for (int[] o : level.weatherState().colonies) {
             long dx = pos.getX() - o[0], dz = pos.getZ() - o[1];
             if (dx * dx + dz * dz <= reach) return false;
         }
         return true;
+    }
+
+    /**
+     * Other ground that is somebody's though not claimed, such as a people's camp: weather lays nothing there and its
+     * lightning burns nothing. Register at mod setup.
+     */
+    private static final List<java.util.function.BiPredicate<PlanetLevel, BlockPos>> HELD_GROUND = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addHeldGround(java.util.function.BiPredicate<PlanetLevel, BlockPos> held) {
+        HELD_GROUND.add(held);
     }
 
     private static List<int[]> colonies(PlanetLevel level) {
@@ -220,8 +231,8 @@ public final class PlanetWeathers {
 
     /**
      * A planet's version of the game's precipitation tick for one column: water still freezes where the biome says;
-     * a snowstorm lays one layer on the planet's own ground outside claims and colonies, which melts by day once the
-     * storm has moved on. Called from {@link PlanetLevel#tickPrecipitation}, inside the chunk's growth, so
+     * a snowstorm lays one layer on the planet's own ground outside claims and colonies. Snow melts by day only once a
+     * snow world's colonies have warmed it out of snow. Called from {@link PlanetLevel#tickPrecipitation}, inside the chunk's growth, so
      * {@link PlanetChanges} counts it as "by itself".
      */
     static void precipitation(PlanetLevel level, BlockPos column) {
@@ -230,15 +241,18 @@ public final class PlanetWeathers {
         Biome biome = level.getBiome(top).value();
         if (biome.shouldFreeze(level, below)) level.setBlockAndUpdate(below, Blocks.ICE.defaultBlockState());
         Weather w = weather(level);
-        if (w.kind() != WeatherKind.SNOW) return;
+        boolean snowWorld = w.kind() == WeatherKind.SNOW;
+        boolean warmed = !snowWorld && level.recipe().dealt().map(c -> c.weather().kind() == WeatherKind.SNOW).orElse(false);
+        if (!snowWorld && !warmed) return;
         BlockState here = level.getBlockState(top), ground = level.getBlockState(below);
         if (!natural(level, ground)) return;
-        double storm = PlanetWeather.at(cells(level), top.getX() + 0.5, top.getZ() + 0.5);
-        if (storm > 0) {
-            if (here.isAir() && Blocks.SNOW.defaultBlockState().canSurvive(level, top) && wild(level, top))
+        if (snowWorld) {
+            // While it is a snow world its snow stays, laid by a storm or by the land.
+            if (here.isAir() && PlanetWeather.at(cells(level), top.getX() + 0.5, top.getZ() + 0.5) > 0
+                    && Blocks.SNOW.defaultBlockState().canSurvive(level, top) && wild(level, top))
                 level.setBlockAndUpdate(top, Blocks.SNOW.defaultBlockState());
         } else if (here.is(Blocks.SNOW) && here.getValue(SnowLayerBlock.LAYERS) == 1 && day(level) && wild(level, top)) {
-            level.removeBlock(top, false);
+            level.removeBlock(top, false); // a colony has warmed a snow world: its thin snow melts by day
         }
     }
 
@@ -250,6 +264,7 @@ public final class PlanetWeathers {
     // ---- the rules that need a tick ----------------------------------------------------------------------------
 
     private static void second(MinecraftServer server) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (!(p.level() instanceof PlanetLevel)) slow(p, false);
         for (ServerLevel l : server.getAllLevels()) {
             if (!(l instanceof PlanetLevel level) || level.players().isEmpty()) continue;
             Weather w = weather(level);
@@ -303,9 +318,11 @@ public final class PlanetWeathers {
         return best;
     }
 
-    /** Lightning at a place: harmless light and sound in a claim or a colony, where weather never burns or breaks anything. */
+    /** Lightning at a place: harmless light and sound in a claim, a colony or a people's ground, or on made blocks, where weather never burns or breaks anything. */
     static Strike strike(PlanetLevel level, BlockPos at) {
-        boolean harmful = wild(level, at) && wild(level, at.below());
+        // The block struck is the one under the strike: on anything players made, as in a claim, it is light and sound only.
+        boolean harmful = wild(level, at) && wild(level, at.below()) && natural(level, level.getBlockState(at.below()))
+                && (level.getBlockState(at.below(2)).isAir() || natural(level, level.getBlockState(at.below(2))));
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) return new Strike(at, false);
         bolt.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -372,6 +389,17 @@ public final class PlanetWeathers {
         @SubscribeEvent
         public static void tick(ServerTickEvent.Post e) {
             if (e.getServer().getTickCount() % 20 == 11) second(e.getServer());
+        }
+
+        /** The snow's slow stays on its planet. */
+        @SubscribeEvent
+        public static void changed(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) {
+            if (e.getEntity() instanceof ServerPlayer p) slow(p, false);
+        }
+
+        @SubscribeEvent
+        public static void respawned(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) {
+            if (e.getEntity() instanceof ServerPlayer p) slow(p, false);
         }
 
         /** Plants do not grow under falling ash. */
