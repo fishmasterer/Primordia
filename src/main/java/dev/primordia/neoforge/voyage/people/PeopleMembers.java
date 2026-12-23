@@ -65,7 +65,11 @@ import java.util.UUID;
 public final class PeopleMembers {
     private PeopleMembers() {}
 
-    static final String TAG = "PrimordiaPeople", T_PLANET = "Planet", T_CAMP = "Camp", T_CHIEF = "Chief", T_RAIDER = "Raider";
+    static final String TAG = "PrimordiaPeople", T_PLANET = "Planet", T_CAMP = "Camp", T_CHIEF = "Chief", T_RAIDER = "Raider", T_YOUNG = "Young", T_LOST = "Lost";
+    /** The tag on a beast let loose by a camp that asks to be rid of one. */
+    static final String BEAST = "PrimordiaPeopleBeast";
+    /** In blocks: members run from a player of a team their camp fears this near. */
+    static final int FLEE = 14;
     /** Ticks: how long a camp answers a landing, and how long a raid party stays. */
     static final int ANSWER = 600, RAID_STAY = 1800;
     /** In blocks: where members wander by day, sit by night, and how far out a hunting party goes. */
@@ -73,8 +77,12 @@ public final class PeopleMembers {
     /** Damage of a spear thrown at someone who walked out of a ship. */
     static final double SPEAR = 2;
 
-    /** What a member's tag says: its planet and camp, and whether it is the chief or one of a raid party. */
-    public record Tag(String planet, int camp, boolean chief, boolean raider) {}
+    /** What a member's tag says: its planet and camp, whether it is the chief or one of a raid party, young, or lost out on the land. */
+    public record Tag(String planet, int camp, boolean chief, boolean raider, boolean young, boolean lost) {
+        public Tag(String planet, int camp, boolean chief, boolean raider) {
+            this(planet, camp, chief, raider, false, false);
+        }
+    }
 
     /** A camp's answer to a landed ship, for a while. */
     private record Answer(UUID ship, String team, Camp.Meeting how, long until) {}
@@ -89,12 +97,25 @@ public final class PeopleMembers {
     private static final ServerScoped<Map<String, Answer>> answers = ServerScoped.of(HashMap::new); // memory-only: a minute's behaviour
     /** raid party → the tick it goes home. */
     private static final ServerScoped<Map<String, Long>> raidUntil = ServerScoped.of(HashMap::new); // memory-only: a raid in sight now
+    /** camp key → its lost young one out on the land, and the beast prowling near it. */
+    private static final ServerScoped<Map<String, UUID>> lostOnes = ServerScoped.of(HashMap::new); // memory-only: entities shown now
+    private static final ServerScoped<Map<String, UUID>> beasts = ServerScoped.of(HashMap::new); // memory-only: entities shown now
     /** planet → its people's body. */
     private static final ServerScoped<Map<String, Optional<Genome>>> bodies = ServerScoped.of(HashMap::new); // memory-only: made again from the recipe
+
+    /** The body a planet's people wear. */
+    static Optional<Genome> body(PlanetLevel level) {
+        return bodies.get().computeIfAbsent(level.dimension().location().toString(), k -> level.recipe().character().people()
+                .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE)));
+    }
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
+            if (c.getPersistentData().contains(BEAST) && !ours.get().contains(c.getUUID())) {
+                e.setCanceled(true); // a stray saved beast: the camp lets a new one loose when it still asks
+                return;
+            }
             Optional<Tag> t = tagOf(c);
             if (t.isEmpty() || ours.get().contains(c.getUUID()) || c.getServer() == null) return;
             if (!t.get().raider() && PlanetPeoples.liftedAway(c.getServer(), t.get().planet(), c.getUUID())) return; // set down from a ship
@@ -109,6 +130,8 @@ public final class PeopleMembers {
             answers.get().clear();
             raidUntil.get().clear();
             bodies.get().clear();
+            lostOnes.get().clear();
+            beasts.get().clear();
         });
     }
 
@@ -125,12 +148,12 @@ public final class PeopleMembers {
         CompoundTag d = e.getPersistentData();
         if (!d.contains(TAG)) return Optional.empty();
         CompoundTag t = d.getCompound(TAG);
-        return Optional.of(new Tag(t.getString(T_PLANET), t.getInt(T_CAMP), t.getBoolean(T_CHIEF), t.getBoolean(T_RAIDER)));
+        return Optional.of(new Tag(t.getString(T_PLANET), t.getInt(T_CAMP), t.getBoolean(T_CHIEF), t.getBoolean(T_RAIDER), t.getBoolean(T_YOUNG), t.getBoolean(T_LOST)));
     }
 
-    /** Whether this is one of a planet's people. */
+    /** Whether this is one of a planet's people, of a camp or a city. */
     public static boolean isMember(Entity e) {
-        return e.getPersistentData().contains(TAG);
+        return e.getPersistentData().contains(TAG) || PlanetCitizens.isCitizen(e);
     }
 
     /** No longer one of them: a wild creature from now on. */
@@ -163,6 +186,7 @@ public final class PeopleMembers {
             if (ev.kind() == PeopleSim.Event.Kind.RAID && ev.other() == c.index()) raid(level, p, p.camps().get(ev.camp()), c, fire);
         behave(level, p, c, fire);
         guard(level, c, key, fire);
+        PeopleDeals.tick(level, p, c, fire);
     }
 
     static void show(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire) {
@@ -171,16 +195,28 @@ public final class PeopleMembers {
         List<UUID> list = shown.get().computeIfAbsent(key, k -> new ArrayList<>());
         list.removeIf(id -> !(level.getEntity(id) instanceof CreatureEntity m) || !m.isAlive());
         boolean chiefShown = false;
-        int others = 0;
+        int others = 0, young = 0;
         for (UUID id : list) {
             if (level.getEntity(id) instanceof CreatureEntity m && tagOf(m).map(Tag::chief).orElse(false)) chiefShown = true;
             else others++;
+            if (level.getEntity(id) instanceof CreatureEntity m && tagOf(m).map(Tag::young).orElse(false)) young++;
         }
-        boolean chiefWell = c.chiefDownUntil() <= WorldClock.day(server);
-        int want = Math.min(PeopleRules.SHOWN, c.population());
+        boolean chiefWell = !c.chiefDown(WorldClock.day(server));
+        // A lost young one is out on the land, not at the fire.
+        int away = c.need().kind() == dev.primordia.core.galaxy.people.Need.Kind.LOST && c.need().open() ? 1 : 0;
+        int want = Math.min(PeopleRules.SHOWN, c.population() - away);
         int wantOthers = want - (chiefWell ? 1 : 0);
+        int wantYoung = Math.min(Math.min(2, c.young() - away), wantOthers);
         if (!chiefShown && chiefWell && want > 0 && spawn(level, p, c, fire, true, false) != null) chiefShown = true;
-        for (int i = others; i < wantOthers; i++) if (spawn(level, p, c, fire, false, false) == null) break;
+        for (int i = others; i < wantOthers; i++) {
+            boolean baby = young < wantYoung;
+            CreatureEntity m = spawn(level, p, c, fire, false, false);
+            if (m == null) break;
+            if (baby) {
+                makeYoung(m);
+                young++;
+            }
+        }
         // More shown than the camp has now (members lost while away): the extras go into the huts.
         int shownNow = list.size();
         for (int i = list.size() - 1; i >= 0 && shownNow > want; i--) {
@@ -195,8 +231,7 @@ public final class PeopleMembers {
 
     @Nullable
     static CreatureEntity spawn(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire, boolean chief, boolean raider) {
-        Optional<Genome> body = bodies.get().computeIfAbsent(p.planet(), k -> level.recipe().character().people()
-                .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE)));
+        Optional<Genome> body = body(level);
         if (body.isEmpty()) return null;
         RandomSource rng = level.getRandom();
         int x = fire.getX() + rng.nextInt(13) - 6, z = fire.getZ() + rng.nextInt(13) - 6;
@@ -239,6 +274,12 @@ public final class PeopleMembers {
         return m;
     }
 
+    /** One of them is young: a baby of their body, tagged so a beam that takes it is known to have stolen a young one. */
+    static void makeYoung(CreatureEntity m) {
+        m.setBaby(true);
+        m.getPersistentData().getCompound(TAG).putBoolean(T_YOUNG, true);
+    }
+
     static void hide(MinecraftServer server, String key) {
         for (Map<String, List<UUID>> from : List.of(shown.get(), raiders.get())) {
             for (UUID id : from.getOrDefault(key, List.of())) {
@@ -247,6 +288,13 @@ public final class PeopleMembers {
                 if (e != null) e.discard();
             }
             from.remove(key);
+        }
+        for (Map<String, UUID> from : List.of(lostOnes.get(), beasts.get())) {
+            UUID id = from.remove(key);
+            if (id == null) continue;
+            ours.get().remove(id);
+            Entity e = find(server, id);
+            if (e != null) e.discard();
         }
         answers.get().remove(key);
     }
@@ -277,6 +325,19 @@ public final class PeopleMembers {
             CreatureEntity m = all.get(i);
             if (m.getTarget() != null) continue;
             boolean chief = tagOf(m).map(Tag::chief).orElse(false);
+            ServerPlayer feared = feared(level, c, m);
+            if (feared != null) {
+                // A team that beat them: they run from its players, toward the huts on the far side of the fire.
+                Vec3 away = m.position().subtract(feared.position()).multiply(1, 0, 1).normalize().scale(8);
+                m.getNavigation().moveTo(m.getX() + away.x, m.getY(), m.getZ() + away.z, 1.3);
+                continue;
+            }
+            if (chief && c.need().open() && !night) {
+                // The chief stands by the fire with the sign of the camp's need.
+                m.restrictTo(fire, 3);
+                if (m.distanceToSqr(Vec3.atCenterOf(fire)) > 16 && m.getNavigation().isDone()) m.getNavigation().moveTo(fire.getX() + 2.5, fire.getY() + 1, fire.getZ() + 0.5, 0.8);
+                continue;
+            }
             if (night) {
                 // At the fire: sitting round it, a place each.
                 if (now % 200 == i * 7 % 200 || m.getNavigation().isDone() && m.distanceToSqr(Vec3.atCenterOf(fire)) > (SIT + 2) * (SIT + 2)) {
@@ -296,6 +357,15 @@ public final class PeopleMembers {
         // A party: their own music at the fire.
         if (night && c.food() > 2 * c.population() && now % 160 < PlanetPeoples.PERIOD && !all.isEmpty())
             RivalMusic.phrase(level, Vec3.atCenterOf(fire).add(0, 0.5, 0), MusicRules.Instrument.values()[(int) (now / 160 % MusicRules.Instrument.values().length)], 0.9f);
+    }
+
+    /** A player of a team the camp fears, near this member. */
+    @Nullable
+    private static ServerPlayer feared(ServerLevel level, Camp c, CreatureEntity m) {
+        if (c.feared().isEmpty()) return null;
+        for (ServerPlayer p : level.players())
+            if (!p.isSpectator() && p.distanceTo(m) < FLEE && c.fears(PlanetPeoples.team(level.getServer(), p.getUUID()))) return p;
+        return null;
     }
 
     // ---- a ship comes down ------------------------------------------------------------------------------------
@@ -404,7 +474,7 @@ public final class PeopleMembers {
         if (!raiders.get().getOrDefault(key, List.of()).isEmpty()) return;
         double dx = from.x() - to.x(), dz = from.z() - to.z(), d = Math.max(1, Math.hypot(dx, dz));
         int sx = to.x() + (int) Math.round(dx / d * 40), sz = to.z() + (int) Math.round(dz / d * 40);
-        Optional<Genome> body = bodies.get().getOrDefault(p.planet(), Optional.empty());
+        Optional<Genome> body = body(level);
         if (body.isEmpty()) return;
         for (int i = 0; i < dev.primordia.core.galaxy.people.PeopleSim.RAID_PARTY; i++) {
             CreatureEntity r = place(level, p, to, body.get(), sx + i % 2 * 2, sz + i / 2 * 2, fire.getY() + 1, false, true);
@@ -423,6 +493,7 @@ public final class PeopleMembers {
         if (by instanceof ServerPlayer p && (p.gameMode.isCreative() || p.isSpectator())) return;
         String key = key(t.get().planet(), t.get().camp());
         if (t.get().raider()) return; // raiders fight for themselves
+        if (by instanceof ServerPlayer p && e.getAmount() > 0) PeopleDeals.struck(p, t.get());
         if (c.level() instanceof ServerLevel level) {
             callGuards(members(level, key), by);
             // Struck back: spears keep flying at that team a minute more.
@@ -435,6 +506,12 @@ public final class PeopleMembers {
     /** A member died. One of a camp is one fewer, never below the floor; a raider or a stray changes nothing. */
     static void died(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide() || !(e.getEntity() instanceof CreatureEntity c) || c.getServer() == null) return;
+        if (c.getPersistentData().contains(BEAST) && ours.get().remove(c.getUUID()) && c.level() instanceof ServerLevel level) {
+            CompoundTag b = c.getPersistentData().getCompound(BEAST);
+            beasts.get().remove(key(b.getString(T_PLANET), b.getInt(T_CAMP)));
+            PeopleDeals.beastKilled(level, b.getString(T_PLANET), b.getInt(T_CAMP), e.getSource().getEntity());
+            return;
+        }
         Optional<Tag> t = tagOf(c);
         if (t.isEmpty() || !ours.get().remove(c.getUUID())) return;
         String key = key(t.get().planet(), t.get().camp());
@@ -442,12 +519,13 @@ public final class PeopleMembers {
         Optional.ofNullable(raiders.get().get(key)).ifPresent(l -> l.remove(c.getUUID()));
         if (t.get().raider()) return;
         long day = WorldClock.day(c.getServer());
-        PlanetPeoples.edit(c.getServer(), t.get().planet(), t.get().camp(), x -> {
-            Camp y = x.withPopulation(Math.max(PeopleRules.FLOOR, x.population() - 1));
-            if (!t.get().chief()) return y;
-            return new Camp(y.index(), y.x(), y.z(), y.turn(), y.name(), y.trait(), y.room(), y.population(), y.food(), y.huts(), y.tools(),
-                    day + 1, y.built(), y.hungry(), y.lifted(), y.met(), y.seen(), y.memories());
-        });
+        if (t.get().lost()) lostOnes.get().remove(key);
+        PlanetPeoples.edit(c.getServer(), t.get().planet(), t.get().camp(), x -> x.with(y -> {
+            y.population = Math.max(PeopleRules.FLOOR, x.population() - 1);
+            if (t.get().young() || t.get().lost()) y.young = x.young() - 1;
+            if (t.get().chief()) y.chiefDownUntil = Math.max(x.chiefDownUntil(), day + 1);
+        }));
+        if (e.getSource().getEntity() instanceof ServerPlayer p && !p.gameMode.isCreative()) PeopleDeals.killed(p, t.get(), c.position());
     }
 
     @Nullable
@@ -459,9 +537,94 @@ public final class PeopleMembers {
         return null;
     }
 
+    // ---- needs ------------------------------------------------------------------------------------------------
+
+    /** The members of a camp shown now. */
+    static List<CreatureEntity> shownOf(ServerLevel level, String planet, int camp) {
+        return members(level, key(planet, camp));
+    }
+
+    /** A camp's lost young one, out on the land {@code out} blocks from the fire; let out there the first time it is asked for. */
+    @Nullable
+    static CreatureEntity lostOf(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire, int out) {
+        String key = key(p.planet(), c.index());
+        UUID id = lostOnes.get().get(key);
+        if (id != null && level.getEntity(id) instanceof CreatureEntity m && m.isAlive()) return m;
+        Optional<Genome> body = bodies.get().getOrDefault(p.planet(), Optional.empty());
+        if (body.isEmpty()) return null;
+        double ang = Math.floorMod(c.need().since() * 37 + c.index(), 360) * Math.PI / 180;
+        int x = c.x() + (int) Math.round(Math.cos(ang) * out), z = c.z() + (int) Math.round(Math.sin(ang) * out);
+        CreatureEntity m = place(level, p, c, body.get(), x, z, fire.getY() + 1, false, false);
+        if (m == null) return null;
+        shown.get().getOrDefault(key, new ArrayList<>()).remove(m.getUUID());
+        makeYoung(m);
+        m.getPersistentData().getCompound(TAG).putBoolean(T_LOST, true);
+        m.clearRestriction();
+        lostOnes.get().put(key, m.getUUID());
+        return m;
+    }
+
+    /** A lost young one is home: it walks in among the rest. */
+    static void homeAgain(ServerLevel level, PlanetPeople p, Camp c, CreatureEntity m) {
+        lostOnes.get().remove(key(p.planet(), c.index()));
+        ours.get().remove(m.getUUID());
+        m.discard();
+    }
+
+    /** The beast prowling near a camp that asks to be rid of it: one of the planet's hunters, let loose the first time it is asked for. */
+    @Nullable
+    static CreatureEntity beastOf(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire, int out) {
+        String key = key(p.planet(), c.index());
+        UUID id = beasts.get().get(key);
+        if (id != null && level.getEntity(id) instanceof CreatureEntity m && m.isAlive()) return m;
+        var hunter = dev.primordia.core.wild.PlanetNatives.of(level.recipe()).stream()
+                .filter(n -> n.role() == dev.primordia.core.wild.PlanetNatives.Role.HUNTER).findFirst();
+        if (hunter.isEmpty()) return null;
+        double ang = Math.floorMod(c.need().since() * 53 + c.index() * 7, 360) * Math.PI / 180;
+        int x = c.x() + (int) Math.round(Math.cos(ang) * out), z = c.z() + (int) Math.round(Math.sin(ang) * out);
+        if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
+        CreatureEntity m = Primordia.CREATURE.get().create(level);
+        if (m == null) return null;
+        m.moveTo(x + 0.5, Rivals.standY(level, x, z, fire.getY() + 1), z + 0.5, level.getRandom().nextFloat() * 360f, 0);
+        m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.EVENT, null);
+        m.setGenome(dev.primordia.neoforge.progress.WildSpawns.designForNative(level.recipe(), hunter.get()));
+        m.setPersistenceRequired();
+        CompoundTag t = new CompoundTag();
+        t.putString(T_PLANET, p.planet());
+        t.putInt(T_CAMP, c.index());
+        m.getPersistentData().put(BEAST, t);
+        ours.get().add(m.getUUID());
+        if (!level.addFreshEntity(m)) {
+            ours.get().remove(m.getUUID());
+            return null;
+        }
+        beasts.get().put(key, m.getUUID());
+        return m;
+    }
+
+    /** They dance to a visitor's tune. */
+    static void dance(ServerLevel level, String planet, int camp) {
+        for (CreatureEntity m : members(level, key(planet, camp))) {
+            if (m.onGround()) m.setDeltaMovement(m.getDeltaMovement().add(0, 0.35, 0));
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, m.getX(), m.getY() + m.getBbHeight() + 0.4, m.getZ(), 1, 0.2, 0.1, 0.2, 1);
+        }
+    }
+
     // ---- for tests --------------------------------------------------------------------------------------------
 
     public static List<CreatureEntity> forTestsShown(ServerLevel level, String planet, int camp) {
         return members(level, key(planet, camp));
+    }
+
+    @Nullable
+    public static CreatureEntity forTestsLost(PlanetLevel level, PlanetPeople p, int camp) {
+        Camp c = p.camps().get(camp);
+        return lostOf(level, p, c, PlanetPeoples.fire(level, c), PeopleDeals.LOST_OUT);
+    }
+
+    @Nullable
+    public static CreatureEntity forTestsBeast(PlanetLevel level, PlanetPeople p, int camp) {
+        Camp c = p.camps().get(camp);
+        return beastOf(level, p, c, PlanetPeoples.fire(level, c), PeopleDeals.BEAST_OUT);
     }
 }

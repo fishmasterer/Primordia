@@ -297,9 +297,11 @@ public final class ShipToolsGameTests {
             r.ship.forTestsMendKnocks();
             helper.assertTrue(r.ship.powered().speed() == speed, "Mended, as fast as before");
 
-            // The lance: a Corsair whose engines stop gives up its cargo, unharmed.
+            // The lance: a Corsair that can't be disabled (a colony raid's) gives up its cargo when its engines stop, unharmed.
+            // One that can be is adrift instead, for terms (MakerGameTests.aStoppedShipGoesAdriftForTerms).
             var corsair = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(r.level, helper.absolutePos(new BlockPos(3, 5, 9)));
             r.made.add(corsair);
+            dev.primordia.neoforge.voyage.Voids.forTestsRaiding(corsair);
             float corsairHull = corsair.getHealth();
             int wanted = Math.max(1, corsair.powerWanted().engines());
             for (int i = 0; i < wanted + 1; i++) {

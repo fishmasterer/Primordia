@@ -4,7 +4,8 @@ import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.people.Camp;
-import dev.primordia.core.galaxy.people.Memory;
+import dev.primordia.core.galaxy.people.PeopleMemory;
+import dev.primordia.core.galaxy.people.PeopleMood;
 import dev.primordia.core.galaxy.people.PeopleRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.voyage.ShipPart;
@@ -15,6 +16,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Specimens;
+import dev.primordia.neoforge.voyage.people.PeopleDeals;
 import dev.primordia.neoforge.voyage.people.PeopleMembers;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
 import dev.primordia.neoforge.voyage.people.PlanetPeoplesData;
@@ -220,13 +222,13 @@ public final class PlanetPeopleGameTests {
             helper.assertTrue(Specimens.forTestsTake(p, ship, one) && one.isRemoved(), "The beam takes one of them");
             Camp taken = camp(server, recipe, 0);
             helper.assertTrue(taken.population() == pop - 1 && taken.lifted().contains(one.getUUID()), "The camp is one fewer: " + taken.population());
-            helper.assertTrue(taken.of(team).stream().anyMatch(m -> m.kind().equals(Memory.STOLE_ONE)), "And remembers who did it");
+            helper.assertTrue(taken.of(team).containsKey(PeopleMemory.STOLE_ONE), "And remembers who did it");
             PlanetPeoples.forTestsTick(server);
             helper.assertTrue(PeopleMembers.forTestsShown(level, id.dimension(), 0).size() == Math.min(PeopleRules.SHOWN, pop - 1), "One fewer shows");
             helper.assertTrue(Specimens.forTestsSetDown(p, ship), "Set down at the camp");
             Camp home = camp(server, recipe, 0);
             helper.assertTrue(home.population() == pop && home.lifted().isEmpty(), "Home again, one more: " + home.population());
-            helper.assertTrue(home.regard(team) == PeopleRules.STOLE_ONE + PeopleRules.RETURNED, "Half the grudge taken back: " + home.regard(team));
+            helper.assertTrue(PeopleMood.mood(home, team) == -10, "Half the grudge taken back: " + PeopleMood.mood(home, team));
             helper.assertTrue(level.getEntity(one.getUUID()) == null, "It walks in among the rest, shown as one of them");
             // A ship with no owner (an empire's, a Corsair's) is no team's, and is not met; a team's ship is.
             ShipEntity nobodys = dev.primordia.neoforge.voyage.Voyage.SHIP.get().create(level);
@@ -247,6 +249,97 @@ public final class PlanetPeopleGameTests {
             ship.discard();
         }
         home(helper, p);
+        RuntimePlanets.drop(server, id);
+        PlanetPeoples.forTestsForget(server, id.dimension());
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
+    /**
+     * Dealing with a camp on foot (brief P5-b): food handed to the chief and dropped by the fire are gifts; a tune at
+     * their fire is a performance; a hungry camp's need is met by food and pays a second team that brought it the same
+     * day; a camp Liked by one team takes no harm from another; beating its chief is a raid that takes half its store
+     * and leaves it fearing the raider; and at Friendly a member joins whoever asks.
+     */
+    @GameTest(template = "floor", batch = "planet_peoples", timeoutTicks = PATIENCE)
+    public static void dealingWithACamp(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = tribeWorld("people-dealings");
+        PlanetId id = recipe.id();
+        PlanetLevel level = make(helper, recipe);
+        Camp c = PeopleRules.found(recipe).orElseThrow().camps().get(0);
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        q.setGameMode(GameType.SURVIVAL);
+        load(level, c.x(), c.z());
+        standAt(p, level, c.x() - 6, c.z());
+        standAt(q, level, c.x() + 6, c.z());
+        PlanetPeoples.forTestsTick(server);
+        String a = PlanetPeoples.team(server, p.getUUID()), b = PlanetPeoples.team(server, q.getUUID());
+        helper.assertTrue(!a.equals(b), "Two teams");
+        List<CreatureEntity> shown = PeopleMembers.forTestsShown(level, id.dimension(), 0);
+        CreatureEntity chief = shown.stream().filter(m -> PeopleMembers.tagOf(m).orElseThrow().chief()).findFirst().orElseThrow();
+        // A gift handed to the chief.
+        int food = camp(server, recipe, 0).food();
+        net.minecraft.world.item.ItemStack beef = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 8);
+        PeopleDeals.forTestsUse(p, chief, beef);
+        Camp gifted = camp(server, recipe, 0);
+        helper.assertTrue(beef.isEmpty() && gifted.food() > food && gifted.of(a).containsKey(PeopleMemory.GIFT), "The chief takes food as a gift");
+        double first = gifted.of(a).get(PeopleMemory.GIFT).value();
+        // And food dropped by the fire.
+        BlockPos fire = fire(level, c);
+        var bread = new net.minecraft.world.entity.item.ItemEntity(level, fire.getX() + 1.5, fire.getY() + 1.5, fire.getZ() + 0.5,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 4));
+        bread.setThrower(p);
+        level.addFreshEntity(bread);
+        PeopleDeals.forTestsTick(level, 0);
+        helper.assertTrue(bread.isRemoved() && camp(server, recipe, 0).of(a).get(PeopleMemory.GIFT).value() > first, "Food dropped by the fire is a gift too");
+        // A performance at their fire.
+        PeopleDeals.forTestsPlayed(p);
+        helper.assertTrue(camp(server, recipe, 0).of(a).containsKey(PeopleMemory.SOCIAL), "A tune at their fire is remembered");
+        helper.assertTrue(!camp(server, recipe, 0).of(b).containsKey(PeopleMemory.SOCIAL), "Only by the team that played it");
+        // A hungry camp's need: food meets it, and a second team that brings food the same day is paid too.
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        PlanetPeople pp = PlanetPeoples.of(server, id.dimension()).orElseThrow();
+        PlanetPeoples.forTestsPut(server, pp.camp(0, x -> x.withNeed(dev.primordia.core.galaxy.people.Need.of(dev.primordia.core.galaxy.people.Need.Kind.HUNGRY, day, -1, ""))));
+        PeopleDeals.forTestsGift(p, id.dimension(), 0, 64);
+        Camp met = camp(server, recipe, 0);
+        helper.assertTrue(met.need().paid().contains(a) && met.of(a).containsKey(PeopleMemory.NEED_MET), "Food meets the hungry camp's need: " + met.need());
+        PeopleDeals.forTestsGift(q, id.dimension(), 0, 64);
+        met = camp(server, recipe, 0);
+        helper.assertTrue(met.need().paid().contains(b) && met.of(b).containsKey(PeopleMemory.NEED_MET), "The second team that brought it today is paid too");
+        helper.assertTrue(PeopleMood.band(met, a).atLeast(PeopleMood.Band.LIKED), "The first team is Liked now: " + PeopleMood.mood(met, a));
+        // The floor between teams: a camp Liked by one team takes no harm from another.
+        PeopleDeals.forTestsHarm(q, PlanetPeoples.of(server, id.dimension()).orElseThrow(), 0);
+        helper.assertTrue(camp(server, recipe, 0).harm() == 0 && !camp(server, recipe, 0).of(b).containsKey(PeopleMemory.HARM), "Shielded by the team that likes it");
+        // A raid: the second team beats the chief.
+        int store = camp(server, recipe, 0).food();
+        chief.hurt(level.damageSources().playerAttack(q), 10000);
+        Camp raided = camp(server, recipe, 0);
+        helper.assertTrue(!chief.isAlive() && raided.of(b).containsKey(PeopleMemory.RAID) && raided.of(b).containsKey(PeopleMemory.KILL), "Beating the chief is a raid, remembered");
+        helper.assertTrue(raided.food() == store - store / 2 && raided.fears(b) && !raided.fears(a), "It gives up half its store and fears the raider: " + raided.food() + " of " + store);
+        helper.assertTrue(raided.chiefDown(day) && raided.chiefDownUntil() == day + 1,
+                "Shielded by the team that likes it, its chief is back at the next dawn: " + raided.chiefDownUntil());
+        PeopleDeals.forTestsKilled(q, PeopleMembers.tagOf(chief).orElseThrow(), chief.position());
+        helper.assertTrue(camp(server, recipe, 0).food() == raided.food() && camp(server, recipe, 0).chiefDownUntil() == day + 1,
+                "A second raid the same day takes no more of the store, nor keeps the chief down longer");
+        helper.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, chief.getBoundingBox().inflate(4),
+                i -> i.getItem().is(net.minecraft.world.item.Items.BREAD)).isEmpty(), "Its store is carried off");
+        // At Friendly, one member joins whoever asks.
+        PlanetPeople now = PlanetPeoples.of(server, id.dimension()).orElseThrow();
+        for (int d = 1; d <= 3; d++) now = PeopleMood.remember(now, 0, a, PeopleMemory.NEED_MET, 1, day + d).people();
+        PlanetPeoples.forTestsPut(server, now);
+        CreatureEntity one = PeopleMembers.forTestsShown(level, id.dimension(), 0).stream()
+                .filter(m -> !PeopleMembers.tagOf(m).orElseThrow().chief() && !m.isBaby()).findFirst().orElseThrow();
+        int pop = camp(server, recipe, 0).population();
+        p.setShiftKeyDown(true);
+        PeopleDeals.forTestsUse(p, one, net.minecraft.world.item.ItemStack.EMPTY);
+        p.setShiftKeyDown(false);
+        Camp joined = camp(server, recipe, 0);
+        helper.assertTrue(one.isTame() && one.isOwnedBy(p) && !PeopleMembers.isMember(one), "At Friendly a member joins the one who asked");
+        helper.assertTrue(joined.population() == pop - 1 && joined.crew().contains(a) && joined.of(a).containsKey(PeopleMemory.RECRUIT), "The camp is one fewer and remembers it");
+        one.discard();
+        home(helper, p);
+        home(helper, q);
         RuntimePlanets.drop(server, id);
         PlanetPeoples.forTestsForget(server, id.dimension());
         helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();

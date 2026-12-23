@@ -260,7 +260,7 @@ public final class Outposts {
         if (genome.isEmpty()) return;
         List<UUID> list = new ArrayList<>(o.colonists());
         BlockPos at = pos(o);
-        while (list.size() < ColonyRules.colonists(o)) {
+        while (list.size() < ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(level.getServer(), o.dim(), o.town()))) {
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) break;
             c.setGenome(genome.get());
@@ -404,7 +404,7 @@ public final class Outposts {
                 PlanetNests.prune(level, o);
                 o = current(server, o);
             }
-            if (level != null && level.isLoaded(pos(o)) && o.colonists().size() < ColonyRules.colonists(o)) {
+            if (level != null && level.isLoaded(pos(o)) && o.colonists().size() < ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(server, o.dim(), o.town()))) {
                 Outpost at = o;
                 level.players().stream().filter(pl -> friend(pl, at) && pl.distanceToSqr(pos(at).getCenter()) <= ColonyRules.NEAR * ColonyRules.NEAR)
                         .findFirst().ifPresent(pl -> colonists(level, at, pl));

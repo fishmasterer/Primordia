@@ -275,6 +275,14 @@ public final class Jobs {
      * player, from the giver's home star.
      */
     static List<EmpireJob> open(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here) {
+        return open(server, town, giver, here, null);
+    }
+
+    /**
+     * As above, refilling the place of a job just {@code finished}: the same job (same kind and target) is never drawn
+     * straight back, or a hunt's key would look open again the moment it was handed in.
+     */
+    private static List<EmpireJob> open(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here, @javax.annotation.Nullable EmpireJob finished) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
         // A sickness cured by someone else takes its Cure job with it (a failed one tells: cureFailed).
@@ -290,6 +298,7 @@ public final class Jobs {
         }
         if (b.open.size() >= EmpireJob.OPEN) return b.open;
         List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
+        if (finished != null) choices = choices.stream().filter(c -> c.kind() != finished.kind() || !c.target().equals(finished.target())).toList();
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
         while (b.open.size() < EmpireJob.OPEN) {
             Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open);
@@ -472,7 +481,7 @@ public final class Jobs {
         d.boards.get(Empires.key(town, giver)).done++;
         d.setDirty();
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
-        open(p.server, town, giver, Galaxies.at(p));
+        open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));
         return true;

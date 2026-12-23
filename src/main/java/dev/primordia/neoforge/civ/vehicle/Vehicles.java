@@ -402,7 +402,7 @@ public final class Vehicles {
         }
         if (v.sortie() != null) {
             // Left over from a night that the world closed on.
-            if (!dev.primordia.neoforge.civ.war.Sieges.isSortie(v)) v.discard();
+            if (!dev.primordia.neoforge.civ.war.Sieges.isSortie(v) && !dev.primordia.neoforge.voyage.people.PlanetRoads.owns(v)) v.discard();
             return;
         }
         MinecraftServer server = level.getServer();

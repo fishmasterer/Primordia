@@ -636,6 +636,7 @@ public final class Deep {
         t.putInt("Star", l.star());
         t.putString("Name", star.name());
         t.putString("Kind", star.kind().id);
+        dev.primordia.core.galaxy.StarPairs.of(star).ifPresent(p -> t.putString("Pair", p.id()));
         ListTag list = new ListTag();
         CompoundTag waters = server == null ? new CompoundTag() : dev.primordia.neoforge.voyage.Climates.waters(server);
         for (SystemLayout.Body b : l.bodies()) {

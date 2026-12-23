@@ -29,6 +29,7 @@ public final class PlanetSkyTests {
         giants();
         packing();
         storms();
+        doubleStars();
         weatherKinds();
         System.out.println("Planet sky tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -242,5 +243,51 @@ public final class PlanetSkyTests {
         check("one made dry never has rain or thunder", dry);
         check("weather off: clear", PlanetWeather.now(dealt, null, false, false, false, false).kind() == PlanetCharacter.WeatherKind.CLEAR);
         check("no air: clear", PlanetWeather.now(dealt, null, false, false, true, true).kind() == PlanetCharacter.WeatherKind.CLEAR);
+    }
+
+    private static void doubleStars() {
+        check("Spore's six double stars", StarPairs.PAIRS.size() == 6 && new java.util.HashSet<>(StarPairs.PAIRS).size() == 6);
+        java.util.Map<StarPairs.Pair, Integer> seen = new java.util.HashMap<>();
+        boolean brighterFirst = true, same = true;
+        java.util.List<Star.Kind> order = java.util.List.of(Star.Kind.BLUE, Star.Kind.YELLOW, Star.Kind.RED);
+        for (int a = 0; a < 3000; a++) {
+            double x = Math.sin(a) * 900, y = Math.cos(a * 1.3) * 900;
+            StarPairs.Pair p = StarPairs.of(a, x, y);
+            seen.merge(p, 1, Integer::sum);
+            brighterFirst &= order.indexOf(p.primary()) <= order.indexOf(p.companion());
+            same &= p.equals(StarPairs.of(a, x, y));
+        }
+        check("every pair turns up, none much more than another: " + seen, seen.size() == 6 && seen.values().stream().allMatch(n -> n > 350 && n < 650));
+        check("the brighter sun first", brighterFirst);
+        check("the same star, the same pair", same);
+        check("another world's star at the same address can differ", java.util.stream.IntStream.range(0, 50).anyMatch(a -> !StarPairs.of(a, 10, 20).equals(StarPairs.of(a, 11, 20))));
+        Star twin = new Star(7, 1, 2, "Twin", Star.Kind.BINARY, Star.Role.NONE, -1, java.util.List.of());
+        Star red = new Star(7, 1, 2, "Red", Star.Kind.RED, Star.Role.NONE, -1, java.util.List.of());
+        check("a double star has a pair, a red one none", StarPairs.of(twin).isPresent() && StarPairs.of(red).isEmpty());
+        check("what lights a double star's planets is its brighter sun", StarPairs.lightOf(twin) == StarPairs.of(twin).get().primary() && StarPairs.lightOf(red) == Star.Kind.RED);
+        var blueRed = PlanetHeavens.sun(new StarPairs.Pair(Star.Kind.BLUE, Star.Kind.RED));
+        check("blue and red: a small hard white-blue sun, a big dull red one trailing", blueRed.colour() == PlanetHeavens.sun(Star.Kind.BLUE, false).colour()
+                && blueRed.second() == PlanetHeavens.sun(Star.Kind.RED, false).colour() && blueRed.secondSize() > blueRed.size() && blueRed.twin());
+        var yy = PlanetHeavens.sun(new StarPairs.Pair(Star.Kind.YELLOW, Star.Kind.YELLOW));
+        check("two yellow suns, the second smaller", yy.secondSize() < yy.size() && yy.second() == yy.colour());
+        boolean packs = true;
+        for (Star.Kind k : Star.Kind.values()) {
+            packs &= PlanetHeavens.kindOf(PlanetHeavens.packStar(k, java.util.Optional.empty())) == k && PlanetHeavens.pairOf(PlanetHeavens.packStar(k, java.util.Optional.empty())).isEmpty();
+            for (StarPairs.Pair p : StarPairs.PAIRS) {
+                int b = PlanetHeavens.packStar(k, java.util.Optional.of(p));
+                packs &= b < 128 && PlanetHeavens.kindOf(b) == k && PlanetHeavens.pairOf(b).equals(java.util.Optional.of(p));
+            }
+        }
+        check("a star and its pair go in one byte and come back", packs);
+        check("a planet of a double star with no pair known keeps the old look", PlanetHeavens.sun(Star.Kind.BINARY, false, java.util.Optional.empty()).equals(PlanetHeavens.sun(Star.Kind.BINARY, false)));
+        int rr = 0, bb = 0;
+        while (StarPairs.of(rr, 1, 2).primary() != Star.Kind.RED) rr++;
+        while (StarPairs.of(bb, 1, 2).primary() != Star.Kind.BLUE) bb++;
+        Star reds = new Star(rr, 1, 2, "Reds", Star.Kind.BINARY, Star.Role.NONE, -1, java.util.List.of(), 0, -1);
+        Star blues = new Star(bb, 1, 2, "Blues", Star.Kind.BINARY, Star.Role.NONE, -1, java.util.List.of(), 0, -1);
+        long redLocked = java.util.stream.IntStream.range(0, 8).filter(i -> PlanetCharacters.day(reds, i).locked()).count();
+        long blueLocked = java.util.stream.IntStream.range(0, 8).filter(i -> PlanetCharacters.day(blues, i).locked()).count();
+        check("half a double red dwarf's planets are locked, a blue pair's none: " + redLocked + ", " + blueLocked, redLocked == 4 && blueLocked == 0);
+        check("pairs by name", StarPairs.PAIRS.stream().allMatch(p -> StarPairs.Pair.byId(p.id()).equals(java.util.Optional.of(p))) && StarPairs.Pair.byId("").isEmpty());
     }
 }

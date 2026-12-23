@@ -90,6 +90,9 @@ with Build at its end, and the price stands over it once there is something to p
 - **A group**: drag a box over the ship, or Shift-click, then drag them. `Snap.moved` says where a group may go: never onto
   a module or out of the build space, and never leaving more loose than before.
 - **Numbers**: point at one for where it comes from and what would better it (`ShipReasons`, tested against `ShipStats`).
+- **Lines of marks** (`Lines`): modules that are one design in several marks take one row, "‹ 2/6 ›", opening on the best
+  mark the ship takes and the player has found. The arrows, or Shift and the wheel, turn it; on a controller the left stick
+  does, sideways. In Walk mode's list a right-click does (Shift for back). A line with one mark is an ordinary row.
 - **Search** (Ctrl+F) looks through every group, and Mine hides what isn't open yet.
 - Where the line over the strip has no room beside an open panel, its last keys work but aren't shown.
 - **On a controller** there is no pointer to push about: bumpers open the list and change the group, the left stick walks the list and then
@@ -316,7 +319,14 @@ takes a pip from their Weapons or Shield one time in three, never their Engines 
 party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
-seconds, so the Corsair job for three pays 18 credits and 6 a ring.
+seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time on the first
+ring and at most two farther out: three fighters beat an average starter pilot at every step, so a lone pilot's pack
+stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
+one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
+1, a bomber or interceptor 3, a gunship 6, a flagship 12; a lone pilot's budget is 4, each more ship adds 2, 8 at
+most. Packs met in flight are fighters (a raider among them when the pilot carries spice) today, so the budget starts
+to bite when heavier kinds join them (W-b). Hit immunity on an AI ship is each shooter's own, so two players' shots in the same moment both
+land; one player still can't land two hits within half a second.
 
 ### Aimed fire (B1 step 3)
 
@@ -328,6 +338,30 @@ a pip from that system and does half the hull damage, and the ship's weapons fir
 (`core/voyage/fight/AimRules`). A Static lance aimed at a system takes its pip from that system instead of the
 engines. An AI ship mends knocked pips only once it has gone 6 seconds without a hit. A player's ship can be marked
 but never aimed at in its systems: it takes hits exactly as P4 says.
+
+### Adrift and terms (B1 step 4)
+
+An AI ship whose engines are out limps while its shield holds. Once its shield pool is empty too, it is adrift
+(`core/voyage/fight/AdriftRules`): it stops, stops firing, throws sparks, and settles to the ground over a planet (in
+the Deep it hangs where it is). Its knocked pips don't mend while it is adrift. After 3 minutes it mends and jumps
+away. Hull hits still count, so it can still be shot down for its loot and the money drop. Ships that can't be
+disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns (never), and the
+Gloam's (not yet: B2 turns them on, for Gloam prizes).
+A player's ship is never adrift.
+
+The claim: the team (the player's town, or the player with no town) that did the most system damage to it in the last
+30 seconds holds it, and keeps holding it 60 seconds after its last hit leaves that window. Only the holder may take
+its terms. B2's boarding reads the same claim.
+
+Terms: when a ship goes adrift, or strikes its colours (its kind strikes, hull under 40%, shield down, nobody of its
+side near), the players who marked it, hit it last or stopped it get a chat line with two buttons: **Cargo for
+passage** or **Nothing**. Cargo for passage pays its whole strongbox, split evenly between the claiming team's players within 128 blocks of
+the ship (reason `ship_terms`), and
+drops half of its cargo in cases only the taker's town may open for a while (W's case rule). Then it leaves, and
+nothing can hit it for 30 seconds while it climbs away. Terms pay once. The buttons run `/terms <ship> take|leave`,
+which any player may use. Chat buttons can't be clicked with a controller; opening the offer from a key goes to B2.
+The server option `boarding` (default on) is read by B2; off, an adrift ship only offers
+terms.
 
 ### Money from downed ships (Spore's drop)
 
@@ -369,6 +403,18 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
 ```
 
 A maker's variant also has `"maker": "choir", "base": "tank"` and `"unlock": "maker:choir:tank"`.
+
+A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the order of their ids. `"skin": {"hull": "E8DCC0",
+"trim": ..., "engine": ..., "glow": ...}` gives any module its own metal, with or without a maker.
+
+**The lines that come with the mod** are written by `python3 tools/ship-parts/make.py [sheet.png]` from
+`tools/ship-parts/parts.csv` (every planned part and its numbers) and the shapes, words and prices in the script. A row's
+`phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
+`primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
+
+**What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
+grows with the number of different looks, not of modules. A joining client is sent only the modules a datapack changed or
+added (`ContentPipeline.syncPayload`), because it has the mod's own.
 
 A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an
 alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments nobody lists), `skin` (four tints) and
@@ -525,8 +571,11 @@ the pad again the next time its owner uses it.
 ## Moving parts
 
 A ship has channels that say what it is doing (`ShipAnim.On`): throttle, boost, turn, climb, drift, brake, speed, gear,
-ramp, collar, spool, load, shield, hit and energy. Each module's file says what its boxes do with them (`ShipAnim.Does`):
-glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without code of its own.
+ramp, collar, spool, load, shield, hit, energy, and aim and tilt (where the pilot looks). Each module's file says what its
+boxes do with them (`ShipAnim.Does`): glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without
+code of its own. A box can wait for others with `"span": [0.2, 0.8]`, moving only while its channel is in that stretch, and
+`"ease": true` starts and stops it gently. `"sided": true` turns it the other way on a flipped module, for a door hinged at
+its edge or a flap that drops on one wing as it rises on the other. Boxes are drawn where they stand on a still ship.
 
 - Every game works the channels out for itself from what the ship already sends (`ShipEntity.animate`) and eases them a
   little each tick (`ShipAnim.Running`). The only new synced value is the star drive's charge, `ShipEntity.setSpool`, in
@@ -534,6 +583,14 @@ glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves w
 - Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
+- Landing gear goes in steps, as on an aircraft: the doors swing open, the leg folds back and up into its well, and the
+  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down.
+- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed.
+- Wings have a flap at the back that rises in a climb and works as an aileron in a turn, opposite on each side. A fin's rudder
+  swings with the turn.
+- Tools follow the pilot's eye: a turret under a tool mount all the way round and from a little above level to well down, a
+  gun on a hardpoint or under the cockpit 25 degrees across and 15 up or down. They turn a little behind the eye, and the
+  recoil kicks along the barrel wherever it points. Every game sees it from the pilot's head, which it already has.
 - The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
 
 ## Speed you can feel

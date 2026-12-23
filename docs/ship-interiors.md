@@ -181,13 +181,35 @@ page depends on it, and nothing of it is saved.
   presses the key (O), the other presses it within 30 seconds to agree. A ship with nobody at the helm can be docked to by
   someone its owner lets fly it.
 - Each pilot must be allowed aboard the other's ship, and whoever uses the hatch aboard the one they go to. There is no
-  boarding by force.
+  boarding by force between players' ships: only an adrift AI ship is ever boarded (below).
 - Neither ship moves, warps, hops or is refitted while docked. A tube is drawn between the collars, for looks: you cross by
   the hatch inside.
 - Either pilot undocks with the same key. It also happens by itself when one ship is gone, in the dry dock or farther off.
 - Nothing of it is saved. After a restart the ships are apart, and a guest leaves the ship they are in by its bay door.
 
 ![Two ships docked](ship-docked.png)
+
+### Boarding an adrift AI ship (boarding brief B2, step 1)
+
+`Boarding` (memory-only, beside the ship entity). An AI ship that is adrift (`docs/shipyard.md`, "Adrift and terms") can
+be boarded by the team that holds its claim. Hold use on it: 6 seconds at its bay door once it has settled on the ground,
+8 seconds by hand in the Deep or the air. The action bar counts it up, and letting go starts it again. Then its rooms are
+drawn from its design by the same `Rooms.of`, in a plot of their own flagged **hostile**, from a range of plots players'
+ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes in by using the ship too.
+
+- A player's ship, crippled or not, is never boarded, and its plot is never hostile. The flag is set only on a boarding's
+  plot, and nothing in it is in the saved plots.
+- While a boarding is on, nobody can hit the prize and its adrift clock waits. No player can hurt the ship of a pilot who is
+  inside a prize.
+- The party: 4 players in a class A ship, 6 in B, 8 in C, all of the team that opened it. Another team can't come in.
+  Companions don't cross yet.
+- Aboard a prize nobody places or breaks a block and nothing opens. Players never hurt players there.
+- A boarder who would fall is thrown out at half health, with all they carry: into their own ship's rooms if it is near,
+  else where they came in. Each may go back once. Logging out puts them out too.
+- Its door leads back out. With nobody of the party inside for 10 seconds, or after 10 minutes, the boarding is repelled:
+  the ship mends and gets away, and that team can't board it again. Its plot is cleared a minute later, and at once when
+  the server stops. At most 4 boardings are on at once (server option `boardings`); another prize's hatch is sealed.
+- Step 1 has no crew: the rooms are empty. The collar way in, crew, the captain and taking the ship come in the next steps.
 
 ## When things go wrong
 

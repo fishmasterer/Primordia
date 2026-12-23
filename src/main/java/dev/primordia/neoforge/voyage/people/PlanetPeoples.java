@@ -6,7 +6,10 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.people.Camp;
 import dev.primordia.core.galaxy.people.CampKit;
-import dev.primordia.core.galaxy.people.Memory;
+import dev.primordia.core.galaxy.people.City;
+import dev.primordia.core.galaxy.people.CityRules;
+import dev.primordia.core.galaxy.people.PeopleMemory;
+import dev.primordia.core.galaxy.people.PeopleMood;
 import dev.primordia.core.galaxy.people.PeopleRules;
 import dev.primordia.core.galaxy.people.PeopleSim;
 import dev.primordia.core.galaxy.people.PlanetPeople;
@@ -92,6 +95,10 @@ public final class PlanetPeoples {
             skipped.get().clear();
         });
         PeopleMembers.register();
+        PlanetCities.register();
+        PlanetCitizens.register();
+        PlanetRoads.register();
+        PeopleDeals.register();
     }
 
     static boolean on() {
@@ -131,12 +138,50 @@ public final class PlanetPeoples {
         return team.map(t -> Side.team(t).key()).orElseGet(() -> Side.player(player).key());
     }
 
+    /**
+     * A player who joined a team or a town since a camp met them: what the camps remember of their own key is folded
+     * into their new one, so neither their deeds nor their grudges are lost or counted twice. Only the player's own key
+     * moves: a team key is left alone, since one member may be in a town while their teammates are not.
+     */
+    static void rekey(MinecraftServer server, ServerPlayer pl) {
+        if (!(pl.level() instanceof PlanetLevel level)) return;
+        String now = team(server, pl.getUUID());
+        Optional<PlanetPeople> p = of(server, level.dimension().location().toString());
+        if (p.isEmpty()) return;
+        PlanetPeople out = p.get();
+        out = PeopleMood.rekey(out, Side.player(pl.getUUID()).key(), now);
+        if (out != p.get()) put(server, out);
+    }
+
+    /**
+     * Brief E2's hook: a team begins raising a tribe world toward cities. The people remember it kindly and the record
+     * keeps who and when; P6 builds the city over the days after.
+     */
+    public static void uplift(MinecraftServer server, String planet, String team) {
+        Optional<PlanetPeople> p = of(server, planet);
+        if (p.isEmpty() || !p.get().uplift().none()) return;
+        long day = WorldClock.day(server);
+        PlanetPeople out = p.get().withUplift(new PlanetPeople.Uplift(team, day));
+        for (int i = 0; i < out.camps().size(); i++) out = PeopleMood.remember(out, i, team, PeopleMemory.UPLIFTED, 1, day).people();
+        put(server, out);
+    }
+
+    /** Camps of a planet at Friendly with a town: each is one free House's worth of hands to its colony there. */
+    public static int friends(MinecraftServer server, String planet, UUID town) {
+        String team = Side.town(town).key();
+        return of(server, planet).map(p -> (int) p.camps().stream().filter(c -> PeopleMood.band(c, team).atLeast(PeopleMood.Band.FRIENDLY)).count()).orElse(0);
+    }
+
     // ---- once a second ----------------------------------------------------------------------------------------
 
     static void tick(MinecraftServer server) {
         long today = WorldClock.day(server);
-        Set<String> starsWithPlayers = new HashSet<>();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) starsWithPlayers.add(Integer.toString(Galaxies.at(p).address()));
+        Set<String> starsWithPlayers = new HashSet<>(), online = new HashSet<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            starsWithPlayers.add(Integer.toString(Galaxies.at(p).address()));
+            online.add(team(server, p.getUUID()));
+            rekey(server, p);
+        }
         for (ServerLevel l : server.getAllLevels()) {
             if (!(l instanceof PlanetLevel level)) continue;
             Optional<PlanetPeople> found = ensure(level);
@@ -144,9 +189,13 @@ public final class PlanetPeoples {
             PlanetPeople p = found.get();
             // Its dawns pass only while someone is in its star system.
             boolean here = PlanetId.ofDimension(p.planet()).map(id -> starsWithPlayers.contains(id.star())).orElse(false);
+            if (p.cities().isPresent()) {
+                PlanetCities.tick(level, p, here, today, online);
+                continue;
+            }
             List<PeopleSim.Event> events = List.of();
             if (here && p.day() < today) {
-                PeopleSim.Result r = PeopleSim.catchUp(p, today, PeopleRules.lands(level.recipe(), p));
+                PeopleSim.Result r = PeopleSim.catchUp(p, today, new PeopleSim.World(PeopleRules.lands(level.recipe(), p), online, PeopleDeals.options(level, p)));
                 p = r.people();
                 events = r.events();
                 put(server, p);
@@ -234,6 +283,7 @@ public final class PlanetPeoples {
     /** The name of the camp a member belongs to, or "" for anything else. */
     public static String campName(Entity e) {
         if (e.getServer() == null) return "";
+        if (PlanetCitizens.isCitizen(e)) return PlanetCitizens.cityOf(e).map(dev.primordia.core.galaxy.people.City::name).orElse("");
         return PeopleMembers.tagOf(e).flatMap(t -> of(e.getServer(), t.planet()).filter(p -> t.camp() < p.camps().size()).map(p -> p.camps().get(t.camp()).name())).orElse("");
     }
 
@@ -243,14 +293,14 @@ public final class PlanetPeoples {
     public static Optional<Camp> campAt(Level level, double x, double z) {
         if (!(level instanceof PlanetLevel) || level.getServer() == null) return Optional.empty();
         return of(level.getServer(), level.dimension().location().toString())
-                .flatMap(p -> p.camps().stream().filter(c -> PeopleRules.held(c, x, z)).findFirst());
+                .flatMap(p -> p.camps().stream().filter(c -> c.built() && PeopleRules.held(c, x, z)).findFirst());
     }
 
     /** Whether a camp of a planet's people stands within {@code range} blocks of this spot. */
     public static boolean near(Level level, BlockPos pos, int range) {
         if (!(level instanceof PlanetLevel) || level.getServer() == null) return false;
         return of(level.getServer(), level.dimension().location().toString())
-                .map(p -> p.camps().stream().anyMatch(c -> horizontal(pos.getX() + 0.5, pos.getZ() + 0.5, c) <= range)).orElse(false);
+                .map(p -> p.camps().stream().anyMatch(c -> horizontal(pos.getX() + 0.5, pos.getZ() + 0.5, c) <= range) || PlanetCities.near(p, pos.getX(), pos.getZ(), pos.getX(), pos.getZ(), range)).orElse(false);
     }
 
     /** Whether a spot is in any camp's held ground; lean, as fluids ask it each time they spread on a planet. */
@@ -258,8 +308,8 @@ public final class PlanetPeoples {
         if (!(level instanceof PlanetLevel) || level.getServer() == null) return false;
         PlanetPeople p = PlanetPeoplesData.get(level.getServer()).get().get(level.dimension().location().toString());
         if (p == null) return false;
-        for (Camp c : p.camps()) if (PeopleRules.held(c, pos.getX() + 0.5, pos.getZ() + 0.5)) return true;
-        return false;
+        for (Camp c : p.camps()) if (c.built() && PeopleRules.held(c, pos.getX() + 0.5, pos.getZ() + 0.5)) return true;
+        return PlanetCities.at(p, pos.getX() + 0.5, pos.getZ() + 0.5) != null;
     }
 
     /** Fluid never flows into held ground from outside it: lava or water poured by the ring stays out. */
@@ -314,19 +364,28 @@ public final class PlanetPeoples {
             int dx = Math.max(0, Math.max(minX - c.x(), c.x() - (minX + 15))), dz = Math.max(0, Math.max(minZ - c.z(), c.z() - (minZ + 15)));
             if (dx * dx + dz * dz <= PeopleRules.NO_COLONY * PeopleRules.NO_COLONY) return true;
         }
-        return false;
+        return PlanetCities.near(p.get(), minX, minZ, minX + 15, minZ + 15, CityRules.NO_COLONY);
     }
 
     private static boolean refused(Entity who, Level level, BlockPos pos) {
         if (!(who instanceof ServerPlayer p) || p.gameMode.isCreative()) return false;
         Optional<Camp> c = campAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
-        if (c.isEmpty()) return false;
-        Notify.bar(p, Notify.Tone.DANGER, "voyage.people.ground_held", c.get().name());
-        return true;
+        if (c.isPresent()) {
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.people.ground_held", c.get().name());
+            return true;
+        }
+        Optional<City> city = PlanetCities.cityAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        city.ifPresent(x -> Notify.bar(p, Notify.Tone.DANGER, "voyage.people.city_held", x.name()));
+        return city.isPresent();
     }
 
     private static void onBreak(BlockEvent.BreakEvent e) {
-        if (e.getLevel() instanceof Level level && refused(e.getPlayer(), level, e.getPos())) e.setCanceled(true);
+        if (!(e.getLevel() instanceof Level level) || !refused(e.getPlayer(), level, e.getPos())) return;
+        e.setCanceled(true);
+        // Nothing breaks, but trying is harm to the camp's huts and tools, and they remember it.
+        if (e.getPlayer() instanceof ServerPlayer p)
+            of(level.getServer(), level.dimension().location().toString()).ifPresent(pp -> campAt(level, e.getPos().getX() + 0.5, e.getPos().getZ() + 0.5)
+                    .filter(Camp::built).ifPresent(c -> PeopleDeals.harmed(p, pp, c)));
     }
 
     private static void onPlace(BlockEvent.EntityPlaceEvent e) {
@@ -370,11 +429,11 @@ public final class PlanetPeoples {
             how = PeopleRules.meeting(c.trait(), p.seed(), c.index(), team);
             Camp.Meeting first = how;
             long day = WorldClock.day(server);
-            edit(server, p.planet(), c.index(), x -> {
-                Camp y = x.meeting(team, first);
-                return PeopleRules.memoryOf(first, day).map(m -> y.remember(team, m)).orElse(y);
-            });
+            edit(server, p.planet(), c.index(), x -> x.meeting(team, first));
+            PeopleRules.memoryOf(first).ifPresent(kind -> PeopleDeals.remember(server, p.planet(), c.index(), team, kind, 1));
         }
+        // The people cheer an allied team's ships for good.
+        if (of(server, p.planet()).map(x -> x.allies().contains(team)).orElse(false)) how = Camp.Meeting.AWE;
         for (ServerPlayer pl : level.players())
             if (pl.distanceTo(ship) < 48 && team(server, pl.getUUID()).equals(team))
                 Notify.bar(pl, how == Camp.Meeting.SPEARS ? Notify.Tone.DANGER : Notify.Tone.NEWS, switch (how) {
@@ -388,12 +447,19 @@ public final class PlanetPeoples {
 
     // ---- the beam ---------------------------------------------------------------------------------------------
 
-    /** Whether the Lift beam may take this member: never a chief or a raider, and never one of a camp at its floor. */
-    public static boolean liftable(CreatureEntity c) {
+    /**
+     * Whether the Lift beam may take this member: never a chief or a raider, never one of a camp at its floor, and never
+     * a camp's last young one by a team while another team, not at war with it, is Liked there (the floor between teams).
+     */
+    public static boolean liftable(CreatureEntity c, ServerPlayer by) {
         Optional<PeopleMembers.Tag> t = PeopleMembers.tagOf(c);
         if (t.isEmpty() || t.get().chief() || t.get().raider() || c.getServer() == null) return false;
-        return of(c.getServer(), t.get().planet()).filter(p -> t.get().camp() < p.camps().size())
-                .map(p -> p.camps().get(t.get().camp()).population() > PeopleRules.FLOOR).orElse(false);
+        MinecraftServer server = c.getServer();
+        Optional<Camp> camp = of(server, t.get().planet()).filter(p -> t.get().camp() < p.camps().size()).map(p -> p.camps().get(t.get().camp()));
+        if (camp.isEmpty() || camp.get().population() <= PeopleRules.FLOOR) return false;
+        if ((t.get().young() || t.get().lost()) && camp.get().young() <= 1
+                && PeopleMood.shielded(camp.get(), team(server, by.getUUID()), (a, b) -> PeopleDeals.atWar(server, a, b))) return false;
+        return true;
     }
 
     /** One of a camp is lifted away: the camp is one fewer and remembers who did it. */
@@ -405,12 +471,13 @@ public final class PlanetPeoples {
         MinecraftServer server = c.getServer();
         long day = WorldClock.day(server);
         Optional<String> team = e.getPlayer().map(pl -> team(server, pl.getUUID()));
-        edit(server, t.get().planet(), t.get().camp(), x -> {
-            List<UUID> lifted = new java.util.ArrayList<>(x.lifted());
-            lifted.add(c.getUUID());
-            Camp y = x.withPopulation(x.population() - 1).withLifted(lifted);
-            return team.map(tm -> y.remember(tm, new Memory(Memory.STOLE_ONE, PeopleRules.STOLE_ONE, day))).orElse(y);
-        });
+        boolean young = t.get().young() || t.get().lost();
+        edit(server, t.get().planet(), t.get().camp(), x -> x.with(y -> {
+            y.lifted.add(c.getUUID());
+            y.population = x.population() - 1;
+            if (young) y.young = x.young() - 1;
+        }));
+        team.ifPresent(tm -> PeopleDeals.remember(server, t.get().planet(), t.get().camp(), tm, young ? PeopleMemory.STEAL_BABY : PeopleMemory.STOLE_ONE, 1));
     }
 
     /**
@@ -433,10 +500,8 @@ public final class PlanetPeoples {
         long day = WorldClock.day(server);
         Optional<String> team = e.getPlayer().map(pl -> team(server, pl.getUUID()));
         boolean wasLifted = home.get().lifted().contains(c.getUUID());
-        edit(server, t.get().planet(), t.get().camp(), x -> {
-            Camp y = x.withPopulation(x.population() + 1).withLifted(x.lifted().stream().filter(u -> !u.equals(c.getUUID())).toList());
-            return wasLifted ? team.map(tm -> y.remember(tm, new Memory(Memory.RETURNED, PeopleRules.RETURNED, day))).orElse(y) : y;
-        });
+        edit(server, t.get().planet(), t.get().camp(), x -> x.withPopulation(x.population() + 1).withLifted(x.lifted().stream().filter(u -> !u.equals(c.getUUID())).toList()));
+        if (wasLifted) team.ifPresent(tm -> PeopleDeals.remember(server, t.get().planet(), t.get().camp(), tm, PeopleMemory.RETURNED, 1));
         e.getPlayer().ifPresent(pl -> Notify.bar(pl, Notify.Tone.NEWS, "voyage.people.returned", home.get().name()));
         c.discard(); // it walks back in among the rest: the camp shows it again as one of its members
     }
@@ -454,7 +519,7 @@ public final class PlanetPeoples {
         String team = team(pl.server, pl.getUUID());
         Optional<Camp> next = ensure(level).flatMap(p -> p.camps().stream().filter(c -> !c.seen().contains(team))
                 .min(java.util.Comparator.comparingDouble(c -> horizontal(pl.getX(), pl.getZ(), c))));
-        if (next.isEmpty()) return false;
+        if (next.isEmpty()) return PlanetCities.point(pl, level, team);
         double dx = next.get().x() + 0.5 - pl.getX(), dz = next.get().z() + 0.5 - pl.getZ();
         Notify.bar(pl, Notify.Tone.HINT, "voyage.people.lens_camp", (int) Math.round(Math.hypot(dx, dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));

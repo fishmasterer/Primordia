@@ -28,8 +28,8 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public static final int PIXELS = 32;
     /** Pixels to a sixteenth of a cell, which module files count in. */
     public static final int SCALE = PIXELS / 16;
-    /** The most characters a share code may have. */
-    public static final int MAX_CODE = 3000;
+    /** The most characters a share code may have: a full build space with a different module in every cell fits. */
+    public static final int MAX_CODE = 8000;
 
     /** A paint left alone: white plates, and trim in the owner's species colour. */
     public static final int STOCK = ShipDesign.STOCK;

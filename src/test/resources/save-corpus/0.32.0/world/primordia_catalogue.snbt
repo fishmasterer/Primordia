@@ -1,0 +1,53 @@
+{
+    DataVersion: 1,
+    Pages: {
+        "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11": {
+            Favourites: ["ship:3f9a", "planet:primordia:hush"],
+            Seen: [
+                {
+                    Day: 41L,
+                    Facts: [
+                        {
+                            Key: "class",
+                            Value: "A"
+                        },
+                        {
+                            Key: "hull",
+                            Value: "150"
+                        }
+                    ],
+                    Id: "ship:3f9a",
+                    Kind: "ship",
+                    Look: "s3|Long walk|ark|far_drive|long_tank|deep_hold|plating,fuel_scoop|seeker,ward_shield,lift_beam|2e3440,d8a23a",
+                    Made: 1b,
+                    Maker: "Dana",
+                    Name: "Long walk",
+                    Where: "Hush"
+                },
+                {
+                    Day: 12L,
+                    Id: "building:primordia:house",
+                    Kind: "building",
+                    Look: "primordia:house",
+                    Maker: "Oakmere",
+                    Name: "House",
+                    Where: "@minecraft:overworld"
+                }
+            ]
+        }
+    },
+    Shelf: [
+        {
+            Card: {
+                Day: 41L,
+                Id: "ship:3f9a",
+                Kind: "ship",
+                Look: "s3|Long walk|ark|far_drive|long_tank|deep_hold|plating,fuel_scoop|seeker,ward_shield,lift_beam|2e3440,d8a23a",
+                Maker: "Dana",
+                Name: "Long walk",
+                Where: ""
+            },
+            Owner: "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11"
+        }
+    ]
+}

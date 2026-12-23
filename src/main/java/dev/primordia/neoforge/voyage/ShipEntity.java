@@ -1547,6 +1547,10 @@ public class ShipEntity extends LivingEntity {
         anim.tell(ShipAnim.On.SHIELD, wardUp() ? 1 : 0);
         anim.tell(ShipAnim.On.HIT, hurtTime / 10.0);
         anim.tell(ShipAnim.On.ENERGY, energyShown() / (100.0 * Math.max(1, stats.tank())));
+        // Its tools look where its pilot does, which every game already knows: a rider's head turns for all to see.
+        Entity eye = getControllingPassenger();
+        anim.tell(ShipAnim.On.AIM, eye == null ? 0 : net.minecraft.util.Mth.wrapDegrees(eye.getYHeadRot() - getYRot()) / 180.0);
+        anim.tell(ShipAnim.On.TILT, eye == null ? 0 : (eye.getXRot() + nose) / 90.0);
         if (onGround() && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
         down = onGround();
         sideWas = g[0];
@@ -1629,6 +1633,16 @@ public class ShipEntity extends LivingEntity {
     }
 
     // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
+
+    /** Its plot in the ships' world, or 0, for tests. */
+    public int forTestsPlot() {
+        return ShipTools.record(this).map(dev.primordia.core.voyage.ShipRecord::plot).orElse(0);
+    }
+
+    /** Adrift (B1 step 4): only an AI ship can be. A player's ship never is. */
+    public boolean adrift() {
+        return false;
+    }
 
     /** Whether its hull was shot away and no dock has mended enough of it yet: it limps, can't fight and can't be hurt. */
     public boolean crippled() {

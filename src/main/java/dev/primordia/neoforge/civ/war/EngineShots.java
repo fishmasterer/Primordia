@@ -24,6 +24,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -37,7 +38,7 @@ import java.util.function.Predicate;
  * foot is a light hit with its engine's crew behind it, so it can be sidestepped or braced like any other. No block is
  * ever changed.
  */
-final class EngineShots {
+public final class EngineShots {
     private EngineShots() {}
 
     /** One shot, from its first warning until it lands. */
@@ -81,11 +82,12 @@ final class EngineShots {
     /**
      * An engine takes aim.
      *
+     * @param crew      whose shot it is, or null for none anyone can see
      * @param foe       who its shot may hurt
      * @param works     asked when the shot leaves: false if the crew fell or the engine was hit meanwhile
      * @param onRelease run as the shot leaves
      */
-    static void aim(ServerLevel level, EngineRules.Kind kind, LivingEntity crew, Vec3 from, LivingEntity target, Predicate<LivingEntity> foe,
+    public static void aim(ServerLevel level, EngineRules.Kind kind, @Nullable LivingEntity crew, Vec3 from, LivingEntity target, Predicate<LivingEntity> foe,
                     BooleanSupplier works, Runnable onRelease) {
         shots.get().add(new Shot(level, kind, crew, from, target, foe, works, onRelease));
         level.playSound(null, BlockPos.containing(from), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.HOSTILE, 1.2f, 1.3f);
@@ -178,6 +180,10 @@ final class EngineShots {
             v.hurt(source, (float) s.kind.damage);
             return;
         }
+        if (e instanceof dev.primordia.neoforge.voyage.ShipEntity) {
+            e.hurt(source, (float) s.kind.damage);
+            return;
+        }
         if (e.hurt(source, (float) EngineRules.onFoot(s.kind)) && s.kind == EngineRules.Kind.FIRE_POTS) e.igniteForSeconds(EngineRules.POT_BURNS);
     }
 
@@ -196,7 +202,7 @@ final class EngineShots {
     }
 
     /** Whether nothing solid stands between an engine and its target. */
-    static boolean clear(ServerLevel level, Vec3 from, LivingEntity t) {
+    public static boolean clear(ServerLevel level, Vec3 from, LivingEntity t) {
         return level.clip(new ClipContext(from, t.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, t))
                 .getType() == HitResult.Type.MISS;
     }

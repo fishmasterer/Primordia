@@ -253,6 +253,7 @@ public final class ShipTools {
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - cost(ship, part));
         ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
+        dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(part.id, cooldown));
     }
@@ -638,11 +639,17 @@ public final class ShipTools {
         for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.DANGER, "voyage.tool.ward_broke");
     }
 
-    /** A Static lance struck a ship: sparks, and a Corsair with its engines stopped gives up its cargo. */
+    /**
+     * A Static lance struck a ship: sparks. A Corsair with its engines stopped limps while its shield holds and is adrift
+     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's, the Gloam's) gives
+     * up its cargo as before.
+     */
     static void lanced(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, ship.getX(), ship.getY() + 1, ship.getZ(), 20, 1, 0.6, 1, 0.3);
-        if (ship instanceof Voids.CorsairEntity c && Combat.stopped(ship.powerWanted().engines(), ship.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES)))
-            c.giveUp(by.getEntity() instanceof ServerPlayer sp ? sp : null);
+        if (!(ship instanceof Voids.CorsairEntity c) || !c.enginesOut()) return;
+        ServerPlayer sp = by.getEntity() instanceof ServerPlayer p ? p : null;
+        if (c.canDisable()) c.checkAdrift(sp);
+        else c.giveUp(sp);
     }
 
     private static boolean bomb(ServerPlayer p, ShipEntity ship) {
@@ -743,6 +750,7 @@ public final class ShipTools {
      */
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
+        dev.primordia.neoforge.voyage.people.PlanetCities.struck(level, at.x, at.z, shooter);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
             if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);
@@ -790,6 +798,8 @@ public final class ShipTools {
 
     /** A ship left with nobody aboard is safe from other players while nobody of its owner's town is there to answer. */
     static boolean spared(MinecraftServer server, ShipEntity ship, @Nullable Entity by) {
+        // While its pilot is inside a prize, no player can hurt their ship: a pilot who is away can't defend it (boarding design 7).
+        if (by != null && playerBehind(server, by).isPresent() && Boarding.pilotAboard(server, ship)) return true;
         if (ship.owner() == null || by == null || playerBehind(server, by).isEmpty() || !ship.getPassengers().isEmpty() || !Rides.inside(ship).isEmpty()) return false;
         Set<UUID> side = new HashSet<>();
         RivalCities.townOf(server, ship.owner()).ifPresent(town -> side.addAll(RivalCities.members(server, town)));
