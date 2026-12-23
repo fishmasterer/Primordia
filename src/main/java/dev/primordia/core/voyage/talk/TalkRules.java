@@ -89,6 +89,7 @@ public final class TalkRules {
             case "ship" -> yes ? Say.SHIP_LENT : Say.SHIP_HOME;
             case "star" -> Say.STAR_SOLD;
             case "job" -> Say.JOB_DONE;
+            case "drop" -> Say.JOB_FAILED;
             case "licence", "buyship" -> Say.YARD_SOLD;
             case "tone_warm" -> Say.OPENING_WARM;
             case "tone_proud" -> Say.OPENING_PROUD;

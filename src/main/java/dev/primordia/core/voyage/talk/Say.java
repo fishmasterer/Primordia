@@ -16,7 +16,7 @@ public enum Say {
     // Something was done.
     SOLD, BOUGHT, GIFT(Claim.UP), GIFT_CRAVED(Claim.UP), GIFT_SHRUG, PACT, EMBASSY, ALLIED(Claim.UP), ALLIANCE_ENDED(Claim.DOWN),
     WAR(Claim.DOWN), PEACE(Claim.UP), DEMAND_MET(Claim.DOWN), DEMAND_REFUSED(Claim.DOWN), SHIP_LENT, SHIP_HOME, STAR_SOLD,
-    JOB_DONE(Claim.UP), YARD_SOLD, REFUSED,
+    JOB_DONE(Claim.UP), JOB_FAILED(Claim.DOWN), YARD_SOLD, REFUSED,
     // Kind words and hard ones, from the Diplomacy topic.
     COMPLIMENT(Claim.UP), INSULT(Claim.DOWN),
     /** Something was done that moved nothing: what is said in place of a claim that would not be true. */

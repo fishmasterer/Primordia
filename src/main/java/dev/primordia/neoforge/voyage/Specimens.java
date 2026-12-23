@@ -384,4 +384,8 @@ public final class Specimens {
     public static boolean forTestsTake(ServerPlayer p, ShipEntity ship, Entity e) {
         return mayLift(p, ship, e) && take(p, ship, e);
     }
+
+    public static String forTestsSpecies(Entity e) {
+        return species(e);
+    }
 }

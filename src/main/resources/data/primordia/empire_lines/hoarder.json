@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "job_failed", "temperament": ["hoarder"], "lines": ["Nothing finished, nothing paid, and our trust spent besides.", "You cost us time. Time is the one thing we cannot store.", "We keep count of everything, {town}. This too."]},
     {"say": "no_effect", "temperament": ["hoarder"], "lines": ["It is ours, and it changes nothing.", "Take what you think it buys. It buys nothing more.", "We keep it. We give nothing back."]},
     {"say": "greet_first", "temperament": ["hoarder"], "lines": ["You come near the Kiln. Its last warmth is ours. Turn back, {town}.", "Another moth to the dying fire. We are {empire}. There is nothing for you here.", "We keep the dusk. You are not wanted in it."]},
     {"say": "greet", "temperament": ["hoarder"], "lines": ["The warmth is ours.", "You are still here, {player}.", "{town}. The dusk remembers you.", "Speak into the dark, then."]},

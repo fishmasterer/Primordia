@@ -423,4 +423,307 @@ public final class SpaceJobGameTests {
             forget(r);
         }
     }
+
+
+    // ---- J2: jobs that fail, six more kinds, chains -----------------------------------------------------------
+
+    private static boolean remembers(ShipToolsGameTests.Rig r, String empire, String kind) {
+        return dev.primordia.neoforge.voyage.Standing.forTestsMemories(r.p.server, r.town.id(), empire).values().stream().anyMatch(m -> m.kind().equals(kind));
+    }
+
+    private static int open(MinecraftServer server, ShipToolsGameTests.Rig r, EmpireJob.Kind kind) {
+        return (int) Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().filter(j -> j.kind() == kind).count();
+    }
+
+    /** Whether this very job is still open: another of its kind may be offered in its place. */
+    private static boolean still(MinecraftServer server, ShipToolsGameTests.Rig r, EmpireJob job) {
+        return Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().anyMatch(job::same);
+    }
+
+    /** A test moon for one test, with the pilot flown there. */
+    private static String toMoon(GameTestHelper helper, ShipToolsGameTests.Rig r, String name, List<PlanetRecipe> made) {
+        PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-" + name + helper.getLevel().getGameTime(), 0), 79);
+        made.add(recipe);
+        ServerLevel moon = RuntimePlanets.make(r.p.server, recipe);
+        for (int x = 0; x <= 5; x++) for (int z = 0; z <= 5; z++) moon.setChunkForced(x, z, true); // room for raiders round the pilot
+        r.flyTo(moon, over(moon, 40, 40, 6));
+        return recipe.id().dimension();
+    }
+
+    /**
+     * A deadline counts only days someone of the town was online: a Round's six days run out over six days played,
+     * however many pass with nobody on, and then it fails and the empire minds.
+     */
+    @GameTest(template = "floor", batch = "space_job_deadline", timeoutTicks = 100)
+    public static void aDeadlineCountsOnlyDaysPlayedAndThenTheJobFails(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        try {
+            friends(r);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(EmpireJob.Kind.ROUND, "moonsalt|a|b|c", 3, 48, 6).offered()));
+            helper.assertTrue(Jobs.forTestsRows(r.p, r.town.id(), EMPIRE).getCompound(0).getInt("Left") == 6, "The board shows six days left");
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.voyage.JobDeeds.forTestsDawn(server, java.util.Set.of());
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).left() == 6, "Days nobody played don't count");
+            for (int i = 0; i < 5; i++) dev.primordia.neoforge.voyage.JobDeeds.forTestsDawn(server, java.util.Set.of(r.town.id()));
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).lastDay(), "Five days played: the last day");
+            int before = dev.primordia.neoforge.voyage.Standing.forTestsTotal(server, r.town.id(), EMPIRE);
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsDawn(server, java.util.Set.of(r.town.id()));
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().noneMatch(j -> j.target().equals("moonsalt|a|b|c")), "The sixth: it fails");
+            helper.assertTrue(remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.JOB_FAILED)
+                    && dev.primordia.neoforge.voyage.Standing.forTestsTotal(server, r.town.id(), EMPIRE) < before, "And they mind");
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().noneMatch(j -> j.kind() == EmpireJob.Kind.SURVEY && j.left() >= 0),
+                    "A survey offered in its place has no deadline");
+            helper.succeed();
+        } finally {
+            forget(r);
+        }
+    }
+
+    /** Dropping a job at the hail fails it, and the speaker answers in kind; your own town's jobs can't be dropped. */
+    @GameTest(template = "floor", batch = "space_job_drop", timeoutTicks = 100)
+    public static void droppingAJobFailsIt(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        try {
+            friends(r);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BALANCE, "primordia:nowhere", 3, 30, 6));
+            helper.assertTrue(Empires.act(r.p, place(server), "drop", "0", false), "Dropped");
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().noneMatch(j -> j.target().equals("primordia:nowhere")) && remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.JOB_FAILED), "It failed, and they remember");
+            helper.assertTrue(dev.primordia.core.voyage.talk.TalkRules.reply("drop", true, -2, false, false) == dev.primordia.core.voyage.talk.Say.JOB_FAILED, "The speaker minds");
+            Jobs.forTestsPut(server, r.town.id(), Jobs.TOWN, new EmpireJob(EmpireJob.Kind.SURVEY, "x", 1, 10, 0));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.JobDeeds.forTestsDrop(r.p, r.town.id(), Jobs.TOWN, 0), "Your town's own can't be dropped");
+            helper.succeed();
+        } finally {
+            forget(r);
+        }
+    }
+
+    /** Defend: the raiders come on its last day to someone of the town on that planet; beaten, it is done and paid. Missed, it fails. */
+    @GameTest(template = "floor", batch = "space_job_defend", timeoutTicks = 100, skyAccess = true)
+    public static void defendJobRaidersComeOnTheDayAndAreBeaten(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        List<PlanetRecipe> made = new java.util.ArrayList<>();
+        String raider = Empires.core().orElseThrow().getKey();
+        try {
+            friends(r);
+            String moon = toMoon(helper, r, "defend", made);
+            EmpireJob job = new EmpireJob(EmpireJob.Kind.DEFEND, moon + "|" + raider, 1, 30, 7).offered();
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job));
+            String key = dev.primordia.neoforge.voyage.JobDeeds.forTestsKey(EMPIRE, job);
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsRaids(r.p);
+            helper.assertTrue(Empires.forTestsJobParty(key).isEmpty(), "Nobody comes before the day");
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job.withLeft(1)));
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsRaids(r.p);
+            var party = Empires.forTestsJobParty(key).orElse(null);
+            helper.assertTrue(party != null && !Empires.forTestsMembers(party).isEmpty(), "On the day, the raiders come");
+            Empires.forTestsMembers(party).forEach(CreatureEntity::discard);
+            Empires.forTestsStep(server);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "Beaten: done");
+            int money = Money.balance(r.p), pay = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).pay();
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + pay, "Handed in and paid");
+
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job.withLeft(1)));
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsDawn(server, java.util.Set.of(r.town.id()));
+            helper.assertTrue(!still(server, r, job) && remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.JOB_FAILED), "The day missed: it fails");
+            helper.succeed();
+        } finally {
+            made.forEach(m -> RuntimePlanets.drop(server, m.id()));
+            forget(r);
+        }
+    }
+
+    /** Strike: the victim's garrison turns out at its post; beaten, the giver is glad and the victim is not. */
+    @GameTest(template = "floor", batch = "space_job_strike", timeoutTicks = 100, skyAccess = true)
+    public static void strikeJobGarrisonBeatenPleasesTheGiver(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        List<PlanetRecipe> made = new java.util.ArrayList<>();
+        String victim = Empires.core().orElseThrow().getKey();
+        try {
+            friends(r);
+            String moon = toMoon(helper, r, "strike", made);
+            EmpireJob job = new EmpireJob(EmpireJob.Kind.STRIKE, moon + "|" + victim, 1, 30, 7);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job));
+            String key = dev.primordia.neoforge.voyage.JobDeeds.forTestsKey(EMPIRE, job);
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsRaids(r.p);
+            var party = Empires.forTestsJobParty(key).orElse(null);
+            helper.assertTrue(party != null && !Empires.forTestsMembers(party).isEmpty(), "The garrison turns out");
+            Empires.forTestsMembers(party).forEach(CreatureEntity::discard);
+            Empires.forTestsStep(server);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "Beaten: done");
+            helper.assertTrue(remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.SHARED_ENEMY), "The giver remembers a shared enemy");
+            helper.assertTrue(remembers(r, victim, dev.primordia.core.voyage.EmpireDeeds.BUILDING_BROKEN), "The victim remembers what was broken");
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job));
+            helper.assertTrue(Empires.act(r.p, place(server), "drop", "0", false) && !still(server, r, job), "Dropped, it fails");
+            helper.succeed();
+        } finally {
+            made.forEach(m -> RuntimePlanets.drop(server, m.id()));
+            forget(r);
+        }
+    }
+
+    /** Balance: a grazer and a hunter set down there and a plant dropped there mend the food web. */
+    @GameTest(template = "floor", batch = "space_job_balance", timeoutTicks = 100, skyAccess = true)
+    public static void balanceJobNeedsAGrazerAHunterAndAPlant(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        List<PlanetRecipe> made = new java.util.ArrayList<>();
+        try {
+            friends(r);
+            String moon = toMoon(helper, r, "balance", made);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BALANCE, moon, 3, 30, 6));
+            ServerLevel level = r.p.serverLevel();
+            Cow cow = EntityType.COW.create(level);
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsReleased(r.p, cow, moon);
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsReleased(r.p, EntityType.COW.create(level), moon);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "A grazer counts once");
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsReleased(r.p, EntityType.WOLF.create(level), moon);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 2, "Then a hunter");
+            r.p.getInventory().clearContent();
+            r.p.drop(new ItemStack(Items.DANDELION, 3), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3, "And a plant dropped there");
+            helper.assertTrue(r.p.getInventory().countItem(Items.DANDELION) == 2, "Only one plant is taken");
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
+            helper.succeed();
+        } finally {
+            r.p.getInventory().clearContent();
+            made.forEach(m -> RuntimePlanets.drop(server, m.id()));
+            forget(r);
+        }
+    }
+
+    /** Cull: bring down that species there, but end it and the empire remembers; a Warden fails the job for it. */
+    @GameTest(template = "floor", batch = "space_job_cull", timeoutTicks = 200, skyAccess = true)
+    public static void cullJobCountsKillsButNeverTheLast(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        friends(r);
+        onPlanet(helper, r, "cull", (level, planet) -> {
+            var body = dev.primordia.neoforge.voyage.PlanetLife.species(level, dev.primordia.neoforge.voyage.Planets.get(planet).orElseThrow()).get(0);
+            String species = body.id().toString();
+            EmpireJob cull = new EmpireJob(EmpireJob.Kind.CULL, planet + "|" + species, 3, 26, 6);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, cull);
+            List<CreatureEntity> herd = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                CreatureEntity c = Primordia.CREATURE.get().create(level);
+                c.setGenome(body);
+                BlockPos at = over(level, 36 + i, 44, 0);
+                c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+                level.addFreshEntity(c);
+                herd.add(c);
+            }
+            shoot(r, herd.get(0));
+            shoot(r, herd.get(1));
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 2, "Two brought down");
+            // The rest of that species there go, but one: bringing it down ends the species.
+            level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, r.p.getBoundingBox().inflate(200),
+                    x -> x != herd.get(2) && species.equals(Specimens.forTestsSpecies(x))).forEach(net.minecraft.world.entity.Entity::discard);
+            shoot(r, herd.get(2));
+            helper.assertTrue(remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED), "Ending the species is remembered");
+            boolean warden = Empires.get(EMPIRE).map(Empire::trait).filter("warden"::equals).isPresent();
+            helper.assertTrue(warden ? !still(server, r, cull) : Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3,
+                    warden ? "A Warden fails the job for it" : "Others count it");
+            helper.succeed();
+        });
+    }
+
+    /** Cheer: do what the post's people ask there; a lot of the spice it asks for is taken where it is dropped. */
+    @GameTest(template = "floor", batch = "space_job_cheer", timeoutTicks = 100, skyAccess = true)
+    public static void cheerJobIsDoneByWhatThePeopleAsk(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        List<PlanetRecipe> made = new java.util.ArrayList<>();
+        try {
+            friends(r);
+            String moon = toMoon(helper, r, "cheer", made);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.CHEER, moon + "|flowers", 2, 22, 7));
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsCheered(r.p, "music");
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 0, "Not what they asked");
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsCheered(r.p, "flowers");
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsCheered(r.p, "flowers");
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 2, "Flowers planted there");
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
+
+            EmpireJob spice = new EmpireJob(EmpireJob.Kind.CHEER, moon + "|spice", 1, 22, 7);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, spice);
+            Spice wants = dev.primordia.neoforge.voyage.JobDeeds.forTestsCheerSpice(server, spice);
+            r.p.getInventory().clearContent();
+            r.p.drop(new ItemStack(Empires.item(wants), SpiceRules.LOT), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "A lot of " + wants.id + " dropped there");
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, spice);
+            helper.assertTrue(Empires.act(r.p, place(server), "drop", "0", false) && !still(server, r, spice), "Dropped, it fails");
+            helper.succeed();
+        } finally {
+            r.p.getInventory().clearContent();
+            made.forEach(m -> RuntimePlanets.drop(server, m.id()));
+            forget(r);
+        }
+    }
+
+    /** Round: spice to each stop in order, each but the last paying a part at once, the last paying the rest at hand-in. */
+    @GameTest(template = "floor", batch = "space_job_round", timeoutTicks = 100, skyAccess = true)
+    public static void roundJobPaysAtEachStopInOrder(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        List<PlanetRecipe> made = new java.util.ArrayList<>();
+        try {
+            friends(r);
+            String moon = toMoon(helper, r, "round", made);
+            EmpireJob job = new EmpireJob(EmpireJob.Kind.ROUND, "moonsalt|" + moon + "|primordia:elsewhere|" + moon, 3, 48, 6).offered();
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job));
+            r.p.getInventory().clearContent();
+            int money = Money.balance(r.p);
+            r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && Money.balance(r.p) == money + 12, "The first stop, paid a quarter: " + (Money.balance(r.p) - money));
+            r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "The second stop is elsewhere: in order");
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(job.kind(), job.target(), 3, 0, 2, 48, 6, "")));
+            money = Money.balance(r.p);
+            r.p.getInventory().clearContent();
+            r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3 && Money.balance(r.p) == money, "The last stop pays nothing yet");
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 48 - 2 * 12, "The rest at hand-in");
+            helper.succeed();
+        } finally {
+            r.p.getInventory().clearContent();
+            made.forEach(m -> RuntimePlanets.drop(server, m.id()));
+            forget(r);
+        }
+    }
+
+    /** A chain is offered one step at a time by an empire of its temperament; a failed step ends it for ten days. */
+    @GameTest(template = "floor", batch = "space_job_chain", timeoutTicks = 100)
+    public static void aChainIsOfferedInOrderAndEndsOnAFailedStep(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        String giver = EmpireRealms.realms(server).keySet().stream().filter(id -> Empires.get(id).map(e -> !e.core() && e.trait().equals("trader")).orElse(false))
+                .sorted().findFirst().orElse(null);
+        try {
+            helper.assertTrue(giver != null, "A Trader empire");
+            Relations.restore(server, Side.town(r.town.id()), Empire.side(giver), new Relation(20, Stance.NEUTRAL, 0, 0, 0));
+            Jobs.forTestsPut(server, r.town.id(), giver, List.of());
+            EmpireJob step = Jobs.forTestsOpen(server, r.town.id(), giver).stream().filter(j -> !j.chain().isEmpty()).findFirst().orElse(null);
+            helper.assertTrue(step != null && step.chain().equals("primordia:trader_long_road#0") && step.kind() == EmpireJob.Kind.DELIVER && step.left() == 6,
+                    "The first step, with its deadline: " + step);
+            helper.assertTrue(step.text().startsWith("A buyer is waiting"), "In the chain's words");
+            int i = Jobs.forTestsOpen(server, r.town.id(), giver).indexOf(step);
+            r.p.getInventory().add(new ItemStack(Empires.item(Spice.byId(step.target()).orElseThrow()), step.need()));
+            String at = EmpireLand.STAR + EmpireRealms.realms(server).get(giver).home();
+            helper.assertTrue(Empires.act(r.p, at, "job", String.valueOf(i), false), "Handed in");
+            helper.assertTrue(dev.primordia.neoforge.voyage.JobDeeds.forTestsChains(server, r.town.id(), giver).get("primordia:trader_long_road").step() == 1, "On to the second step");
+            EmpireJob second = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 1, 10, 5).withChain("primordia:trader_long_road#1", "x");
+            Jobs.forTestsPut(server, r.town.id(), giver, List.of(second));
+            helper.assertTrue(Empires.act(r.p, at, "drop", "0", false), "The second step dropped");
+            var st = dev.primordia.neoforge.voyage.JobDeeds.forTestsChains(server, r.town.id(), giver).get("primordia:trader_long_road");
+            helper.assertTrue(st.step() == 0 && st.failed() == WorldClock.day(server), "The chain ends, back to the start");
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), giver).stream().allMatch(j -> j.chain().isEmpty()), "And is not offered again for now");
+            helper.succeed();
+        } finally {
+            r.p.getInventory().clearContent();
+            if (giver != null) EmpireRealms.forTestsForget(server, r.town.id(), r.p.getUUID(), giver);
+            forget(r);
+        }
+    }
 }

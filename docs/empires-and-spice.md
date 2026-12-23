@@ -183,8 +183,8 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
-chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job never expires and is replaced only when
-it is done. Your home town offers three too, from the galaxy map at your home star.
+chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job is replaced only when it is done or
+fails. Your home town offers three too, from the galaxy map at your home star; they never fail.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
 empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
@@ -233,6 +233,43 @@ Empires (not your town) also ask for four more:
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
+
+### Jobs that fail, six more kinds, and chains (brief J2)
+
+**Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a
+Defend job 2 (the raid comes on the last); the rest have none, and neither do your town's own jobs or the written
+favours. A day counts only at a dawn after someone of the town was online (memory-only: a restart loses at most a
+day's count). The Jobs topic shows the days left, in red on the last. A job out of days fails, and so does one
+dropped with the small cross on its card: it goes, the empire remembers a `job_failed` (twice over for Defend), the
+town hears of it, and the speaker answers a drop with a `job_failed` line in its temperament's voice.
+
+| Job | Offered when | Done when | Pays |
+| --- | --- | --- | --- |
+| Defend (`DEFEND`, `planet\|raider`) | the empire runs a Trade Post, and has an enemy at war with it, else the Gloam | on its last day, someone of the town on that planet meets the raider's war party (`Empires.raise`), and beats it | 12 + 6 a raider, +7 |
+| Strike (`STRIKE`, `planet\|victim`) | another empire's Trade Post, of an empire at war with the giver that the town isn't allied with | on that planet, the victim's garrison turns out once a day; beat it. The giver remembers a `shared_enemy`, the victim a `building_broken` | 30, +7 |
+| Balance (`BALANCE`, planet; `base` holds the parts) | one of their worlds with life | a grazer and a hunter set down there by Lift beam (a creature's diet, or a Minecraft animal's kind) and a plant of the food web dropped there | 30, +6 |
+| Cull (`CULL`, `planet\|species`) | one of their worlds with life | 8 of that species brought down there by the town. If none is left within 128 blocks after a kill, the species counts as ended: a `species_ended`, and a Warden fails the job | 26, +6 |
+| Cheer (`CHEER`, `planet\|ask`) | the empire runs a Trade Post | what the post asks, drawn by seed: a lot of the spice it craves dropped there, 8 small flowers planted there, or a record played on a jukebox there | 22, +7 |
+| Round (`ROUND`, `spice\|a\|b\|c`) | three Trade Posts exist (theirs first) | a lot of the spice dropped at each in turn; each stop but the last pays a quarter at once, and handing in pays the rest | 48 in all, +6 |
+
+**Chains** (`core/voyage/JobChain`, `data/primordia/job_chains/*.json`: `title`, `temperament`, `steps` of
+`{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,
+each step drawn from what it could ask now and told in the step's words (on hover when other jobs share the board).
+After the last step it pays `money` and remembers a `job_done` of size `standing`. A failed step ends the chain; it
+can be offered again 10 days later (`JobChain.AGAIN`). Six ship: Warlike, Scholar, Trader, Builder, Devout and
+Warden. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
+
+| Spore | Primordia | Difference, and why |
+| --- | --- | --- |
+| Missions have time limits and fail | Deliver, Round and Defend have deadlines, counted only on days the town plays | fair to towns that are away |
+| Abandoning a mission costs relations | dropping costs a `job_failed`, and the speaker minds | none |
+| Defend a planet from raiders | defend a post on its raid day | the raid comes to a post, not a home world |
+| Destroy an enemy's turrets | beat its garrison | posts have no turret block to break |
+| Balance an ecosystem | release a grazer and a hunter and drop a plant | none to speak of |
+| Kill a pest species | bring down 8, never all | ending it costs standing, and a Warden fails you |
+| Make a colony happy (music, spice, buildings) | spice, flowers or a record, drawn by seed | there is no Minstrel tool or happiness building yet |
+| Deliver to several planets | Round, paying at each stop | none |
+| Mission chains | written chains by temperament | rewards are money and standing; licences and relic leads are not given yet |
 
 **Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disaster
 mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in

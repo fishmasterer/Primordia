@@ -326,6 +326,8 @@ public final class EmpireRealms {
     static final class Board {
         int serial, done;
         final List<EmpireJob> open = new ArrayList<>();
+        /** Where the town stands with each of this giver's chains of jobs, by chain id. */
+        final Map<String, dev.primordia.core.voyage.JobChain.State> chains = new TreeMap<>();
     }
 
     /** World data {@code primordia_realms}. Keys of two parts are {@link Empires#key}: town, then empire unless said. */
@@ -415,6 +417,17 @@ public final class EmpireRealms {
                 ListTag open = new ListTag();
                 v.open.forEach(j -> open.add(Jobs.write(j)));
                 e.put("Open", open);
+                if (!v.chains.isEmpty()) {
+                    CompoundTag ch = new CompoundTag();
+                    v.chains.forEach((id, st) -> {
+                        CompoundTag x = new CompoundTag();
+                        x.putInt("Step", st.step());
+                        x.putLong("Failed", st.failed());
+                        x.putBoolean("Finished", st.finished());
+                        ch.put(id, x);
+                    });
+                    e.put("Chains", ch);
+                }
                 b.put(k, e);
             });
             tag.put("Land", l);
@@ -535,6 +548,11 @@ public final class EmpireRealms {
                 board.serial = b.getCompound(k).getInt("Serial");
                 board.done = b.getCompound(k).getInt("Done");
                 for (Tag t : b.getCompound(k).getList("Open", Tag.TAG_COMPOUND)) Jobs.read((CompoundTag) t).ifPresent(board.open::add);
+                CompoundTag ch = b.getCompound(k).getCompound("Chains");
+                for (String id : ch.getAllKeys()) {
+                    CompoundTag x = ch.getCompound(id);
+                    board.chains.put(id, new dev.primordia.core.voyage.JobChain.State(x.getInt("Step"), x.getLong("Failed"), x.getBoolean("Finished")));
+                }
                 d.boards.put(k, board);
             }
             ints(tag.getCompound("Pacts"), d.pacts);

@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "job_failed", "temperament": ["builder"], "lines": ["Half a wall is no wall. You left us with half a wall.", "We had planned around your work. Now the plans fall down.", "A builder finishes, {player}. You did not."]},
     {"say": "no_effect", "temperament": ["builder"], "lines": ["Noted. It adds nothing to the plans.", "We have counted that already. It counts no higher.", "The ledger is full on that line."]},
     {"say": "greet_first", "temperament": ["builder"], "lines": ["Hm. A new ship. Not badly made. We are {empire}; we build. What does {town} build?", "Welcome to {star}. Mind the scaffolding. We are {empire}.", "New neighbours. Good. Neighbours mean roads, and we like roads. {empire} greets you."]},
     {"say": "greet", "temperament": ["builder"], "mood": ["warm", "pleased"], "lines": ["{player}! Come and see what we have finished since last time.", "{town}. Solid people. Always glad to talk.", "Good, you are here. We wanted your opinion on something."]},

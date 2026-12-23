@@ -1,0 +1,20 @@
+{
+  "title": "The Long Road",
+  "temperament": "trader",
+  "steps": [
+    {
+      "kind": "deliver",
+      "text": "A buyer is waiting and our holds are empty. Bring the spice; we take a fair cut."
+    },
+    {
+      "kind": "bring",
+      "text": "A rich client wants something grown on our world. Bring it, and we split the profit."
+    },
+    {
+      "kind": "round",
+      "text": "Now the big one: three ports, one cargo, in order. Every stop pays."
+    }
+  ],
+  "money": 140,
+  "standing": 8
+}
