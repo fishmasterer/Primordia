@@ -107,6 +107,7 @@ public final class AdventureGameTests {
         BlockPos site = start.site(), end = start.end();
         hold(level, site, 32, true);
         hold(level, end, 32, true);
+        for (ServerPlayer p : List.of(a, b)) p.teleportTo(level, 0.5, 200, 600.5, 0, 0); // out of its reach, or the game's own second puts the ruin up before the ground is looked at
         List<Map<BlockPos, BlockState>> was = new ArrayList<>();
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(level, site) && ready(level, end), "Waiting for the site's chunks")).thenExecute(() -> {
             was.add(ground(level, site));
@@ -160,6 +161,8 @@ public final class AdventureGameTests {
             UUID wreck = run(p, level).wreck();
             helper.assertTrue(wreck != null && level.getEntity(wreck) != null && run(p, level).goal() == 0, "The ship lies there, and standing by it isn't being in it");
             helper.assertTrue(!Adventures.forTestsBoard(other, wreck), "Another party isn't let in");
+            int hulk = level.getEntity(wreck).getId();
+            for (boolean claim : new boolean[]{true, false}) helper.assertTrue(!dev.primordia.neoforge.voyage.Hulks.decide(p, hulk, claim) && level.getEntity(wreck) != null, "It is no hulk to claim or strip, even for its party");
             helper.assertTrue(Adventures.forTestsBoard(p, wreck) && Interiors.is(p.level()), "Its own party goes in on foot");
             Adventures.forTestsSecond(server);
             helper.assertTrue(run(p, level).goal() == 1, "Being inside is the first goal");
@@ -188,12 +191,52 @@ public final class AdventureGameTests {
         }).thenWaitUntil(() -> closed(helper, level)).thenSucceed();
     }
 
+    /** With colonies all round where ships land, a site is well clear of every one, or there is no room for it. */
+    private static void offColonies(GameTestHelper helper, PlanetLevel level, ServerPlayer p) {
+        MinecraftServer server = level.getServer();
+        String planet = level.recipe().id().dimension();
+        List<UUID> towns = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            UUID town = UUID.randomUUID();
+            towns.add(town);
+            double angle = i * Math.PI / 3;
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(town, planet, planet, (int) (Math.cos(angle) * 130), 64, (int) (Math.sin(angle) * 130), 0));
+        }
+        if (Adventures.forTestsStart(p, p.getUUID(), "primordia:red_mother", "")) {
+            BlockPos at = run(p, level).site();
+            for (int i = 0; i < 6; i++)
+                helper.assertTrue(Math.hypot(at.getX() - Math.cos(i * Math.PI / 3) * 130, at.getZ() - Math.sin(i * Math.PI / 3) * 130) >= 94, "It is clear of a colony's ground");
+        }
+        for (UUID town : towns) dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, town);
+        Adventures.forget(server, planet);
+        helper.assertTrue(Adventures.forTestsRun(server, p.getUUID(), planet).isEmpty(), "A planet that is gone takes its adventures with it");
+    }
+
+    /** A ruin's own blocks give nothing when they are broken; the planet's still do. */
+    private static void minesNothing(GameTestHelper helper, PlanetLevel level, BlockPos site) {
+        BlockPos ruin = null;
+        for (BlockPos at : BlockPos.betweenClosed(site.offset(-12, 0, -12), site.offset(12, 8, 12)))
+            if (Adventures.forTestsOfRuin(level, at) && !level.getBlockState(at).isAir()) {
+                ruin = at.immutable();
+                break;
+            }
+        helper.assertTrue(ruin != null, "The ruin stands");
+        var box = new net.minecraft.world.phys.AABB(site).inflate(20);
+        int before = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
+        level.destroyBlock(ruin, true);
+        helper.assertTrue(level.getBlockState(ruin).isAir() && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size() == before, "A ruin's block drops nothing");
+        level.setBlock(ruin, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        level.destroyBlock(ruin, true);
+        helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size() == before + 1, "What a player put there does");
+    }
+
     /** A stone kept from what comes for it, then a beast with a name: its fall ends it. A captain's first time gives gear. */
     @GameTest(template = "floor", batch = "adventure_beast", timeoutTicks = PATIENCE)
     public static void redMotherIsCalledAndBeaten(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         PlanetLevel level = planet(helper, "adventure-beast");
         ServerPlayer p = lands(helper, level);
+        offColonies(helper, level, p);
         helper.assertTrue(Adventures.forTestsStart(p, p.getUUID(), "primordia:red_mother", ""), "There is room for it");
         BlockPos site = run(p, level).site();
         hold(level, site, 32, true);
@@ -201,6 +244,7 @@ public final class AdventureGameTests {
             to(p, level, site);
             Adventures.forTestsSecond(server);
             Adventures.forTestsSecond(server);
+            minesNothing(helper, level, site);
             helper.assertTrue(run(p, level).goal() == 1 && run(p, level).foes().size() >= 2, "The first wave comes as the defence starts");
             CreatureEntity won = (CreatureEntity) run(p, level).foes().stream().map(level::getEntity).filter(java.util.Objects::nonNull).findFirst().orElseThrow();
             won.tame(p);

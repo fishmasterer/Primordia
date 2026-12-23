@@ -362,6 +362,7 @@ public final class RuntimePlanets {
         if (then == Then.DROP) {
             RuntimePlanetData.KIND.get(server).remove(id);
             Seas.forget(server, id.dimension());
+            dev.primordia.neoforge.voyage.Adventures.forget(server, id.dimension());
         }
         Set<Long> claimed = claimed(server, id);
         RegionStorageInfo info = new RegionStorageInfo(server.storageSource.getLevelId(), key(id), "chunk");

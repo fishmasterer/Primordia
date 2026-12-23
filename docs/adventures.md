@@ -13,9 +13,10 @@ Small written missions on foot, as Spore's captains go on. Rules are in `core/vo
 
 It begins when one of the party lands on the planet. A party is a town, or a player with none. It has **a site of its own**:
 a ruin put up from the planet's own blocks 90 to 170 blocks or more from the landing, on dry, level ground. A site is never within 48
-blocks of claimed land (a colony's too), 64 of a planet people's town, or 200 of another party's site, so two towns with the
+blocks of claimed land or of the ground an Outpost works, 64 of a planet people's camp or city, or 200 of another party's site, so two towns with the
 same adventure play apart. When it ends and nobody is within 40 blocks, the ruin is taken away and the ground is as it was,
 but for what a player has put there since. None of it counts as a change to the planet (`PlanetChanges.byItself`).
+Until then its blocks drop nothing when broken, and blasts leave them standing. A sanctuary planet has no adventures.
 
 | Goal | What to do | Lost when |
 | --- | --- | --- |
@@ -31,7 +32,8 @@ come again when somebody returns.
 
 **Aboard a ship** (`"site": "derelict"`): a Hauler that came down lies at the site. Use it to go in by its Bay door. Its rooms
 are a boarding's plot, with a boarding's rules (`Boarding.enterWreck`): players never hurt each other, a player who falls wakes
-outside at half health and can go back once. The rooms are cleared when it ends.
+outside at half health and can go back once. The rooms are cleared when it ends,
+and given back to other boardings ten seconds after the last player leaves them. The ship can't be claimed, stripped or flown.
 
 A foe or beast somebody wins over, or knocks out, is theirs to keep trying for: it isn't taken away with the rest.
 
@@ -67,3 +69,4 @@ tried again the next day.
 five. A derelict has no `escort` or `defeat`: its rooms are too small. A name in `who` is at most 24 letters for a creature.
 
 Save: world data `primordia_adventures` (format `adventures` v1): what is on, the ground to put back, and who has finished what.
+A planet that is dropped takes its adventures and their saved ground with it.

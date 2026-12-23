@@ -18,6 +18,7 @@ import dev.primordia.core.voyage.GearRules;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.adventure.Adventure;
 import dev.primordia.core.voyage.adventure.Adventure.Act;
 import dev.primordia.core.voyage.adventure.Adventure.Goal;
@@ -63,12 +64,15 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -256,6 +260,15 @@ public final class Adventures {
                 e.setCancellationResult(InteractionResult.FAIL);
             }
         });
+        // A ruin is only lent: its blocks give nothing, so going again can't be a quarry, and blasts leave it standing.
+        bus.addListener((BlockDropsEvent e) -> {
+            if (!ofRuin(e.getLevel(), e.getPos(), e.getState())) return;
+            e.getDrops().clear();
+            e.setDroppedExperience(0);
+        });
+        bus.addListener((ExplosionEvent.Detonate e) -> {
+            if (e.getLevel() instanceof PlanetLevel level) e.getAffectedBlocks().removeIf(pos -> ofRuin(level, pos, level.getBlockState(pos)));
+        });
         // What is carried takes every blow its carrier takes.
         bus.addListener((LivingDamageEvent.Post e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getNewDamage() <= 0) return;
@@ -263,6 +276,25 @@ public final class Adventures {
                 l.hits++;
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1f, 0.7f);
             }
+        });
+    }
+
+    /** Whether this is a block of a ruin an adventure put up and has yet to take away. */
+    private static boolean ofRuin(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!(level instanceof PlanetLevel made)) return false;
+        Book b = Data.get(level.getServer()).get();
+        if (b.ground().isEmpty()) return false;
+        String on = "|" + Planets.dim(made) + "|";
+        for (var e : b.ground().entrySet()) if (e.getKey().contains(on) && SiteBuilder.isPut(e.getValue(), pos, state)) return true;
+        return false;
+    }
+
+    /** A planet is gone for good: so are the adventures on it, and the ground kept for them. What was finished there stays finished. */
+    public static void forget(MinecraftServer server, String planet) {
+        for (Run r : List.copyOf(Data.get(server).get().runs().values())) if (r.planet().equals(planet)) end(server, r, null, List.of(), false);
+        Data.get(server).update(b -> {
+            Map<String, SiteBuilder.Undo> g = new HashMap<>(b.ground());
+            return g.keySet().removeIf(k -> k.contains("|" + planet + "|")) ? new Book(b.serial(), b.runs(), Map.copyOf(g), b.finished()) : b;
         });
     }
 
@@ -282,7 +314,9 @@ public final class Adventures {
         String id = ids.get(r.nextInt(ids.size()));
         Star s = stars.get(r.nextInt(stars.size()));
         Adventure a = Adventure.REGISTRY.get(id).orElseThrow();
-        return List.of(new EmpireJob(EmpireJob.Kind.ADVENTURE, id + "|" + StarPlanets.id(s.address(), r.nextInt(s.planets().size())).dimension(), 1, a.pay() + (int) Math.round(from.distance(s) / 4), a.standing()));
+        String planet = StarPlanets.id(s.address(), r.nextInt(s.planets().size())).dimension();
+        if (Sanctuaries.is(server, planet)) return List.of();
+        return List.of(new EmpireJob(EmpireJob.Kind.ADVENTURE, id + "|" + planet, 1, a.pay() + (int) Math.round(from.distance(s) / 4), a.standing()));
     }
 
     private static String id(EmpireJob j) {
@@ -364,6 +398,7 @@ public final class Adventures {
     @Nullable
     private static int[] spot(PlanetLevel level, Adventure a, String planet, long seed) {
         MinecraftServer server = level.getServer();
+        if (Sanctuaries.is(server, planet)) return null; // what comes for a party would come for the animals kept there
         var pads = level.recipe().script().pads();
         int px = pads.isEmpty() ? 0 : pads.getFirst().x(), pz = pads.isEmpty() ? 0 : pads.getFirst().z();
         List<int[]> taken = new ArrayList<>();
@@ -375,9 +410,9 @@ public final class Adventures {
             int x = px + by[0], z = pz + by[1];
             if (!AdventureRules.apart(x, z, taken, AdventureRules.APART)) continue;
             if (level.recipe().sites().stream().anyMatch(s -> s.covers(x, z, reach + 8))) continue;
-            if (!free(level, x, z, reach + AdventureRules.CLEAR_OF_LAND)) continue;
+            if (!free(level, x, z, reach + AdventureRules.CLEAR_OF_LAND) || PlanetPeoples.near(level, new BlockPos(x, 64, z), 64)) continue;
             Integer y = flat(level, x, z, reach, uneven);
-            if (y == null || PlanetPeoples.near(level, new BlockPos(x, y, z), 64) || !SiteBuilder.untouched(level, x, z, reach)) continue;
+            if (y == null || !SiteBuilder.untouched(level, x, z, reach)) continue;
             int far = a.goals().stream().mapToInt(Goal::distance).max().orElse(0);
             int[] end = {x, z};
             if (far > 0) {
@@ -389,11 +424,13 @@ public final class Adventures {
         return null;
     }
 
-    /** Whether nobody holds land within this of a place. */
+    /** Whether nobody holds land within this of a place: no claim, and no ground an Outpost works. */
     private static boolean free(PlanetLevel level, int x, int z, int reach) {
         for (int dx = -reach; dx <= reach + 15; dx += 16) for (int dz = -reach; dz <= reach + 15; dz += 16)
             if (Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(x + Math.min(dx, reach), 64, z + Math.min(dz, reach))).isPresent()) return false;
-        return true;
+        String dim = Voyage.dim(level);
+        double off = TerraRules.REACH + reach;
+        return Voyage.Data.get(level.getServer()).allOutposts().stream().noneMatch(o -> o.dim().equals(dim) && o.distanceSq(x, z) < off * off);
     }
 
     @Nullable
@@ -413,7 +450,7 @@ public final class Adventures {
         for (int i = 0; i < 12; i++) {
             double angle = (turn + i) * Math.PI / 6;
             int ex = x + (int) Math.round(Math.cos(angle) * far), ez = z + (int) Math.round(Math.sin(angle) * far);
-            if (SiteBuilder.ground(level, ex, ez).isPresent() && free(level, ex, ez, 8)) return new int[]{ex, ez};
+            if (SiteBuilder.ground(level, ex, ez).isPresent() && free(level, ex, ez, 8) && !PlanetPeoples.near(level, new BlockPos(ex, 64, ez), 16)) return new int[]{ex, ez};
         }
         return null;
     }
@@ -788,6 +825,12 @@ public final class Adventures {
             super(type, level);
         }
 
+        /** Nobody's to claim or strip, not even its party's: it pays only what the adventure pays. */
+        @Override
+        boolean isFor(ServerPlayer p) {
+            return false;
+        }
+
         @Override
         public InteractionResult interact(Player player, InteractionHand hand) {
             if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) goIn(p, this);
@@ -926,12 +969,11 @@ public final class Adventures {
 
     /** Makes a planet's adventures as if they had never been, but for what was finished. */
     public static void forTestsForget(MinecraftServer server, String planet) {
-        for (Run r : List.copyOf(Data.get(server).get().runs().values())) if (r.planet().equals(planet)) end(server, r, null, List.of(), false);
-        Data.get(server).update(b -> {
-            Map<String, SiteBuilder.Undo> g = new HashMap<>(b.ground());
-            g.keySet().removeIf(k -> k.contains("|" + planet + "|"));
-            return new Book(b.serial(), b.runs(), Map.copyOf(g), b.finished());
-        });
+        forget(server, planet);
+    }
+
+    public static boolean forTestsOfRuin(ServerLevel level, BlockPos pos) {
+        return ofRuin(level, pos, level.getBlockState(pos));
     }
 
     /** Where in a wreck's rooms its thing stands, once it is open. */

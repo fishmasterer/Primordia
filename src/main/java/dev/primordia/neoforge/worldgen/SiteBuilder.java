@@ -127,6 +127,13 @@ public final class SiteBuilder {
         return true;
     }
 
+    /** Whether what stands here is still what the ruin put here. */
+    public static boolean isPut(Undo u, BlockPos pos, BlockState now) {
+        if (Math.abs(pos.getX() - u.x()) > 32 || Math.abs(pos.getZ() - u.z()) > 32) return false;
+        int i = u.at().indexOf(pos.asLong());
+        return i >= 0 && now.is(u.blocks().get(u.put().get(i)).getBlock());
+    }
+
     /** Takes a ruin away: the ground is as it was, but for what somebody has put there since. */
     public static void clear(PlanetLevel level, Undo u) {
         PlanetChanges.byItself(level, () -> {
