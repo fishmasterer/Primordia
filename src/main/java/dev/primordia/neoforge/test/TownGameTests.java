@@ -3777,6 +3777,36 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             var raiders = dev.primordia.neoforge.voyage.ColonyThreats.forTestsParty(outpost);
             helper.assertTrue(raiders.size() == 3, "Three raiders come: " + raiders.size());
+            // Spore's raid: ships with jobs. Two fighters and a raider for a small colony.
+            var kinds = raiders.stream().map(r -> ((dev.primordia.neoforge.voyage.Voids.CorsairEntity) r).kind()).sorted().toList();
+            helper.assertTrue(kinds.equals(java.util.List.of(dev.primordia.core.voyage.fight.ShipKind.FIGHTER, dev.primordia.core.voyage.fight.ShipKind.FIGHTER,
+                    dev.primordia.core.voyage.fight.ShipKind.RAIDER)), "Two fighters and a raider: " + kinds);
+            var thief = raiders.stream().map(dev.primordia.neoforge.voyage.Voids.CorsairEntity.class::cast)
+                    .filter(r -> r.kind() == dev.primordia.core.voyage.fight.ShipKind.RAIDER).findFirst().orElseThrow();
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            dev.primordia.neoforge.voyage.Empires.forTestsStored(server, outpost, 40);
+            int hadSpice = dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key());
+            java.util.Set<BlockPos> raidGround = new java.util.HashSet<>();
+            for (BlockPos q : BlockPos.betweenClosed(site.offset(-6, -2, -6), site.offset(6, 4, 6))) if (!end.getBlockState(q).isAir()) raidGround.add(q.immutable());
+            thief.teleportTo(outpost.x() + 0.5, outpost.y() + 4.5, outpost.z() + 0.5);
+            for (int i = 0; i < 20 && thief.carry() == 0; i++) {
+                thief.teleportTo(outpost.x() + 0.5, outpost.y() + 4.5, outpost.z() + 0.5);
+                dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            }
+            int took = hadSpice - dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key());
+            helper.assertTrue(took == hadSpice / 4 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
+            thief.hurt(end.damageSources().playerAttack(p), 1000);
+            var cased = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, thief.getBoundingBox().inflate(4), dev.primordia.neoforge.voyage.ColonyThreats::isCase);
+            helper.assertTrue(cased.stream().mapToInt(e -> e.getItem().getCount()).sum() == took, "Brought down, it drops what it took in a case");
+            ServerPlayer outsider = TestPlayers.mock(helper);
+            helper.assertTrue(dev.primordia.neoforge.voyage.ColonyThreats.mayOpen(p, cased.get(0)) && !dev.primordia.neoforge.voyage.ColonyThreats.mayOpen(outsider, cased.get(0)),
+                    "The robbed town opens it first");
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "With the raider down, the raid is over");
+            boolean same = true;
+            for (BlockPos q : BlockPos.betweenClosed(site.offset(-6, -2, -6), site.offset(6, 4, 6))) same &= raidGround.contains(q) == !end.getBlockState(q).isAir();
+            helper.assertTrue(same, "No raid ship breaks a block");
+            cased.forEach(net.minecraft.world.entity.Entity::discard);
             raiders.forEach(net.minecraft.world.entity.Entity::discard);
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "Beaten, it is over");

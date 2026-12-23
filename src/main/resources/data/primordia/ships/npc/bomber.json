@@ -1,0 +1,8 @@
+{
+  "kind": "bomber",
+  "hull": 1.6,
+  "speed": 0.6,
+  "weapon": { "damage": 3, "every": 80 },
+  "targets": ["buildings", "turrets"],
+  "charge": { "every": 6, "hits": 1 }
+}

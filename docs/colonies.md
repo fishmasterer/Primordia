@@ -77,6 +77,15 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
+- A raid is Corsair ships with jobs, Spore's raid (brief W1, `core/voyage/fight/RaidRules`, kinds in
+  `data/primordia/ships/npc/<kind>.json`): **fighters** go for the team's ships and players, then the watchtowers;
+  **bombers** drop a charge every 6 seconds on the nearest building, and three charges knock a watchtower out until the
+  raid ends (no block is ever broken); the **raider** hovers over the Outpost block for 20 seconds, takes the share the
+  standing turrets allow (the same cap as above), and runs. Bring it down before it gets 96 blocks away (or 25 seconds)
+  and it drops the spice in a case only the robbed town can take from for 5 minutes, then anyone; it lies 10 minutes.
+  Bring every raider down before it takes anything and the rest break off. The size follows the colony's worth (its
+  finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
+  bomber at 8. Blights are still the planet's own creatures gone mad.
 
 ## Debug commands (operators)
 

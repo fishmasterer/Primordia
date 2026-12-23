@@ -1,0 +1,8 @@
+{
+  "kind": "raider",
+  "hull": 1.0,
+  "speed": 1.1,
+  "weapon": { "damage": 3, "every": 60 },
+  "targets": ["store"],
+  "hold": 20
+}
