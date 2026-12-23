@@ -26,14 +26,23 @@ public final class NightRules {
      * members, less one for each lit campfire by the Totem.
      */
     public static int prowlers(int population, int fires, int roll) {
-        if (population < MIN_MEMBERS || roll >= CHANCE) return 0;
+        return prowlers(population, fires, roll, CHANCE);
+    }
+
+    /** As above, with the chance in 100 from the wild events director's {@code night_prowlers} file. */
+    public static int prowlers(int population, int fires, int roll, int chance) {
+        if (population < MIN_MEMBERS || roll >= chance) return 0;
         int pack = Math.min(MAX_PROWLERS, 1 + population / 5);
         return Math.max(0, pack - Math.max(0, fires));
     }
 
     /** Whether the fires alone would have kept tonight's pack off. */
     public static boolean firesHeld(int population, int fires, int roll) {
-        return prowlers(population, 0, roll) > 0 && prowlers(population, fires, roll) == 0;
+        return firesHeld(population, fires, roll, CHANCE);
+    }
+
+    public static boolean firesHeld(int population, int fires, int roll, int chance) {
+        return prowlers(population, 0, roll, chance) > 0 && prowlers(population, fires, roll, chance) == 0;
     }
 
     /** Campfires the tracker asks for: enough to keep off the biggest pack this tribe draws. */

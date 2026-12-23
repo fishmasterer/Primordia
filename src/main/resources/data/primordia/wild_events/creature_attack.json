@@ -1,0 +1,10 @@
+{
+  "kind": "creature_attack",
+  "check_minutes": 1,
+  "chance": 0.06,
+  "duration_seconds": 120,
+  "cooldown_days": 1,
+  "where": { "sky": true },
+  "stages": ["creature"],
+  "numbers": { "site_distance": 48 }
+}
