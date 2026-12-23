@@ -104,7 +104,7 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
-        GALAXY_REACH = b.comment("How many stars the galaxy has in all, with those past its core. 0: only the core. Not finished: no empires live out there yet.",
+        GALAXY_REACH = b.comment("How many stars the galaxy has in all, with those past its core. 0: only the core. Not finished: the galaxy map can't show so many well yet.",
                 "A world can be given more at any time, and nothing in it moves. It never loses any, so this can't be undone.")
                 .defineInRange("galaxyReach", 0, 0, dev.primordia.core.galaxy.Galaxy.MOST);
         OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",

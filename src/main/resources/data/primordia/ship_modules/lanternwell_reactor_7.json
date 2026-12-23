@@ -9,7 +9,7 @@
   "cost": {"minecraft:iron_ingot": 7, "minecraft:copper_ingot": 9, "minecraft:glowstone": 2},
   "unlock": "rank6",
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "join": ["front", "back", "up", "down"],
   "skin": {"hull": "F4F2EA", "trim": "C8A24A", "engine": "505A66", "glow": "FFE28A"},
   "boxes": [
     [3.5, 2, 3.5, 12.5, 13, 12.5, "glass"],

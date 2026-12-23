@@ -467,13 +467,13 @@ Holds,Pantry,Pantry hold 4,1,A,5,cargo=27;mass=35;hull=6;power=0
 Holds,Pantry,Pantry hold 5,4,A,6,cargo=36;mass=46;hull=6;power=0
 Holds,Pantry,Pantry hold 6,4,B,4,cargo=36;mass=42;hull=6;power=0
 Holds,Pantry,Pantry hold 7,4,B,9,cargo=54;mass=63;hull=6;power=0
-Holds,Pannier,Pannier vault 1,4,A,1,cargo=9;mass=24;hull=4;power=0;hidden=9
-Holds,Pannier,Pannier vault 2,4,A,6,cargo=18;mass=42;hull=4;power=0;hidden=18
-Holds,Barrow,Barrow vault 1,1,A,1,cargo=9;mass=21;hull=4;power=0;hidden=9
-Holds,Creel,Creel vault 1,4,A,1,cargo=9;mass=22;hull=4;power=0;hidden=9
-Holds,Creel,Creel vault 2,4,A,6,cargo=18;mass=40;hull=4;power=0;hidden=18
-Holds,Coffer,Coffer vault 1,4,A,1,cargo=9;mass=20;hull=4;power=1;hidden=9
-Holds,Coffer,Coffer vault 2,1,A,6,cargo=18;mass=36;hull=4;power=1;hidden=18
+Holds,Pannier,Pannier vault 1,4,A,1,cargo=9;mass=24;hull=4;power=0;found=90
+Holds,Pannier,Pannier vault 2,4,A,6,cargo=18;mass=42;hull=4;power=0;found=80
+Holds,Barrow,Barrow vault 1,1,A,1,cargo=9;mass=21;hull=4;power=0;found=90
+Holds,Creel,Creel vault 1,4,A,1,cargo=9;mass=22;hull=4;power=0;found=90
+Holds,Creel,Creel vault 2,4,A,6,cargo=18;mass=40;hull=4;power=0;found=80
+Holds,Coffer,Coffer vault 1,4,A,1,cargo=9;mass=20;hull=4;power=1;found=90
+Holds,Coffer,Coffer vault 2,1,A,6,cargo=18;mass=36;hull=4;power=1;found=80
 Docking collars,Handclasp,Handclasp collar,1,A,1,hull=6;mass=12
 Docking collars,Handclasp slim,Handclasp slim collar,4,A,1,hull=3;mass=7
 Docking collars,Crossing,Crossing collar,4,A,3,hull=8;mass=15
@@ -498,13 +498,13 @@ Landing gear,Sandpiper,Sandpiper gear 4,4,B,6,carry=420;mass=33;hull=6
 Landing gear,Pin,Pin gear 1,4,A,1,carry=140;mass=8;hull=1
 Landing gear,Pin,Pin gear 2,1,B,4,carry=280;mass=20;hull=3
 Landing gear,Pin,Pin gear 3,4,C,7,carry=460;mass=35;hull=5
-Equipment,Equipment,Baffle 1,4,A,2,found=-15% Corsair finds;mass=5;hull=3
-Equipment,Equipment,Baffle 2,1,A,4,found=-30% Corsair finds;mass=6;hull=4
-Equipment,Equipment,Baffle 3,4,A,7,found=-50% Corsair finds;mass=7;hull=5
+Equipment,Equipment,Baffle 1,4,A,2,found=85;mass=5;hull=3
+Equipment,Equipment,Baffle 2,1,A,4,found=70;mass=6;hull=4
+Equipment,Equipment,Baffle 3,4,A,7,found=50;mass=7;hull=5
 Equipment,Equipment,Hunch,4,A,6,lock=-25% lock time;mass=4
-Equipment,Equipment,Grounding mesh,1,A,6,em=half EM pip loss;refill=+10%;mass=8;power=1
+Equipment,Equipment,Grounding mesh,1,A,6,em=50;refill=110;mass=8;power=1
 Equipment,Equipment,Quiet bell,4,A,8,"use=drops raised AI shields within 24 blocks by a quarter, every 90 s;mass=16;power=2"
-Equipment,Equipment,Chaff pods,1,A,5,lock=locks on this ship take 50% longer;mass=8
+Equipment,Equipment,Chaff pods,1,A,5,lock=150;mass=8
 Equipment,Equipment,Mirror scale,4,A,8,use=a light hit on a raised shield does 15% less;mass=10;power=1
 Equipment,Equipment,Shy skin,4,A,7,use=AI ships hit 10% less while no weapon was fired for 10 s;mass=12;power=1
 Equipment,Equipment,Seed reactor,1,A,5,make=2;mass=14

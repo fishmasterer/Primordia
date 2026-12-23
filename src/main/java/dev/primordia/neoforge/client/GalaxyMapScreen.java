@@ -1264,6 +1264,23 @@ public class GalaxyMapScreen extends Screen {
         return y;
     }
 
+    /** Each hazard by what it takes from a body, as the HUD shows it there, and its name. */
+    private int hazards(GuiGraphics g, List<Hazard> list, int x, int y, int w) {
+        int at = x;
+        for (Hazard h : list) {
+            String name = Tidepool.tr("voyage.hazard." + h.id);
+            int wide = 11 + font.width(name);
+            if (at > x && at + wide > x + w) {
+                at = x;
+                y += 10;
+            }
+            Tidepool.icon(g, "hazard_" + h.id, at, y - 1);
+            g.drawString(font, name, at + 11, y, T.text(), false);
+            at += wide + 6;
+        }
+        return y + 10;
+    }
+
     private void star(GuiGraphics g, int x, int y, int w) {
         Dot d = stars.get(star);
         g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, title(d), w)), x, y, T.head(), false);
@@ -1324,7 +1341,7 @@ public class GalaxyMapScreen extends Screen {
             y = wrap(g, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, w, T.muted());
             // The hazards share a line or two, so all four of the Kiln's fit.
             if (!p.hazardList().isEmpty()) {
-                y = wrap(g, String.join(" · ", p.hazardList().stream().map(h -> Tidepool.tr("voyage.hazard." + h.id)).toList()), x, y, w, T.text());
+                y = hazards(g, p.hazardList(), x, y, w);
                 if (cover.contains(world.id)) {
                     int pct = (int) Math.round(cover.getDouble(world.id) * 100);
                     y = wrap(g, Tidepool.tr("voyage.chart.cover", pct), x, y, w, pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);

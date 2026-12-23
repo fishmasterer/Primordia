@@ -215,7 +215,7 @@ public final class Land {
         public static Frame of(ShipLayout.Placed of, double[] middle) {
             ShipLayout.Placed p = of.heart(); // as ShipMesh.middle
             double cell = ShipLayout.PIXELS / 16.0;
-            return new Frame(new double[]{(p.x() - ShipClass.C.x0 + 0.5) * Rooms.ACROSS + 0.5, (p.y() + 0.5) * Rooms.UP + 0.5, (p.z() - ShipClass.C.z0 + 0.5) * Rooms.ACROSS + 0.5},
+            return new Frame(new double[]{(p.x() - Rooms.CELL_X + 0.5) * Rooms.ACROSS + 0.5, (p.y() + 0.5) * Rooms.UP + 0.5, (p.z() - Rooms.CELL_Z + 0.5) * Rooms.ACROSS + 0.5},
                     middle, cell / Rooms.ACROSS, cell / Rooms.UP);
         }
 

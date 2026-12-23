@@ -106,6 +106,10 @@ public final class ShipyardTests {
         onAController();
         collars();
         bigModules();
+        counterparts();
+        equipment();
+        powerIsShort();
+        bigShips();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -125,7 +129,8 @@ public final class ShipyardTests {
         for (var e : Modules.all().entrySet()) {
             ModuleVariant v = e.getValue();
             // A ramp lies out of its door, where nothing can hit it.
-            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5
+                    && b.x1() <= 16 * v.size().wide() + 1.5 && b.y1() <= 16 * v.size().high() + 1.5 && b.z1() <= 16 * v.size().length() + 1.5);
             check(e.getKey() + " says what it does and keeps to its cell but for trimmings", !v.name().isBlank() && !v.description().isBlank() && inCell);
             check(e.getKey() + "'s open face isn't one that joins", v.open() == null || !v.joins().contains(v.open()));
         }
@@ -845,7 +850,9 @@ public final class ShipyardTests {
         for (String id : Modules.BUNDLED) for (Placed p : Snap.points(DART, id, 1, false))
             good &= ShipClass.A.holds(p.x(), p.y(), p.z()) && DART.at(p.x(), p.y(), p.z()).isEmpty() && !codes(FlightCheck.of(DART.place(p), ALL)).contains(Code.LOOSE);
         check("every gold point is free, in the box and joins the ship", good);
-        for (String id : Modules.BUNDLED) check("a " + id + " has somewhere to go on a Dart", !Snap.points(DART, id, 0, false).isEmpty());
+        ShipLayout haven = classC();
+        for (String id : Modules.BUNDLED) check("a " + id + " has somewhere to go on a Dart, or on a ship of its class", !Snap.points(DART, id, 0, false).isEmpty()
+                || Modules.get(id).orElseThrow().shipClass() == ShipClass.C && !Snap.points(without(haven, ModuleKind.COCKPIT), id, 0, false).isEmpty());
         Placed right = Snap.at(DART, "wing", 4, 1, 1, 0, false).orElseThrow();
         List<Placed> pair = Snap.placed(DART, right, true);
         check("the mirror places both sides", pair.size() == 2 && pair.get(1).x() == 0 && pair.get(1).flip() != right.flip() && !codes(FlightCheck.of(DART.place(pair.get(0)).place(pair.get(1)), ALL)).contains(Code.LOOSE));
@@ -1015,7 +1022,8 @@ public final class ShipyardTests {
             double[] seat = m.seats()[0];
             double x = seat[0] * 16 - m.origin()[0], feet = (seat[1] - 0.6) * 16 - m.origin()[1], z = seat[2] * 16 - m.origin()[2];
             double top = feet + SteerRules.HIGH * 16, half = SteerRules.LONG * 8, side = SteerRules.WIDE * 8;
-            boolean covered = z - half >= -2 && z + half <= ShipLayout.PIXELS + 2;
+            double cell = new Placed(e.getKey(), 0, 0, 0).heart().z() * ShipLayout.PIXELS;
+            boolean covered = z - half >= cell - 2 && z + half <= cell + ShipLayout.PIXELS + 2;
             String gap = "";
             for (double at = z - half; at <= z + half; at += 1) for (double across : new double[]{x - side * 0.5, x, x + side * 0.5}) {
                 double over = 0;
@@ -1478,7 +1486,7 @@ public final class ShipyardTests {
         // An eye in the rooms looks out from the same place on the hull.
         ShipLayout ship = ShipLayout.starter(Hull.DART);
         for (Placed p : ship.modules()) for (Placed q : ship.modules()) {
-            double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - ShipClass.C.x0) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - ShipClass.C.z0) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
+            double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - Rooms.CELL_X) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - Rooms.CELL_Z) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
             check("the middle of a room is the middle of its module", Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) < 1e-4);
         }
     }
@@ -1493,7 +1501,7 @@ public final class ShipyardTests {
         for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {
             Rooms.Corner c = Rooms.corner(plot);
             check("plot " + plot + " is its own", seen.add(c));
-            for (int d : new int[]{0, Rooms.LONG, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
+            for (int d : new int[]{0, Rooms.LOW_X, Rooms.LOW_Z, Rooms.LONG, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
         }
         check("nowhere is no plot", Rooms.plotAt(-600, 0) == 0 && Rooms.plotAt(0, -600) == 0 && Rooms.plotAt(1000 * Rooms.APART, 0) == 0);
         List<ShipLayout> ships = new java.util.ArrayList<>();
@@ -1568,7 +1576,7 @@ public final class ShipyardTests {
         }
         check(s.name() + ": the shell has no holes", !leak);
         check(s.name() + ": every room is reached", r.pieces().keySet().containsAll(r.facing().keySet()) && been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
-        check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= 0 && p.y() >= 0 && p.z() >= 0 && p.x() < Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LONG));
+        check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= Rooms.LOW_X && p.y() >= 0 && p.z() >= Rooms.LOW_Z && p.x() < Rooms.LOW_X + Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LOW_Z + Rooms.LONG));
         for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
     }
 
@@ -1803,6 +1811,121 @@ public final class ShipyardTests {
                 && FlightCheck.of(DART, ALL).stream().noneMatch(i -> i.code() == Code.ROOM));
     }
 
+    /** Once a ship can have every sort of gun, no reactor runs the best of everything: at most four fifths of it, so its pilot chooses. */
+    static void powerIsShort() {
+        for (int rank = 4; rank <= 10; rank++) for (ShipClass c : ShipClass.values()) {
+            int made = 0, other = 0, turret = 0, engine = 0;
+            Map<String, Integer> guns = new HashMap<>();
+            Map<ModuleKind, Integer> one = new HashMap<>();
+            for (String id : Modules.BUNDLED) {
+                ModuleVariant v = Modules.get(id).orElseThrow();
+                int opens = java.util.Arrays.stream(v.unlock().split("\\+")).filter(u -> u.startsWith("rank")).mapToInt(u -> Integer.parseInt(u.substring(4))).max().orElse(1);
+                if (opens > rank || v.shipClass().compareTo(c) > 0) continue;
+                if (v.kind() == ModuleKind.REACTOR) made = Math.max(made, v.gives().make());
+                else if (v.gives().turret() > 0) turret = Math.max(turret, v.power());
+                else if (v.gun() != null) guns.merge(v.gun().tool().id, v.power(), Math::max);
+                else if (v.kind() == ModuleKind.ENGINE) engine = Math.max(engine, v.power());
+                else if (v.kind().single) one.merge(v.kind(), v.power(), Math::max);
+            }
+            for (int p : guns.values()) other += p;
+            for (int p : one.values()) other += p;
+            int wants = other + 4 * turret + (2 + c.ordinal()) * engine;
+            check("rank " + rank + ", class " + c + ": the best reactor makes " + made + " of the " + wants + " the best parts want", made <= wants * 0.8);
+        }
+    }
+
+    /** Class C grew to 9 across and 15 along: a warship and a flagship fit, and nothing about a ship from before is any different. */
+    static void bigShips() {
+        check("class C is 9 by 5 by 15 about the same middle", ShipClass.C.wide == 9 && ShipClass.C.high == 5 && ShipClass.C.length == 15 && ShipClass.C.x0 == -2 && ShipClass.C.z0 == -4);
+        check("a plot's corner is where it always was", Rooms.CELL_X == -1 && Rooms.CELL_Z == -1 && Rooms.corner(1).equals(new Rooms.Corner(4, 64, 4)));
+        // Every cell of the build space has a sign of its own, and the ones there were are written as they were.
+        boolean good = true;
+        Set<String> seen = new HashSet<>();
+        for (int x = ShipClass.C.x0; x < ShipClass.C.x0 + 9; x++) for (int z = ShipClass.C.z0; z < ShipClass.C.z0 + 15; z++) {
+            ShipLayout one = ShipLayout.empty("x").place(new Placed("hold", x, 1, z, 1, true));
+            String code = one.encode();
+            good &= seen.add(code) && ShipLayout.decode(code).orElseThrow().equals(one) && code.startsWith(x < -1 || z < -1 || z > 8 ? "m3|" : "m1|");
+            ShipLayout coat = one.withCoats(List.of(new ShipLayout.Coat(x, 1, z, 0x102030, -1, -1)));
+            good &= coat.coats().size() == 1 && ShipLayout.decode(coat.encode()).orElseThrow().equals(coat);
+        }
+        check("every cell reads back", good);
+        check("the last cells are a and b, the first z, y and x", ShipLayout.empty("x").place(new Placed("hold", -2, 0, 10)).encode().equals("m3|x|-,-,-||hold=z0b|")
+                && ShipLayout.decode("m3|x|-,-,-||hold=30x,309|").orElseThrow().modules().stream().map(Placed::z).sorted().toList().equals(List.of(-4, -1)));
+        ShipLayout high = ShipLayout.decode("m3|x|-,-,-||hold=0a0|").orElseThrow();
+        check("a cell too high still reads back, for the flight check to refuse", ShipLayout.decode(high.encode()).orElseThrow().equals(high));
+        for (String bad : new String[]{"m1|x|-,-||hold=z0b", "m2|x|-,-,-||hold=z0b|", "m3|x|-,-,-||hold=c0b|", "m3|x|-,-||hold=z0b", "m3|x|-,-,-||hold=z0b,z0b|"})
+            check("refused: " + bad, ShipLayout.decode(bad).isEmpty());
+        // A flagship from end to end: a line of holds down the middle, a wing of them to each side.
+        ShipLayout flag = classC();
+        String before = flag.encode();
+        Rooms.Shell was = Rooms.of(flag);
+        for (int z = ShipClass.C.z0; z < ShipClass.C.z0 + 15; z++) if (flag.at(2, 2, z).isEmpty()) flag = flag.place(new Placed("hold", 2, 2, z));
+        for (int x = ShipClass.C.x0; x < ShipClass.C.x0 + 9; x++) if (flag.at(x, 2, -4).isEmpty()) flag = flag.place(new Placed("hold", x, 2, -4));
+        check("it is all inside class C: " + FlightCheck.of(flag, ALL), !codes(FlightCheck.of(flag, ALL)).contains(Code.OUTSIDE) && !codes(FlightCheck.of(flag, ALL)).contains(Code.LOOSE));
+        wholeInside(flag.withName("Flagship"));
+        check("its code is read back", ShipLayout.decode(flag.encode()).orElseThrow().equals(flag) && flag.encode().startsWith("m3|"));
+        Rooms.Shell now = Rooms.of(flag);
+        check("adding on doesn't move the rooms there were", now.entry().equals(was.entry()) && now.posts().helm().equals(was.posts().helm())
+                && was.pieces().keySet().stream().allMatch(q -> now.at(q.x(), q.y(), q.z()) != null) && !before.startsWith("m3|"));
+        check("a ship that reaches out over its deck wants room, and one from before doesn't", dev.primordia.core.voyage.ship.DeckRules.far(flag) && !dev.primordia.core.voyage.ship.DeckRules.far(classC())
+                && dev.primordia.core.voyage.ship.DeckRules.FAR == 16);
+        ShipLayout outside = classC().place(new Placed("hold", 2, 2, 11));
+        check("a cell further is outside", codes(FlightCheck.of(outside, ALL)).contains(Code.OUTSIDE));
+    }
+
+    /** What the vaults and the small equipment do, and that two of a sort don't add up. */
+    static void equipment() {
+        ShipStats plain = ShipStats.of(DART);
+        check("a ship without them is the plain one", plain.found() == 100 && plain.em() == 100 && plain.lock() == 100 && plain.refill() == 100);
+        java.util.function.Function<String[], ShipStats> with = ids -> {
+            ShipLayout l = DART;
+            for (String id : ids) l = l.place(Snap.points(l, id, 0, false).get(0));
+            return ShipStats.of(l);
+        };
+        check("a Baffle hides a ship", with.apply(new String[]{"baffle_2"}).found() == 70);
+        check("a vault with it hides it no better", with.apply(new String[]{"baffle_2", "barrow_vault"}).found() == 70 && with.apply(new String[]{"barrow_vault"}).found() == 90);
+        check("Corsairs find it as much less", Math.abs(VoidRules.corsairChance(2, 70) - 0.07) < 1e-9 && VoidRules.corsairChance(2, 100) == VoidRules.corsairChance(2));
+        ShipStats net = with.apply(new String[]{"grounding_mesh"});
+        check("a Grounding mesh halves an EM stun, and helps any shield", net.em() == 50 && net.refill() == 110 && Combat.knockTicks(100, net.em()) == Combat.KNOCK_TICKS / 2
+                && Combat.knockTicks(100, 100) == Combat.KNOCK_TICKS);
+        check("Chaff pods slow a lock", Combat.lockTicks(with.apply(new String[]{"chaff_pods"}).lock()) == Combat.LOCK_TICKS * 3 / 2 && Combat.lockTicks(100) == Combat.LOCK_TICKS);
+        check("a Seed reactor makes 2 beside the reactor", with.apply(new String[]{"seed_reactor"}).powerMade() == plain.powerMade() + 2);
+        check("an Outrigger mount is a belt slot", with.apply(new String[]{"outrigger_mount_1"}).belt() == plain.belt() + 1);
+        ShipLayout two = DART;
+        for (int i = 0; i < 2; i++) two = two.place(Snap.points(two, "seed_reactor", 0, false).get(0));
+        check("one Seed reactor a ship", FlightCheck.of(two, Yards.everything()).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+    }
+
+    /** The parts sized after another game's build a ship laid out cell for cell like that game's first one, and it can be walked through. */
+    static void counterparts() {
+        ShipLayout l = ShipLayout.empty("Wayfarer");
+        for (Object[] m : new Object[][]{{"finch_cockpit_1", 2, 1, 6}, {"dome_bunk_room", 2, 1, 4}, {"dome_bunk_room", 2, 1, 2}, {"pulseheart_reactor_1", 2, 1, 1}, {"slipstone_drive_1", 2, 1, 0},
+                {"gourd_cell_2", 1, 1, 2}, {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 0}, {"drawbridge_bay_door", 2, 0, 5},
+                {"handclasp_collar", 2, 2, 4}, {"glance_ward_shield_1", 2, 2, 2}, {"dome_top_fins", 2, 2, 1}, {"dome_window", 2, 2, 5}, {"pannier_hold_1", 2, 0, 3}, {"pannier_hold_1", 2, 0, 2},
+                {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 1, 0, 2}, {"stilt_gear_1", 3, 0, 2}, {"stilt_gear_1", 2, 0, 6}})
+            l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
+        l = l.place(new Placed("pearl_engine_5", 3, 1, 0).mirrored());
+        check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
+        check("its collar on the roof has a hatch", Rooms.of(l).hatch() != null);
+        wholeInside(l);
+        // Every big part with an inside, on a ship big enough for it.
+        for (String id : Modules.BUNDLED) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            if (v.size().cells() == 1 || !v.kind().room()) continue;
+            ShipLayout of = Set.of(ModuleKind.COCKPIT, ModuleKind.REACTOR, ModuleKind.BAY_DOOR).contains(v.kind()) ? without(classC(), v.kind()) : classC();
+            boolean any = false;
+            for (Placed p : Snap.points(of, id, 0, false)) {
+                ShipLayout with = of.place(p).withName(id);
+                if (Rooms.walked(with, true).stream().noneMatch(p::equals)) continue;
+                any = true;
+                wholeInside(with);
+                if (v.kind() == ModuleKind.COCKPIT) check(id + " has one helm", Rooms.of(with).pieces().values().stream().filter(x -> x == Rooms.Piece.HELM).count() == 1);
+                break;
+            }
+            check(id + " can be walked into somewhere", any);
+        }
+    }
+
     private static ModuleVariant module(String json) {
         return ModuleVariant.read(JsonParser.parseString(json));
     }
@@ -1883,11 +2006,11 @@ public final class ShipyardTests {
             wholeInside(ship);
             wholeInside(ship.place(new Placed("docking_collar", 0, 1, 4, 0, true)));
             check("one helm, in the middle of the bridge", in.pieces().values().stream().filter(p -> p == Rooms.Piece.HELM).count() == 1
-                    && (int) ((in.posts().helm().x()) / Rooms.ACROSS) == 2 - ShipClass.C.x0);
+                    && (int) ((in.posts().helm().x()) / Rooms.ACROSS) == 2 - Rooms.CELL_X);
             check("a room for every cell", in.rooms() >= 3 + 6 + 2 + 6);
             for (Placed p : ship.modules()) for (Placed q : ship.modules()) {
                 Placed h = q.heart();
-                double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((h.x() - ShipClass.C.x0) * Rooms.ACROSS + 3, h.y() * Rooms.UP + 2.5, (h.z() - ShipClass.C.z0) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
+                double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((h.x() - Rooms.CELL_X) * Rooms.ACROSS + 3, h.y() * Rooms.UP + 2.5, (h.z() - Rooms.CELL_Z) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
                 if (Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) > 1e-4) check("the middle of " + q + " is where its room is", false);
             }
             check("it has a model", ShipMesh.model(ship).faces().size() > ShipMesh.model(DART).faces().size() / 2);
@@ -1927,7 +2050,12 @@ public final class ShipyardTests {
         for (String id : Modules.ids()) for (ModuleVariant.Joint j : Modules.joints(id)) {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
-            for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) {
+                // A mast or a probe stands further out, and only while nothing is there.
+                ModuleVariant.Size z = Modules.get(id).orElseThrow().size();
+                double up = j.with().equals("open") && j.sides().equals(Set.of(Side.UP)) ? 9 : 1.5, on = j.with().equals("open") && j.sides().equals(Set.of(Side.FRONT)) ? 7 : 1.5;
+                check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && b.x1() <= 16 * z.wide() + 1.5 && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
+            }
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }
@@ -2057,7 +2185,7 @@ public final class ShipyardTests {
     /** A cockpit's stations: the pilot and the first {@code stations - 1} of gunner, operator and engine station work. */
     static void crewStations() {
         java.util.function.BiFunction<Integer, Integer, ShipStats> ship = (seats, stations) ->
-                new ShipStats(10, 60, 0, 9, 0, seats, 3, 1, 5, 16, 60, 10, 6, 2, 400, 10, 0, 100, 480, 100, 100, java.util.Set.of(), stations);
+                new ShipStats(10, 60, 0, 9, 0, seats, 3, 1, 5, 16, 60, 10, 6, 2, 400, 10, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of(), stations);
         ShipStats open = ship.apply(5, 0), two = ship.apply(5, 2), three = ship.apply(5, 3), five = ship.apply(5, 5);
         check("no limit: every seat works", open.works(0, 4) && open.works(1, 4) && open.works(2, 4) && open.works(4, 4) && open.works(3, 4));
         check("the pilot always flies", two.works(0, 4));
@@ -2070,7 +2198,7 @@ public final class ShipyardTests {
     }
 
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, java.util.Set.of(), 0);
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of(), 0);
     }
 
     private static double off(double[] a, double[] b) {

@@ -105,7 +105,7 @@ public final class EmpireRealms {
 
     /** Everything worked out from the seed and the data, and the data it came from (a reload makes it again). */
     private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all,
-                        List<YoungEmpire> young) {}
+                        List<YoungEmpire> young, Map<String, EmpireGen.Realm> reach) {}
 
     private static final ServerScoped<Map<String, Made>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed (one entry)
     private static final ServerScoped<Map<String, Genome>> people = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
@@ -141,11 +141,15 @@ public final class EmpireRealms {
         Made m = made.get().get("");
         if (m == null || m.empires != written || m.temperaments != temperaments || m.young != young) {
             Map<String, EmpireGen.Realm> realms = new LinkedHashMap<>(EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written));
+            // The Reach's thousands don't depend on the young ones, so one more of those doesn't make them all again.
+            Map<String, EmpireGen.Realm> reach = m != null && m.empires == written && m.temperaments == temperaments ? m.reach
+                    : EmpireGen.reach(Galaxies.galaxy(server), Empires.seed(server));
+            realms.putAll(reach);
             // Empires that began in this world come after the ones it was made with.
             young.forEach(y -> realms.put(y.id(), y.realm()));
             Map<String, Empire> all = new LinkedHashMap<>(written);
             realms.forEach((id, r) -> all.put(id, r.empire()));
-            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all), young);
+            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all), young, reach);
             made.get().put("", m);
             people.get().clear();
         }
@@ -203,10 +207,12 @@ public final class EmpireRealms {
     static Map<Integer, String> land(MinecraftServer server) {
         Data d = Data.get(server);
         Map<String, EmpireGen.Realm> realms = realms(server);
+        if (d.mended != realms) d.free(); // before mending, which drops the stars of empires that are gone
         if (d.land.isEmpty()) {
             d.land.putAll(EmpireLand.start(realms));
             d.setDirty();
         } else if (d.mended != realms) EmpireLand.mend(realms, d.land);
+        if (d.mended != realms) d.fill(EmpireLand.start(made(server).reach));
         d.mended = realms;
         return d.land;
     }
@@ -380,6 +386,10 @@ public final class EmpireRealms {
 
         /** Star address to its holder ({@link EmpireRealms#land}); empty until first asked for. */
         final Map<Integer, String> land = new TreeMap<>();
+        /** The Reach's stars and who held each when the world was made: worked out, so {@link #land} is saved without what is still so. Null until it is. */
+        private Map<Integer, String> begun;
+        /** Those of them nobody holds any more. */
+        private final Set<Integer> freed = new java.util.TreeSet<>();
         /** The realms {@link #land} was last checked against. Not saved. */
         private Map<String, EmpireGen.Realm> mended;
         /** The first player of a town to meet each empire, and the first of anyone (keyed by the empire alone). */
@@ -433,6 +443,19 @@ public final class EmpireRealms {
         /** Empires that began in this world, the oldest first; a new list each time one does ({@link EmpireRealms#made}). */
         List<YoungEmpire> young = List.of();
 
+        /** Gives the Reach's empires the stars they began with, but for any that changed hands or were given up. */
+        void fill(Map<Integer, String> start) {
+            begun = start;
+            start.forEach((star, holder) -> { if (!freed.contains(star)) land.putIfAbsent(star, holder); });
+        }
+
+        /** Notes which of the stars the Reach's empires began with nobody holds. Before the first fill, what was loaded stands. */
+        private void free() {
+            if (begun == null) return;
+            freed.clear();
+            for (int star : begun.keySet()) if (!land.containsKey(star)) freed.add(star);
+        }
+
         void began(YoungEmpire y) {
             List<YoungEmpire> all = new ArrayList<>(young);
             all.add(y);
@@ -473,7 +496,9 @@ public final class EmpireRealms {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
             CompoundTag l = new CompoundTag(), c = new CompoundTag(), b = new CompoundTag();
-            land.forEach((star, holder) -> l.putString(String.valueOf(star), holder));
+            free();
+            land.forEach((star, holder) -> { if (begun == null || !holder.equals(begun.get(star))) l.putString(String.valueOf(star), holder); });
+            if (!freed.isEmpty()) tag.put("Freed", new net.minecraft.nbt.IntArrayTag(List.copyOf(freed)));
             contacts.forEach((k, v) -> {
                 CompoundTag e = new CompoundTag();
                 e.putString("Player", v.player());
@@ -643,6 +668,7 @@ public final class EmpireRealms {
             Data d = new Data();
             CompoundTag l = tag.getCompound("Land"), c = tag.getCompound("Contacts"), b = tag.getCompound("Boards");
             for (String k : l.getAllKeys()) d.land.put(Integer.parseInt(k), l.getString(k));
+            for (int a : tag.getIntArray("Freed")) d.freed.add(a);
             for (String k : c.getAllKeys()) d.contacts.put(k, new Contact(c.getCompound(k).getString("Player"), c.getCompound(k).getLong("Day")));
             for (Tag t : tag.getList("Lent", Tag.TAG_STRING)) d.lent.add(t.getAsString());
             for (Tag t : tag.getList("ShipsSent", Tag.TAG_STRING)) d.sent.add(t.getAsString());
@@ -734,6 +760,25 @@ public final class EmpireRealms {
         }
 
         /** Written out and read back, as a server restart would. */
+        /** Tests: one that has these stars held, and the Reach's empires given those they began with. */
+        public static Data forTestsReach(Map<Integer, String> held, Map<Integer, String> start) {
+            Data d = new Data();
+            d.land.putAll(held);
+            d.fill(start);
+            return d;
+        }
+
+        /** Tests: who holds which star here, and the same data saved and read back, before the Reach is worked out again. */
+        public Map<Integer, String> forTestsLand() { return land; }
+
+        public Data forTestsAgain(HolderLookup.Provider reg) { return load(save(new CompoundTag(), reg), reg); }
+
+        /** Tests: the Reach's empires given the stars they began with again, as when a world is opened. */
+        public void forTestsFill(Map<Integer, String> start) {
+            free();
+            fill(start);
+        }
+
         public static Data forTestsReload(MinecraftServer server) {
             return load(get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
         }

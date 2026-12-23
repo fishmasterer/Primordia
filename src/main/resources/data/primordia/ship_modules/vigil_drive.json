@@ -9,7 +9,7 @@
   "cost": {"minecraft:ender_pearl": 4, "minecraft:diamond": 2, "minecraft:lapis_lazuli": 8},
   "unlock": "ring2",
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "join": ["front", "back", "down"],
   "skin": {"hull": "D8DCE0", "trim": "2E4A7A", "engine": "2E343E", "glow": "FFF0A0"},
   "boxes": [
     [4.5, 4.5, 2, 11.5, 11.5, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
