@@ -79,6 +79,7 @@ public final class EmpireRealms {
             Codec.INT.optionalFieldOf("declares_at", -60).forGetter(Temperament::declaresAt),
             Codec.BOOL.optionalFieldOf("fights", false).forGetter(Temperament::fights),
             Codec.BOOL.optionalFieldOf("brokers", false).forGetter(Temperament::brokers),
+            Codec.BOOL.optionalFieldOf("demands", false).forGetter(Temperament::demands),
             Codec.INT.optionalFieldOf("bored_after", 0).forGetter(Temperament::boredAfter),
             Codec.STRING.listOf().optionalFieldOf("cools", List.of()).forGetter(Temperament::cools),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("likes", Map.of()).forGetter(Temperament::likes),
@@ -693,6 +694,17 @@ public final class EmpireRealms {
         d.marks.keySet().removeIf(k -> k.contains("|" + t + "|"));
         d.told.remove(t);
         land(server).replaceAll((star, h) -> h.equals(EmpireLand.TOWN + town) ? holder : h);
+        d.setDirty();
+    }
+
+    /** Tests: how many raids are under way, and those made since a count dropped. */
+    public static int forTestsRaids(MinecraftServer server) {
+        return Data.get(server).raids.size();
+    }
+
+    public static void forTestsDropRaids(MinecraftServer server, int keep) {
+        Data d = Data.get(server);
+        while (d.raids.size() > keep) d.raids.remove(d.raids.size() - 1);
         d.setDirty();
     }
 
