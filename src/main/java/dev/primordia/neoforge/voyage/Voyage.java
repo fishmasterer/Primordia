@@ -131,6 +131,12 @@ public final class Voyage {
     public static final DeferredItem<BlockItem> RELIC_CASE_ITEM = ITEMS.register("relic_case", () -> new BlockItem(RELIC_CASE.get(), new Item.Properties()));
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<RelicCaseBlock.Entity>> RELIC_CASE_ENTITY =
             BLOCK_ENTITIES.register("relic_case", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(RelicCaseBlock.Entity::new, RELIC_CASE.get()).build(null));
+    /** The Monolith ({@link dev.primordia.neoforge.voyage.people.Monoliths}): set down by a planet's people, it carries them to space. */
+    public static final DeferredBlock<dev.primordia.neoforge.voyage.people.MonolithBlock> MONOLITH = BLOCKS.register("monolith",
+            () -> new dev.primordia.neoforge.voyage.people.MonolithBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(20f, 3600000f)
+                    .sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> 6)));
+    public static final DeferredItem<dev.primordia.neoforge.voyage.people.MonolithBlock.Item> MONOLITH_ITEM = ITEMS.register("monolith",
+            () -> new dev.primordia.neoforge.voyage.people.MonolithBlock.Item(MONOLITH.get(), new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));
     static final ResourceLocation LENS_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "survey_lens");
 
     /** The recipe a player learns when they take the Star Core. */
@@ -203,6 +209,7 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(KILN_FIRE_ITEM.get());
                 e.accept(RELIC_CASE_ITEM.get());
+                e.accept(MONOLITH_ITEM.get());
                 e.accept(Lockers.LOCKER_ITEM.get());
             }
         });

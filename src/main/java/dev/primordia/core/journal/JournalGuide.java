@@ -349,7 +349,8 @@ public final class JournalGuide {
             new Page("planet_peoples", "Peoples of other planets", List.of(
                     "Some planets have people of their own, in camps or walled cities. The ground they live on is theirs: nobody can build or break there. Use the Survey Lens on nothing to find the nearest one your team hasn't seen.",
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
-                    "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.")),
+                    "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.",
+                    "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.")),
             new Page("sickness", "Sick planets", List.of(
                     "Now and then a planet you have charted falls sick: one of its species turns ill. You hear of it, and the galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
