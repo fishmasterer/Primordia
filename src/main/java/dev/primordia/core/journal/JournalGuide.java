@@ -142,7 +142,7 @@ public final class JournalGuide {
                     "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
                     "Materials and wealth pay for buildings and for ringing the bell to level up.",
                     "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing. A building that loses a quarter of its blocks stops counting until your builders repair it.",
-                    "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, and a Watchtower shoots at raiders and monsters further than a Watch Post.")),
+                    "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains and a Works gives jobs.")),
             new Page("wealth", "Wealth and Cheer", List.of(
                     "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
                     "Crates you deliver on a trade route pay wealth, and a city won by trade sends caravans that pay every day. A Claim Post on a river crossing or a coast pays a little each day too.",

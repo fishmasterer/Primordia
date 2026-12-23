@@ -130,6 +130,21 @@ public final class MoodTests {
         check("a Temple and a House earn nothing", wealth(TownBuilding.TEMPLE, a, TownBuilding.HOUSE, b) == 0);
         check("a Temple minds a Workshop next door", TownEffects.links(town(TownBuilding.WORKSHOP, a), b, TownBuilding.TEMPLE, 3).stream().anyMatch(l -> l.cheer() == -1)
                 && TownEffects.links(town(TownBuilding.TEMPLE, a), b, TownBuilding.WORKSHOP, 3).stream().anyMatch(l -> l.cheer() == -1));
+        check("a Works and a House earn, whichever comes first, and nobody minds", wealth(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == 1 && wealth(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == 1
+                && cheer(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == 0 && cheer(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == 0);
+        check("a Playhouse and a House lift the mood", cheer(TownBuilding.PLAYHOUSE, a, TownBuilding.HOUSE, b) == 1 && cheer(TownBuilding.HOUSE, a, TownBuilding.PLAYHOUSE, b) == 1);
+        check("a Works and a Playhouse lower it", cheer(TownBuilding.WORKS, a, TownBuilding.PLAYHOUSE, b) == -1 && cheer(TownBuilding.PLAYHOUSE, a, TownBuilding.WORKS, b) == -1);
+        CityPlan.Plot anchor = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 0, 2), beside = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 2);
+        List<TownBuilding.Placed> wide = new ArrayList<>(town(TownBuilding.HOUSE, beside));
+        wide.add(new TownBuilding.Placed(TownBuilding.WORKS, anchor, UUID.randomUUID(), true, true));
+        check("one that fills its ward links from all four plots, whichever came first", TownEffects.wealth(wide, 4) == 1 && TownEffects.wealth(List.of(wide.get(1), wide.get(0)), 4) == 1);
+        check("a finished Works gives five citizens a job", TownEffects.jobs(town(TownBuilding.WORKS, a)) == 5 && TownEffects.jobs(town(TownBuilding.HOUSE, a)) == 0);
+        check("a Playhouse entertains", TownEffects.leisure(town(TownBuilding.PLAYHOUSE, a)) == 1 && TownEffects.leisure(town(TownBuilding.WORKS, a)) == 0);
+        List<TownBuilding.Placed> pretty = new ArrayList<>(town(TownBuilding.FOUNTAIN, a));
+        pretty.addAll(town(TownBuilding.GARDEN, b));
+        Civic lit = new Civic(2, 2).plus(TownMood.civicCount(TownEffects.civic(pretty)));
+        check("each civic object keeps five citizens content, beside the lamps", lit.equals(new Civic(4, 4)) && value(people(20, 14, 2, lit), Source.CIVIC) == 4
+                && value(people(21, 14, 2, lit), Source.CIVIC) == 0);
         check("happy and unhappy points are counted apart", TownMood.faces(List.of(new TownEffects.Link("", 2), new TownEffects.Link("", -1), new TownEffects.Link("", 0, 1))).equals(new Faces(2, 1)));
         check("pips are the difference, five at most", new Faces(4, 1).pips() == 3 && new Faces(9, 0).pips() == 5 && new Faces(0, 9).pips() == -5);
         check("other lines give a face for every 3 mood", Faces.of(new Faces(2, 0), List.of(new Row(Source.LINKS, 6, 0, 0), new Row(Source.FOOD, 8, 0, 0), new Row(Source.HOMES, -6, 0, 0)))
@@ -138,6 +153,12 @@ public final class MoodTests {
 
     private static List<TownBuilding.Placed> town(TownBuilding k, CityPlan.Plot p) {
         return List.of(new TownBuilding.Placed(k, p, UUID.randomUUID(), true));
+    }
+
+    private static int cheer(TownBuilding k, CityPlan.Plot p, TownBuilding l, CityPlan.Plot q) {
+        List<TownBuilding.Placed> t = new ArrayList<>(town(k, p));
+        t.addAll(town(l, q));
+        return TownEffects.cheer(t, 3);
     }
 
     private static int wealth(TownBuilding k, CityPlan.Plot p, TownBuilding l, CityPlan.Plot q) {
