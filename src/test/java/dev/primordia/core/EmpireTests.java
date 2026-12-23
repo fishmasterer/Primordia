@@ -129,6 +129,8 @@ public final class EmpireTests {
             int most = realms.keySet().stream().mapToInt(id -> EmpireLand.of(p.land, id).size()).max().orElse(0);
             check("no runaway winner: the largest holds " + most + at, most <= 18);
             check("free stars are left to find" + at, p.land.size() < g.size() * 2 / 3);
+            check("a first interstellar drive finds no empire from home" + at, java.util.Arrays.stream(dev.primordia.core.voyage.mind.StarReach.near(g, g.home().address()))
+                    .noneMatch(star -> p.land.containsKey(star) || EmpireGen.holdable(g, g.star(star).orElseThrow())));
             check("the Gloam's seventh and the Home Cluster are never settled" + at, p.land.keySet().stream().allMatch(a -> EmpireGen.holdable(g, g.star(a).orElseThrow())));
             check("nor a star a town holds" + at, p.land.keySet().stream().noneMatch(closed::contains));
             check("the same seed tells the same history" + at, p.equals(play(g, realms, seed, 60, closed)));

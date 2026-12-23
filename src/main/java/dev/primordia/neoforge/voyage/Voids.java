@@ -654,6 +654,16 @@ public final class Voids {
             if (!level().isClientSide) setShieldPool(shieldMax());
         }
 
+        /** Takes another strength step, as hurt as it was. */
+        void toughen(int step) {
+            if (step == this.step) return;
+            float hull = getHealth() / Math.max(1, getMaxHealth()), pool = shieldPool() / Math.max(1, shieldMax());
+            this.step = step;
+            arm();
+            setHealth(hull * getMaxHealth());
+            setShieldPool(pool * shieldMax());
+        }
+
         /** Its owners' strength step: the Gloam's top step, else what the rank there set. */
         public int step() {
             if (gloam) return DropRules.MAX_STEP;

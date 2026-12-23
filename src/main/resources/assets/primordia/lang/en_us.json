@@ -5569,6 +5569,7 @@
   "primordia.ui.journal.deeds.stage.creature": "Creature",
   "primordia.ui.journal.deeds.stage.tribe": "Tribe",
   "primordia.ui.journal.deeds.stage.civilization": "Town",
+  "primordia.msg.voyage.philosophy.changed": "Your four lives are read a new way. You were a %s, and from today you are a %s, with that ship power. Your badges and stage powers are as they were.",
   "primordia.msg.voyage.philosophy.settled": "Your four lives made you a %s.",
   "primordia.msg.voyage.toast.badge": "Badge earned",
   "primordia.msg.voyage.badge.earned": "%s, tier %s",

@@ -73,7 +73,10 @@ public final class Deeds {
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> count(e.getServerPlayer(), e.getDeed(), e.getSubject(), e.getAmount()));
         NeoForge.EVENT_BUS.addListener(Deeds::corsairDown);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) send(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                send(p);
+                changed(p);
+            }
         });
         WorldClock.everyPlayer(EVERY, Deeds::catchUp);
         ShipPowers.register();
@@ -151,6 +154,17 @@ public final class Deeds {
         WorldClock.later(p.server, RECAP_DELAY, () -> {
             if (!p.hasDisconnected()) Net.send(p, new RecapPayload(RecapPayload.PHILOSOPHY + f.id(), ""));
         });
+    }
+
+    /** Told once, at the first login after an update that reads the same four lives as another philosophy. */
+    private static void changed(ServerPlayer p) {
+        Data d = Data.get(p.server);
+        Row r = d.peek(p.getUUID()).orElse(null);
+        if (r == null || r.was.isEmpty()) return;
+        Optional<Philosophy> was = Philosophy.byId(r.was), is = Philosophy.byId(r.philosophy);
+        r.was = "";
+        d.setDirty();
+        if (was.isPresent() && is.isPresent()) Notify.chat(p, Notify.Tone.NEWS, "voyage.philosophy.changed", name(was.get()), name(is.get()));
     }
 
     /** An ally taught them its ways (Spore's change of archetype): they are this now, and keep the stage powers they have. */
@@ -321,6 +335,18 @@ public final class Deeds {
         return Philosophy.byId(Data.load(saved, p.server.registryAccess()).of(p.getUUID()).philosophy).orElseThrow();
     }
 
+    /** What a save from before the new table says this player was, once they have logged in with it, and what is left to tell them. */
+    public static List<String> forTestsTold(ServerPlayer p, String before) {
+        CompoundTag saved = Data.get(p.server).save(new CompoundTag(), p.server.registryAccess());
+        saved.putInt(Versioned.TAG, 1);
+        saved.getCompound("Players").getCompound(p.getStringUUID()).putString("Philosophy", before);
+        Row live = Data.get(p.server).of(p.getUUID());
+        live.was = Data.load(saved, p.server.registryAccess()).of(p.getUUID()).was;
+        String told = live.was;
+        changed(p);
+        return List.of(told, live.was);
+    }
+
     public static void forTestsSettle(ServerPlayer p, List<Path> paths) {
         settle(p, paths);
     }
@@ -362,6 +388,8 @@ public final class Deeds {
     /** One player's philosophy and deeds. */
     static final class Row {
         String philosophy = "";
+        /** What an update changed their philosophy from, until they have been told, or empty. */
+        String was = "";
         List<Path> paths = List.of();
         /** The day the ship power was last used, or -1. */
         long powerDay = -1;
@@ -432,6 +460,7 @@ public final class Deeds {
             players.forEach((id, r) -> {
                 CompoundTag t = new CompoundTag();
                 t.putString("Philosophy", r.philosophy);
+                if (!r.was.isEmpty()) t.putString("Was", r.was);
                 t.put("Paths", strings(r.paths.stream().map(Path::name).toList()));
                 t.putLong("PowerDay", r.powerDay);
                 CompoundTag subjects = new CompoundTag();
@@ -454,6 +483,7 @@ public final class Deeds {
                 CompoundTag t = all.getCompound(id);
                 Row r = d.of(UUID.fromString(id));
                 r.philosophy = t.getString("Philosophy");
+                r.was = t.getString("Was");
                 r.paths = t.getList("Paths", Tag.TAG_STRING).stream().map(x -> Path.valueOf(x.getAsString())).toList();
                 r.powerDay = t.getLong("PowerDay");
                 CompoundTag subjects = t.getCompound("Subjects"), sums = t.getCompound("Sums"), paid = t.getCompound("Paid");

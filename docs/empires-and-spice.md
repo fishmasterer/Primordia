@@ -486,7 +486,7 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 | --- | --- | --- |
 | 3 interceptors rise when you reach a star of an empire hostile to or at war with you | the same, 3, in the star's space | one flight a visit for each town, however many of it come; the visit ends 5 seconds after its last ship leaves |
 | They leave when you are beaten, make peace or leave | the same | crippled ships are left alone |
-| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the highest rank present (our numbers) | never more than 8 ships about one place |
+| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the highest rank present (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, by its own rank, and towns at peace share one that fights nobody |
 | They fight those the empire is hostile to, or who shot first | the same | what one town did is never held against another there |
 | Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
 | Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |

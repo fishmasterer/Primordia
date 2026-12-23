@@ -289,7 +289,11 @@ public final class SaveFormats {
                 for (String id : all.getAllKeys()) {
                     CompoundTag t = all.getCompound(id);
                     var paths = t.getList("Paths", net.minecraft.nbt.Tag.TAG_STRING).stream().map(x -> dev.primordia.core.lineage.Path.valueOf(x.getAsString())).toList();
-                    if (!t.getString("Philosophy").isEmpty() && !paths.isEmpty()) t.putString("Philosophy", dev.primordia.core.voyage.Philosophy.of(paths).id());
+                    String was = t.getString("Philosophy");
+                    if (was.isEmpty() || paths.isEmpty()) continue;
+                    String is = dev.primordia.core.voyage.Philosophy.of(paths).id();
+                    t.putString("Philosophy", is);
+                    if (!is.equals(was)) t.putString("Was", was); // told at their next login
                 }
                 return tag;
             })

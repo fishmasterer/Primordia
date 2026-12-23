@@ -269,6 +269,8 @@ public final class DeedGameTests {
     public static void aPhilosophyIsReadFromItsPaths(GameTestHelper helper) {
         with(helper, t -> {
             helper.assertTrue(Deeds.forTestsReload(t.p, "bard") == Philosophy.DIPLOMAT, "Two peaceful, two middle: a Bard before, a Diplomat now");
+            helper.assertTrue(Deeds.forTestsTold(t.p, "bard").equals(List.of("bard", "")), "They are told what they were, once");
+            helper.assertTrue(Deeds.forTestsTold(t.p, "diplomat").equals(List.of("", "")), "Nobody is told of no change");
             Deeds.forTestsTeach(t.p, Philosophy.ZEALOT);
             helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.ZEALOT && Deeds.page(t.p).paths().equals(List.of(P, M, P, M)), "Taught, with the same past");
             helper.assertTrue(Deeds.forTestsReload(t.p, null) == Philosophy.ZEALOT, "And it stays");
