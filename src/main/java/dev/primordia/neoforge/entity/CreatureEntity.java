@@ -1801,6 +1801,7 @@ public class CreatureEntity extends TamableAnimal {
     /** You walk through your own companions: they neither push you nor hold you up in a tunnel. */
     @Override
     public void push(Entity by) {
+        if (!level().isClientSide && isTame() && by instanceof CreatureEntity mate && mate.isTame() && (DryFeet.climbsOut(this) || DryFeet.climbsOut(mate))) return;
         if (!passesThrough(by)) super.push(by);
     }
 
