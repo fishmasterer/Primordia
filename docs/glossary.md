@@ -251,6 +251,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Champion | A rival chief who has been struck: it fights as a boss, in its camp or by its bell. A chief you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's chief by its bell, with two honour guards, once the square is taken | final phase, boss room |
 | Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
+| Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
+| Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
+| Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
+| Tribute (to a city) | What a hostile, stronger rival city demands of your town; paid, it leaves you be for three days | ransom, protection money |
+| Surrender | What the last cities on your Atlas do once you hold three quarters of it: they join by themselves | mop-up |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
 | Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |

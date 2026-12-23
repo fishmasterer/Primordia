@@ -12,6 +12,8 @@ import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownStreets;
+import dev.primordia.core.civ.rival.ChiefTalk;
+import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
@@ -57,6 +59,7 @@ public final class CivTests {
         atlasView();
         tradeRoute();
         cityPrice();
+        cityDealings();
         tradeContracts();
         guardRules();
         siegeRules();
@@ -1048,6 +1051,75 @@ public final class CivTests {
         check("the three bars with their cap and the log", card.stream().anyMatch(l -> l.startsWith("Trade 0, Influence 30, Force 0 of 100"))
                 && card.contains("  +12 a Feast"));
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
+    }
+
+    static void cityDealings() {
+        var tuning = dev.primordia.core.civ.CivTuning.now();
+        double scale = tuning.moneyScale();
+        check("three gifts of 1,000, 2,000 and 4,000, by the money scale", CityDealings.gifts().equals(java.util.List.of(
+                (int) Math.round(1000 * scale), (int) Math.round(2000 * scale), (int) Math.round(4000 * scale))));
+        check("they are worth 10, 20 and 40", CityDealings.giftRelation(0, false) == 10 && CityDealings.giftRelation(1, false) == 20 && CityDealings.giftRelation(2, false) == 40);
+        check("a third of that under a treaty", CityDealings.giftRelation(0, true) == 3 && CityDealings.giftRelation(1, true) == 6 && CityDealings.giftRelation(2, true) == 13);
+        check("a word is one step either way", CityDealings.word(true) == 10 && CityDealings.word(false) == -10);
+        check("a pact pays 2,000 and costs 4,000 to break", CityDealings.pactPays() == Math.round(2000 * scale) && CityDealings.breakCost() == Math.round(4000 * scale));
+        check("the tribute price is 600 a level", CityDealings.tribute(1) == Math.round(600 * scale) && CityDealings.tribute(5) == Math.round(3000 * scale));
+
+        check("a city that thinks nothing of you never agrees, and none is ever certain", CityDealings.pactChance(0) == 0 && CityDealings.pactChance(-80) == 0
+                && CityDealings.pactChance(80) == 0.95 && CityDealings.pactChance(100) == 0.95 && CityDealings.pactChance(40) > CityDealings.pactChance(20));
+        var town = new java.util.UUID(3, 4);
+        int yes = 0;
+        boolean steady = true;
+        for (int day = 0; day < 1000; day++) {
+            var city = new java.util.UUID(day, 9);
+            boolean a = CityDealings.agrees(town, city, day, 40);
+            steady &= a == CityDealings.agrees(town, city, day, 40);
+            if (a) yes++;
+        }
+        check("the answer is the same all day and comes out near its chance: " + yes, steady && Math.abs(yes / 1000.0 - CityDealings.pactChance(40)) < 0.06);
+        check("it raids only the weaker, and only in reach", CityDealings.canRaid(20, 14, 1000) && !CityDealings.canRaid(20, 15, 1000) && !CityDealings.canRaid(20, 5, 1025));
+
+        check("only a hostile, stronger city demands tribute", CityDealings.demands(-50, 9, 8, false, false) && !CityDealings.demands(-49, 9, 8, false, false)
+                && !CityDealings.demands(-50, 8, 8, false, false));
+        check("not one refused already, nor one paid lately", !CityDealings.demands(-90, 9, 1, true, false) && !CityDealings.demands(-90, 9, 1, false, true));
+        int until = CityDealings.sparedUntil(5);
+        check("paid on day 5, it leaves you be on days 5, 6 and 7", CityDealings.spared(until, 5) && CityDealings.spared(until, 7) && !CityDealings.spared(until, 8) && !CityDealings.spared(0, 0));
+        check("once a day, day 0 included", !CityDealings.done(0, 0) && CityDealings.done(1, 0) && !CityDealings.done(1, 1));
+
+        // Trade stopped on day 0: three days stand still, then the bar falls as it would have.
+        var s = CityStanding.fresh(new java.util.UUID(1, 1), town, 0).withBar(Bar.TRADE, 40).withProgress(CityDealings.ROUTE, CityDealings.PAUSED, 1);
+        var free = s.withProgress(CityDealings.ROUTE, CityDealings.PAUSED, 0);
+        int[] stopped = new int[8], idle = new int[8];
+        for (int day = 1; day < 8; day++) {
+            s = RivalCityRules.onlineDay(CityDealings.pausedDay(s, day), day, false, false);
+            free = RivalCityRules.onlineDay(CityDealings.pausedDay(free, day), day, false, false);
+            stopped[day] = s.bar(Bar.TRADE);
+            idle[day] = free.bar(Bar.TRADE);
+        }
+        check("left idle, Trade falls from the third day", idle[2] == 40 && idle[3] == 38);
+        check("stopped by choice, it falls three days later", stopped[5] == 40 && stopped[6] == 38);
+        var again = CityDealings.pausedDay(s.withProgress(CityDealings.ROUTE, CityDealings.PAUSED, 9), 8);
+        check("stopping it again earns no more days", again.lastGainDay() == s.lastGainDay());
+        check("a city you hold always trades", !CityDealings.paused(s.won(new CityStanding.Held(HeldKind.PARTNER, 1, true, true), 100)));
+
+        check("a surrendered city is marked with the route used most", CityDealings.mostUsed(java.util.List.of(HeldKind.KINDRED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.JOINED)).orElseThrow() == Bar.FORCE
+                && CityDealings.mostUsed(java.util.List.of(HeldKind.JOINED, HeldKind.CHARTERED)).isEmpty());
+        check("and hangs that banner", dev.primordia.core.civ.SpireRules.mark(HeldKind.JOINED, CityDealings.banner(s.withProgress(CityDealings.ROUTE, CityDealings.BANNER, Bar.FORCE.ordinal() + 1)))
+                == dev.primordia.core.civ.SpireRules.Mark.BLADE && dev.primordia.core.civ.SpireRules.mark(HeldKind.JOINED, CityDealings.banner(s)) == dev.primordia.core.civ.SpireRules.Mark.PLAIN);
+
+        boolean said = true;
+        for (RivalTrait trait : RivalTrait.values()) for (ChiefTalk.Reply r : ChiefTalk.Reply.values()) {
+            String line = ChiefTalk.reply(r, trait, "Ashford", "Oakmere", "Fenwick");
+            said &= !line.isBlank() && !line.contains("{");
+        }
+        check("every chief has an answer to everything", said);
+        try {
+            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"dealings\":{\"gifts\":[500],\"pact_pays\":100}}"));
+            var d = dev.primordia.core.civ.CivTuning.now().dealings();
+            check("a pack's file changes what it names of the dealings", d.gifts().equals(java.util.List.of(500.0)) && d.pactPays() == 100 && d.pactBreak() == tuning.dealings().pactBreak()
+                    && dev.primordia.core.civ.CivTuning.now().bars().equals(tuning.bars()));
+        } finally {
+            dev.primordia.core.civ.CivTuning.use(null);
+        }
     }
 
     static void cityPrice() {

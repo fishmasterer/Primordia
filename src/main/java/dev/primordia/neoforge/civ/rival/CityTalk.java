@@ -2,9 +2,11 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
-import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.ChiefTalk;
+import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
@@ -13,6 +15,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.util.Notify;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -25,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.UUID;
 
 /**
  * Talking to a rival city's chief or market keeper on a screen of its own, with the speaker drawn (playtest 19 Dec:
@@ -34,17 +38,156 @@ import java.util.OptionalInt;
 public final class CityTalk {
     private CityTalk() {}
 
-    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back", DELIVER = "deliver", CHANGE = "change";
+    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
+            GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume",
+            PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
     // ---- the chief --------------------------------------------------------------------------------------------------
 
-    static void chief(ServerPlayer p, RivalCity c, Entity speaker, List<String> lines) {
+    static void chief(ServerPlayer p, RivalCity c, Entity speaker, Optional<Town> town, List<String> lines) {
         List<Component> notes = new ArrayList<>();
+        boolean deals = town.isPresent() && Dealings.open(p.server, c, town.get());
+        if (deals) for (String l : Dealings.lines(p.server, c, town.get())) notes.add(Component.literal(l));
         for (int i = 1; i < lines.size(); i++) notes.add(Component.literal(lines.get(i)));
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()),
-                Component.literal(lines.isEmpty() ? "" : lines.get(0)), notes, List.of()));
+        chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, deals ? dealings(p, c, town.get()) : List.of());
+    }
+
+    private static void chief(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()), Component.literal(said), notes, acts));
+    }
+
+    private static CityTalkPayload.Action action(String id, String label, String hint, Optional<Component> no) {
+        return new CityTalkPayload.Action(id, label, no.map(Component::getString).orElse(hint), no.isEmpty());
+    }
+
+    /** What the town may do with this chief now ({@link Dealings}). A demand for tribute comes first; a hostile city hears of no pact or raid. */
+    private static List<CityTalkPayload.Action> dealings(ServerPlayer p, RivalCity c, Town t) {
+        var server = p.server;
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        Optional<Component> rank = Dealings.may(p, t) ? Optional.empty() : Optional.of(Notify.text("civ.dealings.rank", t.name()));
+        int sum = Dealings.demanded(server, c.id(), t.id());
+        if (sum > 0) {
+            acts.add(action(PAY, "Pay " + sum(sum), c.name() + " leaves " + t.name() + " be for " + Dealings.spareDays() + " days.", rank));
+            acts.add(action(REFUSE, "Refuse to pay", "Relation " + CityDealings.refusal() + ".", rank));
+        }
+        acts.add(action(GIFT, "Give a gift", "From your own purse. One a day from " + t.name() + ".",
+                Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
+        Optional<Component> word = rank.isPresent() ? rank
+                : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
+        acts.add(action(KIND, "Say a kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
+        acts.add(action(HARD, "Say a hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", word));
+        if (sum <= 0) {
+            int relation = RivalCities.relation(server, c, t);
+            Optional<RivalCity> on = Dealings.pact(server, c.id(), t.id());
+            if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + on.get().name() + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".", rank));
+            else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. " + CityDealings.pactWord(CityDealings.pactChance(relation)),
+                    Dealings.pactRefusal(p, c, t)));
+            acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
+        }
+        if (TradeRoutes.isOpen(server, c.id(), t.id()))
+            acts.add(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", "Your caravans go back to " + c.name() + ".", rank)
+                    : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
+        return acts;
+    }
+
+    private static String sum(int n) {
+        return Money.number(n) + " [money]";
+    }
+
+    /** The chief's screen after a dealing: its answer, where the town stands now, and what else can be done. */
+    private static void replied(ServerPlayer p, RivalCity c, Town t, Entity speaker, String said) {
+        List<Component> notes = new ArrayList<>();
+        notes.add(Component.literal("Relation " + RivalCities.relation(p.server, c, t) + "."));
+        for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
+        chief(p, c, speaker, said, notes, dealings(p, c, t));
+    }
+
+    /** A page of choices under one dealing, with a way back. */
+    private static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, String note, List<CityTalkPayload.Action> choices) {
+        List<CityTalkPayload.Action> acts = new ArrayList<>(choices);
+        acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to what you were saying.", true));
+        chief(p, c, speaker, said, List.of(Component.literal(note)), acts);
+    }
+
+    /** The cities a pact or a raid may be against, the nearest few: as many as the screen has room for beside the way back. */
+    private static List<CityTalkPayload.Action> targets(ServerPlayer p, RivalCity c, Town t, String act) {
+        List<CityTalkPayload.Action> out = new ArrayList<>();
+        for (RivalCity o : Dealings.targets(p.server, c, t, act.equals(HIRE))) {
+            if (out.size() == CityTalkPayload.MAX_ACTIONS - 1) break;
+            out.add(new CityTalkPayload.Action(act + ":" + shortId(o), o.name(), o.trait().displayName + ", level " + o.level() + ". It will take this as your declaration of war.", true));
+        }
+        return out;
+    }
+
+    /** Enough of a city's id to tell it from the others in the payload's short action id. */
+    private static String shortId(RivalCity c) {
+        return c.id().toString().substring(0, 23);
+    }
+
+    private static Optional<UUID> target(ServerPlayer p, RivalCity c, Town t, String action, String act) {
+        if (!action.startsWith(act + ":")) return Optional.empty();
+        String id = action.substring(act.length() + 1);
+        return Dealings.targets(p.server, c, t, act.equals(HIRE)).stream().filter(o -> shortId(o).equals(id)).map(RivalCity::id).findFirst();
+    }
+
+    /** A button on the chief's screen. */
+    private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
+        if (!Dealings.open(p.server, c, t)) return;
+        Optional<ChiefTalk.Reply> r = Optional.empty();
+        String other = "";
+        switch (action) {
+            case GIFT -> {
+                List<CityTalkPayload.Action> sizes = new ArrayList<>();
+                List<Integer> gifts = CityDealings.gifts();
+                boolean treaty = Dealings.treaty(p.server, c.id(), t.id());
+                for (int i = 0; i < gifts.size(); i++) {
+                    boolean can = Money.balance(p) >= gifts.get(i);
+                    sizes.add(new CityTalkPayload.Action(GIFT + ":" + i, sum(gifts.get(i)), can ? "Relation +" + CityDealings.giftRelation(i, treaty) + "."
+                            : "You have " + sum(Money.balance(p)) + ".", can));
+                }
+                page(p, c, e, "A gift, from " + t.name() + "?", "It comes from your own purse. " + (treaty ? "A city under treaty with you expects gifts, so it counts for less." : "It counts for all of " + t.name() + "."), sizes);
+                return;
+            }
+            case KIND -> r = Dealings.word(p, c, t, true);
+            case HARD -> r = Dealings.word(p, c, t, false);
+            case PACT -> {
+                if (Dealings.pactRefusal(p, c, t).isEmpty()) {
+                    page(p, c, e, "Stand with " + t.name() + "? Against whom?", "If it agrees it pays your town's fund " + sum(CityDealings.pactPays())
+                            + " and goes to war with that city, which takes it as your declaration too. One answer a day.", targets(p, c, t, PACT));
+                    return;
+                }
+            }
+            case BREAK -> {
+                if (Dealings.pact(p.server, c.id(), t.id()).isPresent()) {
+                    page(p, c, e, "You gave your word. Do you mean to take it back?", "Breaking the pact costs " + sum(CityDealings.breakCost()) + ", and " + c.name() + " thinks "
+                            + -RivalCityRules.BROKE_TREATY + " less of " + t.name() + ".", List.of(new CityTalkPayload.Action(BROKEN, "Break the pact", "There is no taking this back.", true)));
+                    return;
+                }
+            }
+            case BROKEN -> r = Dealings.breakPact(p, c, t);
+            case HIRE -> {
+                if (Dealings.hireRefusal(p, c, t).isEmpty()) {
+                    page(p, c, e, "That has its price. Who is it?", "It costs " + sum(CityDealings.tribute(c.level()))
+                            + ", from your town's fund, or your own purse if the fund can't. They go at dawn and carry off a fifth of its stores.", targets(p, c, t, HIRE));
+                    return;
+                }
+            }
+            case STOP -> r = Dealings.trade(p, c, t, true);
+            case RESUME -> r = Dealings.trade(p, c, t, false);
+            case PAY -> r = Dealings.payTribute(p, c, t);
+            case REFUSE -> r = Dealings.refuseTribute(p, c, t);
+            default -> {
+                Optional<UUID> pact = target(p, c, t, action, PACT), raid = target(p, c, t, action, HIRE);
+                other = pact.or(() -> raid).flatMap(id -> RivalCityData.get(p.server).get(id)).map(RivalCity::name).orElse("");
+                if (pact.isPresent()) r = Dealings.askPact(p, c, t, pact.get());
+                else if (raid.isPresent()) r = Dealings.hire(p, c, t, raid.get());
+                else if (action.startsWith(GIFT + ":") && action.length() == GIFT.length() + 2) r = Dealings.gift(p, c, t, action.charAt(GIFT.length() + 1) - '0');
+            }
+        }
+        if (r.isEmpty()) RivalCityWorld.chiefUsed(p, c.id(), e); // refused, or back: the chief's first page again
+        else replied(p, c, t, e, ChiefTalk.reply(r.get(), c.trait(), c.name(), t.name(), other));
     }
 
     // ---- the market keeper ------------------------------------------------------------------------------------------
@@ -170,6 +313,7 @@ public final class CityTalk {
     private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
         ItemStack crate = crate(p, c);
         if (crate == null) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Carry " + TradeRoute.CRATE + " of one item in a stack.", false);
+        if (Dealings.paused(p.server, c.id(), t.id())) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", Notify.text("civ.dealings.is_stopped", c.name()).getString(), false);
         if (TradeRoute.left(TradeRoutes.grade(p.server, c.id(), t), TradeRoutes.doneToday(p.server, c.id(), t.id())) <= 0)
             return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Your route has carried all it can today.", false);
         return new CityTalkPayload.Action(DELIVER, "Hand over " + TradeRoute.CRATE + " " + crate.getHoverName().getString(),
@@ -193,11 +337,17 @@ public final class CityTalk {
         if (e == null || e.distanceTo(p) > REACH) return;
         if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
-        if (found.isEmpty() || !RivalCityWorld.KEEPER.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
+        String role = e.getPersistentData().getString(RivalCityWorld.TAG_ROLE);
+        boolean chief = RivalCityWorld.CHIEF.equals(role);
+        if (found.isEmpty() || !chief && !RivalCityWorld.KEEPER.equals(role)) return;
         RivalCity c = found.get();
         if (RivalCityWorld.shut(p, c.id())) return; // a siege declared while the screen was open
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) return;
+        if (chief) {
+            chiefAct(p, c, town.get(), e, action);
+            return;
+        }
         boolean open = TradeRoutes.isOpen(p.server, c.id(), town.get().id());
         switch (action) {
             case ROUTE -> { if (!open) TradeRoutes.open(p, c.id()); }

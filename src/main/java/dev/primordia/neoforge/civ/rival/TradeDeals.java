@@ -121,7 +121,7 @@ public final class TradeDeals {
             }
             boolean running = online - get(server, cityId, town.id(), TradeRoute.LAST_DELIVERY) < RivalCityRules.PARTNER_CUT_DAYS
                     && get(server, cityId, town.id(), TradeRoute.DELIVERIES) > 0;
-            if (done(server, cityId, town.id(), 2) && running) {
+            if (done(server, cityId, town.id(), 2) && running && !Dealings.paused(server, cityId, town.id())) {
                 var towns = TownSavedData.get(server);
                 towns.putLedger(town.id(), towns.ledger(town.id()).receive(Resource.WEALTH, TradeContracts.CARAVAN_WEALTH));
             }
