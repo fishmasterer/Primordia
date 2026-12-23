@@ -109,7 +109,7 @@ public final class TalkGameTests {
             // A gift pleases, and is remembered with what it moved.
             stand(p, town, id, 5, Stance.NEUTRAL);
             Spice spice = e.craved().orElse(Spice.EMBERPEPPER);
-            p.getInventory().add(new ItemStack(Empires.item(spice), SpiceRules.LOT));
+            TestCargo.load(p, Empires.item(spice), SpiceRules.LOT); // gifts are given out of the hold, as trade is
             helper.assertTrue(Empires.act(p, place, "gift", spice.id, false), "A lot is given");
             CompoundTag gift = talk(p, place);
             int rose = meter(p, town, id) - 5;
@@ -261,10 +261,10 @@ public final class TalkGameTests {
             helper.assertTrue(full != null && full.value() == dev.primordia.core.faction.DeedKind.row(EmpireDeeds.GIFT, e.trait()).max(), "Gifts are at their limit: " + full);
             int before = meter(p, town, id);
             Spice spice = e.craved().orElse(Spice.EMBERPEPPER);
-            p.getInventory().add(new ItemStack(Empires.item(spice), SpiceRules.LOT));
+            TestCargo.load(p, Empires.item(spice), SpiceRules.LOT); // gifts are given out of the hold, as trade is
             helper.assertTrue(Empires.act(p, place, "gift", spice.id, false), "The lot is still given");
             CompoundTag t = talk(p, place);
-            helper.assertTrue(meter(p, town, id) == before && p.getInventory().countItem(Empires.item(spice)) == 0, "It moves nothing, and is gone");
+            helper.assertTrue(meter(p, town, id) == before && TestCargo.held(p, Empires.item(spice)) == 0, "It moves nothing, and is gone");
             helper.assertTrue(t.getString("Say").equals("gift_shrug") && t.getBoolean("NoEffect") && t.getInt("Delta") == 0, "They say it does nothing more: " + t);
             helper.assertTrue(t.getList("Memories", 10).stream().map(x -> (CompoundTag) x).anyMatch(x -> x.getString("What").equals(EmpireDeeds.GIFT) && x.getBoolean("Capped")),
                     "And the screen shows gifts at their limit");

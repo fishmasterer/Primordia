@@ -202,6 +202,10 @@ public final class Interiors {
                 }
             }
         });
+        // Ship goods (spice, job freight, relics) go in the hold or in pockets only: a chest aboard hands them back.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && is(p.level())) handBack(p, e.getContainer());
+        });
         NeoForge.EVENT_BUS.addListener((PlayerSetSpawnEvent e) -> {
             if (e.getSpawnLevel() == KEY) e.setCanceled(true);
         });
@@ -313,6 +317,11 @@ public final class Interiors {
             if (x != null && x.dim().equals(Voyage.dim(level)) && ship(d, n).isPresent()) return true;
         }
         return false;
+    }
+
+    /** The body of the ship round a plot, if it is out in the world and loaded. */
+    static Optional<ShipEntity> shipAt(MinecraftServer server, int plot) {
+        return ship(Voyage.Data.get(server), plot).flatMap(r -> Voyage.findBody(server, r));
     }
 
     /** The ship round a plot, if it is out in the world and whole. */
@@ -804,6 +813,38 @@ public final class Interiors {
     }
 
     // ---- the rooms ----------------------------------------------------------------------------------------------
+
+    /** What counts as ship goods: carried in the hold or in pockets, never stored in a chest aboard. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SHIP_GOODS = net.minecraft.tags.TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_goods"));
+
+    /**
+     * A player inside closed a container: any ship goods in it, but for the ship's own hold, go to their pockets, then to the
+     * hold, and what is left lies by the door. So no room of chests stands in for holds.
+     */
+    private static void handBack(ServerPlayer p, net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        int plot = plotOf(p);
+        if (plot == 0) return;
+        ShipEntity ship = shipAt(p.server, plot).orElse(null);
+        java.util.Set<net.minecraft.world.Container> seen = new HashSet<>();
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+            net.minecraft.world.Container c = slot.container;
+            if (c == p.getInventory() || ship != null && c == ship.bay() || c instanceof net.minecraft.world.inventory.ResultContainer || !seen.add(c)) continue;
+            for (int i = 0; i < c.getContainerSize(); i++) {
+                ItemStack st = c.getItem(i);
+                if (st.isEmpty() || !st.is(SHIP_GOODS)) continue;
+                ItemStack moved = c.removeItemNoUpdate(i);
+                if (!p.getInventory().add(moved) && ship != null) moved.setCount(Cargo.put(ship, moved.getItem(), moved.getCount()));
+                if (!moved.isEmpty()) {
+                    Rooms.Corner k = Rooms.corner(plot);
+                    Rooms.Entry door = shellOf(p.server, plot).entry();
+                    p.serverLevel().addFreshEntity(new ItemEntity(p.serverLevel(), k.x() + door.x(), k.y() + door.y() + 0.3, k.z() + door.z(), moved, 0, 0, 0));
+                }
+                c.setChanged();
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.goods_back");
+            }
+        }
+    }
 
     /** Whether the ship round a player inside has a Galley that can be walked to. */
     private static boolean galley(ServerPlayer p) {
