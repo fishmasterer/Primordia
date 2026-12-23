@@ -17,8 +17,6 @@ public final class ShipMind {
     public static final double MEND_RANGE = 40;
     /** It may strike its colours at or under this hull share, with its shield down and nobody of its own side near. */
     public static final double STRIKE_UNDER = 0.4;
-    /** An empire ship hit first in its own space calls for help, which comes this many seconds later (brief W-b). */
-    public static final int HELP_SECONDS = 90;
     /** A ship that runs spools this long before it jumps away; a hit sets the spool back by half (P3). */
     public static final int SPOOL_SECONDS = 8;
     /** An AI ship's hit that gets past a player's shield knocks a pip out of its Weapons or Shield this often: a third

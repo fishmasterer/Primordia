@@ -84,6 +84,8 @@ recap card at each stage change.
   city's size and trait only. What is hit or knocked out is saved with the siege; crews mend it by day. Towns hang the
   same engines on Guard Posts (`TownEngines`). All shots go through `EngineShots`, which marks them before they land.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
+- Empires' own ships are `Voids.CorsairEntity`s of the type `empire_ship` (`corsair()` is false, `empire()` names whose);
+  `voyage/EmpireFleets` makes them near players and never saves them. Anything that fires by itself asks `hostileTo(player)`.
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): three vehicles with a siege job or plating count in a siege, first
   come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
   vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a

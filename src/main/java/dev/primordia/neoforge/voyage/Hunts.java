@@ -397,7 +397,7 @@ public final class Hunts {
             Town town = Voyage.town(p).orElse(null);
             EmpireJob j = town == null ? null : Hunts.open(p.server, town.id()).get(hunt);
             if (j == null) return; // another town's: nothing to say, it is only a wreck to them
-            if (!level().getEntitiesOfClass(Voids.CorsairEntity.class, getBoundingBox().inflate(GUARD), Entity::isAlive).isEmpty()) {
+            if (!level().getEntitiesOfClass(Voids.CorsairEntity.class, getBoundingBox().inflate(GUARD), c -> c.isAlive() && c.hostileTo(p)).isEmpty()) {
                 Notify.bar(p, Notify.Tone.DANGER, "voyage.hunt.guarded");
                 return;
             }

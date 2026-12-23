@@ -1,0 +1,75 @@
+package dev.primordia.core.voyage.fight;
+
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.social.Reputation;
+
+/**
+ * An empire's own ships, as Spore flies them: interceptors that meet a ship at a hostile empire's star, the ships that
+ * circle each of its planets and defend it, and the merchants between its planets. Pure.
+ *
+ * <p>Three numbers are the fallbacks Spore's own code holds: {@link #INTERCEPTORS}, {@link #HELP_SECONDS} and
+ * {@link #REBUILD_SECONDS}. The rest are ours. Nothing here reads who the players are, how many, or what they fly.
+ */
+public final class FleetRules {
+    private FleetRules() {}
+
+    /** How many interceptors rise at a star, and again when a planet is attacked. */
+    public static final int INTERCEPTORS = 3;
+    /** Seconds from the first shot at a planet's ships until interceptors come to help. */
+    public static final int HELP_SECONDS = 30;
+    /** Seconds until a planet builds one lost ship again. */
+    public static final int REBUILD_SECONDS = 30;
+    /** The most ships that aren't players' in one level round one place, so a crowded server never fills the sky. */
+    public static final int MOST_SHIPS = 8;
+    /** How far from its planet's middle a planet's own ship circles, and how high over it, in blocks. */
+    public static final double CIRCLE = 40, HEIGHT = 30;
+    /** Seconds for a planet's own ship to go round once. */
+    public static final int ROUND_SECONDS = 60;
+
+    /** Whether an empire's ships go for a town's ships on sight: at war, or its standing is in the lowest band. */
+    public static boolean hostile(Stance stance, Reputation.Band band) {
+        return stance == Stance.WAR || stance != Stance.ALLIED && band == Reputation.Band.HOSTILE;
+    }
+
+    /** How many ships of its own circle a planet, by its empire's arms (1 to 5): two to four. */
+    public static int ownShips(int arms) {
+        return 2 + Math.max(0, Math.min(4, arms - 1)) / 2;
+    }
+
+    /** The strength step of an empire's ships, by its arms: what their hull, shield and strongbox are read at. */
+    public static int step(int arms) {
+        return DropRules.step(arms - 1);
+    }
+
+    /** How many of the ships wanted there is room for, with this many about. */
+    public static int room(int wanted, int about) {
+        return Math.max(0, Math.min(wanted, MOST_SHIPS - about));
+    }
+
+    /** How many lost ships a planet has built again, this many seconds after it lost the first of them. */
+    public static int rebuilt(long seconds, int lost) {
+        return (int) Math.max(0, Math.min(lost, seconds / REBUILD_SECONDS));
+    }
+
+    // ---- merchants --------------------------------------------------------------------------------------------
+
+    /** Ticks a merchant takes from one planet to the next, and waits before it leaves again. */
+    public static final long LEG_TICKS = 6000, WAIT_TICKS = 1200;
+
+    /** Where a merchant is on its rounds: from the planet at place {@code from} to the one at {@code to}, {@code along} the way (0 to 1). */
+    public record Leg(int from, int to, double along) {}
+
+    /**
+     * Where a star's merchant is at this tick: it goes round its planets in order and starts at a place set by the seed,
+     * so everyone sees the same ship in the same place. Empty while it waits on a planet, or with fewer than two planets.
+     */
+    public static java.util.Optional<Leg> merchant(long seed, int planets, long tick) {
+        if (planets < 2) return java.util.Optional.empty();
+        long round = (LEG_TICKS + WAIT_TICKS) * planets;
+        long at = Math.floorMod(tick + Math.floorMod(seed * 0x9E3779B97F4A7C15L >>> 20, round), round);
+        long in = at % (LEG_TICKS + WAIT_TICKS);
+        if (in >= LEG_TICKS) return java.util.Optional.empty();
+        int from = (int) (at / (LEG_TICKS + WAIT_TICKS));
+        return java.util.Optional.of(new Leg(from, (from + 1) % planets, in / (double) LEG_TICKS));
+    }
+}

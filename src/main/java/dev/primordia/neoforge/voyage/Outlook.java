@@ -346,7 +346,7 @@ public final class Outlook {
 
     /** The colour of a ship's trim where its design names none: raider red, or its owner's creature's. */
     private static int paint(ShipEntity s) {
-        return s instanceof Voids.CorsairEntity ? CORSAIR_PAINT : speciesPaint(s.owner() == null ? null : s.getServer().getPlayerList().getPlayer(s.owner()));
+        return s.getType() == Voids.CORSAIR.get() ? CORSAIR_PAINT : speciesPaint(s.owner() == null ? null : s.getServer().getPlayerList().getPlayer(s.owner()));
     }
 
     public static final int CORSAIR_PAINT = 0xB02A22;

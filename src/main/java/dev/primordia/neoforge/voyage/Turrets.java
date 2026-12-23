@@ -133,7 +133,7 @@ public final class Turrets {
     private static Optional<LivingEntity> target(ServerLevel level, ShipEntity ship, ServerPlayer by, ServerPlayer gunner, long now) {
         if (gunner != null) {
             LivingEntity seen = ShipTools.aim(gunner, ship, mounts(ship).stream().mapToDouble(m -> m.gun().numbers().range()).max().orElse(0) + 8).target();
-            if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity)
+            if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity c && c.hostileTo(by))
                     && ShipTools.mayHurt(by, ship, seen)) return Optional.of(seen);
         }
         if (ship.markOn == null || now > ship.markUntil) return Optional.empty();

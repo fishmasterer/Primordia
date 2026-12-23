@@ -475,6 +475,23 @@ strikes): at an empire's developed star, as a turn does; at a town's colony star
 
 Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lines in `empire_lines/common.json`.
 
+### Empires' own ships (Spore's interceptors, planet ships and merchants)
+
+`core/voyage/fight/FleetRules` (pure) and `neoforge/voyage/EmpireFleets`. The ships are `CorsairEntity`s of the type
+`empire_ship`: same flight, weapons, boarding and hulks, but they fight only their empire's quarrels.
+
+| Spore does | We do | Why it differs |
+| --- | --- | --- |
+| 3 interceptors rise when you reach a star of an empire hostile to or at war with you | the same, 3, in the star's space | one flight a visit for each town, however many of it come; the visit ends 5 seconds after its last ship leaves |
+| They leave when you are beaten, make peace or leave | the same | crippled ships are left alone |
+| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the empire's arms (our numbers) | never more than 8 ships about one place |
+| They fight those the empire is hostile to, or who shot first | the same | what one town did is never held against another there |
+| Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
+| Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |
+
+Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
+town only. Nothing here is saved.
+
 ## Talking with empires
 
 A hail is a conversation (`core/voyage/talk`, `voyage/Talks`, `client/HailScreen`). Everything that could be done at a

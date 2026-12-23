@@ -1,0 +1,8 @@
+{
+    DataVersion: 1,
+    old_one_beaten: {
+        "minecraft:overworld|-2115855064734392378": 0L,
+        "minecraft:overworld|-2115857538635448379": 0L,
+        "minecraft:overworld|-2115868258873978938": 0L
+    }
+}

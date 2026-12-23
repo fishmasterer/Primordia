@@ -34,6 +34,7 @@ public final class ShipClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Voyage.SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.CORSAIR.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.EMPIRE_SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hulks.HULK.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hunts.DRIFTER.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
@@ -297,7 +298,7 @@ public final class ShipClient {
                 pose.translate(Math.sin(t * 2.7) * shake * 0.04, Math.sin(t * 3.9 + 1) * shake * 0.05, 0);
             }
             // Corsairs fly in raider red.
-            int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
+            int paint = s.getType() == dev.primordia.neoforge.voyage.Voids.CORSAIR.get() ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
             // The ship being built in a dark yard is lit as in the Shipyard, whatever the hour.

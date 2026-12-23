@@ -25,6 +25,8 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Specimens;
+import dev.primordia.neoforge.voyage.UberTurrets;
+import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -584,6 +586,27 @@ public final class ShipToolsGameTests {
             r.look(r.p, theirs);
             r.tap(r.p, ShipPart.PULSE_CANNON, true);
             helper.assertTrue(theirs.getHealth() < hull, "The pulse hits their ship");
+
+            // An Uber Turret of the other town's: it warns this ship for two seconds, then takes a third of its hull at most.
+            var colony = dev.primordia.core.voyage.Outpost.found(b.id(), "primordia:gametest-uber", "primordia:gametest-uber", 0, 100, 0, 0);
+            Voyage.Data.get(server).putOutpost(colony);
+            UberTurrets.forTestsPut(r.level, colony, helper.absolutePos(new BlockPos(3, 14, 3)));
+            r.ship.setHealth(r.ship.getMaxHealth());
+            r.ship.invulnerableTime = 0;
+            for (int i = 0; i < 4; i++) helper.assertTrue(!UberTurrets.forTestsShoot(r.level, colony) && r.ship.getHealth() == r.ship.getMaxHealth(), "It only warns, look " + i);
+            helper.assertTrue(UberTurrets.forTestsShoot(r.level, colony), "Then it fires");
+            helper.assertTrue(r.ship.getHealth() < r.ship.getMaxHealth() && r.ship.getHealth() >= r.ship.getMaxHealth() * 0.65f - 0.01f, "For no more than 35% of the hull: " + r.ship.getHealth());
+            for (int i = 0; i < 2; i++) helper.assertTrue(!UberTurrets.forTestsShoot(r.level, colony), "It warns again");
+            BlockPos wall = r.ship.blockPosition().above(5);
+            for (BlockPos w : BlockPos.betweenClosed(wall.offset(-4, 0, -4), wall.offset(4, 0, 4))) r.level.setBlockAndUpdate(w, Blocks.STONE.defaultBlockState());
+            helper.assertTrue(!UberTurrets.forTestsShoot(r.level, colony), "Behind a wall it loses the shot");
+            for (BlockPos w : BlockPos.betweenClosed(wall.offset(-4, 0, -4), wall.offset(4, 0, 4))) r.level.setBlockAndUpdate(w, Blocks.AIR.defaultBlockState());
+            for (int i = 0; i < 4; i++) helper.assertTrue(!UberTurrets.forTestsShoot(r.level, colony), "And has to warn from the start");
+            ShipTools.forTestsPvp = false;
+            helper.assertTrue(!UberTurrets.forTestsShoot(r.level, colony), "With PvP off it never fires at them");
+            ShipTools.forTestsPvp = true;
+            r.level.setBlockAndUpdate(helper.absolutePos(new BlockPos(3, 14, 3)), Blocks.AIR.defaultBlockState());
+            Outposts.forTestsForget(server, b.id());
             ShipTools.forTestsPvp = false;
             for (LivingEntity e : List.of(q, theirs, wolf)) helper.assertTrue(!ShipTools.mayHurt(r.p, r.ship, e), "With PvP off, not " + e.getType());
             ShipTools.forTestsPvp = true;

@@ -224,11 +224,14 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
             int a = (int) (255 * (1 - age * 0.85f));
             s.box(x, y, x + 1, y + 1, a << 24 | (share < 0.3f ? RED : green) & 0xFFFFFF);
         }
+        float left = 48; // where the rate may begin: past the health, however long
         if (me != null) {
             s.text(Component.literal("\u2665"), 8, 44, share < 0.3f ? RED : green, 0, 1);
-            s.text(Component.literal(Math.round(me.getHealth()) + " / " + Math.round(me.getMaxHealth())), 18, 44, TEXT, 0, 1);
+            Component health = Component.literal(Math.round(me.getHealth()) + " / " + Math.round(me.getMaxHealth()));
+            s.text(health, 18, 44, TEXT, 0, 1);
+            left = 18 + font.width(health) + 4;
         }
-        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rate", dev.primordia.core.voyage.ship.SickBay.EVERY_SECONDS), WIDE - 8, 45, green, 1, 60);
+        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rate", dev.primordia.core.voyage.ship.SickBay.EVERY_SECONDS), WIDE - 8, 45, green, 1, WIDE - 8 - left);
         s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rest", dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS), 8, 56, FAINT, 0, WIDE - 16);
         s.fit(Component.translatable("primordia.ui.voyage.panel.medic.quiet", dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS), 8, 64, FAINT, 0, WIDE - 16);
     }

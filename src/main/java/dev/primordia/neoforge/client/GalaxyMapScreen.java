@@ -619,7 +619,7 @@ public class GalaxyMapScreen extends Screen {
             addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.talk.answer", c.name()), 208)), b -> ShipClient.answerCall())
                     .bounds(width / 2 - 110, 6, 220, Tidepool.BUTTON_H).theme(T).primary().build());
         }
-        go.active = !busy() && (landing() ? refusal(world) : hopRefusal()) == null;
+        go.active = !readOnly && !busy() && (landing() ? refusal(world) : hopRefusal()) == null;
     }
 
     /** The star under a screen place, if one is. */

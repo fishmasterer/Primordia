@@ -97,6 +97,11 @@ public final class ColonyThreats {
         NeoForge.EVENT_BUS.addListener(ColonyThreats::pickup);
     }
 
+    /** The creatures raiding in a level now. */
+    static List<LivingEntity> raiders(ServerLevel level) {
+        return ours.get().stream().map(level::getEntity).filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).toList();
+    }
+
     static boolean isRaider(CreatureEntity c) {
         return c.getPersistentData().contains(TAG);
     }
@@ -171,6 +176,7 @@ public final class ColonyThreats {
     }
 
     private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s) {
+        if (UberTurrets.of(server, o).isPresent()) return 0; // nothing gets past an Uber Turret
         int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o, s), PrimordiaConfig.COLONY_FULL_STAKES.get());
         if (lost > 0) Empires.setStored(server, o, had - lost);
         return lost;

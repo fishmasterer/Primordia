@@ -152,6 +152,7 @@ public final class DevShots {
                 case 6 -> { if (ReleaseShots.screens(mc, c, tick)) releaseNext(mc); }
                 case 7 -> { if (ReleaseShots.fights(mc, c, tick)) releaseNext(mc); }
                 case 9 -> { if (CatalogueShots.run(mc, tick)) releaseNext(mc); }
+                case 10 -> { if (ReleaseShots.panels(mc, c, tick)) releaseNext(mc); }
                 default -> rooms(mc, c);
             }
             return;
@@ -555,8 +556,8 @@ public final class DevShots {
     }
 
     private static int releasePart;
-    /** The release scene's parts in the order they run: the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {7, 0, 1, 2, 3, 4, 5, 6, 9, 8};
+    /** The release scene's parts in the order they run: the working rooms, the boss fights and the chief raid first, as the most wanted. */
+    private static final int[] RELEASE_ORDER = {10, 7, 0, 1, 2, 3, 4, 5, 6, 9, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {

@@ -59,7 +59,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, Outposts.current(p.server, o))));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code turret} buys an Uber Turret, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -79,6 +79,9 @@ public final class ColonyDesk {
             }
             case "sanctuary_end" -> {
                 if (!Sanctuaries.end(p, o)) return false;
+            }
+            case "turret" -> {
+                if (!UberTurrets.buy(p, o)) return false;
             }
             case "home" -> {
                 return Outposts.home(p);
@@ -132,6 +135,7 @@ public final class ColonyDesk {
         t.putIntArray("Devices", devices);
         t.putInt("Working", working.size());
 
+        t.putInt("Turret", UberTurrets.of(server, o).isPresent() ? 0 : dev.primordia.core.voyage.EmpireRules.UBER_TURRET);
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
         t.putInt("Cheer", ColonyRules.cheer(o, Outposts.feast(server, o)));

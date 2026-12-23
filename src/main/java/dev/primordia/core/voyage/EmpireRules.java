@@ -129,6 +129,17 @@ public final class EmpireRules {
     /** Credits for a Monolith: a few good loads of spice. */
     public static final int MONOLITH_PRICE = 240;
 
+    /** How many of Spore's sporebucks one of our credits stands for: its Embassy cost 500,000 and ours {@link #EMBASSY_PRICE}. */
+    public static final int SPOREBUCKS = 500_000 / EMBASSY_PRICE;
+
+    /** Our price for something Spore sold for this many sporebucks: the same for every tool and thing bought since. */
+    public static int fromSpore(int sporebucks) {
+        return Math.max(1, Math.round(sporebucks / (float) SPOREBUCKS));
+    }
+
+    /** What an Uber Turret costs (Spore: 750,000). */
+    public static final int UBER_TURRET = fromSpore(750_000);
+
     /** Whether an empire of this temperament sells Monoliths: those who collect and those who build. */
     public static boolean sellsMonoliths(String trait) {
         return trait.equals("scholar") || trait.equals("builder");
