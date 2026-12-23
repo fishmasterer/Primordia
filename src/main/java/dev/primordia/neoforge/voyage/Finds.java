@@ -191,7 +191,7 @@ public final class Finds {
         return places.get().computeIfAbsent(s.kind() + ":" + s.turn() + ":" + s.seed() + ":" + role, k -> Optional.ofNullable(SiteShapes.where(s, role))).orElse(null);
     }
 
-    static UUID team(ServerPlayer p) {
+    public static UUID team(ServerPlayer p) {
         return Galaxies.team(p);
     }
 
@@ -292,7 +292,7 @@ public final class Finds {
     }
 
     /** Lights a team's beacon on a planet for a day from now. Whether it was out. */
-    static boolean light(net.minecraft.server.MinecraftServer server, UUID team, String planet) {
+    public static boolean light(net.minecraft.server.MinecraftServer server, UUID team, String planet) {
         Voyage.Data d = Voyage.Data.get(server);
         long now = server.overworld().getGameTime();
         boolean was = FindRules.lit(d.litUntil(team, planet), now);

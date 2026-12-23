@@ -13,11 +13,28 @@ import java.util.function.UnaryOperator;
  * @param day    the last world day its camps lived through, or -1 before the first
  * @param camps  its camps, in the order of P1's places
  * @param bonds  one for each two camps
+ * @param allies teams all of whose camps came to be Friendly with them: the people are their allies for good
+ * @param uplift the team raising these people toward cities and the day it began, or {@link Uplift#NONE} (brief E2)
  */
-public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds) {
+public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds, List<String> allies, Uplift uplift) {
     public PlanetPeople {
         camps = List.copyOf(camps);
         bonds = List.copyOf(bonds);
+        allies = List.copyOf(allies);
+        uplift = uplift == null ? Uplift.NONE : uplift;
+    }
+
+    public PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds) {
+        this(planet, seed, day, camps, bonds, List.of(), Uplift.NONE);
+    }
+
+    /** Who is raising a tribe world toward cities, from when; P6 builds the city over the days after (brief E2). */
+    public record Uplift(String team, long day) {
+        public static final Uplift NONE = new Uplift("", -1);
+
+        public boolean none() {
+            return team.isEmpty();
+        }
     }
 
     /** How two camps get on. */
@@ -42,11 +59,26 @@ public record PlanetPeople(String planet, long seed, long day, List<Camp> camps,
     }
 
     public PlanetPeople withDay(long d) {
-        return new PlanetPeople(planet, seed, d, camps, bonds);
+        return new PlanetPeople(planet, seed, d, camps, bonds, allies, uplift);
     }
 
     public PlanetPeople withCamps(List<Camp> c) {
-        return new PlanetPeople(planet, seed, day, c, bonds);
+        return new PlanetPeople(planet, seed, day, c, bonds, allies, uplift);
+    }
+
+    public PlanetPeople withAllies(List<String> a) {
+        return new PlanetPeople(planet, seed, day, camps, bonds, a, uplift);
+    }
+
+    public PlanetPeople withUplift(Uplift u) {
+        return new PlanetPeople(planet, seed, day, camps, bonds, allies, u);
+    }
+
+    /** The same people with camps {@code a} and {@code b} now getting on as {@code tie}. */
+    public PlanetPeople withTie(int a, int b, Tie tie) {
+        List<Bond> out = new ArrayList<>();
+        for (Bond x : bonds) out.add(x.has(a) && x.has(b) && a != b ? new Bond(x.a(), x.b(), tie) : x);
+        return new PlanetPeople(planet, seed, day, camps, out, allies, uplift);
     }
 
     /** The same people with camp {@code i} changed. */
