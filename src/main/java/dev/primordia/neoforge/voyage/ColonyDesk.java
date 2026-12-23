@@ -100,7 +100,9 @@ public final class ColonyDesk {
         t.putInt("Resting", w.climate.resting());
         var rows = FoodWeb.rows(w.lands.values());
         t.putInt("Filled", w.rows());
-        t.putBoolean("Slipping", w.climate.slipping(w.rows()));
+        boolean steady = Climates.steady(server, o.planet());
+        t.putBoolean("Slipping", !steady && w.climate.slipping(w.rows()));
+        t.putBoolean("Steady", steady);
         ListTag rl = new ListTag();
         for (FoodWeb.Row r : rows) {
             CompoundTag e = new CompoundTag();
@@ -118,7 +120,9 @@ public final class ColonyDesk {
         t.putInt("Working", working.size());
 
         t.putBoolean("Awake", Climates.awake(server, o));
-        t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
+        boolean home = Climates.homeStar(o.planet());
+        t.putInt("Colonies", dev.primordia.core.voyage.HomeStar.sharing(Climates.colonies(server, o.planet()), o.town(), home).size());
+        t.putBoolean("HomeStar", home);
         t.putInt("Cheer", ColonyRules.cheer(o));
         t.putInt("Lots", ColonyRules.made(o, stage));
         t.putInt("Waiting", o.waiting());

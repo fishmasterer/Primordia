@@ -6,6 +6,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.FoodWeb;
+import dev.primordia.core.voyage.HomeStar;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Spice;
@@ -13,7 +14,9 @@ import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.TerraLook;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Vents;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.TribeRoles;
@@ -111,11 +114,25 @@ public final class Climates {
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.SpecimenEvent.Released e) -> {
             if (!(e.getCreature().level() instanceof ServerLevel level) || e.getPlanet().isEmpty()) return;
             double x = e.getCreature().getX(), z = e.getCreature().getZ();
-            WorldClock.later(level.getServer(), 1, () -> {
-                for (Outpost o : colonies(level.getServer(), e.getPlanet().get()))
-                    if (o.distanceSq(x, z) <= (double) TerraRules.REACH * TerraRules.REACH) census(level, o);
-            });
+            WorldClock.later(level.getServer(), 1, () -> countNear(level, e.getPlanet().get(), x, z));
         });
+        // One lifted at the home star is missed at once, so the next is judged by what is left ({@link #holdsLevel}).
+        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.SpecimenEvent.Lifted e) -> {
+            if (!(e.getCreature().level() instanceof ServerLevel level) || e.getPlanet().filter(Climates::homeStar).isEmpty()) return;
+            double x = e.getCreature().getX(), z = e.getCreature().getZ();
+            WorldClock.later(level.getServer(), 1, () -> countNear(level, e.getPlanet().get(), x, z));
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
+            if (!(e.getState().getBlock() instanceof Terraform.DeviceBlock) || !(e.getPlayer() instanceof ServerPlayer p) || !keepsDevice(p, e.getPos())) return;
+            e.setCanceled(true);
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.terra.theirs");
+        });
+    }
+
+    /** Counts again what lives in every colony's land that a spot is in. */
+    private static void countNear(ServerLevel level, String planet, double x, double z) {
+        for (Outpost o : colonies(level.getServer(), planet))
+            if (o.distanceSq(x, z) <= (double) TerraRules.REACH * TerraRules.REACH) census(level, o);
     }
 
     // ---- looking ----------------------------------------------------------------------------------------------
@@ -200,10 +217,69 @@ public final class Climates {
     }
 
     static boolean awake(MinecraftServer server, Outpost o) {
-        List<Outpost> all = colonies(server, o.planet());
-        for (int i = 0; i < all.size(); i++)
-            if (all.get(i).town().equals(o.town()) && all.get(i).number() == o.number()) return TerraRules.awake(i, stage(server, o.planet()));
-        return false;
+        return HomeStar.awake(colonies(server, o.planet()), o, stage(server, o.planet()), homeStar(o.planet()));
+    }
+
+    /** Whether this is a planet of the home star, where each town has colony room of its own ({@link HomeStar}). */
+    static boolean homeStar(String planetId) {
+        Planet planet = Planets.all().get(planetId); // the home star's planets all have a file: one made while the server runs is another star's
+        return planet != null && planet.starRole() == dev.primordia.core.galaxy.Star.Role.HOME;
+    }
+
+    /** The home star's planets that can be landed on, by id. */
+    static Set<String> homePlanets() {
+        Set<String> out = new java.util.TreeSet<>();
+        Planets.all().forEach((id, p) -> { if (p.reachable() && homeStar(id)) out.add(id); });
+        return out;
+    }
+
+    /** Whether a planet never slips: one of the home star's that towns share ({@link HomeStar#shared}). */
+    static boolean steady(MinecraftServer server, String planetId) {
+        return homeStar(planetId) && HomeStar.shared(colonies(server, planetId));
+    }
+
+    /** Whether another team lives on a planet whose work this one may not undo. */
+    static boolean neighbours(MinecraftServer server, String planet, UUID team) {
+        return colonies(server, planet).stream().anyMatch(o -> spared(server, o.town(), team));
+    }
+
+    /** Whether a town's work is safe from this team: always, but in a war while someone of theirs is online. */
+    private static boolean spared(MinecraftServer server, UUID theirs, UUID team) {
+        if (theirs.equals(team)) return false;
+        boolean war = TownWars.switchOn() && TownWars.war(server, team, theirs).isPresent();
+        boolean online = TownSavedData.get(server).get(theirs).map(t -> anyOnline(server, RivalCities.members(server, t))).orElse(false);
+        return Climate.spares(war, online);
+    }
+
+    /** Whether a device belongs to a neighbour at the home star, who still has a colony there: nobody else takes it away. */
+    static boolean keepsDevice(ServerPlayer p, BlockPos pos) {
+        World w = Terraform.joined(p.serverLevel(), pos).orElse(null);
+        if (w == null || !homeStar(w.planet)) return false;
+        UUID theirs = w.devices.stream().filter(d -> d.pos() == pos.asLong()).findFirst().orElseThrow().town();
+        return colonies(p.server, w.planet).stream().anyMatch(o -> o.town().equals(theirs)) && spared(p.server, theirs, team(p));
+    }
+
+    private static UUID team(ServerPlayer p) {
+        return RivalCities.townOf(p.server, p.getUUID()).map(Town::id).orElse(p.getUUID());
+    }
+
+    /**
+     * Whether a creature must stay where it is: at the home star, with a neighbour on the planet, taking it would empty
+     * a row that the planet's level stands on. It goes by the last count, and a lift counts the land again.
+     */
+    static boolean holdsLevel(ServerPlayer p, LivingEntity e) {
+        if (!(e.level() instanceof ServerLevel level)) return false;
+        String planet = Planets.entryAt(level).map(Map.Entry::getKey).orElse("");
+        World w = homeStar(planet) ? Voyage.Data.get(p.server).climates.get(planet) : null;
+        if (w == null || w.climate == null || w.stage == TerraRules.Stage.BARREN) return false;
+        Life life = life(e).orElse(null);
+        if (life == null || !neighbours(p.server, planet, team(p))) return false;
+        Map<String, FoodWeb.Census> after = new HashMap<>(w.lands);
+        for (Outpost o : colonies(p.server, planet))
+            if (o.distanceSq(e.getX(), e.getZ()) <= (double) TerraRules.REACH * TerraRules.REACH)
+                after.computeIfPresent(landKey(o), (k, c) -> c.without(life.species, life.role));
+        int now = w.climate.held(w.rows()), then = w.climate.held(Math.max(w.granted, FoodWeb.filled(FoodWeb.rows(after.values()))));
+        return then < now && then < w.stage.ordinal();
     }
 
     /** Everyone in a town with a colony on a planet, once each. */
@@ -236,8 +312,10 @@ public final class Climates {
 
     static void dawn(MinecraftServer server, World w, long days, boolean attended) {
         int rows = w.rows();
+        boolean steady = steady(server, w.planet);
+        if (steady) w.climate = w.climate.steady();
         boolean before = w.climate.slipping(rows);
-        w.climate = w.climate.dawn(w.kinds(), rows, days, attended);
+        w.climate = w.climate.dawn(w.kinds(), rows, days, attended && !steady);
         if (!before && w.climate.slipping(rows)) tell(server, w.planet, Notify.Tone.DANGER, "voyage.climate.slipping", name(w.planet), rows + 1);
         settle(server, w);
     }
@@ -251,7 +329,7 @@ public final class Climates {
         if (now == was) return;
         boolean rose = now.ordinal() > was.ordinal();
         Tinting.showAll(server, w.planet);
-        tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives);
+        tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives(homeStar(w.planet)));
         if (!rose) return;
         for (UUID u : settlers(server, w.planet)) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
@@ -304,35 +382,34 @@ public final class Climates {
         int gatherers = 0, stalkers = 0;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(Outposts.pos(o)).inflate(r, 80, r), LivingEntity::isAlive)) {
             if (o.distanceSq(e.getX(), e.getZ()) > (double) r * r) continue;
-            String species, name;
-            boolean grazes, hunts;
-            if (e instanceof CreatureEntity c) {
-                if (c.genome().isEmpty() || c.isApex() || ColonyThreats.isRaider(c)) continue;
-                if (c.isTame()) {
-                    // A companion on the move isn't settled here. One at work is a resident, not a herd.
-                    String role = TribeRoles.tribeOf(c).map(t -> TribeRoles.roleOf(t, c.getUUID())).orElseGet(() -> PlanetNests.stands(c));
-                    if (role.equals(Roles.GATHERER)) { gatherers++; continue; }
-                    if (role.equals(Roles.HUNTER)) { stalkers++; continue; }
-                    if (c.order() == dev.primordia.core.companion.Order.FOLLOW || c.order() == dev.primordia.core.companion.Order.HUNT) continue;
-                }
-                if (c.getPersistentData().contains(Outposts.TAG)) continue; // the colony's own kin
-                species = c.genome().get().id().toString();
-                name = c.speciesName();
-                grazes = c.diet().eatsPlants();
-                hunts = c.diet().eatsMeat();
-            } else {
-                String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
-                Optional<Boolean> kind = FoodWeb.hunts(id);
-                if (kind.isEmpty()) continue;
-                species = id;
-                name = e.getType().getDescription().getString();
-                hunts = kind.get();
-                grazes = !hunts;
-            }
-            if (grazes) add(grazers, species, name);
-            if (hunts) add(hunters, species, name);
+            Life life = life(e).orElse(null);
+            if (life == null) continue;
+            if (life.role.equals(Roles.GATHERER)) gatherers++;
+            if (life.role.equals(Roles.HUNTER)) stalkers++;
+            if (life.grazes) add(grazers, life.species, life.name);
+            if (life.hunts) add(hunters, life.species, life.name);
         }
         remember(level.getServer(), o, new FoodWeb.Census(bySize, List.copyOf(grazers.values()), List.copyOf(hunters.values()), gatherers, stalkers));
+    }
+
+    /** What one creature counts as: one of a herd, by its species, or a resident with a role, which stands in for one. */
+    private record Life(String species, String name, boolean grazes, boolean hunts, String role) {}
+
+    /** What a creature counts as in a colony's land, if it counts. */
+    private static Optional<Life> life(LivingEntity e) {
+        if (e instanceof CreatureEntity c) {
+            if (c.genome().isEmpty() || c.isApex() || ColonyThreats.isRaider(c)) return Optional.empty();
+            if (c.isTame()) {
+                // A companion on the move isn't settled here. One at work is a resident, not a herd.
+                String role = TribeRoles.tribeOf(c).map(t -> TribeRoles.roleOf(t, c.getUUID())).orElseGet(() -> PlanetNests.stands(c));
+                if (role.equals(Roles.GATHERER) || role.equals(Roles.HUNTER)) return Optional.of(new Life("", "", false, false, role));
+                if (c.order() == dev.primordia.core.companion.Order.FOLLOW || c.order() == dev.primordia.core.companion.Order.HUNT) return Optional.empty();
+            }
+            if (c.getPersistentData().contains(Outposts.TAG)) return Optional.empty(); // the colony's own kin
+            return Optional.of(new Life(c.genome().get().id().toString(), c.speciesName(), c.diet().eatsPlants(), c.diet().eatsMeat(), ""));
+        }
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
+        return FoodWeb.hunts(id).map(hunts -> new Life(id, e.getType().getDescription().getString(), !hunts, hunts, ""));
     }
 
     static void remember(MinecraftServer server, Outpost o, FoodWeb.Census counted) {
@@ -522,7 +599,7 @@ public final class Climates {
         World w = found.get();
         s.sendSuccess(() -> Component.literal(name(w.planet) + ": T" + w.stage.ordinal() + " " + w.stage.title + ". Air " + w.climate.air() + ", heat " + w.climate.heat()
                 + " (climate T" + w.climate.level() + "). Rows filled " + w.rows() + ". Devices " + w.climate.working(w.kinds()).size() + " of " + w.devices.size()
-                + " working. Colonies " + colonies(s.getServer(), w.planet).size() + " of " + w.stage.colonies + "."), false);
+                + " working. Colonies " + colonies(s.getServer(), w.planet).size() + " of " + w.stage.colonies + (homeStar(w.planet) ? " for each town." : ".")), false);
         return 1;
     }
 
@@ -594,6 +671,10 @@ public final class Climates {
 
     public static boolean forTestsAwake(MinecraftServer server, Outpost o) {
         return awake(server, o);
+    }
+
+    public static boolean forTestsHoldsLevel(ServerPlayer p, LivingEntity e) {
+        return holdsLevel(p, e);
     }
 
     public static void forTestsStrike(MinecraftServer server, Outpost o, dev.primordia.core.voyage.Threats.Kind kind) {

@@ -259,12 +259,17 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     }
 
     /** The level that stands without slipping: what the life there holds, and never less than the planet began with. */
-    private int held(int rows) {
+    public int held(int rows) {
         return Math.max(Math.max(rows, rooted), start(airStart, heatStart).level());
     }
 
     private Climate rested(int rows) {
         return new Climate(air, heat, airStart, heatStart, unfilled, rooted, rows);
+    }
+
+    /** With no days counted against it: a climate that is held whatever lives there, and doesn't slip. */
+    public Climate steady() {
+        return unfilled == 0 ? this : counted(0);
     }
 
     private Climate counted(int n) {

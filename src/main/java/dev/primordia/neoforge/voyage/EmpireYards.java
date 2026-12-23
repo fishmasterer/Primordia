@@ -4,6 +4,7 @@ import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.HomeStar;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
@@ -16,12 +17,15 @@ import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.Yards;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -131,6 +135,22 @@ public final class EmpireYards {
         return true;
     }
 
+    /** The items a Far drive is built from. */
+    static Map<String, Integer> farDrive() {
+        return Modules.get(ShipPart.FAR_DRIVE.id).orElseThrow().cost();
+    }
+
+    /** Sells the items a Far drive is built from, at a Trade Post of the home star: a pilot's way to the next stars with no colony, once each. */
+    static boolean driveParts(ServerPlayer p, UUID town, String place, Empire e) {
+        if (!Climates.homeStar(place) || !HomeStar.sellsParts(Voyage.found(p))) return false;
+        if (refused(p, e, !Empires.trades(p.server, town, place) ? Optional.of("not_now") : Money.balance(p) < HomeStar.FAR_DRIVE_PARTS ? Optional.of("no_money") : Optional.empty())
+                || !Money.pay(p, HomeStar.FAR_DRIVE_PARTS, MoneyRules.SHIP)) return false;
+        Voyage.Data.get(p.server).addDrive(p.getUUID(), HomeStar.PARTS_FIND);
+        farDrive().forEach((id, n) -> Empires.give(p, BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), n));
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.drive_parts");
+        return true;
+    }
+
     /**
      * The player's own ship at this empire's post with a tank that isn't full, if the post sells energy: one that trades
      * with the town and doesn't fill it free (allies and friends do that by themselves, {@link ShipTools#atPort}).
@@ -177,6 +197,12 @@ public final class EmpireYards {
             m.putString("No", money < price(s) ? "no_money" : "");
             t.put("Mend", m);
         });
+        if (Climates.homeStar(place) && HomeStar.sellsParts(found)) {
+            CompoundTag m = new CompoundTag();
+            m.putInt("Price", HomeStar.FAR_DRIVE_PARTS);
+            m.putString("No", !Empires.trades(p.server, town, place) ? "not_now" : money < HomeStar.FAR_DRIVE_PARTS ? "no_money" : "");
+            t.put("DriveParts", m);
+        }
         thirsty(p, empireId).ifPresent(s -> {
             CompoundTag m = new CompoundTag();
             m.putInt("Price", refillPrice(s));

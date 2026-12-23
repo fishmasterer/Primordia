@@ -3,10 +3,8 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.EmpireDeeds;
-import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.civ.rival.RivalCities;
-import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -99,7 +97,7 @@ public final class ClimateTools {
         Optional<UUID> town = team(server, p, ship);
         UUID team = town.orElse(p.getUUID());
         long today = WorldClock.day(server);
-        Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge()), today, others(server, id, team));
+        Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge()), today, Climates.neighbours(server, id, team));
         if (no.isPresent()) {
             String key = switch (no.get()) {
                 case TODAY -> push.air ? "voyage.climate_tool.today_air" : "voyage.climate_tool.today_heat";
@@ -132,17 +130,6 @@ public final class ClimateTools {
     private static Optional<UUID> team(MinecraftServer server, ServerPlayer p, ShipEntity ship) {
         Optional<Town> own = RivalCities.townOf(server, p.getUUID());
         return own.or(() -> ship.owner() == null ? Optional.empty() : RivalCities.townOf(server, ship.owner())).map(Town::id);
-    }
-
-    /** Whether another team lives here whose work this one may not undo. */
-    private static boolean others(MinecraftServer server, String planet, UUID team) {
-        for (Outpost o : Climates.colonies(server, planet)) {
-            if (o.town().equals(team)) continue;
-            boolean war = TownWars.switchOn() && TownWars.war(server, team, o.town()).isPresent();
-            boolean online = Outposts.town(server, o).map(t -> Climates.anyOnline(server, RivalCities.members(server, t))).orElse(false);
-            if (Climate.spares(war, online)) return true;
-        }
-        return false;
     }
 
     // ---- the show ---------------------------------------------------------------------------------------------

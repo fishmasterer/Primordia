@@ -178,13 +178,17 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | Alliance | standing 70 | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
 | Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
+| Far drive parts | at Hush's and Selke's posts, not at war | the module's 4 Ender Pearls and 2 Diamonds for 60 credits, in the Shipyard tab. Once for each pilot, ever, and not to one with a maker's Far drive or the drive after it (`HomeStar.sellsParts`) |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
 
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
 chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job never expires and is replaced only when
-it is done. Your home town offers three too, from the galaxy map at your home star.
+it is done. Your home town offers three too, from the galaxy map at your home star. One of those can always be done with
+a first drive: survey Hush, Selke or The End, or deliver their spice (`HomeStar.near`). It pays 20 credits or more, so five
+of them buy a Far drive's parts, even with the spice bought at a post. If an old save's three are all further off, the
+one with the least done is replaced.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
 empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)

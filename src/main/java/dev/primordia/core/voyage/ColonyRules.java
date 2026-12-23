@@ -165,13 +165,21 @@ public final class ColonyRules {
     }
 
     /** Why an outpost can't be founded here, checked in this order. */
-    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE }
+    public enum Refusal {
+        NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE,
+        /** At the home star ({@link HomeStar}): the town has as many colonies here as the level gives it, */
+        TOWN_FULL,
+        /** the spot is too near a colony, */
+        TOWN_TOO_CLOSE,
+        /** or every spot is. */
+        NO_GROUND
+    }
 
     /**
      * @param inTown    the player belongs to a town
      * @param tools     they have Voyage's tools (their own Civilization is done)
      * @param planet    they stand on a planet, not at home
-     * @param full      the planet holds as many colonies as its level allows, counting every team's
+     * @param full      the planet holds as many colonies as its level allows, counting every team's; for the home star see {@link HomeStar#refusal}
      * @param nearestSq the squared distance to the nearest colony here, or a negative number for none
      */
     public static Optional<Refusal> refusal(boolean inTown, boolean tools, boolean planet, boolean full, double nearestSq) {

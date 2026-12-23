@@ -87,6 +87,21 @@ public final class FoodWeb {
             grazers = List.copyOf(grazers);
             hunters = List.copyOf(hunters);
         }
+
+        /**
+         * The same land with one creature less.
+         *
+         * @param species the herd it was one of, or "" for a resident
+         * @param role    a resident's role, "gatherer" or "hunter", or ""
+         */
+        public Census without(String species, String role) {
+            return new Census(plants, less(grazers, species), less(hunters, species), Math.max(0, gatherers - (role.equals("gatherer") ? 1 : 0)),
+                    Math.max(0, stalkers - (role.equals("hunter") ? 1 : 0)));
+        }
+
+        private static List<Count> less(List<Count> herds, String species) {
+            return herds.stream().map(c -> c.species().equals(species) ? new Count(c.species(), c.name(), c.n() - 1) : c).filter(c -> c.n() > 0).toList();
+        }
     }
 
     /**
