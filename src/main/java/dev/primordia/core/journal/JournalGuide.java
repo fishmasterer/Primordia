@@ -155,11 +155,13 @@ public final class JournalGuide {
                     "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
-                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.")),
+                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks the town's look and colour on the Hall's Look page. In a city, use a House Blueprint on a House twice to raise it a storey.")),
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
-                    "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.")),
+                    "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
+                    "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.")),
             new Page("dealings", "Dealing with a chief", List.of(
                     "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
                     "Your leader or a steward may say a kind word or a hard one, once a day, and may stop trade with the city and start it again.",
@@ -378,7 +380,7 @@ public final class JournalGuide {
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
-                    "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
+                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",

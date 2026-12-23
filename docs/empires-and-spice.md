@@ -70,7 +70,7 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
   Emeralds a route had already sent to a pad before this still unload there.
 - **Downed ships** sometimes drop a little, Spore's rule: by the ship's kind and its owners' strength, paid to whoever
-  brought it down with the reason `ship_drop`. A Corsair pays 100 to 250 one time in four. See `docs/shipyard.md`, Hulks.
+  brought it down with the reason `ship_drop`. A Corsair pays one time in four. See `docs/shipyard.md`, Hulks.
 - **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
   with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 
@@ -211,11 +211,15 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 
 ### Deals and demands (brief H)
 
+The numbers that are Spore's own are in `data/primordia/space_tuning.json`, read by `core/voyage/SpaceTuning`, at Spore's
+size, and so are the sums below. Two scales in the file turn them into credits: `price_scale` for stars and gifts (that of an embassy), `small_scale` for
+peace, strikes and what downed ships drop, because a star costs over a hundred times what peace does.
+
 Spore's comm screen, button for button (`core/voyage/Deals`, `voyage/EmpireDeals`). Every price comes from one table by
 the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6, 7 and up; core empires are 4):
 `Deals.PRICES`.
 
-- **Gifts of credits** in three sizes (small, fair, generous; 500/1,250/3,000 credits at tier 1 up to 1,500/3,750/9,000 at tier 4),
+- **Gifts of credits** in three sizes (small, fair, generous; 150,000/375,000/900,000 credits at tier 1 up to three times that at tier 4),
   from your purse. Each is one `gift` memory of size 1, 2.5 or 6, so G's cap makes gifts stop working; the button
   says how many more of that size would still be taken to heart. Spice gifts stay on the trade board.
 - **Alliance** is asked for and can be refused. The chance is 0 below 40, 60% at 70 and 95% at 90 and up, shown as a
@@ -227,16 +231,18 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   of 100 (jumps between your home and theirs, first-drive hops), clamped to between 100/60 and 100/10, so a near route
   fills it in 10 days and a far one in up to 60. Each day's trade is also a `trade_done` memory. When the bar fills,
   the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
-- **Buying a star** is an offer: five sums, 50% to 150% of its worth (the tier's base, plus a sum per planet). The
-  empire weighs it against its own price, within a fifth of the worth and the same every time for that star: 20%
+- **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 500,000, 1, 3, 5 and 10 million credits. The
+  screen says about what it is worth (the tier's base, plus a sum per planet), and the
+  empire weighs the offer against its own price, within a fifth of the worth and the same every time for that star: 20%
   over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
   refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
   money is only taken on a sale. One offer a day for each star.
 - **Peace has a price.** At war, Diplomacy offers peace for one of five fixed sums, more for each rank. **The sum is
   paid whether or not it is taken.** The empire's own price is Spore's sum (`Deals.peacePrice`): less the longer the war
   has gone on, more for each star on either side and for ill will, times 1 + 0.2 a rank. Spore's code has the sum but
-  not its numbers, so those are ours. Well over the price is honoured (`good_offer`), at the price is accepted, under it
-  is refused; the last two leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
+  not its numbers, so those are ours. The offers are Spore's, 40,000 to 80,000 credits in even steps at rank 1, and so is how one is judged, by its distance
+  from the price: 10,000 over is honoured (`good_offer`), less than 5,000 under is accepted, 5,000 under is refused, and 11,000 under is an
+  insult. These distances grow with rank as the offers do. All but the first leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
   highest of the town's members who are on, where Spore reads the one player's level. Stars taken in the war count in
   Spore too: that comes with taking a star by war.
 - **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
@@ -251,8 +257,8 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   Other temperaments keep the plain warning.
 - **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
   to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
-  has its home or a colony. The price is Spore's: 500 for each of its turrets (its arms level), 100 for each of its
-  posts at that star, and a flat 2,000 (`Deals.strikePrice`; the numbers are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
+  has its home or a colony. The price is Spore's: 10,000 for each of its turrets (its arms level), 2,000 for each of its
+  posts at that star, and a flat 2,000 (`Deals.strikePrice`; the flat sum is Spore's, the other two are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
   paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
   dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
   land, no ships fly it.
@@ -540,7 +546,7 @@ planet's own people's (`docs/planet-peoples.md`), laid when someone first comes 
 | An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it or in a pact with it, unless (for an alliance) the two towns are at war |
 | An empire's home can be taken, and an empire wiped out | the same | the home star not while another town is allied with it, unless the two towns are at war. An allied town is called (`Calls.Kind.SIEGE`) when a white flag goes up at any star of its ally |
 | A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
-| Star captures in a war change the price of peace | 500 off for each star you took (our number) | |
+| Star captures in a war change the price of peace | 10,000 off for each star you took (our number) | |
 
 Cities by star: one town on a raw colony, a walled city and a town on a grown one, and a third at the home star (our
 numbers). No bomb or flag changes a block there: with `shipWeaponsBreakBlocks` on, an empire's city is still left whole. An

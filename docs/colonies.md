@@ -24,8 +24,8 @@ sun moves at all.
 | --- | --- | --- | --- | --- | --- | --- |
 | T0 Barren | | 0 | 1 | 4 | | full speed |
 | T1 Sheltered | 30 | 1 | 1 | 6 | | half |
-| T2 Settled | 20 | 2 | 2 | 8 | +1 | a quarter |
-| T3 Living | 10 | 3 | 3 | 10 | +2 | none |
+| T2 Settled | 20 | 2 | 2 | 12 | +1 | a quarter |
+| T3 Living | 10 | 3 | 3 | 20 | +2 | none |
 
 - As in Spore, water sets no level. A planet has a water of its own, and what shows is kept in a range worked out from air
   and heat (`Climate.range`): cold keeps ice, thick cool air is wet, a planet near perfect has some water, and a hot
@@ -34,8 +34,17 @@ sun moves at all.
   change is the sea, the rain and the look of the grass.
 - As in Spore, air and heat count as one distance: the straight line from (air 50, heat 50) to the two gauges, so the
   levels are circles. A save from before this keeps the level it had: its gauges are moved in just far enough.
-- As Spore caps a colony's buildings by its planet's level, a colony may have 4, 6, 8 or all 10 of its plots built.
-  Buildings raised before a planet fell stay; only new plans wait.
+- As Spore caps a colony's buildings by its planet's level, a colony may have 6, 12 or 20 buildings: Spore's own
+  three caps. A Barren planet's 4 are ours, so a new colony has something to do. Buildings raised before a planet fell stay; only
+  new plans wait.
+- **Room for 20.** A colony has 30 plots: a village's ten round the square, and a ring of 20 more across the inner street
+  (`ColonyRules.RINGS`, the town's own grid, a step short of a town's 58). Every colony founded before has the new plots at once: its old ones
+  haven't moved, and the save is the same, since it already kept a plot by its quarter and cell. Buildings stay one plot
+  each. Plots across the street from each other count as beside each other, as in a town.
+- **What it earns.** The best layout of Works and Houses by a vent made 5, 12, 24 and 40 spice a dawn at the four levels
+  and now makes 6, 14, 38 and 80, before what the kin gather. Goods grow less than Houses do, since the route home still
+  carries 2 lots a day, 2 more for each Market up to 3, and a parked ship's.
+- **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
 - Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards, and
@@ -95,7 +104,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   (`ColonyThreats.ally`); the star map marks the star. They have 5 minutes to get there if one of the team is flying in that
   star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. If the whole team leaves while one is under way it
   is called off, on purpose: a crash or a bedtime must never cost spice.
-  Otherwise turrets settle it: an eighth of the stored spice is lost at rank 1 and up to a quarter at rank 10, half that with one Turret, none with
+  Otherwise turrets settle it: one spice at least is lost, a thirty-second of the store at rank 1 and up to a quarter at rank 10 by Spore's six-step curve, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
 - A raid is Corsair ships with jobs, Spore's raid (brief W1, `core/voyage/fight/RaidRules`, kinds in
   `data/primordia/ships/npc/<kind>.json`): **fighters** go for the team's ships and players, then the watchtowers;

@@ -178,7 +178,7 @@ public final class EmpireGameTests {
             Empires.forTestsPactBar(server, town.id(), id, 100);
             helper.assertTrue(Money.pay(p, Money.balance(p), "test") || Money.balance(p) == 0, "An empty purse");
             helper.assertTrue(!Empires.act(p, place, "star", "4", false), "A star isn't given away");
-            Money.earn(p, 32_000, "test");
+            Money.earn(p, dev.primordia.core.voyage.Deals.STAR_OFFERS[4], "test");
             helper.assertTrue(!Empires.act(p, home, "star", "4", false), "Nor is a home star ever sold");
             var screen = Empires.screen(p, place);
             int price = screen.getIntArray("StarOffers")[4], had = Money.balance(p);

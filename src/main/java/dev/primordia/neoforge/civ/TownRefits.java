@@ -1,0 +1,230 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.LookTuning;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.TownWall;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.tribe.TribeHuts;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.work.Blueprints;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Buildings that change while they stand: into the town's new palette once its leader picks one, or up to a third storey
+ * for a House. Each is a new work order for the new form on the same spot, which the citizens build block by block, and
+ * the building goes on counting. Nothing changes unasked: a town whose leader never picks a palette keeps every order it
+ * has. Only the old form's own blocks make way; a player's block or a chest with something in it stays.
+ */
+public final class TownRefits {
+    private TownRefits() {}
+
+    /** Buildings of one town changing to its palette at the same time. */
+    static final int AT_ONCE = 2;
+
+    public static boolean on() {
+        return PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS);
+    }
+
+    /** Every 5 seconds: towns whose leader changed the palette have their next building changed. */
+    static void tick(MinecraftServer server) {
+        if (!on()) return;
+        TownSavedData data = TownSavedData.get(server);
+        for (Town t : data.all()) if (data.dress(t.id()).redress()) redress(server, t);
+    }
+
+    /** One pass now (tests). */
+    public static void forTestsTick(MinecraftServer server) {
+        tick(server);
+    }
+
+    static void redress(MinecraftServer server, Town t) {
+        TownSavedData data = TownSavedData.get(server);
+        ServerLevel level = Towns.levelOf(server, t);
+        BlockPos hall = Towns.hallOf(t);
+        if (level == null || !level.hasChunkAt(hall)) return;
+        String palette = TownBuildings.palette(server, t, level, hall);
+        int busy = 0;
+        boolean left = false;
+        for (TownBuilding.Placed b : data.buildings(t.id())) if (b.refitting()) busy++;
+        for (TownBuilding.Placed b : data.buildings(t.id())) {
+            Optional<TownForms.Form> stands = formOf(server, b);
+            if (stands.isEmpty() || stands.get().palette().equals(palette)) continue;
+            left = true;
+            if (busy >= AT_ONCE) break;
+            if (start(server, t, b, stands.get().in(palette))) busy++;
+        }
+        if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), false);
+    }
+
+    /** The form a building stands in, or is being built in; empty for kinds with a blueprint of their own. */
+    static Optional<TownForms.Form> formOf(MinecraftServer server, TownBuilding.Placed b) {
+        return WorkData.get(server).board().get(b.order()).flatMap(o -> TownForms.parse(o.blueprint()));
+    }
+
+    /** Has the citizens turn a finished building into {@code to}. Not while it is damaged, changing already or out of sight. */
+    static boolean start(MinecraftServer server, Town t, TownBuilding.Placed b, TownForms.Form to) {
+        WorkOrder was = WorkData.get(server).board().get(b.order()).orElse(null);
+        if (was == null || !b.done() || b.refitting() || was.status() != WorkOrder.Status.DONE) return false;
+        ServerLevel level = TribeHuts.levelOf(server, was);
+        Optional<Blueprint> old = Blueprints.get(was.blueprint()), next = Blueprints.get(to.id());
+        if (level == null || old.isEmpty() || next.isEmpty()) return false;
+        for (Blueprint bp : java.util.List.of(old.get(), next.get()))
+            for (Blueprint.Placement p : Building.steps(bp, was.turns())) if (!level.isLoaded(Building.posOf(was, p))) return false;
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), was.owner(), to.id(), was.dimension(), was.x(), was.y(), was.z(), was.turns(), true);
+        if (WorkData.get(server).board().add(o, 3).isPresent()) return false;
+        clearOld(level, was, old.get(), next.get());
+        was.retire();
+        WorkData.get(server).setDirty();
+        TownSavedData.get(server).replaceBuilding(t.id(), was.id(), b.refit(o.id(), was.blueprint()));
+        return true;
+    }
+
+    /**
+     * What has to go before the builders start: old blocks where the new form has nothing, and the ones builders never
+     * break (beds, doors, chests, banners). Nothing drops, and a chest with something in it is left.
+     */
+    private static void clearOld(ServerLevel level, WorkOrder was, Blueprint old, Blueprint next) {
+        Map<Long, String> coming = blocks(next, was.turns());
+        var steps = new java.util.ArrayList<>(Building.steps(old, was.turns()));
+        steps.sort(java.util.Comparator.comparingInt((Blueprint.Placement p) -> -p.y()));
+        for (Blueprint.Placement p : steps) {
+            if (p.isAir()) continue;
+            BlockPos at = Building.posOf(was, p);
+            BlockState have = level.getBlockState(at);
+            if (!TownWallLayer.id(have).equals(TownWall.id(p.block()))) continue; // a player's, or gone
+            String now = coming.get(key(p.x(), p.y(), p.z()));
+            if (now != null && TownWall.id(now).equals(TownWall.id(p.block()))) continue;
+            boolean stubborn = level.getBlockEntity(at) != null || have.getBlock() instanceof BedBlock || have.getBlock() instanceof DoorBlock;
+            if (now != null && !TownWall.id(now).equals(Blueprint.AIR) && !stubborn) continue; // the builders swap it
+            if (holdsSomething(level, at)) continue;
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
+    }
+
+    /** Whether a block is a chest, barrel or the like with something in it. */
+    static boolean holdsSomething(ServerLevel level, BlockPos at) {
+        return level.getBlockEntity(at) instanceof Container c && !c.isEmpty();
+    }
+
+    /** A blueprint's blocks by offset, turned, for {@link #mayClear}. */
+    private static final ServerScoped<Map<String, Map<Long, String>>> BLOCKS = ServerScoped.of(() -> new HashMap<>()); // memory-only: worked out from the blueprints
+
+    private static Map<Long, String> blocks(Blueprint bp, int turns) {
+        Map<Long, String> out = new HashMap<>();
+        for (Blueprint.Placement p : Building.steps(bp, turns)) out.put(key(p.x(), p.y(), p.z()), p.block());
+        return out;
+    }
+
+    private static long key(int x, int y, int z) {
+        return BlockPos.asLong(x, y, z);
+    }
+
+    private static String stood(String blueprint, int turns, BlockPos off) {
+        return BLOCKS.get().computeIfAbsent(blueprint + "@" + turns, k -> Blueprints.get(blueprint).map(bp -> blocks(bp, turns)).orElse(Map.of()))
+                .get(key(off.getX(), off.getY(), off.getZ()));
+    }
+
+    /** What {@code order} is rebuilding, if it is a change to a standing building. */
+    public static Optional<String> from(MinecraftServer server, WorkOrder order) {
+        return TownSavedData.get(server).refitFrom(order.id());
+    }
+
+    /** Whether a builder changing a building may take the block at {@code pos}: natural ground, the old form's own, or the new form's turned wrong. */
+    public static boolean mayClear(ServerLevel level, WorkOrder o, String from, BlockPos pos, String want) {
+        BlockState have = level.getBlockState(pos);
+        if (TribeHuts.clearable(have)) return true;
+        String id = TownWallLayer.id(have);
+        return id.equals(TownWall.id(want)) || wasThere(o, from, pos, id);
+    }
+
+    /** Whether the form a building is changed from has this block at {@code pos}. */
+    public static boolean wasThere(WorkOrder o, String from, BlockPos pos, String id) {
+        String stood = stood(from, o.turns(), pos.offset(-o.x(), -o.y(), -o.z()));
+        return stood != null && TownWall.id(stood).equals(id);
+    }
+
+    // ---- a third storey ---------------------------------------------------------------------------------------
+
+    private record Asked(UUID order, long at) {}
+    private static final ServerScoped<Map<UUID, Asked>> ASKED = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: which House each leader was just asked about
+
+    /**
+     * Use of the Town Blueprint, set to House, on a House that stands: in a city, the first use asks and the second pays
+     * and has the citizens raise it. Returns whether it was a House to ask about.
+     */
+    public static boolean raiseClick(ServerPlayer p, ServerLevel level, BlockPos ground) {
+        if (!on()) return false;
+        var at = TownBuildings.buildingAt(p, level, ground);
+        if (at.isEmpty() || at.get().getValue().kind() != TownBuilding.HOUSE || !at.get().getValue().done()) return false;
+        Town town = at.get().getKey();
+        TownBuilding.Placed b = at.get().getValue();
+        if (b.refitting()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.busy", b.kind().displayName);
+            return true;
+        }
+        Optional<TownForms.Form> form = formOf(p.server, b);
+        if (form.isEmpty()) return false; // a House from before town forms keeps its own blueprint
+        if (!form.get().mayRise()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.tall");
+            return true;
+        }
+        if (Towns.size(p.server, town) != CitySize.CITY) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.city_only");
+            return true;
+        }
+        int cost = LookTuning.now().raiseHouse();
+        Asked asked = ASKED.get().get(p.getUUID());
+        long now = level.getGameTime();
+        if (asked == null || !asked.order().equals(b.order()) || now - asked.at() > TownBuildings.CONFIRM_TICKS) {
+            ASKED.get().put(p.getUUID(), new Asked(b.order(), now));
+            Notify.bar(p, Notify.Tone.NEWS, "civ.town_refits.ask", cost);
+            return true;
+        }
+        ASKED.get().remove(p.getUUID());
+        raise(p, town, b, form.get());
+        return true;
+    }
+
+    static boolean raise(ServerPlayer p, Town town, TownBuilding.Placed b, TownForms.Form form) {
+        TownSavedData data = TownSavedData.get(p.server);
+        var ledger = data.ledger(town.id());
+        int cost = LookTuning.now().raiseHouse();
+        if (ledger.amount(Resource.MATERIALS) < cost) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.short", cost);
+            return false;
+        }
+        if (!start(p.server, town, b, form.raised())) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.not_now");
+            return false;
+        }
+        data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) cost)));
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
+        Notify.news(p, Notify.Tone.NEWS, "civ.town_refits.raising");
+        return true;
+    }
+}

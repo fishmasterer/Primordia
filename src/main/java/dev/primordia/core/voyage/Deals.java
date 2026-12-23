@@ -36,12 +36,18 @@ public final class Deals {
         }
     }
 
+    /** A row of prices written at Spore's size, in credits. */
+    private static Prices prices(int small, int fair, int generous, int star, int planet, int level, int peace) {
+        return new Prices(SpaceTuning.price(small), SpaceTuning.price(fair), SpaceTuning.price(generous), SpaceTuning.price(star),
+                SpaceTuning.price(planet), SpaceTuning.price(level), SpaceTuning.small(peace));
+    }
+
     /** One row a tier, index 0 for tier 1. */
     public static final Prices[] PRICES = {
-            new Prices(500, 1_250, 3_000, 4_000, 600, 400, 2_000),
-            new Prices(750, 1_900, 4_500, 5_500, 800, 500, 3_000),
-            new Prices(1_000, 2_500, 6_000, 7_000, 1_000, 600, 4_000),
-            new Prices(1_500, 3_750, 9_000, 9_000, 1_200, 800, 6_000),
+            prices(150_000, 375_000, 900_000, 1_250_000, 200_000, 125_000, 40_000),
+            prices(225_000, 562_500, 1_350_000, 1_700_000, 250_000, 150_000, 60_000),
+            prices(300_000, 750_000, 1_800_000, 2_200_000, 300_000, 200_000, 80_000),
+            prices(450_000, 1_125_000, 2_700_000, 2_800_000, 375_000, 250_000, 120_000),
     };
 
     public static Prices prices(int tier) {
@@ -108,18 +114,13 @@ public final class Deals {
 
     // ---- buying a star -----------------------------------------------------------------------------------------
 
-    /** The five offers for a star, as parts of its listed worth. */
-    public static final double[] STAR_OFFERS = {0.5, 0.75, 1.0, 1.25, 1.5};
+    /** The five sums offered for a star, whatever it is worth: fixed, as Spore's are, 1 : 2 : 6 : 10 : 20. */
+    public static final int[] STAR_OFFERS = SpaceTuning.prices("star_offers");
 
     /** What a star is worth on the screen: the tier's base, and more for each planet and its best planet's level. */
     public static int starWorth(int tier, int planets, int bestLevel) {
         Prices p = prices(tier);
         return p.starBase + p.starPerPlanet * Math.max(0, planets) + p.starPerLevel * Math.max(0, bestLevel);
-    }
-
-    /** The sum of one of the five offers, rounded to 250s. */
-    public static int offer(int worth, double part) {
-        return (int) Math.max(0, Math.round(worth * part / 250.0) * 250);
     }
 
     /** How an offer for a star is taken. */
@@ -139,7 +140,7 @@ public final class Deals {
 
     /**
      * The empire's own price for a star: its worth, give or take a fifth, the same every time for that empire and
-     * star. The player never sees it.
+     * star. The player sees the worth, never the price.
      */
     public static int starPrice(int worth, long seed) {
         return (int) Math.round(worth * (0.85 + 0.35 * roll(seed)));
@@ -155,23 +156,23 @@ public final class Deals {
 
     // ---- peace -------------------------------------------------------------------------------------------------
 
-    /** The five sums offered for peace, before the rank factor: fixed, as Spore's are, whatever the war is worth. */
-    public static final int[] PEACE_OFFERS = {500, 1_500, 3_000, 4_500, 7_500};
+    /** The five sums offered for peace, before the rank factor: fixed and in even steps, as Spore's are, whatever the war is worth. */
+    public static final int[] PEACE_OFFERS = SpaceTuning.sums("peace_offers");
 
     /** How much more a war costs for each rank: rank 1 pays the base, rank 10 nearly three times it. */
     public static double rankFactor(int rank) {
         return 1 + 0.2 * (Math.max(1, Math.min(Ranks.MAX, rank)) - 1);
     }
 
-    /** One of the five offers at a rank, rounded to 500s. */
+    /** One of the five offers at a rank. */
     public static int peaceOffer(int index, int rank) {
-        return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank) / 500) * 500;
+        return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank));
     }
 
-    /** What each part of a war adds to its price: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
-    static final double PER_DAY = -100, PER_OWN_STAR = 200, PER_THEIR_STAR = 400, PER_STANDING = -30, PER_CAPTURE = -500;
-    /** No peace costs less than this, before the rank factor. */
-    public static final int PEACE_LEAST = 500;
+    /** What each part of a war adds to its price, at Spore's size: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
+    static final double PER_DAY = -2_000, PER_OWN_STAR = 4_000, PER_THEIR_STAR = 8_000, PER_STANDING = -600, PER_CAPTURE = -10_000;
+    /** No peace costs less than this, at Spore's size and before the rank factor. */
+    public static final int PEACE_LEAST = 10_000;
 
     /**
      * The empire's own price for peace, as Spore works it out: how long the war has gone on, how many stars each side
@@ -180,7 +181,7 @@ public final class Deals {
      */
     public static int peacePrice(long days, int ownStars, int theirStars, int captures, int meter, int rank) {
         double p = PER_DAY * Math.max(0, days) + PER_OWN_STAR * Math.max(0, ownStars) + PER_THEIR_STAR * Math.max(0, theirStars) + PER_CAPTURE * captures + PER_STANDING * meter;
-        return (int) Math.round(Math.max(PEACE_LEAST, p) * rankFactor(rank));
+        return SpaceTuning.small(Math.max(PEACE_LEAST, p) * rankFactor(rank));
     }
 
     /** How an offer of peace is taken. Whichever it is, the money is theirs. */
@@ -199,14 +200,14 @@ public final class Deals {
         PeaceAnswer(boolean peace) { this.peace = peace; }
     }
 
-    /** How far over their price an offer must be to be a good one, and how far under it is an insult, at rank 1. */
-    static final int GOOD_OVER = 1_500, INSULT_UNDER = 1_500;
+    /** How far over their price an offer must be to be a good one, how far under it is a poor one, and how far under an insult, at rank 1. */
+    static final int GOOD_OVER = SpaceTuning.sum("peace_good_over"), POOR_UNDER = SpaceTuning.sum("peace_poor_under"), INSULT_UNDER = SpaceTuning.sum("peace_insult_under");
 
-    /** The answer to an offer of peace: the top offer is always taken, any other is weighed against their price. */
+    /** The answer to an offer of peace, by how far it is from their price: a little under will do. The top offer is always taken. */
     public static PeaceAnswer peaceAnswer(int sum, int price, boolean top, int rank) {
         double over = (sum - price) / rankFactor(rank);
-        if (over > GOOD_OVER) return PeaceAnswer.HONOURED;
-        if (over >= 0 || top) return PeaceAnswer.ACCEPTED;
+        if (over >= GOOD_OVER) return PeaceAnswer.HONOURED;
+        if (over > -POOR_UNDER || top) return PeaceAnswer.ACCEPTED;
         return over > -INSULT_UNDER ? PeaceAnswer.UNMOVED : PeaceAnswer.INSULTED;
     }
 
@@ -280,7 +281,7 @@ public final class Deals {
 
     /** The most targets an ally offers, and the share of the price that each turret level and each post adds. */
     public static final int STRIKE_TARGETS = 4;
-    public static final int STRIKE_PER_TURRET = 500, STRIKE_PER_BUILDING = 100, STRIKE_FLAT = 2_000;
+    public static final int STRIKE_PER_TURRET = SpaceTuning.small(10_000), STRIKE_PER_BUILDING = SpaceTuning.small(2_000), STRIKE_FLAT = SpaceTuning.sum("strike_flat");
     /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
     public static final double STRIKE_PAID_GRUDGE = 0.5;
 

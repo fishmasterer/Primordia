@@ -103,7 +103,7 @@ public final class TownWall {
         Map<Long, List<String>> out = new HashMap<>();
         for (CityBuilder.Plan before : before(k, size, others))
             before.forEach((x, y, z, b) -> {
-                if (!isAir(b)) out.computeIfAbsent(CityBuilder.Plan.key(x, y, z), kk -> new ArrayList<>()).add(Blueprint.blockId(b));
+                if (!isAir(b)) out.computeIfAbsent(CityBuilder.Plan.key(x, y, z), kk -> new ArrayList<>()).add(id(b));
             });
         return out;
     }
@@ -115,16 +115,37 @@ public final class TownWall {
     public static boolean mayReplace(String have, boolean replaceable, List<String> earlier) {
         if (replaceable || isAir(have)) return true;
         if (TownStreets.natural(have) || have.endsWith("_leaves")) return true;
-        return earlier != null && earlier.contains(have);
+        return earlier != null && earlier.stream().anyMatch(b -> sameButColour(b, have));
     }
+
+    /** Whether two block ids are the same block, whatever dye either is in: a town's old banners make way for its new ones. */
+    public static boolean sameButColour(String a, String b) {
+        return a.equals(b) || undyed(a).equals(undyed(b));
+    }
+
+    private static String undyed(String id) {
+        String path = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id;
+        for (String c : TownForms.COLOURS)
+            if (path.startsWith(c + "_") && DYED.contains(path.substring(c.length() + 1))) return "minecraft:*_" + path.substring(c.length() + 1);
+        return id;
+    }
+
+    /** What a palette's colour is worn by. */
+    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle");
 
     /** Whether a column on ground at {@code groundY} (relative to the Hall's ground) is built: not up a hill nor over a pit. */
     public static boolean buildsOn(int groundY) {
         return groundY <= MAX_RISE && groundY >= -MAX_DIP;
     }
 
+    /** A plan's block as a full id, without its states: the plans leave out "minecraft:", the world never does. */
+    public static String id(String block) {
+        String id = Blueprint.blockId(block);
+        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
+    }
+
     public static boolean isAir(String block) {
-        return Blueprint.blockId(block).equals(Blueprint.AIR);
+        return id(block).equals(Blueprint.AIR);
     }
 
     public static long key(int x, int z) {

@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.faction.Side;
@@ -147,9 +148,39 @@ public final class RivalCities {
             // A re-pick stays in its band, so distance keeps meaning difficulty.
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
             if (RivalCityRules.bandAt(d).filter(band::equals).isEmpty()) continue;
-            if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(xz);
+            if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(CoastRules.prefers(seed) ? byTheSea(server, level, town, band, xz) : xz);
         }
         return Optional.empty();
+    }
+
+    /** A site by the sea near {@code first} that fits as well, or {@code first} if there is none. */
+    private static int[] byTheSea(MinecraftServer server, ServerLevel level, Town town, RivalCityRules.Band band, int[] first) {
+        var from = level.getChunkSource();
+        return CoastRules.site(first, land(from.getGenerator(), from.randomState(), level), (x, z) ->
+                RivalCityRules.bandAt(Math.hypot(x - town.hall().x(), z - town.hall().z())).filter(band::equals).isPresent()
+                        && fits(server, level, town.hall().dim(), x, z)).orElse(first);
+    }
+
+    /** The land as the world's noise makes it, before anything is built or loaded. */
+    public static CoastRules.Land land(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.levelgen.RandomState random,
+                                       net.minecraft.world.level.LevelHeightAccessor heights) {
+        return new CoastRules.Land() {
+            @Override
+            public boolean sea(int x, int z) {
+                var b = gen.getBiomeSource().getNoiseBiome(x >> 2, seaLevel() >> 2, z >> 2, random.sampler());
+                return b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN);
+            }
+
+            @Override
+            public int ground(int x, int z) {
+                return gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
+            }
+
+            @Override
+            public int seaLevel() {
+                return gen.getSeaLevel();
+            }
+        };
     }
 
     /** Sites keep this far from a vanilla village and from a tribe's Totem (foundation design, research 8 fixes 2 and 5). */

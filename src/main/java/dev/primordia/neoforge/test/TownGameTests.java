@@ -499,34 +499,6 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
-    @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
-    public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {
-        ServerPlayer p = TestPlayers.mock(helper);
-        Tribe tribe = chief(helper, p);
-        Stages.completeCurrent(p);
-        Town town = Towns.found(p, hall(helper, p), "Stonecrest").orElseThrow();
-        var server = p.server;
-        var data = TownSavedData.get(server);
-        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
-        try {
-            var M = dev.primordia.core.civ.CityKit.Look.MARTIAL;
-            helper.assertTrue(data.look(town.id()) == dev.primordia.core.civ.CityKit.Look.HEARTH, "A new town builds in timber");
-            helper.assertFalse(dev.primordia.neoforge.civ.TownLooks.choose(p, M), "The Martial look is shut until the town holds a Martial city");
-            data.setLook(town.id(), M);
-            String pal = dev.primordia.neoforge.civ.TownBuildings.palette(server, town, helper.getLevel(), hall);
-            helper.assertTrue(pal.startsWith("martial:"), "The palette follows the look: " + pal);
-            var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
-            var site = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.HOUSE, pal, 4, q -> false, hall.getY());
-            helper.assertTrue(site.blueprint().contains("_martial_") && dev.primordia.neoforge.work.Blueprints.get(site.blueprint()).isPresent(),
-                    "A new house takes the Martial look: " + site.blueprint());
-        } finally {
-            data.setLook(town.id(), dev.primordia.core.civ.CityKit.Look.HEARTH);
-            cleanUp(helper, tribe);
-        }
-        helper.succeed();
-    }
-
     /** A big building aimed into a free ward fills exactly that ward, facing its avenue or the outside, in the town's wood. */
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aWardBuildingFillsItsWard(GameTestHelper helper) {
@@ -4290,6 +4262,8 @@ public final class TownGameTests {
                     + ", open orders " + dev.primordia.neoforge.work.WorkData.get(server).board().all().size());
             helper.assertTrue(data.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == before - dev.primordia.core.civ.TownBuilding.HOUSE.materials, "Paid from the stockpile at home");
             helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.HOUSE, plotA).isEmpty(), "A plot holds one building");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.plotAt(site, site.offset(24, 0, 7), plan.rings()).map(dev.primordia.core.civ.CityPlan.Plot::ring).equals(java.util.Optional.of(2)),
+                    "Past the inner street there is a ring more");
             helper.assertTrue(data.buildings(town.id()).stream().noneMatch(b -> b.order().equals(house.get().id())), "It is the outpost's building, not the town's");
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(outpost.buildings().size() == 1 && dev.primordia.core.voyage.ColonyRules.made(outpost, dev.primordia.core.voyage.TerraRules.Stage.BARREN) == 1, "Unfinished, it adds nothing yet");
@@ -4377,7 +4351,7 @@ public final class TownGameTests {
                 dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             }
             int took = hadSpice - dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key());
-            helper.assertTrue(took == hadSpice / 8 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
+            helper.assertTrue(took == hadSpice / 32 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
             thief.hurt(end.damageSources().playerAttack(p), 1000);
             var cased = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, thief.getBoundingBox().inflate(4), dev.primordia.neoforge.voyage.ColonyThreats::isCase);
             helper.assertTrue(cased.stream().mapToInt(e -> e.getItem().getCount()).sum() == took, "Brought down, it drops what it took in a case");
@@ -4405,7 +4379,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "With its ships unloaded, the raid is over");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 35, "And it took the turrets' cap, not nothing: "
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 39, "And it took the turrets' cap, not nothing: "
                     + dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()));
 
             // It all survives a restart.

@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownDress;
+import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownRules;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -8,7 +12,9 @@ import dev.primordia.neoforge.network.OpenTownHallPayload;
 import dev.primordia.neoforge.network.TownHallActionPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -33,6 +39,10 @@ public class TownHallScreen extends Screen {
     private boolean ledger;
     /** Showing how the citizens feel and why. */
     private boolean mood;
+    /** Showing the looks and colours the town can be built in, and the ones picked so far (null: the town's own). */
+    private boolean palette;
+    private TownDress.Choice picked;
+    private static final int LOOK_W = 78, SWATCH = 12;
     private static final int MOOD_ROW = 14, PARTY_W = 90;
     private static final int ROW_H = 20, ROWS = 7;
     /** The bottom row's button widths and the gap between them; the name box takes the rest (at least 84 wide). */
@@ -72,9 +82,16 @@ public class TownHallScreen extends Screen {
             name = addRenderableWidget(new EditBox(font, colX + 8, f.y() + 140, colW - 16, 16, Component.literal(Tidepool.tr("town.name"))));
             name.setMaxLength(TownRules.MAX_NAME);
             name.setValue(typed);
+            // The look and colour the town starts in.
+            TownDress.Choice c = choice();
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.is", c.look().displayName), b -> {
+                CityKit.Look next = CityKit.Look.values()[(choice().look().ordinal() + 1) % CityKit.Look.values().length];
+                pick(new TownDress.Choice(next, next.defaultColour));
+            }, colX + 8, f.y() + 24 + 53, colW - 16).theme(T));
+            swatches(colX + 8, f.y() + 24 + 53 + Tidepool.BUTTON_H + 4, (colW - 16) / TownForms.COLOURS.size());
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.not_yet"), b -> onClose(), f.right() - 12 - 110 - 6 - 70, f.bottom() - 28, 70).theme(T));
             var found = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.found")), b -> {
-                send(TownHallActionPayload.FOUND, name.getValue());
+                send(TownHallActionPayload.FOUND, name.getValue() + "\t" + choice().write());
                 onClose();
             }).bounds(f.right() - 12 - 110, f.bottom() - 28, 110, Tidepool.BUTTON_H).theme(T).primary().build());
             found.active = hall.refusal().isEmpty();
@@ -90,6 +107,10 @@ public class TownHallScreen extends Screen {
         // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
         // Citizens, Towns, then Blueprint, the name box taking what's left, and Rename.
         int bx = f.x() + 12, by = f.bottom() - 30;
+        if (palette) {
+            initPalette(f, bx, by);
+            return;
+        }
         if (mood && hall.mood().shown()) {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.ledger_back"), b -> { mood = false; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
             var party = addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.party"), b -> send(TownHallActionPayload.PARTY, ""),
@@ -135,6 +156,9 @@ public class TownHallScreen extends Screen {
         if (hall.mood().shown())
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.button", band()), b -> { mood = true; rebuildWidgets(); },
                     f.right() - 12 - 6 - PARTY_W, f.y() + 24 + CARD_H - 24, PARTY_W).theme(T));
+        if (!hall.look().isEmpty())
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.button"), b -> { palette = true; picked = null; rebuildWidgets(); },
+                    f.right() - 12 - 6 - PARTY_W - GAP - LOOK_W, f.y() + 24 + CARD_H - 24, LOOK_W).theme(T));
         addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.take_blueprint"), b -> send(TownHallActionPayload.BLUEPRINT, ""),
                 bx, by, BLUEPRINT_W).theme(T));
         bx += BLUEPRINT_W + GAP;
@@ -162,8 +186,9 @@ public class TownHallScreen extends Screen {
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, hall.founded() ? hall.name() : Tidepool.tr("town.found_title"), f.cx(), f.y() + 4);
-        boolean feeling = hall.founded() && mood && hall.mood().shown();
-        if (feeling) renderMood(g, f);
+        boolean feeling = hall.founded() && !palette && mood && hall.mood().shown();
+        if (hall.founded() && palette) renderPalette(g, f);
+        else if (feeling) renderMood(g, f);
         else if (hall.founded() && ledger) renderLedger(g, f);
         else if (hall.founded()) renderTown(g, f);
         else renderFounding(g, f);
@@ -171,7 +196,7 @@ public class TownHallScreen extends Screen {
         if (feeling) {
             var tip = moodTip(f, mouseX, mouseY);
             if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
-        } else if (hall.founded() && !ledger) {
+        } else if (hall.founded() && !ledger && !palette) {
             String tip = tipAt(f, mouseX, mouseY);
             if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
             else for (StatBox b : statBoxes) if (b.r().contains(mouseX, mouseY)) {
@@ -358,6 +383,96 @@ public class TownHallScreen extends Screen {
         }
         out.add(new Stat("path_middle", hall.style(), java.util.List.of(Tidepool.tr("town.style_tip"), hall.perk())));
         return out;
+    }
+
+    // ---- the palette ----------------------------------------------------------------------------------------------
+
+    /** The town's look and colour, or the usual ones before it is founded. */
+    private TownDress.Choice own() {
+        return TownDress.Choice.read(hall.look()).orElse(TownDress.Choice.USUAL);
+    }
+
+    private TownDress.Choice choice() {
+        return picked == null ? own() : picked;
+    }
+
+    private void pick(TownDress.Choice c) {
+        picked = c;
+        rebuildWidgets();
+    }
+
+    /** A row of the eight colours, the picked one framed. */
+    private void swatches(int x, int y, int step) {
+        for (int i = 0; i < TownForms.COLOURS.size(); i++) addRenderableWidget(new Swatch(x + i * step, y, TownForms.COLOURS.get(i)));
+    }
+
+    private final class Swatch extends AbstractButton {
+        private final String colour;
+
+        Swatch(int x, int y, String colour) {
+            super(x, y, SWATCH, SWATCH, Component.translatable("color.minecraft." + colour));
+            this.colour = colour;
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(getMessage()));
+        }
+
+        @Override
+        public void onPress() {
+            pick(new TownDress.Choice(choice().look(), colour));
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            boolean on = choice().colour().equals(colour);
+            g.fill(getX(), getY(), getX() + width, getY() + height, on ? T.head() : isHoveredOrFocused() ? T.cardText() : 0xFF6E604A);
+            int in = on ? 2 : 1;
+            g.fill(getX() + in, getY() + in, getX() + width - in, getY() + height - in,
+                    0xFF000000 | net.minecraft.world.item.DyeColor.byName(colour, net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor());
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    private void initPalette(Tidepool.Rect f, int bx, int by) {
+        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.ledger_back"), b -> { palette = false; picked = null; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
+        int half = (f.w() - 24 - 8) / 2, bw = (half - 12 - GAP) / 2, x = f.x() + 18, y = f.y() + 24 + 18;
+        for (CityKit.Look l : CityKit.Look.values()) {
+            int i = l.ordinal();
+            var button = addRenderableWidget(TidepoolButton.of(l.displayName, b -> pick(new TownDress.Choice(l, l.defaultColour)),
+                    x + (i % 2) * (bw + GAP), y + (i / 2) * (Tidepool.BUTTON_H + 3), bw).theme(T));
+            button.active = choice().look() != l;
+        }
+        swatches(x, y + 3 * (Tidepool.BUTTON_H + 3) + 15, (half - 12) / TownForms.COLOURS.size());
+        int cost = own().cost(choice());
+        var go = addRenderableWidget(TidepoolButton.tide(Component.literal(cost == 0 ? Tidepool.tr("town.look.rebuild_none") : Tidepool.tr("town.look.rebuild", cost)), b -> {
+            send(TownHallActionPayload.PALETTE, choice().write());
+            picked = null;
+        }).bounds(f.right() - 12 - 130, by, 130, Tidepool.BUTTON_H).theme(T).primary().build());
+        go.active = hall.paints() && cost > 0 && wealth() >= cost;
+    }
+
+    private long wealth() {
+        return hall.goods().stream().filter(g -> g.id().equals("wealth")).mapToLong(OpenTownHallPayload.Good::amount).findFirst().orElse(0);
+    }
+
+    /** Left: the six looks, the colours, and what a change does. Right: a House in the one picked. */
+    private void renderPalette(GuiGraphics g, Tidepool.Rect f) {
+        int top = f.y() + 24, x = f.x() + 12, half = (f.w() - 24 - 8) / 2, h = f.h() - 24 - 36, rx = x + half + 8;
+        T.card(g, x, top, half, h);
+        T.heading(g, font, Tidepool.tr("town.look.title"), x + 6, top + 4, half - 12);
+        int y = top + 18 + 3 * (Tidepool.BUTTON_H + 3) + 3;
+        g.drawString(font, Tidepool.tr("town.look.colour", Component.translatable("color.minecraft." + choice().colour()).getString()), x + 6, y, T.head(), false);
+        int cost = own().cost(choice());
+        boolean poor = cost > wealth();
+        wrap(g, !hall.paints() ? Tidepool.tr("town.look.leader") : poor ? Tidepool.tr("town.look.short", cost, wealth()) : Tidepool.tr("town.look.note"),
+                x + 6, y + 12 + SWATCH + 6, half - 12, poor && hall.paints() ? BAD : T.cardText());
+        T.card(g, rx, top, half, h);
+        T.heading(g, font, Tidepool.tr("town.look.house", choice().look().displayName), rx + 6, top + 4, half - 12);
+        String biome = minecraft == null || minecraft.level == null ? "" : minecraft.level.getBiome(hall.pos()).unwrapKey().map(k -> k.location().toString()).orElse("");
+        var form = new TownForms.Form(TownBuilding.HOUSE, TownForms.paletteIn(biome, choice().look(), choice().colour()), false, 1, TownForms.STOREYS);
+        dev.primordia.neoforge.work.Blueprints.get(form.id()).ifPresent(bp -> BlueprintPreview.render(g, bp, rx + 4, top + 16, half - 8, h - 20, BlueprintPreview.yaw(0)));
     }
 
     // ---- the Mood tab -------------------------------------------------------------------------------------------

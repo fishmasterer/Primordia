@@ -34,7 +34,7 @@ public final class WarnGoal extends Goal {
     public boolean canUse() {
         if (--wait > 0) return false; // a look about twice a second (idle goals are asked every other tick)
         wait = 5;
-        if (c.isTame() || c.getTarget() != null || c.isDowned() || !(c.level() instanceof ServerLevel level)) return false;
+        if (c.isTame() || c.getTarget() != null || c.isDowned() || c.runs() || !(c.level() instanceof ServerLevel level)) return false;
         ServerPlayer best = null;
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(c) > 24 * 24 || !c.warnsBeforeAttacking(p) || c.provokedBy(p)) continue;
@@ -46,7 +46,7 @@ public final class WarnGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return at != null && at.isAlive() && at.level() == c.level() && c.getTarget() == null && !c.isTame();
+        return at != null && at.isAlive() && at.level() == c.level() && c.getTarget() == null && !c.isTame() && !c.runs();
     }
 
     @Override

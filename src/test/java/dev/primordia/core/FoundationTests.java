@@ -536,6 +536,7 @@ public final class FoundationTests {
             Map.entry("NicheSpecies.CACHE", "cache keyed by world seed, so worlds never share an entry"),
             Map.entry("Journals.NATIVES", "cache keyed by world seed, so worlds never share an entry"),
             Map.entry("TownWallLayer.WORK", "cache keyed by palette and size only"),
+            Map.entry("Blueprints.FORMS", "cache keyed by form id: a town form's blueprint never changes, on a server or a client"),
             Map.entry("ClientGenomes.GENOMES", "client: genomes this client was sent, cleared on logout"),
             Map.entry("ClientGenomes.RIGS", "client: derived from GENOMES"));
 

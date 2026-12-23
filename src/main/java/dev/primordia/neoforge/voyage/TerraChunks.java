@@ -80,8 +80,8 @@ public final class TerraChunks {
             });
 
     private static final int NONE = Integer.MIN_VALUE;
-    /** Nothing grows by itself this close to an Outpost block, where its plots are. */
-    static final int CLEAR = 26;
+    /** Nothing grows by itself this close to an Outpost block, where its plots and streets are. */
+    static final int CLEAR = CityPlan.edge(dev.primordia.core.voyage.ColonyRules.RINGS);
     /** Time spent turning chunks in one tick of one planet. */
     private static final long BUDGET = 3_000_000;
     /** Change the block and tell the clients; no neighbour needs to react to ground turning. */

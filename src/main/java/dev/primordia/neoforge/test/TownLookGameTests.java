@@ -1,0 +1,380 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.CityBuilder;
+import dev.primordia.core.civ.CityDress;
+import dev.primordia.core.civ.CityGrid;
+import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.LookTuning;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownDress;
+import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.claim.ChunkRef;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownBuildings;
+import dev.primordia.neoforge.civ.TownDressLayer;
+import dev.primordia.neoforge.civ.TownLooks;
+import dev.primordia.neoforge.civ.TownRefits;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.CityLooks;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.work.Blueprints;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** A town's own look: its Hall and square, raising and redressing its buildings, its palette, and held cities taking it. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TownLookGameTests {
+    private TownLookGameTests() {}
+
+    /** A town on flat grass well off the test grid, with its people, and its leader standing by its Hall. */
+    private record Place(ServerPlayer leader, Tribe tribe, Town town, BlockPos hall, ServerLevel level) {
+        MinecraftServer server() { return leader.server; }
+
+        /** Its record as it is now, at a level. */
+        Town at(int level) {
+            TownSavedData data = TownSavedData.get(server());
+            data.put(data.get(town.id()).orElseThrow().withLevel(level));
+            return data.get(town.id()).orElseThrow();
+        }
+
+        void people(int n) {
+            var tribes = TribeSavedData.get(server());
+            for (int i = 0; i < n; i++) tribes.put(tribes.get(tribe.id()).orElseThrow().join(UUID.randomUUID(), TribeMember.Kind.KIN, 200));
+        }
+
+        BlockState state(int x, int y, int z) { return level.getBlockState(hall.offset(x, y - 1, z)); }
+    }
+
+    /** Flat grass {@code half} blocks round a spot, nothing on it. */
+    private static void flat(ServerLevel level, BlockPos hall, int half) {
+        for (int x = -half; x <= half; x++)
+            for (int z = -half; z <= half; z++) {
+                level.setBlock(hall.offset(x, -2, z), Blocks.DIRT.defaultBlockState(), 2);
+                level.setBlock(hall.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                for (int y = 0; y < 30; y++) if (!level.getBlockState(hall.offset(x, y, z)).isAir()) level.setBlock(hall.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
+    }
+
+    private static Place place(GameTestHelper helper, int offset) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Lookmere").orElseThrow();
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = p.server;
+        // The Hall's record moves to clean ground: only its position matters to the citizens' work.
+        BlockPos hall = helper.absolutePos(new BlockPos(3, 2, 3)).offset(offset, 0, 0);
+        Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
+        int half = CityBuilder.WALLED_HALF + 2;
+        for (int x = (hall.getX() - half) >> 4; x <= (hall.getX() + half) >> 4; x++)
+            for (int z = (hall.getZ() - half) >> 4; z <= (hall.getZ() + half) >> 4; z++) {
+                level.getChunk(x, z);
+                ChunkRef ref = new ChunkRef(level.dimension().location().toString(), x, z);
+                Claims.map(server).ownerAt(ref).ifPresent(o -> Claims.unclaim(server, ref, o));
+                Claims.claim(server, ref, land, 0, p.getUUID());
+            }
+        flat(level, hall, half);
+        TownSavedData data = TownSavedData.get(server);
+        data.put(town.withHall(new Town.Hall(town.hall().dim(), hall.getX(), hall.getY(), hall.getZ())));
+        p.moveTo(hall.getX() + 0.5, hall.getY() + 25, hall.getZ() + 5.5);
+        Place out = new Place(p, tribe, data.get(town.id()).orElseThrow(), hall, level);
+        out.people(1);
+        return out;
+    }
+
+    private static void done(GameTestHelper helper, Place at) {
+        for (var b : TownSavedData.get(at.server()).buildings(at.town.id())) WorkData.get(at.server()).board().get(b.order()).ifPresent(WorkOrder::retire);
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** How many of a Hall's blocks stand as planned. */
+    private static double share(Place at, CityKit kit, CitySize size) {
+        int[] n = {0, 0};
+        TownDress.hall(kit, size).forEach((x, y, z, b) -> {
+            n[0]++;
+            if (Building.matches(at.level, at.hall.offset(x, y - 1, z), b)) n[1]++;
+        });
+        return n[1] / (double) n[0];
+    }
+
+    private static void work(Place at, int passes) {
+        Town t = TownSavedData.get(at.server()).get(at.town.id()).orElseThrow();
+        for (int i = 0; i < passes; i++) if (TownDressLayer.layFor(at.server(), t, 4000) == 0) return;
+    }
+
+    @GameTest(template = "floor", batch = "town_look_hall", timeoutTicks = 200)
+    public static void theHallRisesByItselfAndNeverOverYourBlocks(GameTestHelper helper) {
+        Place at = place(helper, 9000);
+        Town t = at.town;
+        CityKit kit = TownForms.kit(TownBuildings.palette(at.server(), t, at.level, at.hall));
+        // A chest on the Hall's ground: the citizens wait.
+        BlockPos chest = at.hall.offset(5, 0, -14);
+        at.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+        work(at, 3);
+        helper.assertTrue(at.level.getBlockState(chest).is(Blocks.CHEST) && at.state(-10, 1, -10).isAir(), "Nothing goes up while something of yours is on its ground");
+        at.level.removeBlock(chest, false);
+        // A dip under one corner, and a player's block on the square.
+        for (int y = -1; y >= -4; y--) at.level.setBlock(at.hall.offset(-10, y, -18), Blocks.AIR.defaultBlockState(), 2);
+        at.level.setBlock(at.hall.offset(4, -1, 4), Blocks.DIAMOND_BLOCK.defaultBlockState(), 2);
+        int first = TownDressLayer.layFor(at.server(), t, TownDress.HALL_PER_PASS);
+        helper.assertTrue(first > 0 && first <= TownDress.HALL_PER_PASS + TownDress.PAVING_PER_PASS + 60, "A little at a time: " + first);
+        work(at, 400);
+        double up = share(at, kit, CitySize.VILLAGE);
+        helper.assertTrue(up > 0.98, "The village's Hall stands: " + up);
+        for (int y = -1; y >= -4; y--) helper.assertFalse(at.level.getBlockState(at.hall.offset(-10, y, -18)).isAir(), "on a stone base over the dip");
+        helper.assertTrue(at.state(0, 1, -14).isAir() && at.state(0, 2, -14).isAir(), "Its passage is open");
+        helper.assertTrue(at.level.getBlockState(at.hall.offset(4, -1, 4)).is(Blocks.DIAMOND_BLOCK), "Your block on the square stays");
+        helper.assertTrue(Building.matches(at.level, at.hall.offset(3, -1, 3), kit.townSquare(3, 3)), "The square round it is paved");
+        BlockPos wall = at.hall.offset(-10, 1, -14);
+        helper.assertTrue(Building.freeBuildingBlock(at.level, wall, at.level.getBlockState(wall)), "Its blocks drop nothing: " + at.level.getBlockState(wall));
+        int lamps = 0;
+        for (var o : TownDress.ornaments(kit, CitySize.VILLAGE)) {
+            var s = o.spots().get(0);
+            if (Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block())) lamps++;
+        }
+        helper.assertTrue(lamps >= 4, "Lamps and the stall stand: " + lamps);
+
+        // It grows with the town, and doesn't shrink with it.
+        TownSavedData data = TownSavedData.get(at.server());
+        at.people(60);
+        at.at(4);
+        List<TownBuilding> kinds = List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.TEMPLE);
+        CityPlan.Quarter[] quarters = CityPlan.Quarter.values();
+        for (int i = 0; i < kinds.size(); i++)
+            data.addBuilding(t.id(), new TownBuilding.Placed(kinds.get(i), new CityPlan.Plot(quarters[i], 2, 2), UUID.randomUUID(), true));
+        Town now = data.get(t.id()).orElseThrow();
+        helper.assertTrue(Towns.size(at.server(), now) == CitySize.CITY, "Four districts, their people and a Temple make a City: " + Towns.sizeState(at.server(), now));
+        work(at, 600);
+        up = share(at, kit, CitySize.CITY);
+        helper.assertTrue(up > 0.97, "The City's Hall is three storeys: " + up);
+        at.at(0);
+        work(at, 20);
+        helper.assertTrue(share(at, kit, CitySize.CITY) > 0.97, "It stays as tall if the town shrinks");
+        for (var b : data.buildings(t.id())) data.removeBuilding(t.id(), b.order());
+        done(helper, at);
+    }
+
+    /** Builds an order's blueprint at once and marks it done. */
+    private static void finish(Place at, UUID order) {
+        WorkOrder o = WorkData.get(at.server()).board().get(order).orElseThrow();
+        List<Blueprint.Placement> steps = Building.steps(Blueprints.get(o.blueprint()).orElseThrow(), o.turns());
+        for (int i = 0; i < 20_000 && o.status().open(); i++) {
+            Optional<Integer> next = o.next(steps, s -> Building.settled(at.level, o, s));
+            if (next.isEmpty()) break;
+            Building.step(at.level, o, next.get(), steps.get(next.get()), Building.storeFor(at.level, o), null);
+        }
+        TownBuildings.checkFinished(at.server());
+    }
+
+    private static int items(Place at) {
+        return at.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at.hall).inflate(50)).size();
+    }
+
+    @GameTest(template = "floor", batch = "town_look_palette", timeoutTicks = 200)
+    public static void aNewPaletteIsPaidForAndBuiltByTheCitizens(GameTestHelper helper) {
+        Place at = place(helper, 9400);
+        MinecraftServer server = at.server();
+        TownSavedData data = TownSavedData.get(server);
+        UUID id = at.town.id();
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200).receive(Resource.WEALTH, 60));
+        BlockPos plot = at.hall.offset(10, 0, 14);
+        CityPlan.Plot on = CityPlan.plotAt(10, 14, 2).orElseThrow();
+        WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
+        helper.assertTrue(TownForms.parse(o.blueprint()).orElseThrow().variant() == TownForms.variantOf(on), "Its plot says what kind of House it is: " + o.blueprint());
+        finish(at, o.id());
+        helper.assertTrue(data.buildings(id).get(0).done(), "Built");
+        // What a player keeps in it stays.
+        BlockPos chest = null;
+        for (Blueprint.Placement s : Building.steps(Blueprints.get(o.blueprint()).orElseThrow(), o.turns()))
+            if (s.block().contains("chest")) chest = Building.posOf(o, s);
+        helper.assertTrue(chest != null && at.level.getBlockEntity(chest) instanceof ChestBlockEntity, "It has a chest");
+        ((ChestBlockEntity) at.level.getBlockEntity(chest)).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+
+        var martial = new TownDress.Choice(CityKit.Look.MARTIAL, "cyan");
+        int cost = LookTuning.now().changeLook();
+        long before = data.ledger(id).amount(Resource.WEALTH);
+        helper.assertTrue(TownLooks.choose(at.leader, martial), "The leader picks another palette");
+        helper.assertTrue(before - data.ledger(id).amount(Resource.WEALTH) == cost, "It costs the town " + cost + " wealth");
+        helper.assertTrue(TownBuildings.palette(server, at.town, at.level, at.hall).matches("martial:\\w+:cyan"), "New buildings take it");
+        helper.assertFalse(TownLooks.choose(at.leader, martial), "Nothing to change");
+        helper.assertFalse(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "red")), "No wealth left for another");
+        helper.assertTrue(data.dress(id).redress(), "The citizens have work");
+
+        int lying = items(at);
+        var tick = TownLookGameTests.redress(at);
+        helper.assertTrue(tick.refitting() && tick.done(), "The House is being changed, and still counts");
+        helper.assertTrue(data.refitFrom(tick.order()).filter(o.blueprint()::equals).isPresent(), "from the form it stood in");
+        helper.assertFalse(TownBuildings.packUp(at.leader, at.level, plot, new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get())), "It can't be packed up meanwhile");
+        finish(at, tick.order());
+        var b = data.buildings(id).get(0);
+        WorkOrder now = WorkData.get(server).board().get(b.order()).orElseThrow();
+        helper.assertTrue(b.done() && !b.refitting() && now.blueprint().contains("house_martial_") && now.blueprint().contains("/cyan"), "It stands in the new palette: " + now.blueprint());
+        int right = 0, all = 0;
+        for (Blueprint.Placement s : Building.steps(Blueprints.get(now.blueprint()).orElseThrow(), now.turns())) {
+            all++;
+            if (Building.matches(at.level, Building.posOf(now, s), s.block())) right++;
+        }
+        helper.assertTrue(right >= all - 6, "Built as planned: " + right + " of " + all);
+        helper.assertTrue(at.level.getBlockEntity(chest) instanceof ChestBlockEntity c && c.getItem(0).is(net.minecraft.world.item.Items.DIAMOND), "Your things are where you left them");
+        helper.assertTrue(items(at) == lying, "Nothing dropped");
+        TownLookGameTests.redress(at);
+        helper.assertFalse(data.dress(id).redress(), "All done");
+        done(helper, at);
+    }
+
+    /** One pass of the citizens' redressing; returns the town's first building. */
+    private static TownBuilding.Placed redress(Place at) {
+        TownRefits.forTestsTick(at.server());
+        return TownSavedData.get(at.server()).buildings(at.town.id()).get(0);
+    }
+
+    @GameTest(template = "floor", batch = "town_look_raise", timeoutTicks = 200)
+    public static void aHouseIsRaisedOnlyWhenYouAskInACity(GameTestHelper helper) {
+        Place at = place(helper, 9800);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200).receive(Resource.WEALTH, 60));
+        BlockPos plot = at.hall.offset(10, 0, 14);
+        WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
+        finish(at, o.id());
+        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot) && TownRefits.raiseClick(at.leader, at.level, plot)
+                && data.buildings(id).get(0).order().equals(o.id()), "A village raises no House");
+        at.people(60);
+        at.at(4);
+        List<TownBuilding> kinds = List.of(TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.TEMPLE);
+        CityPlan.Quarter mine = data.buildings(id).get(0).plot().quarter();
+        int n = 0;
+        for (CityPlan.Quarter q : CityPlan.Quarter.values())
+            if (q != mine) data.addBuilding(id, new TownBuilding.Placed(kinds.get(n++), new CityPlan.Plot(q, 2, 2), UUID.randomUUID(), true));
+        long before = data.ledger(id).amount(Resource.MATERIALS);
+        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot) && data.buildings(id).get(0).order().equals(o.id())
+                && data.ledger(id).amount(Resource.MATERIALS) == before, "The first use only asks");
+        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot), "The second raises it");
+        helper.assertTrue(before - data.ledger(id).amount(Resource.MATERIALS) == LookTuning.now().raiseHouse(), "for its price");
+        var b = data.buildings(id).get(0);
+        helper.assertTrue(b.refitting() && !b.order().equals(o.id()) && o.status() == WorkOrder.Status.CANCELLED, "under a new order; the old one is closed as it was");
+        finish(at, b.order());
+        helper.assertTrue(WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow().blueprint().endsWith("/s3"), "Three storeys");
+        for (var x : data.buildings(id)) if (x.kind() != TownBuilding.HOUSE) data.removeBuilding(id, x.order());
+        done(helper, at);
+    }
+
+    @GameTest(template = "floor", batch = "town_look_adopt", timeoutTicks = 200)
+    public static void aHeldCityFliesYourColourAndTakesYourLookADayAtATime(GameTestHelper helper) {
+        Place at = place(helper, 10200);
+        MinecraftServer server = at.server();
+        ServerLevel level = at.level;
+        TownSavedData towns = TownSavedData.get(server);
+        UUID town = at.town.id();
+        RivalCityData cities = RivalCityData.get(server);
+        BlockPos c = at.hall.offset(400, 0, 0);
+        int max = RivalCityLayout.maxFootprint() + 8;
+        for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
+            for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
+                level.getChunk(x, z);
+                ChunkRef ref = new ChunkRef(level.dimension().location().toString(), x, z);
+                Claims.map(server).ownerAt(ref).ifPresent(o -> Claims.unclaim(server, ref, o));
+            }
+        var s = RivalCityRules.start(1);
+        RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(),
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        cities.put(record);
+        UUID id = record.id();
+        helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
+        RivalCity laid = cities.get(id).orElseThrow();
+        for (int i = 0; i < 40 && RivalCityWorld.builtSize(cities.shown(id)).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        List<String> own = CityLooks.pieces(level, laid);
+        helper.assertTrue(own.equals(CityDress.whole(CityLooks.own(level, laid))), "It stands in its own look");
+        helper.assertFalse(CityLooks.dress(level, laid), "Nobody holds it: nothing changes");
+
+        TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.HEARTH, "cyan"));
+        towns.putLedger(town, towns.ledger(town).receive(Resource.WEALTH, 100));
+        helper.assertTrue(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "cyan")), "The town's palette");
+        cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true))));
+        // A player's block in place of one of its own is left alone.
+        CityGrid.Lot lot = CityGrid.LOTS.get(0);
+        BlockPos mine = new BlockPos(laid.x() + lot.x0(), laid.y() + 2, laid.z() + lot.z0());
+        level.setBlock(mine, Blocks.DIAMOND_BLOCK.defaultBlockState(), 2);
+        helper.assertTrue(CityLooks.dress(level, laid), "It changes at once");
+        List<String> now = CityLooks.pieces(level, laid);
+        helper.assertTrue(now.stream().allMatch(p -> TownForms.look(p) == CityKit.Look.MARTIAL && "cyan".equals(TownForms.colourOf(p))), "to your colour, in its own look: " + now.get(0));
+        helper.assertTrue(matches(level, laid, now) > 0.97, "and so it stands: " + matches(level, laid, now));
+        helper.assertFalse(CityLooks.dress(level, laid), "No building the same day");
+        towns.tickOnlineDay(town);
+        helper.assertTrue(CityLooks.dress(level, laid), "The next day its citizens rebuild one");
+        now = CityLooks.pieces(level, laid);
+        helper.assertTrue(now.stream().filter(p -> TownForms.look(p) == CityKit.Look.DEVOUT).count() >= 1 && TownForms.look(now.get(CityDress.HALL)) == CityKit.Look.MARTIAL, "one building, not the Hall yet");
+        helper.assertTrue(matches(level, laid, now) > 0.97, "and it stands so: " + matches(level, laid, now) + " " + wrong(level, laid, now));
+        helper.assertTrue(level.getBlockState(mine).is(Blocks.DIAMOND_BLOCK), "Your block is still there");
+
+        helper.assertTrue(CityLooks.toggleKeep(at.leader, id) && CityLooks.keeps(server, id), "The leader tells it to keep its look");
+        towns.tickOnlineDay(town);
+        helper.assertFalse(CityLooks.dress(level, laid), "It stops there");
+        helper.assertTrue(CityLooks.toggleKeep(at.leader, id) && !CityLooks.keeps(server, id), "and goes on when told");
+        for (int i = 0; i < 40; i++) { towns.tickOnlineDay(town); CityLooks.dress(level, laid); }
+        now = CityLooks.pieces(level, laid);
+        helper.assertTrue(now.stream().allMatch(p -> TownForms.look(p) == CityKit.Look.DEVOUT), "In the end it is all in your look");
+        helper.assertTrue(level.getBlockState(new BlockPos(laid.x(), laid.y() + 1, laid.z())).is(RivalCityWorld.RIVAL_HALL.get()), "Its bell stone is untouched");
+
+        RivalCityWorld.forget(server, id);
+        helper.assertTrue(CityLooks.pieces(level, laid).equals(own), "A city that is gone leaves nothing behind");
+        done(helper, at);
+    }
+
+    /** What stands instead of what the plan has, and how often. */
+    private static java.util.Map<String, Integer> wrong(ServerLevel level, RivalCity c, List<String> pieces) {
+        java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits()).forEach((x, y, z, b) -> {
+            BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+            if (!Building.matches(level, p, b)) out.merge(b + " is " + level.getBlockState(p), 1, Integer::sum);
+        });
+        return out;
+    }
+
+    /** How much of a city stands as its pieces' looks plan it. */
+    private static double matches(ServerLevel level, RivalCity c, List<String> pieces) {
+        int[] n = {0, 0};
+        CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits()).forEach((x, y, z, b) -> {
+            n[0]++;
+            if (Building.matches(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z), b)) n[1]++;
+        });
+        return n[1] / (double) n[0];
+    }
+}

@@ -63,7 +63,19 @@ public final class Blueprints {
         return REGISTRY.load(ok, all);
     }
 
-    public static Optional<Blueprint> get(String id) { return REGISTRY.get(id); }
+    /** Town forms beyond the plain ones (a colour of its own, a kind of House, a third storey), made the first time one is asked for. */
+    private static final Map<String, Optional<Blueprint>> FORMS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static Optional<Blueprint> get(String id) {
+        Optional<Blueprint> known = REGISTRY.get(id);
+        if (known.isPresent() || id == null || !id.startsWith(dev.primordia.core.civ.TownForms.PREFIX)) return known;
+        Optional<Blueprint> made = FORMS.get(id);
+        if (made == null) {
+            made = dev.primordia.core.civ.TownForms.parse(id).map(dev.primordia.core.civ.TownForms.Form::blueprint);
+            if (made.isPresent()) FORMS.put(id, made); // only real forms are kept, so a bad id can't fill it
+        }
+        return made;
+    }
 
     /** Ids in a stable order, for cycling on the Building Plans. */
     public static List<String> ids() {
