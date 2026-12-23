@@ -434,6 +434,10 @@ is whole. Nothing mends it anywhere else but its own Repair pack.
 | The Trade Post of an ally | free |
 | The Trade Post of an empire that trades with the town | credits, by the share of the hull that is missing and the ship's class (`Yards.mendPrice`), asked for on the yard page of the empire's screen |
 
+A **Workshop** aboard (`Workshop`) mends a little away from a dock: while a player works at its Fitter's Bench or stands within
+3 blocks of it, 1% of the hull every 3 seconds for one iron ingot from the hold, only after 30 seconds unhit, never past 60%,
+and never a crippled ship. However many stand there, it is one mend at a time.
+
 The **Repair pack** is a belt tool: a quarter of the hull for 0.9 energy, then two minutes before the next. It does nothing for a
 crippled ship.
 

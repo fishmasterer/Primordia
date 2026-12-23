@@ -23,7 +23,9 @@ public final class FlightCheck {
     /** What an issue is about. Errors come first, in the order the Shipyard shows them. DECK is about the pad, not the ship ({@link DeckRules}). */
     public enum Code {
         MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true), DECK(true),
-        POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false);
+        POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false),
+        /** A room that can't be walked to from a bay door, so does nothing ({@link RoomKind}). */
+        ROOM(false);
 
         public final boolean error;
 
@@ -79,6 +81,11 @@ public final class FlightCheck {
             if (k.needed && all.isEmpty()) out.add(new Issue(Code.MISSING, "No " + k.title.toLowerCase() + ".", k, null));
             if (k.single && all.size() > 1) out.add(new Issue(Code.TOO_MANY, "One " + k.title.toLowerCase() + " a ship.", k, all.get(1)));
         }
+        for (RoomKind r : RoomKind.values()) {
+            List<Placed> all = l.modules().stream().filter(p -> p.variant().map(v -> v.room() == r).orElse(false)).toList();
+            if (all.size() > r.cap) out.add(new Issue(Code.TOO_MANY, (r.cap == 1 ? "One " + r.title.toLowerCase() : r.cap + " of the " + r.title.toLowerCase()) + " a ship.",
+                    ModuleKind.CABIN, all.get(r.cap)));
+        }
         Set<String> seen = new LinkedHashSet<>();
         for (Placed p : l.modules()) {
             ModuleVariant v = p.variant().orElse(null);
@@ -131,6 +138,13 @@ public final class FlightCheck {
         }
         if (s.shield() == 0) out.add(new Issue(Code.SHIELD, "No shield.", ModuleKind.SHIELD, null));
         if (!aboard.fits(s)) out.add(new Issue(Code.CARGO, "What is aboard won't fit the holds.", ModuleKind.HOLD, null));
+        if (!l.of(ModuleKind.BAY_DOOR).isEmpty()) {
+            Set<Placed> walked = new HashSet<>(Rooms.walked(l, true));
+            for (Placed p : l.modules()) {
+                RoomKind r = p.variant().map(ModuleVariant::room).orElse(null);
+                if (r != null && !walked.contains(p)) out.add(new Issue(Code.ROOM, "The " + r.title + " does nothing until it is joined.", ModuleKind.CABIN, p));
+            }
+        }
         return out;
     }
 

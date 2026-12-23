@@ -87,6 +87,7 @@ public final class ShipyardTests {
         moving();
         records();
         rooms();
+        livingRooms();
         ride();
         land();
         reasons();
@@ -1124,6 +1125,12 @@ public final class ShipyardTests {
         ships.add(apart);
         ShipLayout over = dart0.withName("Over").place(new Placed("truss", 2, 2, 3)).place(new Placed("cabin", 2, 3, 3));
         ships.add(over);
+        // Every room of the Live aboard list, on each starter: their pieces must leave every place walkable.
+        for (Hull h : Hull.values()) {
+            ShipLayout home = ShipLayout.starter(h).withName(h + " home");
+            for (String id : List.of("quarters", "galley", "bunk_room", "bunk_room", "workshop")) home = withRoom(home, id);
+            ships.add(home);
+        }
         check("a cockpit past a truss has its room, and two passages", Rooms.of(apart).rooms() == Rooms.of(dart0).rooms() + 2 && Rooms.of(apart).posts().helm() != null);
         check("a cabin over a truss is climbed to", Rooms.of(over).rooms() == Rooms.of(dart0).rooms() + 2);
         check("a truss that leads nowhere is no passage", Rooms.of(dart0.place(new Placed("truss", 2, 2, 3))).rooms() == Rooms.of(dart0).rooms());
@@ -1175,6 +1182,102 @@ public final class ShipyardTests {
         double cell = ShipLayout.PIXELS / 16.0, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * cell, z = o[2] / 16 + (door.z() + 0.5) * cell;
         check("the bay door is seen from its own side", ShipBody.seen(dart, x + (x < 0 ? -5 : 5), y, z, x, y, z).equals(java.util.Optional.of(door)));
         check("and nothing past the ship", ShipBody.seen(dart, 0, 30, 0, 0, 40, 0).isEmpty());
+    }
+
+    /** The ship with this room joined where it can be walked to, or as it was if there is no such place. */
+    static ShipLayout withRoom(ShipLayout l, String id) {
+        for (Placed p : Rooms.walked(l, true)) for (Side s : Side.values()) {
+            int x = p.x() + s.x, y = p.y() + s.y, z = p.z() + s.z;
+            if (!p.joins(s) || !l.shipClass().holds(x, y, z) || l.at(x, y, z).isPresent()) continue;
+            ShipLayout with = l.place(new Placed(id, x, y, z));
+            if (Rooms.walked(with, true).size() > Rooms.walked(l, true).size()) return with;
+        }
+        return l;
+    }
+
+    /** The rooms that make a ship a home (interiors brief R1): caps, the walked path, pieces, bunks, the Workshop's mending. */
+    static void livingRooms() {
+        for (String id : List.of("quarters", "bunk_room", "galley", "workshop")) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            check(id + " is a cabin that is a room", v.kind() == ModuleKind.CABIN && v.room() != null);
+            check(id + " is a plain module: class A, light, no seats, no more hull than a cabin", v.shipClass() == ShipClass.A && v.mass() >= 15 && v.mass() <= 25
+                    && v.power() <= 1 && v.gives().seats() == 0 && v.gives().hull() <= 4);
+        }
+        check("Quarters and the Workshop open at rank 2, the others with the pad", Modules.get("quarters").orElseThrow().unlock().equals("rank2")
+                && Modules.get("workshop").orElseThrow().unlock().equals("rank2") && Modules.get("galley").orElseThrow().unlock().isEmpty() && Modules.get("bunk_room").orElseThrow().unlock().isEmpty());
+        check("a plain cabin is no room", Modules.get("cabin").orElseThrow().room() == null);
+        String cabin = "{\"kind\":\"%s\",\"mass\":5,\"room\":\"%s\",\"join\":[\"up\"],\"boxes\":[[0,0,0,16,16,16,\"hull\"]]}";
+        for (String[] bad : new String[][]{{"cabin", "ballroom"}, {"hold", "galley"}}) {
+            boolean refused;
+            try {
+                ModuleVariant.read(JsonParser.parseString(String.format(cabin, bad[0], bad[1])));
+                refused = false;
+            } catch (IllegalArgumentException e) {
+                refused = true;
+            }
+            check("a " + bad[0] + " can't be a " + bad[1], refused);
+        }
+        Set<String> all = Set.of("rank2");
+        for (Hull h : Hull.values()) {
+            ShipLayout old = ShipLayout.starter(h);
+            ShipStats was = ShipStats.of(old);
+            check(h + ": an old ship has no rooms and no bunks", was.rooms().isEmpty() && was.bunks() == 0);
+            ShipLayout home = old;
+            for (String id : List.of("quarters", "galley", "bunk_room", "bunk_room", "workshop")) home = withRoom(home, id);
+            ShipStats now = ShipStats.of(home);
+            check(h + ": all four rooms work, with 6 bunks", now.rooms().size() == 4 && now.bunks() == 6);
+            check(h + ": more mass is never faster", now.mass() > was.mass() && now.speed() <= was.speed() && now.turn() <= was.turn() && now.reach() <= was.reach());
+            check(h + ": no error but the gear, and nothing warns of a room", FlightCheck.of(home, all, old, Aboard.NOTHING).stream().noneMatch(i -> i.code() == Code.ROOM || i.error() && i.code() != Code.GEAR));
+            Rooms.Shell shell = Rooms.of(home);
+            check(h + ": each room has its pieces", shell.all(Rooms.Piece.NEST).size() == 1 && shell.all(Rooms.Piece.BUNK).size() == 6 && shell.all(Rooms.Piece.LARDER).size() == 1
+                    && shell.all(Rooms.Piece.STOVE).size() == 1 && shell.all(Rooms.Piece.BENCH).size() == 1);
+            check(h + ": each piece faces into its room", shell.all(Rooms.Piece.BENCH).stream().allMatch(b -> shell.facing().containsKey(b)));
+            check(h + ": a bunk is over a bunk, or under one", shell.all(Rooms.Piece.BUNK).stream().allMatch(b -> shell.at(b.x(), b.y() + 1, b.z()) == Rooms.Piece.BUNK
+                    || shell.at(b.x(), b.y() - 1, b.z()) == Rooms.Piece.BUNK));
+            check(h + ": nothing but a bunk stands on another piece", shell.pieces().entrySet().stream().filter(e -> e.getValue() != Rooms.Piece.BUNK && e.getValue() != Rooms.Piece.LADDER
+                    && List.of(Rooms.Piece.NEST, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH).contains(e.getValue())).allMatch(e -> shell.at(e.getKey().x(), e.getKey().y() + 1, e.getKey().z()) == Rooms.Piece.FREE));
+            ShipLayout two = withRoom(home, "galley");
+            List<Issue> over = FlightCheck.of(two, all);
+            check(h + ": two galleys is too many", over.stream().anyMatch(i -> i.code() == Code.TOO_MANY && i.text().contains("galley")));
+            Issue extra = over.stream().filter(i -> i.code() == Code.TOO_MANY && i.text().contains("galley")).findFirst().orElseThrow();
+            check(h + ": and the fix takes the extra off", ShipFixes.of(extra, two, all, null).map(f -> f.how() == How.FIX && FlightCheck.of(f.ship(), all).stream().noneMatch(i -> i.code() == Code.TOO_MANY)).orElse(false));
+            check(h + ": a third bunk room is too many", FlightCheck.of(withRoom(home, "bunk_room"), all).stream().anyMatch(i -> i.code() == Code.TOO_MANY && i.text().contains("bunk room")));
+            check(h + ": the crew's numbers say what each room does", ShipReasons.why(ShipReasons.Number.SEATS, home).contains("Galley") && ShipReasons.why(ShipReasons.Number.SEATS, home).contains("6 crew"));
+        }
+        // A room nobody can walk to does nothing, and the check says so.
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        ShipLayout cut = null;
+        ShipClass c = dart.shipClass();
+        for (int y = 0; y < c.high && cut == null; y++) for (int x = c.x0; x < c.x0 + c.wide && cut == null; x++) for (int z = c.z0; z < c.z0 + c.length && cut == null; z++) {
+            if (dart.at(x, y, z).isPresent()) continue;
+            ShipLayout t = dart.place(new Placed("galley", x, y, z));
+            if (!ShipStats.of(t).has(dev.primordia.core.voyage.ship.RoomKind.GALLEY)) cut = t;
+        }
+        check("a galley nobody can walk to is found", cut != null);
+        if (cut != null) {
+            check("it gives nothing", ShipStats.of(cut).rooms().isEmpty() && !Rooms.of(cut).pieces().containsValue(Rooms.Piece.LARDER));
+            check("and the check warns of it", FlightCheck.of(cut, all).stream().anyMatch(i -> i.code() == Code.ROOM && !i.error()));
+            check("and the reasons say so", ShipReasons.why(ShipReasons.Number.SEATS, cut).contains("does nothing until"));
+        }
+        // A ship short of seats is offered a plain cabin, never a room with none.
+        ShipLayout crowded = dart;
+        for (Issue i : FlightCheck.of(crowded, all, null, new Aboard(9, 0, 0)))
+            if (i.code() == Code.SEATS) check("seats are mended with seats", ShipFixes.of(i, crowded, all, null).map(f -> Modules.get(f.module()).orElseThrow().room() == null).orElse(true));
+        List<ShipGoals.Help> live = ShipGoals.of(ShipGoals.Goal.LIVE, dart);
+        check("Live aboard offers Quarters, then the Galley, the Bunk room and the Workshop", live.size() >= 4 && live.get(0).id().equals("quarters") && live.get(1).id().equals("galley")
+                && live.get(2).id().equals("bunk_room") && live.get(3).id().equals("workshop"));
+        check("and says what each does", live.get(1).says().contains("food"));
+        ShipLayout lived = withRoom(withRoom(dart, "quarters"), "galley");
+        check("Live aboard offers no second Quarters or Galley", ShipGoals.of(ShipGoals.Goal.LIVE, lived).stream().noneMatch(hp -> hp.id().equals("quarters") || hp.id().equals("galley")));
+
+        // The Workshop mends a little, slowly, out of a fight, and never past 60% or a crippled ship.
+        check("the workshop mends 1% for an ingot", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, true).orElse(-1) == 31);
+        check("not without iron", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, false).isEmpty());
+        check("not in a fight", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 29, true).isEmpty());
+        check("not a crippled ship", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, true, 31, true).isEmpty());
+        check("not past 60%", dev.primordia.core.voyage.ship.Workshop.mend(60, 100, false, 99, true).isEmpty()
+                && dev.primordia.core.voyage.ship.Workshop.mend(59.5, 100, false, 99, true).orElse(-1) == 60);
+        check("every three seconds, near the bench", dev.primordia.core.voyage.ship.Workshop.EVERY_SECONDS == 3 && dev.primordia.core.voyage.ship.Workshop.NEAR == 3);
     }
 
     // ---- the ship builder's help ------------------------------------------------------------------------------
@@ -1388,7 +1491,7 @@ public final class ShipyardTests {
     }
 
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust);
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, java.util.Set.of());
     }
 
     private static double off(double[] a, double[] b) {
