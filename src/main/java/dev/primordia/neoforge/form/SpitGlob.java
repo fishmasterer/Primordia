@@ -2,6 +2,7 @@ package dev.primordia.neoforge.form;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.FireRule;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -35,13 +36,16 @@ import java.util.UUID;
  * spit but hits for the shooter's own damage, less the further it has flown, and never hits the shooter's own side.
  * Spit poisons, slows and knocks flyers down; acid leaves a pool where it lands ({@link AcidPools}). Like any
  * projectile it hits mobs in the air (phantoms, ghasts), presses buttons and lights up target blocks, and it
- * splashes out in water. Nothing homes: a sidestep dodges it.
+ * splashes out in water. Nothing homes: a sidestep dodges it. A player's fly further and faster
+ * than a creature's ({@link FireRule}).
  */
 public class SpitGlob extends LlamaSpit implements ItemSupplier {
     private float damage = (float) CombatRules.SPIT_MIN_DAMAGE;
     /** What the acid's pool does each time it burns. */
     private float pool;
     private Vec3 from;
+    /** How it flies if a player fired it, or null for a creature's. */
+    @Nullable private FireRule rule;
     /** Shared by the quills of one fan, so all of them can land on the same body. */
     @Nullable private Set<UUID> volley;
 
@@ -61,7 +65,10 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
     public Shot shot() { return getType() == Primordia.BOLT.get() ? Shot.values()[entityData.get(WEAPON)] : getType() == Primordia.QUILL.get() ? Shot.QUILLS : getType() == Primordia.ACID.get() ? Shot.ACID : Shot.SPIT; }
 
     /** Looses {@code shot} from {@code by}'s mouth or back at a point: a glob or quills straight at it, acid in an arc onto it. */
-    public static void launch(LivingEntity by, Shot shot, Vec3 at, double attack) {
+    public static void launch(LivingEntity by, Shot shot, Vec3 at, double attack) { launch(by, shot, at, attack, null); }
+
+    /** The same, as a player fires it: by {@code rule}, not the creature's numbers. */
+    static void launch(LivingEntity by, Shot shot, Vec3 at, double attack, @Nullable FireRule rule) {
         Vec3 eye = by.getEyePosition(), to = at.subtract(eye);
         Vec3 dir = to.normalize();
         // From just in front of the eyes, so a big head doesn't swallow its own spit.
@@ -73,20 +80,21 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
             g.setOwner(by);
             if (shot.fromSpace()) g.entityData.set(WEAPON, (byte) shot.ordinal());
             g.follows = by instanceof net.minecraft.server.level.ServerPlayer p && PlayerShots.strain(p).heat() > 0;
-            g.damage = (float) shot.hit(attack);
-            g.pool = (float) Math.max(Shot.MIN_DAMAGE / 2, attack * Shot.POOL_DAMAGE);
+            g.rule = rule;
+            g.damage = (float) (rule != null ? rule.hit(shot, attack) : shot.hit(attack));
+            g.pool = (float) (rule != null ? rule.pool(attack) : Math.max(Shot.MIN_DAMAGE / 2, attack * Shot.POOL_DAMAGE));
             g.volley = volley;
             g.setPos(start);
             g.from = start;
             switch (shot) {
-                case SPIT -> g.shoot(dir.x, dir.y, dir.z, (float) CombatRules.spitSpeed(by.getScale()), CombatRules.SPIT_INACCURACY);
+                case SPIT -> g.shoot(dir.x, dir.y, dir.z, (float) (rule != null ? rule.speed() : CombatRules.spitSpeed(by.getScale())), rule != null ? 0 : CombatRules.SPIT_INACCURACY);
                 case BEAM, RAIL, STUN, SPARKS -> {
                     Vec3 v = dir.yRot((float) Math.toRadians((i - (shot.count - 1) / 2.0) * Shot.FAN_DEG));
-                    g.shoot(v.x, v.y, v.z, (float) shot.speed, 0);
+                    g.shoot(v.x, v.y, v.z, (float) (rule != null ? rule.speed() : shot.speed), 0);
                 }
                 case QUILLS -> {
                     Vec3 v = dir.yRot((float) Math.toRadians((i - (shot.count - 1) / 2.0) * Shot.FAN_DEG));
-                    g.shoot(v.x, v.y, v.z, (float) Shot.QUILL_SPEED, 0);
+                    g.shoot(v.x, v.y, v.z, (float) (rule != null ? rule.speed() : Shot.QUILL_SPEED), 0);
                 }
                 case ACID -> {
                     Vec3 v = lob(start, at);
@@ -118,6 +126,9 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
 
     public float damage() { return damage; }
 
+    /** A player's, which come too fast to wait for the moment of safety after a hit. */
+    public boolean rapid() { return rule != null; }
+
     private boolean follows;
 
     /** Not the first of a burst: its shooter's part was already warm. */
@@ -138,7 +149,9 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         super.tick();
         if (level().isClientSide || isRemoved()) return;
         if (from == null) from = position();
-        if (tickCount >= Shot.LIFE_TICKS || (shot() == Shot.QUILLS || shot().fromSpace()) && from.distanceTo(position()) > shot().range + 2) discard();
+        if (rule != null) {
+            if (tickCount >= FireRule.LIFE_TICKS || shot() != Shot.ACID && flown() > rule.reach()) discard();
+        } else if (tickCount >= Shot.LIFE_TICKS || (shot() == Shot.QUILLS || shot().fromSpace()) && from.distanceTo(position()) > shot().range + 2) discard();
     }
 
     @Override
@@ -213,15 +226,25 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
             return;
         }
         pool *= share;
-        float power = share * damage * (float) shot().left(flown());
+        float power = share * damage * (float) (rule != null ? rule.left(flown()) : shot().left(flown()));
         // The first quill of a fan leaves its target unhurtable for a moment; the rest of that fan still count.
         int spared = target.invulnerableTime;
-        if (volley != null && !volley.add(target.getUUID())) target.invulnerableTime = 0;
-        if (target.hurt(source, power)) {
+        boolean again = volley != null && !volley.add(target.getUUID());
+        // A player's shots come faster than that moment passes, so each counts in full; inside it they don't push or make
+        // the target flinch anew, or rapid fire would hold anything helpless.
+        LivingEntity rapid = rule != null && target instanceof LivingEntity l ? l : null;
+        float before = rapid == null ? 0 : rapid.lastHurt;
+        if (rapid != null) rapid.lastHurt = 0;
+        else if (again) target.invulnerableTime = 0;
+        boolean hurt = target.hurt(source, power);
+        if (rapid != null) rapid.lastHurt = spared > 10 ? Math.max(before, rapid.lastHurt) : hurt ? rapid.lastHurt : before;
+        if (hurt) {
             net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, target, source);
             if (target instanceof LivingEntity living && shot() != Shot.SPIT) owner.setLastHurtMob(living);
             else if (target instanceof LivingEntity living) {
-                living.addEffect(new MobEffectInstance(MobEffects.POISON, Math.round(CombatRules.SPIT_POISON_TICKS * share), 0), owner);
+                // Poison hurts when its clock passes each 25 ticks: topping it up on every hit would make it hurt far faster.
+                var ill = living.getEffect(MobEffects.POISON);
+                if (rule == null || ill == null || ill.getDuration() < CombatRules.SPIT_POISON_TICKS - 50) living.addEffect(new MobEffectInstance(MobEffects.POISON, Math.round(CombatRules.SPIT_POISON_TICKS * share), 0), owner);
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.round(CombatRules.SPIT_SLOW_TICKS * share), 1), owner);
                 if (living instanceof net.minecraft.world.entity.FlyingMob || living instanceof net.minecraft.world.entity.ambient.Bat) {
                     // As in Spore: spit knocks flyers out of the air.
@@ -231,7 +254,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
                 }
                 owner.setLastHurtMob(living);
             }
-        } else target.invulnerableTime = spared;
+        } else if (rapid == null) target.invulnerableTime = spared;
         splash(level);
         discard();
     }
@@ -244,6 +267,9 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
 
     private void splash(ServerLevel level) {
         Shot s = shot();
+        // Particles aren't sent past 32 blocks unless asked: whoever fired sees where a long shot lands.
+        if (rule != null && flown() > 28 && getOwner() instanceof net.minecraft.server.level.ServerPlayer p)
+            level.sendParticles(p, s.fromSpace() ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CRIT, true, getX(), getY(), getZ(), 10, 0.15, 0.15, 0.15, 0.1);
         if (s.fromSpace()) {
             level.sendParticles(s == Shot.RAIL ? ParticleTypes.CRIT : ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.1, 0.1, 0.1, 0.1);
             return;

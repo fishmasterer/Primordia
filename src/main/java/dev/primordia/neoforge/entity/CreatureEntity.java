@@ -2445,8 +2445,8 @@ public class CreatureEntity extends TamableAnimal {
         boolean toughHide = !level().isClientSide && weakness.applies();
         if (toughHide && hit == null && BossWeakness.isShot(source) && source.getSourcePosition() != null) hit = HitSides.of(this, source.getSourcePosition());
         toughHide &= hit != null;
-        // No opening bonus for a Space weapon's bolt from far off, nor after the first of a burst.
-        if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source instanceof Stuns.Weapon && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt
+        // No opening bonus for a player's shot or a Space weapon's bolt from far off, nor after the first of a burst.
+        if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt && (source instanceof Stuns.Weapon || bolt.rapid())
                 && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
         double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
@@ -2463,13 +2463,17 @@ public class CreatureEntity extends TamableAnimal {
             amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
         if (!level().isClientSide) lastHitKind = hit;
         var side = bossSides.of(source);
-        if (side != null) bossSides.before(side);
+        if (side != null) {
+            bossSides.before(side);
+            if (source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && g.rapid()) lastBlow(0); // each of a player's shots counts
+        }
         boolean hurt = super.hurt(source, amount);
         if (side != null) bossSides.after(side);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) {
-            addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit));
+            addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
+                    * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less
             if (toughHide) weakness.struck();
         }
         if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a

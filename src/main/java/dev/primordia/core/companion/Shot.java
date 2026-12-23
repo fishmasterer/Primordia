@@ -9,8 +9,8 @@ import java.util.Optional;
 
 /**
  * Ranged attacks (Nest system design, "Ranged parts: few shots, each one meant"): each from one part, all on the Spit
- * key. The Space stage adds four ({@link WeaponRules}): two that kill and two that only stun. The rules that keep them
- * from being spam, for players, wild creatures and companions alike:
+ * key. The numbers here are a creature's; a player fires the same parts by {@link FireRule}. The Space stage adds four ({@link WeaponRules}): two that kill and two that only stun. The rules that keep them
+ * from being spam, for wild creatures and companions:
  *
  * <ul>
  *   <li>One shot to a body. With more than one ranged part fitted, the first in the body's list is live and the others
@@ -44,7 +44,7 @@ public enum Shot {
     public final String ability;
     public final String displayName;
     public final Kind kind;
-    public final int cooldownTicks; // for a Space shot, the pace creatures keep; a player's part runs hot instead (Strain)
+    public final int cooldownTicks; // the pace creatures keep; a player's part runs hot instead (Strain)
     /** Projectiles in one shot, and what each does as a share of the shooter's attack. */
     public final int count;
     public final double damage;
@@ -114,25 +114,24 @@ public enum Shot {
     public static final int POOL_TICKS = 60, POOL_EVERY = 10;
     /** The least one projectile does, so a weak body's shot still tells. */
     public static final double MIN_DAMAGE = 1;
-    /** Slowness on the shooter lasts through the tell and this much longer, ticks (players; creatures stand still). */
-    private static final int AFTER_TICKS = 8;
-
-    /** That moment for this shot: a Space part is quick to fire again, until it overheats ({@link Strain}). */
-    public int after() { return fromSpace() ? 4 : AFTER_TICKS; }
-
     public double hit(double attack) {
         return this == SPIT ? CombatRules.spitDamage(attack) : Math.max(MIN_DAMAGE, attack * damage);
     }
 
     /** What is left of a hit after flying {@code blocks}. */
     public static double falloff(double blocks) {
-        return 1 - 0.5 * Math.max(0, Math.min(1, (blocks - FULL) / (FAR - FULL)));
+        return falloff(blocks, FULL, FAR);
+    }
+
+    /** The same for a shot that is whole to {@code full} blocks and half from {@code far} on. */
+    static double falloff(double blocks, double full, double far) {
+        return 1 - 0.5 * Math.max(0, Math.min(1, (blocks - full) / (far - full)));
     }
 
     /** What is left of this shot's hit after flying {@code blocks}: a rail spike loses nothing. */
     public double left(double blocks) { return this == RAIL ? 1 : falloff(blocks); }
 
-    /** Ticks of warning from a player, the same as a pack creature's. */
+    /** Ticks of warning from a pack creature. A player's shots mostly have none ({@link FireRule}). */
     public int tell() { return kind.weight.tell(MoveRules.Tempo.TAME); }
 
     /** A hit taken in a heavy or longer tell spoils the shot. */
@@ -191,7 +190,4 @@ public enum Shot {
         if (t <= 0 || t >= 1) return false;
         return Math.hypot(fx + t * dx - px, fz + t * dz - pz) < width;
     }
-
-    /** Players' shots pull onto a target this near the middle of the view (degrees), so a thumb on glass is enough. */
-    public static final double AIM_HELP_DEG = 10;
 }

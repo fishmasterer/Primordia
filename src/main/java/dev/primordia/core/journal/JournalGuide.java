@@ -58,8 +58,8 @@ public final class JournalGuide {
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
-                    "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
-                    "A Quill back looses a fan of quills with the same key, and an Acid sac lobs acid that leaves a pool. Each shot slows you while you wind it up, and a hit can spoil the bigger two.",
+                    "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
+                    "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
@@ -347,7 +347,7 @@ public final class JournalGuide {
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
-                    "Hold [key:ability4] to aim and let go to fire. Each shot heats the organ: too many in a row and it overheats, so fire in bursts. Blows are your heavy move.",
+                    "Press [key:ability4] for ranged mode, then attack to fire and use to aim. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. So does an alpha, which gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),

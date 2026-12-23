@@ -73,6 +73,11 @@ public final class Stuns {
 
     public static boolean stuns(DamageSource s) { return s instanceof Weapon w && w.stuns || heldBack(s); }
 
+    /** Any shot a player fired, from whatever part, and the pool it leaves: they all come fast, so what they do to other players is capped. */
+    private static boolean shotByPlayer(DamageSource s) {
+        return (s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob || s instanceof dev.primordia.neoforge.form.AcidPools.Burn) && s.getEntity() instanceof ServerPlayer;
+    }
+
     private static boolean boss(LivingEntity e) {
         return e instanceof CreatureEntity c && (c.isGiant() || c.isApex() || c.champion().on());
     }
@@ -84,7 +89,7 @@ public final class Stuns {
         DamageSource s = e.getSource();
         if (heldBack(s)) e.setAmount(e.getAmount() * WeaponRules.HELD_BACK);
         else if (s instanceof Weapon w && w.stuns && boss(target)) e.setAmount(e.getAmount() * WeaponRules.BOSS_SHARE);
-        if (target instanceof Player p && (s instanceof Weapon || heldBack(s))) {
+        if (target instanceof Player p && (s instanceof Weapon || heldBack(s) || shotByPlayer(s))) {
             Map<UUID, Float> done = budget(s, target.level().getGameTime());
             float before = done.getOrDefault(p.getUUID(), 0f), now = Math.min(e.getAmount(), WeaponRules.PLAYER_CAP - before);
             done.put(p.getUUID(), before + Math.max(0, now));
@@ -134,7 +139,7 @@ public final class Stuns {
 
     /** Tells whoever fired a bolt what it did. */
     private static void mark(DamageSource s, int event) {
-        if (s instanceof Weapon && s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && s.getEntity() instanceof ServerPlayer p)
+        if (s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && s.getEntity() instanceof ServerPlayer p)
             Net.send(p, new ShotFeedbackPayload(event, g.shot().ordinal()));
     }
 

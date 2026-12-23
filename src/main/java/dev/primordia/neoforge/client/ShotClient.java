@@ -1,25 +1,31 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.math.Axis;
+import dev.primordia.core.companion.FireRule;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.Strain;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
-import dev.primordia.neoforge.network.ShotAimPayload;
+import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.ShotFeedbackPayload;
+import dev.primordia.neoforge.network.ShotTriggerPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -27,10 +33,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Firing a Space weapon part ({@link ShotFeel}): hold the Spit key to aim and zoom, let go to fire, and the view kicks.
- * Four marks close on the crosshair while it charges and light up when it is ready; a cross tells a hit, blue for a
- * knockout and red for a kill. The kick is the view's alone: where you aim never moves, and it follows the screen shake
- * setting and Minecraft's Damage Tilt.
+ * Ranged mode: the Spit key turns it on and off for a body with a shooting part. While it is on, attack is the trigger
+ * and use aims (held, or tapped to stay aimed), and neither reaches your hands. How each part fires is the server's to
+ * keep ({@code PlayerShots}, {@link FireRule}); this sends what your fingers do and shows how it feels ({@link ShotFeel}):
+ * a zoom, a kick of the view (never of your aim; it follows the screen shake setting and Minecraft's Damage Tilt), marks
+ * round the crosshair that close as you aim or charge, the heat under it, and a cross for a hit, blue for a knockout and
+ * red for a kill.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class ShotClient {
@@ -39,35 +47,94 @@ public final class ShotClient {
     /** The Spit key, among the ability keys. */
     static final int KEY = 3;
     private static final int MARK_TICKS = 8;
+    /** Use let go sooner than this was a tap: you stay aimed until the next one. */
+    private static final int TAP_TICKS = 5;
+
+    /** Ranged mode is on, and the shot your body fires in it. */
+    private static boolean on;
+    @Nullable private static Shot mine;
+    /** What the server was last told of the trigger and the aim. */
+    private static boolean toldHeld, toldAiming;
+    private static boolean stayAimed;
+    /** Since when use has been held, in ticks; -1 when it isn't. */
+    private static int useHeld = -1;
 
     /** The shot being wound up, and since when. */
     @Nullable private static Shot charging;
     private static long since, firedAt = -100, markedAt = -100;
     private static Shot fired = Shot.BEAM;
     private static int mark;
-    /** The key went down for a shot and is still down. */
-    private static boolean held;
-    private static double zoomWas, zoom;
+    /** How far into the aim the view is, 0 to 1. */
+    private static double aimWas, aim;
 
     /** How hot your part is, as the server last said. */
     static Strain strain = Strain.COLD;
     private static long refusedAt = -100;
 
-    /** The Space shot your body has, or null. */
-    @Nullable static Shot mine() { return Shot.of(PlayerFormClient.selfAbilities()).filter(Shot::fromSpace).orElse(null); }
+    /** The shot your body has, or null. */
+    @Nullable static Shot mine() { return Shot.of(PlayerFormClient.selfAbilities()).orElse(null); }
 
-    static void pressed() { held = true; }
+    static boolean on() { return on; }
 
-    static void tick(Minecraft mc, boolean down) {
-        if (held && (!down || mc.screen != null || mc.player == null)) {
-            held = false;
-            if (charging != null && mc.player != null) PacketDistributor.sendToServer(new ShotAimPayload(false));
+    /** The Spit key was pressed: false if this body has nothing to shoot. */
+    static boolean toggle(Minecraft mc) {
+        Shot s = mine();
+        if (s == null || mc.player == null) return false;
+        on = !on;
+        mine = s;
+        stayAimed = false;
+        useHeld = -1;
+        Tidepool.click();
+        mc.player.displayClientMessage(on
+                ? Component.translatable("primordia.ui.ranged.on", mc.options.keyAttack.getTranslatedKeyMessage(), mc.options.keyUse.getTranslatedKeyMessage(), PlayerFormClient.ABILITY[KEY].getTranslatedKeyMessage())
+                : Component.translatable("primordia.ui.ranged.off"), true);
+        return true;
+    }
+
+    /** Whether attack and use are the trigger and the aim now: not in a crew seat, whose tool belt has them, nor while building. */
+    private static boolean works(Minecraft mc) {
+        return on && mine != null && mc.player != null && !BeltClient.crewing() && !WalkClient.on();
+    }
+
+    /** Before Minecraft reads its keys this tick, so a shot never bites, breaks or places, and after Controlify has pressed them. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void keys(ClientTickEvent.Pre e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (on) {
+            mine = mine();
+            if (mine == null || mc.player == null || mc.player.isSpectator() || ClientState.socialStance || ClientForms.self().map(f -> f.downed).orElse(true)) on = false;
         }
-        zoomWas = zoom;
-        double to = charging != null && held ? ShotFeel.of(charging).zoom() - 1 : 0;
-        zoom += (to - zoom) * 0.4;
-        if (Math.abs(zoom) < 0.002) zoom = 0;
-        if (charging != null && mc.level != null && mc.level.getGameTime() - since > charging.tell() + ShotFeel.HOLD_TICKS + 40) charging = null; // it never came
+        boolean held = false, pulled = false, aiming = false;
+        if (works(mc) && mc.screen == null) {
+            while (mc.options.keyAttack.consumeClick()) pulled = true;
+            while (mc.options.keyUse.consumeClick()) if (useHeld < 0) useHeld = 0;
+            held = mc.options.keyAttack.isDown();
+            if (mc.options.keyUse.isDown()) useHeld = Math.max(0, useHeld) + 1;
+            else if (useHeld >= 0) {
+                stayAimed = !stayAimed && useHeld <= TAP_TICKS;
+                useHeld = -1;
+            }
+            aiming = stayAimed || useHeld >= 0;
+            if (held || aiming) mc.player.setSprinting(false);
+        } else {
+            useHeld = -1;
+            stayAimed = false;
+        }
+        if (mc.player != null && (pulled || held != toldHeld || aiming != toldAiming)) PacketDistributor.sendToServer(new ShotTriggerPayload(held, pulled, aiming));
+        toldHeld = held;
+        toldAiming = aiming;
+        aimWas = aim;
+        aim += ((aiming ? 1 : 0) - aim) * 0.45;
+        if (Math.abs(aim) < 0.005) aim = 0;
+        if (charging != null && mc.level != null && mc.level.getGameTime() - since > FireRule.of(charging).charge() + ShotFeel.HOLD_TICKS + 40) charging = null; // it never came
+    }
+
+    /** A held trigger never breaks a block or uses an item. */
+    @SubscribeEvent
+    public static void hands(InputEvent.InteractionKeyMappingTriggered e) {
+        if (!(e.isAttack() || e.isUseItem()) || !works(Minecraft.getInstance())) return;
+        e.setSwingHand(false);
+        e.setCanceled(true);
     }
 
     static void feedback(ShotFeedbackPayload msg) {
@@ -79,17 +146,14 @@ public final class ShotClient {
             case ShotFeedbackPayload.CHARGE -> {
                 charging = s;
                 since = now;
-                if (held) PacketDistributor.sendToServer(new ShotAimPayload(true));
             }
             case ShotFeedbackPayload.FIRED -> {
                 charging = null;
-                held = false;
                 fired = s;
                 firedAt = now;
             }
             case ShotFeedbackPayload.LOST -> charging = null;
             case ShotFeedbackPayload.TOO_HOT -> {
-                held = false;
                 refusedAt = now;
                 mc.getSoundManager().play(SimpleSoundInstance.forUI(PrimordiaSounds.SHOT_OVERHEAT.get(), 1.6f, 0.25f));
             }
@@ -108,14 +172,15 @@ public final class ShotClient {
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
         charging = null;
         strain = Strain.COLD;
-        held = false;
-        zoom = zoomWas = 0;
+        on = stayAimed = toldHeld = toldAiming = false;
+        useHeld = -1;
+        aim = aimWas = 0;
         firedAt = markedAt = -100;
     }
 
     @SubscribeEvent
     public static void fov(ViewportEvent.ComputeFov e) {
-        double z = Mth.lerp(e.getPartialTick(), zoomWas, zoom);
+        double z = mine == null ? 0 : Mth.lerp(e.getPartialTick(), aimWas, aim) * (ShotFeel.of(mine).zoom() - 1);
         if (e.usedConfiguredFov() && z > 0) e.setFOV(e.getFOV() / (1 + z));
     }
 
@@ -142,12 +207,15 @@ public final class ShotClient {
         if (mc.level == null || mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
         double now = mc.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false);
         if (charging != null) {
-            double share = Math.min(1, (now - since) / charging.tell());
+            double share = Math.min(1, (now - since) / FireRule.of(charging).charge());
             marks(g, 0, (float) (14 - 8 * share), 4, share >= 1 ? 0xFF000000 | ShotFeel.of(charging).colour() : 0xB0FFFFFF);
+        } else if (works(mc)) { // ranged mode: they open with each shot and close as you aim
+            double open = Mth.lerp(delta.getGameTimeDeltaPartialTick(false), aimWas, aim), kick = ShotFeel.of(mine).kickAt(now - firedAt);
+            marks(g, 0, (float) (9 - 4 * open + Math.min(4, kick * 1.5)), 4, 0xD0000000 | ShotFeel.of(mine).colour());
         }
         // Under the crosshair, how hot the part is; overheated, it blinks red and runs down until it will fire again.
         double hot = ClientState.socialStance ? 0 : strain.at(now);
-        if (hot > 0 && mine() != null) {
+        if (hot > 0) {
             int x = g.guiWidth() / 2 - 10, y = g.guiHeight() / 2 + 10;
             boolean blink = strain.overheated() && (now % 10 < 5 || now - refusedAt < 4);
             g.fill(x, y, x + 20, y + 3, 0x80000000);
