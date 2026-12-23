@@ -516,6 +516,11 @@ public final class SaveFormats {
             .step(3, SaveFormats::planetsKeepTheirLife)
             .build();
 
+    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps, by planet (0.31.x, P5-a). */
+    public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
     static CompoundTag planetsKeepTheirLife(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("planets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             if (!(t instanceof CompoundTag planet) || !planet.contains("character", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;

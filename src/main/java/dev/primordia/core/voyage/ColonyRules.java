@@ -171,7 +171,7 @@ public final class ColonyRules {
     }
 
     /** Why an outpost can't be founded here, checked in this order. */
-    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE }
+    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE, PEOPLE }
 
     /**
      * @param inTown    the player belongs to a town

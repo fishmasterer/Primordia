@@ -299,6 +299,25 @@ turrets), **bomber** (hull 1.6, slow, buildings then turrets) and **raider** (hu
 find a pilot in flight are fighters, with a raider among them when the pilot carries spice; it shadows the cargo and
 takes nothing, because a player's ship is never robbed. Colony raids are in `docs/colonies.md`.
 
+### How they fight (boarding brief B1, step 2)
+
+Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind's file sets its hull and a Ward
+shield pool, raised from the start, both at the owners' strength step 1 and growing to half again at the top step
+(design 4.7). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
+pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
+hull, shield and systems: **Press**, **Pass** (a fighter's strafing run), **Guard**, **Mend** (shield under a third, or
+Weapons out: break off to 40 blocks), **Run** (at the kind's `runAt`, spooling 8 seconds to jump away; a hit sets the
+spool back by half; no Drive, no run) and **Strike** (beaten, shield down and alone: it stops firing, for terms in
+step 4). Its pips go to what the stance wants. Its hits are ballistic pulses, and one that gets past a player's shield
+takes a pip from their Weapons or Shield one time in three, never their Engines or Drive, so a player can always run.
+
+`FightModel` holds the design's bands (4.6 and 4.8) with the kinds' data, on time under fire: a fighter pair 62 s
+(band 40 to 70), a merchant and two interceptors 149 s (110 to 160), a gunship party 164 s (120 to 180), a flagship
+party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
+of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
+a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
+seconds, so the Corsair job for three pays 18 credits and 6 a ring.
+
 ### Money from downed ships (Spore's drop)
 
 Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by how
