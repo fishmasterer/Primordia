@@ -82,6 +82,10 @@ public final class PeopleDeals {
 
     /** Players told a need, so each is told once: planet#camp#since#player. */
     private static final ServerScoped<Set<String>> told = ServerScoped.of(HashSet::new); // memory-only: a line each
+    /** Camps raided today, so a store is taken at most once a day: planet#camp → day. */
+    private static final ServerScoped<Map<String, Long>> raidedOn = ServerScoped.of(HashMap::new); // memory-only: a day's guard
+    /** Peace gifts handed out, one per player per need: planet#camp#since#player. */
+    private static final ServerScoped<Set<String>> peaceGiven = ServerScoped.of(HashSet::new); // memory-only: one each
     /** A lost young one following a player home: young id → player. */
     private static final ServerScoped<Map<UUID, UUID>> following = ServerScoped.of(HashMap::new); // memory-only: entities shown now
 
@@ -90,6 +94,8 @@ public final class PeopleDeals {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             told.get().clear();
             following.get().clear();
+            raidedOn.get().clear();
+            peaceGiven.get().clear();
         });
     }
 
@@ -389,7 +395,8 @@ public final class PeopleDeals {
             }
             return;
         }
-        if (held.isEmpty() && PeopleNeeds.peaceAllowed(p, c.index(), team)) {
+        if (held.isEmpty() && PeopleNeeds.peaceAllowed(p, c.index(), team)
+                && peaceGiven.get().add(p.planet() + "#" + c.index() + "#" + n.since() + "#" + pl.getUUID())) {
             pl.getInventory().placeItemBackInInventory(peaceGift(p, c.index(), n.other()));
             Notify.news(pl, Notify.Tone.NEWS, "voyage.people.peace_gift", c.name(), p.camps().get(n.other()).name());
             return;
@@ -543,8 +550,10 @@ public final class PeopleDeals {
     }
 
     /**
-     * A player killed one of them. A beaten chief is a raid (Spore's stakes): the camp gives up half its store, lies low
-     * without its chief for a day, and fears the team (members run, no trade) until its mood climbs back.
+     * A player killed one of them. A beaten chief is a raid (Spore's stakes): the camp gives up half its store (once a
+     * day at most), lies low without its chief, and fears the team (members run, no trade) until its mood climbs back.
+     * A camp shielded from the raider by another team's liking (the floor between teams) has its chief back at the next
+     * dawn, so no team can keep a camp another team is friends with chiefless.
      */
     static void killed(ServerPlayer by, PeopleMembers.Tag t, Vec3 where) {
         MinecraftServer server = by.server;
@@ -554,11 +563,13 @@ public final class PeopleDeals {
         Optional<PlanetPeople> p = PlanetPeoples.of(server, t.planet());
         if (p.isEmpty()) return;
         Camp c = p.get().camps().get(t.camp());
-        int taken = c.food() / 2;
         long day = WorldClock.day(server);
+        boolean shielded = PeopleMood.shielded(c, team, (a, b) -> atWar(server, a, b));
+        Long last = raidedOn.get().put(t.planet() + "#" + t.camp(), day);
+        int taken = last != null && last == day ? 0 : c.food() / 2;
         PlanetPeoples.edit(server, t.planet(), t.camp(), x -> x.with(e -> {
             e.food = x.food() - taken;
-            e.chiefDownUntil = day + CHIEF_DOWN_DAYS;
+            e.chiefDownUntil = Math.max(x.chiefDownUntil(), day + (shielded ? 1 : CHIEF_DOWN_DAYS));
             if (!e.feared.contains(team)) e.feared.add(team);
         }));
         remember(server, t.planet(), t.camp(), team, PeopleMemory.RAID, 1);
@@ -605,6 +616,10 @@ public final class PeopleDeals {
     /** A tune played by the fire, as if it were night. */
     public static void forTestsPlayed(ServerPlayer pl) {
         played(pl, true);
+    }
+
+    public static void forTestsKilled(ServerPlayer by, PeopleMembers.Tag t, Vec3 where) {
+        killed(by, t, where);
     }
 
     public static void forTestsHarm(ServerPlayer by, PlanetPeople p, int camp) {

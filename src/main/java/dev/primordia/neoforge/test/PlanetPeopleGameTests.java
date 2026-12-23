@@ -317,7 +317,11 @@ public final class PlanetPeopleGameTests {
         Camp raided = camp(server, recipe, 0);
         helper.assertTrue(!chief.isAlive() && raided.of(b).containsKey(PeopleMemory.RAID) && raided.of(b).containsKey(PeopleMemory.KILL), "Beating the chief is a raid, remembered");
         helper.assertTrue(raided.food() == store - store / 2 && raided.fears(b) && !raided.fears(a), "It gives up half its store and fears the raider: " + raided.food() + " of " + store);
-        helper.assertTrue(raided.chiefDown(day), "Its chief is down for now");
+        helper.assertTrue(raided.chiefDown(day) && raided.chiefDownUntil() == day + 1,
+                "Shielded by the team that likes it, its chief is back at the next dawn: " + raided.chiefDownUntil());
+        PeopleDeals.forTestsKilled(q, PeopleMembers.tagOf(chief).orElseThrow(), chief.position());
+        helper.assertTrue(camp(server, recipe, 0).food() == raided.food() && camp(server, recipe, 0).chiefDownUntil() == day + 1,
+                "A second raid the same day takes no more of the store, nor keeps the chief down longer");
         helper.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, chief.getBoundingBox().inflate(4),
                 i -> i.getItem().is(net.minecraft.world.item.Items.BREAD)).isEmpty(), "Its store is carried off");
         // At Friendly, one member joins whoever asks.

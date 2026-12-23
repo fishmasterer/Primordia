@@ -537,7 +537,12 @@ public final class SaveFormats {
                         into.putLong("day", Math.max(into.getLong("day"), m.getLong("day")));
                     }
                     net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
-                    for (CompoundTag t : byKind.values()) if (t.getDouble("value") != 0) out.add(t);
+                    for (CompoundTag t : byKind.values()) {
+                        // Within the kind's caps, as the engine keeps it.
+                        var row = dev.primordia.core.galaxy.people.PeopleMemory.row(t.getString("kind"));
+                        t.putDouble("value", Math.max(row.min(), Math.min(row.max(), t.getDouble("value"))));
+                        if (t.getDouble("value") != 0) out.add(t);
+                    }
                     memories.put(team, out);
                 }
             }

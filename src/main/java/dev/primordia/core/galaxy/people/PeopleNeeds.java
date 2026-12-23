@@ -79,8 +79,9 @@ public final class PeopleNeeds {
     }
 
     /**
-     * Food brought to a hungry camp: it counts toward the need, which is met once {@link #hungerMet} is brought. The
-     * people after it (with the food in the store either way).
+     * Food brought to a hungry camp: it counts toward the need, which is met once {@link #hungerMet} is brought. A second
+     * team the same day is paid only if it brings a full {@link #hungerMet} itself. The people after it (with the food in
+     * the store either way).
      */
     public static PlanetPeople fed(PlanetPeople p, int camp, String team, int food, long day) {
         PlanetPeople out = p.camp(camp, c -> c.withFood(c.food() + food));
@@ -90,7 +91,7 @@ public final class PeopleNeeds {
             int got = c.need().progress() + food;
             out = out.camp(camp, x -> x.withNeed(x.need().withProgress(got)));
             if (got < hungerMet(c)) return out;
-        }
+        } else if (food < hungerMet(c)) return out;
         return meet(out, camp, team, day).orElse(out);
     }
 

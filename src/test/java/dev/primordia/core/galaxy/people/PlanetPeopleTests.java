@@ -331,6 +331,9 @@ public final class PlanetPeopleTests {
         PlanetPeople met = PeopleNeeds.fed(part, 0, "team:a", 5, 5);
         check(!met.camps().get(0).need().open() && met.camps().get(0).need().paid().equals(List.of("team:a")), "a day's food meets it");
         check(met.camps().get(0).of("team:a").containsKey(PeopleMemory.NEED_MET), "and the camp remembers who did");
+        PlanetPeople berry = PeopleNeeds.fed(met, 0, "team:b", 1, 5);
+        check(!berry.camps().get(0).need().paid().contains("team:b") && !berry.camps().get(0).of("team:b").containsKey(PeopleMemory.NEED_MET),
+                "a second team isn't paid for a berry: it must bring a day's food itself");
         PlanetPeople both = PeopleNeeds.fed(met, 0, "team:b", 8, 5);
         check(both.camps().get(0).need().paid().equals(List.of("team:a", "team:b")) && both.camps().get(0).of("team:b").containsKey(PeopleMemory.NEED_MET),
                 "a second team that brought it the same dawn is paid too");

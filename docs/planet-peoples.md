@@ -136,7 +136,7 @@ each camp it feuds with, so winning both sides of a feud means making peace (a n
 A camp asks for one thing at a time (`PeopleNeeds`), chosen at dawn: food when its store is under a day's eating,
 otherwise, one dawn in three, one of these, by seed and what the planet has. The chief stands by the fire with a sign
 of it over its head and tells it, once, to whoever comes within 16 blocks. A need never fails while nobody comes. Any
-team may meet it; a second team that brings what was asked the same day is paid as well; the met need goes at the next
+team may meet it; a second team that brings what was asked the same day (for food, a whole day's eating of its own) is paid as well; the met need goes at the next
 dawn.
 
 | Need | Met by |
@@ -158,9 +158,11 @@ dawn.
   companion, one for each team from each camp. Each Friendly camp is also one free House's worth of colonists to the
   team's colony on the planet (`ColonyRules.colonists`).
 - **All camps Friendly**: the people are the team's allies for good, each player there gets 150 DNA once and the badge
-  "Friend of the tribes", and the people cheer the team's ships.
+  "Friend of the tribes", and the people cheer the team's ships. The DNA and badge are for being there when it
+  happens, by design: a teammate elsewhere has the alliance but not the prize.
 - **Raiding**: guards fight whoever strikes them. Beating the chief is a raid: the camp gives up half its store
-  (carried off as bread), lies low without its chief for two days, and fears the team (members run from its players and
+  (carried off as bread, at most once a day), lies low without its chief for two days (until the next dawn if
+  another team, not at war with the raider, is Liked there), and fears the team (members run from its players and
   the chief won't trade) until its mood climbs back to Neutral. A camp is never removed by fighting: it falls to 3 and
   regrows a head every two dawns.
 - **Harm**: nothing in a camp breaks, but trying is harm to its huts and tools, kept as a number: every 10 is a hut
@@ -170,7 +172,7 @@ dawn.
 
 - The camps, their numbers, food, feuds and needs are the planet's and the same for every team. Meetings, memories,
   mood and who has seen a camp are a team's: a town, else a players' team, else a player alone. When a player joins a
-  team or a town, what camps remember of their old key is folded into the new one, kind by kind, the stronger standing.
+  team or a town, what camps remember of them on their own (before any team) is folded into the new key, kind by kind, the stronger standing. A team's key is never moved, as one member may be in a town while the rest are not.
 - **The floor between teams**: a camp Liked by any team can't have its huts and totem harmed or its last young one
   taken by another team, unless the two are at war (`Relations.atWar`). Fights never take any camp below 3, and a raid
   on it still happens and still pays.

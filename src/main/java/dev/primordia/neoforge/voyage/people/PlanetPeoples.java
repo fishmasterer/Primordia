@@ -134,8 +134,9 @@ public final class PlanetPeoples {
     }
 
     /**
-     * A player who joined a team or a town since a camp met them: what the camps remember of their old key is folded
-     * into their new one, so neither their deeds nor their grudges are lost or counted twice.
+     * A player who joined a team or a town since a camp met them: what the camps remember of their own key is folded
+     * into their new one, so neither their deeds nor their grudges are lost or counted twice. Only the player's own key
+     * moves: a team key is left alone, since one member may be in a town while their teammates are not.
      */
     static void rekey(MinecraftServer server, ServerPlayer pl) {
         if (!(pl.level() instanceof PlanetLevel level)) return;
@@ -144,8 +145,6 @@ public final class PlanetPeoples {
         if (p.isEmpty()) return;
         PlanetPeople out = p.get();
         out = PeopleMood.rekey(out, Side.player(pl.getUUID()).key(), now);
-        var t = Teams.roster(server).teamOf(pl.getUUID());
-        if (t.isPresent()) out = PeopleMood.rekey(out, Side.team(t.get()).key(), now);
         if (out != p.get()) put(server, out);
     }
 
