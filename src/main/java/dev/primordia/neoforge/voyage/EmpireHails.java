@@ -241,9 +241,9 @@ public final class EmpireHails {
         }
     }
 
-    /** A star passes from an empire to a town: {@code how} is bought, given or ceded. */
+    /** A star passes from an empire to a town: {@code how} is bought, given, ceded or won. */
     static void gain(MinecraftServer server, UUID town, String empireId, int star, String how) {
-        EmpireRealms.give(server, star, town);
+        EmpireRealms.give(server, star, town, how.equals("bought"));
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
     }
@@ -271,6 +271,7 @@ public final class EmpireHails {
         d.pacts.remove(key);
         d.embassies.remove(key);
         d.setDirty();
+        StarWars.afresh(server, town, empireId);
     }
 
     // ---- dawn -------------------------------------------------------------------------------------------------

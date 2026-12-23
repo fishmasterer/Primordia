@@ -12,9 +12,12 @@ import java.util.function.UnaryOperator;
  * @param deals   by team
  * @param tribute by team: a city taken by a team pays it for some dawns, then is free again
  * @param burnt   buildings standing burnt, rebuilt one a dawn
+ * @param ruin    whether it was destroyed for good, as an empire's city can be: nobody lives there and nothing is held
  */
-public record CityBook(Map<String, Deal> deals, Map<String, Tribute> tribute, int burnt) {
-    public static final CityBook EMPTY = new CityBook(Map.of(), Map.of(), 0);
+public record CityBook(Map<String, Deal> deals, Map<String, Tribute> tribute, int burnt, boolean ruin) {
+    public static final CityBook EMPTY = new CityBook(Map.of(), Map.of(), 0, false);
+    /** Dawns of tribute from a city that is a town's for good. */
+    public static final int FOREVER = Integer.MAX_VALUE;
 
     public CityBook {
         deals = Map.copyOf(deals);
@@ -74,18 +77,27 @@ public record CityBook(Map<String, Deal> deals, Map<String, Tribute> tribute, in
         Deal now = change.apply(deal(team));
         if (now.equals(Deal.NONE)) d.remove(team);
         else d.put(team, now);
-        return new CityBook(d, tribute, burnt);
+        return new CityBook(d, tribute, burnt, ruin);
     }
 
     public CityBook withTribute(String team, Tribute t) {
         Map<String, Tribute> m = new HashMap<>(tribute);
         if (t == null) m.remove(team);
         else m.put(team, t);
-        return new CityBook(deals, m, burnt);
+        return new CityBook(deals, m, burnt, ruin);
+    }
+
+    public CityBook ruined() {
+        return new CityBook(Map.of(), Map.of(), 0, true);
+    }
+
+    /** The team whose city this is for good, if it is one's. */
+    public java.util.Optional<String> owner() {
+        return tribute.entrySet().stream().filter(e -> e.getValue().left() == FOREVER).map(Map.Entry::getKey).findFirst();
     }
 
     public CityBook withBurnt(int n) {
-        return new CityBook(deals, tribute, n);
+        return new CityBook(deals, tribute, n, ruin);
     }
 
     /** The book with a team's key folded into another's: the later request, the higher reward, and both teams' tribute kept. */
@@ -103,6 +115,6 @@ public record CityBook(Map<String, Deal> deals, Map<String, Tribute> tribute, in
         Map<String, Tribute> t = new HashMap<>(tribute);
         Tribute owed = t.remove(from);
         if (owed != null) t.merge(to, owed, (a, b) -> a.left() >= b.left() ? a : b);
-        return new CityBook(d, t, burnt);
+        return new CityBook(d, t, burnt, ruin);
     }
 }

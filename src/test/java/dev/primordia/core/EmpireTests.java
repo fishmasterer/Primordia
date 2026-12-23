@@ -100,10 +100,16 @@ public final class EmpireTests {
 
     /** Sixty dawns, as the game runs them with every empire awake: upkeep, then the turns of those whose day it is. */
     static Played play(Galaxy g, Map<String, EmpireGen.Realm> realms, long seed, int days, Set<Integer> closed) {
+        return play(g, realms, seed, days, closed, "");
+    }
+
+    /** @param beaten an empire a town has taken every star of, or "" */
+    static Played play(Galaxy g, Map<String, EmpireGen.Realm> realms, long seed, int days, Set<Integer> closed, String beaten) {
         RelationLedger ledger = new RelationLedger();
         Map<String, String> posts = new TreeMap<>();
         realms.forEach((id, r) -> r.empire().posts().forEach(p -> posts.put(p, id)));
         Map<Integer, String> land = EmpireLand.start(realms);
+        land.replaceAll((star, h) -> h.equals(beaten) ? EmpireLand.TOWN + new java.util.UUID(1, 2) : h);
         var w = new dev.primordia.core.voyage.mind.EmpireTurns.World(g, realms, land, new java.util.TreeSet<>(), new TreeMap<>(), new TreeMap<>(),
                 new ArrayList<>(), ledger, seed);
         w.closed = closed;
@@ -143,6 +149,11 @@ public final class EmpireTests {
                 default -> { }
             }
         }
+        Galaxy g = Galaxy.generate(3, 300);
+        var realms = EmpireGen.generate(g, 3, written());
+        String beaten = realms.keySet().iterator().next();
+        Played p = play(g, realms, 3, 60, Set.of(), beaten);
+        check("an empire with no star left holds none again", EmpireLand.of(p.land, beaten).isEmpty());
         check("there are wars (" + wars + "), stars taken (" + taken + ") and stars settled (" + settled + ")", wars > 12 && taken > 12 && settled > 60);
     }
 
@@ -172,10 +183,13 @@ public final class EmpireTests {
             for (long day = 12; day <= 40; day++) EmpireLand.wars(g, realms, land, ledger, null, strength, day, 7, day * DAY, DAY);
             check("the loser keeps its home, whatever else it had (" + before + ")", land.get(realms.get(b).home()).equals(b));
         }
-        land.put(realms.get("primordia:vashti").home(), "town:x");
+        land.remove(realms.get("primordia:vashti").home());
         land.put(4, "primordia:gone");
         EmpireLand.mend(realms, land);
         check("mending gives a home back and drops an empire that is gone", "primordia:vashti".equals(land.get(realms.get("primordia:vashti").home())) && !"primordia:gone".equals(land.get(4)));
+        land.put(realms.get("primordia:vashti").home(), "town:x");
+        EmpireLand.mend(realms, land);
+        check("but not one a town has taken by war", "town:x".equals(land.get(realms.get("primordia:vashti").home())));
         check("a star by the seventh borders the Gloam, home doesn't", g.stars().stream().anyMatch(s -> EmpireLand.bordersGloam(g, s)) && !EmpireLand.bordersGloam(g, g.home())
                 && !EmpireLand.bordersGloam(g, g.centre()));
 

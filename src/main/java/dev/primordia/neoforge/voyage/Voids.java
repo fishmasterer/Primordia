@@ -566,6 +566,8 @@ public final class Voids {
             INTERCEPT,
             /** One of a planet's own ships: it circles, and defends. */
             GUARD,
+            /** One of another empire's ships, come to raid the planet: an ally the town paid, or an enemy of its owner's. */
+            RAID,
             /** A merchant: it fights nobody. */
             TRADE
         }
@@ -623,7 +625,7 @@ public final class Voids {
             this.spec = NpcShips.of(kind);
             var yard = e.core() ? List.<dev.primordia.core.voyage.ship.ShipLayout>of() : EmpireYards.offers(server, empireId, e);
             dress(yard.isEmpty() ? dev.primordia.core.voyage.ship.Yards.gloam(r) : yard.get(kind == ShipKind.MERCHANT ? yard.size() - 1 : 0));
-            setCustomName(Notify.text("voyage.fleet." + (duty == Duty.GUARD ? "guard" : kind.id), e.name()));
+            setCustomName(Notify.text("voyage.fleet." + (duty == Duty.GUARD ? "guard" : duty == Duty.RAID ? "raid" : kind.id), e.name()));
             arm();
         }
 

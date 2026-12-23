@@ -73,6 +73,23 @@ public final class CityRules {
         return Optional.of(found(planet.id().dimension(), p.seed(), p.places()));
     }
 
+    /**
+     * The cities an empire has on a world of its own ({@code core.voyage.fight.StarWar}): one nation, long in space. The
+     * first is a walled city where {@code grown}, the rest are towns.
+     *
+     * @param look a number of the empire's own, so all its cities are alike
+     */
+    public static Optional<Cities> settled(PlanetRecipe planet, long seed, long look, int want, boolean grown) {
+        List<PlanetCharacter.Place> places = dev.primordia.core.galaxy.PeoplePlaces.settlements(planet, seed, want);
+        if (places.isEmpty()) return Optional.empty();
+        Cities made = found(planet.id().dimension(), seed, places);
+        Random r = new Random(look);
+        var nation = new Cities.Nation(0, COLOURS.get(r.nextInt(COLOURS.size())), RivalTrait.values()[r.nextInt(RivalTrait.values().length)]);
+        List<City> cities = grown ? made.cities() : made.cities().stream().map(c -> new City(c.index(), c.x(), c.z(), 0, 0, c.name(), CitySize.TOWN, c.wealth(),
+                garrison(CitySize.TOWN), ENGINES, WHOLE, City.UNBUILT, 0, List.of(), java.util.Map.of(), CityBook.EMPTY)).toList();
+        return Optional.of(new Cities(cities, List.of(nation), List.of(), List.of(), 0, 0, new Cities.Program(Cities.Stage.SPACE, 0)));
+    }
+
     static Cities found(String planet, long seed, List<PlanetCharacter.Place> places) {
         // Nations are counted afresh: one may have lost every place it was dealt to a saved planet's builds.
         List<Integer> dealt = places.stream().map(PlanetCharacter.Place::nation).distinct().sorted().toList();

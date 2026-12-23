@@ -15,6 +15,8 @@ public final class FleetRules {
 
     /** How many interceptors rise at a star, and again when a planet is attacked. */
     public static final int INTERCEPTORS = 3;
+    /** How many ships a raid of one empire on another's world has, for whoever is there to see. */
+    public static final int RAIDERS = 3;
     /** Seconds from the first shot at a planet's ships until interceptors come to help. */
     public static final int HELP_SECONDS = 30;
     /** Seconds until a planet builds one lost ship again. */

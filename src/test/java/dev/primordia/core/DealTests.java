@@ -100,16 +100,17 @@ public final class DealTests {
     }
 
     static void peace() {
-        int base = Deals.peacePrice(0, 1, 4, -60, 1);
+        int base = Deals.peacePrice(0, 1, 4, 0, -60, 1);
         check("rank 1 pays the base", Deals.rankFactor(1) == 1 && base == 4 + 32 + 36);
         boolean rising = true, offers = true;
-        for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.peacePrice(0, 1, 4, -60, r + 1) > Deals.peacePrice(0, 1, 4, -60, r);
+        for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.peacePrice(0, 1, 4, 0, -60, r + 1) > Deals.peacePrice(0, 1, 4, 0, -60, r);
         for (int r = 1; r <= Ranks.MAX; r++) for (int i = 1; i < Deals.PEACE_OFFERS.length; i++) offers &= Deals.peaceOffer(i, r) > Deals.peaceOffer(i - 1, r);
         check("the war costs more with rank", rising);
         check("five offers, each more than the last at every rank", offers && Deals.PEACE_OFFERS.length == 5 && Deals.peaceOffer(0, 1) > 0);
-        check("a long war costs less to end, more stars on either side cost more, and so does ill will", Deals.peacePrice(9, 1, 4, -60, 1) < base
-                && Deals.peacePrice(0, 2, 4, -60, 1) > base && Deals.peacePrice(0, 1, 5, -60, 1) > base && Deals.peacePrice(0, 1, 4, -90, 1) > base);
-        check("peace is never free", Deals.peacePrice(1000, 0, 0, 0, 1) == Deals.PEACE_LEAST);
+        check("a long war costs less to end, more stars on either side cost more, and so does ill will", Deals.peacePrice(9, 1, 4, 0, -60, 1) < base
+                && Deals.peacePrice(0, 2, 4, 0, -60, 1) > base && Deals.peacePrice(0, 1, 5, 0, -60, 1) > base && Deals.peacePrice(0, 1, 4, 0, -90, 1) > base);
+        check("an empire that is losing stars asks less for peace", Deals.peacePrice(0, 1, 4, 2, -60, 1) < base);
+        check("peace is never free", Deals.peacePrice(1000, 0, 0, 0, 0, 1) == Deals.PEACE_LEAST);
         int price = 100;
         check("well over is honoured", Deals.peaceAnswer(131, price, false, 1) == Deals.PeaceAnswer.HONOURED);
         check("at the price is accepted", Deals.peaceAnswer(100, price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
@@ -149,6 +150,8 @@ public final class DealTests {
         boolean rising = true;
         for (int t = 0; t < 5; t++) rising &= Deals.strikePrice(t + 1, 1) > Deals.strikePrice(t, 1);
         check("each turret level costs more", rising);
+        check("a strike that failed makes the next dearer, to a limit", Deals.strikeAfter(40, 0) == 40 && Deals.strikeAfter(40, 2) == 60 && Deals.strikeAfter(40, 99) == 120);
+        check("traders and envoys never raid a colony", !EmpireRules.raidsColonies("trader") && !EmpireRules.raidsColonies("envoy") && EmpireRules.raidsColonies("warlike") && EmpireRules.raidsColonies("scholar"));
     }
 
     static void purses() {

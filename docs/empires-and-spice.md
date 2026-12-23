@@ -168,7 +168,8 @@ Where each kind is fired today:
 | `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
-| `took_star` | a star ceded to you after three beaten war parties (never decays) |
+| `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
+| `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
 | `raised_us` | the young empire that Monolith made remembers its town (never decays) |
 | `deal_broken` | an ally's ship lost |
@@ -244,7 +245,7 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
 - **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
   to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
   has its home or a colony. The price is Spore's: 10 for each of its turrets (its arms level), 2 for each of its
-  posts at that star, and a flat 40 (`Deals.strikePrice`; the numbers are ours). A post already under raid, or one the ally can't raid, is refused before anything is
+  posts at that star, and a flat 40 (`Deals.strikePrice`; the numbers are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
   paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
   dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
   land, no ships fly it.
@@ -493,6 +494,35 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 
 Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
 town only. Nothing here is saved.
+
+### Taking a star by war
+
+`core/voyage/fight/StarWar` (pure), `neoforge/voyage/StarWars` (whose stars they are) and
+`neoforge/voyage/people/EmpireCities` (the cities and the bombs). An empire's people live on one world of each of its
+stars (`EmpireLand.raisedPlanet`; for an empire that began in this world, the planet it began on), in cities like a
+planet's own people's (`docs/planet-peoples.md`), laid when someone first comes near.
+
+| Spore does | We do | Why it differs |
+| --- | --- | --- |
+| A city has turrets that fire on your ship | wall engines on its corners fire on the ships of a town the empire is hostile to or at war with; a bomb by a corner knocks one out for 30 s | |
+| You bomb a city until it raises a white flag | the same: 13 to 22 Ground bombs for a walled city, 8 to 13 for a town, by the highest rank of your town there (our numbers); left alone a minute it mends | only a town at war with the empire can hurt it, so one player's stray bomb never starts a war for the rest; each town's bombs are counted apart |
+| Spare it and it is yours, or keep firing and destroy it | hold your fire 10 s with someone near and it is your town's for good, and pays the town fund each dawn; 4 to 6 more bombs leave a ruin | the flag is for the town it was raised to |
+| All cities taken or gone, the system is yours | the same, for the town | never while another town has a colony at the star |
+| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony are your town's | |
+| An empire's home can be taken, and an empire wiped out | the same | |
+| A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
+| Star captures in a war change the price of peace | 10 off for each star you took (our number) | |
+
+Cities by star: one town on a raw colony, a walled city and a town on a grown one, and a third at the home star (our
+numbers). No War Banner can be planted at an empire's city: it falls from the air. A world
+somebody has built on gets no city over their blocks. Destroying a city that gave up is the deed `city_razed`, felt by its empire and
+that empire's allies. What is saved: the cities (`PlanetPeoplesData`), and in `primordia_realms` who built them
+(`Settled`) and how a star was passed on (`Passed`). A siege is not saved.
+
+**Raids can be seen.** While one empire raids another's star, a paid ally among them, three of its ships are over the
+world its people live on for whoever is there. They leave bystanders alone. Shoot all three down and the raid fails.
+
+The Gloam's stars can't be taken this way: the way through them is the Kiln.
 
 ### The allied fleet
 

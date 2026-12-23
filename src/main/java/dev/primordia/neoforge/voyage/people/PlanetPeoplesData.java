@@ -132,7 +132,8 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
     private static final Codec<CityBook> BOOK = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.map(Codec.STRING, DEAL).optionalFieldOf("deals", Map.of()).forGetter(CityBook::deals),
             WorldCodecs.map(Codec.STRING, TRIBUTE).optionalFieldOf("tribute", Map.of()).forGetter(CityBook::tribute),
-            Codec.INT.optionalFieldOf("burnt", 0).forGetter(CityBook::burnt)).apply(i, CityBook::new));
+            Codec.INT.optionalFieldOf("burnt", 0).forGetter(CityBook::burnt),
+            Codec.BOOL.optionalFieldOf("ruin", false).forGetter(CityBook::ruin)).apply(i, CityBook::new));
 
     private static final Codec<City> CITY = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("index").forGetter(City::index),

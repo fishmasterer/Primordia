@@ -32,7 +32,7 @@ import java.util.UUID;
  * rolled once a day, a star bought by an offer once a pact's bar is full, peace bought with an offer, and an empire
  * that sues for peace with a sum of its own. The numbers are {@link Deals}'.
  */
-final class EmpireDeals {
+public final class EmpireDeals {
     private EmpireDeals() {}
 
     /** An empire's wealth tier, from the stars it holds. */
@@ -145,7 +145,7 @@ final class EmpireDeals {
         int rank = Deeds.topRank(server, town, q -> true);
         long days = Math.max(0, (WorldClock.now(server) - r.stanceSince()) / 24000);
         int own = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count(), theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
-        Deals.PeaceAnswer answer = Deals.peaceAnswer(sum, Deals.peacePrice(days, own, theirs, r.meter(), rank), index == offers.length - 1, rank);
+        Deals.PeaceAnswer answer = Deals.peaceAnswer(sum, Deals.peacePrice(days, own, theirs, StarWars.taken(server, town, empireId), r.meter(), rank), index == offers.length - 1, rank);
         if (answer.peace) {
             Optional<String> refusal = Empires.ask(server, town, empireId, EmpireRules.Ask.PEACE, p, true);
             if (refusal.isPresent()) {
@@ -549,8 +549,8 @@ final class EmpireDeals {
                 .limit(Deals.STRIKE_TARGETS)
                 .forEach(x -> {
                     String victim = x.getValue();
-                    int price = Deals.strikePrice(EmpireMinds.means(server, victim).arms(),
-                            postsAt.getOrDefault(x.getKey() + "|" + victim, 0));
+                    int price = Deals.strikeAfter(Deals.strikePrice(EmpireMinds.means(server, victim).arms(), postsAt.getOrDefault(x.getKey() + "|" + victim, 0)),
+                            EmpireRealms.Data.get(server).strikeFails.getOrDefault(Empires.key(town, allyId), 0));
                     out.add(new Target(x.getKey(), victim, price, busy.contains(x.getKey())));
                 });
         return out;
@@ -562,6 +562,23 @@ final class EmpireDeals {
         if (own.isPresent()) return own;
         var fixed = Planets.get(planet).filter(pl -> pl.starRole() != Star.Role.NONE);
         return fixed.isPresent() ? java.util.OptionalInt.of(g.role(fixed.get().starRole()).address()) : java.util.OptionalInt.empty();
+    }
+
+    /** A raid is settled: if a town paid for it, the ally's next costs more for a failure, and its first price again for a win. */
+    static void struck(MinecraftServer server, String raider, String star, boolean won) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        String payer = d.paidStrikes.remove(raider + "|" + star.substring(dev.primordia.core.galaxy.EmpireLand.STAR.length()));
+        if (payer == null) return;
+        if (won) d.strikeFails.remove(payer);
+        else d.strikeFails.merge(payer, 1, Integer::sum);
+        d.setDirty();
+    }
+
+    /** How many of an ally's strikes have failed a town, once it has paid for the raid under way at a star if {@code paid}. */
+    public static int forTestsFails(MinecraftServer server, UUID town, String allyId, int star, boolean paid) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (paid) d.paidStrikes.put(allyId + "|" + star, Empires.key(town, allyId));
+        return d.strikeFails.getOrDefault(Empires.key(town, allyId), 0);
     }
 
     /**
@@ -589,6 +606,7 @@ final class EmpireDeals {
             return Optional.empty();
         }
         markToday(server, asked);
+        EmpireRealms.Data.get(server).paidStrikes.put(allyId + "|" + target.star(), Empires.key(town, allyId));
         // The victim knows who paid: a lighter grudge than raiding it yourself.
         if (dev.primordia.neoforge.faction.Relations.ledger(server).known(dev.primordia.core.faction.Side.town(town), Empire.side(target.empire())))
             Standing.feel(server, town, target.empire(), EmpireDeeds.RAIDED, Deals.STRIKE_PAID_GRUDGE, p);
