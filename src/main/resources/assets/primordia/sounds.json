@@ -3536,6 +3536,69 @@
       }
     ]
   },
+  "ship.engine_idle": {
+    "subtitle": "subtitles.primordia.ship.engine_idle",
+    "sounds": [
+      {
+        "name": "primordia:ship/engine_idle",
+        "weight": 12
+      }
+    ]
+  },
+  "ship.engine_thrust": {
+    "subtitle": "subtitles.primordia.ship.engine_thrust",
+    "sounds": [
+      {
+        "name": "primordia:ship/engine_thrust",
+        "weight": 12
+      }
+    ]
+  },
+  "ship.engine_boost": {
+    "subtitle": "subtitles.primordia.ship.engine_boost",
+    "sounds": [
+      {
+        "name": "primordia:ship/engine_boost",
+        "weight": 12
+      }
+    ]
+  },
+  "ship.deep_hum": {
+    "subtitle": "subtitles.primordia.ship.deep_hum",
+    "sounds": [
+      {
+        "name": "primordia:ship/deep_hum",
+        "weight": 12
+      }
+    ]
+  },
+  "ship.spool": {
+    "subtitle": "subtitles.primordia.ship.spool",
+    "sounds": [
+      {
+        "name": "primordia:ship/spool",
+        "weight": 12
+      }
+    ]
+  },
+  "ship.jump": {
+    "subtitle": "subtitles.primordia.ship.jump",
+    "sounds": [
+      {
+        "name": "primordia:ship/jump",
+        "weight": 12
+      }
+    ]
+  },
+  "ship.gear": {
+    "subtitle": "subtitles.primordia.ship.gear",
+    "sounds": [
+      {
+        "name": "primordia:ship/gear",
+        "weight": 12
+      }
+    ]
+  },
   "editor.place": {
     "subtitle": "subtitles.primordia.editor.place",
     "sounds": [

@@ -15,6 +15,8 @@ import dev.primordia.core.voyage.mind.Means;
 import dev.primordia.core.voyage.mind.MindWeights;
 import dev.primordia.core.voyage.mind.Quirk;
 import dev.primordia.core.voyage.mind.StarReach;
+import dev.primordia.core.voyage.mind.TowardTown;
+import dev.primordia.core.voyage.mind.TowardTown.Step;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -38,6 +40,7 @@ public final class EmpireMindTests {
         inputsAndScores();
         aYearOfTurns();
         raidsAndMemories();
+        towardTowns();
         speed();
         System.out.println("Empire mind tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -223,6 +226,65 @@ public final class EmpireMindTests {
         check("with nobody near, the galaxy stands still", before.equals(w.land) && w.treasury.isEmpty());
         Set<String> near = EmpireTurns.awake(w, List.of(realms.get("primordia:vashti").home()));
         check("only empires within reach of a player wake (" + near.size() + " of " + realms.size() + ")", near.contains("primordia:vashti") && near.size() < realms.size());
+    }
+
+    // ---- toward towns (I2) ------------------------------------------------------------------------------------
+
+    static void towardTowns() {
+        Empire warlike = written().get("primordia:korrund"), trader = written().get("primordia:vashti"), gloam = written().get("primordia:gloam");
+        int line = warlike.temperament().declaresAt();
+        // Not met: a first word, once, then nothing until they meet.
+        check("not met: the alliance act welcomes", TowardTown.step(trader, Act.ALLY, false, false, Stance.NEUTRAL, 0, false, -1) == Step.WELCOME);
+        check("not met: the war act warns", TowardTown.step(warlike, Act.WAR, false, false, Stance.NEUTRAL, 0, false, -1) == Step.WARNING);
+        check("not met: no raid as a first act", TowardTown.step(warlike, Act.RAID, false, false, Stance.WAR, -90, false, 3) == Step.NOTHING);
+        check("not met, first word given: nothing more", TowardTown.step(trader, Act.ALLY, false, true, Stance.NEUTRAL, 0, false, -1) == Step.NOTHING
+                && TowardTown.step(warlike, Act.WAR, false, true, Stance.NEUTRAL, -90, false, 5) == Step.NOTHING);
+        // Met: an offer over the curve's half, a friendly call under it.
+        check("met and liked: an alliance offer", TowardTown.step(trader, Act.ALLY, true, true, Stance.NEUTRAL, 40, false, -1) == Step.OFFER);
+        check("met and only liked a little: a friendly call", TowardTown.step(trader, Act.ALLY, true, true, Stance.NEUTRAL, 20, false, -1) == Step.FRIENDLY);
+        check("no offer to an ally or an enemy", TowardTown.step(trader, Act.ALLY, true, true, Stance.ALLIED, 90, false, -1) == Step.NOTHING
+                && TowardTown.step(trader, Act.ALLY, true, true, Stance.WAR, 90, false, -1) == Step.NOTHING);
+        // The war act: tribute once above the line; war at or under it, only after a warning or the demand.
+        check("above the war line: tribute is demanded", TowardTown.step(warlike, Act.WAR, true, true, Stance.NEUTRAL, line + 1, false, -1) == Step.DEMAND);
+        check("tribute is demanded once", TowardTown.step(warlike, Act.WAR, true, true, Stance.NEUTRAL, line + 1, true, 0) == Step.NOTHING);
+        check("at the war line, unwarned: a warning first", TowardTown.step(warlike, Act.WAR, true, true, Stance.NEUTRAL, line, false, -1) == Step.WARNING);
+        check("at the war line, warned today: not yet", TowardTown.step(warlike, Act.WAR, true, true, Stance.NEUTRAL, line, false, 0) == Step.NOTHING);
+        check("at the war line, warned or demanded on an earlier day: war", TowardTown.step(warlike, Act.WAR, true, true, Stance.NEUTRAL, line, false, 1) == Step.DECLARE
+                && TowardTown.step(warlike, Act.WAR, true, true, Stance.NEUTRAL, line - 30, true, 4) == Step.DECLARE);
+        check("a raid only at war", TowardTown.step(warlike, Act.RAID, true, true, Stance.WAR, -60, false, 3) == Step.RAID
+                && TowardTown.step(warlike, Act.RAID, true, true, Stance.NEUTRAL, -60, false, 3) == Step.NOTHING);
+        check("the Gloam keep their fixed ways", TowardTown.step(gloam, Act.WAR, true, true, Stance.NEUTRAL, -100, true, 9) == Step.NOTHING);
+
+        // In the turn: a town's colony star that no empire holds is the town's; what can be done there follows the stance.
+        Galaxy g = Galaxy.generate(5, 300);
+        var realms = EmpireGen.generate(g, 5, written());
+        EmpireTurns.World w = world(g, realms, 5);
+        String a = "primordia:korrund";
+        int free = java.util.Arrays.stream(StarReach.near(g, realms.get(a).home())).filter(x -> w.land.get(x) == null).findFirst().orElse(-1);
+        String town = EmpireLand.TOWN + new java.util.UUID(3, 4);
+        w.townAt = Map.of(free, town);
+        w.closed = Set.of(free);
+        check("a colony star no empire holds is the town's", town.equals(w.holder(free)));
+        check("a shielded town: nothing", EmpireMind.decide(w, a, MindWeights.of("warlike"), 5, 1).choice().map(c -> !town.equals(c.target())).orElse(true));
+        w.towns = (e, t) -> true;
+        java.util.function.Supplier<Set<Act>> toward = () -> {
+            Set<Act> out = EnumSet.noneOf(Act.class);
+            for (long day = 1; day < 200; day++)
+                EmpireMind.decide(w, a, MindWeights.of("warlike"), 5, day).choice().filter(c -> town.equals(c.target())).ifPresent(c -> out.add(c.act()));
+            return out;
+        };
+        w.treasury.put(a, 2000L);
+        w.ledger.restore(Empire.side(a), EmpireTurns.side(town), new Relation(-50, Stance.NEUTRAL, 1, 0, 0));
+        w.touched();
+        Set<Act> atPeace = toward.get();
+        check("at peace with an open town: friendly or hostile, never a raid (" + atPeace + ")", !atPeace.isEmpty() && !atPeace.contains(Act.RAID) && !atPeace.contains(Act.SETTLE));
+        w.ledger.restore(Empire.side(a), EmpireTurns.side(town), new Relation(-80, Stance.WAR, 1, 0, 0));
+        w.touched();
+        Set<Act> atWar = toward.get();
+        check("at war with an open town: only raids (" + atWar + ")", atWar.equals(EnumSet.of(Act.RAID)));
+        var turn = EmpireTurns.turn(w, a, 3);
+        check("a turn toward a town is left to the game", turn.events().isEmpty() || turn.decision().choice().map(c -> !town.equals(c.target())).orElse(true));
+        check("nobody settles a town's colony star", !w.land.containsKey(free));
     }
 
     // ---- raids and memories -----------------------------------------------------------------------------------

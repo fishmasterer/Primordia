@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.DressingField;
 import dev.primordia.core.terrain.Land;
+import dev.primordia.core.terrain.LandForm;
 import dev.primordia.core.terrain.Region;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.core.terrain.TerrainScript;
@@ -80,6 +81,14 @@ public final class TerrainScriptFunction implements DensityFunction, DressingFie
             Codec.DOUBLE.fieldOf("relief").forGetter(TerrainScript.Set::relief)
     ).apply(i, TerrainScript.Set::new));
 
+    /** A land form: written only when it is not plain, so a planet saved before there were forms reads and writes as it did. */
+    private static final Codec<LandForm> FORM = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.xmap(LandForm.Kind::byId, LandForm.Kind::id).fieldOf("kind").forGetter(LandForm::kind),
+            Codec.DOUBLE.optionalFieldOf("a", 0.0).forGetter(LandForm::a),
+            Codec.DOUBLE.optionalFieldOf("b", 0.0).forGetter(LandForm::b),
+            Codec.DOUBLE.optionalFieldOf("c", 0.0).forGetter(LandForm::c)
+    ).apply(i, LandForm::new));
+
     private static final Codec<Land> LAND = RecordCodecBuilder.create(i -> i.group(
             Codec.LONG.fieldOf("seed").forGetter(Land::seed),
             Codec.DOUBLE.fieldOf("low").forGetter(Land::low),
@@ -91,7 +100,8 @@ public final class TerrainScriptFunction implements DensityFunction, DressingFie
             Codec.DOUBLE.optionalFieldOf("warp", 0.0).forGetter(Land::warp),
             Codec.DOUBLE.optionalFieldOf("peaks", 0.0).forGetter(Land::peaks),
             Codec.DOUBLE.optionalFieldOf("range", 0.0).forGetter(Land::range),
-            Codec.DOUBLE.optionalFieldOf("terrace", 0.0).forGetter(Land::terrace)
+            Codec.DOUBLE.optionalFieldOf("terrace", 0.0).forGetter(Land::terrace),
+            FORM.optionalFieldOf("form", LandForm.PLAIN).forGetter(Land::form)
     ).apply(i, Land::new));
 
     private static final Codec<Dressing.Patch> PATCH = RecordCodecBuilder.create(i -> i.group(

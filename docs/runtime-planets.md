@@ -101,6 +101,15 @@ Colours belong to a biome, and a client learns its biomes at login. A client is 
 arrival the server sends the planet's colours, region by region ([Generated planets](generated-planets.md#regions)), and
 the client puts them in its own copies of the planet's biomes. The game blends one region's air into the next. A planet with no air has its own dimension type, with no clouds.
 
+A generated planet's own day, sun, moons, ring and giant are in [A planet's sky and day](planet-sky.md): its sun goes
+by the planet's own time of day (`PlanetLevel.getTimeOfDay`), while `getDayTime`, and so every timer, stays the
+world's. The planet's sky is drawn by the `primordia:planet` and `primordia:airless` sky effects, from a small message
+(`PlanetSkyMsg`) sent on arrival. Both planet dimension types (`planet_air`, `planet_airless`) are `natural`, so beds
+work there. That reaches every planet on those types, story planets among them: they gain working beds, clocks and
+compasses too, and a nether portal lit on one of them can now spawn zombified piglins, as in the overworld.
+Creatures keep the planet's hours (`PlanetDays.hours`): herds' rhythms, which species come out at which time of day,
+and their looks by night.
+
 ## Ores
 
 `PlanetOresFeature` lays iron, copper, coal or redstone, and one or two of gold, lapis, diamond and emerald. Which ones,

@@ -55,7 +55,7 @@ public final class StarPlanets {
         List<RolledPlanet> near = new ArrayList<>();
         for (Star.Stub stub : star.planets()) {
             Climate climate = climate(star.kind(), stub);
-            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address());
+            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address(), star.turn() >= 0 ? star.turn() : star.address() * 8);
             near.add(rolled);
             PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
             // Hazards are dealt before life, so that what lives there keeps them off.

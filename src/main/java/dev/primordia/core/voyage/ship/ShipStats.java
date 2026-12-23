@@ -21,9 +21,10 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
  * @param powerWanted what everything aboard wants at full
  * @param belt        tool belt slots
  * @param carry       the mass its landing gear holds up
+ * @param thrust      what its engines push with; how soon it comes to its speed
  */
 public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int seats, int tank, int ring, int reach, int speed, int turn,
-                        int powerMade, int powerWanted, int belt, int carry) {
+                        int powerMade, int powerWanted, int belt, int carry, int thrust) {
     /** No ship is slower than the first or faster than the second: the slowest and fastest there were before modules. */
     public static final int MIN_SPEED = 6, MAX_SPEED = 26;
     public static final int MIN_TURN = 30, MAX_TURN = 120;
@@ -68,7 +69,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
         double range = DriveRange.of(ring);
         return new ShipStats(mass, clamp(hull, MIN_HULL, MAX_HULL), shield, clamp(cargo, 0, MAX_CARGO), Math.max(0, pens), clamp(seats, 1, MAX_SEATS),
                 clamp(energy, 1, MAX_ENERGY), ring, (int) (mass <= THROW ? range : range * THROW / mass), clamp(speed, MIN_SPEED, MAX_SPEED),
-                clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry);
+                clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry, thrust);
     }
 
     /** The degrees a second lost to mass the engines can't swing. */

@@ -709,7 +709,7 @@ public final class ShipyardGameTests {
                 .thenExecute(() -> {
                     try {
                         double full = y.ship.fullSpeed(false), reach = y.ship.reach();
-                        helper.assertTrue(reach > 10 && reach <= full * 1.5 * 1.5 * 20 + 1e-6, "A second's flight saved up: " + reach + " at " + full);
+                        helper.assertTrue(reach > 10 && reach <= full * 1.2 * 40 + 1e-6, "Two seconds' flight saved up: " + reach + " at " + full);
                         // Nobody's game answered the teleports that brought them here, and until then nothing they send counts.
                         for (int i = 0; i < 200; i++) y.p.connection.handleAcceptTeleportPacket(new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(i));
                         y.p.connection.resetPosition();
@@ -721,6 +721,31 @@ public final class ShipyardGameTests {
                         y.p.connection.tick();
                         fly(y, reach + 8);
                         helper.assertTrue(Math.abs(y.ship.getZ() - from[0]) < 0.01, "Not that far: " + (y.ship.getZ() - from[0]));
+                    } finally {
+                        y.p.stopRiding();
+                        y.cleanUp();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** A boost is the pilot's, in the air, for a little energy, and not twice in a row. */
+    @GameTest(template = "floor", batch = "shipyard_boost", timeoutTicks = 200, skyAccess = true)
+    public static void aPilotBoosts(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        Voyage.board(y.p, y.pad);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(y.ship.getControllingPassenger() == y.p, "At the helm"))
+                .thenExecute(() -> {
+                    try {
+                        y.ship.setOnGround(true);
+                        helper.assertTrue(!y.ship.boost(y.p), "Not on the ground");
+                        y.ship.setPos(y.ship.position().add(0, 30, 0));
+                        y.ship.setOnGround(false);
+                        int had = dev.primordia.neoforge.voyage.ShipTools.energy(y.ship);
+                        helper.assertTrue(had >= 10 && y.ship.boost(y.p) && y.ship.boosting(), "Boosts, with " + had);
+                        helper.assertTrue(dev.primordia.neoforge.voyage.ShipTools.energy(y.ship) == had - 10, "For a tenth of a unit");
+                        helper.assertTrue(!y.ship.boost(y.p) && y.ship.boostReady() == 0, "Not again yet");
                     } finally {
                         y.p.stopRiding();
                         y.cleanUp();
