@@ -512,7 +512,7 @@ public final class Galaxies {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.GALAXY);
             Data d = new Data();
             d.size = tag.getInt("Size");
-            d.reach = tag.getInt("Reach");
+            d.reach = Math.max(0, Math.min(Galaxy.MOST_SHELLS, tag.getInt("Reach"))); // a broken file must not hang the start
             read(tag.getCompound("Charted"), d.charted);
             read(tag.getCompound("Paid"), d.paid);
             for (Tag t : tag.getList("First", Tag.TAG_COMPOUND)) {

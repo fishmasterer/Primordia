@@ -26,6 +26,8 @@ public final class Galaxy {
     public static final int MIN_SIZE = 100, DEFAULT_SIZE = 300, MAX_SIZE = 1000;
     /** The most stars one can be given, with its Reach. */
     public static final int MOST = Reach.MOST;
+    /** More shells than {@link #MOST} stars ever take (about 167). */
+    public static final int MOST_SHELLS = 400;
     /** No two stars are closer than this. */
     public static final double SPACING = 7;
     /** The part of the disc round the centre that the Gloam hold: its inner seventh. */

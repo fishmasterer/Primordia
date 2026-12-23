@@ -49,7 +49,7 @@ core's, opening wider. Black holes pair within a shell. `turn` and `living` coun
 Whatever wants the stars round a place uses it and never `stars()`. A sky in the Deep shows the nearest 1,000.
 
 **The Deep.** Addresses up to 999 keep the cells they had. From 1,000 on there is a second block of cells beside the
-first, 192 to a row. No parked ship's system moves, and the furthest star is under 2 million blocks out (4.3 at 100,000).
+first, 192 to a row. No parked ship's system moves, and the furthest star is about 2.1 million blocks out along either axis (4.3 at 100,000).
 
 **Saves.** `primordia_galaxy` v2 has `Reach`, the number of shells. Missing means none. The config `galaxyReach` (how many
 stars in all, 0 for now) is read when a world starts and can only add to it, so charted stars never disappear.
