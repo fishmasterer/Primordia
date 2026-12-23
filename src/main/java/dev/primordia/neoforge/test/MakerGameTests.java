@@ -285,6 +285,30 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /** Two players' shots in the same moment both land on an AI ship; one player's second shot within 10 ticks doesn't. */
+    @GameTest(template = "floor", batch = "makers_coop", timeoutTicks = 100, skyAccess = true)
+    public static void twoPlayersShotsBothLand(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        try {
+            ServerPlayer a = y.p, b = TestPlayers.mock(helper);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
+            Voids.forTestsEmptyShield(c);
+            var P = dev.primordia.core.voyage.ShipPart.PULSE_CANNON;
+            float was = c.getHealth();
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
+            float one = was - c.getHealth();
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(b), P), 5);
+            float two = was - c.getHealth();
+            helper.assertTrue(one > 0 && Math.abs(two - 2 * one) < 0.01, "Both players' hits land: " + one + " then " + two);
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
+            helper.assertTrue(Math.abs(was - c.getHealth() - two) < 0.01, "One player's second hit at once doesn't");
+            c.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Terms split the strongbox evenly between the claiming town's players near the ship (design 4.9), whoever clicks. */
     @GameTest(template = "floor", batch = "makers_adrift_town", timeoutTicks = 100, skyAccess = true)
     public static void termsSplitTheStrongboxInATown(GameTestHelper helper) {

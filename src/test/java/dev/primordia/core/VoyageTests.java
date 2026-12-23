@@ -326,6 +326,11 @@ public final class VoyageTests {
         boolean two = false;
         for (int i = 0; i < 200; i++) { int n = VoidRules.corsairPack(i % 2 == 0 ? 3 : 5, r); if (n < 1 || n > 2) packOk = false; if (n == 2) two = true; }
         check("a pack is one or two, never three, however far out", packOk && two);
+        int most2 = 0, most9 = 0;
+        for (int i = 0; i < 400; i++) { most2 = Math.max(most2, VoidRules.corsairPack(3, 2, r)); most9 = Math.max(most9, VoidRules.corsairPack(3, 9, r)); }
+        check("two ships flying together meet up to three", most2 == 3);
+        check("a group never meets more than four", most9 == 4);
+        check("two ships on the first ring meet one or two", VoidRules.corsairPack(1, 2, r) <= 2);
         check("a pack on the first ring is one", VoidRules.corsairPack(1, r) == 1);
         check("a Corsair always drops fuel", VoidRules.corsairLoot(r).containsKey("minecraft:blaze_rod"));
         check("the Ward shield halves a hit", near(VoidRules.afterWard(10, true), 5) && near(VoidRules.afterWard(10, false), 10));

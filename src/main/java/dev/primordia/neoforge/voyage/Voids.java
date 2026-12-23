@@ -246,7 +246,11 @@ public final class Voids {
         if (r.nextDouble() >= VoidRules.corsairChance(planet.get().ring())) return;
         Optional<BlockPos> beacon = Voyage.Data.get(p.server).beacon(p.getUUID(), Planets.dim(p.level()));
         if (beacon.isPresent() && beacon.get().distSqr(p.blockPosition()) < (double) VoidRules.BEACON_SAFE * VoidRules.BEACON_SAFE) return;
-        spawnCorsairs(p, VoidRules.corsairPack(planet.get().ring(), r));
+        // Pilots flying together meet a bigger pack, one more for each more ship (never past four).
+        java.util.Set<ShipEntity> ships = new java.util.HashSet<>();
+        for (ServerPlayer o : p.serverLevel().players())
+            if (o.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && !s.crippled() && o.distanceTo(p) <= VoidRules.GROUP_RANGE) ships.add(s);
+        spawnCorsairs(p, VoidRules.corsairPack(planet.get().ring(), Math.max(1, ships.size()), r));
     }
 
     /** Corsairs come out of the sky behind a player. */
@@ -716,7 +720,18 @@ public final class Voids {
             return n;
         }
 
+        /** When each player's last hit landed, so two players' shots both count (vanilla drops a second hit within 10 ticks). */
+        private final Map<java.util.UUID, Integer> hitAt = new HashMap<>();
+
         private boolean fight(DamageSource source, float amount) {
+            // Hit immunity is each shooter's own: a hit from a player who hasn't hit it in 10 ticks is never dropped
+            // because someone else just did. One shooter still can't hit faster than vanilla allows.
+            if (source instanceof ShipShot && source.getEntity() instanceof ServerPlayer by && !level().isClientSide) {
+                Integer last = hitAt.get(by.getUUID());
+                if (last == null || tickCount - last >= 10) invulnerableTime = 0;
+                hitAt.put(by.getUUID(), tickCount);
+                if (hitAt.size() > 16) hitAt.values().removeIf(t -> tickCount - t > 200);
+            }
             // Aimed fire (4.2): at a system, a hit past the shield always takes a pip from it and does half to the hull.
             var aim = Marks.aimOf(source.getEntity(), this);
             var sys = aim.system().orElse(null);

@@ -316,9 +316,11 @@ takes a pip from their Weapons or Shield one time in three, never their Engines 
 party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
-seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs met while flying come one at a time on the first ring
-and at most two farther out: three fighters beat an average starter pilot at every step, so packs stay at two until
-players fly bigger ships (`VoidRules.MOST_IN_PACK`).
+seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time on the first
+ring and at most two farther out: three fighters beat an average starter pilot at every step, so a lone pilot's pack
+stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
+one more, up to four. Hit immunity on an AI ship is each shooter's own, so two players' shots in the same moment both
+land; one player still can't land two hits within half a second.
 
 ### Aimed fire (B1 step 3)
 
