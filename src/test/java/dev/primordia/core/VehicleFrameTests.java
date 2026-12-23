@@ -20,6 +20,7 @@ import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipFixes;
+import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Snap;
@@ -46,6 +47,7 @@ public final class VehicleFrameTests {
         rules();
         designs();
         check();
+        decks();
         seam();
         words();
         System.out.println("Vehicle frame tests: " + passed + " passed, " + failed + " failed");
@@ -378,6 +380,30 @@ public final class VehicleFrameTests {
     }
 
     /** Each part snaps on to something, the right way round, and is no fault of its own there. */
+    /** Four Deck parts make a vehicle to walk on, a block to a cell; soft parts let you through. */
+    static void decks() {
+        ShipLayout cart = layout(at("v_beam", 2, 0, 3));
+        ShipLayout three = with(cart, at("v_deck", 1, 1, 2), at("v_deck", 2, 1, 2), at("v_deck", 3, 1, 2)), four = with(three, at("v_iron_deck", 2, 1, 3));
+        check("three Deck parts don't make a deck", FrameStats.solid(three).isEmpty());
+        List<double[]> hull = FrameStats.solid(four);
+        check("four do", !hull.isEmpty());
+        for (VehicleStarter s : VehicleStarter.values()) check(s.title + " is as it was, to pass by", FrameStats.solid(s.layout(VehicleLooks.DEFAULT)).isEmpty());
+        // Under the bench of the same place, so that the boxes stand where the riders and the picture do.
+        double[] seat = FrameStats.seats(with(four, at("v_bench", 1, 2, 2))).get(0);
+        double x = seat[0], z = seat[2], top = hull.stream().mapToDouble(b -> b[4]).max().orElseThrow();
+        check("it stands on the ground, a block to a cell: " + top, top > 1.5 && top <= 2 && hull.stream().mapToDouble(b -> b[1]).min().orElseThrow() == 0);
+        HullWalk.Step on = HullWalk.walk(hull, new double[]{x, 3, z}, new double[]{0, -2, 0}, 0.3, 1.8, 0.6, false);
+        check("you land on it on top: " + on.at()[1], on.ground() && Math.abs(on.at()[1] - top) < 1e-6);
+        double[] at = on.at();
+        for (int i = 0; i < 20; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
+        check("and cross all three of them: " + at[0], Math.abs(at[1] - top) < 1e-6 && Math.abs(at[0] - x - 2) < 1e-6);
+        for (int i = 0; i < 20; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
+        check("then off the end", at[1] < top - 0.1 && !HullWalk.over(hull, new double[]{x + 3.5, top, z}));
+        check("how far it is, squared", HullWalk.apart(hull, new double[]{x, top, z}) == 0 && Math.abs(HullWalk.apart(hull, new double[]{x, top + 3, z}) - 9) < 1e-6);
+        String soft = VehicleParts.BUNDLED.stream().filter(id -> VehicleParts.spec(at(id, 0, 0, 0)).orElseThrow().soft()).findFirst().orElseThrow();
+        check("soft parts are never solid", FrameStats.solid(with(four, at(soft, 2, 2, 5))).size() == hull.size());
+    }
+
     static void everyPartGoesOn() {
         String wrong = "";
         ShipLayout body = layout(at("v_bed", 2, 0, 3), at("v_beam", 2, 0, 2));

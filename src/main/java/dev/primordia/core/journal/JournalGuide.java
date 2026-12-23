@@ -160,8 +160,14 @@ public final class JournalGuide {
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
-                    "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.",
+                    "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.")),
+            new Page("dealings", "Dealing with a chief", List.of(
+                    "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
+                    "Your leader or a steward may say a kind word or a hard one, once a day, and may stop trade with the city and start it again.",
+                    "Stand together: a city that likes you may go to war with another beside you, and pays your town's fund for it. The other city takes that as your war too. Breaking the pact costs money and a lot of relation.",
+                    "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
+                    "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.")),
             new Page("winning", "Winning a city", List.of(
                     "Each city has three bars for your town: Trade, Influence and Force. They don't add up, so fill any one of them to 100. The city's card on the Atlas shows all three. Each trait likes some ways and resists others, so read the card first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
@@ -529,7 +535,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "dealings", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

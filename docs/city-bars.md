@@ -40,6 +40,8 @@ One offer an online day for each town. A refusal costs no money and leaves the b
 buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third now earns a hint at the
 day's price instead of the old fixed-price buyout.
 
+What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
+
 ## Old saves
 
 `SaveFormats.RIVAL_CITIES` v2 puts the one loyalty a town had at a city it doesn't hold into the bar of the route that

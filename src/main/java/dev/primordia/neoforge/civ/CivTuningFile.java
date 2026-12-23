@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * Reads {@code data/primordia/civ_tuning.json}, the civilization stage's own numbers, on load and {@code /reload}. Each
  * section goes to the pure class that holds it ({@code mood}: {@link MoodTuning}; {@code vehicles}: {@link dev.primordia.core.civ.vehicle.FleetTuning};
- * {@code money_scale} and {@code bars}: {@link CivTuning}). A data pack replaces the whole file;
+ * {@code money_scale}, {@code bars} and {@code dealings}: {@link CivTuning}). A data pack replaces the whole file;
  * a number it leaves out keeps its usual value.
  */
 public final class CivTuningFile extends SimplePreparableReloadListener<String> {
@@ -66,7 +66,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
         try {
             CivTuning.use(JsonParser.parseString(json));
         } catch (RuntimeException e) {
-            problems.add("money_scale or bars: " + e.getMessage() + "; the usual numbers are used for both");
+            problems.add("money_scale, bars or dealings: " + e.getMessage() + "; the usual numbers are used for all three");
             CivTuning.use(null);
         }
         for (String p : problems) LOG.warn("{}: {}", FILE, p);

@@ -437,6 +437,38 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "vehicle_parts_decks", timeoutTicks = 100)
+    public static void theServerLetsWalkersStandOnDecks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), away = TestPlayers.mock(helper);
+        VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)), parts(cart, at("v_deck", 1, 3, 1), at("v_deck", 2, 3, 1), at("v_deck", 3, 3, 1), at("v_deck", 2, 3, 2)), null, 0);
+        VehicleEntity plain = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, null, 0);
+        helper.assertTrue(!v.hull().isEmpty() && plain.hull().isEmpty(), "Only one with decks is walked on");
+        p.setPos(v.position().add(0, 4, 0));
+        away.setPos(v.position().add(0, 12, 0));
+        for (ServerPlayer who : java.util.List.of(p, away)) {
+            who.connection.aboveGroundTickCount = 70;
+            who.fallDistance = 2;
+        }
+        v.setYRot(90);
+        v.tick();
+        helper.assertTrue(p.connection.aboveGroundTickCount == 0 && p.fallDistance == 0, "Whoever stands on its decks isn't flying");
+        helper.assertTrue(away.connection.aboveGroundTickCount == 70 && away.fallDistance == 2, "Whoever hangs far over it is");
+        double top = v.hull().stream().mapToDouble(b -> b[4]).max().orElseThrow();
+        helper.assertTrue(v.distanceToHull(v.position().add(0, top + 2, 0)) >= 4 - 1e-6, "Its boxes turn with it");
+        CompoundTag tag = new CompoundTag();
+        v.saveWithoutId(tag);
+        tag.putBoolean("KnockedOut", true);
+        v.load(tag);
+        p.connection.aboveGroundTickCount = 70;
+        v.tick();
+        helper.assertTrue(p.connection.aboveGroundTickCount == 70 && !v.firm(), "One knocked out holds nobody");
+        v.discard();
+        plain.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "vehicle_parts_refit")
     public static void anOldCartIsRefittedWithParts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
