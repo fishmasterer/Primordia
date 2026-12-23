@@ -107,6 +107,9 @@ public final class ShipPreview {
         return grid;
     }
 
+    /** How far the gear and the ramp are folded up in the Shipyard's view, 0 to 1: the Test button plays them. */
+    static float gear, ramp;
+
     private static void layer(GuiGraphics g, Layer l, float cell, int paint) {
         if (l.ship.modules().isEmpty()) return;
         PoseStack ps = g.pose();
@@ -114,7 +117,7 @@ public final class ShipPreview {
         ps.scale(1 / cell, 1 / cell, 1 / cell);
         float[] o = ShipMesh.model(l.ship).origin();
         ps.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
-        if (l.alpha >= 1) ShipClient.ShipRenderer.draw(l.ship, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
+        if (l.alpha >= 1) ShipClient.ShipRenderer.draw(l.ship, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint, gear, ramp);
         else {
             // Only what is nearest of it, so that its own insides don't show through.
             com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, l.alpha);
