@@ -1,0 +1,17 @@
+{
+  "kind": "gear",
+  "name": "Stilt gear",
+  "description": "One plain leg and a round foot.",
+  "class": "A",
+  "mass": 9,
+  "line": "stilt_gear",
+  "gives": {"hull": 2, "carry": 150},
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["up"],
+  "skin": {"hull": "E8E8E2", "trim": "6FA0B8", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [7.0, 6.5, 7.0, 9.0, 16, 9.0, "engine", "gear"],
+    [5.8, 5.5, 5.8, 10.2, 6.5, 10.2, "trim", "gear"],
+    [5.0, 14, 5.0, 11.0, 16, 11.0, "trim"]
+  ]
+}

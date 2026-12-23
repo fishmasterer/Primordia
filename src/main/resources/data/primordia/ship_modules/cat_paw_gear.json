@@ -1,0 +1,19 @@
+{
+  "kind": "gear",
+  "name": "Cat paw gear",
+  "description": "A soft paw that carries more than its size says.",
+  "class": "A",
+  "mass": 14,
+  "gives": {"hull": 2, "carry": 200},
+  "cost": {"minecraft:iron_ingot": 4},
+  "join": ["up"],
+  "skin": {"hull": "F0E6D8", "trim": "D07A90", "engine": "5A4650", "glow": "FFB0D0"},
+  "boxes": [
+    [6, 8, 5, 10, 16, 9, "engine", "gear"],
+    [4, 6, 4, 12, 8.5, 11, "engine", "gear"],
+    [4, 5.6, 11, 6.2, 7.6, 13.5, "trim", "gear"],
+    [6.9, 5.6, 11, 9.1, 7.6, 13.5, "trim", "gear"],
+    [9.8, 5.6, 11, 12.0, 7.6, 13.5, "trim", "gear"],
+    [4.5, 13.5, 3.5, 11.5, 16, 10.5, "hull"]
+  ]
+}

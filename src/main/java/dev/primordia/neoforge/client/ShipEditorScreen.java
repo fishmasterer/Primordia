@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
+import dev.primordia.core.voyage.ship.Lines;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -205,6 +206,8 @@ public class ShipEditorScreen extends Screen {
     private final List<Row> rows = new ArrayList<>();
     private ShipModuleList list;
     private final double[] listScroll = {0};
+    /** The mark each line's row was turned to, by line ({@link Lines}). */
+    private final Map<String, String> marks = new java.util.HashMap<>();
     private Button refitButton;
     /** What is picked under "What do you want?", or null: the list then has what helps with it, from every group. */
     private ShipGoals.Goal goal;
@@ -263,6 +266,7 @@ public class ShipEditorScreen extends Screen {
     void like(ShipEditorScreen old) {
         group = old.group;
         listScroll[0] = old.listScroll[0];
+        marks.putAll(old.marks);
         goal = old.goal;
     }
 
@@ -505,6 +509,9 @@ public class ShipEditorScreen extends Screen {
             // What goes on the ship as it is comes first, then what needs something before it, and last what isn't yours yet.
             Map<String, ShipGoals.Help> by = helps;
             out.sort(Comparator.comparing((Entry e) -> !usable(e)).thenComparing(e -> !by.get(e.module() != null ? e.module() : e.tool().id).needs().isEmpty()));
+            // Of a line only the mark that helps most, which now comes first.
+            Set<String> lines = new HashSet<>();
+            out.removeIf(e -> e.module() != null && !Lines.of(e.module()).isEmpty() && !lines.add(Lines.of(e.module())));
             return out;
         }
         if (group == Group.SHIPS && want.isEmpty()) {
@@ -526,7 +533,9 @@ public class ShipEditorScreen extends Screen {
             out.add(new Entry(null, null, null));
             return out;
         }
-        for (String id : Modules.ids()) if (Modules.get(id).map(v -> (want.isEmpty() ? group.kinds.contains(v.kind()) : v.name().toLowerCase(Locale.ROOT).contains(want)) && shown(id, v)).orElse(false)) out.add(Entry.of(id));
+        List<String> modules = new ArrayList<>();
+        for (String id : Modules.ids()) if (Modules.get(id).map(v -> (want.isEmpty() ? group.kinds.contains(v.kind()) : v.name().toLowerCase(Locale.ROOT).contains(want)) && shown(id, v)).orElse(false)) modules.add(id);
+        for (String id : Lines.folded(modules, marks, id -> usable(Entry.of(id)), design.shipClass())) out.add(Entry.of(id));
         if (!want.isEmpty() || group == Group.WEAPONS || group == Group.TOOLS)
             for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
                 if (t != ShipPart.WARD_SHIELD && (want.isEmpty() ? BeltRules.tool(t).weapon() == (group == Group.WEAPONS) : t.title.toLowerCase(Locale.ROOT).contains(want))) out.add(Entry.of(t));
@@ -621,6 +630,18 @@ public class ShipEditorScreen extends Screen {
             @Override public String tip(Entry e) {
                 if (e.module() != null) guide.looked(e.module());
                 return tipFor(e);
+            }
+            @Override public int[] mark(Entry e) {
+                if (e.module() == null || goal != null || Lines.of(e.module()).isEmpty()) return null;
+                List<String> all = Lines.marks(e.module());
+                return new int[]{all.indexOf(e.module()) + 1, all.size()};
+            }
+            @Override public void turn(Entry e, int by) {
+                String to = Lines.step(e.module(), by);
+                if (to.equals(e.module())) return;
+                marks.put(Lines.of(to), to);
+                Tidepool.click();
+                if (list != null) list.swap(entries());
             }
             @Override public boolean isNew(Entry e) { return e.module() != null && guide.isNew(e.module()); }
             @Override public void thumb(GuiGraphics g, Entry e, int cx, int cy, int size) { ShipEditorScreen.this.thumb(g, e, cx, cy, size); }
@@ -2867,6 +2888,11 @@ public class ShipEditorScreen extends Screen {
     /** With the list in focus the stick goes from row to row. Returns whether it did. */
     public boolean padRow(int by) {
         return list != null && getFocused() == list && list.step(by);
+    }
+
+    /** With the list in focus the stick, pushed sideways, goes along the row's line. Returns whether it did. */
+    public boolean padMark(int by) {
+        return list != null && getFocused() == list && list.turn(by);
     }
 
     /** Takes up the row the list is on. Returns whether there was one. */

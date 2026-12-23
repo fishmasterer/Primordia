@@ -1,0 +1,31 @@
+{
+  "kind": "collar",
+  "name": "Reach collar",
+  "description": "A collar that reaches out further to meet the other ship.",
+  "class": "A",
+  "mass": 14,
+  "gives": {"hull": 5},
+  "cost": {"minecraft:iron_ingot": 5, "minecraft:copper_ingot": 4},
+  "unlock": "rank3",
+  "limit": 1,
+  "join": ["back", "front", "left", "up", "down"],
+  "open": "right",
+  "skin": {"hull": "E8E4F0", "trim": "7A6AC0", "engine": "4A4660", "glow": "C0A8FF"},
+  "boxes": [
+    [0.5, 1, 0, 14, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 12.5, 15.0, 14.5, "trim"],
+    [14, 2.4, 2.9, 15.5, 12.6, 13.1, "engine"],
+    [15.5, 2.9, 3.4, 17.5, 4.4, 12.6, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 3.5}],
+    [15.5, 10.6, 3.4, 17.5, 12.1, 12.6, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 3.5}],
+    [15.5, 4.4, 3.4, 17.5, 10.6, 4.9, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 3.5}],
+    [15.5, 4.4, 11.1, 17.5, 10.6, 12.6, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 3.5}],
+    [15.5, 4.4, 4.9, 15.75, 10.6, 11.1, "glow", {"do": "glow", "on": "collar", "from": 0.5, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]}
+  ]
+}

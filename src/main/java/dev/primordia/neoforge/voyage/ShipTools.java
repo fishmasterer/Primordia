@@ -789,6 +789,8 @@ public final class ShipTools {
 
     /** A ship left with nobody aboard is safe from other players while nobody of its owner's town is there to answer. */
     static boolean spared(MinecraftServer server, ShipEntity ship, @Nullable Entity by) {
+        // While its pilot is inside a prize, no player can hurt their ship: a pilot who is away can't defend it (boarding design 7).
+        if (by != null && playerBehind(server, by).isPresent() && Boarding.pilotAboard(server, ship)) return true;
         if (ship.owner() == null || by == null || playerBehind(server, by).isEmpty() || !ship.getPassengers().isEmpty() || !Rides.inside(ship).isEmpty()) return false;
         Set<UUID> side = new HashSet<>();
         RivalCities.townOf(server, ship.owner()).ifPresent(town -> side.addAll(RivalCities.members(server, town)));

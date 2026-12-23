@@ -30,10 +30,12 @@ import java.util.Set;
  * @param base      the module it is that maker's version of, or ""
  * @param joints    how it looks beside other modules
  * @param room      for a cabin, the room it is ({@link RoomKind}), or null for a plain cabin
+ * @param line      the line it is one mark of ({@link Lines}), or "" for a module on its own
+ * @param skin      the metal it comes in when it isn't the plain one or its maker's, or null
  */
 public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
                             Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base,
-                            List<Joint> joints, RoomKind room) {
+                            List<Joint> joints, RoomKind room, String line, Maker.Skin skin) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
@@ -129,7 +131,8 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
                     new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
-                    text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room);
+                    text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
+                    text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null);
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw bad("a field is missing or of the wrong sort: " + e.getMessage());
         }

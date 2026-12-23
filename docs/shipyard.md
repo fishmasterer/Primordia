@@ -90,6 +90,9 @@ with Build at its end, and the price stands over it once there is something to p
 - **A group**: drag a box over the ship, or Shift-click, then drag them. `Snap.moved` says where a group may go: never onto
   a module or out of the build space, and never leaving more loose than before.
 - **Numbers**: point at one for where it comes from and what would better it (`ShipReasons`, tested against `ShipStats`).
+- **Lines of marks** (`Lines`): modules that are one design in several marks take one row, "‹ 2/6 ›", opening on the best
+  mark the ship takes and the player has found. The arrows, or Shift and the wheel, turn it; on a controller the left stick
+  does, sideways. In Walk mode's list a right-click does (Shift for back). A line with one mark is an ordinary row.
 - **Search** (Ctrl+F) looks through every group, and Mine hides what isn't open yet.
 - Where the line over the strip has no room beside an open panel, its last keys work but aren't shown.
 - **On a controller** there is no pointer to push about: bumpers open the list and change the group, the left stick walks the list and then
@@ -400,6 +403,18 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
 ```
 
 A maker's variant also has `"maker": "choir", "base": "tank"` and `"unlock": "maker:choir:tank"`.
+
+A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the order of their ids. `"skin": {"hull": "E8DCC0",
+"trim": ..., "engine": ..., "glow": ...}` gives any module its own metal, with or without a maker.
+
+**The lines that come with the mod** are written by `python3 tools/ship-parts/make.py [sheet.png]` from
+`tools/ship-parts/parts.csv` (every planned part and its numbers) and the shapes, words and prices in the script. A row's
+`phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
+`primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
+
+**What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
+grows with the number of different looks, not of modules. A joining client is sent only the modules a datapack changed or
+added (`ContentPipeline.syncPayload`), because it has the mod's own.
 
 A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an
 alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments nobody lists), `skin` (four tints) and
