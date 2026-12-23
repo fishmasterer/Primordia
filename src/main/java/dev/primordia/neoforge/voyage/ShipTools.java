@@ -241,14 +241,19 @@ public final class ShipTools {
 
     /** One use is paid for and the tool cools down; the whole crew's belts show it. */
     private static void spend(ShipEntity ship, ShipPart part) {
-        var t = BeltRules.tool(part);
+        var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - t.energy());
-        ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
         dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
-        for (Entity e : ship.getPassengers())
-            if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(part.id, cooldown));
+        long now = ship.level().getGameTime(), ready = now + cooldown;
+        for (ShipPart p : ship.design().belt()) {
+            // Guns share a trigger: the others wait this shot out too, unless they wait longer already.
+            if (p != part && (!ship.design().waits(part, p) || ship.belt.readyAt.getOrDefault(p, 0L) >= ready)) continue;
+            ship.belt.readyAt.put(p, ready);
+            for (Entity e : ship.getPassengers())
+                if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(p.id, cooldown));
+        }
     }
 
     /**
@@ -469,14 +474,14 @@ public final class ShipTools {
         // The Ward shield can always be lowered, on an empty tank or a cooling switch.
         boolean lowering = part == ShipPart.WARD_SHIELD && ship.wardUp();
         return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship),
-                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L));
+                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L), part == null ? 0 : ship.design().tool(part).energy());
     }
 
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
         switch (why) {
             case WRONG_SEAT -> Notify.bar(p, Notify.Tone.NOTE, BeltRules.tool(part).weapon() ? "voyage.tool.seat.weapon" : "voyage.tool.seat.tool");
             case CRIPPLED -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.crippled");
-            case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", part.title);
+            case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", p.getVehicle() instanceof ShipEntity s ? s.design().called(part) : part.title);
             default -> { } // the belt shows the cooldown
         }
     }
@@ -530,7 +535,7 @@ public final class ShipTools {
 
     /** A pulse or a tick of the Beam: a line of light from the ship to where it is aimed, and the hit. */
     private static void fire(ServerPlayer p, ShipEntity ship, ShipPart part, ParticleOptions trail, SoundEvent sound, float pitch) {
-        var t = BeltRules.tool(part);
+        var t = ship.design().tool(part);
         Aim a = aim(p, ship, t.range());
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(part), a.end(), trail);
         sound(ship, sound, pitch);
@@ -593,14 +598,14 @@ public final class ShipTools {
     /** Breaks every Seeker lock on this ship: a boost shakes them off (parts-and-flight.md, section 4). */
     public static void shakeLocks(ShipEntity target) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        for (ShipEntity s : level.getEntitiesOfClass(ShipEntity.class, target.getBoundingBox().inflate(BeltRules.tool(ShipPart.SEEKER).range() + 8)))
+        for (ShipEntity s : level.getEntitiesOfClass(ShipEntity.class, target.getBoundingBox().inflate(Combat.FARTHEST + 8)))
             s.belt.locks.values().removeIf(l -> l.target().equals(target.getUUID()));
     }
 
     /** What a crew member's crosshair is on, near enough its middle to lock: the nearest to the middle, in range and in sight. */
     @Nullable
     private static LivingEntity lockable(ServerPlayer p, ShipEntity ship) {
-        double range = BeltRules.tool(ShipPart.SEEKER).range();
+        double range = ship.design().tool(ShipPart.SEEKER).range();
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f);
         LivingEntity best = null;
         double bestDot = 0.94; // about 20 degrees off the crosshair
@@ -618,7 +623,7 @@ public final class ShipTools {
 
     /** The Static lance: a bolt of static where the crew member aims, harmless to hull and shield, that knocks a pip out. */
     private static boolean lance(ServerPlayer p, ShipEntity ship) {
-        var t = BeltRules.tool(ShipPart.STATIC_LANCE);
+        var t = ship.design().tool(ShipPart.STATIC_LANCE);
         Aim a = aim(p, ship, t.range());
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(ShipPart.STATIC_LANCE), a.end(), ParticleTypes.ELECTRIC_SPARK);
         sound(ship, SoundEvents.TRIDENT_THUNDER.value(), 1.8f);
@@ -673,6 +678,8 @@ public final class ShipTools {
         @Nullable private ShipEntity ship;
         @Nullable private LivingEntity target;
         private int life = 200;
+        /** What it does where it hits, by the launcher it left. */
+        private float damage;
 
         public ShotEntity(EntityType<?> type, Level level) {
             super(type, level);
@@ -684,6 +691,7 @@ public final class ShipTools {
             this.shooter = shooter;
             this.ship = ship;
             this.target = target;
+            damage = ship.design().tool(part).damage();
         }
 
         @Override
@@ -704,7 +712,7 @@ public final class ShipTools {
                 v = v.lerp(to.normalize().scale(1.3), 0.35);
                 if (to.length() <= Math.max(1.4, target.getBbWidth())) {
                     ClimateTools.mark(shooter, ship, level, part.sideEffect(), SideEffect.Hit.COMBATANT);
-                    if (mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), BeltRules.tool(part).damage());
+                    if (mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), damage);
                     burst(level);
                     return;
                 }

@@ -65,10 +65,10 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
     /** Everything to do, in order. A module that has only moved comes off and goes on again, for nothing. */
     public List<Step> steps() {
         List<Step> out = new ArrayList<>();
-        for (ShipPart t : less(from.belt(), to.belt())) out.add(new Step(false, null, t));
+        for (ShipPart t : less(from.carried(), to.belt())) out.add(new Step(false, null, t));
         from.modules().stream().filter(m -> !to.modules().contains(m)).sorted(ORDER.reversed()).forEach(m -> out.add(new Step(false, m, null)));
         to.modules().stream().filter(m -> !from.modules().contains(m)).sorted(ORDER).forEach(m -> out.add(new Step(true, m, null)));
-        for (ShipPart t : less(to.belt(), from.belt())) out.add(new Step(true, null, t));
+        for (ShipPart t : less(to.carried(), from.carried())) out.add(new Step(true, null, t));
         return List.copyOf(out);
     }
 
@@ -145,7 +145,7 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
     /** The ship as it stands after the steps done so far. */
     public ShipLayout shown() {
         List<Placed> modules = new ArrayList<>(from.modules());
-        List<ShipPart> belt = new ArrayList<>(from.belt());
+        List<ShipPart> belt = new ArrayList<>(from.carried());
         List<Step> all = steps();
         for (int i = 0; i < Math.min(done, all.size()); i++) {
             Step s = all.get(i);
@@ -155,6 +155,10 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
             } else if (s.on()) belt.add(s.tool());
             else belt.remove(s.tool());
         }
-        return new ShipLayout(to.name(), modules, belt, from.hullPaint(), from.trimPaint(), from.glowPaint(), from.coats());
+        // The Ward shield and weapons that are modules come and go with those. What was on the belt keeps its order.
+        ShipLayout l = new ShipLayout(to.name(), modules, belt, from.hullPaint(), from.trimPaint(), from.glowPaint(), from.coats());
+        List<ShipPart> order = new ArrayList<>(l.belt());
+        order.sort(java.util.Comparator.comparingInt(t -> from.belt().contains(t) ? from.belt().indexOf(t) : from.belt().size()));
+        return new ShipLayout(l.name(), modules, order, l.hullPaint(), l.trimPaint(), l.glowPaint(), l.coats());
     }
 }

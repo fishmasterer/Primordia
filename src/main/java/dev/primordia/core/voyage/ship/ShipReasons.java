@@ -117,7 +117,7 @@ public final class ShipReasons {
     /** What the belt's tools weigh: a Pulse cannon is heavy. */
     private static String tools(ShipLayout l) {
         int mass = 0;
-        for (ShipPart t : l.belt()) mass -= t.speed * ShipStats.MASS_A_SPEED;
+        for (ShipPart t : l.carried()) mass -= t.speed * ShipStats.MASS_A_SPEED;
         return mass == 0 ? "" : ", tools " + mass;
     }
 
