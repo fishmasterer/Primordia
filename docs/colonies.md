@@ -49,6 +49,11 @@ sun moves at all.
   team's colonies only sleep.
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
+- **The sky shows it.** Once the devices have moved a planet's air or heat, its weather follows Spore's grid: cold
+  gives snow, hot and dry dust or ash, mild and wet rain, thick air thunder, and a Living planet is never ash or dust
+  ([A planet's sky, day and weather](planet-sky.md), "Weather"). Weather never lays snow or lets lightning burn within a
+  colony's reach.
+
 ## Rows
 
 8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter, growing or living within 48

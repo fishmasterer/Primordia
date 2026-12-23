@@ -693,6 +693,7 @@ public class CreatureEntity extends TamableAnimal {
                             : dev.primordia.core.progress.Instincts.NIGHT_NEUTRAL_RANGE)
                     : range * dev.primordia.core.progress.Instincts.NIGHT_RANGE;
         }
+        range *= dev.primordia.neoforge.worldgen.PlanetWeathers.sight(level(), getX(), getZ()); // fog: it comes twice as near before it is seen, and sees half as far
         return range > 0 && distanceTo(p) < range;
     }
 
