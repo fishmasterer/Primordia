@@ -93,5 +93,21 @@
     "change_look": 40,
     "change_colour": 10,
     "raise_house": 15
+  },
+  "vehicles": {
+    "per_city": 4,
+    "harvesters_per_city": 2,
+    "cheaper": 0.25,
+    "preach_strength": 0.15,
+    "preach_together": 1.1,
+    "preach_tier": 0.5,
+    "preach_tick_seconds": 10,
+    "preach_reach": 24,
+    "turn_back": 0.02,
+    "turn_back_each": 0.02,
+    "angry_below": 35,
+    "dancing_from": 60,
+    "drive_off_chance": 0.5,
+    "drive_off_seconds": 60
   }
 }

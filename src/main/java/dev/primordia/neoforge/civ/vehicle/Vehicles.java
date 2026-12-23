@@ -12,6 +12,8 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.FleetRules;
+import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
@@ -75,7 +77,7 @@ import java.util.UUID;
 
 /**
  * Civilization vehicles, server side (research 9.6 and 14.3; win-routes 4.3): the Vehicle Workshop, building,
- * the daily upkeep, the Banner mast's pull, and the siege reports of rams and catapults. The rules are in
+ * the daily upkeep and the limit, the Banner mast's pull, and the siege reports of rams and catapults. The rules are in
  * {@code core.civ.vehicle}.
  *
  * <p>For other systems: {@link #cargoCapacity}, {@link VehicleEntity#hold()} and {@link VehicleEvent}.
@@ -126,6 +128,7 @@ public final class Vehicles {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
             tickFlights();
             BoltThrowers.tick();
+            Preaching.tick(e.getServer());
         });
         // A stone left over from a crash or a reload has no flight to finish: clear it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
@@ -201,7 +204,32 @@ public final class Vehicles {
         }
         String status = unpaidToday(p.server, town) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
         String refit = refitCandidate((ServerLevel) p.level(), pos, town).map(v -> v.design().encode()).orElse("");
-        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, refit);
+        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, refit, fleet(p.server, town));
+    }
+
+    /** What a town has, may have, and builds for less. */
+    public static WorkshopPayloads.Fleet fleet(MinecraftServer server, UUID town) {
+        VehicleSavedData data = VehicleSavedData.get(server);
+        RivalCityData cities = RivalCityData.get(server);
+        int held = 0;
+        java.util.EnumSet<FrameStats.Purpose> best = java.util.EnumSet.noneOf(FrameStats.Purpose.class);
+        for (UUID id : cities.citiesOf(town)) {
+            if (!cities.existing(id, town).map(CityStanding::holds).orElse(false)) continue;
+            held++;
+            cities.get(id).flatMap(c -> FleetRules.speciality(c.trait())).ifPresent(best::add);
+        }
+        boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
+        int camps = dev.primordia.neoforge.civ.war.Sieges.assembling(server, town);
+        return new WorkshopPayloads.Fleet(data.count(town, false) + camps, limits ? FleetRules.most(false, held) : -1,
+                data.count(town, true), limits ? FleetRules.most(true, held) : -1, best.stream().map(Enum::ordinal).toList());
+    }
+
+    /** Why the town can't have one more vehicle like this, if it can't. */
+    public static Optional<net.minecraft.network.chat.MutableComponent> full(MinecraftServer server, UUID town, VehicleDesign d) {
+        boolean harvests = FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER;
+        WorkshopPayloads.Fleet f = fleet(server, town);
+        if (f.room(harvests)) return Optional.empty();
+        return Optional.of(Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", f.have(harvests), f.most(harvests)));
     }
 
     /** The town's vehicle parked nearest the Workshop, within refit range, with no one aboard and not already in a refit. */
@@ -292,7 +320,9 @@ public final class Vehicles {
     public static Optional<String> startBuild(ServerPlayer p, VehicleWorkshopBlockEntity be, UUID town, VehicleDesign d) {
         if (be.building().isPresent()) return Optional.of("This Workshop is already building \"" + be.building().get().name() + "\".");
         if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Put wealth in the Town Chest; builds resume tomorrow.");
-        Map<String, Integer> cost = VehicleRules.cost(d);
+        Optional<net.minecraft.network.chat.MutableComponent> full = full(p.server, town, d);
+        if (full.isPresent()) return Optional.of(full.get().getString());
+        Map<String, Integer> cost = FleetRules.cost(d, fleet(p.server, town).purposes());
         if (!p.getAbilities().instabuild) {
             for (var e : cost.entrySet())
                 if (count(p, e.getKey()) < e.getValue())
@@ -300,6 +330,7 @@ public final class Vehicles {
             for (var e : cost.entrySet()) take(p, e.getKey(), e.getValue());
         }
         be.start(d, town, p.getUUID(), p.level().getGameTime() + VehicleRules.stats(d).buildTicks());
+        VehicleSavedData.get(p.server).startBuild(town, net.minecraft.core.GlobalPos.of(p.level().dimension(), be.getBlockPos().immutable()), FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER);
         return Optional.empty();
     }
 
@@ -346,11 +377,15 @@ public final class Vehicles {
 
     /** A finished build: the vehicle is set down in front of the Workshop. */
     static void finish(ServerLevel level, BlockPos workshop, VehicleDesign d, @Nullable UUID town, @Nullable UUID builder) {
+        VehicleSavedData.get(level.getServer()).endBuild(net.minecraft.core.GlobalPos.of(level.dimension(), workshop.immutable()));
         Direction facing = level.getBlockState(workshop).getOptionalValue(VehicleWorkshopBlock.FACING).orElse(Direction.NORTH);
         VehicleEntity v = spawn(level, workshop.relative(facing, 3), d, town, facing.toYRot());
         if (v == null) return;
         v.setHome(workshop);
-        if (town != null) VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
+        if (town != null) {
+            VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
+            noteJob(level, v);
+        }
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
         ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
@@ -395,6 +430,12 @@ public final class Vehicles {
 
     // ---- once a second: arriving, the ram ---------------------------------------------------------------------
 
+    /** Keeps the town's count of vehicles that harvest: a refit may change what one is for. */
+    private static void noteJob(ServerLevel level, VehicleEntity v) {
+        if (v.town() != null) VehicleSavedData.get(level.getServer()).setHarvester(v.town(), v.getUUID(),
+                v.design().frame() != null && v.design().frame().stats().purpose() == FrameStats.Purpose.HARVESTER);
+    }
+
     static void secondTick(ServerLevel level, VehicleEntity v) {
         if (v.knockedOut()) {
             KnockOuts.lying(level, v);
@@ -413,6 +454,8 @@ public final class Vehicles {
             NeoForge.EVENT_BUS.post(new VehicleEvent.Arrived(v, v.town(), city, driver));
         }
         v.setOnCity(city);
+        noteJob(level, v);
+        Preaching.hear(level, v);
         ram(level, v);
     }
 
@@ -643,21 +686,15 @@ public final class Vehicles {
     }
 
     /**
-     * Each town's parked Banner masts, horns and stages: loyalty a day to each city within 64 blocks, once per town and
-     * city, by the vehicle there that brings the most.
+     * Each town's parked Banner masts: loyalty a day to each city within 64 blocks, once per town and city. Horns and stages
+     * preach instead ({@link Preaching}).
      */
     public static void bannerMasts(MinecraftServer server) {
         Set<String> done = new HashSet<>();
         for (ServerLevel level : server.getAllLevels()) {
-            List<VehicleEntity> all = new ArrayList<>(level.getEntities(VEHICLE.get(), e -> sway(e) > 0));
-            all.sort(java.util.Comparator.comparingInt((VehicleEntity v) -> -sway(v)));
+            List<VehicleEntity> all = new ArrayList<>(level.getEntities(VEHICLE.get(), e -> e.stats().bannerMast()));
             for (VehicleEntity v : all) bannerMast(level, v, done);
         }
-    }
-
-    /** The loyalty a day a vehicle brings where it is parked: its Banner mast's and its voice's. */
-    public static int sway(VehicleEntity v) {
-        return (v.stats().bannerMast() ? BANNER_LOYALTY : 0) + v.stats().voice();
     }
 
     /** Which of a town's posts have one of its tap rigs parked by them now. */
@@ -680,12 +717,12 @@ public final class Vehicles {
 
     /** One parked vehicle's day of loyalty. Returns the loyalty it added. {@code done} holds the town and city pairs already paid. */
     public static int bannerMast(ServerLevel level, VehicleEntity v, Set<String> done) {
-        if (sway(v) == 0 || v.knockedOut() || v.town() == null || v.getControllingPassenger() != null) return 0;
+        if (!v.stats().bannerMast() || v.knockedOut() || v.town() == null || v.getControllingPassenger() != null) return 0;
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
             double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
             if (edge > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
-            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), sway(v), LoyaltySource.BANNER_MAST, false);
+            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST, false);
         }
         return added;
     }

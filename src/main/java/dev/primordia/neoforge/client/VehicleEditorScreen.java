@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
@@ -108,6 +109,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     private void hear(WorkshopPayloads.Open msg) {
         open = msg;
+        costOf = null;
         book.clear();
         for (String s : msg.book()) VehicleDesign.decode(s).ifPresent(book::add);
         parked = VehicleDesign.decode(msg.refit()).orElse(null);
@@ -191,7 +193,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     @Override
     ShipCost.Change cost() {
         if (costOf != design) {
-            cost = refitting ? VehicleRules.refitCost(parked, made()) : FrameStats.cost(design);
+            cost = refitting ? VehicleRules.refitCost(parked, made()) : FleetRules.cost(made(), open.fleet().purposes());
             costOf = design;
         }
         return new ShipCost.Change(cost, Map.of(), Map.of());
@@ -219,6 +221,10 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         if (FrameStats.armour(design, Mount.FRONT) < 1) out.add(Tidepool.tr("vehicle.editor.fine.front"));
         if (FrameStats.armour(design, Mount.SIDES) < 1) out.add(Tidepool.tr("vehicle.editor.fine.sides"));
         out.add(Tidepool.tr("vehicle.editor.fine.upkeep", VehicleRules.UPKEEP_WEALTH));
+        if (!refitting && open.fleet().purposes().contains(s.purpose()))
+            out.add(Tidepool.tr("vehicle.editor.fine.cheaper", (int) Math.round(dev.primordia.core.civ.vehicle.FleetTuning.now().cheaper() * 100)));
+        if (open.fleet().most(harvests()) >= 0)
+            out.add(Tidepool.tr(harvests() ? "vehicle.editor.fine.harvesters" : "vehicle.editor.fine.vehicles", open.fleet().have(harvests()), open.fleet().most(harvests())));
         return out;
     }
 
@@ -234,7 +240,13 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     private String waits() {
         if (!refitting && !open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 1199) / 1200));
         if (!open.status().isEmpty()) return open.status();
+        if (!refitting && !open.fleet().room(harvests()))
+            return dev.primordia.neoforge.util.Notify.text(harvests() ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests()), open.fleet().most(harvests())).getString();
         return paid() ? "" : Tidepool.tr("vehicle.editor.short");
+    }
+
+    private boolean harvests() {
+        return stats().purpose() == FrameStats.Purpose.HARVESTER;
     }
 
     private boolean sound() {

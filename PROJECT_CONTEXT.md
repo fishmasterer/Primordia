@@ -98,6 +98,8 @@ recap card at each stage change.
   come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
   vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
   townless `VehicleEntity` with a `sortie` city, and is discarded when its night is over or the world closed on it.
+- Preaching (`docs/preaching.md`, `core/civ/vehicle/PreachRules`, `neoforge/civ/vehicle/Preaching`): crewed horns and stages win a rival city's
+  citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
 - Harbours (`core/civ/war/HarbourRules`, `neoforge/civ/war/Harbours`): nothing is dug or built. When a siege starts, a walled
   city with open water within 20 blocks of a gate has its harbour there, and that is saved with the siege. The chain is a
   row of entities that boats collide with; a boat's ram on it fills that gate's meter.

@@ -29,6 +29,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
+    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
@@ -111,6 +112,10 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily wealth and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its wealth or work, and nobody protests.").define("townMoods", true);
+        PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
+                "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
+        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",
+                "Off: as many as it can pay for.").define("vehicleLimits", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")

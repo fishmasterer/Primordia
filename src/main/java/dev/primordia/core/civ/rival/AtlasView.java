@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.vehicle.PreachRules;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +81,9 @@ public final class AtlasView {
         Cap cap = loyaltyCap(relation, heldByAnother);
         if (s.holds()) out.add("Its loyalty to you " + s.loyalty() + "/" + RivalCityRules.JOIN);
         else out.add(bars(s.bars()) + " of " + cap.value() + ": " + cap.why());
+        if (!s.holds() && s.progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0)
+            out.add("  " + PreachRules.citizens(s.bar(Bar.SWAY), c.citizens()) + " of its " + c.citizens() + " citizens lean to you, " + s.progress(PreachRules.ROUTE, PreachRules.SWAYED) / 100
+                    + " by your preachers. Those drift back while nobody preaches");
         s.held().ifPresent(h -> out.add("Answers to you as " + h.kind().name().toLowerCase() + (h.seat() ? ", you hold its seat" : "")));
         for (CityStanding.Event e : s.events()) out.add("  " + signed(e.amount()) + " " + e.what());
         if (!c.wants().isEmpty()) {
