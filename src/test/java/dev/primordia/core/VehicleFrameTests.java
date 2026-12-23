@@ -262,7 +262,9 @@ public final class VehicleFrameTests {
         check("a ship's code is no vehicle's", VehicleDesign.decode("v3|" + ShipLayout.starter(Hull.values()[0]).encode()).isEmpty() && VehicleDesign.decode("v3|").isEmpty() && VehicleDesign.decode("v3|m1|x|-,-||").isEmpty());
         List<Placed> many = new ArrayList<>();
         for (int i = 0; i < 41; i++) many.add(at("v_beam", i % 5, i / 35, i / 5 % 7));
-        check("41 parts are refused", VehicleDesign.decode(VehicleDesign.framed(layout(many.toArray(Placed[]::new))).encode()).map(d -> VehicleRules.problems(d).contains("40 parts at most.")).orElse(false));
+        VehicleDesign crowd = VehicleDesign.framed(layout(many.toArray(Placed[]::new)));
+        check("41 parts are refused, and not even read from a code", VehicleRules.problems(crowd).contains("40 parts at most.") && VehicleDesign.decode(crowd.encode()).isEmpty());
+        check("a vehicle of parts never becomes an old design", !VehicleRules.refitProblems(cart, VehicleDesign.of("Test", CART, List.of(WHEELS), VehicleLooks.DEFAULT)).isEmpty());
         check("air vehicles wait for their own release", !VehicleRules.valid(VehicleDesign.framed(plane())));
         check("a horn is heard, and costs only itself in a refit", VehicleRules.stats(horned).voice() == 1 && VehicleRules.refitProblems(cart, horned).isEmpty()
                 && VehicleRules.refitCost(cart, horned).equals(VehicleParts.get("v_horn").orElseThrow().look().cost()) && VehicleRules.refitCost(horned, cart).isEmpty());

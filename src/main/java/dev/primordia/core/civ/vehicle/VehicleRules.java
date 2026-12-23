@@ -224,7 +224,8 @@ public final class VehicleRules {
             else if (from.layout().withName(to.name()).equals(to.frame().layout())) out.add("Nothing to change.");
             return out;
         }
-        if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
+        if (from.frame() != null) out.add(0, "A vehicle of parts can't go back to an old design.");
+        else if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
         else if (from.fitted().equals(to.fitted()) && from.looks().equals(to.looks())) out.add("Nothing to change.");
         return out;
     }

@@ -202,7 +202,8 @@ public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitte
         if (s == null) return Optional.empty();
         s = s.strip();
         if (s.length() > MAX_CODE) return Optional.empty();
-        if (s.startsWith(FRAMED)) return ShipLayout.decode(s.substring(FRAMED.length())).filter(ShipLayout::vehicle).map(VehicleDesign::framed);
+        if (s.startsWith(FRAMED)) return ShipLayout.decode(s.substring(FRAMED.length())).filter(ShipLayout::vehicle)
+                .filter(l -> l.modules().size() <= VehicleTuning.MOST_PARTS).map(VehicleDesign::framed); // counted before its parts are added up, which a crafted code would make slow
         if (s.length() > MAX_OLD_CODE) return Optional.empty();
         String[] f = s.split("\\|", -1);
         if (f.length != 8 || !(f[0].equals("v1") || f[0].equals("v2"))) return Optional.empty();
