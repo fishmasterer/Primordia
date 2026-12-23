@@ -260,7 +260,7 @@ public final class BossBrain {
         switch (k) {
             case CHARGE -> boss.startCharge(at, answer ? (int) Math.ceil(boss.distanceTo(at) / MoveRules.CHARGE_RUN_SPEED) : StageGoals.CHARGE_TICKS);
             case POUNCE -> boss.startPounce(false);
-            case SPIT, QUILL_FAN, ACID_LOB -> boss.moves().shoot(at); // takes the shot token: shots at one target take turns
+            case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN -> boss.moves().shoot(at); // takes the shot token: shots at one target take turns
             case ROAR, LUNGE -> boss.moves().start(k, at);
             case SNAP -> boss.partMoves().snapAt(at);
             case EARTH -> boss.partMoves().throwEarth(at);
@@ -294,7 +294,7 @@ public final class BossBrain {
             case CHARGE -> way && boss.chargeReady() && boss.rush().divesAt(t);
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
-            case SPIT, QUILL_FAN, ACID_LOB, ROAR -> boss.moves().ready(k, t);
+            case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);
             case EARTH -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
             default -> boss.partMoves().ready(k);
         };
