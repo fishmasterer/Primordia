@@ -6,6 +6,8 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.vehicle.FleetRules;
+import dev.primordia.core.civ.vehicle.Errand;
+import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
 import dev.primordia.core.civ.vehicle.PreachRules;
@@ -53,6 +55,7 @@ public final class VehicleTests {
         crew();
         fleet();
         preaching();
+        errands();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -88,6 +91,45 @@ public final class VehicleTests {
 
     static boolean near(double a, double b) {
         return Math.abs(a - b) < 1e-9;
+    }
+
+    static void errands() {
+        java.util.function.BiFunction<dev.primordia.core.civ.vehicle.FrameStats.Purpose, Errand, Boolean> can = (p, e) -> e.suits(p);
+        var P = dev.primordia.core.civ.vehicle.FrameStats.Purpose.class;
+        for (var p : P.getEnumConstants()) check(p + " can be sent anywhere and home", can.apply(p, Errand.MOVE) && can.apply(p, Errand.HOME));
+        var military = dev.primordia.core.civ.vehicle.FrameStats.Purpose.MILITARY;
+        var missionary = dev.primordia.core.civ.vehicle.FrameStats.Purpose.MISSIONARY;
+        var trader = dev.primordia.core.civ.vehicle.FrameStats.Purpose.TRADER;
+        check("only war vehicles attack and defend, only preachers sway, only traders trade", Errand.ATTACK_CITY.suits(military) && !Errand.ATTACK_CITY.suits(trader)
+                && Errand.SWAY.suits(missionary) && !Errand.SWAY.suits(military) && Errand.TRADE.suits(trader) && !Errand.GIFT.suits(missionary));
+        for (Errand e : Errand.values()) check(e + " is read back by its id", Errand.byId(e.id).filter(x -> x == e).isPresent());
+        check("traders come home by themselves, preachers stay", !Errand.TRADE.stays() && Errand.SWAY.stays());
+
+        for (int lane = -7; lane < 8; lane++) for (double[] from : new double[][]{{500, 30}, {-400, 410}, {12, -900}, {0, 0}}) {
+            double[] at = ErrandRules.parkBy(0, 0, 40, from[0], from[1], lane);
+            double edge = Math.max(Math.abs(at[0]), Math.abs(at[1])) - 40;
+            check("it parks just outside, within a horn's reach: " + edge, edge == ErrandRules.GAP && edge < FleetTuning.now().reach());
+        }
+        check("on the side it comes from", ErrandRules.parkBy(100, 100, 40, 600, 100, 2)[0] == 148 && ErrandRules.parkBy(100, 100, 40, 100, -600, 2)[1] == 52);
+        check("five that go together have places of their own", java.util.stream.IntStream.range(0, 5).mapToObj(i -> ErrandRules.parkBy(0, 0, 40, 500, 0, i)[1]).distinct().count() == 5);
+
+        check("open sea stops wheels", ErrandRules.seaBetween(strip(200, 400), 0, 0, 1000, 0));
+        check("a lake doesn't", !ErrandRules.seaBetween(strip(200, 290), 0, 0, 1000, 0));
+        check("nor sea beyond where it goes", !ErrandRules.seaBetween(strip(200, 400), 0, 0, 150, 0));
+        double[] berth = ErrandRules.lieBy(strip(50, 4000), 0, 0, 40, 900, 0);
+        check("a boat lies on the sea by the city", berth != null && berth[0] >= 50 && berth[0] - 40 <= FleetTuning.now().reach());
+        check("and nowhere by a city inland", ErrandRules.lieBy(strip(300, 4000), 0, 0, 40, 900, 0) == null);
+        check("a longer way takes longer, a faster one less", ErrandRules.seconds(1000, 4) > ErrandRules.seconds(500, 4) && ErrandRules.seconds(1000, 8) < ErrandRules.seconds(1000, 4));
+        check("it stops inside a bolt's range, and its leash is longer than its chase", ErrandRules.STAND_OFF < SiegeHooks.BOLT_RANGE && ErrandRules.LEASH >= ErrandRules.CHASE);
+    }
+
+    /** Sea between two lines of x. */
+    private static dev.primordia.core.civ.rival.CoastRules.Land strip(int from, int to) {
+        return new dev.primordia.core.civ.rival.CoastRules.Land() {
+            @Override public boolean sea(int x, int z) { return x >= from && x < to; }
+            @Override public int ground(int x, int z) { return 64; }
+            @Override public int seaLevel() { return 63; }
+        };
     }
 
     static void preaching() {

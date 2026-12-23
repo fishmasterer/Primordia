@@ -40,6 +40,9 @@ public final class VehicleSavedData extends SavedData {
     /** What a town's Workshops are building, by where the Workshop is: whether it is for harvesting. */
     private final Map<UUID, Map<GlobalPos, Boolean>> builds = new LinkedHashMap<>();
 
+    /** Where each vehicle is that a crew is out with, so that it can be loaded and go on. */
+    private final Map<UUID, GlobalPos> out = new LinkedHashMap<>();
+
     public static VehicleSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
@@ -72,6 +75,7 @@ public final class VehicleSavedData extends SavedData {
         if (f != null && f.remove(vehicle) != null) setDirty();
         Set<UUID> h = harvesters.get(town);
         if (h != null && h.remove(vehicle)) setDirty();
+        setOut(vehicle, null);
     }
 
     /** Notes whether one of the town's vehicles harvests. */
@@ -90,6 +94,16 @@ public final class VehicleSavedData extends SavedData {
     /** The Workshop there is done, or gone. */
     public void endBuild(GlobalPos workshop) {
         for (Map<GlobalPos, Boolean> b : builds.values()) if (b.remove(workshop) != null) setDirty();
+    }
+
+    /** Every vehicle out on an errand, and where it is. */
+    public Map<UUID, GlobalPos> out() {
+        return Map.copyOf(out);
+    }
+
+    /** Notes where a vehicle out on an errand is; null once it isn't. */
+    public void setOut(UUID vehicle, @javax.annotation.Nullable GlobalPos at) {
+        if (!java.util.Objects.equals(at == null ? out.remove(vehicle) : out.put(vehicle, at), at)) setDirty();
     }
 
     /** How many vehicles of this kind the town has, those being built at its Workshops with them. */
@@ -116,14 +130,13 @@ public final class VehicleSavedData extends SavedData {
                 e.putUUID("Id", v);
                 e.putString("Name", name);
                 e.putBoolean("Harvests", harvesters.getOrDefault(id, Set.of()).contains(v));
+                if (out.containsKey(v)) e.put("Out", pos(out.get(v)));
                 f.add(e);
             });
             c.put("Fleet", f);
             ListTag w = new ListTag();
             builds.getOrDefault(id, Map.of()).forEach((at, harvests) -> {
-                CompoundTag e = new CompoundTag();
-                e.putString("Dim", at.dimension().location().toString());
-                e.putIntArray("Pos", new int[]{at.pos().getX(), at.pos().getY(), at.pos().getZ()});
+                CompoundTag e = pos(at);
                 e.putBoolean("Harvests", harvests);
                 w.add(e);
             });
@@ -132,6 +145,20 @@ public final class VehicleSavedData extends SavedData {
         }
         tag.put("Towns", towns);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
+    }
+
+    private static CompoundTag pos(GlobalPos at) {
+        CompoundTag e = new CompoundTag();
+        e.putString("Dim", at.dimension().location().toString());
+        e.putIntArray("Pos", new int[]{at.pos().getX(), at.pos().getY(), at.pos().getZ()});
+        return e;
+    }
+
+    private static java.util.Optional<GlobalPos> pos(CompoundTag e) {
+        int[] at = e.getIntArray("Pos");
+        ResourceLocation dim = ResourceLocation.tryParse(e.getString("Dim"));
+        return at.length != 3 || dim == null ? java.util.Optional.empty()
+                : java.util.Optional.of(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), new BlockPos(at[0], at[1], at[2])));
     }
 
     static VehicleSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
@@ -149,15 +176,13 @@ public final class VehicleSavedData extends SavedData {
                 CompoundTag v = (CompoundTag) e;
                 if (!v.hasUUID("Id")) continue;
                 f.put(v.getUUID("Id"), v.getString("Name"));
+                pos(v.getCompound("Out")).ifPresent(at -> d.out.put(v.getUUID("Id"), at));
                 if (v.getBoolean("Harvests")) d.harvesters.computeIfAbsent(id, k -> new HashSet<>()).add(v.getUUID("Id"));
             }
             if (!f.isEmpty()) d.fleets.put(id, f);
             for (Tag e : c.getList("Builds", Tag.TAG_COMPOUND)) {
                 CompoundTag b2 = (CompoundTag) e;
-                int[] at = b2.getIntArray("Pos");
-                ResourceLocation dim = ResourceLocation.tryParse(b2.getString("Dim"));
-                if (at.length == 3 && dim != null) d.builds.computeIfAbsent(id, k -> new LinkedHashMap<>())
-                        .put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), new BlockPos(at[0], at[1], at[2])), b2.getBoolean("Harvests"));
+                pos(b2).ifPresent(at -> d.builds.computeIfAbsent(id, k -> new LinkedHashMap<>()).put(at, b2.getBoolean("Harvests")));
             }
         }
         return d;

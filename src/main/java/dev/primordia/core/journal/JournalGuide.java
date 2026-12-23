@@ -229,7 +229,9 @@ public final class JournalGuide {
                     "When you die, you come back at your Nest as your species.")),
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
-                    "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.")),
+                    "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.",
+                    "Use the whistle on a vehicle to call guards aboard. Use it again to give their crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
+                    "A crew drives itself, and gets there even when nobody watches. It waits while nobody from your town is on.")),
             new Page("wellsprings", "Wellsprings", List.of(
                     "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a diamond: pale is free, gold has a city on its way, red is held, green is yours.",
                     "Place a Claim Post within 12 blocks of a free wellspring to take it. It pays 8 of its good a day however far it is from your Hall, and it needs no survey. The post still counts toward your cap and fades if nobody visits.",

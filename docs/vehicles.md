@@ -72,6 +72,8 @@ else a tap rig Harvester, else a crate Trader.
 
 The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).
 
+A crew can be sent places on its own: `docs/vehicle-orders.md`.
+
 ## In the world
 
 The entity's box is the vehicle's body, 1.4 to 2.6 blocks wide (`FrameStats.box`), so that it fits a gate; what sticks out

@@ -30,7 +30,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
-    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS;
+    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
@@ -120,6 +120,9 @@ public final class PrimordiaConfig {
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
+        VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",
+                "Vehicles on the road or preaching with nobody near keep the chunk they are in loaded while a member of their town is on.",
+                "Off: the whistle only has a crew follow, park and work, or climb down.").define("vehicleOrders", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")

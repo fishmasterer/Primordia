@@ -40,7 +40,10 @@ public class BoneWhistleItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.TribeRoles.cycleOrder(sp)) {
+        if (player instanceof ServerPlayer sp && dev.primordia.neoforge.civ.vehicle.Errands.pointed(sp, null)) {
+            // A vehicle's crew waits to be shown where to go.
+            player.getCooldowns().addCooldown(this, 10);
+        } else if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.TribeRoles.cycleOrder(sp)) {
             // Sneak-use: the tribe order (Work, Rally, Defend). Plain use still orders the pack.
             player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp && point(sp)) {
@@ -111,6 +114,10 @@ public class BoneWhistleItem extends Item {
     @Override
     public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
         if (!(ctx.getPlayer() instanceof ServerPlayer sp) || sp.isShiftKeyDown()) return InteractionResult.PASS;
+        if (dev.primordia.neoforge.civ.vehicle.Errands.pointed(sp, null)) {
+            sp.getCooldowns().addCooldown(this, 10);
+            return InteractionResult.CONSUME;
+        }
         boolean party = dev.primordia.neoforge.tribe.Party.command(sp, ctx.getClickedPos());
         boolean pack = PackCommands.hold(sp, ctx.getClickedPos()) > 0;
         if (!party && !pack) return InteractionResult.PASS;
@@ -153,6 +160,7 @@ public class BoneWhistleItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (player instanceof ServerPlayer sp && dev.primordia.neoforge.civ.vehicle.Errands.pointed(sp, target)) return InteractionResult.CONSUME;
         if (!(target instanceof CreatureEntity c)) {
             // An animal or monster: your party hunts or fights it.
             if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown()

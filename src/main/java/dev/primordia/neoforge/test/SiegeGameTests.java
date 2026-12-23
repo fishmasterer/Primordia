@@ -405,6 +405,46 @@ public final class SiegeGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "siege_chase", timeoutTicks = 300)
+    public static void aCrewToldToGoForFoesLeavesItsPostAndComesBack(GameTestHelper helper) {
+        Field f = Field.of(helper, 9500);
+        helper.runAfterDelay(5, () -> {
+            // A raider by the town's Hall, which this test puts here.
+            TownSavedData towns = TownSavedData.get(f.server);
+            Town was = f.town;
+            BlockPos hall = f.before(24);
+            towns.put(new Town(was.id(), was.leader(), was.name(), new Town.Hall(f.level.dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()),
+                    was.style(), was.citizensAtFounding(), was.foundedDay(), was.level()));
+            CreatureEntity foe = creature(f, f.before(6));
+            foe.setNoAi(true);
+            foe.getPersistentData().putBoolean(dev.primordia.neoforge.civ.war.TownRaids.TAG, true);
+            VehicleEntity v = f.vehicle(f.before(36), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.BOLT_THROWER);
+            at(f, f.before(38));
+            CreatureEntity mate = creature(f, f.before(36));
+            mate.tame(f.p);
+            mate.startRiding(v, true);
+            Vec3 post = v.position();
+            var act = "crew:park";
+            dev.primordia.neoforge.civ.vehicle.Errands.act(f.p, mate, act);
+            dev.primordia.neoforge.civ.vehicle.Errands.forTestsStep(f.level, v, false);
+            helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.Errands.forTestsChasing(v), "Told to hold its place, it goes for nobody");
+            dev.primordia.neoforge.civ.vehicle.Errands.act(f.p, mate, "crew:stance");
+            helper.assertTrue(v.aggressive(), "Told to go for foes");
+            dev.primordia.neoforge.civ.vehicle.Errands.act(f.p, mate, act);
+            dev.primordia.neoforge.civ.vehicle.Errands.forTestsStep(f.level, v, false);
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Errands.forTestsChasing(v), "It goes for a raider 30 blocks off");
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(v.distanceTo(foe) < 20, "It drives into range: " + v.distanceTo(foe) + ", foe gone " + foe.isRemoved()))
+                    .thenExecute(foe::discard)
+                    .thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.Errands.forTestsChasing(v)
+                            && Math.hypot(v.getX() - post.x, v.getZ() - post.z) < 6, "With the foe gone it goes back to its post: " + v.position() + " to " + post))
+                    .thenExecute(() -> {
+                        v.discard();
+                        mate.discard();
+                        f.done();
+                    }).thenSucceed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "siege_bolts", timeoutTicks = 200)
     public static void aBoltThrowerShootsWhereItsRiderLooks(GameTestHelper helper) {
         Field f = Field.of(helper, 9000);

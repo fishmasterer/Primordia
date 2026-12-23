@@ -79,6 +79,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Server: what a guard crew is told to do, and who it follows. */
     private dev.primordia.core.civ.vehicle.CrewOrders.Mode crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE;
     @Nullable private UUID crewLeader;
+    /** Server: where the crew is sent ({@link Errands}), and whether it goes for foes near where it stands. */
+    @Nullable private Errands.Trip trip;
+    private boolean aggressive;
     /** Client: ticks since the catapult last threw, for the arm. */
     public int sinceThrow = 100;
     /** Client: ticks since the ram last struck, for the log's swing. */
@@ -275,6 +278,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         if (home != null) net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, home).result().ifPresent(x -> tag.put("Home", x));
         if (crewLeader != null) tag.putUUID("CrewLeader", crewLeader);
+        if (trip != null) tag.put("Trip", trip.save());
+        if (aggressive) tag.putBoolean("Aggressive", true);
         if (sortie != null) tag.putUUID("Sortie", sortie);
     }
 
@@ -294,6 +299,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         refitDone = tag.getLong("RefitDone");
         crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId(tag.getString("Crew"));
         crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
+        trip = tag.contains("Trip") ? Errands.Trip.load(tag.getCompound("Trip")) : null;
+        aggressive = tag.getBoolean("Aggressive");
         entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
         knockedAt = tag.getLong("KnockedAt");
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
@@ -305,8 +312,31 @@ public class VehicleEntity extends LivingEntity implements Decked {
     }
 
     void setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode mode, @Nullable UUID leader) {
+        if (trip != null) Errands.dropped(this, trip);
+        trip = null;
         crewMode = mode;
         crewLeader = leader;
+    }
+
+    /** Where the crew is sent, or null. */
+    @Nullable
+    Errands.Trip trip() {
+        return trip;
+    }
+
+    /** Sends the crew somewhere, in place of any order it had. */
+    void setTrip(Errands.Trip to) {
+        setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.ERRAND, null);
+        trip = to;
+    }
+
+    /** Whether the crew goes for foes near where it was sent, or holds its place. */
+    public boolean aggressive() {
+        return aggressive;
+    }
+
+    void setAggressive(boolean on) {
+        aggressive = on;
     }
 
     /** The city whose war wagon this is, on its sortie; null for every other vehicle. */
@@ -344,6 +374,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (!isAlive()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         ServerPlayer sp = (ServerPlayer) player;
+        if (player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem && Errands.pointed(sp, this)) return InteractionResult.CONSUME;
         if (!Vehicles.mayUse(sp, this)) {
             Notify.bar(sp, Notify.Tone.DANGER, "civ.vehicle_entity.this_vehicle_belongs_another");
             return InteractionResult.CONSUME;
@@ -560,6 +591,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             case WORK -> dev.primordia.core.civ.vehicle.CrewOrders.work(stats.ram(), horizontalCollision, getYRot());
             case SORTIE -> way == null || crew().findAny().isEmpty() ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0)
                     : dev.primordia.core.civ.vehicle.CrewOrders.charge(way.x - getX(), way.z - getZ(), getYRot());
+            case ERRAND -> Errands.steer(this);
             case NONE -> new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0);
         };
         setYRot(order.yaw());

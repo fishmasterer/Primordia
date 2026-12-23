@@ -5,8 +5,8 @@ tested by `./gradlew vehicleTests`; the world side is `neoforge/civ/vehicle/Prea
 
 ## How it works
 
-Park a vehicle with a horn, drum, harp or stage, and no weapon, within 24 blocks of a rival city's edge. Stay aboard, or whistle a guard
-crew to work it. Citizens come out to listen, day or night, and every 10 seconds (a **tick**) some of them come over.
+Park a vehicle with a horn, drum, harp or stage, and no weapon, within 24 blocks of a rival city's edge. Stay aboard, or have a guard
+crew work it or go there by itself (`docs/vehicle-orders.md`). Citizens come out to listen, day or night, and every 10 seconds (a **tick**) some of them come over.
 
 | What | Number | From |
 | --- | --- | --- |
