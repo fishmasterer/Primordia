@@ -107,6 +107,7 @@ public final class ShipyardTests {
         bigModules();
         counterparts();
         equipment();
+        powerIsShort();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -1733,6 +1734,29 @@ public final class ShipyardTests {
         ShipLayout shut = old.place(new Placed("docking_collar", 0, 2, 2));
         check("one that no room leads to is a warning", FlightCheck.of(shut, ALL).stream().anyMatch(i -> i.code() == Code.ROOM && i.kind() == ModuleKind.COLLAR)
                 && FlightCheck.of(DART, ALL).stream().noneMatch(i -> i.code() == Code.ROOM));
+    }
+
+    /** Once a ship can have every sort of gun, no reactor runs the best of everything: at most four fifths of it, so its pilot chooses. */
+    static void powerIsShort() {
+        for (int rank = 4; rank <= 10; rank++) for (ShipClass c : ShipClass.values()) {
+            int made = 0, other = 0, turret = 0, engine = 0;
+            Map<String, Integer> guns = new HashMap<>();
+            Map<ModuleKind, Integer> one = new HashMap<>();
+            for (String id : Modules.BUNDLED) {
+                ModuleVariant v = Modules.get(id).orElseThrow();
+                int opens = java.util.Arrays.stream(v.unlock().split("\\+")).filter(u -> u.startsWith("rank")).mapToInt(u -> Integer.parseInt(u.substring(4))).max().orElse(1);
+                if (opens > rank || v.shipClass().compareTo(c) > 0) continue;
+                if (v.kind() == ModuleKind.REACTOR) made = Math.max(made, v.gives().make());
+                else if (v.gives().turret() > 0) turret = Math.max(turret, v.power());
+                else if (v.gun() != null) guns.merge(v.gun().tool().id, v.power(), Math::max);
+                else if (v.kind() == ModuleKind.ENGINE) engine = Math.max(engine, v.power());
+                else if (v.kind().single) one.merge(v.kind(), v.power(), Math::max);
+            }
+            for (int p : guns.values()) other += p;
+            for (int p : one.values()) other += p;
+            int wants = other + 4 * turret + (2 + c.ordinal()) * engine;
+            check("rank " + rank + ", class " + c + ": the best reactor makes " + made + " of the " + wants + " the best parts want", made <= wants * 0.8);
+        }
     }
 
     /** What the vaults and the small equipment do, and that two of a sort don't add up. */
