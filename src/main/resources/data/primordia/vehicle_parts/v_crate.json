@@ -7,7 +7,7 @@
   "join": ["down", "up"],
   "limit": 6,
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
-  "vehicle": {"group": "trade", "cargo": 8, "power": 2, "on_bed": true, "is": "cargo_crate"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 8, "power": 2, "on_bed": true, "is": "cargo_crate"},
   "boxes": [
     [2.5, 0, 2.5, 13.5, 11, 13.5, "wood"],
     [2, -0.2, 2, 4.5, 11.5, 4.5, "engine"],

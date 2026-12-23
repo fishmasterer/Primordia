@@ -6,6 +6,9 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.voyage.ship.HullWalk;
+import dev.primordia.core.voyage.ship.ShipAnim.On;
+import dev.primordia.neoforge.voyage.Decked;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -57,7 +60,7 @@ import java.util.UUID;
  * <p>It reports what it does through {@link dev.primordia.api.event.VehicleEvent}: arriving on a rival city's land
  * (Trade), a crewed ram against a gate, and a crewed catapult's hits on wall posts (Force). It never breaks a block.
  */
-public class VehicleEntity extends LivingEntity {
+public class VehicleEntity extends LivingEntity implements Decked {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** Entity event: the catapult threw. */
@@ -80,6 +83,13 @@ public class VehicleEntity extends LivingEntity {
     public int sinceThrow = 100;
     /** Client: ticks since the ram last struck, for the log's swing. */
     public int sinceRam = 100;
+    /** Client: what its moving parts do, for one built from parts. */
+    public final dev.primordia.core.voyage.ship.ShipAnim.Running rig = new dev.primordia.core.voyage.ship.ShipAnim.Running();
+    /** Where each rider sits on one built from parts, or empty. */
+    private List<double[]> seats = List.of();
+    /** What those on foot walk on and into, or empty; and how far that reaches from its middle, and up. */
+    private List<double[]> hull = List.of();
+    private double reach, top;
     /** Server: the design a refit turns it into, and the game time it's done. */
     @Nullable private VehicleDesign refitTo;
     private long refitDone;
@@ -199,6 +209,13 @@ public class VehicleEntity extends LivingEntity {
 
     private void applyStats(boolean fresh) {
         stats = VehicleRules.stats(design);
+        seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
+        hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
+        reach = top = 0;
+        for (double[] b : hull) {
+            reach = Math.max(reach, Math.max(Math.hypot(b[0], b[2]), Math.max(Math.hypot(b[3], b[5]), Math.max(Math.hypot(b[0], b[5]), Math.hypot(b[3], b[2])))));
+            top = Math.max(top, b[4]);
+        }
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(stats.hull());
         var step = getAttribute(Attributes.STEP_HEIGHT);
@@ -225,6 +242,10 @@ public class VehicleEntity extends LivingEntity {
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
+        if (design != null && design.frame() != null) {
+            var box = dev.primordia.core.civ.vehicle.FrameStats.box(design.frame().layout());
+            return EntityDimensions.scalable((float) box.wide(), (float) box.tall());
+        }
         return switch (design == null ? VehiclePart.CART : design.chassis()) {
             case WAGON -> EntityDimensions.scalable(2.2f, 1.3f);
             case SKIFF -> EntityDimensions.scalable(1.6f, 0.8f);
@@ -408,12 +429,56 @@ public class VehicleEntity extends LivingEntity {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
         int i = Math.max(0, getPassengers().indexOf(passenger));
+        if (!seats.isEmpty()) {
+            double[] at = seats.get(Math.min(i, seats.size() - 1));
+            return new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        }
         var f = dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis());
         // Driver at the front, then pairs behind.
         double z = i == 0 ? f.hl() - 0.35 : f.hl() - 0.35 - ((i + 1) / 2) * 0.9;
         double x = i == 0 ? 0 : (i % 2 == 1 ? -0.35 : 0.35);
         double y = design.chassis().domain == VehiclePart.Domain.SEA ? f.deck() * 0.5 : f.deck() + 0.1;
         return new Vec3(x, y, z).yRot(-getYRot() * Mth.DEG_TO_RAD);
+    }
+
+    // ---- walking on it ----------------------------------------------------------------------------------------
+
+    @Override
+    public List<double[]> hull() {
+        return hull;
+    }
+
+    /** One that lies knocked out on its side holds nobody. */
+    @Override
+    public boolean firm() {
+        return isAlive() && !knockedOut();
+    }
+
+    @Override
+    public double distanceToHull(Vec3 from) {
+        Vec3 at = from.subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD);
+        return HullWalk.apart(hull, new double[]{at.x, at.y, at.z});
+    }
+
+    /** Whoever walks on its decks isn't flying, whatever the server makes of the air under them. */
+    private void holdWalkers() {
+        if (hull.isEmpty() || !firm()) return;
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && sp.getVehicle() == null && onDecks(sp.position())) {
+            sp.connection.aboveGroundTickCount = 0;
+            if (sp.fallDistance < 4) sp.resetFallDistance();
+        }
+    }
+
+    /** Whether a place is on it or just over it, with room for what a walker's own game hears late. */
+    boolean onDecks(Vec3 at) {
+        double up = at.y - getY();
+        return up > -1 && up < top + HullWalk.AIR && Math.hypot(at.x - getX(), at.z - getZ()) < reach + 1.5;
+    }
+
+    /** One with decks shoves nobody aside: it is solid to those on foot. */
+    @Override
+    protected void pushEntities() {
+        if (hull.isEmpty()) super.pushEntities();
     }
 
     private float lastYaw;
@@ -527,8 +592,10 @@ public class VehicleEntity extends LivingEntity {
         if (level().isClientSide) {
             sinceThrow++;
             sinceRam++;
+            if (design.frame() != null) moveParts();
             return;
         }
+        holdWalkers();
         if (refitTo != null) {
             if (level().getGameTime() >= refitDone) finishRefit();
             else if (dev.primordia.neoforge.util.Ticks.every(this, 40)) {
@@ -548,6 +615,32 @@ public class VehicleEntity extends LivingEntity {
         }
         if (stats.boltThrower() && !knockedOut() && reload == 0 && !getPassengers().isEmpty())
             reload = BoltThrowers.shoot((ServerLevel) level(), this) ? dev.primordia.core.civ.vehicle.SiegeHooks.BOLT_RELOAD_TICKS : 5;
+    }
+
+    /** Client: tells its moving parts what it is doing. */
+    private void moveParts() {
+        double yaw = getYRot() * Mth.DEG_TO_RAD, along = (getX() - xo) * -Math.sin(yaw) + (getZ() - zo) * Math.cos(yaw);
+        // At all of it a wheel turns as fast as the ground goes by.
+        double share = knockedOut() ? 0 : along * 20 / 6.6;
+        rig.tell(On.SPEED, share);
+        rig.tell(On.THROTTLE, Math.abs(share));
+        stroke += Math.min(1, Math.abs(share)) * 0.35;
+        rig.tell(On.DRIFT, Math.sin(stroke) * Math.min(1, Math.abs(share) * 3));
+        rig.tell(On.TURN, Mth.wrapDegrees(getYRot() - lastYaw) / 4);
+        rig.tell(On.AIM, stats.boltThrower() && getFirstPassenger() != null ? Mth.wrapDegrees(getFirstPassenger().getYHeadRot() - getYRot()) / 180 : 0);
+        // A throw takes 4 ticks and the arm comes slowly back; a ram draws back and drives home.
+        double arm = stats.ram() ? sinceRam < 20 ? Math.sin(Math.PI * sinceRam / 20.0) : 0 : sinceThrow > 20 ? Math.max(0, 1 - (sinceThrow - 20) / 40.0) : Math.min(1, sinceThrow / 4.0);
+        rig.tell(On.SPOOL, arm);
+        rig.tell(On.ENERGY, 1);
+        rig.tick();
+    }
+
+    private double stroke;
+
+    /** What is built from parts may reach well past the box it moves as. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return design.frame() == null ? super.getBoundingBoxForCulling() : getBoundingBox().inflate(3, 3, 3);
     }
 
     @Override

@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Armchair",
+  "description": "Seats 1, and adds 5 hull.",
+  "mass": 3,
+  "cost": {"#minecraft:planks": 3, "#minecraft:wool": 1},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 5, "seats": 1, "ways": "any"},
+  "boxes": [
+    [1.5, 0, 2.5, 14.5, 7, 12.5, "hull"],
+    [1.2, 0, 2.2, 14.8, 1.5, 12.8, "trim"],
+    [3, 7, 3.4, 13, 8.2, 12.4, "cloth"],
+    [2.5, 7, 2, 13.5, 11.5, 3.6, "hull"],
+    [1.2, 7, 3, 3, 11, 12, "wood"],
+    [13, 7, 3, 14.8, 11, 12, "wood"]
+  ]
+}

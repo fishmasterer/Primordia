@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Fan sail",
+  "description": "Up to 8 speed, and 3 more on open sea.",
+  "mass": 4,
+  "cost": {"#minecraft:wool": 6, "minecraft:stick": 6},
+  "join": ["down"],
+  "limit": 1,
+  "size": [1, 2, 1],
+  "vehicle": {"group": "boat", "kin": "sail", "top": 8, "sail": 3, "ways": "ahead", "soft": true, "on": ["sea"], "is": "sail"},
+  "boxes": [
+    [7, 0, 7, 9, 12, 9, "wood"],
+    [7.4, 8, 8.6, 8.6, 34, 9.6, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": -60, "to": -60}],
+    [7.4, 8, 8.3, 8.6, 34, 9.3, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": -30, "to": -30}],
+    [7.4, 8, 8.0, 8.6, 34, 9.0, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": 0, "to": 0}],
+    [7.4, 8, 8.3, 8.6, 34, 9.3, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": 30, "to": 30}],
+    [7.4, 8, 8.6, 8.6, 34, 9.6, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": 60, "to": 60}],
+    [4.2, 14, 9.53, 11.8, 32, 9.82, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": -45, "to": -45}],
+    [4.2, 14, 9.38, 11.8, 32, 9.67, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": -15, "to": -15}],
+    [4.2, 14, 9.38, 11.8, 32, 9.67, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": 15, "to": 15}],
+    [4.2, 14, 9.53, 11.8, 32, 9.82, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 8], "from": 45, "to": 45}]
+  ]
+}

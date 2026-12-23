@@ -296,7 +296,7 @@ public final class EmpireShips {
             if (foe != null && (!hostile(foe) || foe.level() != sl || distanceTo(foe) > VoidRules.CORSAIR_LEASH)) foe = null;
             if (foe != null && --cooldown <= 0 && distanceTo(foe) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(foe)) {
                 cooldown = VoidRules.CORSAIR_FIRE_TICKS;
-                Voids.pulse(sl, this, foe, colour, sl.damageSources().mobAttack(this), (float) (VoidRules.CORSAIR_DAMAGE * strength));
+                Voids.pulse(sl, this, foe, colour, sl.damageSources().mobAttack(this), (float) (VoidRules.CORSAIR_DAMAGE * strength) * Voids.toughness(foe));
             }
         }
 

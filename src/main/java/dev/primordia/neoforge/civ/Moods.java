@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownEffects;
@@ -125,7 +127,7 @@ public final class Moods {
         return town.isEmpty() ? ticks : Math.max(1, (int) Math.round(ticks / of(c.getServer(), town.get()).band().work()));
     }
 
-    /** Everything the town has to make its citizens happy or not. The civic objects and the wall are as last seen. */
+    /** Everything the town has to make its citizens happy or not. The decorations round the Hall ({@code civic}) and the wall are as last seen. */
     static TownMood.Needs needs(MinecraftServer server, Town t, TownMood.Civic civic, boolean walls) {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
@@ -145,8 +147,8 @@ public final class Moods {
         boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings)),
                 tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population(), TribeRules.UPKEEP_PER_MEMBER)).orElse(0.0),
-                citizens, homes * TribeRules.POPULATION_PER_DEN, TribeRoles.idle(server, t.id()), planned && builders == 0,
-                leisure + Math.min(1, criers), civic, walls);
+                citizens, homes * TribeRules.POPULATION_PER_DEN, Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
+                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls);
     }
 
     private static TownMood.Needs needs(MinecraftServer server, Town t) {
@@ -172,17 +174,20 @@ public final class Moods {
                 .filter(t -> t.hall().dim().equals(level.dimension().location().toString())).map(Moods::hall);
     }
 
-    /** Lamps, banners, flowers and monuments round the Hall, by kind; what was seen before while its chunks aren't loaded. */
-    static TownMood.Civic scan(MinecraftServer server, Town t, TownMood.Civic before) {
+    /** Lamps, banners, flowers and monuments round the Hall, by kind; what was seen before while its chunks aren't loaded. Public for tests. */
+    public static TownMood.Civic scan(MinecraftServer server, Town t, TownMood.Civic before) {
         BlockPos hall = hall(t);
         Optional<ServerLevel> level = level(server, t);
         BlockPos from = hall.offset(-CIVIC_RADIUS, -CIVIC_DOWN, -CIVIC_RADIUS), to = hall.offset(CIVIC_RADIUS, CIVIC_UP, CIVIC_RADIUS);
         if (level.isEmpty() || !level.get().hasChunksAt(from, to)) return before;
+        Set<CityPlan.Plot> objects = new HashSet<>(); // a Garden is one civic object, however many flowers it has
+        for (TownBuilding.Placed b : TownSavedData.get(server).buildings(t.id())) if (b.kind().civic()) objects.addAll(b.plots());
         int[] n = new int[CIVIC.size()];
         for (BlockPos at : BlockPos.betweenClosed(from, to)) {
             var state = level.get().getBlockState(at);
             if (state.isAir()) continue;
-            for (int i = 0; i < n.length; i++) if (state.is(CIVIC.get(i))) n[i]++;
+            for (int i = 0; i < n.length; i++)
+                if (state.is(CIVIC.get(i)) && TownBuildings.plotAt(hall, at, CitySize.CITY.rings).filter(objects::contains).isEmpty() && !TownDressLayer.dressing(level.get(), t, hall, at, state)) n[i]++; // the citizens' own lamps and trees come free
         }
         return TownMood.civicCount(n);
     }

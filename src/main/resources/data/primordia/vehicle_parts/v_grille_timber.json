@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Grilled timber nose",
+  "description": "Light. Adds 4 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "vehicle": {"group": "body", "hull": 4, "ways": "ahead"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [0, 6, 0, 16, 16, 13, "hull"],
+    [1, 7, 13, 15, 15, 14, "wood"],
+    [1.5, 7, 13.5, 2.7, 15, 15.4, "trim"],
+    [4.4, 7, 13.5, 5.6, 15, 15.4, "trim"],
+    [7.4, 7, 13.5, 8.6, 15, 15.4, "trim"],
+    [10.3, 7, 13.5, 11.5, 15, 15.4, "trim"],
+    [13.2, 7, 13.5, 14.4, 15, 15.4, "trim"]
+  ]
+}

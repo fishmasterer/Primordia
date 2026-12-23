@@ -142,6 +142,8 @@ public final class TownBuildings {
         WorldClock.every(100, TownStreetLayer::lay);
         WorldClock.every(100, TownWallLayer::lay);
         WorldClock.every(100, TownGardenLayer::plant);
+        WorldClock.every(100, TownDressLayer::lay);
+        WorldClock.every(100, TownRefits::tick);
         TownLooks.register();
     }
 
@@ -188,18 +190,24 @@ public final class TownBuildings {
 
     /** A town's palette in a look: the look and its wood in the Hall's biome (just the wood in the timber look). */
     public static String palette(net.minecraft.world.level.Level level, BlockPos hall, dev.primordia.core.civ.CityKit.Look look) {
-        String biome = level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
-        return dev.primordia.core.civ.TownForms.paletteIn(biome, look);
+        return palette(level, hall, look, null);
     }
 
-    /** A town's own palette: its chosen look (the timber look until it picks a trait's) in its biome's wood. */
+    /** The same, flying {@code colour} (null for the look's own). */
+    public static String palette(net.minecraft.world.level.Level level, BlockPos hall, dev.primordia.core.civ.CityKit.Look look, String colour) {
+        String biome = level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
+        return dev.primordia.core.civ.TownForms.paletteIn(biome, look, colour);
+    }
+
+    /** A town's own palette: the look and colour its leader picked (the timber look until then) in its biome's wood. */
     public static String palette(MinecraftServer server, Town town, net.minecraft.world.level.Level level, BlockPos hall) {
-        return palette(level, hall, TownSavedData.get(server).look(town.id()));
+        TownSavedData data = TownSavedData.get(server);
+        return palette(level, hall, data.look(town.id()), data.colour(town.id()));
     }
 
     /**
      * Where and how a building goes when aimed at a plot: on the plot itself, or (a Granary, Market, Barracks,
-     * Workshop or Temple aimed into a free ward) across the whole ward; its blueprint, origin and turns, and the
+     * Workshop, Temple, Playhouse or Works aimed into a free ward) across the whole ward; its blueprint, origin and turns, and the
      * outline it fills.
      */
     public record Site(CityPlan.Plot plot, boolean ward, String blueprint, BlockPos origin, int turns, int x0, int z0, int size) {}
@@ -216,7 +224,7 @@ public final class TownBuildings {
                 && plot.ward().get().stream().allMatch(p -> p.ex() < rings && p.ez() < rings && !taken.test(p));
         if (ward) {
             CityPlan.Plot anchor = plot.ward().get().get(0);
-            String id = dev.primordia.core.civ.TownForms.id(kind, wood, true);
+            String id = dev.primordia.core.civ.TownForms.form(kind, wood, true, anchor).id();
             int[] f = anchor.wardFront().orElse(anchor.front()), m = anchor.wardMin();
             int turns = Math.floorMod(Work.turnsToFace(face(f)) + extra, 4);
             int size = dev.primordia.core.civ.CityGrid.WARD;
@@ -233,7 +241,7 @@ public final class TownBuildings {
             }
             return new Site(anchor, true, id, origin, turns, hall.getX() + m[0], hall.getZ() + m[1], size);
         }
-        String id = dev.primordia.core.civ.TownForms.plotForm(kind) ? dev.primordia.core.civ.TownForms.id(kind, wood, false) : kind.blueprint();
+        String id = dev.primordia.core.civ.TownForms.plotForm(kind) ? dev.primordia.core.civ.TownForms.form(kind, wood, false, plot).id() : kind.blueprint();
         BlockPos origin = origin(hall, plot, y);
         int turns = turns(plot);
         if (Math.floorMod(extra, 4) != 0) {
@@ -414,6 +422,10 @@ public final class TownBuildings {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.spire_stays");
             return false;
         }
+        if (b.refitting()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.busy", b.kind().displayName);
+            return false;
+        }
         String carried = blueprint.get(PACKED.get());
         if (carried != null) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.place_packed_first", TownBuilding.byId(carried).map(k -> k.displayName).orElse(carried));
@@ -486,16 +498,18 @@ public final class TownBuildings {
         var board = WorkData.get(server).board();
         for (Town t : data.all()) {
             for (TownBuilding.Placed b : data.buildings(t.id())) {
-                if (b.done()) continue;
+                if (b.done() && !b.refitting()) continue;
                 Optional<WorkOrder> o = board.get(b.order());
                 if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) data.removeBuilding(t.id(), b.order());
                 else if (o.get().status() == WorkOrder.Status.DONE) {
                     data.putBuilding(t.id(), b.finished());
+                    if (b.refitting()) continue; // the same building in another form: it never stopped counting
                     if (b.repairing()) { // a repair gets its effect back, not a second celebration
                         ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
                         if (leader != null) Notify.event(leader, "town", "civ.town_buildings.repaired", t.name(), b.kind().displayName);
                         continue;
                     }
+                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
                     // Cheer for the members who are there to see it (cheer-design.md).
                     ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                             net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));
@@ -526,7 +540,7 @@ public final class TownBuildings {
                 ServerLevel level = TribeHuts.levelOf(server, o);
                 if (level == null) continue;
                 if (b.done() || b.repairing()) TribeHuts.douse(level, o);
-                if (!b.done()) continue;
+                if (!b.done() || b.refitting()) continue; // its builders are at it already
                 int gone = gone(level, o);
                 if (gone <= 0) continue;
                 o.reopen();

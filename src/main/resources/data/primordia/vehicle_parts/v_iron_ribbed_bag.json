@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Ribbed gas bag",
+  "description": "Lifts 40 weight once a burner heats it.",
+  "mass": 6,
+  "cost": {"#minecraft:wool": 12, "minecraft:iron_ingot": 4},
+  "join": ["front", "back", "left", "right", "down"],
+  "limit": 3,
+  "size": [2, 2, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "gas_bag", "bag": 40, "soft": true, "on": ["air"], "ways": "any"},
+  "boxes": [
+    [4, 7, 4, 28, 30, 28, "cloth"],
+    [3, 7, 3.7, 29, 31, 5.3, "engine"],
+    [3, 7, 11, 29, 31, 12.6, "engine"],
+    [3, 7, 19, 29, 31, 20.6, "engine"],
+    [3, 7, 26.7, 29, 31, 28.3, "engine"],
+    [6, 0, 6, 7, 8, 7, "wood"],
+    [6, 0, 25, 7, 8, 26, "wood"],
+    [25, 0, 6, 26, 8, 7, "wood"],
+    [25, 0, 25, 26, 8, 26, "wood"]
+  ]
+}

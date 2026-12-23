@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Open paddle wheel",
+  "description": "Up to 8 speed on any water. Needs an engine to turn it.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2, "#minecraft:planks": 4},
+  "join": ["left"],
+  "limit": 2,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "boat", "kin": "driven_boat", "top": 8, "driven": true, "ways": "ahead", "soft": true, "on": ["sea"]},
+  "boxes": [
+    [6, 0, 7.4, 12, 18, 8.6, "wood", {"do": "spin", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 0, "to": 20}],
+    [6, 0, 7.4, 12, 18, 8.6, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 45.0, "to": 45.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 0, "to": 20}],
+    [6, 0, 7.4, 12, 18, 8.6, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 0, "to": 20}],
+    [6, 0, 7.4, 12, 18, 8.6, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 135.0, "to": 135.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 0, "to": 20}],
+    [-3, 8, 7, 3, 10, 9, "engine"],
+    [3, 7.5, 6.5, 15, 10.5, 9.5, "engine", {"do": "spin", "on": "speed", "axis": "x", "at": [9, 9, 8], "from": 0, "to": 20}]
+  ]
+}

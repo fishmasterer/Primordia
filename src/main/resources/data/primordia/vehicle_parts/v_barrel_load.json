@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Barrel",
+  "description": "Adds 8 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 2,
+  "cost": {"minecraft:barrel": 2},
+  "join": ["down", "up"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 8, "power": 2, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [2.09, 0.0, 5.55, 13.91, 13.0, 10.45, "wood"],
+    [2.09, -0.02, 5.55, 13.91, 13.02, 10.45, "wood", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [2.09, -0.04, 5.55, 13.91, 13.04, 10.45, "wood", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [2.09, -0.06, 5.55, 13.91, 13.06, 10.45, "wood", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [1.72, 2.6, 5.4, 14.28, 4.16, 10.6, "engine"],
+    [1.72, 2.58, 5.4, 14.28, 4.18, 10.6, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [1.72, 2.56, 5.4, 14.28, 4.2, 10.6, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [1.72, 2.54, 5.4, 14.28, 4.22, 10.6, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [1.72, 9.1, 5.4, 14.28, 10.66, 10.6, "engine"],
+    [1.72, 9.08, 5.4, 14.28, 10.68, 10.6, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [1.72, 9.06, 5.4, 14.28, 10.7, 10.6, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [1.72, 9.04, 5.4, 14.28, 10.72, 10.6, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}]
+  ]
+}

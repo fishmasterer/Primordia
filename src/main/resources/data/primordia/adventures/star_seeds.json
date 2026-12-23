@@ -3,7 +3,7 @@
   "text": "A case of seeds came down with this ship. They have waited a long time, and one good knock will finish them.",
   "site": "wreck",
   "dna": 80,
-  "pay": 24,
+  "pay": 1200,
   "goals": [
     {
       "act": "reach"

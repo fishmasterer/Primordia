@@ -31,6 +31,8 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public static final int WIDE = 64, HIGH = 32;
     /** The same in blocks. */
     public static final double ACROSS = WIDE / 16.0, UP = HIGH / 16.0;
+    /** How much taller a vehicle is drawn than a ship of the same cells: a vehicle's are as high as they are wide. */
+    public static final float VEHICLE_TALL = WIDE / (float) HIGH;
     /** Pixels to one that a belt tool's or a vehicle part's shape is drawn in. */
     public static final int SCALE = 2;
 

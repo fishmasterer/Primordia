@@ -289,7 +289,7 @@ public class HailScreen extends Screen {
                 : new Option("ally", Tidepool.tr("voyage.envoy.ally"), Tidepool.tr("voyage.deal.ally_line", Tidepool.tr("voyage.deal.chance." + data.getString("AllyChance"))),
                         data.getBoolean("AllyAsked") ? Tidepool.tr("voyage.deal.why_asked") : war() ? whyNo("not_now") : ""));
         out.add(new Option("ship", Tidepool.tr(data.getBoolean("Ship") ? "voyage.hail.ship_send" : "voyage.hail.ship"), Tidepool.tr("voyage.hail.ship_line"), whyNo(no.getString("ship"))));
-        out.add(data.contains("StarOffers") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.deal.star_line", Tidepool.money(data.getIntArray("StarOffers")[2])),
+        out.add(data.contains("StarOffers") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.deal.star_line", Tidepool.money(data.getInt("StarWorth"))),
                 data.getBoolean("StarAsked") ? Tidepool.tr("voyage.deal.why_asked") : whyNo(no.getString("star")))
                 : new Option("", Tidepool.tr("voyage.hail.star_none"), Tidepool.tr("voyage.hail.star_none_line"), ""));
         out.add(new Option("demand", Tidepool.tr("voyage.hail.demand"), Tidepool.tr("voyage.hail.demand_line"), whyNo(no.getString("demand"))));
@@ -1098,7 +1098,7 @@ public class HailScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
             g.drawString(font, near ? String.valueOf(r.held) : "—", x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
-            g.drawString(font, r.pays == 0 ? "—" : r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
+            g.drawString(font, r.pays == 0 ? "—" : Tidepool.number(r.pays) + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
         g.drawString(font, Tidepool.fit(font, Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, near ? T.muted() : WARN, false);

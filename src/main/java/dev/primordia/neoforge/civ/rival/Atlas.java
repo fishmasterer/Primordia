@@ -101,7 +101,7 @@ public final class Atlas {
             points.add(new int[]{c.x(), c.z()});
             if (!s.met()) {
                 int[] at = AtlasView.rumourCentre(id, c.x(), c.z());
-                cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, "", c.colour(),
+                cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, dev.primordia.core.civ.rival.Bars.NONE, "", c.colour(),
                         List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it.")));
                 continue;
             }
@@ -112,8 +112,8 @@ public final class Atlas {
             boolean blocked = RivalCities.heldByAnother(server, id, t.id());
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
-                    s.loyalty(), cap.value(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
-                    free(server, id, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names))));
+                    s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
+                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names)))));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();
@@ -146,11 +146,12 @@ public final class Atlas {
                     WellspringWorld.line(server, s, t)));
             points.add(new int[]{s.x(), s.z()});
         }
+        List<OpenAtlasPayload.Road> roads = dev.primordia.neoforge.civ.road.Roads.atlas(server, t);
         boolean here = p.level().dimension().location().toString().equals(dim);
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         int radius = AtlasView.radius(hx, hz, points);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs));
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads));
     }
 
     /** Open routes first, then the rest, each by name. */
@@ -191,6 +192,13 @@ public final class Atlas {
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.event(p, "town", "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
+    }
+
+    /** What the town and the city have agreed goes at the top of its card. */
+    static List<String> dealings(net.minecraft.server.MinecraftServer server, RivalCity c, Town t, List<String> card) {
+        List<String> out = new ArrayList<>(Dealings.lines(server, c, t));
+        out.addAll(card);
+        return out;
     }
 
     /** A free city's card opens with who holds it and how (research 13.5). */

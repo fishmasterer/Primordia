@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Iron wing",
+  "description": "Lifts 25 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 5,
+  "cost": {"minecraft:iron_ingot": 5},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "wing", "wing": 25, "hull": 5, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7.0, 3, 30, 8.0, 14, "hull"],
+    [0, 6.4, 13, 31, 8.8, 15, "engine"],
+    [29.6, 5.6, 2.6, 32, 9.6, 15.2, "trim"]
+  ]
+}

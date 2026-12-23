@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Long saddle",
+  "description": "Seats 2, and adds 2 hull.",
+  "mass": 2,
+  "cost": {"minecraft:leather": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "size": [1, 1, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 2, "seats": 2, "ways": "along"},
+  "boxes": [
+    [4, 0, 0, 12, 3, 32, "wood"],
+    [3, 3, 2, 13, 6, 30, "hull"],
+    [4.5, 6, 4, 11.5, 7, 28, "cloth"],
+    [5, 6, 1, 11, 11, 3, "hull"],
+    [6.6, 6, 29, 9.4, 12, 31, "engine"]
+  ]
+}

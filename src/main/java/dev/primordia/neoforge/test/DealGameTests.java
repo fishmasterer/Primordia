@@ -137,7 +137,7 @@ public final class DealGameTests {
             int[] offers = Empires.screen(p, place).getIntArray("StarOffers");
             helper.assertTrue(offers.length == 5 && offers[0] < offers[4], "Five offers");
             purse(p, offers[4]);
-            helper.assertTrue(Empires.act(p, place, "star", "0", false), "Half its worth is answered");
+            helper.assertTrue(Empires.act(p, place, "star", "0", false), "An offer far under its worth is answered");
             helper.assertTrue(Money.balance(p) == offers[4] && !(EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)), "Refused, and nothing is paid");
             helper.assertTrue(Empires.screen(p, place).getInt("Pact") == 0, "The bar starts again");
             helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.BAD_OFFER), "And the insult is remembered");
@@ -159,7 +159,10 @@ public final class DealGameTests {
         EmpireGen.Realm realm = realm(helper, 0);
         String id = realm.id(), home = EmpireLand.STAR + realm.home();
         try {
-            stand(p, town, id, -60, Stance.WAR);
+            // As ill a feeling as makes their price lie between the second offer and the top one, whatever they hold in this galaxy.
+            int theirs = EmpireLand.of(EmpireRealms.forTestsLand(p.server), id).size(), meter = 0;
+            while (meter > -100 && Deals.peacePrice(0, 0, theirs, 0, meter, 1) < (Deals.PEACE_OFFERS[1] + Deals.PEACE_OFFERS[4]) / 2 - 3) meter--;
+            stand(p, town, id, meter, Stance.WAR);
             int[] offers = Empires.screen(p, home).getIntArray("PeaceOffers");
             helper.assertTrue(offers.length == 5 && offers[0] > 0 && offers[4] > offers[1], "Five sums, none of them free");
             purse(p, offers[1] + offers[4]);
@@ -231,7 +234,7 @@ public final class DealGameTests {
             stand(p, town, id, 40, Stance.NEUTRAL);
             helper.assertTrue(Empires.act(p, place, "pact", "", false), "The leader makes a pact");
             Empires.forTestsPactBar(server, town.id(), id, 100);
-            purse(c, 1000);
+            purse(c, Deals.STAR_OFFERS[0]);
             helper.assertTrue(!Empires.act(c, place, "star", "0", false), "A citizen can't make an offer for a star");
             helper.assertTrue(Empires.screen(p, place).getInt("Pact") == 100, "So the bar stays full: " + Empires.screen(p, place).getInt("Pact"));
 

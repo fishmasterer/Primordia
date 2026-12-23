@@ -118,8 +118,8 @@ public final class MoneyGameTests {
             helper.assertTrue(!Money.change(p, 5, false), "No emeralds, no change");
             for (int left = limit + 10; left > 0; left -= 64) p.getInventory().add(new ItemStack(Items.EMERALD, Math.min(64, left)));
             helper.assertTrue(!Money.change(p, 5, true), "Not away from a Trade Post");
-            helper.assertTrue(Money.change(p, 5, false) && Money.balance(p) == 5 && p.getInventory().countItem(Items.EMERALD) == limit + 5, "Five for five");
-            helper.assertTrue(Money.change(p, 1000, false) && Money.balance(p) == limit && p.getInventory().countItem(Items.EMERALD) == 10, "Then up to the day's limit: " + Money.balance(p));
+            helper.assertTrue(Money.change(p, 5, false) && Money.balance(p) == 5 * MoneyRules.EMERALD && p.getInventory().countItem(Items.EMERALD) == limit + 5, "Five emeralds, 50 each");
+            helper.assertTrue(Money.change(p, 1000, false) && Money.balance(p) == limit * MoneyRules.EMERALD && p.getInventory().countItem(Items.EMERALD) == 10, "Then up to the day's limit: " + Money.balance(p));
             helper.assertTrue(!Money.change(p, 1, false) && p.getInventory().countItem(Items.EMERALD) == 10, "And no more today");
         } finally {
             Money.forget(p.server, p.getUUID(), p.getUUID());

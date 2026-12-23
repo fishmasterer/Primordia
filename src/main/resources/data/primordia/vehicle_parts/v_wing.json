@@ -7,7 +7,7 @@
   "join": ["left"],
   "limit": 6,
   "size": [2, 1, 1],
-  "vehicle": {"group": "air", "wing": 20, "ways": "ahead", "soft": true, "on": ["air"]},
+  "vehicle": {"group": "air", "kin": "wing", "wing": 20, "ways": "ahead", "soft": true, "on": ["air"]},
   "boxes": [
     [0, 7, 3, 32, 8, 14, "cloth"],
     [0, 6.4, 12.5, 32, 8.8, 14.5, "wood"],

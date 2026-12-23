@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Panelled timber body",
+  "description": "Light. Adds 4 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 4, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [0.8, 7, 0.8, 15.2, 16, 15.2, "hull"],
+    [0, 7, 0, 16, 16, 1.6, "wood"],
+    [0, 7, 14.4, 16, 16, 16.0, "wood"],
+    [0, 14.6, 0.4, 16, 16.1, 15.6, "wood"],
+    [0, 7, 0.4, 16, 8.5, 15.6, "wood"]
+  ]
+}

@@ -28,7 +28,7 @@ import dev.primordia.neoforge.client.GalaxyMapScreen;
 import dev.primordia.neoforge.client.TeamScreen;
 import dev.primordia.neoforge.client.TotemScreen;
 import dev.primordia.neoforge.client.TownsScreen;
-import dev.primordia.neoforge.client.VehicleWorkshopScreen;
+import dev.primordia.neoforge.client.VehicleEditorScreen;
 import dev.primordia.neoforge.client.WhistleOrdersScreen;
 import dev.primordia.neoforge.client.PlayerFormClient;
 import dev.primordia.neoforge.client.editor.EditorScreen;
@@ -143,6 +143,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
@@ -155,7 +156,6 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TotemScreen.class);
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
-        pointer(VehicleWorkshopScreen.class);
     }
 
     @Override

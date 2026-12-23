@@ -1,4 +1,34 @@
 {
+  "money_scale": 1,
+  "bars": {
+    "price_per_level": 3000,
+    "merchant_price": 1.25,
+    "price_roll": [0.85, 1.15],
+    "offers": [0.5, 0.75, 1.0, 1.25, 1.6],
+    "price_band": 1200,
+    "opinion_step": 10,
+    "low_offer_steps": -1,
+    "insult_steps": -3,
+    "generous_steps": 2
+  },
+  "dealings": {
+    "gifts": [1000, 2000, 4000],
+    "gift_per_point": 100,
+    "treaty_gift_share": 3,
+    "word_steps": 1,
+    "pact_pays": 2000,
+    "pact_break": 4000,
+    "pact_from": 0,
+    "pact_sure": 80,
+    "pact_most": 0.95,
+    "tribute_per_level": 600,
+    "hire_from": 0,
+    "raid_reach": 1024,
+    "demand_days": 3,
+    "refuse_steps": -1,
+    "spare_days": 3,
+    "pause_days": 3
+  },
   "mood": {
     "neutral": 50,
     "approach": 0.2,
@@ -23,6 +53,9 @@
     "link_market_house_wealth": 1,
     "link_workshop_market_wealth": 1,
     "link_temple_workshop_mood": -1,
+    "link_works_house_wealth": 1,
+    "link_playhouse_house_mood": 1,
+    "link_works_playhouse_mood": -1,
     "food_none": -15,
     "food_low": -8,
     "food_good": 8,
@@ -36,6 +69,7 @@
     "work_idle": -2,
     "work_no_builder": -3,
     "work_least": -10,
+    "works_workers": 5,
     "leisure_each": 5,
     "leisure_citizens": 10,
     "leisure_least": -20,
@@ -76,5 +110,10 @@
     "riot_renown": -5,
     "sway_angry": 1.5,
     "sway_happy": 0.5
+  },
+  "look": {
+    "change_look": 40,
+    "change_colour": 10,
+    "raise_house": 15
   }
 }

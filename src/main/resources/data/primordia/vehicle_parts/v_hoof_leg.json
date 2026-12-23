@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Hoofed leg",
+  "description": "Carries 20 weight. Steps up a block and ignores the ground, at three-quarters of 6 speed.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 2, "minecraft:leather": 1},
+  "join": ["left"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "wheels", "hull": 2, "carry": 20, "top": 6, "rough": 1, "step": true, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "legs"},
+  "boxes": [
+    [-4, 8, 6.5, 3, 11, 9.5, "engine"],
+    [2.4, 4, 5, 7, 13, 11, "hull", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [3.2, -3, 6.4, 6, 4, 9.4, "hull", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [2.6, -5.5, 5.6, 6.6, -3, 11, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}]
+  ]
+}

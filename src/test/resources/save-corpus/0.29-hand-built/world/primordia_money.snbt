@@ -1,0 +1,48 @@
+{
+    Changed: {
+        "2ab1f3c4-5d6e-4f70-8a91-b2c3d4e5f601": {
+            Day: 42L,
+            Emeralds: 40
+        }
+    },
+    Funds: {
+        "7e4a9b10-2c3d-4e5f-9061-728394a5b6c7": {
+            Balance: 110,
+            Log: [
+                {
+                    Amount: 58,
+                    Day: 40L,
+                    Reason: "route",
+                    To: "",
+                    Who: ""
+                },
+                {
+                    Amount: 104,
+                    Day: 41L,
+                    Reason: "fund",
+                    To: "",
+                    Who: "Dev"
+                },
+                {
+                    Amount: -32,
+                    Day: 42L,
+                    Reason: "embassy",
+                    To: "",
+                    Who: "Dev"
+                },
+                {
+                    Amount: -20,
+                    Day: 42L,
+                    Reason: "paid_out",
+                    To: "Dev",
+                    Who: "Dev"
+                }
+            ]
+        }
+    },
+    Purses: {
+        "2ab1f3c4-5d6e-4f70-8a91-b2c3d4e5f601": 212,
+        "9c8b7a65-4321-4fed-8cba-0f1e2d3c4b5a": 7
+    },
+    Told: ["2ab1f3c4-5d6e-4f70-8a91-b2c3d4e5f601", "9c8b7a65-4321-4fed-8cba-0f1e2d3c4b5a"]
+}

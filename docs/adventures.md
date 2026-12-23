@@ -56,7 +56,7 @@ tried again the next day.
   "text": "What the party is told as it starts.",
   "site": "hall",
   "relic": true,
-  "days": 3, "dna": 80, "pay": 26, "standing": 6,
+  "days": 3, "dna": 80, "pay": 1300, "standing": 6,
   "gear": "glider",
   "goals": [
     {"act": "reach"},

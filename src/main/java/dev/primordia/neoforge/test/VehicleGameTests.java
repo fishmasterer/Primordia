@@ -22,6 +22,7 @@ import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
 import dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlockEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.civ.vehicle.WorkshopPayloads;
 import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -230,7 +231,7 @@ public final class VehicleGameTests {
             var data = RivalCityData.get(level.getServer());
             java.util.Set<String> done = new java.util.HashSet<>();
             int added = Vehicles.bannerMast(level, mast, done);
-            int now = data.existing(c.id(), t.id()).map(s -> s.loyalty()).orElse(0);
+            int now = data.existing(c.id(), t.id()).map(s -> s.bar(dev.primordia.core.civ.rival.Bar.SWAY)).orElse(0);
             helper.assertTrue(added == Vehicles.BANNER_LOYALTY && now == added, "Parked within 64 blocks of its edge: +3 loyalty (" + added + ", " + now + ")");
             helper.assertTrue(Vehicles.bannerMast(level, mast, done) == 0, "Once a day per city");
             mast.moveTo(c.x() + 0.5, c.y(), c.z() - RivalCityLayout.footprint(CitySize.TOWN) - 70, 0, 0);
@@ -363,5 +364,178 @@ public final class VehicleGameTests {
             RivalCityWorld.forget(level.getServer(), c.id());
             helper.succeed();
         });
+    }
+
+    // ---- vehicles built from parts ----------------------------------------------------------------------------------
+
+    /** An old design made over into parts, with more on it. */
+    private static VehicleDesign parts(VehicleDesign from, dev.primordia.core.voyage.ship.ShipLayout.Placed... more) {
+        var l = from.layout();
+        for (var p : more) l = l.place(p);
+        return VehicleDesign.framed(l);
+    }
+
+    private static dev.primordia.core.voyage.ship.ShipLayout.Placed at(String id, int x, int y, int z) {
+        return new dev.primordia.core.voyage.ship.ShipLayout.Placed(id, x, y, z);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_parts_build", timeoutTicks = 200)
+    public static void aVehicleOfPartsIsBuiltSavedAndSeated(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), friend = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos where = new BlockPos(4, 1, 4);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
+        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
+        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(where);
+        Town t = town(helper, p, true);
+        try {
+            VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Hauler");
+            VehicleRules.cost(cart).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
+            // Two members press Build at once: the first pays, the second is told.
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, cart.encode());
+            helper.assertTrue(be.building().filter(cart::equals).isPresent() && Vehicles.count(p, "#minecraft:planks") == 0, "Built from its code, and paid for");
+            helper.assertTrue(Vehicles.startBuild(friend, be, t.id(), cart).isPresent(), "One build at a time");
+            helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).contains(cart), "It is in the town's book");
+            var saved = be.saveWithoutMetadata(level.registryAccess());
+            be.loadWithComponents(saved, level.registryAccess());
+            helper.assertTrue(be.building().filter(cart::equals).isPresent(), "The build is saved");
+
+            var crowded = cart.layout();
+            for (int i = 0; crowded.modules().size() < 41; i++) if (crowded.at(i % 5, i / 35, i / 5 % 7).isEmpty()) crowded = crowded.place(at("v_beam", i % 5, i / 35, i / 5 % 7));
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.SAVE, VehicleDesign.framed(crowded.withName("Crowded")).encode());
+            helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).size() == 1, "41 parts are refused by the server");
+
+            VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, t.id(), 0);
+            helper.assertTrue(v.getMaxHealth() == 20 && v.holdSlots() == 18 && v.getBbWidth() == 1.4f, "Its numbers and its box come from its parts");
+            v.hold().setItem(3, new ItemStack(Items.WHEAT, 40));
+            CompoundTag tag = new CompoundTag();
+            v.saveWithoutId(tag);
+            VehicleEntity copy = Vehicles.VEHICLE.get().create(level);
+            copy.load(tag);
+            helper.assertTrue(copy.design().equals(cart) && copy.hold().getItem(3).getCount() == 40 && copy.getBbWidth() == 1.4f, "Parts and hold survive a save");
+            p.startRiding(v, true);
+            friend.startRiding(v, true);
+            v.positionRider(p);
+            v.positionRider(friend);
+            double apart = Math.abs(p.getX() - friend.getX());
+            helper.assertTrue(p.getVehicle() == v && friend.getVehicle() == v && apart > 0.4 && apart < 0.6 && p.getY() > v.getY() + 0.5, "Two sit side by side on the bench, " + apart);
+            p.stopRiding();
+            friend.stopRiding();
+            v.discard();
+        } finally {
+            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_parts_decks", timeoutTicks = 100)
+    public static void theServerLetsWalkersStandOnDecks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), away = TestPlayers.mock(helper);
+        VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)), parts(cart, at("v_deck", 1, 3, 1), at("v_deck", 2, 3, 1), at("v_deck", 3, 3, 1), at("v_deck", 2, 3, 2)), null, 0);
+        VehicleEntity plain = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, null, 0);
+        helper.assertTrue(!v.hull().isEmpty() && plain.hull().isEmpty(), "Only one with decks is walked on");
+        p.setPos(v.position().add(0, 4, 0));
+        away.setPos(v.position().add(0, 12, 0));
+        for (ServerPlayer who : java.util.List.of(p, away)) {
+            who.connection.aboveGroundTickCount = 70;
+            who.fallDistance = 2;
+        }
+        v.setYRot(90);
+        v.tick();
+        helper.assertTrue(p.connection.aboveGroundTickCount == 0 && p.fallDistance == 0, "Whoever stands on its decks isn't flying");
+        helper.assertTrue(away.connection.aboveGroundTickCount == 70 && away.fallDistance == 2, "Whoever hangs far over it is");
+        double top = v.hull().stream().mapToDouble(b -> b[4]).max().orElseThrow();
+        helper.assertTrue(v.distanceToHull(v.position().add(0, top + 2, 0)) >= 4 - 1e-6, "Its boxes turn with it");
+        CompoundTag tag = new CompoundTag();
+        v.saveWithoutId(tag);
+        tag.putBoolean("KnockedOut", true);
+        v.load(tag);
+        p.connection.aboveGroundTickCount = 70;
+        v.tick();
+        helper.assertTrue(p.connection.aboveGroundTickCount == 70 && !v.firm(), "One knocked out holds nobody");
+        v.discard();
+        plain.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_parts_refit")
+    public static void anOldCartIsRefittedWithParts(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        Town t = town(helper, p, true);
+        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        try {
+            VehicleDesign old = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), horned = parts(old, at("v_horn", 2, 1, 2));
+            VehicleEntity cart = Vehicles.spawn(level, helper.absolutePos(new BlockPos(5, 1, 5)), old, t.id(), 0);
+            cart.hold().setItem(15, new ItemStack(Items.WHEAT, 9));
+            VehicleRules.refitCost(old, horned).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
+            helper.assertTrue(VehicleRules.refitCost(old, horned).size() == 2, "It pays for the horn alone");
+            var why = Vehicles.startRefit(p, workshop, t.id(), horned);
+            helper.assertTrue(why.isEmpty(), "Refit started: " + why.orElse(""));
+            cart.finishRefit();
+            helper.assertTrue(cart.design().equals(horned) && cart.hold().getItem(15).getCount() == 9, "It has its horn, and kept its load");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), parts(design(VehiclePart.SKIFF, VehiclePart.SAIL))).isPresent(), "A cart is not made a boat");
+            cart.discard();
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_parts_voice")
+    public static void aHornBringsMoreThanTheMastAndAWeaponSilencesIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, 8000);
+        try {
+            level.getChunk(c.x() >> 4, (c.z() - 60) >> 4);
+            VehicleDesign mast = design(VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.BANNER_MAST);
+            int[] want = {4, 3, 1};
+            VehicleDesign[] all = {parts(mast, at("v_horn", 2, 1, 1)), parts(design(VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.BANNER_MAST, VehiclePart.RAM), at("v_horn", 2, 1, 1)),
+                    parts(design(VehiclePart.WAGON, VehiclePart.WHEELS), at("v_horn", 2, 1, 1))};
+            for (int i = 0; i < all.length; i++) {
+                helper.assertTrue(VehicleRules.valid(all[i]), "It builds: " + VehicleRules.problems(all[i]));
+                VehicleEntity v = Vehicles.spawn(level, new BlockPos(c.x(), c.y(), c.z() - 60), all[i], t.id(), 0);
+                v.moveTo(c.x() + 0.5, c.y(), c.z() - 60, 0, 0);
+                int added = Vehicles.bannerMast(level, v, new java.util.HashSet<>());
+                helper.assertTrue(added == want[i], "Brings " + want[i] + " a day, not " + added);
+                v.discard();
+            }
+        } finally {
+            RivalCityWorld.forget(level.getServer(), c.id());
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_parts_rig")
+    public static void aTapRigWorksThePostItIsParkedBy(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        try {
+            BlockPos by = helper.absolutePos(new BlockPos(4, 1, 4));
+            var kind = dev.primordia.core.civ.ClaimNodes.Kind.values()[0];
+            var near = new dev.primordia.core.civ.ClaimNodes.Post(UUID.randomUUID(), level.dimension().location().toString(), by.getX() + 5, by.getY(), by.getZ(), kind, 0, false);
+            var far = new dev.primordia.core.civ.ClaimNodes.Post(UUID.randomUUID(), near.dim(), by.getX() + 20, by.getY(), by.getZ(), kind, 0, false);
+            VehicleEntity v = Vehicles.spawn(level, by, parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_tap_rig", 2, 1, 3)), t.id(), 0);
+            VehicleSavedData.get(level.getServer()).addVehicle(t.id(), v.getUUID(), "Rig");
+            var on = Vehicles.tapped(level.getServer(), t.id(), List.of(near, far));
+            helper.assertTrue(on.test(near) && !on.test(far), "It works the post within 12 blocks and no other");
+            helper.assertTrue(!Vehicles.tapped(level.getServer(), UUID.randomUUID(), List.of(near)).test(near), "Another town's rig does nothing for you");
+            p.startRiding(v, true);
+            helper.assertTrue(!Vehicles.tapped(level.getServer(), t.id(), List.of(near)).test(near), "Nor one that is being driven");
+            p.stopRiding();
+            v.discard();
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
     }
 }

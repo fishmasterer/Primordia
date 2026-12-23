@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,8 +20,9 @@ import java.util.List;
 public class AtlasScreen extends Screen {
     private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226;
+    private static final int ROAD = 0xFF8A6A44;
     private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, POST = 0xFF7A4A1E,
-            NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10;
+            NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10, PALE = 0xFFB9AC8C;
 
     private OpenAtlasPayload atlas;
     private int selected = -1;
@@ -95,6 +97,16 @@ public class AtlasScreen extends Screen {
         for (int q = 1; q <= 4; q++) ring(g, m.cx(), m.y() + m.h() / 2, (int) Math.round((m.w() / 2.0 - 6) * q / 4), 0x40000000);
         g.drawString(font, "N", m.cx() - 2, m.y() + 4, T.cardMuted(), false);
         for (var n : atlas.nodes()) dot(g, sx(m, n.x()), sy(m, n.z()), 1, NODE);
+        // Roads: paved stretches solid, surveyed ones dashed, red roads in red, a cross where the crew waits.
+        for (var r : atlas.roads()) {
+            int colour = r.red() ? WAR : ROAD;
+            for (int i = 1; i < r.xs().size(); i++)
+                line(g, sx(m, r.xs().get(i - 1)), sy(m, r.zs().get(i - 1)), sx(m, r.xs().get(i)), sy(m, r.zs().get(i)), colour, i >= r.paved());
+            if (r.stopped()) {
+                int x = sx(m, r.stopX()), y = sy(m, r.stopZ());
+                for (int k = -2; k <= 2; k++) { dot(g, x + k, y + k, 0, WAR); dot(g, x + k, y - k, 0, WAR); }
+            }
+        }
         for (var p : atlas.posts()) {
             int x = sx(m, p.x()), y = sy(m, p.z());
             g.fill(x, y - 4, x + 1, y + 2, POST);
@@ -165,7 +177,8 @@ public class AtlasScreen extends Screen {
             var c = atlas.cities().get(hover);
             List<String> tip = new ArrayList<>();
             tip.add(c.name() + (c.met() ? ", " + c.size() : " (rumoured)"));
-            if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + "/" + c.loyaltyCap() + (c.held().isEmpty() ? "" : ", " + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held())));
+            if (c.met() && c.held().isEmpty()) tip.add("Relation " + c.relation() + ". " + dev.primordia.core.civ.rival.AtlasView.bars(c.bars()));
+            else if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + (c.held().isEmpty() ? "" : ", " + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held())));
             tip.add("Click for its card");
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         }
@@ -202,7 +215,7 @@ public class AtlasScreen extends Screen {
         T.heading(g, font, "Trade routes", x, y, w);
         y += 14;
         y = wrap(g, "Open a route at a city's market keeper (use it to talk). Then hand that keeper crates of one item: each crate "
-                + "raises your relation and its loyalty. A road or a rail all the way to the city lets you deliver more a day.", x, y, w, T.cardMuted());
+                + "raises your relation and fills its Trade bar. A road or a rail all the way to the city lets you deliver more a day.", x, y, w, T.cardMuted());
         if (atlas.routes().isEmpty()) y = wrap(g, "You haven't met a rival city yet. Rings on the map are rumours of where they are.", x, y + 6, w, T.cardText());
         for (var route : atlas.routes()) {
             y += 8;
@@ -273,15 +286,34 @@ public class AtlasScreen extends Screen {
             y += 10;
             Tidepool.relationBar(g, x, y, w, c.relation());
             y += 8;
-            g.drawString(font, "Loyalty " + c.loyalty() + "/" + c.loyaltyCap(), x, y, T.cardText(), false);
-            y += 10;
-            T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
-            y += 10;
+            if (c.held().isEmpty()) y = bars(g, c, x, y, w);
+            else {
+                g.drawString(font, "Loyalty " + c.loyalty(), x, y, T.cardText(), false);
+                y += 10;
+                T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
+                y += 10;
+            }
         }
         for (String line : c.card()) {
             if (y > s.bottom() - 10) break;
             y = wrap(g, line, x, y, w, line.startsWith("  ") ? T.cardMuted() : T.cardText());
         }
+    }
+
+    /** A city not yet yours: how full each of its three bars is, the fullest in gold and the others pale. */
+    private int bars(GuiGraphics g, OpenAtlasPayload.City c, int x, int y, int w) {
+        int label = 0;
+        for (Bar b : Bar.values()) label = Math.max(label, font.width(b.displayName));
+        for (Bar b : Bar.values()) {
+            int v = c.bars().get(b);
+            boolean lead = v > 0 && b == c.bars().lead();
+            String n = Integer.toString(v);
+            g.drawString(font, b.displayName, x, y, lead ? T.cardText() : T.cardMuted(), false);
+            T.bar(g, x + label + 4, y + 2, w - label - 26, v / 100.0, lead ? GOLD : PALE);
+            g.drawString(font, n, x + w - font.width(n), y, lead ? T.cardText() : T.cardMuted(), false);
+            y += 10;
+        }
+        return y + 2;
     }
 
     private int legend(GuiGraphics g, int x, int y, int colour, String text) {
@@ -315,6 +347,16 @@ public class AtlasScreen extends Screen {
                 g.fill(x - 2, y - 1, x + 3, y + 3, colour);
                 g.fill(x - 1, y - 2, x + 2, y - 1, INK);
             }
+        }
+    }
+
+    /** A line a pixel wide; dashed for a stretch still to be paved. */
+    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int colour, boolean dashed) {
+        int n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (int i = 0; i <= n; i++) {
+            if (dashed && (i / 2) % 2 == 1) continue;
+            int x = x0 + (n == 0 ? 0 : Math.round((float) (x1 - x0) * i / n)), y = y0 + (n == 0 ? 0 : Math.round((float) (y1 - y0) * i / n));
+            g.fill(x, y, x + 1 + (dashed ? 0 : 1), y + 1 + (dashed ? 0 : 1), colour);
         }
     }
 

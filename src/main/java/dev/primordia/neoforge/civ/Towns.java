@@ -263,7 +263,8 @@ public final class Towns {
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
                     town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
                     dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
-                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town));
+                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town),
+                    TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()));
         }
         Net.send(p, msg);
     }
@@ -313,6 +314,7 @@ public final class Towns {
         int buildings = 0;
         boolean temple = false;
         for (dev.primordia.core.civ.TownBuilding.Placed b : TownSavedData.get(server).buildings(town)) {
+            if (b.kind().civic()) continue;
             buildings++;
             if (b.kind() == dev.primordia.core.civ.TownBuilding.TEMPLE && b.done()) temple = true;
         }
@@ -327,7 +329,7 @@ public final class Towns {
             int cap = dev.primordia.core.civ.rival.AtlasView.loyaltyCap(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c.get(), t),
                     dev.primordia.neoforge.civ.rival.RivalCities.heldByAnother(server, b.city(), town)).value();
             cities.add(new dev.primordia.core.civ.CivGuide.City(c.get().name(), c.get().trait(), s.map(x -> x.met()).orElse(false),
-                    b.hook() != dev.primordia.core.civ.SpireRules.Hook.OUT, s.map(x -> x.loyalty()).orElse(0), cap,
+                    b.hook() != dev.primordia.core.civ.SpireRules.Hook.OUT, s.map(x -> x.bars().lead()).orElse(dev.primordia.core.civ.rival.Bar.TRADE), s.map(x -> x.footing()).orElse(0), cap,
                     dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, b.city(), town), guests.contains(b.city()),
                     dev.primordia.neoforge.civ.war.Sieges.on(server, b.city()).filter(sg -> sg.town.equals(town)).isPresent(),
                     (int) Math.round(Math.hypot(dx, dz)), dev.primordia.core.civ.rival.AtlasView.direction(dx, dz)));
@@ -362,6 +364,11 @@ public final class Towns {
      * and the citizens' cheer. Returns the town, or empty with the refusal sent to the player.
      */
     public static Optional<Town> found(ServerPlayer p, TownHallBlockEntity hall, String name) {
+        return found(p, hall, name, dev.primordia.core.civ.TownDress.Choice.USUAL);
+    }
+
+    /** As above, in the look and colour picked at the Hall. */
+    public static Optional<Town> found(ServerPlayer p, TownHallBlockEntity hall, String name, dev.primordia.core.civ.TownDress.Choice look) {
         if (!(hall.getLevel() instanceof ServerLevel level) || hall.town().isPresent()) return Optional.empty();
         Optional<TownFounding.Refusal> r = foundingRefusal(p, hall);
         if (r.isPresent()) {
@@ -377,6 +384,7 @@ public final class Towns {
         Town town = new Town(tribe.id(), p.getUUID(), townName, new Town.Hall(dim, pos.getX(), pos.getY(), pos.getZ()),
                 carry.style(), carry.citizens(), WorldClock.day(p.server));
         TownSavedData.get(p.server).put(town);
+        TownLooks.start(p.server, town, look);
 
         // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
         Claimant land = new Claimant(Claimant.SETTLEMENT, tribe.id());
@@ -440,7 +448,11 @@ public final class Towns {
         if (!(p.level().getBlockEntity(pos) instanceof TownHallBlockEntity hall)) return;
         switch (action) {
             case TownHallActionPayload.FOUND -> {
-                if (hall.placer().filter(p.getUUID()::equals).isPresent()) found(p, hall, text);
+                if (hall.placer().filter(p.getUUID()::equals).isPresent()) {
+                    int tab = text.indexOf('\t');
+                    found(p, hall, tab < 0 ? text : text.substring(0, tab), dev.primordia.core.civ.TownDress.Choice.read(text.substring(tab + 1))
+                            .orElse(dev.primordia.core.civ.TownDress.Choice.USUAL));
+                }
             }
             case TownHallActionPayload.RENAME -> {
                 Optional<Town> town = ledBy(p).filter(t -> hall.town().filter(t.id()::equals).isPresent());
@@ -484,6 +496,11 @@ public final class Towns {
                 if (town.isEmpty()) return;
                 if (action == TownHallActionPayload.PARTY) Moods.party(p, town.get());
                 else Moods.promise(p, town.get());
+                openScreen(p, hall);
+            }
+            case TownHallActionPayload.PALETTE -> {
+                if (ledBy(p).filter(t -> hall.town().filter(t.id()::equals).isPresent()).isEmpty()) return;
+                dev.primordia.core.civ.TownDress.Choice.read(text).ifPresent(c -> TownLooks.choose(p, c));
                 openScreen(p, hall);
             }
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
@@ -550,11 +567,12 @@ public final class Towns {
             String names = String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList());
             parts.add(stat("parts", names, "Districts|Your town's districts: " + names + ".|Each adds 4 Renown and counts toward the next town size."));
         }
-        if (placed.isEmpty()) {
+        var working = placed.stream().filter(b -> !b.kind().civic()).toList(); // decorations add no Renown
+        if (working.isEmpty()) {
             parts.add(stat("role_builder", "No buildings yet", "Buildings|Take a Blueprint to plan the first House."));
         } else {
-            int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = placed.size() - built;
-            parts.add(stat("role_builder", built + "/" + placed.size() + " built",
+            int built = (int) working.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = working.size() - built;
+            parts.add(stat("role_builder", built + "/" + working.size() + " built",
                     "Buildings|" + built + " finished, " + rising + " still going up.|Each finished building adds 1 Renown."));
         }
         int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);
@@ -585,6 +603,7 @@ public final class Towns {
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(stat("attack", "Raid", "Raid|" + (raid.startsWith("Raid: ") ? raid.substring(6) : raid)));
         dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(l -> parts.add(stat("miss", "Robbers", "Robbers|" + l)));
+        dev.primordia.neoforge.civ.road.Roads.ledgerLine(server, town).ifPresent(l -> parts.add(stat("role_builder", "Roads", "Roads|" + l)));
         return String.join("\n", parts);
     }
 
@@ -592,10 +611,20 @@ public final class Towns {
         return icon + "\t" + label + "\t" + tip;
     }
 
+    /** The level a town's Hall stands in, or null while there is none of that name. */
+    static ServerLevel levelOf(MinecraftServer server, Town t) {
+        return server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
+    }
+
+    static BlockPos hallOf(Town t) {
+        return new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+    }
+
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
         return new dev.primordia.core.civ.CitySize.State(town.level(), citizens,
-                dev.primordia.core.civ.TownEffects.namedDistricts(TownSavedData.get(server).buildings(town.id())), 0);
+                dev.primordia.core.civ.TownEffects.namedDistricts(TownSavedData.get(server).buildings(town.id())),
+                dev.primordia.neoforge.civ.influence.Influence.landmarks(server, town).size());
     }
 
     public static dev.primordia.core.civ.CitySize size(MinecraftServer server, Town town) {

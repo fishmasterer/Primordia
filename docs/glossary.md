@@ -48,7 +48,8 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Standing | You and a wild species | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied |
 | Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
-| Loyalty | A city you won | Its own scale | "loyalty" |
+| Loyalty | A city you hold | 0 to 100 | "loyalty" |
+| Bars | Your town and a city it doesn't hold | 0 to 100 each | "Trade", "Influence", "Force"; never "loyalty" |
 | Renown | Your town and everyone | Its own scale | "renown" |
 
 Standing and relation use one bar and the same five band names everywhere. "Allied" is a band; the declared
@@ -106,6 +107,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
+| Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved to the blueprint book or refitted | vehicle editor, garage |
+| Part (of a vehicle) | One piece of a vehicle: a bench, a wheel, a crate, a ram. Not a module, which is a ship's | module, component, chassis |
+| Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
+| Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
+| Starter | A whole vehicle or ship to begin from | preset, template |
 | Harbour | The water outside one gate of a walled city, with a chain across it in a siege | port, dock |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
@@ -125,8 +131,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd, tamed animals |
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |
+| Look | The style a town or city is built in: Hearth, Merchant, Devout, Martial, Builder or Hermit | theme, skin, architecture |
+| Colour (of a town) | The one of eight that its banners, doors and awnings show. Look and colour are picked together at the Town Hall (in code, the palette) | palette, livery |
+| Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
 | Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
+| Playhouse | The town building that entertains citizens | theatre, entertainment building |
+| Works (in a town) | The town building that gives jobs, and wealth beside a House; vehicles come from the Workshop | factory |
+| Civic object; Fountain, Statue, Garden | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Street party | A small feast in the square that lifts a town's mood; not a festival | celebration |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
@@ -191,7 +203,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Climate device; Air Pump, Air Vent, Heater, Cooler, Water Pump, Drain | A block stood within 48 blocks of a colony that moves air, heat or water by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
-| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
+| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
@@ -238,6 +250,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Champion | A rival chief who has been struck: it fights as a boss, in its camp or by its bell. A chief you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's chief by its bell, with two honour guards, once the square is taken | final phase, boss room |
 | Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
+| Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
+| Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
+| Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
+| Tribute (to a city) | What a hostile, stronger rival city demands of your town; paid, it leaves you be for three days | ransom, protection money |
+| Surrender | What the last cities on your Atlas do once you hold three quarters of it: they join by themselves | mop-up |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
 | Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
@@ -338,6 +355,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
+| Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
+| Earthworks | The job-board job (the shovel) whose citizens pave roads | road crew, diggers |
+| Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
+| Survey Flag | The item that moves a stretch of a road to the way you walk | |
+| Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
+| Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 
 ## Messages
 

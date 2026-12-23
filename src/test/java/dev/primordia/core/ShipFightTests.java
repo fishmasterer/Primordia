@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import com.google.gson.JsonParser;
+import dev.primordia.core.voyage.SpaceTuning;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
 import dev.primordia.core.voyage.fight.ShipMind;
@@ -123,13 +124,12 @@ public final class ShipFightTests {
     }
 
     static void dropSizes() {
-        check("a class A drop at step 0 is 2 to 3", DropRules.least(ShipKind.FIGHTER, 0) == 2 && DropRules.most(ShipKind.FIGHTER, 0) == 3);
-        check("a class A drop at the top step is 3 to 5 (the design's 2 to 4, and a half again)", DropRules.least(ShipKind.FIGHTER, DropRules.MAX_STEP) == 3
-                && DropRules.most(ShipKind.FIGHTER, DropRules.MAX_STEP) == 5);
-        check("class B 4 to 7, class C 8 to 13 at step 0", DropRules.least(ShipKind.GUNSHIP, 0) == 4 && DropRules.most(ShipKind.GUNSHIP, 0) == 7
-                && DropRules.least(ShipKind.FLAGSHIP, 0) == 8 && DropRules.most(ShipKind.FLAGSHIP, 0) == 13);
-        check("a drop is a third of a strongbox, a whole number, at least 1", DropRules.size(9) == 3 && DropRules.size(10) == 3 && DropRules.size(1) == 1
-                && DropRules.size(0) == 1 && DropRules.size(40) == 13);
+        int[] low = {1_000, 1_500, 2_500, 4_000, 6_000, 8_500}, high = {10_000, 12_000, 15_000, 20_000, 30_000, 50_000};
+        for (int step = 0; step <= DropRules.MAX_STEP; step++) check("Spore's least and most at step " + step,
+                DropRules.least(step) == Math.max(1, SpaceTuning.small(low[step])) && DropRules.most(step) == SpaceTuning.small(high[step]));
+        check("a drop is 1,000 to 10,000 at the first step and 8,500 to 50,000 at the top", DropRules.least(0) == SpaceTuning.small(1_000) && DropRules.most(0) == SpaceTuning.small(10_000)
+                && DropRules.least(DropRules.MAX_STEP) == SpaceTuning.small(8_500) && DropRules.most(DropRules.MAX_STEP) == SpaceTuning.small(50_000) && DropRules.MAX_STEP == 5);
+        check("a drop is a third of a strongbox, a whole number, at least 1", DropRules.size(9) == 3 && DropRules.size(10) == 3 && DropRules.size(1) == 1 && DropRules.size(0) == 1);
         for (ShipKind k : ShipKind.values()) {
             if (DropRules.chance(k) == 0) continue;
             for (int step = 0; step <= DropRules.MAX_STEP; step++) {
@@ -138,14 +138,14 @@ public final class ShipFightTests {
                 int lo = Integer.MAX_VALUE, hi = 0;
                 for (int i = 0; i < 4000; i++) {
                     int n = DropRules.roll(k, step, 1.0, r);
-                    in &= n >= DropRules.least(k, step) && n <= DropRules.most(k, step);
+                    in &= n >= DropRules.least(step) && n <= DropRules.most(step);
                     lo = Math.min(lo, n);
                     hi = Math.max(hi, n);
                 }
-                check(k.id + " step " + step + " drops stay in range and reach both ends", in && lo == DropRules.least(k, step) && hi == DropRules.most(k, step));
+                check(k.id + " step " + step + " drops stay in range and come near both ends", in && lo < DropRules.least(step) * 1.05 && hi > DropRules.most(step) * 0.98);
             }
         }
-        check("steps out of range are brought in", DropRules.strength(-3) == 1.0 && DropRules.strength(99) == 1.5 && DropRules.least(ShipKind.FIGHTER, 99) == DropRules.least(ShipKind.FIGHTER, DropRules.MAX_STEP));
+        check("steps out of range are brought in", DropRules.least(-3) == DropRules.least(0) && DropRules.most(99) == DropRules.most(DropRules.MAX_STEP));
     }
 
     /** The rule reads only the ship's kind and its owners' step: there is no input for the player, their ship or party. */
@@ -154,12 +154,11 @@ public final class ShipFightTests {
         for (ShipKind k : ShipKind.values()) {
             if (DropRules.chance(k) == 0) continue;
             for (int step = 1; step <= DropRules.MAX_STEP; step++) {
-                grows &= DropRules.least(k, step) >= DropRules.least(k, step - 1) && DropRules.most(k, step) >= DropRules.most(k, step - 1);
+                grows &= DropRules.least(step) >= DropRules.least(step - 1) && DropRules.most(step) >= DropRules.most(step - 1);
                 grows &= mean(k, step) > mean(k, step - 1);
             }
         }
         check("the average drop grows with every strength step, and the ends never shrink", grows);
-        check("strength runs 1 to 1.5", DropRules.strength(0) == 1.0 && DropRules.strength(DropRules.MAX_STEP) == 1.5);
         Random a = new Random(5), b = new Random(5);
         boolean same = true;
         for (int i = 0; i < 500; i++) same &= DropRules.roll(ShipKind.GUNSHIP, 2, a) == DropRules.roll(ShipKind.GUNSHIP, 2, b);
@@ -169,20 +168,21 @@ public final class ShipFightTests {
     /** Destroying always pays less than the whole strongbox a taken ship gives (design 6.4, test 2, the drop's side). */
     static void dropBelowTakenWhole() {
         boolean below = true;
-        for (ShipKind k : ShipKind.values())
-            for (int step = 0; step <= DropRules.MAX_STEP; step++)
-                below &= DropRules.most(k, step) < Math.round(DropRules.strongboxMin(k.shipClass) * DropRules.strength(step));
-        check("the best drop is below the poorest strongbox of the same ship", below);
-        // A fighter's average worth per kill, beside a lot of spice (10 to 40): pocket change, as in Spore.
-        double perKill = DropRules.chance(ShipKind.FIGHTER) * mean(ShipKind.FIGHTER, 1);
-        check("a Corsair fighter pays under 1 credit a kill on average (" + String.format("%.2f", perKill) + ")", perKill < 1.0 && perKill > 0.4);
+        for (int step = 0; step <= DropRules.MAX_STEP; step++) {
+            Random a = new Random(step), b = new Random(step);
+            for (int i = 0; i < 500; i++) below &= DropRules.size(DropRules.strongbox(step, a)) * DropRules.BOX_TIMES == DropRules.strongbox(step, b);
+        }
+        check("a ship shot down pays a third of what the same ship pays taken whole", below);
+        // A Corsair's average worth a kill, beside a star: pocket change, as in Spore.
+        double perKill = DropRules.chance(ShipKind.FIGHTER) * mean(ShipKind.FIGHTER, 0);
+        check("a Corsair fighter pays about 1,400 of Spore's coins a kill on average (" + Math.round(perKill) + ")", perKill > SpaceTuning.small(100_000) / 80.0 && perKill < SpaceTuning.small(100_000) / 66.0);
     }
 
     /** Brief W1's three kinds, from their data files, beside a Corsair's numbers. */
     static void raidKinds() {
         NpcShip f = NpcShips.of(ShipKind.FIGHTER), b = NpcShips.of(ShipKind.BOMBER), r = NpcShips.of(ShipKind.RAIDER);
         check("each bundled file is its own kind", f.kind() == ShipKind.FIGHTER && b.kind() == ShipKind.BOMBER && r.kind() == ShipKind.RAIDER);
-        check("hulls and pools at step 1 (design 4.7): fighter 90/40, bomber 160/120, raider 100/30", f.hull() == 90 && f.shield() == 40
+        check("hulls and pools at step 0 (design 4.7): fighter 90/40, bomber 160/120, raider 100/30", f.hull() == 90 && f.shield() == 40
                 && b.hull() == 160 && b.shield() == 120 && r.hull() == 100 && r.shield() == 30);
         check("fighters are fast, bombers slow", f.speed() > r.speed() && r.speed() > b.speed());
         check("a fighter fires every 50 ticks", f.fireTicks() == 50 && f.accuracy() > 0 && f.accuracy() <= 1);
@@ -233,7 +233,7 @@ public final class ShipFightTests {
         check("raids grow with rank, from a fighter or two and a raider (" + most[10] + " at the top)", grows && most[1] == 3 && least[1] == 2 && most[10] == 8);
         check("a beginner's raid has no bomber", RankScale.bombers(1)[1] == 0 && RankScale.bombers(3)[1] == 1);
         check("strength runs from the first step at rank 1 to the last at 10", RankScale.step(1) == 0 && RankScale.step(10) == DropRules.MAX_STEP && RankScale.step(0) == 0 && RankScale.step(99) == DropRules.MAX_STEP);
-        check("a raid nobody met takes an eighth at first and a quarter at most", RankScale.taken(1) == 0.125 && RankScale.taken(10) == 0.25);
+        check("a raid nobody met takes a quarter at most, and an eighth of that at first", Math.abs(RankScale.taken(1) - 0.25 / 8) < 1e-9 && RankScale.taken(10) == 0.25);
     }
 
     static void flyingPack() {
@@ -257,11 +257,14 @@ public final class ShipFightTests {
 
     static void strength() {
         NpcShip f = NpcShips.of(ShipKind.FIGHTER);
-        check("hull and pool are the file's up to step 1, and half again at the top", f.hullAt(0) == 90 && f.hullAt(1) == 90 && f.hullAt(DropRules.MAX_STEP) == 135
-                && f.shieldAt(DropRules.MAX_STEP) == 60);
-        boolean grows = true;
-        for (int st = 1; st <= DropRules.MAX_STEP; st++) grows &= f.hullAt(st) >= f.hullAt(st - 1);
-        check("hulls never shrink with strength", grows && NpcShip.strength(99) == 1.5 && NpcShip.strength(-1) == 1);
+        double[] curve = {1, 1.5, 2.5, 4, 6, 8};
+        boolean spores = true, grows = true;
+        for (int st = 0; st <= DropRules.MAX_STEP; st++) spores &= Math.abs(SpaceTuning.curve(st) - curve[st]) < 1e-9;
+        check("six levels, 1 to 8", spores && DropRules.MAX_STEP == 5);
+        check("hull and pool are the file's at the first step, and eight times that at the top", f.hullAt(0) == 90 && f.hullAt(DropRules.MAX_STEP) == 720
+                && f.shieldAt(DropRules.MAX_STEP) == 320);
+        for (int st = 1; st <= DropRules.MAX_STEP; st++) grows &= f.hullAt(st) > f.hullAt(st - 1);
+        check("hulls grow with every step, and steps out of range are brought in", grows && NpcShip.strength(99) == NpcShip.strength(DropRules.MAX_STEP) && NpcShip.strength(-1) == 1);
     }
 
     static void minds() {
@@ -319,9 +322,9 @@ public final class ShipFightTests {
         check("heavy ships fire slowly", gun.fireTicks() >= FightModel.HEAVY_FIRE_TICKS && flag.fireTicks() >= FightModel.HEAVY_FIRE_TICKS);
         check("and charge where all can see first, the flagship for at least 30 ticks", gun.windupTicks() > 0 && flag.windupTicks() >= 30 && fighter.windupTicks() == 0);
         check("an interceptor is never weaker than a raid fighter", icpt.hull() >= fighter.hull() && icpt.shield() >= fighter.shield());
-        FightModel.Outcome weak = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 1), strong = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 4);
+        FightModel.Outcome weak = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 0), strong = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, DropRules.MAX_STEP);
         check("a stronger empire's ship takes longer", strong.seconds() > weak.seconds());
-        double one = FightModel.secondsToDown(NpcShips.of(ShipKind.FIGHTER), 1);
+        double one = FightModel.secondsToDown(NpcShips.of(ShipKind.FIGHTER), 0);
         check("a Corsair fighter takes 20 to 40 s alone (" + Math.round(one) + ")", one >= 20 && one <= 40);
     }
 

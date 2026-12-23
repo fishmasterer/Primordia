@@ -1,0 +1,48 @@
+# Winning a rival city: three bars and an offered price
+
+Step 1 of making the Civilization stage work as Spore's does. Rules: `core/civ/rival` (`Bar`, `Bars`, `RivalCityRules`,
+`CityPrice`), tested by `./gradlew civTests`. Numbers: `data/primordia/civ_tuning.json`, read through
+`core/civ/CivTuning`, so a data pack can change them.
+
+## The bars
+
+A town has three bars at each city it doesn't hold: **Trade**, **Influence** and **Force** (`TRADE`, `SWAY`, `FORCE` in
+code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`), times the city's trait.
+
+| Bar | Filled by | When full |
+| --- | --- | --- |
+| Trade | crates, Fairs | the city can be bought, and joins as a Partner |
+| Influence | Feasts, Songs, the Games, Temples, visitors, a parked banner mast | the city joins as Kindred; the Grand Festival can win it from 75 |
+| Force | a won siege, all at once | the city joins as Occupied |
+
+- Three online days without a crate and Trade falls 2 a day. The other two don't fall.
+- While the relation is -50 or worse, no bar passes 50. While another town holds the city, none passes 75.
+- Where one number is needed (who holds a free city, who is ahead in a contest, how many guards stand down) a town's
+  fullest bar counts, or its loyalty if it holds the city: `CityStanding.footing`.
+- **Loyalty** is only for a city you hold: how firmly. A city that rebels or is let go leaves what is left in the bar it
+  was won by.
+
+## Buying a city
+
+With Trade full, the town's leader or a steward talks to the market keeper and names one of five prices: 0.5, 0.75, 1,
+1.25 or 1.6 times the usual one. The usual price is 3000 a level (times 1.25 for a Merchant city), times the money scale (1: Spore's own numbers).
+What the city wants that day is hidden: 0.85 to 1.15 of the usual price, fixed by the town, the city and the town's online
+day. `B` is 1200 times the money scale.
+
+| The offer | The city | Relation |
+| --- | --- | --- |
+| at least `B` over what it wants | sells | +20 |
+| from `B / 10` under to `B` over | sells | no change |
+| up to `B` under | refuses | -10 |
+| more than `B` under | refuses | -30 |
+
+One offer an online day for each town. A refusal costs no money and leaves the bar full. The town's fund pays, or the
+buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third now earns a hint at the
+day's price instead of the old fixed-price buyout.
+
+What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
+
+## Old saves
+
+`SaveFormats.RIVAL_CITIES` v2 puts the one loyalty a town had at a city it doesn't hold into the bar of the route that
+brought in the most, or of the newest gain in the log, or Trade. Held cities keep their loyalty.

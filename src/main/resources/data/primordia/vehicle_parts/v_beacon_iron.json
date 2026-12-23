@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Iron beacon",
+  "description": "A slow turning light. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_nugget": 2, "minecraft:glowstone_dust": 1},
+  "join": ["down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [4, 0, 4, 12, 2, 12, "engine"],
+    [5, 2, 5, 11, 9, 11, "glass"],
+    [6.4, 3, 6.4, 9.6, 8, 9.6, "glow", {"do": "spin", "on": "speed", "axis": "y", "at": [8, 5, 8], "from": 3, "to": 6}],
+    [4, 9, 4, 12, 10.6, 12, "engine"]
+  ]
+}

@@ -146,6 +146,10 @@ public final class JournalScenes {
                     step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)),
                     step("Festivals.", "Invite it, then host at your Temple.", you(Spot.LEFT), item("minecraft:lectern", Spot.MID), wild(Spot.RIGHT)),
                     step("Force.", "Plant a War Banner by its gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:iron_sword", Spot.ABOVE_MID)))),
+            new Scene("dealings", List.of(
+                    step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
+                    step("Stand together.", "It goes to war beside you.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
@@ -212,9 +216,9 @@ public final class JournalScenes {
                     step("Waystations keep robbers off.", "20 materials guard the road.", you(Spot.LEFT), item("primordia:waystation", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("vehicles", List.of(
                     step("Build a Workshop first.", "Its Blueprint is at the Town Hall.", item("primordia:town_hall", Spot.LEFT), item("primordia:town_blueprint", Spot.MID), you(Spot.RIGHT)),
-                    step("Design at the Vehicle Workshop.", "A chassis, then parts.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Design at the Vehicle Workshop.", "A body, a bench and wheels, then a job.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
                     step("Pay the materials in person.", "Ready in 2 minutes, or 4 if heavy.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
-                    step("Heavy needs pulling power.", "A large body or a Spring engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
+                    step("Heavy needs pulling power.", "A large body or an engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),
@@ -355,7 +359,7 @@ public final class JournalScenes {
             new Scene("money", List.of(
                     step("Sell spice, or do a job.", "It goes straight into your purse.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Pay into your town's fund.", "Stewards buy stars with it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
-                    step("Change emeralds at a Trade Post.", "One for one, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+                    step("Change emeralds at a Trade Post.", "50 [money] each, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("deeds", List.of(
                     step("Your four lives settle your philosophy.", "It is fixed when Voyage begins.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), glyph("order_defend", Spot.ABOVE_MID)),
                     step("Press [key:power] at the helm.", "Your ship power, once a day.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),

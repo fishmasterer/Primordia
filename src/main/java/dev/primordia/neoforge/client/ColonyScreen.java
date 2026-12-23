@@ -33,7 +33,7 @@ import java.util.List;
  */
 public class ColonyScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 360, H = 226, TAB_W = 62, TAB_H = 18, CELL = 21, CELL_W = 29;
+    private static final int W = 360, H = 226, TAB_W = 62, TAB_H = 18, CELL = 15, CELL_W = 21, CELLS = 7;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
 
     private CompoundTag data;
@@ -199,7 +199,7 @@ public class ColonyScreen extends Screen {
         boolean all = Sanctuary.tier(counted) == Sanctuary.MILESTONES.size();
         g.drawString(font, Tidepool.tr(all ? "voyage.sanctuary.count_all" : "voyage.sanctuary.count", counted, Sanctuary.next(counted)), x, y, T.head(), false);
         int pays = s.getInt("Pays");
-        g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", pays, Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
+        g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", Tidepool.number(pays), Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
         y += 27;
         T.card(g, x, y, w, KIND_ROWS * KIND_H + 6);
         if (n == 0) {
@@ -310,9 +310,9 @@ public class ColonyScreen extends Screen {
     /** The plots drawn as they lie, north at the top, with the Outpost block in the middle. */
     private List<String> colony(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
         List<String> tip = List.of();
-        int x = f.x() + 12, y = f.y() + 46, side = CELL * 5 + 8;
+        int x = f.x() + 12, y = f.y() + 46, side = CELL * CELLS + 8;
         T.card(g, x, y, 156, side + 34);
-        int gx = x + (156 - CELL_W * 5) / 2 + 1, gy = y + 4;
+        int gx = x + (156 - CELL_W * CELLS) / 2 + 1, gy = y + 4;
         for (CityPlan.Plot p : CityPlan.plots(ColonyRules.RINGS)) {
             int cx = gx + cell(p.minX()) * CELL_W, cy = gy + cell(p.minZ()) * CELL;
             CompoundTag b = built(p);
@@ -320,13 +320,13 @@ public class ColonyScreen extends Screen {
             g.fill(cx, cy, cx + CELL_W - 2, cy + CELL - 2, 0x50101C2C);
             if (b != null) {
                 g.fill(cx + 1, cy + 1, cx + CELL_W - 3, cy + CELL - 3, (done ? 0xFF000000 : 0x60000000) | colour(b.getString("Kind")));
-                Tidepool.centred(g, font, Tidepool.tr("voyage.colony.short." + b.getString("Kind")), cx + CELL_W / 2 - 1, cy + 6, 0xFF12263E, false);
+                Tidepool.centred(g, font, Tidepool.tr("voyage.colony.short." + b.getString("Kind")), cx + CELL_W / 2 - 1, cy + 3, 0xFF12263E, false);
             }
             if (over(mx, my, cx, cy, CELL_W - 2, CELL - 2))
                 tip = b == null ? List.of(Tidepool.tr("voyage.colony.empty_plot")) : List.of(Tidepool.tr("voyage.colony.kind." + b.getString("Kind")),
                         Tidepool.tr(done ? "voyage.colony.does." + b.getString("Kind") : "voyage.colony.building"));
         }
-        g.fill(gx + 2 * CELL_W + 9, gy + 2 * CELL + 5, gx + 3 * CELL_W - 11, gy + 3 * CELL - 7, 0xFFF2C14E);
+        g.fill(gx + 3 * CELL_W + 6, gy + 3 * CELL + 3, gx + 4 * CELL_W - 8, gy + 4 * CELL - 5, 0xFFF2C14E);
         int cheer = data.getInt("Cheer"), ty = y + side + 2;
         g.drawString(font, Tidepool.tr("voyage.colony.cheer", (cheer > 0 ? "+" : "") + cheer), x + 8, ty, cheer < 0 ? BAD : cheer > 0 ? GOOD : T.text(), false);
         Tidepool.right(g, font, Tidepool.tr("voyage.colony.kin", data.getInt("Kin")), x + 148, ty, T.muted(), false);
@@ -359,15 +359,15 @@ public class ColonyScreen extends Screen {
         // A post that no longer buys this spice pays nothing: the spice waits in the store until the route is moved.
         boolean stalled = at >= 0 && posts().getCompound(at).getInt("Pays") == 0;
         String to = at < 0 ? Tidepool.tr("voyage.colony.keep") : stalled ? Tidepool.tr("voyage.colony.sells_none", posts().getCompound(at).getString("Name"))
-                : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), posts().getCompound(at).getInt("Pays"));
+                : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), Tidepool.number(posts().getCompound(at).getInt("Pays")));
         Tidepool.centred(g, font, Tidepool.fit(font, to, rw - 42), rx + rw / 2, by + 6, at < 0 ? T.text() : stalled ? BAD : GOOD, false);
         if (over(mx, my, rx + 20, by, rw - 40, 20)) tip = List.of(Tidepool.tr("voyage.colony.sell_tip"), Tidepool.tr("voyage.colony.sell_tip2"));
         return tip;
     }
 
-    /** Where a plot's north-west corner puts it on the drawing's five by five. */
+    /** Where a plot's north-west corner puts it on the drawing's seven by seven. */
     private static int cell(int min) {
-        return min < -10 ? 0 : min < 0 ? 1 : min < 10 ? 3 : 4;
+        return min < -20 ? 0 : min < -10 ? 1 : min < 0 ? 2 : min < 10 ? 4 : min < 20 ? 5 : 6;
     }
 
     private CompoundTag built(CityPlan.Plot p) {

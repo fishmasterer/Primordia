@@ -178,6 +178,8 @@ public final class Building {
     static boolean tribeMayClear(ServerLevel level, WorkOrder o, BlockPos pos, String block) {
         if (o.owner().kind() != dev.primordia.core.ownership.Owner.Kind.SETTLEMENT || matches(level, pos, block)) return true;
         if (dev.primordia.neoforge.tribe.TribeHuts.tribeOf(level.getServer(), o).isEmpty()) return true;
+        Optional<String> from = dev.primordia.neoforge.civ.TownRefits.from(level.getServer(), o);
+        if (from.isPresent()) return dev.primordia.neoforge.civ.TownRefits.mayClear(level, o, from.get(), pos, block);
         return dev.primordia.neoforge.tribe.TribeHuts.mayReplace(level, pos);
     }
 
@@ -321,13 +323,15 @@ public final class Building {
             if (bp.isEmpty()) continue;
             int reach = Math.max(bp.get().sizeX(), Math.max(bp.get().sizeY(), bp.get().sizeZ())) + 1;
             if (Math.abs(pos.getX() - o.x()) > reach || Math.abs(pos.getY() - o.y()) > reach || Math.abs(pos.getZ() - o.z()) > reach) continue;
+            Optional<String> from = dev.primordia.neoforge.civ.TownRefits.from(level.getServer(), o);
+            if (from.isPresent() && dev.primordia.neoforge.civ.TownRefits.wasThere(o, from.get(), pos, BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())) return true;
             for (Blueprint.Placement p : steps(bp.get(), o.turns())) {
                 if (p.isAir() || !posOf(o, p).equals(pos)) continue;
                 Optional<BlockState> want = stateOf(p.block());
                 if (want.isPresent() && want.get().getBlock() == state.getBlock()) return true;
             }
         }
-        return false;
+        return dev.primordia.neoforge.civ.TownDressLayer.dressing(level, pos, state);
     }
 
     /** No drops (items or experience) from a free building's own blocks; see {@link #freeBuildingBlock}. */

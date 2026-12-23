@@ -47,7 +47,7 @@ public final class HelpOut {
     static boolean free(CreatureEntity c, Tribe t) {
         String role = TribeRoles.roleOf(t, c.getUUID());
         if (role.equals(Roles.GUARD)) return false;
-        if (role.equals(Roles.IDLE)) return true;
+        if (role.equals(Roles.IDLE) || role.equals(Roles.EARTHWORKS)) return true; // the road is paved at dawn, so its crew has the day
         var a = Activities.of(c.getUUID());
         return a.job().equals(role) && (a.blocked() || a.rung() == Ladder.Rung.HELP_OUT);
     }

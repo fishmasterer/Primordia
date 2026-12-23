@@ -3,7 +3,7 @@
   "text": "Everything here runs from one shadow. Go to the stones at the middle of its ground and call it out.",
   "site": "stones",
   "dna": 120,
-  "pay": 36,
+  "pay": 1800,
   "gear": "jump_pack",
   "goals": [
     {

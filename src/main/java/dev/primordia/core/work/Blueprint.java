@@ -247,10 +247,10 @@ public final class Blueprint {
             "_button", "lever", "_sign", "_banner", "_trapdoor", "rail", "_pressure_plate", "flower_pot", "_candle", "candle",
             "item_frame", "painting", "vine", "_head", "_skull", "redstone_wire", "tripwire_hook", "_wall_fan", "lily_pad"};
 
-    /** Blocks that need a block under or behind them, so they go in last. */
+    /** Blocks that need a block under or behind them, and water, which needs its rim round it: they go in last. */
     public static boolean isAttached(String id) {
         String path = id.substring(id.indexOf(':') + 1);
         for (String s : ATTACHED_SUFFIXES) if (path.endsWith(s)) return true;
-        return path.startsWith("potted_");
+        return path.startsWith("potted_") || path.equals("water");
     }
 }

@@ -117,6 +117,7 @@ public final class RivalCityWorld {
         },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
+        CityLooks.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
@@ -129,7 +130,7 @@ public final class RivalCityWorld {
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(WORKER)) {
                 String role = e.getTarget().getPersistentData().getString(TAG_ROLE);
-                cityOf(e.getTarget()).ifPresent(id -> CityRequests.workerUsed(p, id, role.substring(WORKER.length()), p.getItemInHand(e.getHand())));
+                cityOf(e.getTarget()).filter(id -> !shut(p, id)).ifPresent(id -> CityRequests.workerUsed(p, id, role.substring(WORKER.length()), p.getItemInHand(e.getHand())));
                 e.setCanceled(true);
                 return;
             }
@@ -326,16 +327,14 @@ public final class RivalCityWorld {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, dev.primordia.core.civ.CityBuilder.Plan>> plans = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, CitySize>> planned = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
 
-    /** A city's look: its trait's kit in its biome's wood and the highlight colour nearest its species paint. */
+    /** The kit a city's wall and the posts on it stand in: its own, or the look of the town that holds it ({@link CityLooks}). */
     public static dev.primordia.core.civ.CityKit kit(ServerLevel level, RivalCity c) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
-        String biome = level.getBiome(new BlockPos(c.x(), c.y(), c.z())).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
-        return dev.primordia.core.civ.CityKit.of(look, dev.primordia.core.civ.CityKit.biomeWood(biome, look), dev.primordia.core.civ.CityKit.nearestColour(c.colour()));
+        return dev.primordia.core.civ.TownForms.kit(CityLooks.pieces(level, c).get(dev.primordia.core.civ.CityDress.WALL));
     }
 
     static dev.primordia.core.civ.CityBuilder.Plan plan(ServerLevel level, RivalCity c, CitySize size) {
         if (planned.get().get(c.id()) != size || !plans.get().containsKey(c.id())) {
-            plans.get().put(c.id(), dev.primordia.core.civ.CityBuilder.build(kit(level, c), size, (int) c.id().getLeastSignificantBits()));
+            plans.get().put(c.id(), CityLooks.plan(level, c, size));
             planned.get().put(c.id(), size);
         }
         return plans.get().get(c.id());
@@ -756,6 +755,8 @@ public final class RivalCityWorld {
             public dev.primordia.core.civ.CityKit.Look look() { return dev.primordia.core.civ.CityKit.Look.of(c.founded()); }
             public CitySize built() { return builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null); }
 
+            public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), built); }
+
             public Map<Integer, CreatureEntity> out() {
                 Map<Integer, CreatureEntity> by = new HashMap<>();
                 for (UUID id : list)
@@ -771,6 +772,7 @@ public final class RivalCityWorld {
             }
 
             public void goIn(CreatureEntity e) { send(level.getServer(), c.id(), e); }
+            public boolean sheltering() { return besieged(level.getServer(), c.id()); }
         }, level.getDayTime());
     }
 
@@ -783,26 +785,55 @@ public final class RivalCityWorld {
         dev.primordia.core.civ.CityKit.Look look();
         /** The size that stands, whose houses they live in; null while nothing does. */
         @Nullable CitySize built();
+        /** Where each of its houses is entered from. */
+        default List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityBuilder.doors(look(), built); }
         /** The citizens out now, by index. */
         Map<Integer, CreatureEntity> out();
         /** Shows a citizen at a spot; null if it can't be. */
         @Nullable CreatureEntity comeOut(int index, BlockPos at);
         /** Takes a shown citizen out of the world: gone indoors, or no longer wanted. */
         void goIn(CreatureEntity e);
+        /** Whether everyone, the night watch too, should be indoors now. */
+        default boolean sheltering() { return false; }
     }
+
+    /** Whether a siege's night is being fought at a city: only its defenders are out of doors. */
+    static boolean besieged(MinecraftServer server, UUID city) {
+        return dev.primordia.neoforge.civ.war.Sieges.on(server, city).filter(dev.primordia.neoforge.civ.war.Sieges.Siege::fighting).isPresent();
+    }
+
+    /** Runs a citizen to its door; true once it is in. One that can't get there is let in where it stands after {@link #SHELTER_TICKS}. */
+    private static boolean sheltered(ServerLevel level, CreatureEntity e, @Nullable BlockPos door) {
+        var t = e.getPersistentData();
+        long now = level.getGameTime();
+        if (!t.contains(TAG_SHELTER)) t.putLong(TAG_SHELTER, now + SHELTER_TICKS);
+        if (door == null || now >= t.getLong(TAG_SHELTER) || e.position().distanceTo(Vec3.atBottomCenterOf(door)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) return true;
+        e.restrictTo(door, 1);
+        e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 1.3);
+        return false;
+    }
+
+    private static final String TAG_SHELTER = "PrimordiaShelterBy";
+    private static final int SHELTER_TICKS = 15 * 20;
 
     /** The day of any city's townsfolk, at a time of day there. */
     public static void townsfolk(ServerLevel level, Streets c, long time) {
         CitySize built = c.built();
-        List<int[]> doors = built == null ? List.of() : dev.primordia.core.civ.CityBuilder.doors(c.look(), built);
+        List<int[]> doors = built == null ? List.of() : c.doors(built);
         int want = Math.min(dev.primordia.core.civ.rival.CityRoutine.shown(c.citizens()), Math.max(1, c.citizens()));
         Map<Integer, CreatureEntity> by = c.out();
         RandomSource rng = level.getRandom();
         for (int i = 0; i < want || by.keySet().stream().anyMatch(k -> k >= want); i++) {
             CreatureEntity e = by.get(i);
             if (i >= want) { if (e != null) c.goIn(e); continue; }
+            boolean hides = c.sheltering();
+            if (hides && e == null) continue;
             int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
             BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
+            if (hides) {
+                if (sheltered(level, e, door)) c.goIn(e);
+                continue;
+            }
             var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i, level.isRaining());
             switch (phase) {
                 case HOME -> { if (e != null) c.goIn(e); }
@@ -865,13 +896,12 @@ public final class RivalCityWorld {
      * nearest house in the morning and over to work, back to that house at dusk and in through its door.
      */
     static void workers(ServerLevel level, RivalCity c, CitySize size) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
-        List<int[]> doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
+        List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
-            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(look, size, w);
+            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w);
             if (job.isEmpty()) continue;
             int index = dev.primordia.core.civ.rival.CityRoutine.WORKER + n;
             if (n++ >= WORKERS) break;
@@ -884,6 +914,10 @@ public final class RivalCityWorld {
                 if (dist < best) { best = dist; door = new BlockPos(c.x() + d[0], c.y() + 1, c.z() + d[1]); }
             }
             CreatureEntity e = shownAs(level.getServer(), list, role);
+            if (besieged(level.getServer(), c.id())) {
+                if (e != null && sheltered(level, e, door)) send(level.getServer(), c.id(), e);
+                continue;
+            }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
             if (level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
             switch (phase) {
@@ -918,12 +952,11 @@ public final class RivalCityWorld {
     }
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
-    public static List<Map.Entry<String, String>> jobs(RivalCity c, CitySize size) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
+    public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize size) {
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(look, size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
         }
         return out;
     }
@@ -1049,6 +1082,13 @@ public final class RivalCityWorld {
         else dev.primordia.neoforge.civ.TownsMenu.open(p, c.id().toString());
     }
 
+    /** Whether a city trades with nobody because it is besieged; tells the player so (playtest 23 Dec: its keeper went on selling). */
+    static boolean shut(ServerPlayer p, UUID city) {
+        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isEmpty()) return false;
+        Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.market_shut", RivalCityData.get(p.server).get(city).map(RivalCity::name).orElse("?"));
+        return true;
+    }
+
     /**
      * The market keeper: use it holding a full crate (on an open route) to
      * deliver it; otherwise it talks on its own screen, where its goods are bought, emeralds are changed, trade routes open and deals are signed (playtest 19 Dec:
@@ -1056,7 +1096,7 @@ public final class RivalCityWorld {
      */
     static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held, Entity keeper) {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
-        if (found.isEmpty()) return;
+        if (found.isEmpty() || shut(p, city)) return;
         RivalCity c = found.get();
         RivalCities.meet(p);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
@@ -1079,6 +1119,11 @@ public final class RivalCityWorld {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
         if (found.isEmpty()) return;
         RivalCity c = found.get();
+        // No talks under siege (playtest 23 Dec): the chief's answer is its last stand, once the square is taken.
+        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isPresent()) {
+            if (!dev.primordia.neoforge.civ.war.Sieges.onDuty(chief)) Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.chief_silent", c.name());
+            return;
+        }
         RivalCities.meet(p);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         Optional<CityStanding> standing = town.flatMap(t -> RivalCityData.get(p.server).existing(c.id(), t.id()));
@@ -1089,7 +1134,7 @@ public final class RivalCityWorld {
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
                 standing.map(CityStanding::attacked).orElse(false), want, salt);
         // The chief's words on a screen of their own, the chief drawn beside them (playtest 19 Dec).
-        CityTalk.chief(p, c, chief, lines);
+        CityTalk.chief(p, c, chief, town, lines);
     }
 
     public static String itemName(String id) {
@@ -1103,6 +1148,7 @@ public final class RivalCityWorld {
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);
+        CityLooks.Data.get(server).remove(city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

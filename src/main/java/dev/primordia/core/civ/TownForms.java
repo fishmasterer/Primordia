@@ -6,16 +6,19 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Your own town's buildings in the city-design spec's forms (sections 10 and 12, decision 4): the same houses and
  * ward buildings the rival cities stand in, in the timber look with your biome's wood, turned into blueprints your
- * builders raise block by block. A House fills a 7 x 7 plot; a Granary, Market, Barracks, Workshop or Temple placed in
- * a free ward fills the whole 14 x 14 of it. The Watchtower and the Spire keep their own blueprints.
+ * builders raise block by block. A House fills a 7 x 7 plot; a Granary, Market, Barracks, Workshop, Temple, Playhouse
+ * or Works placed in a free ward fills the whole 14 x 14 of it. The Watchtower, the civic objects and the Spire keep their own blueprints.
  *
- * <p>A town may swap the timber look for a trait's (Merchant, Devout, Martial, Builder or Hermit: its stone, plaster
- * and roofs). A form's palette is then {@code "martial:spruce"}; the timber look's is just the wood, as before.
+ * <p>A town picks one of the six looks and a colour when its Hall is placed. A form's palette is then
+ * {@code "martial:spruce"}, or {@code "martial:spruce:cyan"} in a colour other than the look's own; the timber look's
+ * is just the wood.
  */
 public final class TownForms {
     private TownForms() {}
@@ -30,11 +33,17 @@ public final class TownForms {
     public static final int LOT = CityGrid.LOT, WARD = CityGrid.WARD;
     /** The same seed for every town, so a form's blueprint never changes under an order. */
     static final int SEED = 7;
+    /** Storeys of a House raised as far as it goes. */
+    public static final int TALL = 3;
+    /** How many kinds of House stand side by side. */
+    public static final int VARIANTS = 4;
+    /** The colours a town may fly: the eight that stay apart on a map and a banner. */
+    public static final List<String> COLOURS = dev.primordia.core.tribe.CampPlan.COLOURS;
 
     /** Whether a kind fills a whole ward when it is placed in a free one. */
     public static boolean wardSized(TownBuilding kind) {
         return switch (kind) {
-            case GRANARY, MARKET, BARRACKS, WORKSHOP, TEMPLE -> true;
+            case GRANARY, MARKET, BARRACKS, WORKSHOP, TEMPLE, PLAYHOUSE, WORKS -> true;
             default -> false;
         };
     }
@@ -44,53 +53,139 @@ public final class TownForms {
         return kind == TownBuilding.HOUSE;
     }
 
-    /** The form's blueprint id for a kind in a palette (a wood for the timber look, else "look:wood"). */
+    /**
+     * One form: a building in a palette, over a plot or a whole ward. A House also has a {@code variant} (what sets it
+     * apart from the house next door, {@link #variantOf}) and its {@code storeys}. A form's blueprint never changes, so
+     * a work order can name it: a change to a standing building is a new form with a new id.
+     */
+    public record Form(TownBuilding kind, String palette, boolean ward, int variant, int storeys) {
+        /** The blueprint id. The plain two-storey form in a look's own colour keeps the id it always had. */
+        public String id() {
+            String colour = colourOf(palette);
+            return TownForms.id(kind, TownForms.palette(look(palette), woodOf(palette)), ward) + (colour == null ? "" : "/" + colour)
+                    + (variant == 0 ? "" : "/v" + variant) + (storeys == STOREYS ? "" : "/s" + storeys);
+        }
+
+        public Form in(String newPalette) {
+            return new Form(kind, newPalette, ward, variant, storeys);
+        }
+
+        public Form raised() {
+            return new Form(kind, palette, ward, variant, TALL);
+        }
+
+        /** Whether it is a House that can still take its third storey. */
+        public boolean mayRise() {
+            return kind == TownBuilding.HOUSE && storeys < TALL;
+        }
+
+        public Blueprint blueprint() {
+            return TownForms.blueprint(this);
+        }
+    }
+
+    /** Reads a form's blueprint id; empty for anything that isn't one. */
+    public static Optional<Form> parse(String id) {
+        if (id == null || !id.startsWith(PREFIX)) return Optional.empty();
+        String[] parts = id.substring(PREFIX.length()).split("/", -1);
+        String style = parts[0];
+        int cut = style.indexOf('_');
+        Optional<TownBuilding> kind = cut < 0 ? Optional.empty() : TownBuilding.byId(style.substring(0, cut));
+        if (kind.isEmpty()) return Optional.empty();
+        style = style.substring(cut + 1);
+        boolean ward = style.startsWith("ward_");
+        if (ward) style = style.substring("ward_".length());
+        if (ward ? !wardSized(kind.get()) : !plotForm(kind.get())) return Optional.empty();
+        CityKit.Look look = CityKit.Look.HEARTH;
+        for (CityKit.Look l : CityKit.Look.values())
+            if (l != CityKit.Look.HEARTH && style.startsWith(l.name().toLowerCase(Locale.ROOT) + "_")) look = l;
+        String wood = look == CityKit.Look.HEARTH ? style : style.substring(look.name().length() + 1);
+        if (!WOODS.contains(wood)) return Optional.empty();
+        String colour = null;
+        int variant = 0, storeys = STOREYS;
+        for (int i = 1; i < parts.length; i++) {
+            if (COLOURS.contains(parts[i])) colour = parts[i];
+            else if (plotForm(kind.get()) && parts[i].matches("v[1-" + (VARIANTS - 1) + "]")) variant = parts[i].charAt(1) - '0';
+            else if (plotForm(kind.get()) && parts[i].equals("s" + TALL)) storeys = TALL;
+            else return Optional.empty();
+        }
+        Form f = new Form(kind.get(), palette(look, wood, colour), ward, variant, storeys);
+        return f.id().equals(id) ? Optional.of(f) : Optional.empty(); // one id for one form
+    }
+
+    /** What sets a House apart, by its plot: plain, a shopfront, gable to the street, or both; never the same as next door. */
+    public static int variantOf(CityPlan.Plot plot) {
+        return Math.floorMod(plot.quarter().ordinal() + plot.ex() + 2 * plot.ez(), VARIANTS);
+    }
+
+    /** The form a kind takes on a plot. */
+    public static Form form(TownBuilding kind, String palette, boolean ward, CityPlan.Plot plot) {
+        return new Form(kind, palette, ward, kind == TownBuilding.HOUSE ? variantOf(plot) : 0, STOREYS);
+    }
+
+    /** The plain form's blueprint id for a kind in a palette, in the look's own colour. */
     public static String id(TownBuilding kind, String palette, boolean ward) {
         CityKit.Look look = look(palette);
         String wood = woodOf(palette);
-        String style = look == CityKit.Look.HEARTH ? wood : look.name().toLowerCase(java.util.Locale.ROOT) + "_" + wood;
+        String style = look == CityKit.Look.HEARTH ? wood : look.name().toLowerCase(Locale.ROOT) + "_" + wood;
         return PREFIX + kind.id + (ward ? "_ward_" : "_") + style;
     }
 
-    /** A town's palette: the wood alone in the timber look, else the look and the wood. */
+    /** A town's palette in its look's own colour: the wood alone in the timber look, else the look and the wood. */
     public static String palette(CityKit.Look look, String wood) {
         if (look == null || look == CityKit.Look.HEARTH) return wood(wood);
-        return look.name().toLowerCase(java.util.Locale.ROOT) + ":" + wood(wood);
+        return look.name().toLowerCase(Locale.ROOT) + ":" + wood(wood);
     }
 
-    /**
-     * The looks a town may build in: always the timber look, and a trait's once the town holds a city of that trait
-     * (it learns their builders' ways).
-     */
-    public static java.util.List<CityKit.Look> looksOpen(java.util.Collection<dev.primordia.core.civ.rival.RivalTrait> held) {
-        java.util.List<CityKit.Look> out = new ArrayList<>();
-        out.add(CityKit.Look.HEARTH);
-        for (CityKit.Look l : CityKit.Look.values())
-            if (l != CityKit.Look.HEARTH && held.stream().anyMatch(t -> CityKit.Look.of(t) == l)) out.add(l);
-        return out;
+    /** A town's palette in a colour it chose: {@code "martial:spruce:cyan"}. The look's own colour is left out. */
+    public static String palette(CityKit.Look look, String wood, String colour) {
+        CityKit.Look l = look == null ? CityKit.Look.HEARTH : look;
+        if (colour == null || !COLOURS.contains(colour) || colour.equals(l.defaultColour)) return palette(l, wood);
+        return l.name().toLowerCase(Locale.ROOT) + ":" + wood(wood) + ":" + colour;
+    }
+
+    /** The same palette in another colour (null for the look's own). */
+    public static String recoloured(String palette, String colour) {
+        return palette(look(palette), woodOf(palette), colour);
     }
 
     /** A palette's look: the timber look unless one is named. */
     public static CityKit.Look look(String palette) {
         if (palette == null || palette.indexOf(':') < 0) return CityKit.Look.HEARTH;
-        String name = palette.substring(0, palette.indexOf(':')).toUpperCase(java.util.Locale.ROOT);
-        for (CityKit.Look l : CityKit.Look.values()) if (l.name().equals(name)) return l;
-        return CityKit.Look.HEARTH;
+        return lookNamed(palette.substring(0, palette.indexOf(':'))).orElse(CityKit.Look.HEARTH);
+    }
+
+    /** The look with this name, whatever its case. */
+    public static Optional<CityKit.Look> lookNamed(String name) {
+        for (CityKit.Look l : CityKit.Look.values()) if (l.name().equalsIgnoreCase(name)) return Optional.of(l);
+        return Optional.empty();
     }
 
     /** A palette's wood. */
     public static String woodOf(String palette) {
-        return wood(palette == null ? null : palette.substring(palette.indexOf(':') + 1));
+        if (palette == null) return wood(null);
+        String[] p = palette.split(":");
+        return wood(p.length == 1 ? p[0] : p[1]);
+    }
+
+    /** The colour a palette names, or null for its look's own. */
+    public static String colourOf(String palette) {
+        String[] p = palette == null ? new String[0] : palette.split(":");
+        return p.length == 3 && COLOURS.contains(p[2]) ? p[2] : null;
     }
 
     /** A palette's kit. */
     public static CityKit kit(String palette) {
-        return CityKit.of(look(palette), woodOf(palette), null);
+        return CityKit.of(look(palette), woodOf(palette), colourOf(palette));
     }
 
     /** The palette a town in a biome gets in a look: the look's wood in that biome (spec section 3). */
     public static String paletteIn(String biomeId, CityKit.Look look) {
-        return palette(look, CityKit.biomeWood(biomeId, look));
+        return paletteIn(biomeId, look, null);
+    }
+
+    public static String paletteIn(String biomeId, CityKit.Look look, String colour) {
+        return palette(look, CityKit.biomeWood(biomeId, look), colour);
     }
 
     /** A known wood, or the timber look's own. */
@@ -104,11 +199,13 @@ public final class TownForms {
             case MARKET -> CityWards.Kind.MARKET_HALL;
             case BARRACKS -> CityWards.Kind.BARRACKS;
             case WORKSHOP -> CityWards.Kind.WORKSHOP;
+            case PLAYHOUSE -> CityWards.Kind.PLAYHOUSE;
+            case WORKS -> CityWards.Kind.WORKS;
             default -> CityWards.Kind.TEMPLE;
         };
     }
 
-    /** Every form, by id: the House and each ward-sized kind, in every wood. */
+    /** The plain forms, by id: the House and each ward-sized kind, in every look and wood. The rest are made when asked for ({@link #parse}). */
     public static Map<String, Blueprint> all() {
         Map<String, Blueprint> out = new LinkedHashMap<>();
         for (CityKit.Look look : CityKit.Look.values())
@@ -126,13 +223,16 @@ public final class TownForms {
      * middle of its ground layer. The ground layer is part of it; grass and flowers on the two layers above are
      * cleared where the form leaves the ground open.
      */
-    public static Blueprint blueprint(TownBuilding kind, String palette, boolean ward) {
+    static Blueprint blueprint(Form form) {
+        TownBuilding kind = form.kind();
+        String palette = form.palette();
+        boolean ward = form.ward();
         CityKit k = kit(palette);
         CityBuilder.Plan p = new CityBuilder.Plan(64);
         int n = ward ? WARD : LOT;
         // Turned twice, the spec's forms (written front to the south) face north.
         if (ward) CityWards.build(p, k, wardKind(kind), 0, 0, 2, STOREYS, SEED);
-        else CityBuilder.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, STOREYS, false, SEED);
+        else CityBuilder.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, form.storeys(), form.variant() % 2 == 1, form.variant() >= 2, SEED);
         int top = 0;
         Map<Long, String> at = new HashMap<>();
         p.forEach((x, y, z, b) -> {
@@ -167,6 +267,11 @@ public final class TownForms {
         String name = (ward ? kind.displayName + " (ward)" : kind.displayName) + ", " + woodOf(palette).replace('_', ' ')
                 + (look == CityKit.Look.HEARTH ? "" : ", " + look.displayName);
         return Blueprint.of(name, keys, layers, new int[] {n / 2, 0, n / 2});
+    }
+
+    /** The plain form of a kind as a blueprint. */
+    public static Blueprint blueprint(TownBuilding kind, String palette, boolean ward) {
+        return blueprint(new Form(kind, palette, ward, 0, STOREYS));
     }
 
     static long key(int x, int y, int z) {

@@ -287,7 +287,7 @@ public final class DeepTests {
                 WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, false, true, true, Optional.empty())).equals(Optional.of("anothers_star"))
                         && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, false, false, false, Optional.of("pact"))).equals(Optional.of("no_war"))
                         && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, false, false, true, Optional.of("pact"))).equals(Optional.of("pact")));
-        check("a charge is Spore's 5,000,000", WorldBreaking.PRICE == 320);
+        check("a charge is Spore's 5,000,000", WorldBreaking.PRICE == 16_000);
         check("a look meets a ball at its near side", Math.abs(WorldBreaking.meets(0, 0, 0, 1, 0, 0, 100, 0, 0, 20) - 80) < 1e-9);
         check("not beside it, behind or from inside", WorldBreaking.meets(0, 0, 0, 1, 0, 0, 100, 30, 0, 20) < 0 && WorldBreaking.meets(0, 0, 0, -1, 0, 0, 100, 0, 0, 20) < 0 && WorldBreaking.meets(100, 0, 0, 1, 0, 0, 100, 0, 0, 20) < 0);
         check("the rubble is always the same and stays where the planet was", WorldBreaking.rubble(24, 5).equals(WorldBreaking.rubble(24, 5)) && WorldBreaking.rubble(24, 5).stream().allMatch(l -> Math.hypot(l.x(), l.z()) <= 25 && Math.abs(l.y()) <= 7));

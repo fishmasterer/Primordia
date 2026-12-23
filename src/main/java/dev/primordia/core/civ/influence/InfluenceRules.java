@@ -57,17 +57,19 @@ public final class InfluenceRules {
 
     /**
      * A player town's Renown from its finished buildings: each Temple is a landmark, each district its buildings name
-     * counts once, and the town's cheer (good district links) counts double. {@code kindred} is the summed Renown of
+     * counts once, civic objects not at all, and the town's cheer (good district links) counts double. {@code kindred} is the summed Renown of
      * the Kindred cities it holds (3.7).
      */
     public static Renown town(Collection<TownBuilding> finished, int level, int cheer, int kindred) {
         Set<TownBuilding.District> d = EnumSet.noneOf(TownBuilding.District.class);
-        int landmarks = 0;
+        int landmarks = 0, buildings = 0;
         for (TownBuilding b : finished) {
+            if (b.civic()) continue;
+            buildings++;
             d.add(b.district);
             if (b == TownBuilding.TEMPLE) landmarks++;
         }
-        return new Renown(landmarks, d.size(), finished.size(), level, cheer, kindred);
+        return new Renown(landmarks, d.size(), buildings, level, cheer, kindred);
     }
 
     /** A rival city's Renown, by the same sum. */
@@ -328,7 +330,7 @@ public final class InfluenceRules {
     /** The share of buyers after the guests' market wants; the rest want everyday goods. */
     public static final double WANTED_BUYER = 0.6;
     /** Money a sale pays into the town's fund, and the extra for a good the city's board wants. */
-    public static final int FAIR_PAY = 2, FAIR_WANT_PAY = 1;
+    public static final int FAIR_PAY = 100, FAIR_WANT_PAY = 50;
 
     /** A buyer's order: an item id, how many, and whether the city's board wants it. */
     public record Lot(String item, int count, boolean wanted) {
@@ -366,9 +368,9 @@ public final class InfluenceRules {
 
     public static final int GRAND_LOYALTY = 75, GRAND_HONOURED = 2, GRAND_STARS = 2;
 
-    /** A city that has been guest of honour twice and stands at 75 or more sends an envoy. */
-    public static boolean envoy(int loyalty, int honoured) {
-        return loyalty >= GRAND_LOYALTY && honoured >= GRAND_HONOURED;
+    /** A city that has been guest of honour twice and whose Influence bar is at 75 or more sends an envoy. */
+    public static boolean envoy(int influence, int honoured) {
+        return influence >= GRAND_LOYALTY && honoured >= GRAND_HONOURED;
     }
 
     /** It joins that night if it was the only guest of honour and the festival scored two stars or more. */

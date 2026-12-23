@@ -44,6 +44,7 @@ to another loader only needs a new `neoforge`-style layer.
 - `PROJECT_CONTEXT.md`: architecture and handoff notes.
 - `ROADMAP.md`: design rules, where things stand and what comes next.
 - `docs/rival-chiefs.md`: how rival chiefs fight, and what war parties and vehicles do to them.
+- `docs/vehicles.md`: how vehicles are made of parts, and what each kind of part does.
 - `docs/shipyard.md`: ships built from modules, and how to add one.
 - `docs/ui-kit.md`: how every screen and the HUD are drawn.
 - `docs/events.md`: events for add-ons.
@@ -56,6 +57,6 @@ Commands are for testing and server admins only (op level 2); no feature needs o
 `/primordia help` lists them all in game, each clickable. Playtesting tools: `debug` (a live overlay of hidden
 state: your stage, tribe and town stock, rival meters, and the AI goal and target of whatever you look at),
 `inspect`, `report` (a state dump file for bug reports), `stock <resource> <n>`, `finish` (complete buildings under
-way), `days <n>`, `summon alpha|apex|giant|rival_tribe|rival_city|visitor`, `relation <value> <rival>` and
-`loyalty <value> <city>`.
+way), `days <n>`, `summon alpha|apex|giant|rival_tribe|rival_city|visitor`, `relation <value> <rival>`,
+`loyalty <value> <city>` and `bar <trade|influence|force> <value> <city>`.
 `./gradlew runClient -PquickPlay=<save>` opens a single-player save straight away.

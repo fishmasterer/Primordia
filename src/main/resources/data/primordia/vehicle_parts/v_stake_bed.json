@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Stake bed",
+  "description": "8 cargo, and one load can stand on it. 5 hull.",
+  "mass": 5,
+  "cost": {"#minecraft:planks": 4, "minecraft:stick": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "body", "kin": "bed", "hull": 5, "cargo": 8, "bed": true},
+  "boxes": [
+    [0, 7, 0, 16, 10, 16, "wood"],
+    [0, 10, 0.5, 1.2, 20, 2.1, "wood"],
+    [0, 10, 5, 1.2, 20, 6.6, "wood"],
+    [0, 10, 9.5, 1.2, 20, 11.1, "wood"],
+    [0, 10, 14, 1.2, 20, 15.6, "wood"],
+    [14.8, 10, 0.5, 16.0, 20, 2.1, "wood"],
+    [14.8, 10, 5, 16.0, 20, 6.6, "wood"],
+    [14.8, 10, 9.5, 16.0, 20, 11.1, "wood"],
+    [14.8, 10, 14, 16.0, 20, 15.6, "wood"],
+    [0.2, 12, 0, 1.0, 13.6, 16, "hull"],
+    [0.2, 16, 0, 1.0, 17.6, 16, "hull"],
+    [15, 12, 0, 15.8, 13.6, 16, "hull"],
+    [15, 16, 0, 15.8, 17.6, 16, "hull"]
+  ]
+}

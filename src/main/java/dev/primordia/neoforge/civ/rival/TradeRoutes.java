@@ -84,6 +84,8 @@ public final class TradeRoutes {
     /** The grade deliveries count at today: a Mercantile town's new route runs at Road for its first 3 days (2.3). */
     public static TradeRoute.Grade grade(MinecraftServer server, UUID city, Town town) {
         TradeRoute.Grade g = TradeRoute.Grade.of(get(server, city, town.id(), TradeRoute.GRADE));
+        // A road the Earthworks crew paved end to end is a Road without a grading ride (roads design, step 2).
+        if (g.ordinal() < TradeRoute.Grade.ROAD.ordinal() && dev.primordia.neoforge.civ.road.Roads.paved(server, town.id(), city)) g = TradeRoute.Grade.ROAD;
         boolean fresh = online(server, town.id()) - get(server, city, town.id(), "opened") < 3;
         if (town.style() == TownStyle.MERCANTILE && fresh && g.ordinal() < TradeRoute.Grade.ROAD.ordinal()) return TradeRoute.Grade.ROAD;
         return g;
@@ -107,6 +109,7 @@ public final class TradeRoutes {
             out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
+        if (Dealings.paused(server, c.id(), town.id())) out.add("Stopped: your leader or a steward can start it again with its chief.");
         TradeRoute.Grade g = grade(server, c.id(), town);
         out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id())) + ".");
         if (g != TradeRoute.Grade.RAIL)
@@ -114,7 +117,7 @@ public final class TradeRoutes {
         OptionalDouble gap = dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, c);
         out.add(gap.isEmpty() ? "  Road: guarded by Waystations all the way."
                 : "  Road: unguarded near " + dev.primordia.neoforge.civ.travel.Waystations.where(
-                        dev.primordia.neoforge.civ.travel.Waystations.point(town, c, gap.getAsDouble())) + ". Robbers can strike there; a Waystation guards it.");
+                        dev.primordia.neoforge.civ.travel.Waystations.point(server, town, c, gap.getAsDouble())) + ". Robbers can strike there; a Waystation guards it.");
         out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The third crate in a row of the same item counts half.");
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
@@ -122,7 +125,7 @@ public final class TradeRoutes {
         out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + ". " + KeeperMarket.offer(server, c, town));
         out.add("Deliveries made: " + get(server, c.id(), town.id(), TradeRoute.DELIVERIES) + ".");
         int kept = Integer.bitCount(get(server, c.id(), town.id(), dev.primordia.core.civ.rival.TradeContracts.DONE));
-        out.add("Contracts kept: " + kept + "/3. A new one is offered at loyalty " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "
+        out.add("Contracts kept: " + kept + "/3. A new one is offered with the Trade bar at " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "
                 + dev.primordia.core.civ.rival.TradeContracts.AT[1] + " and " + dev.primordia.core.civ.rival.TradeContracts.AT[2] + ".");
         TradeDeals.status(server, c, town).ifPresentOrElse(st -> out.add("  " + st), () -> out.add("  No contract on offer right now."));
         return out;
@@ -194,7 +197,9 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.STREAK, streakItem == code ? streak + 1 : 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
+        Dealings.put(server, cityId, town.id(), dev.primordia.core.civ.rival.CityDealings.PAUSE_USED, 0);
         if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
+        dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c.get()); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
         return Optional.of(new Delivered(w, gained));
     }
@@ -203,6 +208,10 @@ public final class TradeRoutes {
     static void handOver(ServerPlayer p, RivalCity c, ItemStack held) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) return;
+        if (Dealings.paused(p.server, c.id(), t.get().id())) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.is_stopped", c.name());
+            return;
+        }
         String item = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         if (held.getCount() < TradeRoute.CRATE) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.delivery_crate_one_item", TradeRoute.CRATE);
@@ -224,8 +233,9 @@ public final class TradeRoutes {
     static void tell(ServerPlayer p, RivalCity c, Town t, Delivered d) {
         String why = d.worth().wanted() ? "it wanted that" : "not a want";
         if (d.worth().full()) why += ", but it has plenty now";
-        int loyalty = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id())).loyalty();
-        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, d.loyaltyGained(), loyalty, TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
+        var s = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id()));
+        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, s.holds() ? "loyalty" : "Trade", d.loyaltyGained(),
+                s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
     }
 
     // ---- crews ------------------------------------------------------------------------------------------------
@@ -242,7 +252,7 @@ public final class TradeRoutes {
         if (stores.isEmpty()) return 0; // no finished Market with a chest: no crews
         int made = 0;
         for (UUID cityId : data.atlas(town.id())) {
-            if (!isOpen(server, cityId, town.id()) || Robbery.holds(server, town.id(), cityId)) continue;
+            if (!isOpen(server, cityId, town.id()) || Dealings.paused(server, cityId, town.id()) || Robbery.holds(server, town.id(), cityId)) continue;
             Optional<RivalCity> c = data.get(cityId);
             if (c.isEmpty()) continue;
             // A cargo vehicle that knows this road, parked at the Market: its hold goes first and it carries more (caravan-design.md).
@@ -317,6 +327,11 @@ public final class TradeRoutes {
             Blocks.POLISHED_DEEPSLATE, Blocks.BRICKS, Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.MUD_BRICKS,
             Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.ANDESITE, Blocks.DIORITE, Blocks.GRANITE);
 
+    /** Whether a block counts as road for grading, and for a road crew skipping a stretch paved by hand. */
+    public static boolean isRoadBlock(BlockState s) {
+        return road(s);
+    }
+
     static boolean road(BlockState s) {
         return ROAD.contains(s.getBlock()) || s.is(BlockTags.SLABS) || s.is(BlockTags.STAIRS);
     }
@@ -331,10 +346,12 @@ public final class TradeRoutes {
         Optional<Claimant> owner = Claims.ownerAt(p.server, p.level().dimension(), p.blockPosition());
         if (owner.isPresent() && owner.get().equals(new Claimant(Claimant.SETTLEMENT, t.get().id()))) {
             rides.get().put(p.getUUID(), new Ride(0, 0, 0));
+            dev.primordia.neoforge.civ.road.Roads.rideHome(p);
             return;
         }
         Ride r = rides.get().get(p.getUUID());
         if (r == null) return;
+        if (owner.isEmpty() || !owner.get().kind().equals(Claimant.CITY)) dev.primordia.neoforge.civ.road.Roads.rideStep(p);
         if (owner.isPresent() && owner.get().kind().equals(Claimant.CITY)) {
             rides.get().remove(p.getUUID());
             arrive(p, t.get(), owner.get().id(), r);
@@ -357,6 +374,7 @@ public final class TradeRoutes {
         if (!isOpen(p.server, cityId, town.id())) return;
         String name = RivalCityData.get(p.server).get(cityId).map(RivalCity::name).orElse("the city");
         dev.primordia.neoforge.civ.vehicle.Caravans.arrived(p, town, cityId, name);
+        dev.primordia.neoforge.civ.road.Roads.arrived(p, town, cityId, name);
         Optional<TradeRoute.Grade> g = TradeRoute.graded(r.samples(), r.road(), r.rail());
         if (g.isEmpty()) return;
         int now = get(p.server, cityId, town.id(), TradeRoute.GRADE);

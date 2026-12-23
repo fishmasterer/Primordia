@@ -446,9 +446,9 @@ public final class BossPhaseGameTests {
         helper.assertTrue(near(boss.staggerFill(), stagger, 0.06), "And of stagger: " + stagger + ", " + boss.staggerFill());
         double took = BossBrainGameTests.hit(boss, one, 5);
         BossBrainGameTests.hit(boss, three, 5);
-        helper.assertTrue(near(boss.getMaxHealth(), 1024, 0.1), "Three would make 1300, past the game's limit: " + boss.getMaxHealth());
+        helper.assertTrue(near(boss.getMaxHealth(), 1300, 0.1), "Three make it 1300, past vanilla's limit of 1024: " + boss.getMaxHealth());
         double less = BossBrainGameTests.hit(boss, one, 5);
-        helper.assertTrue(less < took && less > took * 0.7, "So it takes less instead: " + took + ", " + less);
+        helper.assertTrue(near(less, took, 0.01), "So a hit still takes as much: " + took + ", " + less);
         double left = boss.getHealth() / boss.getMaxHealth();
         for (ServerPlayer p : List.of(one, two, three)) p.setHealth(0);
         helper.runAfterDelay(15, () -> {

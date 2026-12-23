@@ -8,8 +8,8 @@
   "angle": 305,
   "blurb": "Patient builders. Slow to warm to strangers, and steady friends once they have.",
   "favours": [
-    {"kind": "chart", "target": "", "need": 1, "pay": 16, "standing": 8, "text": "We build from maps. Chart one star nobody in your town has been to."},
-    {"kind": "deliver", "target": "emberpepper", "need": 8, "pay": 28, "standing": 8, "text": "Emberpepper keeps the forges bright. Two lots will do."},
-    {"kind": "chart", "target": "", "need": 3, "pay": 44, "standing": 12, "text": "Three new stars, and we can plan the road between them."}
+    {"kind": "chart", "target": "", "need": 1, "pay": 800, "standing": 8, "text": "We build from maps. Chart one star nobody in your town has been to."},
+    {"kind": "deliver", "target": "emberpepper", "need": 8, "pay": 1400, "standing": 8, "text": "Emberpepper keeps the forges bright. Two lots will do."},
+    {"kind": "chart", "target": "", "need": 3, "pay": 2200, "standing": 12, "text": "Three new stars, and we can plan the road between them."}
   ]
 }

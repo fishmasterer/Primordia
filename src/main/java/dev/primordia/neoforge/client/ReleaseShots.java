@@ -61,7 +61,7 @@ final class ReleaseShots {
         UUID me = mc.player.getUUID();
         mc.getToasts().clear();
         switch (tick) {
-            case 5 -> server.execute(() -> dev.primordia.neoforge.money.Money.earn(server.getPlayerList().getPlayer(me), 120, "shots"));
+            case 5 -> server.execute(() -> dev.primordia.neoforge.money.Money.earn(server.getPlayerList().getPlayer(me), 6_000, "shots"));
             case 15 -> DevShots.shot(mc, "money-hud");
             case 20 -> MoneyScreen.ask(null);
             case 45 -> DevShots.shot(mc, "money-purse");

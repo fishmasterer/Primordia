@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Twin banner",
+  "description": "Parked within 64 blocks of a city, +3 loyalty a day there, as every mast.",
+  "mass": 3,
+  "cost": {"minecraft:copper_ingot": 5, "#minecraft:banners": 2},
+  "join": ["down"],
+  "limit": 1,
+  "size": [1, 2, 1],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "sway", "kin": "mast", "power": 5, "soft": true, "is": "banner_mast"},
+  "boxes": [
+    [7, 0, 7, 9, 32, 9, "wood"],
+    [6.4, 32, 6.4, 9.6, 34, 9.6, "engine"],
+    [-3, 28, 7.3, 19, 29.4, 8.7, "wood"],
+    [-2, 9, 8.7, 6, 28, 9.3, "cloth"],
+    [10, 9, 8.7, 18, 28, 9.3, "hull"]
+  ]
+}

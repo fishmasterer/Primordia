@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Square flag",
+  "description": "A flag on a short pole. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:wool": 1, "minecraft:stick": 1},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [7.4, 0, 7.4, 8.6, 20, 8.6, "wood"],
+    [7.7, 11, -2, 8.3, 19, 7.4, "hull", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 10, 8], "from": 0, "to": 14}],
+    [7.6, 13.6, -2, 8.4, 16.4, 7.4, "cloth", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 10, 8], "from": 0, "to": 14}]
+  ]
+}

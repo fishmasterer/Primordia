@@ -1,12 +1,15 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.Decked;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,9 +20,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /**
- * The player on foot on a ship ({@link HullWalk}). A player's own game says where they are, so all of it happens there: after
+ * The player on foot on a ship or a vehicle with decks ({@link HullWalk}). A player's own game says where they are, so all of it happens there: after
  * their step, before the server hears of it, and once more when the ship has moved too, so that the deck stays under their feet.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
@@ -27,7 +31,7 @@ public final class OnHull {
     private OnHull() {}
 
     /** The ship they are on or by, where they are on it, and where that was in the world. */
-    @Nullable private static ShipEntity ship;
+    @Nullable private static Entity ship;
     private static double[] place;
     private static Vec3 last;
     private static float yaw;
@@ -50,8 +54,12 @@ public final class OnHull {
         return p.isAlive() && !p.isPassenger() && !p.isSpectator() && !p.isSleeping() && !p.noPhysics;
     }
 
-    private static boolean solid(ShipEntity s) {
-        return s.isAlive() && s.work() == null && !s.hull().isEmpty();
+    private static boolean solid(Entity s) {
+        return s instanceof Decked d && !s.isRemoved() && d.firm() && !d.hull().isEmpty();
+    }
+
+    private static List<double[]> hull(Entity s) {
+        return ((Decked) s).hull();
     }
 
     private static void step(LocalPlayer p, boolean end) {
@@ -61,6 +69,7 @@ public final class OnHull {
         }
         if (ship != null && (ship.level() != p.level() || !solid(ship) || !near(p, ship))) ship = null;
         if (ship == null) {
+            carried = stands = false;
             if (end) find(p);
             return;
         }
@@ -72,7 +81,7 @@ public final class OnHull {
             to = new double[]{place[0] + own.x, place[1] + own.y, place[2] + own.z};
         } else to = on(now, p.position());
         double[] by = {to[0] - place[0], to[1] - place[1], to[2] - place[2]};
-        HullWalk.Step s = HullWalk.walk(ship.hull(), place, by, p.getBbWidth() / 2, p.getBbHeight(), p.maxUpStep(), stands);
+        HullWalk.Step s = HullWalk.walk(hull(ship), place, by, p.getBbWidth() / 2, p.getBbHeight(), p.maxUpStep(), stands);
         boolean rests = end && stands && by[1] == 0;
         if (carried || s.touch()) {
             Vector3f at = now.transformPosition(new Vector3f((float) s.at()[0], (float) s.at()[1], (float) s.at()[2]));
@@ -87,13 +96,14 @@ public final class OnHull {
             Vec3 v = p.getDeltaMovement();
             if (v.y < 0) p.setDeltaMovement(v.x, 0, v.z);
         } else if (!end) stands = false;
-        if (carried && !stands && (p.onGround() || p.getAbilities().flying || p.isFallFlying() || p.isInWater() || !HullWalk.over(ship.hull(), s.at()))) carried = false;
+        if (carried && !stands && (p.onGround() || p.getAbilities().flying || p.isFallFlying() || p.isInWater() || !HullWalk.over(hull(ship), s.at()))) carried = false;
         float turned = Mth.wrapDegrees(ship.getYRot() - yaw);
         if (carried && turned != 0) {
             p.setYRot(p.getYRot() + turned);
             p.setYHeadRot(p.getYHeadRot() + turned);
         }
         keep(p, now);
+        if (end) find(p);
     }
 
     private static void keep(LocalPlayer p, Matrix4f now) {
@@ -102,21 +112,38 @@ public final class OnHull {
         yaw = ship.getYRot();
     }
 
+    /** The nearest one. Whoever is on one already changes to another only where they stand on that and are past the first's edge. */
     private static void find(LocalPlayer p) {
-        for (ShipEntity s : p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(24)))
-            if (solid(s) && near(p, s) && (ship == null || s.distanceToHull(p.position()) < ship.distanceToHull(p.position()))) ship = s;
-        if (ship == null) return;
+        Entity best = ship;
+        double least = ship == null ? NEAR : apart(p, ship);
+        for (Entity s : p.level().getEntities(p, p.getBoundingBox().inflate(24), OnHull::solid)) {
+            double d = apart(p, s);
+            if (s != ship && d < least && (!carried || d < 1e-4)) {
+                best = s;
+                least = d;
+            }
+        }
+        if (best == ship) return;
+        ship = best;
         stands = carried = false;
         keep(p, lie(ship));
     }
 
-    private static boolean near(LocalPlayer p, ShipEntity s) {
-        return s.distanceToHull(p.position()) < 16;
+    /** As far as this from one, squared, its boxes are looked at. */
+    private static final double NEAR = 16;
+
+    private static double apart(LocalPlayer p, Entity s) {
+        return ((Decked) s).distanceToHull(p.position());
     }
 
-    private static Matrix4f lie(ShipEntity s) {
+    private static boolean near(LocalPlayer p, Entity s) {
+        return apart(p, s) < NEAR;
+    }
+
+    private static Matrix4f lie(Entity s) {
         PoseStack pose = new PoseStack();
-        HelmClient.lie(pose, s, 1);
+        if (s instanceof ShipEntity flown) HelmClient.lie(pose, flown, 1);
+        else pose.mulPose(Axis.YP.rotationDegrees(-s.getYRot()));
         return pose.last().pose();
     }
 

@@ -103,6 +103,13 @@ public final class Robbery {
             return town + " " + city + " " + robber;
         }
 
+        /** Whether any one rival has robbed this route often enough to make it a red road. */
+        public boolean red(UUID town, UUID city) {
+            String pre = town + " " + city + " ";
+            for (var e : robbed.entrySet()) if (e.getKey().startsWith(pre) && RobberyRules.red(e.getValue())) return true;
+            return false;
+        }
+
         public int robbed(UUID town, UUID city, UUID robber) {
             return robbed.getOrDefault(key(town, city, robber), 0);
         }
@@ -195,7 +202,7 @@ public final class Robbery {
         List<Dest> routes = new ArrayList<>();
         for (UUID id : cities.atlas(town.id())) {
             Optional<RivalCity> c = cities.get(id);
-            if (c.isEmpty() || id.equals(robber.get().id()) || !c.get().placed() || !TradeRoutes.isOpen(server, id, town.id())) continue;
+            if (c.isEmpty() || id.equals(robber.get().id()) || !c.get().placed() || !TradeRoutes.isOpen(server, id, town.id()) || Dealings.paused(server, id, town.id())) continue;
             if (Waystations.gap(server, town, c.get()).isEmpty()) continue;
             routes.add(Dest.of(c.get()));
         }
@@ -203,7 +210,7 @@ public final class Robbery {
         for (Town other : TownSavedData.get(server).all()) {
             if (other.id().equals(town.id()) || !dev.primordia.neoforge.civ.TownTrade.isOpen(server, town.id(), other.id())) continue;
             Dest d = Dest.of(other);
-            if (Waystations.gap(server, town, d.dim(), d.x(), d.z()).isEmpty()) continue;
+            if (Waystations.gap(server, town, d.id(), d.dim(), d.x(), d.z()).isEmpty()) continue;
             routes.add(d);
         }
         if (routes.isEmpty()) return;
@@ -230,8 +237,8 @@ public final class Robbery {
     }
 
     static Ambush mark(MinecraftServer server, Town town, Dest c, RivalCity robber, String item, long today, BlockPos spot) {
-        BlockPos at = spot != null ? spot : Waystations.point(town, c.x(), c.z(),
-                Waystations.gap(server, town, c.dim(), c.x(), c.z()).orElse(Waystations.length(town, c.x(), c.z()) / 2));
+        BlockPos at = spot != null ? spot : Waystations.point(server, town, c.id(), c.x(), c.z(),
+                Waystations.gap(server, town, c.id(), c.dim(), c.x(), c.z()).orElse(Waystations.length(server, town, c.id(), c.x(), c.z()) / 2));
         Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, town.hall().dim(), at.getX(), at.getZ(), today, c.town());
         Data d = Data.get(server);
         d.ambushes.put(town.id(), a);
@@ -263,7 +270,7 @@ public final class Robbery {
             if (!p[0].equals(town.id().toString())) return false;
             UUID id = UUID.fromString(p[1]);
             Optional<Dest> c = dest(server, id, false).or(() -> dest(server, id, true));
-            return c.isEmpty() || Waystations.gap(server, town, c.get().dim(), c.get().x(), c.get().z()).isEmpty();
+            return c.isEmpty() || Waystations.gap(server, town, c.get().id(), c.get().dim(), c.get().x(), c.get().z()).isEmpty();
         });
         if (changed) d.setDirty();
     }
@@ -298,17 +305,28 @@ public final class Robbery {
         }
         if (alive.isEmpty() && !gone) { cleared(server, level, town, a); return; }
         if (alive.isEmpty()) { despawn(town.id()); return; } // unloaded: they wait for a member to come back
+        dev.primordia.neoforge.civ.road.Outposts.step(town.id(), alive);
         for (CreatureEntity c : alive) {
             LivingEntity target = c.getTarget();
-            if (target == null || !target.isAlive() || !TownRaids.foe(server, town, target)) {
+            if (target == null || !target.isAlive() || !foe(server, town, target)) {
                 LivingEntity best = null;
-                for (LivingEntity f : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(16), f -> TownRaids.foe(server, town, f)))
+                for (LivingEntity f : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(16), f -> foe(server, town, f)))
                     if (best == null || f.distanceToSqr(c) < best.distanceToSqr(c)) best = f;
                 c.setTarget(best);
                 if (best == null && c.getNavigation().isDone() && c.blockPosition().distSqr(new BlockPos(a.x(), c.getBlockY(), a.z())) > 64)
                     c.getNavigation().moveTo(a.x() + 0.5, c.getY(), a.z() + 0.5, 1.0);
             }
         }
+    }
+
+    /** Who robbers fight: the town's people, its caravan on the road (they go for the cart) and its outpost guards. */
+    static boolean foe(MinecraftServer server, Town town, LivingEntity f) {
+        return TownRaids.foe(server, town, f) || f.isAlive() && (dev.primordia.neoforge.civ.road.RoadCaravans.isCaravanOf(f, town.id())
+                || dev.primordia.neoforge.civ.road.Outposts.isGuardOf(f, town.id()));
+    }
+
+    public static boolean forTestsFoe(MinecraftServer server, Town town, LivingEntity f) {
+        return foe(server, town, f);
     }
 
     static List<ServerPlayer> near(MinecraftServer server, ServerLevel level, Town town, BlockPos spot) {
@@ -346,6 +364,7 @@ public final class Robbery {
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             out.add(e);
         }
+        dev.primordia.neoforge.civ.road.Outposts.ambush(level, town, new BlockPos(a.x(), 0, a.z()));
         level.playSound(null, new BlockPos(a.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a.x(), a.z()), a.z()),
                 PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, 1.3f);
         tell(level.getServer(), town, Notify.text("civ.robbery.ambush_robbers_from_hold", out.size(), a.robberName())
@@ -381,6 +400,7 @@ public final class Robbery {
     }
 
     static void despawn(UUID town) {
+        dev.primordia.neoforge.civ.road.Outposts.dismiss(town);
         List<CreatureEntity> robbers = standing.get().remove(town);
         if (robbers == null) return;
         for (CreatureEntity c : robbers) {
@@ -414,9 +434,9 @@ public final class Robbery {
             if (!p[0].equals(town.id().toString()) || !RobberyRules.red(n)) return;
             UUID id = UUID.fromString(p[1]);
             Optional<Dest> c = dest(server, id, false).or(() -> dest(server, id, true));
-            OptionalDouble gap = c.map(x -> Waystations.gap(server, town, x.dim(), x.x(), x.z())).orElse(OptionalDouble.empty());
+            OptionalDouble gap = c.map(x -> Waystations.gap(server, town, x.id(), x.dim(), x.x(), x.z())).orElse(OptionalDouble.empty());
             if (c.isEmpty() || gap.isEmpty()) return;
-            BlockPos at = Waystations.point(town, c.get().x(), c.get().z(), gap.getAsDouble());
+            BlockPos at = Waystations.point(server, town, c.get().id(), c.get().x(), c.get().z(), gap.getAsDouble());
             parts.add("The road to " + c.get().name() + " is red (robbed " + n + " times): a Waystation near " + at.getX() + ", " + at.getZ() + " would guard it");
         });
         return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(". ", parts));

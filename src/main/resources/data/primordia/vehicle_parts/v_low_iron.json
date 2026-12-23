@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Low iron body",
+  "description": "Tougher, and heavier. Adds 7 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 7, "ways": "any"},
+  "boxes": [
+    [0, 5, 0, 16, 11, 16, "hull"],
+    [2, 11, 0, 14, 12, 16, "engine"],
+    [-0.3, 8, -0.2, 16.3, 9.5, 16.2, "engine"],
+    [-0.7, 6, 0.8, 16.7, 7.2, 2.0, "engine"],
+    [-0.7, 6, 14, 16.7, 7.2, 15.2, "engine"],
+    [-0.7, 9, 0.8, 16.7, 10.2, 2.0, "engine"],
+    [-0.7, 9, 14, 16.7, 10.2, 15.2, "engine"]
+  ]
+}

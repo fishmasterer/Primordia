@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Great bale",
+  "description": "Adds 16 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 6,
+  "cost": {"minecraft:hay_block": 6, "minecraft:string": 4},
+  "join": ["down", "up"],
+  "limit": 6,
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 16, "power": 6, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [0.0, 0.61, 4.94, 16.0, 15.39, 11.06, "cloth"],
+    [-0.02, 0.61, 4.94, 16.02, 15.39, 11.06, "cloth", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 45.0, "to": 45.0}],
+    [-0.04, 0.61, 4.94, 16.04, 15.39, 11.06, "cloth", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 90.0, "to": 90.0}],
+    [-0.06, 0.61, 4.94, 16.06, 15.39, 11.06, "cloth", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 135.0, "to": 135.0}],
+    [3.0, 0.24, 4.79, 4.4, 15.76, 11.21, "trim"],
+    [2.98, 0.24, 4.79, 4.42, 15.76, 11.21, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 45.0, "to": 45.0}],
+    [2.96, 0.24, 4.79, 4.44, 15.76, 11.21, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 90.0, "to": 90.0}],
+    [2.94, 0.24, 4.79, 4.46, 15.76, 11.21, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 135.0, "to": 135.0}],
+    [11.6, 0.24, 4.79, 13.0, 15.76, 11.21, "trim"],
+    [11.58, 0.24, 4.79, 13.02, 15.76, 11.21, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 45.0, "to": 45.0}],
+    [11.56, 0.24, 4.79, 13.04, 15.76, 11.21, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 90.0, "to": 90.0}],
+    [11.54, 0.24, 4.79, 13.06, 15.76, 11.21, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [8, 8, 8], "from": 135.0, "to": 135.0}]
+  ]
+}

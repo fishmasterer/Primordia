@@ -1,0 +1,12 @@
+{
+  "name": "Garden",
+  "palette": {".": "minecraft:air", "g": "minecraft:grass_block", "d": "minecraft:dirt_path", "p": "minecraft:poppy", "y": "minecraft:dandelion", "c": "minecraft:cornflower", "o": "minecraft:oxeye_daisy", "F": "minecraft:flowering_azalea", "L": "minecraft:oak_log[axis=y]", "v": "minecraft:flowering_azalea_leaves[persistent=true]"},
+  "layers": [
+    ["ggdgg", "ggdgg", "ddddd", "ggggg", "ggggg"],
+    ["py.yp", "c...y", ".....", "coLoc", "FypyF"],
+    [".....", ".....", ".....", "..L..", "....."],
+    [".....", ".....", "..v..", ".vLv.", "..v.."],
+    [".....", ".....", "..v..", ".vLv.", "..v.."],
+    [".....", ".....", ".....", "..v..", "....."]
+  ]
+}

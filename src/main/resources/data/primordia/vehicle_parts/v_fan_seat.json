@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Shell seat",
+  "description": "Seats 1, and adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 3, "seats": 1, "ways": "any"},
+  "boxes": [
+    [4, 0, 4, 12, 1.5, 12, "engine"],
+    [6.8, 1.5, 6.8, 9.2, 5, 9.2, "engine"],
+    [3, 5, 3, 13, 7, 13, "hull"],
+    [3, 7, 3.4, 13, 8.2, 12.4, "cloth"],
+    [2.5, 7, 2, 13.5, 13, 3.4, "hull"],
+    [4, 13, 2, 12, 16, 3.4, "hull"],
+    [6, 16, 2, 10, 18, 3.4, "trim"]
+  ]
+}

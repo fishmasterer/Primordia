@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -191,21 +192,21 @@ public final class Spire {
             int colour = c.map(RivalCity::colour).orElse(0xFFFFFF);
             // An absorbed city's banner goes with the city that absorbed it.
             UUID flies = RivalActs.Data.get(server).absorbedBy(id).orElse(id);
-            Optional<CityStanding.Held> mine = data.existing(flies, t.id()).flatMap(CityStanding::held);
+            Optional<CityStanding> mine = data.existing(flies, t.id()).filter(CityStanding::holds);
             if (mine.isPresent()) {
-                out.add(new Banner(id, SpireRules.Hook.OWN, colour, SpireRules.mark(mine.get().kind())));
+                out.add(new Banner(id, SpireRules.Hook.OWN, colour, Dealings.mark(mine.get())));
                 continue;
             }
-            Optional<CityStanding.Held> ally = Optional.empty();
+            Optional<CityStanding> ally = Optional.empty();
             boolean taken = false;
             for (CityStanding s : data.standingsOf(flies)) {
                 if (!s.holds() || s.town().equals(t.id())) continue;
-                if (Relations.allied(server, Side.town(t.id()), Side.town(s.town()))) ally = s.held();
+                if (Relations.allied(server, Side.town(t.id()), Side.town(s.town()))) ally = Optional.of(s);
                 else if (TownSavedData.get(server).get(s.town()).isPresent()) taken = true;
             }
             // Another town holds it: excused from the need (rival multiplayer design, step 6).
             SpireRules.Hook other = taken ? SpireRules.Hook.TAKEN : SpireRules.Hook.OUT;
-            out.add(ally.map(h -> new Banner(id, SpireRules.Hook.ALLIED, colour, SpireRules.mark(h.kind())))
+            out.add(ally.map(h -> new Banner(id, SpireRules.Hook.ALLIED, colour, Dealings.mark(h)))
                     .orElse(new Banner(id, other, colour, SpireRules.Mark.PLAIN)));
         }
         return out;

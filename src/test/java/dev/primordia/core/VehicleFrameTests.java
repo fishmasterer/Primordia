@@ -9,21 +9,26 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleDesign.Fitted;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
+import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
+import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
+import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipFixes;
+import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Snap;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -34,14 +39,18 @@ import static dev.primordia.core.civ.vehicle.VehiclePart.*;
 public final class VehicleFrameTests {
     private static int passed, failed;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         parts();
         starters();
+        editorStarters();
         everyOldDesign();
         air();
         rules();
+        designs();
         check();
+        decks();
         seam();
+        words();
         System.out.println("Vehicle frame tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -52,6 +61,32 @@ public final class VehicleFrameTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    /** What the editor starts from can be built, holds together and is for what it says. */
+    static void editorStarters() {
+        Set<FrameStats.Purpose> for_ = new HashSet<>();
+        for (VehicleStarter s : VehicleStarter.values()) {
+            ShipLayout l = s.layout(VehicleLooks.DEFAULT);
+            check(s.title + " builds: " + VehicleCheck.error(VehicleCheck.of(l, false)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(l, false));
+            check(s.title + " is painted and named", l.hullPaint() == VehicleLooks.DEFAULT.paint() && l.name().equals(s.title));
+            check(s.title + " comes back from its code", VehicleDesign.decode(VehicleDesign.framed(l).encode()).map(VehicleDesign::layout).filter(l::equals).isPresent());
+            for_.add(FrameStats.of(l).purpose());
+        }
+        check("there is a starter for every purpose", for_.size() == FrameStats.Purpose.values().length);
+        check("the crew wagon seats six", FrameStats.of(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)).seats() == 6);
+    }
+
+    /** The editor says the Shipyard's words, or its own where those are about ships. */
+    static void words() throws Exception {
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        String screen = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/client/VehicleEditorScreen.java"));
+        var key = java.util.regex.Pattern.compile("\"(vehicle\\.[a-z_.]*[a-z_])\"").matcher(screen);
+        while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
+        for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "minutes"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
+        for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.editor.fine." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
+        var own = java.util.regex.Pattern.compile("primordia\\.ui\\.vehicle\\.[a-z_.0-9]+\": \"((?:[^\"\\\\]|\\\\.)*)\"").matcher(lang);
+        while (own.find()) check("no ship in " + own.group(1), !own.group(1).matches("(?i).*\\b(ship|module|shipyard|flight)s?\\b.*"));
     }
 
     static ShipLayout layout(Placed... all) {
@@ -79,15 +114,26 @@ public final class VehicleFrameTests {
     }
 
     static void parts() {
-        check("39 parts", VehicleParts.BUNDLED.size() == 39 && VehicleParts.REGISTRY.all().size() == 39);
+        // Spore's own count for each list of its land, sea and air vehicle editors, 304 in all: ours are never shorter.
+        java.util.Map<Group, Integer> spore = new java.util.EnumMap<>(java.util.Map.of(Group.BODY, 60, Group.SEATS, 32, Group.WHEELS, 28, Group.BOAT, 20, Group.AIR, 32,
+                Group.FIGHT, 20, Group.TRADE, 16, Group.SWAY, 16, Group.LIGHTS, 32, Group.LOOKS, 48));
+        spore.forEach((g, n) -> {
+            long ours = VehicleParts.REGISTRY.all().values().stream().filter(p -> p.does().group() == g).count();
+            check(g.title + " has " + ours + " parts, Spore " + n, ours >= n);
+        });
+        check("every part is in the list the mod comes with", VehicleParts.BUNDLED.size() == VehicleParts.REGISTRY.all().size());
+        check("no two parts share a name, or a look", VehicleParts.looks().values().stream().map(v -> v.name()).distinct().count() == VehicleParts.BUNDLED.size()
+                && VehicleParts.looks().values().stream().map(v -> v.boxes() + " " + v.skin()).distinct().count() == VehicleParts.BUNDLED.size());
+        for (Domain d : List.of(Domain.LAND, Domain.SEA, Domain.AIR))
+            check(d + " has a way to move", VehicleParts.REGISTRY.all().values().stream().anyMatch(p -> p.does().moves() && p.does().on().contains(d)));
         for (String id : VehicleParts.BUNDLED) {
             var p = VehicleParts.get(id).orElseThrow();
             check(id + " is marked, named, told and paid for", VehicleParts.named(id) && !p.look().name().isEmpty() && p.look().description().endsWith(".") && !p.look().cost().isEmpty());
             check(id + " fits the build space", p.look().size().high() <= 4 && p.look().size().wide() <= 5 && p.look().size().length() <= 7);
-            if (p.does().group() == dev.primordia.core.civ.vehicle.VehiclePartSpec.Group.LOOKS) check(id + " is looks only", p.look().mass() == 0 && p.does().hull() == 0 && p.does().power() == 0);
+            if (p.does().group() == Group.LOOKS || p.does().group() == Group.LIGHTS) check(id + " is looks only", p.look().mass() == 0 && p.does().hull() == 0 && p.does().power() == 0);
         }
         for (VehiclePart p : List.of(CARGO_CRATE, BANNER_MAST, RAM, CATAPULT, BOLT_THROWER, SIEGE_TOWER, SPRING_ENGINE))
-            check(p.title + " costs what it did", VehicleParts.BUNDLED.stream().map(id -> VehicleParts.get(id).orElseThrow()).filter(x -> x.does().is().equals(p.id)).allMatch(x -> x.look().cost().equals(p.cost)));
+            check(p.title + " costs what it did", VehicleParts.BUNDLED.stream().map(id -> VehicleParts.get(id).orElseThrow()).filter(x -> x.does().is().equals(p.id)).findFirst().stream().allMatch(x -> x.look().cost().equals(p.cost)));
         check("a part's file with a key nobody knows is refused", refused("{\"group\": \"body\", \"hul\": 3}") && refused("{\"group\": \"boddy\"}") && refused("{\"group\": \"body\", \"hull\": -3}") && !refused("{\"group\": \"body\"}"));
     }
 
@@ -161,6 +207,16 @@ public final class VehicleFrameTests {
                 }
             }
             if (!ShipLayout.decode(l.encode()).map(l::equals).orElse(false) || l.encode().length() > VehicleTuning.MOST_CODE) wrong = of + ": code";
+            // The rules that ask in the old terms get the same answers of the one built from parts.
+            VehicleDesign f = VehicleDesign.framed(l);
+            if (f.chassis() != d.chassis() || VehicleRules.warVehicle(f) != VehicleRules.warVehicle(d) || !VehicleRules.valid(f)) wrong = of + ": as " + f.chassis();
+            for (VehiclePart p : VehiclePart.values()) if (!p.chassis() && (d.count(p) != f.count(p) || p.plating() && (d.hasOn(p, Mount.FRONT) != f.hasOn(p, Mount.FRONT) || d.hasOn(p, Mount.SIDES) != f.hasOn(p, Mount.SIDES)))) wrong = of + ": " + p + " x" + f.count(p);
+            VehicleRules.Stats fs = VehicleRules.stats(f);
+            if (fs.hull() != was.hull() || fs.seats() != was.seats() || fs.ram() != was.ram() || fs.catapult() != was.catapult() || fs.boltThrower() != was.boltThrower()
+                    || fs.siegeTower() != was.siegeTower() || fs.bannerMast() != was.bannerMast() || fs.voice() != 0 || VehicleRules.canDrive(f, 1) != VehicleRules.canDrive(d, 1)) wrong = of + ": " + fs;
+            if (FrameStats.seats(l).size() < is.seats()) wrong = of + ": " + FrameStats.seats(l).size() + " places to sit";
+            if (!VehicleDesign.decode(f.encode()).map(f::equals).orElse(false)) wrong = of + ": v3 code";
+            if (!VehicleRules.refitProblems(d, f).equals(List.of("Nothing to change.")) || !VehicleRules.refitCost(d, f).isEmpty()) wrong = of + ": a refit to itself";
             if (!l.equals(LegacyVehicles.convert(d))) wrong = of + ": not the same twice";
         }
         check("every old design (" + all.size() + ") builds with the same hull, seats, hold, armour and parts. " + wrong, wrong.isEmpty());
@@ -197,6 +253,31 @@ public final class VehicleFrameTests {
         check("a balloon needs its burner to lift", FrameStats.of(balloon().remove(at("v_burner", 2, 1, 3))).lift() == 0);
         check("neither builds before its town holds enough cities", !VehicleCheck.builds(plane(), false) && !VehicleCheck.builds(balloon(), false));
         check("the parts it takes to fly are all it is locked for", VehicleCheck.of(plane(), false).stream().filter(VehicleCheck.Issue::error).allMatch(i -> i.code() == Code.LOCKED));
+    }
+
+    /** Vehicles from the editor as designs: their code, their seats, and refits. */
+    static void designs() {
+        VehicleDesign cart = VehicleDesign.framed(old(CART, WHEELS, CARGO_CRATE)), horned = VehicleDesign.framed(with(cart.layout(), at("v_horn", 2, 1, 2)));
+        check("a name goes with the parts, cleaned", cart.withName(" A|b ").name().equals("Ab") && cart.withName(" A|b ").layout().name().equals("Ab") && cart.withName("").name().equals("Vehicle"));
+        check("a code says it is of parts, and reads back whole", cart.encode().startsWith("v3|m1|") && VehicleDesign.decode("  " + horned.encode() + "\n").orElseThrow().equals(horned));
+        check("old codes read as they did", VehicleDesign.decode("v1|Cart|cart|wheels,cargo_crate|9c6b3c|e8dcc0|1|none").orElseThrow().frame() == null
+                && VehicleDesign.decode(VehicleDesign.starter(VehicleLooks.DEFAULT).encode()).orElseThrow().equals(VehicleDesign.starter(VehicleLooks.DEFAULT)));
+        check("a ship's code is no vehicle's", VehicleDesign.decode("v3|" + ShipLayout.starter(Hull.values()[0]).encode()).isEmpty() && VehicleDesign.decode("v3|").isEmpty() && VehicleDesign.decode("v3|m1|x|-,-||").isEmpty());
+        List<Placed> many = new ArrayList<>();
+        for (int i = 0; i < 41; i++) many.add(at("v_beam", i % 5, i / 35, i / 5 % 7));
+        VehicleDesign crowd = VehicleDesign.framed(layout(many.toArray(Placed[]::new)));
+        check("41 parts are refused, and not even read from a code", VehicleRules.problems(crowd).contains("40 parts at most.") && VehicleDesign.decode(crowd.encode()).isEmpty());
+        check("a vehicle of parts never becomes an old design", !VehicleRules.refitProblems(cart, VehicleDesign.of("Test", CART, List.of(WHEELS), VehicleLooks.DEFAULT)).isEmpty());
+        check("air vehicles wait for their own release", !VehicleRules.valid(VehicleDesign.framed(plane())));
+        check("a horn is heard, and costs only itself in a refit", VehicleRules.stats(horned).voice() == 1 && VehicleRules.refitProblems(cart, horned).isEmpty()
+                && VehicleRules.refitCost(cart, horned).equals(VehicleParts.get("v_horn").orElseThrow().look().cost()) && VehicleRules.refitCost(horned, cart).isEmpty());
+        check("so it does on a cart from before the editor", VehicleRules.refitCost(VehicleDesign.of("Test", CART, List.of(WHEELS, CARGO_CRATE), VehicleLooks.DEFAULT), horned).equals(VehicleParts.get("v_horn").orElseThrow().look().cost()));
+        check("a cart is never refitted into a boat", VehicleRules.refitProblems(cart, VehicleDesign.framed(old(SKIFF, SAIL))).get(0).equals("A refit keeps it a land vehicle. Build a new one instead."));
+        var seats = FrameStats.seats(old(WAGON, WHEELS));
+        check("the driver sits in front, two on a bench side by side, and the back bench looks back", seats.size() == 4 && seats.get(0)[2] > 0 && seats.get(0)[2] == seats.get(1)[2]
+                && seats.get(0)[0] == -seats.get(1)[0] && seats.get(3)[2] < 0 && seats.get(3)[3] == 2 && seats.stream().allMatch(x -> x[1] > 1 && x[1] < 2));
+        check("a tap rig is one, a crate isn't", FrameStats.taps(with(old(CART, WHEELS), at("v_tap_rig", 2, 1, 3))) && !FrameStats.taps(cart.layout()));
+        check("a rig adds a quarter, at least 1, and nothing to nothing", dev.primordia.core.civ.ClaimNodes.rigBonus(8) == 2 && dev.primordia.core.civ.ClaimNodes.rigBonus(3) == 1 && dev.primordia.core.civ.ClaimNodes.rigBonus(0) == 0);
     }
 
     static void rules() {
@@ -249,6 +330,8 @@ public final class VehicleFrameTests {
         fires(Code.ONE_PURPOSE, with(balloon(), at("v_banner_mast", 2, 1, 4)), false);
         fires(Code.BLOCKED, with(wagon, at("v_ram", 3, 0, 4).to(2, 0, 5, 0, false)).place(at("v_bow", 2, 0, 4)), false);
         fires(Code.LIMIT, with(wagon, at("v_banner_mast", 2, 1, 2), at("v_banner_mast", 2, 1, 1)), true);
+        fires(Code.LIMIT, with(wagon, at("v_ram", 2, 0, 5), at("v_log_ram", 2, 1, 5)), true);
+        check("a stronger part of the same sort doesn't get round a limit", !codes(with(wagon, at("v_ram", 2, 0, 5))).contains(Code.LIMIT));
         fires(Code.LOOSE, with(cart, at("v_beam", 0, 3, 0)), false);
         fires(Code.OVERLAP, with(cart, at("v_banner_mast", 2, 1, 4)), false);
         fires(Code.OUTSIDE, with(cart, at("v_beam", 2, 0, 1), at("v_beam", 2, 0, 0), at("v_beam", 2, 0, -1)), false);
@@ -297,6 +380,42 @@ public final class VehicleFrameTests {
         check(c + " is cleared by its fix", !codes(l).contains(c));
     }
 
+    /** Each part snaps on to something, the right way round, and is no fault of its own there. */
+    /** Four Deck parts make a vehicle to walk on, a block to a cell; soft parts let you through. */
+    static void decks() {
+        ShipLayout cart = layout(at("v_beam", 2, 0, 3));
+        ShipLayout three = with(cart, at("v_deck", 1, 1, 2), at("v_deck", 2, 1, 2), at("v_deck", 3, 1, 2)), four = with(three, at("v_iron_deck", 2, 1, 3));
+        check("three Deck parts don't make a deck", FrameStats.solid(three).isEmpty());
+        List<double[]> hull = FrameStats.solid(four);
+        check("four do", !hull.isEmpty());
+        for (VehicleStarter s : VehicleStarter.values()) check(s.title + " is as it was, to pass by", FrameStats.solid(s.layout(VehicleLooks.DEFAULT)).isEmpty());
+        // Under the bench of the same place, so that the boxes stand where the riders and the picture do.
+        double[] seat = FrameStats.seats(with(four, at("v_bench", 1, 2, 2))).get(0);
+        double x = seat[0], z = seat[2], top = hull.stream().mapToDouble(b -> b[4]).max().orElseThrow();
+        check("it stands on the ground, a block to a cell: " + top, top > 1.5 && top <= 2 && hull.stream().mapToDouble(b -> b[1]).min().orElseThrow() == 0);
+        HullWalk.Step on = HullWalk.walk(hull, new double[]{x, 3, z}, new double[]{0, -2, 0}, 0.3, 1.8, 0.6, false);
+        check("you land on it on top: " + on.at()[1], on.ground() && Math.abs(on.at()[1] - top) < 1e-6);
+        double[] at = on.at();
+        for (int i = 0; i < 20; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
+        check("and cross all three of them: " + at[0], Math.abs(at[1] - top) < 1e-6 && Math.abs(at[0] - x - 2) < 1e-6);
+        for (int i = 0; i < 20; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
+        check("then off the end", at[1] < top - 0.1 && !HullWalk.over(hull, new double[]{x + 3.5, top, z}));
+        check("how far it is, squared", HullWalk.apart(hull, new double[]{x, top, z}) == 0 && Math.abs(HullWalk.apart(hull, new double[]{x, top + 3, z}) - 9) < 1e-6);
+        String soft = VehicleParts.BUNDLED.stream().filter(id -> VehicleParts.spec(at(id, 0, 0, 0)).orElseThrow().soft()).findFirst().orElseThrow();
+        check("soft parts are never solid", FrameStats.solid(with(four, at(soft, 2, 2, 5))).size() == hull.size());
+    }
+
+    static void everyPartGoesOn() {
+        String wrong = "";
+        ShipLayout body = layout(at("v_bed", 2, 0, 3), at("v_beam", 2, 0, 2));
+        for (String id : VehicleParts.BUNDLED) {
+            Optional<Placed> p = Snap.best(body, id);
+            if (p.isEmpty() || !VehicleParts.faces(p.get())) wrong += " " + id;
+            else if (codes(body.place(p.get())).stream().anyMatch(c -> Set.of(Code.BLOCKED, Code.LOOSE, Code.OUTSIDE, Code.OVERLAP, Code.FACING, Code.LIMIT, Code.ON_BED).contains(c))) wrong += " " + id + codes(body.place(p.get()));
+        }
+        check("every part goes on a plain body:" + wrong, wrong.isEmpty());
+    }
+
     static void seam() {
         ShipLayout ship = ShipLayout.starter(Hull.values()[0]);
         check("no list of ship modules has a vehicle part", Modules.ids().stream().noneMatch(VehicleParts::named) && Modules.all().keySet().stream().noneMatch(VehicleParts::named));
@@ -308,6 +427,7 @@ public final class VehicleFrameTests {
         ShipLayout beam = layout(at("v_beam", 2, 0, 3));
         Placed left = Snap.at(beam, "v_wheel", 1, 0, 3, 0, false).orElseThrow();
         check("a wheel on the left is flipped, never turned round", left.flip() && left.turn() == 0 && Snap.at(beam, "v_wheel", 2, 0, 4, 0, false).isEmpty());
+        everyPartGoesOn();
         check("with the mirror a wheel brings its twin", Snap.placed(beam, left, true).size() == 2);
         var skin = dev.primordia.core.voyage.ship.ModuleSkin.current();
         check("every part has its faces on the texture, " + skin.height + " high", VehicleParts.BUNDLED.stream().noneMatch(id -> skin.faces(id).isEmpty()) && skin.height <= 8192);

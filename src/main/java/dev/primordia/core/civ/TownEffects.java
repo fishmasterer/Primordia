@@ -56,7 +56,7 @@ public final class TownEffects {
      */
     public static Map<CityPlan.Quarter, TownBuilding.District> districts(Iterable<TownBuilding.Placed> placedInOrder) {
         Map<CityPlan.Quarter, TownBuilding.District> out = new EnumMap<>(CityPlan.Quarter.class);
-        for (TownBuilding.Placed b : placedInOrder) out.putIfAbsent(b.plot().quarter(), b.kind().district);
+        for (TownBuilding.Placed b : placedInOrder) if (!b.kind().civic()) out.putIfAbsent(b.plot().quarter(), b.kind().district);
         return out;
     }
 
@@ -66,16 +66,16 @@ public final class TownEffects {
         int n = 0;
         for (var e : d.entrySet()) {
             boolean built = false;
-            for (TownBuilding.Placed b : placedInOrder) built |= b.done() && b.plot().quarter() == e.getKey();
+            for (TownBuilding.Placed b : placedInOrder) built |= b.done() && !b.kind().civic() && b.plot().quarter() == e.getKey();
             if (built) n++;
         }
         return n;
     }
 
-    /** The district a quarter has, or would get from a building of {@code kind} placed now. */
-    public static TownBuilding.District districtFor(Iterable<TownBuilding.Placed> placedInOrder, CityPlan.Quarter quarter,
+    /** The district a quarter has, or would get from a building of {@code kind} placed now; empty for a civic object where there is none. */
+    public static Optional<TownBuilding.District> districtFor(Iterable<TownBuilding.Placed> placedInOrder, CityPlan.Quarter quarter,
                                                     TownBuilding kind) {
-        return Optional.ofNullable(districts(placedInOrder).get(quarter)).orElse(kind.district);
+        return Optional.ofNullable(districts(placedInOrder).get(quarter)).or(() -> Optional.ofNullable(kind.district));
     }
 
     /** One + or - a plot gets from a neighbour or its district (section 12's links): points of mood, and wealth a day. */
@@ -90,22 +90,32 @@ public final class TownEffects {
      * to a Temple +1, a House next to a Barracks or Workshop -1 (noise), a Workshop next to a Barracks +1, a Market next
      * to a House +1, and a House in a Works district -1. As in Spore a link carries wealth too: a Market next to a
      * House and a Workshop next to a Market earn a little every day, and a Temple next to a Workshop is unhappy with it.
+     * Spore's own three: a Works next to a House earns wealth, a Playhouse next to a House +1, a Works next to a Playhouse -1.
      * Shown on the ghost before placing.
      */
     public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, CityPlan.Plot plot,
                                              TownBuilding kind, int rings) {
+        return links(placedInOrder, java.util.List.of(plot), kind, rings);
+    }
+
+    /** The same for a building standing on all of {@code plots}, as one that fills its ward does: whatever touches any of them is next to it. */
+    public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, java.util.List<CityPlan.Plot> plots,
+                                             TownBuilding kind, int rings) {
         java.util.List<Link> out = new java.util.ArrayList<>();
         java.util.Set<TownBuilding> near = java.util.EnumSet.noneOf(TownBuilding.class);
-        for (CityPlan.Plot n : plot.neighbours(rings))
+        for (CityPlan.Plot plot : plots) for (CityPlan.Plot n : plot.neighbours(rings))
             for (TownBuilding.Placed b : placedInOrder) if (b.plots().contains(n)) near.add(b.kind());
         int sales = MoodValue.LINK_MARKET_HOUSE_WEALTH.whole(), wares = MoodValue.LINK_WORKSHOP_MARKET_WEALTH.whole(),
-                din = MoodValue.LINK_TEMPLE_WORKSHOP_MOOD.whole();
+                din = MoodValue.LINK_TEMPLE_WORKSHOP_MOOD.whole(),
+                made = MoodValue.LINK_WORKS_HOUSE_WEALTH.whole(), fun = MoodValue.LINK_PLAYHOUSE_HOUSE_MOOD.whole(), smoke = MoodValue.LINK_WORKS_PLAYHOUSE_MOOD.whole();
         switch (kind) {
             case HOUSE -> {
                 if (near.contains(TownBuilding.MARKET)) out.add(new Link("Customers for the Market", 0, sales));
                 if (near.contains(TownBuilding.TEMPLE)) out.add(new Link("Next to the Temple", 1));
-                if (near.contains(TownBuilding.BARRACKS) || near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Noise from the Works", -1));
-                if (districtFor(placedInOrder, plot.quarter(), kind) == TownBuilding.District.WORKS) out.add(new Link("In the Works district", -1));
+                if (near.contains(TownBuilding.PLAYHOUSE)) out.add(new Link("Next to the Playhouse", fun));
+                if (near.contains(TownBuilding.WORKS)) out.add(new Link("Workers for the Works", 0, made));
+                if (near.contains(TownBuilding.BARRACKS) || near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Noise next door", -1));
+                if (districtFor(placedInOrder, plots.get(0).quarter(), kind).filter(d -> d == TownBuilding.District.WORKS).isPresent()) out.add(new Link("In the Works district", -1));
             }
             case MARKET -> {
                 if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Customers next door", 1, sales));
@@ -120,6 +130,14 @@ public final class TownEffects {
                 if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Homes next door", 1));
                 if (near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Noise from the Workshop", din));
             }
+            case PLAYHOUSE -> {
+                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Homes next door", fun));
+                if (near.contains(TownBuilding.WORKS)) out.add(new Link("Smoke from the Works", smoke));
+            }
+            case WORKS -> {
+                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Workers next door", 0, made));
+                if (near.contains(TownBuilding.PLAYHOUSE)) out.add(new Link("Smoke over the Playhouse", smoke));
+            }
             case BARRACKS -> { if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Noise for the homes", -1)); }
             default -> {}
         }
@@ -131,7 +149,7 @@ public final class TownEffects {
         java.util.List<Link> out = new java.util.ArrayList<>();
         for (int i = 0; i < placedInOrder.size(); i++) {
             TownBuilding.Placed b = placedInOrder.get(i);
-            if (b.done()) out.addAll(links(placedInOrder.subList(0, i), b.plot(), b.kind(), rings));
+            if (b.done()) out.addAll(links(placedInOrder.subList(0, i), b.plots(), b.kind(), rings));
         }
         return out;
     }
@@ -151,5 +169,15 @@ public final class TownEffects {
         int n = 0;
         for (TownBuilding.Placed b : placed) if (b.done() && b.kind().leisure()) n++;
         return n;
+    }
+
+    /** Citizens the town's finished Works give a job. */
+    public static int jobs(Collection<TownBuilding.Placed> placed) {
+        return MoodValue.WORKS_WORKERS.whole() * count(placed, TownBuilding.WORKS);
+    }
+
+    /** The town's finished civic objects, by kind. */
+    public static int[] civic(Collection<TownBuilding.Placed> placed) {
+        return java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).mapToInt(k -> count(placed, k)).toArray();
     }
 }

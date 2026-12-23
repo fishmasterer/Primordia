@@ -1,0 +1,52 @@
+{
+ "variants": {
+  "color=white": {
+   "model": "primordia:block/survey_stake_white"
+  },
+  "color=orange": {
+   "model": "primordia:block/survey_stake_orange"
+  },
+  "color=magenta": {
+   "model": "primordia:block/survey_stake_magenta"
+  },
+  "color=light_blue": {
+   "model": "primordia:block/survey_stake_light_blue"
+  },
+  "color=yellow": {
+   "model": "primordia:block/survey_stake_yellow"
+  },
+  "color=lime": {
+   "model": "primordia:block/survey_stake_lime"
+  },
+  "color=pink": {
+   "model": "primordia:block/survey_stake_pink"
+  },
+  "color=gray": {
+   "model": "primordia:block/survey_stake_gray"
+  },
+  "color=light_gray": {
+   "model": "primordia:block/survey_stake_light_gray"
+  },
+  "color=cyan": {
+   "model": "primordia:block/survey_stake_cyan"
+  },
+  "color=purple": {
+   "model": "primordia:block/survey_stake_purple"
+  },
+  "color=blue": {
+   "model": "primordia:block/survey_stake_blue"
+  },
+  "color=brown": {
+   "model": "primordia:block/survey_stake_brown"
+  },
+  "color=green": {
+   "model": "primordia:block/survey_stake_green"
+  },
+  "color=red": {
+   "model": "primordia:block/survey_stake_red"
+  },
+  "color=black": {
+   "model": "primordia:block/survey_stake_black"
+  }
+ }
+}

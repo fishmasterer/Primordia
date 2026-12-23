@@ -6,7 +6,7 @@ import java.util.Optional;
  * Every number of a town's mood, by the name it has in the {@code mood} section of {@code data/primordia/civ_tuning.json}.
  * The number here is what is used when the file leaves one out. Read them through {@link MoodTuning}. Spore's own are
  * {@link #NEUTRAL}, {@link #PARTY_PAY}, {@link #RIOT_PAY}, {@link #PARTY_MOOD}, {@link #LEISURE_CITIZENS},
- * {@link #CIVIC_CITIZENS}, {@link #PROTEST_SHARE}, and the 20 that links, homes, entertainment and civic objects may
+ * {@link #CIVIC_CITIZENS}, {@link #WORKS_WORKERS}, {@link #PROTEST_SHARE}, and the 20 that links, homes, entertainment and civic objects may
  * each give at most, so that none of them outweighs the others. The rest are our starting values.
  */
 public enum MoodValue {
@@ -30,12 +30,16 @@ public enum MoodValue {
     FACE(3), LINKS_MOST(20),
     // Wealth a day and mood from buildings side by side, on top of the older links.
     LINK_MARKET_HOUSE_WEALTH(1), LINK_WORKSHOP_MARKET_WEALTH(1), LINK_TEMPLE_WORKSHOP_MOOD(-1),
+    // Spore's own links, between a factory, a house and an entertainment building.
+    LINK_WORKS_HOUSE_WEALTH(1), LINK_PLAYHOUSE_HOUSE_MOOD(1), LINK_WORKS_PLAYHOUSE_MOOD(-1),
 
     // Days of food in the store.
     FOOD_NONE(-15), FOOD_LOW(-8), FOOD_GOOD(8), FOOD_LOW_DAYS(1), FOOD_GOOD_DAYS(3),
     /** Citizens who sleep round the Totem without minding, as in the camp the town grew from. */
     HOMES_CAMP(6), HOMES_SHORT(-3), HOMES_SPARE(2), HOMES_LEAST(-20), HOMES_MOST(20),
     WORK_IDLE(-2), WORK_NO_BUILDER(-3), WORK_LEAST(-10),
+    /** Citizens a Works gives a job, so they don't count as idle. */
+    WORKS_WORKERS(5),
     LEISURE_EACH(5), LEISURE_CITIZENS(10), LEISURE_LEAST(-20), LEISURE_MOST(20),
     CIVIC_EACH(1), CIVIC_CITIZENS(5), CIVIC_OF_A_KIND(5), CIVIC_MOST(20),
     RAID_LOST(-10), RAID_LOST_DAYS(3), RAID_BEATEN(5), RAID_BEATEN_DAYS(2), WALLS(3), SAFETY_LEAST(-10), SAFETY_MOST(8),

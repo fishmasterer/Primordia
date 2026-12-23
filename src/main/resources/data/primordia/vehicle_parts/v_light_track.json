@@ -1,0 +1,31 @@
+{
+  "kind": "structure",
+  "name": "Light track",
+  "description": "Carries 45 weight at up to 6 speed, and 70% of that on rough ground.",
+  "mass": 5,
+  "cost": {"minecraft:iron_ingot": 5},
+  "join": ["left"],
+  "size": [1, 1, 2],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "wheels", "hull": 4, "carry": 45, "top": 6, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "boxes": [
+    [4.0, 1.31, 2.31, 7.4, 6.69, 7.69, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 5.0], "from": 0, "to": 40}],
+    [3.98, 1.31, 2.31, 7.42, 6.69, 7.69, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 4, 5.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 5.0], "from": 0, "to": 40}],
+    [4.0, 1.31, 7.81, 7.4, 6.69, 13.19, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 10.5], "from": 0, "to": 40}],
+    [3.98, 1.31, 7.81, 7.42, 6.69, 13.19, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 4, 10.5], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 10.5], "from": 0, "to": 40}],
+    [4.0, 1.31, 13.31, 7.4, 6.69, 18.69, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 16.0], "from": 0, "to": 40}],
+    [3.98, 1.31, 13.31, 7.42, 6.69, 18.69, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 4, 16.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 16.0], "from": 0, "to": 40}],
+    [4.0, 1.31, 18.81, 7.4, 6.69, 24.19, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 21.5], "from": 0, "to": 40}],
+    [3.98, 1.31, 18.81, 7.42, 6.69, 24.19, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 4, 21.5], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 21.5], "from": 0, "to": 40}],
+    [4.0, 1.31, 24.31, 7.4, 6.69, 29.69, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 27.0], "from": 0, "to": 40}],
+    [3.98, 1.31, 24.31, 7.42, 6.69, 29.69, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 4, 27.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 27.0], "from": 0, "to": 40}],
+    [3, -1, 5, 8, 0.6, 27, "engine"],
+    [3, 7.4, 4, 8, 9, 28, "engine"],
+    [3, 1, 0, 8, 7, 1.6, "engine"],
+    [3, 1, 30.4, 8, 7, 32, "engine"],
+    [3, -0.4, 1, 8, 1.6, 5, "engine"],
+    [3, -0.4, 27, 8, 1.6, 31, "engine"],
+    [-4, 3, 8, 4, 5, 10, "engine"],
+    [-4, 3, 22, 4, 5, 24, "engine"]
+  ]
+}

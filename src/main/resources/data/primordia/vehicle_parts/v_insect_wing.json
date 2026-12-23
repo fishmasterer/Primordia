@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Gauze wing",
+  "description": "Lifts 15 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 1,
+  "cost": {"minecraft:glass_pane": 4, "minecraft:string": 2},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "vehicle": {"group": "air", "kin": "wing", "wing": 15, "hull": 0, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7.6, 7, 31, 8.2, 14, "glass", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 26}],
+    [0, 6.4, 0, 24, 7, 6, "glass", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 20}],
+    [0, 7.2, 13.5, 31.4, 8.8, 14.6, "trim", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 26}],
+    [0, 6, 5.6, 24.4, 7.4, 6.6, "trim", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 20}]
+  ]
+}

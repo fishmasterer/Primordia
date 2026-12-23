@@ -7,7 +7,7 @@
   "join": ["down", "up"],
   "limit": 1,
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
-  "vehicle": {"group": "air", "top": 4, "burner": true, "soft": true, "on": ["air"]},
+  "vehicle": {"group": "air", "kin": "burner", "top": 4, "burner": true, "soft": true, "on": ["air"]},
   "boxes": [
     [4, 0, 4, 12, 4, 12, "engine"],
     [5, 4, 5, 11, 7, 11, "trim"],

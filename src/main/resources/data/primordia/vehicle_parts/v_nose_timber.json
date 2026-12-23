@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Sloped timber nose",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "vehicle": {"group": "body", "hull": 3, "ways": "ahead"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [0, 6, 0.0, 16, 15.3, 3.2, "hull"],
+    [0, 6, 3.2, 16, 13.9, 6.4, "hull"],
+    [0, 6, 6.4, 16, 12.5, 9.6, "hull"],
+    [0, 6, 9.6, 16, 11.1, 12.8, "hull"],
+    [0, 6, 12.8, 16, 9.7, 16.0, "hull"],
+    [-0.3, 6.5, -0.2, 16.3, 8.0, 16.2, "trim"]
+  ]
+}

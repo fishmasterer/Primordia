@@ -131,12 +131,26 @@ public final class ClaimNodes {
     /** One day's yield from a town's posts, and the upkeep due: faded posts give nothing and cost nothing. */
     public record Day(java.util.Map<Resource, Integer> yields, int upkeep) {}
 
+    /** What a tap rig parked by a post adds to its day: a quarter more, and at least 1. */
+    public static int rigBonus(int yield) {
+        return yield <= 0 ? 0 : Math.max(1, yield / 4);
+    }
+
+    /** How near a post a tap rig is parked to work it, in blocks. */
+    public static final int RIG_RANGE = 12;
+
     public static Day day(Collection<Post> posts, long onlineDay, int hallX, int hallZ) {
+        return day(posts, onlineDay, hallX, hallZ, p -> false);
+    }
+
+    /** As above, with a tap rig parked by some of the posts. One rig a post counts. */
+    public static Day day(Collection<Post> posts, long onlineDay, int hallX, int hallZ, java.util.function.Predicate<Post> rigged) {
         java.util.Map<Resource, Integer> out = new java.util.EnumMap<>(Resource.class);
         int upkeep = 0;
         for (Post p : posts) {
             if (p.faded(onlineDay)) continue;
-            out.merge(p.kind().good, dailyYield(p.kind(), p.distanceTo(hallX, hallZ)), Integer::sum);
+            int pays = dailyYield(p.kind(), p.distanceTo(hallX, hallZ));
+            out.merge(p.kind().good, pays + (rigged.test(p) ? rigBonus(pays) : 0), Integer::sum);
             upkeep += UPKEEP;
         }
         return new Day(out, upkeep);

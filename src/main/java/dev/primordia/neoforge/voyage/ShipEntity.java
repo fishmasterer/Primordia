@@ -65,7 +65,7 @@ import java.util.function.BooleanSupplier;
  * reactor's power ({@link PowerRules}). It is never destroyed: with no hull left it is {@link #crippled()}, with everything
  * aboard, until a dock has mended enough of it.
  */
-public class ShipEntity extends LivingEntity {
+public class ShipEntity extends LivingEntity implements Decked {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     /**
      * The owner, sent to every client. The pilot's own client moves the ship, so it has to know whose ship this is:
@@ -228,6 +228,7 @@ public class ShipEntity extends LivingEntity {
     }
 
     /** How far a point is from the nearest part of the ship, squared. */
+    @Override
     public double distanceToHull(Vec3 from) {
         double least = getBoundingBox().distanceToSqr(from);
         for (ShipHitBox b : boxes) if (b.used()) least = Math.min(least, b.getBoundingBox().distanceToSqr(from));
@@ -362,9 +363,15 @@ public class ShipEntity extends LivingEntity {
     @Nullable private List<double[]> hull;
 
     /** What someone on foot walks on and into, in blocks of rig space. */
+    @Override
     public List<double[]> hull() {
         if (hull == null) hull = dev.primordia.core.voyage.ship.HullWalk.boxes(design);
         return hull;
+    }
+
+    @Override
+    public boolean firm() {
+        return isAlive() && work == null;
     }
 
     /** The space it moves as, and the boxes it is hit by. */

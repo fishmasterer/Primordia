@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Netted load",
+  "description": "Adds 12 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 4,
+  "cost": {"#minecraft:wool": 6, "minecraft:string": 4},
+  "join": ["down", "up"],
+  "limit": 6,
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 12, "power": 4, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [2, 0, 2, 14, 10, 14, "cloth"],
+    [4, 10, 4, 12, 13, 12, "cloth"],
+    [2.6, -0.1, 1.6, 3.4, 10.5, 14.4, "wood"],
+    [6, -0.1, 1.6, 6.8, 10.5, 14.4, "wood"],
+    [9.4, -0.1, 1.6, 10.2, 10.5, 14.4, "wood"],
+    [12.6, -0.1, 1.6, 13.4, 10.5, 14.4, "wood"],
+    [1.6, 1, 1.6, 14.4, 1.8, 14.4, "wood"],
+    [1.6, 5, 1.6, 14.4, 5.8, 14.4, "wood"],
+    [1.6, 9, 1.6, 14.4, 9.8, 14.4, "wood"]
+  ]
+}

@@ -3,7 +3,7 @@
   "text": "One of a wreck's crew is still alive in it. Whatever brought the ship down is still about.",
   "site": "wreck",
   "dna": 110,
-  "pay": 32,
+  "pay": 1600,
   "gear": "pack_caller",
   "goals": [
     {

@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Long timber body",
+  "description": "Light. Adds 10 hull.",
+  "mass": 6,
+  "cost": {"#minecraft:planks": 6},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "size": [1, 1, 2],
+  "vehicle": {"group": "body", "hull": 10, "ways": "any"},
+  "boxes": [
+    [1, 5, 0, 4, 8, 32, "wood"],
+    [12, 5, 0, 15, 8, 32, "wood"],
+    [0, 8, 0, 16, 16, 32, "hull"],
+    [-0.3, 11, -0.2, 16.3, 12.5, 32.2, "trim"]
+  ]
+}

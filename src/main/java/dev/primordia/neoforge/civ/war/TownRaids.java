@@ -281,6 +281,7 @@ public final class TownRaids {
         boolean ours = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
         return ours || RivalCities.heldByAnother(server, c.id(), t.id())
                 || RivalCities.relation(server, c, t) >= RivalCityRules.TREATY
+                || dev.primordia.neoforge.civ.rival.Dealings.truce(server, c.id(), t.id())
                 || Sieges.on(server, c.id()).isPresent(); // a besieged city keeps its people home
     }
 

@@ -80,9 +80,24 @@ public final class VehicleParts {
         return p == null ? Optional.empty() : p;
     }
 
+    /** What a limit counts a part as: its sort, or else itself. */
+    public static String kin(String id) {
+        return get(id).map(p -> p.does().kin()).filter(k -> !k.isEmpty()).orElse(id);
+    }
+
+    /** How many parts of one sort there are. */
+    public static int count(ShipLayout l, String kin) {
+        return (int) l.modules().stream().filter(p -> kin(p.id()).equals(kin)).count();
+    }
+
     /** What a placed part does, or empty for one that isn't there. */
     public static Optional<VehiclePartSpec> spec(Placed p) {
         return get(p.id()).map(Part::does);
+    }
+
+    /** Every part by the id a layout has it under, short for the mod's own, in the order the editor lists them. */
+    public static java.util.List<String> ids() {
+        return REGISTRY.all().keySet().stream().map(id -> id.startsWith(NAMESPACE) ? id.substring(NAMESPACE.length()) : id).toList();
     }
 
     /** Every part's look by its whole id, the mod's own first. */
@@ -107,6 +122,11 @@ public final class VehicleParts {
     }
 
     private static volatile Known known = new Known(Map.of(), Map.of(), Map.of());
+
+    /** Whether a part has the cart bed under it that it needs, if it needs one. */
+    public static boolean stands(ShipLayout l, Placed p) {
+        return !spec(p).map(VehiclePartSpec::onBed).orElse(false) || l.at(p.x(), p.y() - 1, p.z()).flatMap(VehicleParts::spec).map(VehiclePartSpec::bed).orElse(false);
+    }
 
     /** Whether a part may be turned the way it is. Any ship module may. */
     public static boolean faces(Placed p) {

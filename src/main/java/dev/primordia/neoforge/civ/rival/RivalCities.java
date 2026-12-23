@@ -5,9 +5,11 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.faction.Side;
@@ -55,6 +57,7 @@ public final class RivalCities {
         WorldClock.every(200, RivalCities::ensureRings);
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();
+        Dealings.register();
     }
 
     static boolean enabled() {
@@ -145,9 +148,39 @@ public final class RivalCities {
             // A re-pick stays in its band, so distance keeps meaning difficulty.
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
             if (RivalCityRules.bandAt(d).filter(band::equals).isEmpty()) continue;
-            if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(xz);
+            if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(CoastRules.prefers(seed) ? byTheSea(server, level, town, band, xz) : xz);
         }
         return Optional.empty();
+    }
+
+    /** A site by the sea near {@code first} that fits as well, or {@code first} if there is none. */
+    private static int[] byTheSea(MinecraftServer server, ServerLevel level, Town town, RivalCityRules.Band band, int[] first) {
+        var from = level.getChunkSource();
+        return CoastRules.site(first, land(from.getGenerator(), from.randomState(), level), (x, z) ->
+                RivalCityRules.bandAt(Math.hypot(x - town.hall().x(), z - town.hall().z())).filter(band::equals).isPresent()
+                        && fits(server, level, town.hall().dim(), x, z)).orElse(first);
+    }
+
+    /** The land as the world's noise makes it, before anything is built or loaded. */
+    public static CoastRules.Land land(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.levelgen.RandomState random,
+                                       net.minecraft.world.level.LevelHeightAccessor heights) {
+        return new CoastRules.Land() {
+            @Override
+            public boolean sea(int x, int z) {
+                var b = gen.getBiomeSource().getNoiseBiome(x >> 2, seaLevel() >> 2, z >> 2, random.sampler());
+                return b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN);
+            }
+
+            @Override
+            public int ground(int x, int z) {
+                return gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
+            }
+
+            @Override
+            public int seaLevel() {
+                return gen.getSeaLevel();
+            }
+        };
     }
 
     /** Sites keep this far from a vanilla village and from a tribe's Totem (foundation design, research 8 fixes 2 and 5). */
@@ -289,12 +322,13 @@ public final class RivalCities {
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
             long online = towns.onlineDays(t.id());
             for (UUID id : data.citiesOf(t.id())) {
                 Optional<RivalCity> c = data.get(id);
                 Optional<CityStanding> s0 = data.existing(id, t.id());
                 if (c.isEmpty() || s0.isEmpty()) continue;
-                CityStanding s = s0.get();
+                CityStanding s = dev.primordia.core.civ.rival.CityDealings.pausedDay(s0.get(), online);
                 driftRelation(server, c.get(), t);
                 boolean visited = s.lastVisitDay() >= online;
                 boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
@@ -312,12 +346,14 @@ public final class RivalCities {
                 after.held().ifPresent(h -> payTribute(server, c.get(), t, h, online));
             }
             mopUp(server, t);
+            Dealings.dawn(server, t);
         }
         FreeCities.newDay(server);
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
         WellspringWorld.newDay(server);
+        dev.primordia.neoforge.civ.road.RivalRoads.newDay(server); // Merchants and partners pave their roads (roads design, step 5)
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {
@@ -345,7 +381,10 @@ public final class RivalCities {
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
     }
 
-    /** Research 8: at three quarters of a town's Atlas held, the cities it never attacked join after 2 online days. */
+    /**
+     * Surrender (research 8): at three quarters of a town's Atlas held, the cities it never attacked and that no other town
+     * stands by hand themselves over after 2 online days, marked with the route the town has used most.
+     */
     static void mopUp(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         List<UUID> atlas = new ArrayList<>(data.atlas(t.id()));
@@ -361,9 +400,13 @@ public final class RivalCities {
         if (online - started.get()[0] < 2) return;
         for (UUID id : atlas) {
             CityStanding s = data.standing(id, t.id(), online);
-            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id())) continue;
-            join(server, id, t.id(), HeldKind.JOINED, Math.max(s.loyalty(), RivalCityRules.FORCE_JOIN));
+            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id()) || Dealings.hasAlly(server, id, t.id())) continue;
+            if (join(server, id, t.id(), HeldKind.JOINED, Math.max(s.footing(), RivalCityRules.FORCE_JOIN))) Dealings.surrendered(server, id, t);
         }
+    }
+
+    public static void forTestsMopUp(MinecraftServer server, Town t) {
+        mopUp(server, t);
     }
 
     // ---- hooks for the routes -----------------------------------------------------------------------------------
@@ -401,7 +444,15 @@ public final class RivalCities {
         return true;
     }
 
-    /** A loyalty change from a route, tagged by its source. Returns the change applied. */
+    /** Whether the city can't join this town however well it stands there: a free city, one another town holds, or one a rival city took in. */
+    static boolean closed(MinecraftServer server, UUID city, UUID town) {
+        return FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town);
+    }
+
+    /**
+     * A change from a route, tagged by its source: to the loyalty of a city the town holds, else to the source's bar
+     * ({@link RivalCityRules#addLoyalty}). Returns the change applied.
+     */
     public static int addLoyalty(MinecraftServer server, UUID city, UUID town, int amount, LoyaltySource source, boolean lessRenowned) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
@@ -410,16 +461,18 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town) || FreeCities.is(server, city), seatFree(server, city), online);
-        // Courting a city another town holds: loyalty stops at the challenge cap (rival multiplayer design, step 6).
-        if (a.delta() > 0 && Contest.courtingHeld(server, city, town) && a.standing().loyalty() > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
-            int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.loyalty());
-            a = new RivalCityRules.Applied(a.standing().withLoyalty(top), top - s.loyalty(), a.joined());
+                closed(server, city, town), seatFree(server, city), online);
+        // Courting a city another town holds: each bar stops at the challenge cap (rival multiplayer design, step 6).
+        if (a.delta() > 0 && !s.holds() && Contest.courtingHeld(server, city, town) && a.standing().bar(source.bar) > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
+            int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.bar(source.bar));
+            a = new RivalCityRules.Applied(a.standing().withBar(source.bar, top), top - s.bar(source.bar), false, false);
         }
         data.put(a.standing());
         if (a.delta() != 0)
-            NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
+            NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(),
+                    s.holds() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
         if (a.joined()) joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+        if (a.forSale()) Notify.eventAll(server, members(server, t.get()), "town", "civ.trade_deals.for_sale", c.get().name());
         return a.delta();
     }
 
@@ -431,17 +484,26 @@ public final class RivalCities {
         data.put(data.standing(city, town, online).logged(online, amount, reason, true));
     }
 
-    /** Sets a town's loyalty outright (a defender displaced to 25, a siege's 50). */
+    /** Sets how a town stands with a city outright: its loyalty if the town holds it, else its fullest bar. */
     public static void setLoyalty(MinecraftServer server, UUID city, UUID town, int loyalty, String reason) {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
-        data.put(s.withLoyalty(loyalty).logged(online, loyalty - s.loyalty(), reason, false));
+        data.put(s.withFooting(loyalty).logged(online, loyalty - s.footing(), reason, false));
+    }
+
+    /** Sets one bar of a town outright, or its loyalty if it holds the city. */
+    public static void setBar(MinecraftServer server, UUID city, UUID town, Bar bar, int value, String reason) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        CityStanding s = data.standing(city, town, online);
+        if (s.holds()) setLoyalty(server, city, town, value, reason);
+        else data.put(s.withBar(bar, value).logged(online, value - s.bar(bar), reason, false));
     }
 
     /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
-        if (FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
+        if (closed(server, city, town)) return false;
         RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
@@ -450,20 +512,20 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         if (s.holds()) return false;
-        data.put(s.withLoyalty(loyalty).withHeld(Optional.of(new CityStanding.Held(kind, online, seatFree(server, city), true))));
+        data.put(s.won(new CityStanding.Held(kind, online, seatFree(server, city), true), loyalty));
         joined(server, c.get(), t.get(), kind);
         return true;
     }
 
-    /** The town no longer holds the city; its loyalty there becomes {@code loyalty}. The seat passes on. */
-    public static void leave(MinecraftServer server, UUID city, UUID town, int loyalty, String why) {
+    /** The town no longer holds the city; {@code left} stays in the bar it was won by. The seat passes on. */
+    public static void leave(MinecraftServer server, UUID city, UUID town, int left, String why) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
         Optional<CityStanding> s = data.existing(city, town);
         if (c.isEmpty() || t.isEmpty() || s.isEmpty() || !s.get().holds()) return;
         long online = TownSavedData.get(server).onlineDays(town);
-        data.put(s.get().withHeld(Optional.empty()).withLoyalty(loyalty).logged(online, 0, why, false));
+        data.put(s.get().released(left).logged(online, 0, why, false));
         left(server, c.get(), t.get(), why);
     }
 
@@ -506,6 +568,7 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         data.put(data.standing(city, town, online).attackedNow());
+        Dealings.attacked(server, city, town);
     }
 
     /** No visitors come to the town until this online day (after a siege). */

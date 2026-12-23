@@ -321,7 +321,7 @@ public final class Adventures {
         Adventure a = Adventure.REGISTRY.get(id).orElseThrow();
         String planet = StarPlanets.id(s.address(), r.nextInt(s.planets().size())).dimension();
         if (Sanctuaries.is(server, planet) || WorldBreaker.broken(server, planet)) return List.of();
-        return List.of(new EmpireJob(EmpireJob.Kind.ADVENTURE, id + "|" + planet, 1, a.pay() + (int) Math.round(from.distance(s) / 4), a.standing()));
+        return List.of(new EmpireJob(EmpireJob.Kind.ADVENTURE, id + "|" + planet, 1, a.pay() + (int) Math.round(from.distance(s) * 12.5), a.standing()));
     }
 
     private static String id(EmpireJob j) {

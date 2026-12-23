@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Side pipes",
+  "description": "Three pipes along a side. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [1, 4, 0.4, 14, 6, 2.6, "engine"],
+    [14, 3.6, 0, 16, 6.4, 3, "trim"],
+    [1, 7, 0.4, 14, 9, 2.6, "engine"],
+    [14, 6.6, 0, 16, 9.4, 3, "trim"],
+    [1, 10, 0.4, 14, 12, 2.6, "engine"],
+    [14, 9.6, 0, 16, 12.4, 3, "trim"]
+  ]
+}

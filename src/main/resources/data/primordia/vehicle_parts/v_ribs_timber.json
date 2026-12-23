@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Ribbed timber cabin",
+  "description": "Seats 2 behind glass, and adds 5 hull.",
+  "mass": 4,
+  "cost": {"#minecraft:planks": 4, "minecraft:glass": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 5, "seats": 2},
+  "boxes": [
+    [0.5, 0, 0.5, 15.5, 2, 15.5, "wood"],
+    [0.5, 2, 0.5, 15.5, 7, 2, "hull"],
+    [0.5, 2, 14, 15.5, 7, 15.5, "hull"],
+    [0.5, 2, 2, 2, 7, 14, "hull"],
+    [14, 2, 2, 15.5, 7, 14, "hull"],
+    [4, 2, 3, 12, 5, 9, "cloth"],
+    [1.4, 7, 1.4, 14.6, 14, 14.6, "glass"],
+    [0.8, 7, 1, 15.2, 15, 2.4, "trim"],
+    [0.8, 7, 5.4, 15.2, 15, 6.8, "trim"],
+    [0.8, 7, 9.6, 15.2, 15, 11.0, "trim"],
+    [0.8, 7, 13.6, 15.2, 15, 15.0, "trim"]
+  ]
+}

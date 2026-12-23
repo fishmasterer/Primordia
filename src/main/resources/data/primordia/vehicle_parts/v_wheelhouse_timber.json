@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Wheelhouse timber cabin",
+  "description": "Seats 2 behind glass, and adds 6 hull.",
+  "mass": 4,
+  "cost": {"#minecraft:planks": 4, "minecraft:glass": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 6, "seats": 2},
+  "boxes": [
+    [0.5, 0, 0.5, 15.5, 2, 15.5, "wood"],
+    [0.5, 2, 0.5, 15.5, 7, 2, "hull"],
+    [0.5, 2, 14, 15.5, 7, 15.5, "hull"],
+    [0.5, 2, 2, 2, 7, 14, "hull"],
+    [14, 2, 2, 15.5, 7, 14, "hull"],
+    [4, 2, 3, 12, 5, 9, "cloth"],
+    [0.6, 7, 0.6, 15.4, 10, 15.4, "wood"],
+    [0.6, 10, 0.6, 2.0, 17, 2.0, "wood"],
+    [0.6, 10, 14, 2.0, 17, 15.4, "wood"],
+    [14, 10, 0.6, 15.4, 17, 2.0, "wood"],
+    [14, 10, 14, 15.4, 17, 15.4, "wood"],
+    [1.2, 10, 1.2, 14.8, 17, 14.8, "glass"],
+    [-1, 17, -1, 17, 19, 17, "hull"]
+  ]
+}
