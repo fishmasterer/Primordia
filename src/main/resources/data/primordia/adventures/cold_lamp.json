@@ -4,7 +4,7 @@
   "site": "tower",
   "relic": true,
   "dna": 70,
-  "pay": 20,
+  "pay": 1000,
   "gear": "shield_band",
   "goals": [
     {

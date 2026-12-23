@@ -42,7 +42,7 @@ public final class Yards {
     }
 
     /** What an empire that only trades with a town asks to mend a class A ship with no hull left. */
-    public static final int MEND = 24;
+    public static final int MEND = 1_200;
 
     /** What mending this much of a ship's hull costs, 0 to 1: a base for its class, times what is missing. */
     public static int mendPrice(ShipLayout l, double missing) {

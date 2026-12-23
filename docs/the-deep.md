@@ -81,7 +81,7 @@ Spore's energy bar with the jump fed by the ship's parts (`core/voyage/ship/Star
 | --- | --- | --- | --- |
 | Reach | one greatest travel distance, worked out again after every trade | drive range, less over 480 mass (`ShipStats.reach`), worked out when the ship changes | none |
 | Energy comes back | a wait after the last spend, then a steady refill | after 30 s with nothing spent, the reactor fills the tank at its output / 200 units a second (class A: a unit in 20 s); a Star scoop up high doubles it | the rate comes from the reactor |
-| Refilling at once | buying energy costs base x (max - current) / max | free at your pad, colonies, outposts, allies and friendly posts; any other post you trade with sells a fill on the hail screen's yard at 12 credits a class x missing share; refused at war | none |
+| Refilling at once | buying energy costs base x (max - current) / max | free at your pad, colonies, outposts, allies and friendly posts; any other post you trade with sells a fill on the hail screen's yard at 600 credits a class x missing share; refused at war | none |
 | Out of energy | travelling hurts the ship (from play) | a hop the tank can't pay still goes; each unit short costs 10% of the hull, and a hop that would leave under 10% is refused | nobody is wrecked or stranded |
 | Spool | none | 8 s with the DRIVE system at what it wants, 14 with nothing, 5 with both boost pips; twice that crippled. A hit that gets through the shield loses half the charge. The pilot leaving the helm stops it for nothing | ours (from Starfield's grav drive) |
 | Trip | time = distance / warp speed | 2 s plus 1 for each 15 of distance, at most 7; the ship can't be hurt and the hop is paid for | none |

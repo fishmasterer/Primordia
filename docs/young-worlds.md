@@ -28,7 +28,7 @@ Saved in world data `primordia_sanctuaries`. Screen: the last tab of `client/Col
   kind `sanctuary`: Wardens most, then Scholars). The badge **Keeper** has the same three tiers and pays the DNA to
   each member.
 - **Visitors.** On each day that somebody of the town is on, up to 4 Scholar and Warden empires it has met and isn't
-  at war with each pay 2 credits for each milestone the sanctuary holds now, into the town's fund. None come while the
+  at war with each pay 100 credits for each milestone the sanctuary holds now, into the town's fund. None come while the
   planet is below Living.
 
 Not done: visitors are a line in the news and money in the fund; nobody walks about to look.

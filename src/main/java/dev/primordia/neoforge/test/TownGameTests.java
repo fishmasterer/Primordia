@@ -1111,15 +1111,15 @@ public final class TownGameTests {
         data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.MARTIAL).at(centre.getX(), centre.getY(), centre.getZ()));
         city = data.get(cityId).orElseThrow();
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town), "Nothing for nothing");
-        dev.primordia.neoforge.money.Money.earn(p, 20, "test");
+        dev.primordia.neoforge.money.Money.earn(p, 1_000, "test");
         int bought = 0;
         for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town)) bought++;
-        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 4, "4 lots at 4, then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
+        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 200, "4 lots at 200, then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
         helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 64, "4 lots of 16 clay");
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, cityId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
         towns.tickOnlineDay(town.id());
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 2,
-                "The next day it has stock again, and a Partner city sells a lot for 2");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 100,
+                "The next day it has stock again, and a Partner city sells a lot for 100");
 
         // Its keeper changes emeralds, for the purse and never for an item.
         p.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
@@ -1129,9 +1129,9 @@ public final class TownGameTests {
         keeper.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "keeper");
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 30));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.CHANGE);
-        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 32 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_600 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
-        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 30, "And its screen sells a lot");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_500, "And its screen sells a lot");
         keeper.discard();
 
         // By day the Martial city's barracks, drill yards and workshop are worked.

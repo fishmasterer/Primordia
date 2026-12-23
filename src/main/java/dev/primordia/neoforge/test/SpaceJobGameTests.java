@@ -752,7 +752,7 @@ public final class SpaceJobGameTests {
             r.p.getInventory().clearContent();
             int money = Money.balance(r.p);
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
-            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && Money.balance(r.p) == money + 12, "The first stop, paid a quarter: " + (Money.balance(r.p) - money));
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && Money.balance(r.p) == money + 600, "The first stop, paid a quarter: " + (Money.balance(r.p) - money));
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "The second stop is elsewhere: in order");
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(job.kind(), job.target(), 3, 0, 2, 48, 6, "")));
@@ -760,7 +760,7 @@ public final class SpaceJobGameTests {
             r.p.getInventory().clearContent();
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3 && Money.balance(r.p) == money, "The last stop pays nothing yet");
-            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 48 - 2 * 12, "The rest at hand-in");
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 2_400 - 2 * 600, "The rest at hand-in");
             helper.succeed();
         } finally {
             r.p.getInventory().clearContent();

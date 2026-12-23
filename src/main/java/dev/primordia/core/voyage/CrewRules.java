@@ -54,7 +54,7 @@ public final class CrewRules {
 
     /** Ships such a job takes. More may come. */
     public static final int SHIPS = 2;
-    public static final int ARMADA_PAY = 36, SWEEP_PAY = 28;
+    public static final int ARMADA_PAY = 1_800, SWEEP_PAY = 1_400;
     /** How near each other two ships must be for an armada to come, and to fly past a star side by side. */
     public static final int FIGHT_REACH = 128, BESIDE = 64;
     public static final int BESIDE_SECONDS = 10;

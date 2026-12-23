@@ -123,11 +123,11 @@ public final class ShipFightTests {
     }
 
     static void dropSizes() {
-        check("a class A drop at step 0 is 2 to 3", DropRules.least(ShipKind.FIGHTER, 0) == 2 && DropRules.most(ShipKind.FIGHTER, 0) == 3);
-        check("a class A drop at the top step is 3 to 5 (the design's 2 to 4, and a half again)", DropRules.least(ShipKind.FIGHTER, DropRules.MAX_STEP) == 3
-                && DropRules.most(ShipKind.FIGHTER, DropRules.MAX_STEP) == 5);
-        check("class B 4 to 7, class C 8 to 13 at step 0", DropRules.least(ShipKind.GUNSHIP, 0) == 4 && DropRules.most(ShipKind.GUNSHIP, 0) == 7
-                && DropRules.least(ShipKind.FLAGSHIP, 0) == 8 && DropRules.most(ShipKind.FLAGSHIP, 0) == 13);
+        check("a class A drop at step 0 is 100 to 167", DropRules.least(ShipKind.FIGHTER, 0) == 100 && DropRules.most(ShipKind.FIGHTER, 0) == 167);
+        check("a class A drop at the top step is 150 to 250 (half again)", DropRules.least(ShipKind.FIGHTER, DropRules.MAX_STEP) == 150
+                && DropRules.most(ShipKind.FIGHTER, DropRules.MAX_STEP) == 250);
+        check("class B 200 to 333, class C 400 to 667 at step 0", DropRules.least(ShipKind.GUNSHIP, 0) == 200 && DropRules.most(ShipKind.GUNSHIP, 0) == 333
+                && DropRules.least(ShipKind.FLAGSHIP, 0) == 400 && DropRules.most(ShipKind.FLAGSHIP, 0) == 667);
         check("a drop is a third of a strongbox, a whole number, at least 1", DropRules.size(9) == 3 && DropRules.size(10) == 3 && DropRules.size(1) == 1
                 && DropRules.size(0) == 1 && DropRules.size(40) == 13);
         for (ShipKind k : ShipKind.values()) {
@@ -173,9 +173,9 @@ public final class ShipFightTests {
             for (int step = 0; step <= DropRules.MAX_STEP; step++)
                 below &= DropRules.most(k, step) < Math.round(DropRules.strongboxMin(k.shipClass) * DropRules.strength(step));
         check("the best drop is below the poorest strongbox of the same ship", below);
-        // A fighter's average worth per kill, beside a lot of spice (10 to 40): pocket change, as in Spore.
+        // A fighter's average worth per kill, beside a lot of spice (120 to 2,100): pocket change, as in Spore.
         double perKill = DropRules.chance(ShipKind.FIGHTER) * mean(ShipKind.FIGHTER, 1);
-        check("a Corsair fighter pays under 1 credit a kill on average (" + String.format("%.2f", perKill) + ")", perKill < 1.0 && perKill > 0.4);
+        check("a Corsair fighter pays under 50 credits a kill on average (" + String.format("%.2f", perKill) + ")", perKill < 50 && perKill > 20);
     }
 
     /** Brief W1's three kinds, from their data files, beside a Corsair's numbers. */

@@ -19,7 +19,7 @@ public final class Relics {
     /** Relics in a set. */
     public static final int PER_SET = 5;
     /** What a relic sells for at a Trade Post, in credits. */
-    public static final int SELL_PRICE = 40;
+    public static final int SELL_PRICE = 2_000;
     /** DNA a finished set pays, once. */
     public static final int SET_DNA = 150;
     /** How likely a generated planet's site is to hold a relic, in hundredths. */

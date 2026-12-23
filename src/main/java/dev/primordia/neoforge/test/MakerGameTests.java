@@ -123,30 +123,30 @@ public class MakerGameTests {
             var choir = empire(p, "choir");
             String id = choir.getKey(), place = EmpireLand.STAR + choir.getValue().home();
             standing(p, y.town, id, 10);
-            money(p, 400);
-            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 400, "No licence at a standing of 10");
+            money(p, 20_000);
+            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 20_000, "No licence at a standing of 10");
             ShipLayout to = DART;
             Placed tank = DART.of(ModuleKind.CELL).stream().filter(m -> m.id().equals("tank")).findFirst().orElseThrow();
             to = to.place(new Placed("choir_tank", tank.x(), tank.y(), tank.z()));
             y.pay(to);
             helper.assertTrue(!y.refit(to), "And without it the module can't be built");
-            money(p, 400);
+            money(p, 20_000);
             standing(p, y.town, id, 25);
             helper.assertTrue(!Empires.act(p, place, "licence", "exchange_hold", false) && !Empires.act(p, place, "licence", "gloam_tank", false)
                     && !Empires.act(p, place, "licence", "tank", false), "Only what they make");
-            helper.assertTrue(Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 400 - Yards.LICENCE, "Sold at 25");
-            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 400 - Yards.LICENCE, "Once");
+            helper.assertTrue(Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 20_000 - Yards.LICENCE, "Sold at 25");
+            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 20_000 - Yards.LICENCE, "Once");
             helper.assertTrue(d.drives(p.getUUID()).contains("maker:choir:tank"), "It is a find like any other");
             helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Modules", 10).size() == 5, "The hail screen lists the line");
             p.getInventory().clearContent();
             TownGameTests.give(p, ShipCost.refit(DART, to).pay());
             helper.assertTrue(y.refit(to), "Then it is built for its items");
 
-            money(p, 400);
+            money(p, 20_000);
             var offers = Yards.offers(p.server.overworld().getSeed(), id, "choir", choir.getValue().empire().colour());
             helper.assertTrue(!Empires.act(p, place, "buyship", "2", false), "No class B ship at rank 1");
             helper.assertTrue(!Empires.act(p, place, "buyship", "7", false) && !Empires.act(p, place, "buyship", "x", false), "Nor one they don't have");
-            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && Money.balance(p) == 400 - Yards.SHIP, "A ship is bought");
+            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && Money.balance(p) == 20_000 - Yards.SHIP, "A ship is bought");
             helper.assertTrue(Hangars.forTestsAway(p.server, p.getUUID()).equals(List.of(offers.get(0))), "It waits in the hangar");
             helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> ShipPlans.read(s).equals(java.util.Optional.of(offers.get(0)))), "With its plan");
             helper.assertTrue(d.drives(p.getUUID()).containsAll(Yards.licences(offers.get(0))), "And its licences");
@@ -185,17 +185,17 @@ public class MakerGameTests {
             ShipLayout to = DART.with(ShipPart.CLOUD_SEEDER);
             y.pay(to);
             helper.assertTrue(!y.refit(to), "At rank 1 the tool can't be fitted");
-            money(p, 100);
+            money(p, 5_000);
             dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(p.server, y.town.id(), id); // today's hello is had
             standing(p, y.town, id, Yards.TOOL_STANDING - 1);
-            helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100, "They want to know you first");
+            helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 5_000, "They want to know you first");
             standing(p, y.town, id, Yards.TOOL_STANDING);
             standing(p, y.town, other.getKey(), 60);
             helper.assertTrue(!Empires.act(p, EmpireLand.STAR + other.getValue().home(), "licence", tool, false), "Other empires don't sell it");
             helper.assertTrue(!Empires.act(p, place, "licence", ShipPart.SEEKER.id, false), "Nor do these sell a weapon");
             helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == Yards.TOOLS.size(), "The hail screen lists them all");
-            helper.assertTrue(Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Sold");
-            helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Once");
+            helper.assertTrue(Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 5_000 - Yards.TOOL_LICENCE, "Sold");
+            helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 5_000 - Yards.TOOL_LICENCE, "Once");
             y.pay(to);
             helper.assertTrue(y.refit(to), "And now it is fitted, for its items");
         } finally {

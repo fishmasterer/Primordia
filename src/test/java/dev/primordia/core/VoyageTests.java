@@ -1381,7 +1381,7 @@ public final class VoyageTests {
         }
         check("and forty-eight in all", Sanctuary.full(many, "new").orElse(null) == Sanctuary.Full.PLANET);
         check("the next milestone", Sanctuary.next(0) == 5 && Sanctuary.next(5) == 10 && Sanctuary.next(19) == 20 && Sanctuary.next(20) == 20);
-        check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 2 && Sanctuary.takings(20, 2) == 12
+        check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 100 && Sanctuary.takings(20, 2) == 600
                 && Sanctuary.takings(20, 100) == 3 * Sanctuary.VISIT_PAYS * Sanctuary.VISITORS && Sanctuary.takings(20, 0) == 0);
         check("the badge's tiers are the milestones", Badges.get("sanctuary_species").orElseThrow().tiers().equals(Sanctuary.MILESTONES));
         loadTemperaments();

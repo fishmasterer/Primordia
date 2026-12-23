@@ -196,7 +196,7 @@ public final class Money {
     }
 
     /**
-     * A player at a Trade Post or a market keeper changes emeralds they carry, one for one, up to the day's limit. There is no way back.
+     * A player at a Trade Post or a market keeper changes emeralds they carry, for {@link MoneyRules#EMERALD} each, up to the day's limit. There is no way back.
      *
      * @param reach whether they must stand by a post that trades with them (off at a market keeper, who has checked, and for tests)
      */
@@ -209,7 +209,7 @@ public final class Money {
         int taken = k <= 0 ? 0 : p.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), k, p.inventoryMenu.getCraftSlots());
         if (taken <= 0) return refuse(p, "money.no_emeralds");
         settle(p.server, bank(p.server).change(p.getUUID(), WorldClock.day(p.server), limit(), taken), MoneyRules.EMERALDS, p.getUUID(), null);
-        Notify.bar(p, Notify.Tone.NEWS, "money.changed", taken, text(taken));
+        Notify.bar(p, Notify.Tone.NEWS, "money.changed", taken, text(taken * MoneyRules.EMERALD));
         return true;
     }
 
@@ -312,7 +312,7 @@ public final class Money {
         if (bank(p.server).told().contains(p.getUUID())) return false;
         MoneyData.get(p.server).update(b -> b.tell(p.getUUID()));
         if (!Stage.VOYAGE.equals(Stages.current(p)) && !Stage.CIVILIZATION.equals(Stages.current(p))) return false;
-        Notify.chat(p, Notify.Tone.NEWS, "money.new", Component.translatable("primordia.ui.money.name"));
+        Notify.chat(p, Notify.Tone.NEWS, "money.new", Component.translatable("primordia.ui.money.name"), text(MoneyRules.EMERALD));
         return true;
     }
 

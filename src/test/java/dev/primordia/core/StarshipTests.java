@@ -50,7 +50,7 @@ public final class StarshipTests {
         check("an empty tank costs the base", StarTravel.refillPrice(ShipClass.A, 0, 300) == StarTravel.REFILL);
         check("half empty, half the base (Spore: base x missing / max)", StarTravel.refillPrice(ShipClass.A, 150, 300) == StarTravel.REFILL / 2);
         check("a bigger class pays more", StarTravel.refillPrice(ShipClass.C, 0, 300) == 3 * StarTravel.REFILL);
-        check("a nearly full tank still costs a credit", StarTravel.refillPrice(ShipClass.A, 299, 300) == 1);
+        check("a nearly full tank still costs something", StarTravel.refillPrice(ShipClass.A, 299, 300) == 2);
         check("your own colony fills for free", StarTravel.refill(true, false, false) == StarTravel.Refill.FREE);
         check("an ally fills for free", StarTravel.refill(false, true, true) == StarTravel.Refill.FREE);
         check("a trading post sells it", StarTravel.refill(false, false, true) == StarTravel.Refill.PAID);

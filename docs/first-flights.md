@@ -25,4 +25,4 @@ the whole town's pilots can, so a friend who joins late isn't held back (ours).
 pilot and go when the step is over; the wreck and ruins are only shown, and change no block. A pilot who had already landed on a planet or
 charted a star when this came in has no first flights.
 
-The pay (20, 40, 20, 20), the distances, the 30% and the 90 seconds are our numbers.
+The pay (1,000, 2,000, 1,000, 1,000), the distances, the 30% and the 90 seconds are our numbers.

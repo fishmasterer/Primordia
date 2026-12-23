@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
 import net.minecraft.ChatFormatting;
@@ -121,7 +122,7 @@ public final class CityTalk {
     private static CityTalkPayload.Action change(ServerPlayer p) {
         int n = Math.min(p.getInventory().countItem(Items.EMERALD), Money.changeable(p));
         return n == 0 ? new CityTalkPayload.Action(CHANGE, "Change emeralds", "You can change no more emeralds today.", false)
-                : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + n + " [money]. They never change back.", true);
+                : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + n * MoneyRules.EMERALD + " [money]. They never change back.", true);
     }
 
     private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
