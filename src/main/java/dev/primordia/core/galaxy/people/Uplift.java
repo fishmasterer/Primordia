@@ -10,10 +10,12 @@ package dev.primordia.core.galaxy.people;
  * @param x     where the Monolith stands
  * @param dawns dawns it has worked: only those one of its team was in the star system for
  * @param done  whether its people have an empire
+ * @param away  dawns in a row that somebody was in the star system for and nobody of its team was
+ * @param lapsed the team whose Monolith stopped by itself and who has yet to be told, or ""
  */
-public record Uplift(String team, int camp, int city, int x, int y, int z, int dawns, boolean done) {
+public record Uplift(String team, int camp, int city, int x, int y, int z, int dawns, boolean done, int away, String lapsed) {
     /** No Monolith. */
-    public static final Uplift NONE = new Uplift("", -1, -1, 0, 0, 0, 0, false);
+    public static final Uplift NONE = new Uplift("", -1, -1, 0, 0, 0, 0, false, 0, "");
 
     public boolean none() {
         return team.isEmpty();
@@ -26,11 +28,30 @@ public record Uplift(String team, int camp, int city, int x, int y, int z, int d
 
     /** The same once its Monolith was taken away: nobody raises these people now, but a camp that became a city is one. */
     Uplift stopped() {
-        return new Uplift("", camp, city, 0, 0, 0, 0, false);
+        return new Uplift("", camp, city, 0, 0, 0, 0, false, 0, lapsed);
+    }
+
+    /** The same once its team stayed away too long: it stands there still, for anybody to take up. */
+    Uplift lapse() {
+        return new Uplift("", camp, city, x, y, z, 0, false, 0, team);
+    }
+
+    Uplift awayFor(int dawnsAway) {
+        return new Uplift(team, camp, city, x, y, z, dawns, done, dawnsAway, lapsed);
+    }
+
+    /** The same, its team having heard that it stopped. */
+    public Uplift told() {
+        return new Uplift(team, camp, city, x, y, z, dawns, done, away, "");
+    }
+
+    /** Whether a Monolith stands here, at work or not. */
+    public boolean stands(int bx, int by, int bz) {
+        return x == bx && y == by && z == bz && (!none() || x != 0 || y != 0 || z != 0);
     }
 
     public Uplift with(int city, int dawns, boolean done) {
-        return new Uplift(team, camp, city, x, y, z, dawns, done);
+        return new Uplift(team, camp, city, x, y, z, dawns, done, away, lapsed);
     }
 
     /** Whether a camp has become a city: its fire and huts are under that now. */

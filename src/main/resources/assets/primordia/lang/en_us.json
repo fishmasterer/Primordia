@@ -3477,6 +3477,8 @@
   "primordia.msg.voyage.monolith.space": "The people your Monolith raised are an empire: %s, at the star %s. They are your allies.",
   "primordia.msg.voyage.monolith.kept": "This Monolith belongs to another town, or its work is done.",
   "primordia.msg.voyage.monolith.guarded": "Another town's Monolith is raising these people. Only a town at war with it can harm them.",
+  "primordia.msg.voyage.monolith.lapsed": "Your Monolith by %s has stopped: none of your town came to that star system for %s dawns. Anybody may take it up now.",
+  "primordia.msg.voyage.monolith.no.befriended": "Another town is liked at this camp. Only a town at war with it can raise these people.",
   "primordia.msg.voyage.monolith.taken_up": "Your Monolith by %s was taken up. Its people stay as they are.",
   "primordia.msg.voyage.monolith.lost": "Your Monolith by %s was destroyed. Its people stay as they are.",
   "primordia.msg.voyage.monolith.aim": "Use it to let the Monolith down by %s.",

@@ -281,7 +281,7 @@ fund or the buyer's purse.
 use it while hovering at most 48 blocks up: a beam runs from the ship to the ground below and it settles there. While a pilot holds
 one, a ring marks the spot and a line names the camp or city, or says why not. Both do the same thing.
 
-It is refused where there are no people near, on a planet with a Monolith at work or whose people are in space, to a player
+It is refused where there are no people near, at a camp where another town is Liked or better and not at war with this one, on a planet with a Monolith at work or whose people are in space, to a player
 with no town, to a town with one at work elsewhere, and on a planet where somebody else has a colony or claimed land,
 unless that is a town at war with this one and the server's PvP is on.
 
@@ -299,8 +299,10 @@ unless that is a town at war with this one and the server's PvP is on.
 The tower does three dawns' work in one. The village keeps the camp's name and memories. It grows over its own ground, and
 leaves alone the Monolith and any chunk somebody has claimed.
 
-**Whose it is.** Only its own town can take it up again, and gets it back; its people stay as they are, and another
-Monolith goes on from there. A town at war with it can destroy it, with PvP on and somebody of the owners online. The people it raises can't be hurt or
+**Whose it is.** While its town is away the tower waits. After 10 dawns in a row that somebody was in that star system for
+and none of the town was, the Monolith stops, the town is told when one of it is next online, and anybody may take the block up and
+keep it. Only its own town can take it up again, and gets it back; its people stay as they are, and another
+Monolith goes on from there. A town at war with it can destroy it, with PvP on and somebody of the owners online, wherever they are. The people it raises can't be hurt or
 lifted by other towns on the same terms. Explosions and pistons don't move it. Once its people are in space it stays for good.
 
 ## Reaching space

@@ -558,6 +558,8 @@ public final class SaveFormats {
             none.putInt("city", -1);
             for (String zero : new String[]{"x", "y", "z", "dawns"}) none.putInt(zero, 0);
             none.putBoolean("done", false);
+            none.putInt("away", 0);
+            none.putString("lapsed", "");
             peoples.getCompound(planet).put("uplift", none);
         }
         return in;

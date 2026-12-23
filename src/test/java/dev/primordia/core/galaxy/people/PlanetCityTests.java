@@ -318,12 +318,12 @@ public final class PlanetCityTests {
     private static void monoliths() {
         PlanetPeople t = tribe();
         Camp c = t.camps().get(0);
-        check("no people near", UpliftRules.refusal(t, c.x() + 5000, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.NOBODY)));
-        check("one each", UpliftRules.refusal(t, c.x() + 5, c.z(), true).equals(java.util.Optional.of(UpliftRules.No.ONE_EACH)));
-        check("by a camp", UpliftRules.refusal(t, c.x() + UpliftRules.REACH, c.z(), false).isEmpty() && UpliftRules.refusal(t, c.x() - UpliftRules.REACH - 1, c.z(), false).isPresent());
+        check("no people near", refused(t, c.x() + 5000, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.NOBODY)));
+        check("one each", refused(t, c.x() + 5, c.z(), true).equals(java.util.Optional.of(UpliftRules.No.ONE_EACH)));
+        check("by a camp", refused(t, c.x() + UpliftRules.REACH, c.z(), false).isEmpty() && refused(t, c.x() - UpliftRules.REACH - 1, c.z(), false).isPresent());
         PlanetPeople on = UpliftRules.start(t, US, c.x() + 5, 70, c.z(), 3);
         check("it is at work, and they remember who", on.uplift().rising() && on.uplift().camp() == 0 && on.camps().stream().allMatch(x -> x.memories().getOrDefault(US, java.util.Map.of()).containsKey(PeopleMemory.UPLIFTED)));
-        check("one to a planet", UpliftRules.refusal(on, c.x() + 5, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.TAKEN)));
+        check("one to a planet", refused(on, c.x() + 5, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.TAKEN)));
 
         PlanetPeople[] p = {on};
         check("nothing moves while its team is away", until(p, x -> x.cities().isPresent(), false, true) == -1);
@@ -343,9 +343,30 @@ public final class PlanetCityTests {
         // Taken up again: they stay what they are, and another may begin where it left off.
         PlanetPeople left = UpliftRules.stop(village);
         check("taken up, the village stays", !left.uplift().rising() && left.cities().equals(village.cities()) && left.grown(0));
-        check("and another may go on from there", UpliftRules.refusal(left, v.x() + 30, v.z(), false).isEmpty());
+        check("and another may go on from there", refused(left, v.x() + 30, v.z(), false).isEmpty());
         p[0] = UpliftRules.start(left, THEM, v.x() + 30, 70, v.z(), 9);
         check("as far as space", p[0].uplift().team().equals(THEM) && until(p, PlanetCityTests::inSpace, true, true) > 0);
+
+        // A town that never comes back doesn't hold the planet still for good.
+        PlanetPeople alone = UpliftRules.start(world(), US, 0, 70, 0, 0);
+        for (int d = 1; d < UpliftRules.LAPSE; d++) alone = lived(alone, d, false);
+        check("at work still after nine dawns with only others there", alone.uplift().rising() && alone.uplift().away() == UpliftRules.LAPSE - 1);
+        PlanetPeople back = lived(alone, UpliftRules.LAPSE, true);
+        check("one with its town there starts the count again", back.uplift().rising() && back.uplift().away() == 0 && lived(back, UpliftRules.LAPSE + 1, false).uplift().rising());
+        UpliftRules.Lived last = UpliftRules.live(alone, UpliftRules.LAPSE, new PeopleSim.World(List.of(), Set.of(THEM), List.of()), NONE, true, false);
+        PlanetPeople gone = last.people();
+        check("the tenth ends it, and its town is to be told", last.raised().equals(List.of(UpliftRules.Event.LAPSED)) && !gone.uplift().rising() && gone.uplift().none() && gone.uplift().lapsed().equals(US));
+        check("the block stands until somebody takes it", gone.uplift().stands(0, 70, 0) && !UpliftRules.taken(gone).uplift().stands(0, 70, 0));
+        check("another town may begin", refused(gone, 0, 0, false).isEmpty() && UpliftRules.start(gone, THEM, 0, 70, 0, 20).uplift().lapsed().equals(US));
+        int stage = gone.cities().orElseThrow().program().dawns();
+        check("and the planet moves again", lived(gone, UpliftRules.LAPSE + 1, false).cities().orElseThrow().program().dawns() == stage + 1);
+
+        // A camp another team is Liked at.
+        PlanetPeople liked = t.camp(0, x -> x);
+        for (int d = 1; d <= 3; d++) liked = PeopleMood.remember(liked, 0, THEM, PeopleMemory.NEED_MET, 1, d).people();
+        check("not a camp another town is Liked at", refused(liked, c.x() + 5, c.z(), false).equals(java.util.Optional.of(UpliftRules.No.BEFRIENDED)));
+        check("unless the two are at war", UpliftRules.refusal(liked, c.x() + 5, c.z(), false, US, (x, y) -> true).isEmpty());
+        check("its own friends may", UpliftRules.refusal(liked, c.x() + 5, c.z(), false, THEM, (x, y) -> false).isEmpty());
 
         // By a city: the wars stop and the tower begins at once.
         PlanetPeople world = new PlanetPeople("primordia:galaxy/9/0", 5, 0, List.of(), List.of()).withCities(nations(5, 3, 2));
@@ -358,6 +379,18 @@ public final class PlanetCityTests {
         check("seven dawns from a city: " + days, days == UpliftRules.dawns(false));
         check("and the wars never came back", !p[0].cities().orElseThrow().atWar());
         check("the days the Journal gives", UpliftRules.dawns(true) == 13 && UpliftRules.dawns(false) == 7);
+    }
+
+    private static PlanetPeople world() {
+        return new PlanetPeople("primordia:galaxy/9/0", 5, 0, List.of(), List.of()).withCities(CityRules.found("primordia:galaxy/9/0", 5, List.of(new Place(0, 0, 0, 42, 0))));
+    }
+
+    private static PlanetPeople lived(PlanetPeople p, long day, boolean teamHere) {
+        return UpliftRules.live(p, day, new PeopleSim.World(List.of(), Set.of(teamHere ? US : THEM), List.of()), NONE, true, teamHere).people();
+    }
+
+    private static java.util.Optional<UpliftRules.No> refused(PlanetPeople p, int x, int z, boolean elsewhere) {
+        return UpliftRules.refusal(p, x, z, elsewhere, US, (a, b) -> false);
     }
 
     private static void youngEmpires() {

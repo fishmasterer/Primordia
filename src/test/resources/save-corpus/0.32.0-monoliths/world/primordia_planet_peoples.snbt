@@ -113,7 +113,7 @@
             day: 44L,
             planet: "primordia:galaxy/31/2",
             seed: 7119L,
-            uplift: {camp: -1, city: -1, dawns: 0, done: 0b, team: "", x: 0, y: 0, z: 0}
+            uplift: {away: 0, camp: -1, city: -1, dawns: 0, done: 0b, lapsed: "", team: "", x: 0, y: 0, z: 0}
         },
         "primordia:galaxy/12/4": {
             cities: {
@@ -151,7 +151,7 @@
             day: 90L,
             planet: "primordia:galaxy/12/4",
             seed: -8L,
-            uplift: {camp: -1, city: 0, dawns: 2, done: 0b, team: "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a", x: -230, y: 82, z: 60}
+            uplift: {away: 3, camp: -1, city: 0, dawns: 2, done: 0b, lapsed: "", team: "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a", x: -230, y: 82, z: 60}
         }
     }
 }

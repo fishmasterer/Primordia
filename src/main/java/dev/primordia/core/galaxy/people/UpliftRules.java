@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.BiPredicate;
 
 /**
  * What a Monolith does (docs/planet-peoples.md, "Monoliths"). As in Spore it simply works: a camp becomes a village, a
@@ -22,6 +23,8 @@ public final class UpliftRules {
     public static final int STEP = 2, STEPS = 3;
     /** How many dawns' work a Monolith does on a launch tower in one. */
     public static final int HASTE = 3;
+    /** Dawns in a row that others were in the star system for and none of its team was, after which a Monolith stops: nobody holds a planet still for good. */
+    public static final int LAPSE = 10;
 
     /** Why a Monolith can't start its work here. */
     public enum No {
@@ -32,11 +35,13 @@ public final class UpliftRules {
         /** These people have an empire already. */
         IN_SPACE,
         /** The team has a Monolith at work on another planet. */
-        ONE_EACH
+        ONE_EACH,
+        /** Another team is Liked at this camp, and a camp that grows trades and asks for things no more. */
+        BEFRIENDED
     }
 
     /** What a dawn brought. */
-    public enum Event { VILLAGE, TOWN, CITY }
+    public enum Event { VILLAGE, TOWN, CITY, LAPSED }
 
     public record Result(PlanetPeople people, List<Event> events) {}
 
@@ -67,11 +72,16 @@ public final class UpliftRules {
         return Optional.ofNullable(best);
     }
 
-    /** @param elsewhere whether the team has a Monolith at work on another planet */
-    public static Optional<No> refusal(PlanetPeople p, int x, int z, boolean elsewhere) {
+    /**
+     * @param elsewhere whether the team has a Monolith at work on another planet
+     * @param atWar     whether two teams are at war
+     */
+    public static Optional<No> refusal(PlanetPeople p, int x, int z, boolean elsewhere, String team, BiPredicate<String, String> atWar) {
         if (!p.uplift().none()) return Optional.of(p.uplift().done() ? No.IN_SPACE : No.TAKEN);
         if (p.cities().filter(c -> c.program().stage() == Cities.Stage.SPACE).isPresent()) return Optional.of(No.IN_SPACE);
-        if (target(p, x, z).isEmpty()) return Optional.of(No.NOBODY);
+        Optional<int[]> at = target(p, x, z);
+        if (at.isEmpty()) return Optional.of(No.NOBODY);
+        if (at.get()[0] >= 0 && PeopleMood.shielded(p.camps().get(at.get()[0]), team, atWar)) return Optional.of(No.BEFRIENDED);
         return elsewhere ? Optional.of(No.ONE_EACH) : Optional.empty();
     }
 
@@ -80,7 +90,7 @@ public final class UpliftRules {
         int[] at = target(p, x, z).orElseThrow();
         // One that raises a camp somebody else's Monolith left a village or a town goes on from there.
         boolean raised = at[1] >= 0 && at[1] == p.uplift().city();
-        Uplift u = new Uplift(team, raised ? p.uplift().camp() : at[0], at[1], x, y, z, 0, false);
+        Uplift u = new Uplift(team, raised ? p.uplift().camp() : at[0], at[1], x, y, z, 0, false, 0, p.uplift().lapsed());
         PlanetPeople out = p.withUplift(u);
         if (at[1] >= 0 && (!raised || p.cities().orElseThrow().cities().get(at[1]).size() == CitySize.CITY)) out = out.withCities(aim(p.cities().orElseThrow()));
         for (Camp c : p.camps()) out = PeopleMood.remember(out, c.index(), team, PeopleMemory.UPLIFTED, 1, day).people();
@@ -144,6 +154,11 @@ public final class UpliftRules {
             Result r = dawn(p);
             p = r.people();
             raised = r.events();
+            p = p.withUplift(p.uplift().awayFor(0));
+        } else if (from >= 0 && p.uplift().rising()) {
+            int away = p.uplift().away() + 1;
+            p = p.withUplift(away < LAPSE ? p.uplift().awayFor(away) : p.uplift().lapse());
+            if (away >= LAPSE) raised = List.of(Event.LAPSED);
         }
         if (p.cities().isPresent()) {
             int pace = !p.uplift().rising() ? 1 : teamHere ? HASTE : 0;
@@ -159,6 +174,11 @@ public final class UpliftRules {
     /** The Monolith is taken up again: its people stay as they are and go no further by it. A tower begun is left to them. */
     public static PlanetPeople stop(PlanetPeople p) {
         return p.uplift().rising() ? p.withUplift(p.uplift().stopped()) : p;
+    }
+
+    /** A lapsed Monolith is taken away: nothing stands there now. */
+    public static PlanetPeople taken(PlanetPeople p) {
+        return p.withUplift(p.uplift().stopped());
     }
 
     /** A camp becomes a village of its own people, in its own name, with all it remembers. Its feuds and friends are behind it. */

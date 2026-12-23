@@ -165,7 +165,9 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(Codec.INT, "y", 0).forGetter(Uplift::y),
             WorldCodecs.field(Codec.INT, "z", 0).forGetter(Uplift::z),
             WorldCodecs.field(Codec.INT, "dawns", 0).forGetter(Uplift::dawns),
-            WorldCodecs.field(Codec.BOOL, "done", false).forGetter(Uplift::done)).apply(i, Uplift::new));
+            WorldCodecs.field(Codec.BOOL, "done", false).forGetter(Uplift::done),
+            WorldCodecs.field(Codec.INT, "away", 0).forGetter(Uplift::away),
+            WorldCodecs.field(Codec.STRING, "lapsed", "").forGetter(Uplift::lapsed)).apply(i, Uplift::new));
 
     static final Codec<PlanetPeople> PEOPLE = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("planet").forGetter(PlanetPeople::planet),
