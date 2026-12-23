@@ -67,6 +67,33 @@ is looks. Riders sit on the seat parts, and the front bench drives (`FrameStats.
 (`ShipAnim`): SPEED for what rolls, DRIFT for a stroke or a step, SPOOL for a catapult's arm, a ram and a tower's ramp, TURN
 for rudders, AIM for a bolt thrower.
 
+## In the air
+
+A town that holds 4 cities, its own counted (`VehicleTuning.AIR_CITIES`), may build what flies, unless the server has the
+option `civ.air` off; then the parts aren't shown, and what was built stays and flies. `Vehicles.air` says which it is.
+
+`AirRules` (pure) holds the numbers. Jump climbs and sprint sinks. The pilot's own game moves the vehicle
+(`VehicleEntity.fly`), and the server holds each of its messages to what the vehicle can do (`VehicleEntity.mayFly`, asked by
+`VehicleSpeedMixin`): how far it goes, its ceiling and the shut skies.
+
+| | Balloon | Plane |
+| --- | --- | --- |
+| Takes off | from anywhere | at 5 blocks a second, so from a road, or from water on floats |
+| Goes | 4, or 6 with a propeller; stands still in the air | 12; under 5 it sinks 2 a second |
+| Climbs, sinks | 1.5, 1.5 | 2, 3 |
+| Ceiling over the ground | 40 | 64 |
+| Nobody at the helm | sinks 1 a second | glides down at 2 |
+
+- **Landing** on a road or water costs nothing. Elsewhere, faster than 4.5 a second, it costs a tenth of the hull, and never
+  the last tenth.
+- **Shut skies** (`Skies`): nobody flies inside the wall of a city or town that isn't theirs, at any height, nor within 24
+  blocks outside it unless their own town is fighting a siege of it. The pilot's game is told of the skies within 72 blocks
+  once a second and slides along their edge.
+- **Storms**: nothing takes off, and balloons come down.
+- **On the ground only**: opening the hold, trade, banners and horns, refits and crew orders.
+- **Beaten** in a siege, it sinks with its riders and lies knocked out where it lands. Elsewhere it breaks up as any vehicle
+  does, and its riders fall slowly.
+
 ## Walking on one
 
 A vehicle with 4 or more Deck parts (`VehicleTuning.WALK_DECKS`; any part whose file says `"deck": true`) is solid to

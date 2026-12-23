@@ -201,8 +201,8 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     List<Line> check() {
         ShipLayout l = design;
         List<Line> out = new ArrayList<>();
-        if (refitting && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(parked, made()).get(0), true, null, null, null, false, "", Optional::empty));
-        for (VehicleCheck.Issue i : VehicleCheck.of(l, false)) {
+        if (refitting && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(parked, made(), air()).get(0), true, null, null, null, false, "", Optional::empty));
+        for (VehicleCheck.Issue i : VehicleCheck.of(l, air())) {
             Optional<ShipFixes.Fix> fix = VehicleCheck.fix(i, l);
             out.add(new Line(i.text(), i.error(), i.where(), null, null, false, i.error() ? fix.map(ShipFixes.Fix::says).orElse("") : "", () -> fix));
         }
@@ -305,8 +305,10 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** "What is it for?": with nothing built yet a starter for it, and else the list that helps. */
     @Override
     List<Ask> asks() {
-        return List.of(ask("haul", VehicleStarter.CART_STARTER, Group.TRADE), ask("fight", VehicleStarter.RAM_WAGON, Group.FIGHT), ask("sway", VehicleStarter.BANNER_CART, Group.SWAY),
-                ask("harvest", VehicleStarter.TAP_WAGON, Group.HARVEST), ask("crew", VehicleStarter.CREW_WAGON, Group.SEATS), ask("sail", VehicleStarter.SKIFF_STARTER, Group.BOAT));
+        List<Ask> out = new ArrayList<>(List.of(ask("haul", VehicleStarter.CART_STARTER, Group.TRADE), ask("fight", VehicleStarter.RAM_WAGON, Group.FIGHT), ask("sway", VehicleStarter.BANNER_CART, Group.SWAY),
+                ask("harvest", VehicleStarter.TAP_WAGON, Group.HARVEST), ask("crew", VehicleStarter.CREW_WAGON, Group.SEATS), ask("sail", VehicleStarter.SKIFF_STARTER, Group.BOAT)));
+        if (air()) out.add(ask("fly", VehicleStarter.BALLOON, Group.AIR));
+        return out;
     }
 
     private Ask ask(String id, VehicleStarter starter, Group helps) {
@@ -325,13 +327,14 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             if (parked != null) out.add(Entry.of(new Own(Own.Kind.OUT, parked.layout(), -1, Tidepool.tr("vehicle.editor.parked"))));
             List<Entry> starters = new ArrayList<>();
             VehicleLooks looks = looks();
-            for (VehicleStarter s : VehicleStarter.values()) starters.add(Entry.of(new Own(Own.Kind.PLAN, s.layout(looks), row++, s.about)));
+            for (VehicleStarter s : VehicleStarter.values()) if (!s.flies() || air()) starters.add(Entry.of(new Own(Own.Kind.PLAN, s.layout(looks), row++, s.about)));
             for (VehicleDesign d : book) out.add(Entry.of(new Own(Own.Kind.PLAN, d.layout(), row++, Tidepool.tr("vehicle.editor.in_book"))));
             out.addAll(starters);
             out.add(new Entry(null, null, null));
             return out;
         }
         for (String id : VehicleParts.ids()) {
+            if (open.air() == WorkshopPayloads.Open.AIR_OFF && airOnly(VehicleParts.get(id).map(VehicleParts.Part::does).orElse(null))) continue;
             Entry e = Entry.of(id);
             if (want.isEmpty() ? of(group(id)) == group : e.title().toLowerCase(Locale.ROOT).contains(want)) out.add(e);
         }
@@ -344,11 +347,20 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         return e.module() == null ? null : VehicleParts.get(e.module()).map(VehicleParts.Part::does).orElse(null);
     }
 
+    /** Whether the town builds what flies. */
+    private boolean air() {
+        return open.air() == WorkshopPayloads.Open.AIR_OPEN;
+    }
+
+    private static boolean airOnly(VehiclePartSpec s) {
+        return s != null && s.on().equals(Set.of(Domain.AIR));
+    }
+
     /** What flies waits for the town to hold enough cities. */
     @Override
     String unlock(Entry e) {
         VehiclePartSpec s = spec(e);
-        return s != null && s.on().equals(Set.of(Domain.AIR)) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
+        return !air() && airOnly(s) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
     }
 
     @Override
@@ -428,7 +440,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         int heldA = held(a), heldB = held(b);
         List<Number> out = new ArrayList<>();
         out.add(number("weight", a.weight(), b.weight(), a.weight() / pull, b.weight() / pull, -1, false, b.weight(), b.pull()));
-        out.add(number("speed", a.speed(), b.speed(), a.speedBar(), b.speedBar(), 1, false, says(b.on(VehicleRules.Ground.ROAD)), says(b.on(VehicleRules.Ground.ROUGH)), says(b.on(VehicleRules.Ground.RIVER)), says(b.on(VehicleRules.Ground.OPEN_SEA))));
+        out.add(number(b.domain() == Domain.AIR ? "airspeed" : "speed", Math.max(a.speed(), a.airSpeed()), Math.max(b.speed(), b.airSpeed()), a.speedBar(), b.speedBar(), 1, false, says(b.on(VehicleRules.Ground.ROAD)), says(b.on(VehicleRules.Ground.ROUGH)), says(b.on(VehicleRules.Ground.RIVER)), says(b.on(VehicleRules.Ground.OPEN_SEA)), says(b.airSpeed())));
         out.add(number("holds", heldA, heldB, heldA / 120.0, heldB / 120.0, 1, heldB < b.weight(), heldB, b.weight()));
         out.add(number("hull", a.hull(), b.hull(), a.healthBar(), b.healthBar(), 1, false));
         out.add(number("cargo", a.cargo(), b.cargo(), a.cargo() / (double) VehicleRules.MAX_HOLD, b.cargo() / (double) VehicleRules.MAX_HOLD, 1, false, VehicleRules.holdSlots(b.cargo())));

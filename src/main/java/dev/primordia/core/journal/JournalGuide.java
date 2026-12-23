@@ -240,7 +240,8 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
                     "Any body can drive a light vehicle. A heavy one needs a large body or an engine. Crates, weapons, horns and a tap rig say what it is for.",
-                    "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.")),
+                    "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.",
+                    "A town that holds 4 cities, its own counted, can build balloons and planes. Jump climbs, sprint sinks. A plane takes off from a road or open water. Walled cities keep their own sky.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",

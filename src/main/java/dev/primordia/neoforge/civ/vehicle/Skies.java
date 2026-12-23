@@ -1,0 +1,54 @@
+package dev.primordia.neoforge.civ.vehicle;
+
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.AirRules;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.war.PlayerSieges;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** Which skies are shut to a vehicle of the air: a walled city or town keeps its own from everyone who isn't of it ({@link AirRules}). */
+final class Skies {
+    private Skies() {}
+
+    /** Once a second for each vehicle: one that flies hears of the skies near it, and its pilot of what they should know. */
+    static void second(ServerLevel level, VehicleEntity v) {
+        if (v.flies() == null || !(v.getControllingPassenger() instanceof ServerPlayer p)) return;
+        List<AirRules.Shut> shut = near(level, v.town(), v.getX(), v.getZ());
+        v.setShut(shut);
+        if (v.aloft() && level.isThundering()) Notify.bar(p, Notify.Tone.DANGER, "civ.vehicles.storm");
+        else if (v.aloft() && shut.stream().anyMatch(s -> AirRules.shut(List.of(new AirRules.Shut(s.x(), s.z(), s.reach() + 3)), v.getX(), v.getZ())))
+            Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.shut_sky");
+    }
+
+    /** The shut skies within sight of a place. */
+    static List<AirRules.Shut> near(ServerLevel level, UUID town, double x, double z) {
+        List<AirRules.Shut> out = new ArrayList<>();
+        MinecraftServer server = level.getServer();
+        for (RivalCity c : Vehicles.citiesNear(level, x, z, AirRules.BY_WALL + AirRules.LOOK, town))
+            if (RivalCityLayout.Wall.of(c.size()) != RivalCityLayout.Wall.NONE)
+                out.add(AirRules.over(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()), town != null && Sieges.besieges(server, town, c.id())));
+        String dim = level.dimension().location().toString();
+        int far = RivalCityLayout.footprint(CitySize.CITY) + AirRules.BY_WALL + AirRules.LOOK;
+        for (Town t : TownSavedData.get(server).all()) {
+            var h = t.hall();
+            if (t.id().equals(town) || h == null || !h.dim().equals(dim) || Math.abs(x - h.x()) > far || Math.abs(z - h.z()) > far) continue;
+            CitySize size = Towns.size(server, t);
+            if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) continue;
+            out.add(AirRules.over(h.x() + 0.5, h.z() + 0.5, RivalCityLayout.footprint(size),
+                    town != null && PlayerSieges.active(server, t.id()).filter(a -> a.attacker().equals(town)).isPresent()));
+        }
+        return out;
+    }
+}
