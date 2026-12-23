@@ -30,6 +30,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.DoubleValue PEOPLE_SHARE;
     public static final ModConfigSpec.BooleanValue UPGRADE_SAVED_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_HAZARDS;
+    public static final ModConfigSpec.BooleanValue PLANET_WEATHER;
     public static final ModConfigSpec.IntValue DRY_DOCK_SECONDS;
     public static final ModConfigSpec.IntValue EMERALDS_A_DAY;
     public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
@@ -101,6 +102,8 @@ public final class PrimordiaConfig {
                 .define("upgradeSavedPlanets", true);
         PLANET_HAZARDS = b.comment("Generated planets may be hot, cold, crushing or dark, not only airless, so the body you bring matters.",
                 "A planet somebody has landed on keeps the hazards it had.").define("planetHazards", true);
+        PLANET_WEATHER = b.comment("Generated planets have storms that drift over them: rain, snow, dust, ash, fog or thunder, each with one small rule.",
+                "Off, every planet is clear. The sky and the day are not a setting.").define("planetWeather", true);
         DRY_DOCK_SECONDS = b.comment("Seconds the dry dock takes to put one module on a ship or take one off. 0 builds a ship at once.")
                 .defineInRange("dryDockSeconds", 2, 0, 60);
         EMERALDS_A_DAY = b.comment("Emeralds each player may change into money at a Trade Post in one game day. 0 turns it off.")
