@@ -27,7 +27,7 @@ import java.util.Set;
 public final class HabitatCodecs {
     private HabitatCodecs() {}
 
-    static <E extends Enum<E>> Codec<E> lowerEnum(Class<E> type) {
+    public static <E extends Enum<E>> Codec<E> lowerEnum(Class<E> type) {
         return Codec.STRING.comapFlatMap(s -> {
             try {
                 return DataResult.success(Enum.valueOf(type, s.toUpperCase(Locale.ROOT)));
@@ -39,11 +39,11 @@ public final class HabitatCodecs {
     }
 
     /** A list, or a single value standing for a list of one. */
-    static <T> Codec<List<T>> listOrOne(Codec<T> codec) {
+    public static <T> Codec<List<T>> listOrOne(Codec<T> codec) {
         return Codec.withAlternative(codec.listOf(), codec.xmap(List::of, l -> l.get(0)));
     }
 
-    static <E extends Enum<E>> Codec<Set<E>> enumSet(Class<E> type) {
+    public static <E extends Enum<E>> Codec<Set<E>> enumSet(Class<E> type) {
         return listOrOne(lowerEnum(type)).xmap(l -> l.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(l)), List::copyOf);
     }
 

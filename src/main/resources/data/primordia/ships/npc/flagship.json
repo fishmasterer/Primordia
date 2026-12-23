@@ -1,0 +1,17 @@
+{
+  "kind": "flagship",
+  "hull": 800,
+  "shield": 400,
+  "speed": 0.6,
+  "weapon": { "damage": 18,
+    "every": 120,
+    "accuracy": 0.5,
+    "windup": 30
+  },
+  "targets": [
+    "ships",
+    "turrets"
+  ],
+  "runAt": 0,
+  "strikes": false
+}

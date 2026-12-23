@@ -53,7 +53,7 @@ public final class SpawnRules {
     }
 
     /** Why a point fails a niche's where-conditions, or null if it fits. */
-    static String blocked(Niche.Where w, SpawnPoint p) {
+    public static String blocked(Niche.Where w, SpawnPoint p) {
         if (w.sky() != null && w.sky() != p.sky()) return w.sky() ? "needs open sky" : "needs cover from the sky";
         if (w.minY() != null && p.y() < w.minY()) return "too low (needs y " + w.minY() + " or above)";
         if (w.maxY() != null && p.y() > w.maxY()) return "too high (needs y " + w.maxY() + " or below)";

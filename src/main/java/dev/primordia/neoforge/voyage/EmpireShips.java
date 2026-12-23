@@ -91,16 +91,16 @@ public final class EmpireShips {
         return Optional.of(s);
     }
 
-    /**
-     * The Knight's power: a ship like the pilot's own joins them beside their ship for a while, over the fleet's limit.
-     * Never saved, and it goes when the time is up.
-     */
     /** Whether a player's escort is still flying: one at a time. */
     static boolean escorted(ServerPlayer p) {
         AllyShip s = escorts.get().get(p.getUUID());
         return s != null && !s.isRemoved();
     }
 
+    /**
+     * The Knight's power: a ship like the pilot's own joins them beside their ship for a while, over the fleet's limit.
+     * Never saved, and it goes when the time is up.
+     */
     static Optional<AllyShip> escort(ServerPlayer p, ShipEntity ship, int ticks) {
         ServerLevel level = p.serverLevel();
         AllyShip s = ALLY_SHIP.get().create(level);
@@ -112,6 +112,22 @@ public final class EmpireShips {
         s.lifeTicks = ticks; // it leaves by its own count, and is never saved, so a restart can't leave it for good
         if (!level.addFreshEntity(s)) return Optional.empty();
         escorts.get().put(p.getUUID(), s);
+        return Optional.of(s);
+    }
+
+    /** An empire's ship to escort: it comes down beside the pilot and keeps by them, and fights nothing. */
+    static Optional<AllyShip> convoy(ServerPlayer p, String empireId, Empire e) {
+        ServerLevel level = p.serverLevel();
+        AllyShip s = ALLY_SHIP.get().create(level);
+        if (s == null) return Optional.empty();
+        s.pilot = p.getUUID();
+        s.lender = empireId;
+        s.convoy = true;
+        s.dress(EmpireYards.offers(level.getServer(), empireId, e).get(0));
+        s.setCustomName(Notify.text("voyage.escort.ship_name", e.name()));
+        s.colour = new DustParticleOptions(new Vector3f((e.colour() >> 16 & 255) / 255f, (e.colour() >> 8 & 255) / 255f, (e.colour() & 255) / 255f), 1.2f);
+        s.moveTo(p.getX() + 8, Math.min(p.getY() + 4, level.getMaxBuildHeight() - 12), p.getZ() + 8, 0, 0);
+        level.addFreshEntity(s);
         return Optional.of(s);
     }
 
@@ -133,6 +149,8 @@ public final class EmpireShips {
         private String lender = "";
         /** Ticks until it leaves, for an escort; -1 for a lent ship, which stays while its lender lends it. */
         int lifeTicks = -1;
+        /** A ship being escorted ({@link Escorts}), not one lent to fight. */
+        boolean convoy;
         private DustParticleOptions colour = new DustParticleOptions(new Vector3f(0.5f, 0.9f, 0.8f), 1.2f);
         @Nullable private LivingEntity foe;
         private double orbit;
@@ -220,7 +238,7 @@ public final class EmpireShips {
                 return;
             }
             alone = 0;
-            if (foe != null) return;
+            if (foe != null || convoy) return;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(VoidRules.CORSAIR_RANGE), AllyShip::hostile))
                 if (foe == null || e.distanceToSqr(p) < foe.distanceToSqr(p)) foe = e;
         }
@@ -232,7 +250,8 @@ public final class EmpireShips {
 
         @Override
         public void die(DamageSource source) {
-            if (!level().isClientSide && !isRemoved() && !dead && pilot() != null && !lender.isEmpty()) { // the Knight's escort has no lender to tell
+            if (!level().isClientSide && !isRemoved() && !dead && pilot() != null && convoy) Escorts.lost(pilot(), this);
+            else if (!level().isClientSide && !isRemoved() && !dead && pilot() != null && !lender.isEmpty()) { // the Knight's escort has no lender to tell
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
                 d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
                 d.setDirty();

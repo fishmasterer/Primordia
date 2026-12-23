@@ -546,7 +546,7 @@ public final class RuntimePlanetGameTests {
         Set<String> ids = new java.util.HashSet<>(), worn = new java.util.HashSet<>();
         int hunts = 0, takes = 0;
         var galaxy = dev.primordia.core.galaxy.Galaxy.generate(42, 100);
-        for (var star : galaxy.stars().subList(1, 13)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(star)) {
+        for (var star : galaxy.stars().subList(1, 41)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(star)) {
             if (r.life().isNone()) continue;
             Map<Integer, Double> prey = new java.util.HashMap<>();
             for (var n : dev.primordia.core.wild.PlanetNatives.of(r)) {
@@ -560,7 +560,7 @@ public final class RuntimePlanetGameTests {
                 g.parts().forEach(p -> worn.add(p.partId()));
                 var diet = dev.primordia.core.progress.Diet.of(g, parts);
                 switch (n.role()) {
-                    case PREY -> {
+                    case PREY, PERCHER -> {
                         helper.assertTrue(diet != dev.primordia.core.progress.Diet.CARNIVORE && diet != dev.primordia.core.progress.Diet.NONE, "Eats plants: " + who + ", " + diet);
                         prey.merge(n.home(), body.stats().health(), Math::min);
                     }
@@ -569,6 +569,7 @@ public final class RuntimePlanetGameTests {
                         hunts++;
                         if (dev.primordia.core.wild.FoodChain.takesOn(body.stats().health(), 2, prey.get(n.home()))) takes++;
                     }
+                    case SCAVENGER -> helper.assertTrue(diet == dev.primordia.core.progress.Diet.CARNIVORE, "Eats meat: " + who + ", " + diet);
                     case SWIMMER -> helper.assertTrue(body.abilities().contains(dev.primordia.core.companion.Abilities.SWIM), "Swims: " + who);
                 }
             }
@@ -617,7 +618,7 @@ public final class RuntimePlanetGameTests {
     }
 
     /** The species the wild spawner would place on the ground round the pad, by asking it column by column at every time of day. */
-    private static Set<String> spawned(PlanetLevel level) {
+    static Set<String> spawned(PlanetLevel level) {
         Set<String> out = new java.util.HashSet<>();
         for (int cx = -8; cx <= 8; cx += 8) for (int cz = -8; cz <= 8; cz += 8) {
             level.getChunk(cx, cz);

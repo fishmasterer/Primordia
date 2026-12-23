@@ -71,6 +71,16 @@ public final class BuiltinContent {
     });
 
     /** A maker of modules. The core reads the file, as with modules. */
+    public static final Codec<dev.primordia.core.voyage.fight.NpcShip> NPC_SHIP = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
+        try {
+            return DataResult.success(dev.primordia.core.voyage.fight.NpcShip.read(json));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, s -> {
+        throw new UnsupportedOperationException("Ship kinds are not written");
+    });
+
     public static final Codec<dev.primordia.core.voyage.ship.Maker> MAKER = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
         try {
             return DataResult.success(dev.primordia.core.voyage.ship.Maker.read(json));
@@ -87,6 +97,7 @@ public final class BuiltinContent {
         ContentPipeline.register(new ContentType<>("parts", GenomeCodecs.PART_JSON, PartDataLoader.INSTANCE::accept));
         ContentPipeline.register(ContentType.of("ship_makers", MAKER, dev.primordia.core.voyage.ship.Makers.REGISTRY));
         ContentPipeline.register(ContentType.of("ship_modules", MODULE, dev.primordia.core.voyage.ship.Modules.REGISTRY));
+        ContentPipeline.register(ContentType.of("ships/npc", NPC_SHIP, dev.primordia.core.voyage.fight.NpcShips.REGISTRY));
     }
 
     static LoadReport acceptSlots(Map<String, SlotJson> loaded, List<String> problems) {

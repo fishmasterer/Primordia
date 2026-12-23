@@ -137,11 +137,44 @@ public class MakerGameTests {
             standing(p, y.town, other.getKey(), 60);
             helper.assertTrue(!Empires.act(p, EmpireLand.STAR + other.getValue().home(), "licence", tool, false), "Other empires don't sell it");
             helper.assertTrue(!Empires.act(p, place, "licence", ShipPart.SEEKER.id, false), "Nor do these sell a weapon");
-            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == 4, "The hail screen lists the four");
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == Yards.TOOLS.size(), "The hail screen lists them all");
             helper.assertTrue(Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Sold");
             helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Once");
             y.pay(to);
             helper.assertTrue(y.refit(to), "And now it is fitted, for its items");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** An AI ship is a real ship with a mind (B1 step 2): a raised shield that refills, knocked engines slow it, it runs when beaten. */
+    @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
+    public static void aCorsairFightsLikeAShip(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var spot = y.pad.above(8);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, spot);
+            helper.assertTrue(c.wardUp() && c.shieldPool() == c.shieldMax() && c.shieldMax() > 0, "Its Ward is up and full");
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.BEAM), 10);
+            helper.assertTrue(c.shieldPool() < c.shieldMax() && c.getHealth() == c.getMaxHealth(), "A beam takes its pool first");
+            float pool = c.shieldPool();
+            Voids.forTestsThink(c, 3);
+            helper.assertTrue(c.shieldPool() == pool, "No refill while the fight is hot");
+            Voids.forTestsThink(c, 8);
+            helper.assertTrue(c.shieldPool() > pool, "It refills once quiet");
+            for (int i = 0; i < 3; i++) c.knock(dev.primordia.core.voyage.ship.PowerSystem.ENGINES);
+            helper.assertTrue(c.powered().speed() < 1 || c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) > 0, "Its engines can be knocked out");
+            // Beaten, with a friend near so it doesn't strike, it runs; spooled up, it jumps away.
+            Voids.CorsairEntity friend = Voids.forTestsCorsair(y.level, spot.east(4));
+            c.setHealth(c.getMaxHealth() * 0.2f);
+            p.teleportTo(spot.getX() + 6, spot.getY(), spot.getZ());
+            Voids.forTestsThink(c, dev.primordia.core.voyage.fight.ShipMind.THINK_SECONDS);
+            helper.assertTrue(c.isRemoved() || c.stance() == dev.primordia.core.voyage.fight.ShipMind.Stance.RUN, "At 20% hull a fighter runs: " + c.stance());
+            Voids.forTestsThink(c, dev.primordia.core.voyage.fight.ShipMind.SPOOL_SECONDS + 2);
+            helper.assertTrue(c.isRemoved(), "Spooled up, it jumps away");
+            friend.discard();
         } finally {
             y.cleanUp();
         }

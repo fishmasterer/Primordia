@@ -30,6 +30,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.DoubleValue PEOPLE_SHARE;
     public static final ModConfigSpec.BooleanValue UPGRADE_SAVED_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_HAZARDS;
+    public static final ModConfigSpec.BooleanValue PLANET_WEATHER;
     public static final ModConfigSpec.IntValue DRY_DOCK_SECONDS;
     public static final ModConfigSpec.IntValue EMERALDS_A_DAY;
     public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
@@ -39,9 +40,20 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
     public static final ModConfigSpec.BooleanValue SHIP_SCULPTING;
     public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
+    public static final ModConfigSpec.BooleanValue WILD_EVENTS;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_LURKER;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_TIDEMAW;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_STARFALL;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_VISITORS;
     public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_TRIBE_RAID;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_PROWLERS;
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -96,6 +108,8 @@ public final class PrimordiaConfig {
                 .define("upgradeSavedPlanets", true);
         PLANET_HAZARDS = b.comment("Generated planets may be hot, cold, crushing or dark, not only airless, so the body you bring matters.",
                 "A planet somebody has landed on keeps the hazards it had.").define("planetHazards", true);
+        PLANET_WEATHER = b.comment("Generated planets have storms that drift over them: rain, snow, dust, ash, fog or thunder, each with one small rule.",
+                "Off, every planet is clear. The sky and the day are not a setting.").define("planetWeather", true);
         DRY_DOCK_SECONDS = b.comment("Seconds the dry dock takes to put one module on a ship or take one off. 0 builds a ship at once.")
                 .defineInRange("dryDockSeconds", 2, 0, 60);
         EMERALDS_A_DAY = b.comment("Emeralds each player may change into money at a Trade Post in one game day. 0 turns it off.")
@@ -115,6 +129,32 @@ public final class PrimordiaConfig {
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);
+        b.push("wildEvents");
+        WILD_EVENTS = b.comment("Things that happen in the wild: set pieces near Creature-stage (and some Tribe-stage) players, with a",
+                "warning first. They belong to a place: everyone near sees the same one, and they never come to claimed land.",
+                "Tribe raids and night prowlers keep their own switches below and are not turned off by this one.").define("wildEvents", true);
+        WILD_EVENT_NIGHT_LURKER = b.comment("The Night Lurker: a big hunter that comes out of the dark away from Nests. Light and fire hold it off.")
+                .define("nightLurker", true);
+        WILD_EVENT_TIDEMAW = b.comment("The Tidemaw: a huge swimmer that lunges at the shore from deep water three times, then sinks.")
+                .define("tidemaw", true);
+        WILD_EVENT_STARFALL = b.comment("Starfall: shooting stars on a clear night; a few come down, never on claimed land or by builds, and leave a shard.")
+                .define("starfall", true);
+        WILD_EVENT_VISITORS = b.comment("The Visitors: a ship with nobody at the helm lifts one grown wild creature from a herd. Hit it to drive it off.")
+                .define("visitors", true);
+        WILD_EVENT_RAIN_STORM = b.comment("Rain storms: herds take cover and their young huddle; with wildEventsWeather it brings its own rain.")
+                .define("rainStorm", true);
+        WILD_EVENT_CREATURE_ATTACK = b.comment("Creature attacks: hungry hunters of the area's meat-eaters closes on one player in the open from two sides.")
+                .define("creatureAttack", true);
+        WILD_EVENT_SUMMON_HELP = b.comment("Summoned help: an Allied species' herd close by comes, unasked, to a player losing a fight, once a day.")
+                .define("summonHelp", true);
+        WILD_EVENT_TRIBE_RAID = b.comment("Tribe food raids: a rival tribe may raid a camp at night (also needs raids on).")
+                .define("tribeRaid", true);
+        WILD_EVENT_NIGHT_PROWLERS = b.comment("Night prowlers: wild creatures come for a camp's food at nightfall; campfires keep them off.")
+                .define("nightProwlers", true);
+        WILD_EVENTS_WEATHER = b.comment("Whether a rain storm may start the rain itself. Weather is the whole world's, so AUTO lets it in single player",
+                "and not on a dedicated server, where a storm then waits for real rain. ON or OFF to choose.")
+                .defineEnum("wildEventsWeather", dev.primordia.core.wild.events.RainStormRules.Setting.AUTO);
+        b.pop();
         CLUE_HUNTS = b.comment("Empires offer hunts found by clues: something they lost on a planet, or a ship adrift at a star.",
                 "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
         CLUE_HELP = b.comment("The galaxy map dims the stars a hunt's clues rule out, from what your team has charted.",

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "primordia:moonsalt",
+    "primordia:brinepearl",
+    "primordia:emberpepper",
+    "primordia:frostclove",
+    "primordia:glowmace",
+    "primordia:skyanise",
+    "primordia:dustroot",
+    "primordia:lost_cargo",
+    "primordia:ship_log",
+    "primordia:relic"
+  ]
+}

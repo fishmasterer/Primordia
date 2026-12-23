@@ -1,0 +1,10 @@
+{
+  "kind": "visitors",
+  "check_minutes": 1,
+  "chance": 0.04,
+  "duration_seconds": 30,
+  "cooldown_days": 3,
+  "where": { "sky": true },
+  "stages": ["creature", "tribe"],
+  "numbers": { "site_distance": 16 }
+}

@@ -9,7 +9,7 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
  * The scale is set so that every ship from before modules keeps exactly the numbers it had.
  *
  * @param mass        everything aboard that has weight
- * @param shield      the share of a hit the Ward shield takes off while it is up, in hundredths
+ * @param shield      what the Ward shield's pool holds while it is up, in hundredths of the hull ({@code Combat#capacity})
  * @param cargo       item slots, in rows of nine
  * @param pens        slots only creatures use
  * @param tank        whole units of energy held
@@ -22,9 +22,20 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
  * @param belt        tool belt slots
  * @param carry       the mass its landing gear holds up
  * @param thrust      what its engines push with; how soon it comes to its speed
+ * @param bunks       beds for crew, in rooms that can be walked to
+ * @param rooms       the rooms that work: those that can be walked to from a bay door ({@link RoomKind})
  */
 public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int seats, int tank, int ring, int reach, int speed, int turn,
-                        int powerMade, int powerWanted, int belt, int carry, int thrust) {
+                        int powerMade, int powerWanted, int belt, int carry, int thrust, int bunks, java.util.Set<RoomKind> rooms) {
+    public ShipStats {
+        rooms = rooms.isEmpty() ? java.util.Set.of() : java.util.Collections.unmodifiableSet(java.util.EnumSet.copyOf(rooms));
+    }
+
+    /** Whether the ship has this room, and it can be walked to. */
+    public boolean has(RoomKind room) {
+        return rooms.contains(room);
+    }
+
     /** No ship is slower than the first or faster than the second: the slowest and fastest there were before modules. */
     public static final int MIN_SPEED = 6, MAX_SPEED = 26;
     public static final int MIN_TURN = 30, MAX_TURN = 120;
@@ -65,11 +76,20 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
             if (v.kind() == ModuleKind.ENGINE) engines++;
         }
         for (ShipPart tool : l.belt()) mass -= tool.speed * MASS_A_SPEED; // a Pulse cannon is heavy
+        int bunks = 0;
+        java.util.Set<RoomKind> rooms = java.util.EnumSet.noneOf(RoomKind.class);
+        if (l.modules().stream().anyMatch(p -> p.variant().map(v -> v.room() != null).orElse(false)))
+            for (Placed p : Rooms.walked(l, true)) {
+                RoomKind r = p.variant().map(ModuleVariant::room).orElse(null);
+                if (r == null) continue;
+                rooms.add(r);
+                bunks += r.bunks;
+            }
         int speed = COAST + thrust - mass / MASS_A_SPEED;
         double range = DriveRange.of(ring);
         return new ShipStats(mass, clamp(hull, MIN_HULL, MAX_HULL), shield, clamp(cargo, 0, MAX_CARGO), Math.max(0, pens), clamp(seats, 1, MAX_SEATS),
                 clamp(energy, 1, MAX_ENERGY), ring, (int) (mass <= THROW ? range : range * THROW / mass), clamp(speed, MIN_SPEED, MAX_SPEED),
-                clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry, thrust);
+                clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry, thrust, bunks, rooms);
     }
 
     /** The degrees a second lost to mass the engines can't swing. */

@@ -57,14 +57,29 @@ public final class RivalCampBuilder {
             Rivals.levelGround(level, fire.above(), CampPlan.RADIUS);
             Rivals.taper(level, fire.above(), CampPlan.RADIUS); // graded into the land, not a pad with sheer sides
         }
+        place(level, fire, plan);
+        Rivals.stockBarrels(level, fire.above(), CampPlan.REACH, r.seed(), r.nether());
+        return fire.offset(t.x(), t.y(), t.z());
+    }
+
+    /**
+     * Builds any camp plan (a planet's people's, say) with its fire's ground at {@code fire}: the trees come down, the
+     * clearing is levelled and graded into the land with {@code ground} over {@code under}, and the blocks go in, hanging ones last. The barrels stay empty.
+     */
+    public static void buildPlan(ServerLevel level, BlockPos fire, Map<CampPlan.Pos, String> plan, BlockState ground, BlockState under) {
+        clearTrees(level, fire);
+        Rivals.levelGround(level, fire.above(), CampPlan.RADIUS, Rivals.CAMP_STEEP + 6, Rivals.CAMP_STEEP + 4, under);
+        Rivals.taper(level, fire.above(), CampPlan.RADIUS, ground, under);
+        place(level, fire, plan);
+    }
+
+    private static void place(ServerLevel level, BlockPos fire, Map<CampPlan.Pos, String> plan) {
         List<Map.Entry<CampPlan.Pos, String>> later = new ArrayList<>();
         for (var e : plan.entrySet()) {
             if (hangs(e.getValue())) later.add(e);
             else put(level, fire, e.getKey(), e.getValue());
         }
         for (var e : later) put(level, fire, e.getKey(), e.getValue());
-        Rivals.stockBarrels(level, fire.above(), CampPlan.REACH, r.seed(), r.nether());
-        return fire.offset(t.x(), t.y(), t.z());
     }
 
     /** Blocks that need something under or behind them. */

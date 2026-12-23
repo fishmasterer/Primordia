@@ -150,6 +150,7 @@ public final class Voyage {
         ShipTools.register();
         Walks.register();
         Empires.register(modBus);
+        VisitorShips.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
@@ -161,8 +162,11 @@ public final class Voyage {
         ClimateTools.register();
         Kiln.register();
         Tinting.register();
+        Sanctuaries.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
+        Sicknesses.register();
+        Escorts.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         DryDock.register();
@@ -171,6 +175,8 @@ public final class Voyage {
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         Landings.register();
         PlanetLife.register();
+        dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
+        PlanetGiants.register();
         Finds.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
@@ -185,7 +191,8 @@ public final class Voyage {
                 e.accept(Decks.PLATE_ITEM.get());
                 e.accept(DockPanel.ITEM.get());
                 e.accept(Outposts.KIT.get());
-                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
+                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM,
+                        Terraform.WATER_PUMP_ITEM, Terraform.DRAIN_ITEM)) e.accept(d.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(SURVEY_LENS.get());
@@ -1256,6 +1263,21 @@ public final class Voyage {
             setDirty();
         }
 
+        /** The world day the roaming giant of a planet last fell, by planet id ({@link PlanetGiants}). A save from before they roamed has none. */
+        final Map<String, Long> giantsFell = new HashMap<>();
+
+        /** The day a planet's giant last fell, or -1. */
+        public long giantFellOn(String planet) {
+            return giantsFell.getOrDefault(planet, -1L);
+        }
+
+        /** @param day the world day, or below zero to forget that it fell */
+        void giantFell(String planet, long day) {
+            if (day < 0) giantsFell.remove(planet);
+            else giantsFell.put(planet, day);
+            setDirty();
+        }
+
         public Optional<Site> waymark(String planet) {
             return Optional.ofNullable(waymarks.get(planet));
         }
@@ -1317,6 +1339,9 @@ public final class Voyage {
                 lit.add(e);
             }));
             tag.put("FindsLit", lit);
+            CompoundTag gf = new CompoundTag();
+            giantsFell.forEach(gf::putLong);
+            tag.put("GiantsFell", gf);
             CompoundTag wm = new CompoundTag();
             waymarks.forEach((planet, site) -> {
                 CompoundTag e = new CompoundTag();
@@ -1472,6 +1497,8 @@ public final class Voyage {
                 CompoundTag e = (CompoundTag) t;
                 d.findsLit.computeIfAbsent(e.getUUID("Team"), k -> new HashMap<>()).put(e.getString("Planet"), e.getLong("Until"));
             }
+            CompoundTag gf = tag.getCompound("GiantsFell");
+            for (String k : gf.getAllKeys()) d.giantsFell.put(k, gf.getLong(k));
             CompoundTag wm = tag.getCompound("Waymarks");
             for (String k : wm.getAllKeys()) d.waymarks.put(k, new Site(wm.getCompound(k).getString("Dim"), BlockPos.of(wm.getCompound(k).getLong("Pos"))));
             for (Tag t : tag.getList("Beacons", Tag.TAG_COMPOUND)) {

@@ -147,6 +147,9 @@ public final class Outposts {
 
     static Optional<ColonyRules.Refusal> refusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<Town> t = Voyage.town(p);
+        // A planet's people's camps keep their ground and the land round it (P5).
+        if (t.isPresent() && dev.primordia.neoforge.voyage.people.PlanetPeoples.near(level, pos, dev.primordia.core.galaxy.people.PeopleRules.NO_COLONY))
+            return Optional.of(ColonyRules.Refusal.PEOPLE);
         String dim = Voyage.dim(level);
         double nearest = -1;
         int here = 0;
@@ -420,7 +423,7 @@ public final class Outposts {
     /** Spice a colony makes a dawn as things stand. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
         if (!Climates.awake(server, o)) return 0;
-        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), feast(server, o));
+        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), feast(server, o));
         return dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.GATHERERS));
     }
 
@@ -434,7 +437,7 @@ public final class Outposts {
         Voyage.Data d = Voyage.Data.get(server);
         String name = Climates.name(o.planet());
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
-        ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), today - o.day(),
+        ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), Climates.flooded(server, o), today - o.day(),
                 shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, feast(server, o));
         for (int i = 0; i < day.sent(); i++) d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT);
         d.putOutpost(o.worked(day.waiting(), today));

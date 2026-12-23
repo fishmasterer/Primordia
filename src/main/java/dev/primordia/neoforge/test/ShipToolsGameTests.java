@@ -167,7 +167,7 @@ public final class ShipToolsGameTests {
             ShipTools.forTestsSecond(r.ship);
             helper.assertTrue(r.energy() == full, "The pad fills it: " + r.energy());
 
-            // The Ward shield halves a hit, drains while it is up, and drops when the tank is dry.
+            // The Ward shield's pool takes a hit, it drains the tank while it is up, and drops when the tank is dry.
             Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(60, 1, 0)));
             r.press(r.p, ShipPart.WARD_SHIELD, false);
             helper.assertTrue(r.ship.wardUp(), "Up");
@@ -176,7 +176,7 @@ public final class ShipToolsGameTests {
             helper.assertTrue(r.energy() < up, "It drains");
             float hull = r.ship.getHealth();
             r.ship.hurt(r.level.damageSources().generic(), 10f);
-            helper.assertTrue(hull - r.ship.getHealth() == 5f, "And halves a hit: " + (hull - r.ship.getHealth()));
+            helper.assertTrue(hull == r.ship.getHealth() && Math.abs(r.ship.shieldPool() - (r.ship.shieldMax() - 10f)) < 0.01f, "Its pool takes a hit: " + r.ship.shieldPool());
             r.press(r.p, ShipPart.WARD_SHIELD, false);
             helper.assertTrue(!r.ship.wardUp(), "Down again");
             r.press(r.p, ShipPart.WARD_SHIELD, false);
@@ -222,10 +222,12 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "ship_tools_seeker", timeoutTicks = 100, skyAccess = true)
+    @GameTest(template = "floor", batch = "ship_tools_seeker", timeoutTicks = 200, skyAccess = true)
     public static void aSeekerFliesToWhatItLockedAndABombFalls(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.SEEKER, ShipPart.GROUND_BOMB));
         Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
+        husk.setNoAi(true);
+        Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(60, 1, 0))); // away from the pad, which would fill the tank again
         int full = r.energy();
         r.look(r.p, husk);
         r.p.setXRot(-90); // straight up
@@ -233,8 +235,10 @@ public final class ShipToolsGameTests {
         boolean free = r.energy() == full;
         r.look(r.p, husk);
         r.press(r.p, ShipPart.SEEKER, true);
-        boolean paid = r.energy() == full - BeltRules.tool(ShipPart.SEEKER).energy();
-        helper.runAfterDelay(30, () -> {
+        boolean locking = r.energy() == full;
+        boolean[] paid = new boolean[1];
+        helper.runAfterDelay(dev.primordia.core.voyage.ship.Combat.LOCK_TICKS + 15, () -> paid[0] = r.energy() <= full - BeltRules.tool(ShipPart.SEEKER).energy() + 2); // daylight may have given a hundredth back
+        helper.runAfterDelay(dev.primordia.core.voyage.ship.Combat.LOCK_TICKS + 45, () -> {
             float afterSeeker = husk.getHealth();
             husk.setHealth(husk.getMaxHealth());
             husk.invulnerableTime = 0;
@@ -245,13 +249,76 @@ public final class ShipToolsGameTests {
                 boolean gone = r.level.getEntitiesOfClass(ShipTools.ShotEntity.class, new AABB(r.ship.blockPosition()).inflate(30)).isEmpty();
                 r.cleanUp();
                 helper.assertTrue(free, "Nothing to lock costs nothing");
-                helper.assertTrue(paid, "A launch is paid for");
+                helper.assertTrue(locking, "A lock costs nothing while it is held");
+                helper.assertTrue(paid[0], "Held for two seconds, the launch is paid for");
                 helper.assertTrue(afterSeeker < max, "The Seeker found it: " + afterSeeker);
                 helper.assertTrue(afterBomb < max, "The bomb fell on it: " + afterBomb);
                 helper.assertTrue(gone, "Both shots are spent");
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * Ship fighting parts: weapons of kinds against the Ward shield's pool, which refills after a quiet spell; hits that
+     * knock a pip out of a system; and the Static lance, which harms nothing but stops a Corsair's engines for its cargo.
+     */
+    @GameTest(template = "floor", batch = "ship_tools_fight", timeoutTicks = 100, skyAccess = true)
+    public static void shieldsTakeHitsByKindAndTheLanceStopsACorsair(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.STATIC_LANCE, ShipPart.WARD_SHIELD));
+        try {
+            var C = dev.primordia.core.voyage.ship.Combat.class;
+            r.press(r.p, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(r.ship.wardUp() && r.ship.shieldPool() == r.ship.shieldMax() && r.ship.shieldMax() > 0, "Raised, its pool full: " + r.ship.shieldPool());
+            float pool = r.ship.shieldPool(), hull = r.ship.getHealth();
+            var shooter = r.level.damageSources().playerAttack(TestPlayers.mock(helper));
+            r.ship.hurt(new dev.primordia.neoforge.voyage.ShipShot(shooter, ShipPart.BEAM), 4);
+            float beam = pool - r.ship.shieldPool();
+            r.ship.invulnerableTime = 0;
+            r.ship.hurt(new dev.primordia.neoforge.voyage.ShipShot(shooter, ShipPart.PULSE_CANNON), 4);
+            float pulse = pool - beam - r.ship.shieldPool();
+            helper.assertTrue(beam > pulse && r.ship.getHealth() == hull, "Light drains the pool faster than pulses, and the hull is untouched: " + beam + " vs " + pulse);
+            r.ship.invulnerableTime = 0;
+            r.ship.hurt(new dev.primordia.neoforge.voyage.ShipShot(shooter, ShipPart.BEAM), r.ship.shieldMax() * 1.2f);
+            helper.assertTrue(r.ship.shieldPool() == 0 && r.ship.getHealth() < hull, "A big hit empties it, and the rest reaches the hull");
+            float empty = r.ship.shieldPool();
+            ShipTools.forTestsSecond(r.ship);
+            helper.assertTrue(r.ship.shieldPool() == empty, "Not while the fight is hot");
+            r.ship.forTestsCalm();
+            ShipTools.forTestsSecond(r.ship);
+            helper.assertTrue(r.ship.shieldPool() > empty, "After a quiet spell it refills: " + r.ship.shieldPool());
+
+            // A pip knocked out of the engines slows the ship until it mends. (The big hit above may have knocked one out already.)
+            r.ship.forTestsMendKnocks();
+            double speed = r.ship.powered().speed();
+            helper.assertTrue(r.ship.knock(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) && r.ship.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) == 1,
+                    "A pip out of the engines");
+            helper.assertTrue(r.ship.powered().speed() < speed, "It is slower: " + r.ship.powered().speed() + " from " + speed);
+            r.ship.forTestsMendKnocks();
+            helper.assertTrue(r.ship.powered().speed() == speed, "Mended, as fast as before");
+
+            // The lance: a Corsair whose engines stop gives up its cargo, unharmed.
+            var corsair = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(r.level, helper.absolutePos(new BlockPos(3, 5, 9)));
+            r.made.add(corsair);
+            float corsairHull = corsair.getHealth();
+            int wanted = Math.max(1, corsair.powerWanted().engines());
+            for (int i = 0; i < wanted + 1; i++) {
+                corsair.invulnerableTime = 0;
+                corsair.hurt(new dev.primordia.neoforge.voyage.ShipShot(r.level.damageSources().playerAttack(r.p), ShipPart.STATIC_LANCE), 1);
+            }
+            helper.assertTrue(corsair.getHealth() == corsairHull, "The lance harms no hull");
+            helper.assertTrue(corsair.gaveUp(), "Its engines stopped, it gave up: " + corsair.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) + " of " + wanted);
+            var loot = r.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, corsair.getBoundingBox().inflate(4));
+            helper.assertTrue(!loot.isEmpty(), "And dropped its cargo");
+            loot.forEach(Entity::discard);
+            int full = r.energy();
+            r.look(r.p, corsair);
+            r.press(r.p, ShipPart.STATIC_LANCE, true);
+            helper.assertTrue(r.energy() == full - BeltRules.tool(ShipPart.STATIC_LANCE).energy(), "A bolt is paid for");
+        } finally {
+            r.cleanUp();
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "ship_tools_seats", timeoutTicks = 100, skyAccess = true)

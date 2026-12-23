@@ -221,6 +221,13 @@ tasks.register('shipyardTests', JavaExec) {
     if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
 }
 tasks.named('check') { dependsOn 'shipyardTests' }
+tasks.register('starshipTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free star travel, ship fighting part and room tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StarshipTests'
+}
+tasks.named('check') { dependsOn 'starshipTests' }
 tasks.register('shipFightTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free ship fight tests: the money drop, and later the ship mind, aimed fire and adrift.'
@@ -320,6 +327,13 @@ tasks.register('characterTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.PlanetCharacterTests'
 }
 tasks.named('check') { dependsOn 'characterTests' }
+tasks.register('planetLifeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of life in grades, the odd ecologies and the roaming giant.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.wild.PlanetLifeTests'
+}
+tasks.named('check') { dependsOn 'planetLifeTests' }
 tasks.register('planetSkyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet sky tests: time of day, sleeping, night light, sun, moons, rings and giants.'
@@ -334,6 +348,13 @@ tasks.register('planetVarietyTest', JavaExec) {
     mainClass = 'dev.primordia.core.PlanetVarietyTest'
 }
 tasks.named('check') { dependsOn 'planetVarietyTest' }
+tasks.register('peopleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet people tests: the camp record, dawns, raids, the floor, first meetings and catch-up.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.people.PlanetPeopleTests'
+}
+tasks.named('check') { dependsOn 'peopleTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'

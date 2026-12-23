@@ -349,7 +349,7 @@ public final class DeedGameTests {
             helper.assertTrue(ship.getHealth() == before, "Not just after a hit");
             ship.kill(); // crippled, never destroyed
             helper.assertTrue(ship.crippled(), "Crippled");
-            ship.forTestsQuiet();
+            ship.forTestsUnhit();
             before = ship.getHealth();
             ShipTools.forTestsSecond(ship);
             helper.assertTrue(ship.getHealth() == before && ship.crippled(), "Never a crippled ship: only a dock mends that");

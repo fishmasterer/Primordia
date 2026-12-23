@@ -1,0 +1,9 @@
+{
+  "kind": "night_prowlers",
+  "check_minutes": 1,
+  "chance": 0.6,
+  "duration_seconds": 600,
+  "cooldown_days": 1,
+  "time": "night",
+  "stages": ["tribe"]
+}

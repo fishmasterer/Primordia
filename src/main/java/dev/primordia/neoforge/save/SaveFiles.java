@@ -60,6 +60,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.claim.ClaimData.NAME, SaveFormats.CLAIMS, dev.primordia.neoforge.claim.ClaimData.FACTORY);
         world(dev.primordia.neoforge.clock.ClockData.NAME, SaveFormats.CLOCK, dev.primordia.neoforge.clock.ClockData.FACTORY);
         world(dev.primordia.neoforge.worldgen.PlanetDays.Data.NAME, SaveFormats.PLANET_DAYS, dev.primordia.neoforge.worldgen.PlanetDays.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
         world(dev.primordia.neoforge.nest.CreatureStorage.NAME, SaveFormats.CREATURE_STORAGE, dev.primordia.neoforge.nest.CreatureStorage.FACTORY);
         world(dev.primordia.neoforge.ownership.OwnershipData.NAME, SaveFormats.OWNERSHIP, dev.primordia.neoforge.ownership.OwnershipData.FACTORY);
@@ -71,11 +72,14 @@ public final class SaveFiles {
         world("primordia_voyage", SaveFormats.VOYAGE, dev.primordia.neoforge.voyage.Voyage.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Galaxies.Data.NAME, SaveFormats.GALAXY, dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY);
         world(dev.primordia.neoforge.worldgen.RuntimePlanetData.NAME, SaveFormats.RUNTIME_PLANETS, dev.primordia.neoforge.worldgen.RuntimePlanetData.FACTORY);
+        world(dev.primordia.neoforge.voyage.people.PlanetPeoplesData.NAME, SaveFormats.PLANET_PEOPLES, dev.primordia.neoforge.voyage.people.PlanetPeoplesData.FACTORY);
+        world(dev.primordia.neoforge.worldgen.Seas.NAME, SaveFormats.SEAS, dev.primordia.neoforge.worldgen.Seas.FACTORY);
         world(dev.primordia.neoforge.voyage.space.DeepShips.NAME, SaveFormats.DEEP, dev.primordia.neoforge.voyage.space.DeepShips.FACTORY);
         world(dev.primordia.neoforge.money.MoneyData.NAME, SaveFormats.MONEY, dev.primordia.neoforge.money.MoneyData.FACTORY);
         world(dev.primordia.neoforge.voyage.Deeds.Data.NAME, SaveFormats.DEEDS, dev.primordia.neoforge.voyage.Deeds.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.EmpireRealms.Data.NAME, SaveFormats.REALMS, dev.primordia.neoforge.voyage.EmpireRealms.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Sicknesses.Data.NAME, SaveFormats.SICKNESS, dev.primordia.neoforge.voyage.Sicknesses.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownSavedData.NAME, SaveFormats.TOWNS, dev.primordia.neoforge.civ.TownSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.influence.InfluenceData.NAME, SaveFormats.INFLUENCE, dev.primordia.neoforge.civ.influence.InfluenceData.FACTORY);
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);
@@ -103,6 +107,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.tribe.TribeUpgradeData.NAME, SaveFormats.TRIBE_UPGRADES, dev.primordia.neoforge.tribe.TribeUpgradeData.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeWorkData.NAME, SaveFormats.TRIBE_WORK, dev.primordia.neoforge.tribe.TribeWorkData.FACTORY);
 
+        world(dev.primordia.neoforge.wild.events.WildEventData.NAME, SaveFormats.WILD_EVENTS, dev.primordia.neoforge.wild.events.WildEventData.FACTORY);
         world(dev.primordia.neoforge.util.Notices.NAME, SaveFormats.NOTICES, dev.primordia.neoforge.util.Notices.FACTORY);
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);

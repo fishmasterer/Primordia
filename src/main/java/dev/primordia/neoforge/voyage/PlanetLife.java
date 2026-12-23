@@ -97,6 +97,11 @@ public final class PlanetLife {
      * of one seed.
      */
     public static List<Genome> species(ServerLevel level, Planet planet) {
+        // A species lost to sickness is gone from that planet (Sicknesses).
+        return species0(level, planet).stream().filter(g -> !Sicknesses.gone(level.getServer(), planet.dimension(), g.id().toString())).toList();
+    }
+
+    private static List<Genome> species0(ServerLevel level, Planet planet) {
         Planet.Life life = planet.life();
         // A place with an apex but no family (the Kiln) has no species of its own.
         ResourceLocation id = life.isNone() || life.tag().isEmpty() ? null : ResourceLocation.tryParse(life.biome());
@@ -304,6 +309,11 @@ public final class PlanetLife {
     public static void survey(ServerPlayer p, String planetId, Planet planet, CreatureEntity c) {
         if (c.genome().isEmpty()) return;
         String name = c.genome().get().name();
+        if (c.roams()) {
+            if (first(p, planetId, planet, SurveyRules.GIANT)) recorded(p, c, "voyage.life.lens.giant", name, planet.name());
+            else Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.known", name);
+            return;
+        }
         var apex = apexOf(c);
         if (apex.isPresent() && apex.get().getKey().equals(planetId)) {
             if (first(p, planetId, planet, SurveyRules.APEX_SEEN)) recorded(p, c, "voyage.life.lens.apex", name, planet.name());
@@ -323,8 +333,10 @@ public final class PlanetLife {
         dev.primordia.neoforge.data.Journals.met(p, species, name);
         int n = SurveyRules.surveyed(firsts(p, planetId), ids);
         recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
-        if (n >= ids.size() && first(p, planetId, planet, SurveyRules.ALL_SPECIES))
+        if (n >= ids.size() && Voyage.Data.get(p.server).addFirst(p.getUUID(), planetId, SurveyRules.ALL_SPECIES)) {
+            Progression.giveDna(p, SurveyRules.allSpeciesDna(ids.size()), "a first on " + planet.name());
             Notify.event(p, "voyage", planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
+        }
     }
 
     private static void recorded(ServerPlayer p, CreatureEntity c, String key, Object... args) {
@@ -344,10 +356,12 @@ public final class PlanetLife {
         Planet.Life life = planet.life();
         if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
         if (RelicHunt.lens(p, here.get().getKey(), false)) return; // standing on a buried relic brings it up
+        // A camp not yet seen comes first: people are the news of a planet.
+        if (!p.isShiftKeyDown() && dev.primordia.neoforge.voyage.people.PlanetPeoples.point(p)) return;
         // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
         if (p.level() instanceof PlanetLevel made) {
             Set<String> firsts = firsts(p, here.get().getKey());
-            boolean read = life.isNone() || firsts.contains(SurveyRules.ALL_SPECIES) && (!life.hasApex() || firsts.contains(SurveyRules.APEX));
+            boolean read = life.isNone() || (firsts.contains(SurveyRules.ALL_SPECIES) || animalless(made.recipe())) && (!life.hasApex() || firsts.contains(SurveyRules.APEX));
             int next = SurveyRules.nextSite(made.recipe().sites(), firsts, p.getX(), p.getZ());
             if (next >= 0 && (read || p.isShiftKeyDown())) {
                 Site site = made.recipe().sites().get(next);
@@ -363,6 +377,10 @@ public final class PlanetLife {
         }
         if (life.isNone()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.nothing", planet.name());
+            return;
+        }
+        if (p.level() instanceof PlanetLevel made && animalless(made.recipe())) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.garden", planet.name());
             return;
         }
         List<String> ids = speciesIds(p.serverLevel(), planet);
@@ -389,15 +407,24 @@ public final class PlanetLife {
      * Where to look for a species of a generated planet this player hasn't surveyed: the region they stand in if one
      * lives there, or else the first that has one.
      */
+    private static boolean animalless(PlanetRecipe recipe) {
+        return !recipe.life().homes().isEmpty() && dev.primordia.core.wild.PlanetNatives.of(recipe).isEmpty();
+    }
+
     static Optional<net.minecraft.network.chat.Component> unseen(ServerPlayer p, PlanetLevel level, String planetId) {
         PlanetRecipe recipe = level.recipe();
         if (recipe.life().homes().isEmpty()) return Optional.empty();
         Set<String> firsts = firsts(p, planetId);
         int here = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(TerraChunks.firstBiome(level, p.blockPosition()));
+        var ecology = dev.primordia.core.wild.PlanetNatives.ecology(recipe);
+        long hour = Math.floorMod(dev.primordia.neoforge.worldgen.PlanetDays.hours(level), 24000L);
+        if (ecology == dev.primordia.core.galaxy.PlanetCharacter.Ecology.NIGHT && hour >= 1000 && hour < 11000
+                && !firsts.contains(SurveyRules.ALL_SPECIES)) return Optional.of(Notify.text("voyage.life.lens.home_night"));
         return dev.primordia.core.wild.PlanetNatives.of(recipe).stream()
                 .filter(n -> !firsts.contains(SurveyRules.SPECIES + WildSpawns.designForNative(recipe, n).id()))
                 .min(java.util.Comparator.comparing(n -> n.home() != here))
-                .map(n -> n.home() == here ? Notify.text("voyage.life.lens.home_here")
+                .map(n -> n.home() == dev.primordia.core.wild.PlanetNatives.CLIFFS ? Notify.text("voyage.life.lens.home_cliffs")
+                        : n.home() == here || ecology == dev.primordia.core.galaxy.PlanetCharacter.Ecology.SWARM ? Notify.text("voyage.life.lens.home_here")
                         : n.home() == dev.primordia.core.wild.PlanetNatives.SEA ? Notify.text("voyage.life.lens.home_sea")
                         : n.home() == 0 ? Notify.text("voyage.life.lens.home_open")
                         : Notify.text("voyage.life.lens.home_in", recipe.script().regions().get(n.home() - 1).name()));
@@ -764,7 +791,7 @@ public final class PlanetLife {
             if (planet == null) continue;
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
             Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
-            out.add(SurveyRules.page(id, planet, species, recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
+            out.add(SurveyRules.page(id, planet, species, recipe.map(dev.primordia.core.wild.PlanetNatives::giant).orElse(Optional.empty()).isPresent(), recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
                     .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of())));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());

@@ -13,6 +13,8 @@ public final class FoodChain {
 
     /** How far a hungry hunter looks for prey, and how close it creeps before it charges. */
     public static final int SCAN_RANGE = 24, POUNCE_RANGE = 5;
+    /** How far off a scavenger smells a kill, and how long it makes for it. */
+    public static final int CARRION_RANGE = 48, CARRION_TICKS = 600;
     /** How far an alarm call carries through the herd. */
     public static final int ALARM_RANGE = 16;
     /** A kill feeds the hunter and the packmates beside it for a day. */
