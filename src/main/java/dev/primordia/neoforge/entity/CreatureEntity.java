@@ -2240,7 +2240,14 @@ public class CreatureEntity extends TamableAnimal {
     /** A creature living at its Nest doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return order != Order.NEST && super.shouldTryTeleportToOwner();
+        return order != Order.NEST && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
+    }
+
+    /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */
+    private boolean ownerInAnotherPrize() {
+        if (!(getOwner() instanceof net.minecraft.world.entity.Entity o) || o.level() != level()) return false;
+        int theirs = dev.primordia.neoforge.voyage.Interiors.plotOf(o);
+        return dev.primordia.core.voyage.fight.BoardRules.hostilePlot(theirs) && theirs != dev.primordia.neoforge.voyage.Interiors.plotOf(this);
     }
 
     // ---- downed and revive (M4 co-op) --------------------------------------------------------------------
@@ -2538,6 +2545,16 @@ public class CreatureEntity extends TamableAnimal {
         BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0, false, Integer.MAX_VALUE);
         if (at == null) teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
+    }
+
+    /** Moves to solid ground near a point, in any world, as it is: a downed creature stays downed. */
+    public void carryTo(ServerLevel level, net.minecraft.world.phys.Vec3 near) {
+        setTarget(null);
+        getNavigation().stop();
+        fallDistance = 0;
+        BlockPos at = Unstick.landing(level, this, BlockPos.containing(near), 0, false, Integer.MAX_VALUE);
+        if (at == null) teleportTo(level, near.x, near.y, near.z, java.util.Set.of(), getYRot(), getXRot());
+        else teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
 
     /** Ticks to wait before looking for room again after a teleport found none (the follow goal asks every tick). */

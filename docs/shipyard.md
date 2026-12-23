@@ -345,8 +345,8 @@ An AI ship whose engines are out limps while its shield holds. Once its shield p
 (`core/voyage/fight/AdriftRules`): it stops, stops firing, throws sparks, and settles to the ground over a planet (in
 the Deep it hangs where it is). Its knocked pips don't mend while it is adrift. After 3 minutes it mends and jumps
 away. Hull hits still count, so it can still be shot down for its loot and the money drop. Ships that can't be
-disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns (never), and the
-Gloam's (not yet: B2 turns them on, for Gloam prizes).
+disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns. The Gloam's can be
+disabled and boarded too (design 4.9), for Gloam prizes.
 A player's ship is never adrift.
 
 The claim: the team (the player's town, or the player with no town) that did the most system damage to it in the last

@@ -75,8 +75,17 @@ public final class BoardRules {
         };
     }
 
-    /** Companions each boarder may bring, and in all (step 1 lets none cross yet). */
+    /** Companions each boarder may bring, and in all. */
     public static final int COMPANIONS_EACH = 2, COMPANIONS_MOST = 4;
+    /** A boarder's companions this near cross with them. */
+    public static final double COMPANION_REACH = 16;
+    /** A doorway aboard: 2 wide and 3 high (the interiors' body rule). */
+    public static final double DOOR_WIDE = 2, DOOR_HIGH = 3;
+
+    /** Whether a body can pass a doorway aboard. Players' own bodies always do. */
+    public static boolean fitsDoorway(double width, double height) {
+        return width <= DOOR_WIDE && height <= DOOR_HIGH;
+    }
 
     /** The way in for a prize: its collar way for a boarding ship beside it, else by its door on the ground or by hand. */
     public static Way way(boolean collar, boolean onGround) {

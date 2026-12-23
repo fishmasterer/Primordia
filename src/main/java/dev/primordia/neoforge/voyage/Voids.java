@@ -372,9 +372,9 @@ public final class Voids {
         /** The last player who hit it, who hears its terms. */
         @Nullable private java.util.UUID lastBy;
 
-        /** Whether it can be disabled: never while a colony raid owns it; not yet the Gloam's (B2 step 1 turns them on). Those give up instead. */
+        /** Whether it can be disabled: never while a colony raid owns it (it gives up its cargo instead). The Gloam's can (design 4.9). */
         public boolean canDisable() {
-            return !raiding && !gloam;
+            return !raiding;
         }
 
         @Override
@@ -1291,6 +1291,20 @@ public final class Voids {
     public static CorsairEntity forTestsShip(ServerLevel level, BlockPos at, ShipKind kind) {
         CorsairEntity c = CORSAIR.get().create(level);
         c.fly(false, kind, random(level));
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    /** A Corsair's design, for tests. */
+    public static dev.primordia.core.voyage.ship.ShipLayout forTestsCorsairDesign(ServerLevel level) {
+        return dev.primordia.core.voyage.ship.Yards.corsair(random(level));
+    }
+
+    /** A Gloam ship, for tests. */
+    public static CorsairEntity forTestsGloam(ServerLevel level, BlockPos at) {
+        CorsairEntity c = CORSAIR.get().create(level);
+        c.fly(true, ShipKind.FIGHTER, random(level));
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         level.addFreshEntity(c);
         return c;
