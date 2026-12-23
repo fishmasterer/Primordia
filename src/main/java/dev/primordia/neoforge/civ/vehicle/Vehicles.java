@@ -231,7 +231,7 @@ public final class Vehicles {
     }
 
     /** The species' colours as a vehicle's starting paint. */
-    static VehicleLooks speciesLooks(Player p) {
+    public static VehicleLooks speciesLooks(Player p) {
         return Forms.genome(p).map(g -> new VehicleLooks(g.paint().base(), g.paint().accent(), true, VehicleLooks.Trim.NONE))
                 .orElse(VehicleLooks.DEFAULT);
     }

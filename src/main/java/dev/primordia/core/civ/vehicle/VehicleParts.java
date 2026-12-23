@@ -95,6 +95,11 @@ public final class VehicleParts {
         return get(p.id()).map(Part::does);
     }
 
+    /** Every part by the id a layout has it under, short for the mod's own, in the order the editor lists them. */
+    public static java.util.List<String> ids() {
+        return REGISTRY.all().keySet().stream().map(id -> id.startsWith(NAMESPACE) ? id.substring(NAMESPACE.length()) : id).toList();
+    }
+
     /** Every part's look by its whole id, the mod's own first. */
     public static Map<String, ModuleVariant> looks() {
         get("");

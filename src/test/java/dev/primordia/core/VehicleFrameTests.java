@@ -14,6 +14,7 @@ import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
+import dev.primordia.core.civ.vehicle.VehicleStarter;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.FlightCheck;
@@ -25,6 +26,7 @@ import dev.primordia.core.voyage.ship.Snap;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -35,15 +37,17 @@ import static dev.primordia.core.civ.vehicle.VehiclePart.*;
 public final class VehicleFrameTests {
     private static int passed, failed;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         parts();
         starters();
+        editorStarters();
         everyOldDesign();
         air();
         rules();
         designs();
         check();
         seam();
+        words();
         System.out.println("Vehicle frame tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -54,6 +58,32 @@ public final class VehicleFrameTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    /** What the editor starts from can be built, holds together and is for what it says. */
+    static void editorStarters() {
+        Set<FrameStats.Purpose> for_ = new HashSet<>();
+        for (VehicleStarter s : VehicleStarter.values()) {
+            ShipLayout l = s.layout(VehicleLooks.DEFAULT);
+            check(s.title + " builds: " + VehicleCheck.error(VehicleCheck.of(l, false)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(l, false));
+            check(s.title + " is painted and named", l.hullPaint() == VehicleLooks.DEFAULT.paint() && l.name().equals(s.title));
+            check(s.title + " comes back from its code", VehicleDesign.decode(VehicleDesign.framed(l).encode()).map(VehicleDesign::layout).filter(l::equals).isPresent());
+            for_.add(FrameStats.of(l).purpose());
+        }
+        check("there is a starter for every purpose", for_.size() == FrameStats.Purpose.values().length);
+        check("the crew wagon seats six", FrameStats.of(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)).seats() == 6);
+    }
+
+    /** The editor says the Shipyard's words, or its own where those are about ships. */
+    static void words() throws Exception {
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        String screen = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/client/VehicleEditorScreen.java"));
+        var key = java.util.regex.Pattern.compile("\"(vehicle\\.[a-z_.]*[a-z_])\"").matcher(screen);
+        while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
+        for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "minutes"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
+        for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.editor.fine." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
+        var own = java.util.regex.Pattern.compile("primordia\\.ui\\.vehicle\\.[a-z_.0-9]+\": \"((?:[^\"\\\\]|\\\\.)*)\"").matcher(lang);
+        while (own.find()) check("no ship in " + own.group(1), !own.group(1).matches("(?i).*\\b(ship|module|shipyard|flight)s?\\b.*"));
     }
 
     static ShipLayout layout(Placed... all) {

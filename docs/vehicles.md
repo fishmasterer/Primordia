@@ -14,9 +14,28 @@ land or sea, how fast, how much it carries, and what it is for.
 | What stops a build, and the fix offered | `VehicleCheck` |
 | Numbers that belong to no part | `VehicleTuning` |
 | A design: its name, code and parts | `VehicleDesign` |
+| What the editor has to start from | `VehicleStarter` |
+| The screen at the Vehicle Workshop | `client/VehicleEditorScreen`, on top of the Shipyard's `ShipEditorScreen` |
 | Refits, holds, upkeep and the questions sieges ask | `VehicleRules` |
 
 `./gradlew vehicleFrameTests vehicleTests` checks the rules. The game tests are in `VehicleGameTests`.
+
+## The editor
+
+The Vehicle Workshop opens the Shipyard's own editor (`docs/shipyard.md`): the same snapping, mirror, undo, groups, check,
+paint, share codes and controller buttons. `VehicleEditorScreen` overrides what is about vehicles:
+
+- **Lists.** `shelves()`: Starters (the vehicle parked by the Workshop, the town's blueprint book, the starters), then the 13
+  groups of parts. "What is it for?" lays out a starter for the job while nothing is built, and else opens the parts that help.
+- **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and minutes to build. Under the name are what
+  it is for and Spore's three bars.
+- **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
+- **Build, Save, Refit parked.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
+- **Words.** `word("voyage.editor.x")` says `vehicle.editor.x` where there is one, so a line about ships needs a line of the
+  same name for vehicles. `VehicleFrameTests` checks that none of them says "ship".
+
+A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those are switched off by the same kind of hook.
+`./gradlew runClient -Pshots=vehicle` takes its pictures.
 
 ## Designs
 

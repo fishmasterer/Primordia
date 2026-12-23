@@ -33,26 +33,7 @@ public final class VehicleMeshExport {
         return new VehicleDesign(name, c, List.of(fs), l);
     }
 
-    /** The Workshop mockup's design. */
-    static VehicleDesign mock() {
-        return v("Cargo wagon", WAGON, trims(MOSS, VehicleLooks.Anchor.TOP, VehicleLooks.Trim.AWNING, VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.LANTERN,
-                VehicleLooks.Anchor.BACK, VehicleLooks.Trim.BELL), f(WHEELS, Mount.UNDER), f(CARGO_CRATE, Mount.DECK), f(CARGO_CRATE, Mount.DECK), f(SPRING_ENGINE, Mount.REAR));
-    }
-
     public static void main(String[] a) {
-        if (a.length > 0 && a[0].equals("marks")) { // mount and anchor markers for the mockup: kind letter x y z
-            VehicleDesign d = mock();
-            for (Mount m : Mount.values())
-                for (int i = 0; i < m.room(d.chassis()); i++) {
-                    double[] p = VehicleMesh.mountPoint(d, m, i);
-                    System.out.println("mount " + m.title.charAt(0) + " " + p[0] + " " + p[1] + " " + p[2]);
-                }
-            for (VehicleLooks.Anchor an : VehicleLooks.Anchor.values()) {
-                double[] p = VehicleMesh.anchorPoint(d, an);
-                System.out.println("anchor " + an.title.charAt(0) + " " + p[0] + " " + p[1] + " " + p[2]);
-            }
-            return;
-        }
         double t = 6.0;
         var F = VehicleLooks.Anchor.FRONT;
         var B = VehicleLooks.Anchor.BACK;

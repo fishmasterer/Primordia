@@ -29,7 +29,7 @@ public final class VehicleClient {
 
     public static void open(WorkshopPayloads.Open msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof VehicleWorkshopScreen s && s.pos().equals(msg.pos())) s.refresh(msg);
-        else mc.setScreen(new VehicleWorkshopScreen(msg));
+        if (mc.screen instanceof VehicleEditorScreen s && s.pos().equals(msg.pos())) s.refresh(msg);
+        else mc.setScreen(new VehicleEditorScreen(msg));
     }
 }

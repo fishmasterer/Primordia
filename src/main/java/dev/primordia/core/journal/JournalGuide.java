@@ -234,8 +234,8 @@ public final class JournalGuide {
                     "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
-                    "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",
-                    "Any body can steer a light chassis. A heavy one needs a large body or a Spring engine. Add a cargo crate for a hold.",
+                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
+                    "Any body can drive a light vehicle. A heavy one needs a large body or an engine. Crates, weapons, horns and a tap rig say what it is for.",
                     "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
