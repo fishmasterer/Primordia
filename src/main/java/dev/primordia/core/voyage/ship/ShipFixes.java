@@ -106,7 +106,7 @@ public final class ShipFixes {
     /** The modules of a kind the pilot can build for a ship of at most this class, cheapest first. */
     private static List<String> yours(ModuleKind k, ShipClass most, Set<String> found) {
         List<String> out = new ArrayList<>();
-        for (String id : Modules.ids()) Modules.get(id).filter(v -> v.kind() == k && v.room() == null && v.shipClass().compareTo(most) <= 0 && FlightCheck.available(v, found)).ifPresent(v -> out.add(id));
+        for (String id : Modules.ids()) Modules.get(id).filter(v -> v.kind() == k && v.room() == null && v.gives().turret() == 0 && v.shipClass().compareTo(most) <= 0 && FlightCheck.available(v, found)).ifPresent(v -> out.add(id));
         out.sort(Comparator.comparingInt(ShipFixes::price).thenComparingInt(id -> Modules.get(id).orElseThrow().mass()).thenComparing(id -> id));
         return out;
     }

@@ -123,7 +123,7 @@ public final class RivalCamps {
     /** Tells a player why a rival member won't be befriended, and how its tribe is won instead. */
     public static void refuseBefriend(net.minecraft.server.level.ServerPlayer p, Entity e) {
         if (dev.primordia.neoforge.voyage.people.PeopleMembers.isMember(e)) {
-            p.displayClientMessage(Notify.text("voyage.people.answers_to_camp", dev.primordia.neoforge.voyage.people.PlanetPeoples.campName(e)), true);
+            p.displayClientMessage(Notify.text(dev.primordia.neoforge.voyage.people.PlanetCitizens.isCitizen(e) ? "voyage.people.answers_to_city" : "voyage.people.answers_to_camp", dev.primordia.neoforge.voyage.people.PlanetPeoples.campName(e)), true);
             return;
         }
         String tribe = rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id)).map(r -> r.name()).orElse("rival tribe");

@@ -29,6 +29,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_PEOPLES;
+    public static final ModConfigSpec.BooleanValue PEOPLES_REACH_SPACE;
     public static final ModConfigSpec.DoubleValue PEOPLE_SHARE;
     public static final ModConfigSpec.BooleanValue UPGRADE_SAVED_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_HAZARDS;
@@ -107,6 +108,8 @@ public final class PrimordiaConfig {
                 .defineInRange("openPlanets", 6, 1, 64);
         PLANET_PEOPLES = b.comment("Generated planets may have people: tribes, a city or warring nations. Off: no planet nobody has landed on gets any.")
                 .define("planetPeoples", true);
+        PEOPLES_REACH_SPACE = b.comment("A planet of warring nations that has come under one of them begins a space program after 20 days somebody was there for. Off: it never does by itself.")
+                .define("peoplesReachSpace", true);
         PEOPLE_SHARE = b.comment("How many living generated planets have people, 1 being the usual (about one in four). 2 doubles it, 0.5 halves it.",
                 "A planet already landed on keeps its people, and a star already marked on the map as peopled stays marked.")
                 .defineInRange("peopleShare", 1.0, 0.0, 4.0);

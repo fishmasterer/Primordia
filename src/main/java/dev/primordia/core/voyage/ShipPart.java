@@ -110,6 +110,10 @@ public enum ShipPart {
     STATIC_LANCE("static_lance", "Static lance", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Weapon. Use to throw a bolt of static at a ship within 32 blocks. It harms no hull and no shield, but knocks power out of the system it strikes for 20 seconds. Stop a Corsair's engines and it gives up its cargo.",
             Hull.cost("minecraft:copper_ingot", 10, "minecraft:lightning_rod", 2, "minecraft:amethyst_shard", 6)),
+    /** The late weapon (parts-and-flight.md section 3): long, and as hard on shields as on hulls. */
+    PARTICLE_BEAM("particle_beam", "Particle beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank6",
+            "Weapon. Hold attack to strike what you aim at within 56 blocks, as hard on a shield as on a hull. Slow, and the thirstiest weapon there is.",
+            Hull.cost("minecraft:diamond", 2, "minecraft:amethyst_shard", 8, "minecraft:redstone", 12, "primordia:skyanise", 4)),
     // ---- the climate tools for water ----
     RAIN_BRINGER("rain_bringer", "Rain bringer", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use over a planet to call down a downpour: its water goes up by 4. Your team can push a planet's water once a day.",
@@ -125,7 +129,7 @@ public enum ShipPart {
     public SideEffect sideEffect() {
         return switch (this) {
             case PULSE_CANNON -> SideEffect.burns(0.003);
-            case BEAM -> SideEffect.burns(0.004);
+            case BEAM, PARTICLE_BEAM -> SideEffect.burns(0.004);
             case SEEKER -> SideEffect.burns(0.015);
             case GROUND_BOMB -> SideEffect.burns(0.02);
             // Used once a day at most, so each leaves more: a quarter of a point.
@@ -143,7 +147,7 @@ public enum ShipPart {
     public int standing() {
         return switch (this) {
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> 2;
-            case PULSE_CANNON, BEAM, STATIC_LANCE -> -1;
+            case PULSE_CANNON, BEAM, STATIC_LANCE, PARTICLE_BEAM -> -1;
             case SEEKER, GROUND_BOMB -> -2;
             default -> 0;
         };

@@ -57,6 +57,11 @@ public final class ShipMesh {
         };
     }
 
+    /** Whether a box folds or closes as its file says, on its own hinges, instead of only rising out of the way. */
+    public static boolean hinged(Box b) {
+        return b.moves() != Moves.STILL && b.anims().stream().anyMatch(a -> a.on() == ShipAnim.On.GEAR || a.on() == ShipAnim.On.RAMP);
+    }
+
     /** A box, in pixels (a module's file has it in sixteenths of its cell). */
     public record Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, Moves moves, List<ShipAnim.Anim> anims) {
         public Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat) {
@@ -154,7 +159,8 @@ public final class ShipMesh {
             for (int i = 0; i < on.size(); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(fires(placed(f, p), on.get(i), p));
         });
         float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
-        for (List<Face> some : List.of(faces, tools)) for (Face f : some) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+        // Not by a ramp, which lies out of its door when the ship is down.
+        for (List<Face> some : List.of(faces, tools)) for (Face f : some) if (f.box().moves() != Moves.RAMP) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
             lo[k] = Math.min(lo[k], c[k]);
             hi[k] = Math.max(hi[k], c[k]);
         }
@@ -172,9 +178,26 @@ public final class ShipMesh {
     /** How far a tool jumps back as it fires, in pixels. */
     private static final float RECOIL = 2.2f;
 
+    /** How far a gun on a hardpoint follows its pilot's eye, in degrees either way: across, and up and down. */
+    static final float GIMBAL = 25, GIMBAL_TILT = 15;
+
+    /**
+     * A tool jumps back as it fires and turns after its pilot's eye: a turret under a tool mount all the way round and from a
+     * little above level to well below, a gun on a hardpoint or under a cockpit a little either way. Looks only: it works from
+     * its {@link #muzzle} where it points.
+     */
     private static Face fires(Face f, ShipPart tool, Placed on) {
-        return new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(),
-                List.of(new Motion(ShipAnim.Does.SLIDE, ShipAnim.On.FIRE, 0, RECOIL, new float[3], way(on, new float[]{0, 0, -1}, true), tool)));
+        boolean turret = on.variant().map(v -> v.kind() == ModuleKind.TOOL_MOUNT).orElse(false);
+        float k = ShipLayout.SCALE;
+        float[] pivot = turret ? spot(on, 8 * k, 9 * k, 8 * k) : spot(on, 8 * k, 7 * k, 6 * k);
+        // A mount turned a quarter faces a quarter round, so a turret first turns back to the ship's nose.
+        float facing = 90f * on.turn(), wide = turret ? 180 : GIMBAL, tilt = turret ? 60 : GIMBAL_TILT, up = turret ? 20 : GIMBAL_TILT;
+        float[] across = {-wide / 180f, wide / 180f}, down = {-up / 90f, tilt / 90f};
+        List<Motion> m = List.of(
+                new Motion(ShipAnim.Does.SLIDE, ShipAnim.On.FIRE, 0, RECOIL, new float[3], way(on, new float[]{0, 0, -1}, true), tool),
+                new Motion(ShipAnim.Does.SWING, ShipAnim.On.TILT, -up, tilt, pivot, way(on, new float[]{1, 0, 0}, false), tool, down, false),
+                new Motion(ShipAnim.Does.SWING, ShipAnim.On.AIM, wide - (turret ? facing : 0), -wide - (turret ? facing : 0), pivot, new float[]{0, 1, 0}, tool, across, false));
+        return new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(), m);
     }
 
     /**
@@ -464,7 +487,9 @@ public final class ShipMesh {
         return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v(), cellKey(p.x(), p.y(), p.z()), f.box().anims().stream().map(a -> {
             boolean turns = a.does() == ShipAnim.Does.SPIN || a.does() == ShipAnim.Does.SWING;
             // What turns goes the same way round on both sides of a ship: a vane swings with the ship, not with its mirror image.
-            return new Motion(a.does(), a.on(), a.from(), a.to(), spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, a.way(), !turns), null);
+            // Unless it is sided: a door hinged at its edge, or a flap that drops on one wing as it rises on the other.
+            float[] w = a.sided() && p.flip() ? new float[]{-a.way()[0], -a.way()[1], -a.way()[2]} : a.way();
+            return new Motion(a.does(), a.on(), a.from(), a.to(), spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, w, !turns), null, a.span(), a.ease());
         }).toList());
     }
 
@@ -497,7 +522,7 @@ public final class ShipMesh {
         List<ShipPart> left = new ArrayList<>(l.belt());
         left.remove(ShipPart.WARD_SHIELD);
         Map<Placed, List<ShipPart>> out = new LinkedHashMap<>();
-        List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT)), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
+        List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT).stream().filter(p -> !ShipMesh.turret(p)).toList()), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
         for (boolean weapon : new boolean[]{true, false}) {
             List<Placed> free = weapon ? guns : mounts;
             for (ShipPart t : List.copyOf(left)) if (BeltRules.tool(t).weapon() == weapon && !free.isEmpty() && left.remove(t)) out.put(free.remove(0), List.of(t));
@@ -506,6 +531,11 @@ public final class ShipMesh {
         while (!left.isEmpty() && !guns.isEmpty()) out.put(guns.remove(0), List.of(left.remove(0)));
         if (!left.isEmpty()) l.of(ModuleKind.COCKPIT).stream().findFirst().ifPresent(c -> out.put(c, left.subList(0, Math.min(2, left.size()))));
         return out;
+    }
+
+    /** Whether a module is a turret: it fires by itself and carries no belt tool. */
+    public static boolean turret(Placed p) {
+        return p.variant().map(v -> v.gives().turret() > 0).orElse(false);
     }
 
     /** Where a tool works from, in blocks of rig space: the front of its hardpoint, or under its mount. */
@@ -857,6 +887,12 @@ public final class ShipMesh {
                 raw(b, -1.5f, 2, -2, 1.5f, 3.5f, 2, Mat.ENGINE);
                 raw(b, -1, 0.5f, -1, 1, 2, 1, Mat.HULL);
                 raw(b, -3.5f, -0.5f, -3, 3.5f, 0.5f, 3, Mat.TRIM);
+            }
+            case PARTICLE_BEAM -> {
+                raw(b, -2, 4.5f, -8, 2, 8.5f, 0, Mat.HULL);
+                raw(b, -1, 5.5f, 0, 1, 7.5f, 4, Mat.TRIM);
+                raw(b, -0.5f, 6, 4, 0.5f, 7, 5, Mat.GLOW);
+                rawPair(b, 2, 5.5f, -6, 3, 7.5f, -2, Mat.CORE);
             }
             case STATIC_LANCE -> {
                 raw(b, -1, 1, -7, 1, 3, 1, Mat.TRIM);

@@ -420,7 +420,7 @@ A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (wha
 alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments nobody lists), `skin` (four tints) and
 `ships` (names for the ones on offer).
 
-`gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`. `unlock` is a find, such as
+`gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield turret` (`turret`: a hardpoint that fires by itself, see Fighting). `unlock` is a find, such as
 `ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
 
@@ -571,8 +571,11 @@ the pad again the next time its owner uses it.
 ## Moving parts
 
 A ship has channels that say what it is doing (`ShipAnim.On`): throttle, boost, turn, climb, drift, brake, speed, gear,
-ramp, collar, spool, load, shield, hit and energy. Each module's file says what its boxes do with them (`ShipAnim.Does`):
-glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without code of its own.
+ramp, collar, spool, load, shield, hit, energy, and aim and tilt (where the pilot looks). Each module's file says what its
+boxes do with them (`ShipAnim.Does`): glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without
+code of its own. A box can wait for others with `"span": [0.2, 0.8]`, moving only while its channel is in that stretch, and
+`"ease": true` starts and stops it gently. `"sided": true` turns it the other way on a flipped module, for a door hinged at
+its edge or a flap that drops on one wing as it rises on the other. Boxes are drawn where they stand on a still ship.
 
 - Every game works the channels out for itself from what the ship already sends (`ShipEntity.animate`) and eases them a
   little each tick (`ShipAnim.Running`). The only new synced value is the star drive's charge, `ShipEntity.setSpool`, in
@@ -580,6 +583,14 @@ glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves w
 - Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
+- Landing gear goes in steps, as on an aircraft: the doors swing open, the leg folds back and up into its well, and the
+  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down.
+- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed.
+- Wings have a flap at the back that rises in a climb and works as an aileron in a turn, opposite on each side. A fin's rudder
+  swings with the turn.
+- Tools follow the pilot's eye: a turret under a tool mount all the way round and from a little above level to well down, a
+  gun on a hardpoint or under the cockpit 25 degrees across and 15 up or down. They turn a little behind the eye, and the
+  recoil kicks along the barrel wherever it points. Every game sees it from the pilot's head, which it already has.
 - The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
 
 ## Speed you can feel
@@ -610,9 +621,12 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 | Missiles | the proton missile homes | the Seeker locks first: keep the target near the crosshair for 2 seconds and it launches, paid only then. Losing the target loses the lock. `ShipTools.shakeLocks` breaks every lock on a ship (for the boost) | ours |
 | System damage | none | a hit that reaches the hull may knock a pip out of the system nearest the shooter (10%, more for big hits, never over half) for 20 seconds; crew at the engine station mend them four times as fast. Up to 3 pips a system. Knocked pips are taken off the power the system runs on, so the ship is slower, its spool longer, its shield refill slower | ours |
 | EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield but always knocks a pip, out of the engines first. A Corsair whose engines lose all they want (at most 3) gives up its cargo and limps away, and has nothing more to drop | ours |
+| Particle beam | none | the late weapon (rank 6): hold attack to strike within 56 blocks, 1 on shields and 1 on hulls. Less a second than the Beam up close, and the thirstiest weapon there is | ours (Starfield's particle beams) |
+| Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while the mark has just been hit, so it never adds to the crew's own shot. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
+| Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
 | Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
 
-Later in this track: turrets on hardpoints, three weapon groups on three keys, a long-range particle weapon and a Gunner station.
+Later in this track: a Gunnery room, whose desk seats a player as the ship's gunner from inside.
 
 ## Power in flight
 

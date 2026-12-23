@@ -1529,6 +1529,10 @@ public class ShipEntity extends LivingEntity {
         anim.tell(ShipAnim.On.SHIELD, wardUp() ? 1 : 0);
         anim.tell(ShipAnim.On.HIT, hurtTime / 10.0);
         anim.tell(ShipAnim.On.ENERGY, energyShown() / (100.0 * Math.max(1, stats.tank())));
+        // Its tools look where its pilot does, which every game already knows: a rider's head turns for all to see.
+        Entity eye = getControllingPassenger();
+        anim.tell(ShipAnim.On.AIM, eye == null ? 0 : net.minecraft.util.Mth.wrapDegrees(eye.getYHeadRot() - getYRot()) / 180.0);
+        anim.tell(ShipAnim.On.TILT, eye == null ? 0 : (eye.getXRot() + nose) / 90.0);
         if (onGround() && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
         down = onGround();
         sideWas = g[0];
@@ -1599,6 +1603,9 @@ public class ShipEntity extends LivingEntity {
     int lastHit = -1000;
     /** The tick the Workshop last mended it. */
     int benchAt = -1000;
+    /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
+    java.util.UUID markOn;
+    long markUntil, turretsReady;
 
     /** As if it had not been hit for a long while, and the Workshop had not mended it lately. */
     public void forTestsUnhit() {

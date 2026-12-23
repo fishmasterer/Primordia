@@ -86,12 +86,12 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      * @param shield the share of a hit it takes off while up, in hundredths
      */
     public record Gives(int thrust, int turn, int seats, int cargo, int pens, int hull, int energy, int make, int ring, int belt,
-                        int carry, int shield) {
-        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield");
+                        int carry, int shield, int turret) {
+        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret");
 
         /** The numbers in {@link #KEYS} order. */
         public int[] values() {
-            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield};
+            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret};
         }
     }
 
@@ -129,7 +129,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                 if (shipClass.compareTo(room.least) < 0) throw bad("a " + room.title + " goes in class " + room.least + " ships or bigger");
             }
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
-                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
+                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
                     text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null);
@@ -175,7 +175,10 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         throw bad("unknown material \"" + m + "\"");
     }
 
-    /** What a box does: {@code {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, 0], "to": 25}}. */
+    /**
+     * What a box does: {@code {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, 0], "to": 25}}, and if it waits for others,
+     * {@code "span": [0.2, 0.8], "ease": true}. {@code "sided": true} turns it the other way on the other side of a ship.
+     */
     private static ShipAnim.Anim anim(JsonObject o, float[] c) {
         ShipAnim.Does does = named(ShipAnim.Does.values(), text(o, "do", ""), "a box can't");
         ShipAnim.On on = named(ShipAnim.On.values(), text(o, "on", ""), "a box moves on no");
@@ -188,7 +191,13 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         way[k] = back ? -1 : 1;
         if (does == ShipAnim.Does.STRETCH) at[k] = back ? c[k + 3] : c[k];
         if (o.has("at")) for (int i = 0; i < 3; i++) at[i] = o.getAsJsonArray("at").get(i).getAsFloat();
-        return new ShipAnim.Anim(does, on, o.has("from") ? o.get("from").getAsFloat() : 0, o.get("to").getAsFloat(), at, way);
+        float[] span = ShipAnim.Anim.WHOLE;
+        if (o.has("span")) {
+            span = new float[]{o.getAsJsonArray("span").get(0).getAsFloat(), o.getAsJsonArray("span").get(1).getAsFloat()};
+            if (span[0] >= span[1]) throw bad("a span runs from less to more");
+        }
+        return new ShipAnim.Anim(does, on, o.has("from") ? o.get("from").getAsFloat() : 0, o.get("to").getAsFloat(), at, way, span,
+                o.has("ease") && o.get("ease").getAsBoolean(), o.has("sided") && o.get("sided").getAsBoolean());
     }
 
     private static <T extends Enum<T>> T named(T[] all, String name, String why) {
