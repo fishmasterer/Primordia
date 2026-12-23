@@ -29,6 +29,59 @@ The rules are in `Climate` (`Push`, `pushed`, `refusal`), the world side in `Cli
 - The show is particles and sound only: no block changes and nothing is hurt.
 - What water does to a planet (rain, dry grass, floods, the sea in new land) is in `docs/colonies.md`, "Water".
 
+## Peoples and creatures
+
+| Spore's tool and badges | Ours, opened by | What it does here |
+| --- | --- | --- |
+| Mini Happy Ray, Happy Ray, Super Happy Ray (Diplomat or Economist 2, 3, 4) | Small cheer ray, Cheer ray, Grand cheer ray: Common cause or Spice runner 1, 2, 3 | standing +3, +6, +12 with the people of a post, city or camp within 64 blocks |
+| Fireworks (Missionista 2 or Traveler 2) | Fireworks: Hired hand 1 or Stargazer 1 | standing +3, and a show; rays and fireworks share one cap of 50, and a people enjoys each of them twice a day from one town |
+| Crop Circles (Zoologist 1 or Traveler 1) | Crop circler: Naturalist 1 or Stargazer 1 | rings of light; a city gathers, looks for 30 s, then runs. No block changes |
+| Mind Erase, for a city and for a planet (Brain Surgeon or Cleaner 1, 3) | Mind wipe, World mind wipe: Maker of peoples or Beam me up 1, 2 | thefts, abductions and frights are forgotten; never a war, a kill or a bomb |
+| Supersizer (Zoologist 4 or Eco Hero 4) | Enlarger: Naturalist 2 or Groundbreaker 2 | a wild creature becomes a giant |
+| Species Eradicator (Cleaner 3 or Missionista 4) | Species ender: Beam me up 2 or Hired hand 2 | that species is gone from the planet, and empires hear (`species_ended`) |
+| Creature Tweaker, Creature Creator (Traveler 2 or Cleaner 3) | Species shaper, Species maker: Stargazer 1 or Beam me up 2 | the creature editor opens; the new species is the pilot's, and up to 5 go to the hold |
+
+Spore's five badge levels are our three tiers: 1 and 2 are tier 1, 3 and 4 are tier 2, 5 is tier 3 (`ToolBadges`). Its badges are
+ours by what they count: Diplomat is `alliance`, Economist `spice_sold`, Missionista `job_done`, Traveler `star_charted`,
+Zoologist `species_surveyed`, Brain Surgeon `people_raised`, Cleaner `creature_lifted`, Eco Hero `world_raised`.
+
+**For many players.** Cheer and forgetting are a town's, not a pilot's. A planet holds one enlarged giant at a time and makes one a
+day. The Enlarger and the two that make a species don't work within reach of another town's colony. A planet that keeps 48 brought
+creatures, or 12 of that species, has no room for a giant; made creatures set down off their own world count toward the same caps
+(`Sanctuary`). The Species ender doesn't work on a planet where another town has a colony, on a sanctuary, on any planet of the home star,
+nor on a species another town set down there (`SetDown` in the voyage data); Wardens never forget it. No tool works on a people's own or
+another player's creatures.
+
+**Making a species** (`SpeciesMaking`, `CreatureTools`). The shaper works on the creature looked at, of a species its pilot has met,
+or else on the last one lifted aboard; the maker on a bare body. The server keeps what was opened and checks the result like any
+save: parts found, or that the species already had, and the pilot's complexity cap. Wild species can be larger than a player's
+creatures may be; one made from them may be as large, no larger. It costs no DNA, as in Spore, and takes the tool's energy when it is saved.
+The new species has its own id, counts as met by its maker, and as many go to the hold as fit, up to 5 (ours: Spore's hold always has room).
+
+The cheer values, the two a day, the 64 blocks and the energy are our numbers.
+
+## The World breaker
+
+Spore's Planet Buster (`WorldBreaking`, `WorldBreaker`). Spore's needs Conqueror 5 or Colonist 5 and each shot is bought for 5,000,000
+sporebucks. Ours is a belt tool opened by Stood your ground 3 or Founder 3, and each shot takes a Breaker charge from the ship's
+bay, sold by any empire's Shipyard for 320 (Spore's price by `EmpireRules.fromSpore`) to a pilot who may fit the tool.
+
+- It is mounted on a Hardpoint, which it takes before any gun does; without one free it doesn't fire (ours).
+- While it charges it takes all the ship's power (ours): Weapons get as many pips as they hold and every other system none. The pilot's own
+  sharing comes back when it ends.
+- Fired in space: the pilot looks at a planet within 400 blocks and holds use for 10 seconds, the ship within 8 blocks of where it
+  began. The beam is seen, and the sound and news of it reach everyone in the star system. Losing any hull stops it, and the charge is kept.
+- The planet leaves the map, the Deep and every list of places to go; rubble stays where it was, and a belt if the star had none. Its
+  dimension's files are kept on disk. Its peoples, sickness, climate, landing beacons and jobs go. If an empire lived on it, nobody
+  holds the star afterwards, and no empire settles there again.
+- Every empire the town has met with a star within 44 of it (Spore: 10 parsecs) feels `used_great_weapon`.
+
+**For many players** (ours). It is refused, with the reason said, on: the home system and the story's planets; a planet with anybody's
+colony, claim or sanctuary, the pilot's own too; one where any player ever placed, broke or shaped anything, or that was kept before
+this was watched for; one where anybody is, logged out or left a ship; a star another town holds; one an empire holds, unless the
+town is at war with it and nothing of another town's stands in the way (`StarWars.barred`); one where an adventure's site is up; and one another town has a job on. The
+server option `worldBreaker` turns it off.
+
 ## The marks tools and weapons leave
 
 In Spore every tool carries twelve numbers: what a hit does to the planet's air, water and heat, for each of four things it can

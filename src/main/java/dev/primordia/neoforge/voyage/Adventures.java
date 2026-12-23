@@ -172,6 +172,11 @@ public final class Adventures {
         }
     }
 
+    /** Whether any town's adventure has its site up on this planet. */
+    static boolean up(MinecraftServer server, String planet) {
+        return Data.get(server).get().runs().values().stream().anyMatch(r -> r.raised() && r.planet().equals(planet));
+    }
+
     /** World data {@code primordia_adventures}. */
     public static final class Data extends WorldStore<Book> {
         public static final String NAME = "primordia_adventures";
@@ -315,7 +320,7 @@ public final class Adventures {
         Star s = stars.get(r.nextInt(stars.size()));
         Adventure a = Adventure.REGISTRY.get(id).orElseThrow();
         String planet = StarPlanets.id(s.address(), r.nextInt(s.planets().size())).dimension();
-        if (Sanctuaries.is(server, planet)) return List.of();
+        if (Sanctuaries.is(server, planet) || WorldBreaker.broken(server, planet)) return List.of();
         return List.of(new EmpireJob(EmpireJob.Kind.ADVENTURE, id + "|" + planet, 1, a.pay() + (int) Math.round(from.distance(s) / 4), a.standing()));
     }
 

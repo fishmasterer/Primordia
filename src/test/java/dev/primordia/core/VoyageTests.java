@@ -6,6 +6,10 @@ import dev.primordia.core.voyage.CrewRules;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.FriendlyTools;
+import dev.primordia.core.voyage.SpeciesMaking;
+import dev.primordia.core.voyage.ToolBadges;
 import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.Temperament;
@@ -45,7 +49,36 @@ import java.util.UUID;
 public final class VoyageTests {
     private static int passed, failed;
 
+    /** Spore's opening story jobs: their order, what a step takes, and when a ship may warp. */
+    static void firstFlights() {
+        var first = dev.primordia.core.voyage.FirstFlights.State.FIRST;
+        var steps = dev.primordia.core.voyage.FirstFlights.Step.values();
+        check("flight school begins with its seven marks", first.on(steps[0]) && steps[0].need == 7 && dev.primordia.core.voyage.FirstFlights.goal(first, "").orElseThrow().need() == 7);
+        check("a step ends with the last of it, and not before", first.counted(6).on(steps[0]) && first.counted(6).done() == 6 && first.counted(6).counted(1).on(steps[1]) && first.counted(9).done() == 0);
+        var s = first.withStar(12);
+        int n = 0, drive = -1;
+        boolean lines = true;
+        while (s.at().isPresent() && n < 50) {
+            if (!s.grounded() && drive < 0) drive = n;
+            var g = dev.primordia.core.voyage.FirstFlights.goal(s, "Vela").orElseThrow();
+            lines &= !g.text().isBlank() && g.need() == s.at().get().need;
+            s = s.withPlace("a|1|2").counted(s.at().get().need);
+            lines &= s.place().isEmpty() && s.star() == 12;
+            n++;
+        }
+        check("every step has its line, and its place is its own", lines && n == steps.length);
+        check("the drive comes with the wreck", drive == dev.primordia.core.voyage.FirstFlights.Step.RUINS.ordinal());
+        check("after the last there is nothing more", s.counted(1).equals(s) && dev.primordia.core.voyage.FirstFlights.goal(s, "").isEmpty() && !s.grounded());
+        boolean apart = true;
+        for (int i = 0; i < 7; i++) {
+            double[] a = dev.primordia.core.voyage.FirstFlights.mark(i), b = dev.primordia.core.voyage.FirstFlights.mark((i + 1) % 7);
+            apart &= Math.hypot(a[0] - b[0], a[2] - b[2]) > 4 * dev.primordia.core.voyage.FirstFlights.MARK_REACH && a[1] >= 30;
+        }
+        check("the marks are apart and over the roofs", apart);
+    }
+
     public static void main(String[] args) {
+        firstFlights();
         voyageIsAnActStage();
         pilotAndToolsNeedYourOwnCivilization();
         padRules();
@@ -1165,6 +1198,20 @@ public final class VoyageTests {
             int rank = dev.primordia.core.voyage.Ranks.toolRank(p.id);
             check(p.id + " is locked in the editor by the rank that opens it", rank == 1 ? !p.unlock.startsWith("rank") : p.unlock.equals("rank" + rank));
         }
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT))
+            check(p.id + " asks for its badges, if badges open it", p.unlock.startsWith(ToolBadges.UNLOCK) == ToolBadges.NEEDS.containsKey(p.id)
+                    && (!ToolBadges.NEEDS.containsKey(p.id) || p.unlock.equals(ToolBadges.UNLOCK + p.id)));
+        check("five of a new species, or as many as fit", SpeciesMaking.fit(6, n -> n <= 45) == 5 && SpeciesMaking.fit(9, n -> n <= 20) == 2 && SpeciesMaking.fit(3, n -> false) == 0);
+        check("every badge a tool names is one, at a tier it has", ToolBadges.NEEDS.values().stream().flatMap(List::stream).allMatch(n -> Badges.get(n.badge()).isPresent() && n.tier() >= 1 && n.tier() <= Badges.TIERS));
+        check("either badge is enough, and none is not", ToolBadges.open("fireworks", b -> b.equals("job_done") ? 1 : 0) && ToolBadges.open("fireworks", b -> b.equals("star_charted") ? 1 : 0)
+                && !ToolBadges.open("fireworks", b -> 0) && !ToolBadges.open("world_wipe", b -> 1) && !ToolBadges.open("beam", b -> 3));
+        check("the editor says which", ShipRules.howFound(ShipPart.FIREWORKS).equals("Opens with the badge Hired hand, tier 1 or Stargazer, tier 1."));
+        check("each cheer ray does more than the last, and no tool takes more energy", FriendlyTools.cheer(ShipPart.SMALL_CHEER_RAY) < FriendlyTools.cheer(ShipPart.CHEER_RAY)
+                && FriendlyTools.cheer(ShipPart.CHEER_RAY) < FriendlyTools.cheer(ShipPart.GRAND_CHEER_RAY)
+                && ShipPart.of(ShipPart.Slot.BELT).stream().allMatch(p -> BeltRules.tool(p).energy() <= BeltRules.tool(ShipPart.CHEER_RAY).energy()));
+        check("the rings lie within their radius", FriendlyTools.rings().stream().allMatch(o -> Math.hypot(o[0], o[1]) <= FriendlyTools.RADIUS + 1.6));
+        check("a wipe takes thefts and frights, never a war or a kill", !FriendlyTools.EMPIRE_FORGETS.contains(EmpireDeeds.WAS_AT_WAR) && !FriendlyTools.CAMP_FORGETS.contains("kill")
+                && !FriendlyTools.CITY_FORGETS.contains("destroyed"));
         check("a belt slot can be emptied", four.withBelt(1, null).belt().equals(List.of(ShipPart.PULSE_CANNON, ShipPart.SEEKER, ShipPart.GROUND_BOMB)));
 
         check("the pilot does everything", BeltRules.mayUse(ShipPart.BEAM, true, 0, false) && BeltRules.mayUse(ShipPart.LIFT_BEAM, true, 0, false));

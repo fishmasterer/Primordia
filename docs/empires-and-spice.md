@@ -162,7 +162,8 @@ Where each kind is fired today:
 | `sanctuary` | the town's sanctuary planet reached 5, 10 or 20 species, once each; Wardens feel it most, then Scholars |
 | `gift`, `rare_gift`, `trade_done` | a gift of spice (sized by its worth), a rare one, a lot bought or sold |
 | `job_done` | a job handed in, sized by its standing |
-| `embassy` | each dawn while the embassy stands and you are not at war (max 20) |
+| `embassy` | each dawn while the embassy stands and you are not at war (max 50, as in Spore) |
+| `cheered` | a cheer ray or Fireworks over their post, city or camp: 3, 6 or 12, and 3 (max 50 for all of them together, 30 for the Gloam; two uses of each a day) |
 | `demanded`, `pushed_too_far` | a demand for tribute (more if they gave in), and a third in 30 days |
 | `allied`, `alliance_broken`, `declared_war`, `was_at_war` | stance changes, and the grudge after peace |
 | `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
@@ -175,8 +176,10 @@ Where each kind is fired today:
 | `deal_broken` | an ally's ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
-| `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
-| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
+| `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one) |
+| `species_ended` | a species of theirs lost or ended by the town, by sickness, a Cull or the Species ender; Wardens never forget |
+| `used_great_weapon` | a planet broken (`docs/planet-tools.md`, "The World breaker"): every empire the town has met with a star within 44 of it, never decays; the Gloam are glad |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked` | tuned and named; fired by the later briefs that add the act |
 
 The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
 meeting are gone: repeats, fading and fit do their work.
@@ -194,7 +197,7 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
 | Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills each day the route runs |
-| Embassy | 32 credits, from the town fund or your purse | standing +1 a day |
+| Embassy | the badge Common cause or Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 32 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
 | Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
 | Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |

@@ -274,6 +274,11 @@ public final class JournalGuide {
                     "Climb past the clouds to y 320 and you leave the sky for the Deep. Fly into a planet's air to come down over its land.",
                     "The throttle stays where you put it, and [key:cut] cuts it. With no throttle and no keys the ship stops by itself. Coming down by itself, it slows for the ground. A hard landing costs a little of the hull.",
                     "[key:boost] boosts for three seconds, longer with an Afterburner, for a little energy. Ships turn best at a middling speed, marked beside the throttle. Light ships answer quickly, heavy ones slowly. In space they drift in a turn.")),
+            new Page("first_flights", "Your first flights", List.of(
+                    "Your first flights teach you to fly. They begin when you first take off in a ship of your own, and the goal tracker shows each step. They are yours alone: every pilot does their own, but friends may fly along and help.",
+                    "Flight school is over your town. Fly through seven marks of light, scan a shining animal, lift one with the Lift beam and set it down in town, then destroy five sick animals. Each tool you need is fitted to your ship for nothing.",
+                    "Then a signal comes from another planet of your home star. The wreck there holds a drive for the stars and a Seeker. Until a pilot of your town has been to another star, nobody without that drive can warp to one.",
+                    "The wreck names a star. Scan the ruins on one of its planets and three drones come for you alone. Shoot them down or last 90 seconds, then fly home. After that comes a free Outpost Kit, a first empire and a first sale of spice.")),
             new Page("galaxy", "The galaxy map and warps", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
@@ -377,6 +382,17 @@ public final class JournalGuide {
                     "The Tinter paints the land under your ship with another biome, from those the planet's level allows. Wild creatures follow it. Once a planet is Living and only your team lives there, its Outpost block can also colour the whole sky and sea.",
                     "The Kindling, the Kiln's gift, makes a planet Living at once. Your town shares 42 uses for good, so spend them where your team will live.",
                     "Water moves the sea only in land nobody has seen yet: the coast you know stays. Above 85 it floods colonies on the shore, and they make a quarter less. Fighting over a planet marks it too, up to 2 points a gauge a day for each team.")),
+            new Page("friendly_tools", "Tools for peoples and creatures", List.of(
+                    "Some ship tools work on peoples and creatures. Badges open them: the Shipyard names which. Fit one on the belt and use it within 64 blocks of a Trade Post, a city or a camp, or look at a creature within 48.",
+                    "Cheer rays and Fireworks make a people like your town more, up to 50 from them all together, and each tool twice a day. The larger the ray, the more a use does. The Crop circler draws rings of light that a city looks at, then runs from.",
+                    "A Mind wipe makes a people forget what your town stole, whom it lifted and how it scared them. It never forgets a war or a bomb. The World mind wipe reaches every city and camp on the planet.",
+                    "The Enlarger makes a giant of a wild creature: one a planet at a time, one a day. The Species ender ends a species there for good; Wardens never forget it. It fails in your home system, on a sanctuary or where another town has a colony.",
+                    "The Species shaper makes a new species out of one you have met, and the Species maker makes one from a bare body with the parts you have found. Both open the editor, cost no DNA and put up to five in your hold.")),
+            new Page("world_breaker", "The World breaker", List.of(
+                    "The World breaker ends a planet for good. The badges Stood your ground 3 or Founder 3 open it. Each shot takes a Breaker charge from the ship's bay, which empires' Shipyards sell to whoever may fit it.",
+                    "Mount it on a Hardpoint. In space, look at a planet and hold use for 10 seconds with the ship still. It takes all the ship's power, and everyone in the star system is told. One hit through your shield stops it; the charge is kept.",
+                    "It never works on a planet where anybody has a colony, claimed land, dug or built, where anybody is or left a ship, or where another town has a job or an adventure is on. An empire's planet can only be broken by a town at war with it.",
+                    "Break the world an empire lives on and it loses that star. Empires that know your town and hold a star nearby never forget it, and Wardens least of all. Only the Gloam are pleased.")),
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
@@ -395,7 +411,7 @@ public final class JournalGuide {
                     "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
-                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 32 [money]: stand it by their post for 1 a day, up to 50.",
                     "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
@@ -496,9 +512,9 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
-            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
+            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal", "catalogue")));
 
     /**

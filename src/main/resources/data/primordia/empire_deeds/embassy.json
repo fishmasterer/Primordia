@@ -3,7 +3,7 @@
     "base": 1,
     "repeat": 1,
     "min": 0,
-    "max": 20,
+    "max": 50,
     "decay": 0.5,
     "size": 1
   },
@@ -12,7 +12,7 @@
       "base": 2,
       "repeat": 1,
       "min": 0,
-      "max": 40,
+      "max": 50,
       "decay": 0.5,
       "size": 1
     }

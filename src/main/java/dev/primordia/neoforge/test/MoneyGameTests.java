@@ -143,6 +143,8 @@ public final class MoneyGameTests {
         try {
             Relations.restore(server, Side.town(town.id()), Empire.side(realm.id()), new Relation(60, Stance.NEUTRAL, 0, 0, 0));
             Money.earn(c, price, "test");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(b, "alliance", 3);
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(c, "alliance", 3);
             helper.assertTrue(Money.payIn(c, price) && Money.balance(c) == 0 && Money.fund(server, town.id()) == price, "A citizen pays in");
             helper.assertTrue(!Money.payIn(c, 1), "Not what they don't have");
             helper.assertTrue(Roles.acting(server, town, c.getUUID()) == TownRoles.Rank.CITIZEN && !Money.payForTown(c, town.id(), 1, MoneyRules.EMBASSY), "But can't spend it");

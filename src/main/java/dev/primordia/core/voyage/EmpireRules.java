@@ -121,8 +121,9 @@ public final class EmpireRules {
     }
 
     /** Why an embassy is refused, or empty. */
-    public static Optional<String> embassyRefusal(Empire e, Stance stance, boolean had, int money) {
+    public static Optional<String> embassyRefusal(Empire e, Stance stance, boolean had, boolean badges, int money) {
         if (had || e.core() || stance == Stance.WAR) return Optional.of("not_now");
+        if (!badges) return Optional.of("no_badge");
         return money < EMBASSY_PRICE ? Optional.of("no_money") : Optional.empty();
     }
 

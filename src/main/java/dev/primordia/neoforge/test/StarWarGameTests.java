@@ -64,7 +64,7 @@ public final class StarWarGameTests {
     private static final int PATIENCE = 60000;
 
     /** The world an empire lives on at one of its stars, wooded and level, and a pilot of a town over it. */
-    private static final class War {
+    static final class War {
         final GameTestHelper helper;
         final MinecraftServer server;
         final ShipToolsGameTests.Rig r;
@@ -76,6 +76,10 @@ public final class StarWarGameTests {
         final java.util.Map<Integer, String> land;
 
         War(GameTestHelper helper, int skip) {
+            this(helper, skip, ShipToolsGameTests.dart());
+        }
+
+        War(GameTestHelper helper, int skip, dev.primordia.core.voyage.ship.ShipLayout ship) {
             this.helper = helper;
             server = helper.getLevel().getServer();
             empire = EmpireRealms.realms(server).values().stream().filter(e -> e.id().startsWith(EmpireGen.ID) && !e.empire().temperament().fights()).skip(skip).findFirst().orElseThrow().id();
@@ -85,7 +89,7 @@ public final class StarWarGameTests {
             EmpireCities.forTestsClear();
             PlanetPeoples.forTestsForget(server, id.dimension());
             level = (PlanetLevel) RuntimePlanets.make(server, recipe());
-            r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+            r = new ShipToolsGameTests.Rig(helper, ship);
             r.p.setGameMode(GameType.SURVIVAL);
         }
 

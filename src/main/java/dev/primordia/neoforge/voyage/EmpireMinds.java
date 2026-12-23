@@ -105,6 +105,7 @@ public final class EmpireMinds {
                 d.means, d.raids, Relations.ledger(server), Empires.seed(server));
         Set<Integer> closed = new TreeSet<>(EmpireRealms.townStars(server).keySet());
         EmpireRealms.colonies(server, (star, town) -> closed.add(star));
+        closed.addAll(WorldBreaker.bare(server));
         w.closed = closed;
         w.playerAt = playerStars(server);
         Map<String, Map<String, Integer>> meters = new TreeMap<>();

@@ -64,7 +64,7 @@ public final class ShipRules {
             case "ring3" -> "Learned by landing on both planets of the next star.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
             case Kindling.FIND -> "Given by the Kiln's forge to a town that rekindles it.";
-            default -> unlock.startsWith(dev.primordia.core.voyage.ship.Makers.LICENCE) ? licence(unlock) : unlock.matches("rank[0-9]+") ? "Opens at pilot rank " + unlock.substring(4) + ". Badges raise your rank." : "Found on the planets.";
+            default -> unlock.startsWith(ToolBadges.UNLOCK) ? ToolBadges.how(unlock.substring(ToolBadges.UNLOCK.length())) : unlock.startsWith(dev.primordia.core.voyage.ship.Makers.LICENCE) ? licence(unlock) : unlock.matches("rank[0-9]+") ? "Opens at pilot rank " + unlock.substring(4) + ". Badges raise your rank." : "Found on the planets.";
         };
     }
 

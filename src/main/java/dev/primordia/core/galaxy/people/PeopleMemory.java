@@ -67,6 +67,8 @@ public final class PeopleMemory {
     public static final String SPICE_STOLEN = "spice_stolen";
     /** A climate tool near it pushed the planet toward a better level, or away from it (Spore's good and bad tool use). */
     public static final String GOOD_TOOL = "good_tool", BAD_TOOL = "bad_tool";
+    /** A cheer ray or fireworks (Spore's friendly tools, with one cap between them). */
+    public static final String CHEERED = "cheered";
     /** Ours: its market sold or bought a lot. */
     public static final String TRADE_DONE = "trade_done";
     /** Ours: a request of its chief done. */
@@ -108,6 +110,7 @@ public final class PeopleMemory {
         m.put(SPICE_STOLEN, new DeedTuning(-10, 0, -30, 0, 0.5, 1));
         m.put(GOOD_TOOL, new DeedTuning(5, 0, 0, 20, 0.5, 1));
         m.put(BAD_TOOL, new DeedTuning(-8, 0, -30, 0, 0.5, 1));
+        m.put(CHEERED, new DeedTuning(1, 1, 0, 50, 0.5, 1));
         m.put(TRADE_DONE, new DeedTuning(3, 0.5, 0, 20, 0.5, 1));
         m.put(REQUEST_DONE, new DeedTuning(15, 1, 0, 45, 0.5, 1));
         m.put(FOUGHT_FOR, new DeedTuning(20, 1, 0, 40, 0.5, 1));

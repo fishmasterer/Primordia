@@ -84,7 +84,21 @@ public final class PlanetCities {
     }
 
     /** What a city is doing about ships, until a tick: staring at one, or indoors. */
-    record Mood(CityRules.Welcome how, @Nullable UUID ship, long until) {}
+    record Mood(CityRules.Welcome how, @Nullable UUID ship, long until, @Nullable Vec3 at) {
+        Mood(CityRules.Welcome how, @Nullable UUID ship, long until) {
+            this(how, ship, until, null);
+        }
+    }
+
+    /** Everyone comes out for a while: to watch a ship, or to stand round a place outside if there is one. */
+    static void gather(ServerLevel level, PlanetPeople p, City c, UUID ship, @Nullable Vec3 at, int ticks) {
+        moods.get().put(key(p, c), new Mood(CityRules.Welcome.CROWD, ship, level.getGameTime() + ticks, at));
+    }
+
+    /** A city's fright is over. */
+    static void calm(PlanetPeople p, City c) {
+        moods.get().remove(key(p, c));
+    }
 
     private record Built(int nation, CityBuilder.Plan plan) {}
 
@@ -100,6 +114,10 @@ public final class PlanetCities {
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     static void register() {
+        dev.primordia.neoforge.clock.WorldClock.every(10, PeopleTools::light);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (PeopleTools.show(e.getSource())) e.setCanceled(true); // a show is only light
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             visits.get().clear();
             moods.get().clear();
@@ -109,6 +127,7 @@ public final class PlanetCities {
             skipped.get().clear();
             alarms.get().clear();
             EmpireCities.clear();
+            PeopleTools.clear();
         });
     }
 
@@ -438,6 +457,7 @@ public final class PlanetCities {
         String team = PlanetPeoples.team(level.getServer(), ship.owner());
         long day = WorldClock.day(level.getServer());
         edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.PANICKED, day));
+        EmpireCities.felt(level.getServer(), p, c, team, dev.primordia.core.voyage.EmpireDeeds.CITY_PANICKED);
         alarm(level, p, c, team);
         crew(ship, Notify.Tone.DANGER, "voyage.people.city_panic", c);
     }

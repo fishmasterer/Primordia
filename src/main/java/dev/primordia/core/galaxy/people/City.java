@@ -101,6 +101,11 @@ public record City(int index, int x, int z, int founder, int nation, String name
         return withMemories(team, m);
     }
 
+    /** The same city with these kinds of what it remembers of a team forgotten. */
+    public City forget(String team, java.util.Set<String> kinds) {
+        return withMemories(team, dev.primordia.core.voyage.FriendlyTools.wiped(of(team), kinds));
+    }
+
     /** The same city with this of a team, or nothing of it. */
     City withMemories(String team, Map<String, Memory> m) {
         Map<String, Map<String, Memory>> all = new HashMap<>(memories);

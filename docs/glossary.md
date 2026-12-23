@@ -203,6 +203,13 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Shaper | The ship tool that raises, lowers, levels or smooths the ground under it (name is a placeholder) | terraformer, brush |
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
+| Small cheer ray, Cheer ray, Grand cheer ray; Fireworks | Ship tools that **cheer** a people: they like your town more (names are placeholders) | happy ray, joy box |
+| Crop circler | The ship tool that draws rings of light a city comes out to see (name is a placeholder) | crop circles tool |
+| Mind wipe, World mind wipe | Ship tools that make a people forget thefts and liftings (names are placeholders) | mind erase |
+| Enlarger, Species ender | Ship tools that make a wild creature a giant, and end a species on a planet (names are placeholders) | supersizer, eradicator |
+| Species shaper, Species maker | Ship tools that open the editor to make a new species, out of one you have met or from a bare body (names are placeholders) | creature tweaker, creature creator |
+| First flights, flight school | Each new pilot's opening jobs in the Voyage | tutorial, flight 101 |
+| World breaker, Breaker charge | The ship tool that ends a planet for good, and the item each shot of it takes (names are placeholders) | planet buster, planet killer |
 | Colours (of a planet) | The sky and water a team chose for a Living planet of its own, in the Outpost screen | theme, skin |
 | Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
@@ -293,7 +300,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Trade pact | An agreement that an empire pays a tenth more, and whose bar, filling each day, lets you make an offer for a star | treaty |
 | Offer | A sum you name for a star or for peace, one of five; an empire weighs it against its own price | bid |
 | Tribute | A sum a war-minded empire demands of a town before war; paid or withheld within 3 days played | ransom, protection money |
-| Embassy | Bought with credits; raises your standing with an empire by one a day, up to 20 | consulate |
+| Embassy | A building bought from an empire and set down by its post or city; raises your standing with it by one a day, up to 50 | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
