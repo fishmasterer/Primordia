@@ -194,8 +194,9 @@ either.
 
 - **Outposts on a closed planet** are not opened for their daily work. Nothing stops a town founding one on a
   generated planet, so the colonies phase has to settle this.
-- **Time and weather are home's.** Every planet's level data is derived from the overworld's, so a planet can't have its
-  own day length or weather yet.
+- **Level data is home's.** Every planet's level data is derived from the overworld's. A planet's own day and weather
+  are worked out on top of it instead (`PlanetDays`, `PlanetWeathers`, [A planet's sky, day and weather](planet-sky.md)):
+  `PlanetLevel` answers for its own light, rain and thunder, so the overworld's rain never reaches a planet.
 - **A respawn point on a closed planet** is opened when its owner dies, but not when they leave the End by its exit
   portal. They come out at the overworld's spawn instead. The respawn point itself is kept. From code reading.
 - **Opening a planet while it is being pruned** makes the prune stop at the end of the region file it is on, and the

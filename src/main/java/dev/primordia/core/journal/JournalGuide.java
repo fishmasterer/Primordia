@@ -206,9 +206,10 @@ public final class JournalGuide {
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
-                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA.",
+                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA. Swim far out to sea and it may come up under you.",
                     "On a clear night, stars may fall. Rings on the ground show where they land. Each leaves a Starfall Shard to break for DNA, gone in ten minutes.",
-                    "And sometimes a ship with nobody at the helm comes for one creature of a herd. Hit it and it lets go.")),
+                    "And sometimes a ship with nobody at the helm comes for one creature of a herd, often kin of your pack. Hit it and it lets go.",
+                    "Hungry hunters may track you in the open: howls from two sides, then hunters from both. A storm sends herds to cover. And when you are losing a fight, an Allied herd close by may come to help, once a day.")),
             new Page("style", "Play style", List.of(
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
@@ -337,7 +338,12 @@ public final class JournalGuide {
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
-                    "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.")),
+                    "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
+                    "Your town may keep one Living planet as a sanctuary: choose it at its Outpost block. Bring species from other worlds with the Lift beam, up to 5 from each. At 5, 10 and 20 you earn a badge, and empires visit and pay.")),
+            new Page("sickness", "Sick planets", List.of(
+                    "Now and then a planet you have charted falls sick: one of its species turns ill. You hear of it, and the galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
+                    "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
+                    "Cure it for DNA and [money], and the empire that holds the star thinks better of your town. Fail, and the species is gone from that planet, the empire thinks less of you, and your colony world there drops a level.")),
             new Page("planet_tools", "Planet tools", List.of(
                     "From rank 3 a ship can carry tools that change a planet from above. Fit them on its belt in the Shipyard, fly over the planet and use them. None of them touches what anyone built or claimed.",
                     "The Cloud seeder and Vaporiser push a planet's air up or down by 4, and the Ember strike and Frost comet its heat. Your team can push each gauge once a day, and life still has to hold what you push.",
@@ -357,7 +363,8 @@ public final class JournalGuide {
             new Page("empire_jobs", "Jobs", List.of(
                     "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
                     "Three jobs are open at once, and a job never runs out: it waits until it is done. The four empires that run the Trade Posts each ask three favours of their own first, one at a time.",
-                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.")),
+                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.",
+                    "Empires also ask you to raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship. Lose the ship and you can try again the next day.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
                     "At 70 you can ally. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",
@@ -435,7 +442,7 @@ public final class JournalGuide {
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "sickness", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

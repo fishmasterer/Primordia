@@ -145,6 +145,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
+    public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -626,6 +631,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_sickness} (Sicknesses): the sick planets, and when each town's reach last fell sick. */
+    public static final Migrations<CompoundTag> SICKNESS = Versioned.nbt("sickness")
             .step(0, Versioned.introduced())
             .build();
 

@@ -60,6 +60,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.claim.ClaimData.NAME, SaveFormats.CLAIMS, dev.primordia.neoforge.claim.ClaimData.FACTORY);
         world(dev.primordia.neoforge.clock.ClockData.NAME, SaveFormats.CLOCK, dev.primordia.neoforge.clock.ClockData.FACTORY);
         world(dev.primordia.neoforge.worldgen.PlanetDays.Data.NAME, SaveFormats.PLANET_DAYS, dev.primordia.neoforge.worldgen.PlanetDays.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
         world(dev.primordia.neoforge.nest.CreatureStorage.NAME, SaveFormats.CREATURE_STORAGE, dev.primordia.neoforge.nest.CreatureStorage.FACTORY);
         world(dev.primordia.neoforge.ownership.OwnershipData.NAME, SaveFormats.OWNERSHIP, dev.primordia.neoforge.ownership.OwnershipData.FACTORY);
@@ -76,6 +77,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.voyage.Deeds.Data.NAME, SaveFormats.DEEDS, dev.primordia.neoforge.voyage.Deeds.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.EmpireRealms.Data.NAME, SaveFormats.REALMS, dev.primordia.neoforge.voyage.EmpireRealms.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Sicknesses.Data.NAME, SaveFormats.SICKNESS, dev.primordia.neoforge.voyage.Sicknesses.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownSavedData.NAME, SaveFormats.TOWNS, dev.primordia.neoforge.civ.TownSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.influence.InfluenceData.NAME, SaveFormats.INFLUENCE, dev.primordia.neoforge.civ.influence.InfluenceData.FACTORY);
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);

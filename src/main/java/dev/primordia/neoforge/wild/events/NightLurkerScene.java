@@ -145,17 +145,23 @@ final class NightLurkerScene implements Scene {
         return true;
     }
 
+    /** Raises {@code c}'s health and attack so its Might comes to {@code target} (never weaker than its body). */
+    static void scaleTo(CreatureEntity c, double target, ResourceLocation id) {
+        double k = EventCreatureRules.strengthFactor(target, c.might());
+        for (var attr : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+            var inst = c.getAttribute(attr);
+            if (inst != null && k > 1) inst.addPermanentModifier(new AttributeModifier(id, k - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
+        c.setHealth(c.getMaxHealth());
+    }
+
     /** As strong as the area asks: 1.3 times the median of the players it may hunt, and a third bigger. */
     private static void strengthen(CreatureEntity c, WildEventDirector.Live live) {
         List<Double> mights = new java.util.ArrayList<>();
         for (ServerPlayer p : live.audience())
             if (live.mayHunt(p)) mights.add(Mights.of(p));
         double target = EventCreatureRules.lurkerMight(mights, live.def.number("might_factor", EventCreatureRules.MIGHT_FACTOR));
-        double k = EventCreatureRules.strengthFactor(target, c.might());
-        for (var attr : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
-            var inst = c.getAttribute(attr);
-            if (inst != null && k > 1) inst.addPermanentModifier(new AttributeModifier(STRONGER, k - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
-        }
+        scaleTo(c, target, STRONGER);
         var scale = c.getAttribute(Attributes.SCALE);
         if (scale != null) scale.addPermanentModifier(new AttributeModifier(STRONGER, EventCreatureRules.LURKER_SCALE, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         c.setHealth(c.getMaxHealth());

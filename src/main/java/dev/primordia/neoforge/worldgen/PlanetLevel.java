@@ -45,6 +45,7 @@ public final class PlanetLevel extends ServerLevel {
     private java.util.Set<net.minecraft.world.level.block.Block> ownGround;
     /** Null while ServerLevel's constructor runs. */
     private final PlanetChanges.Watch watch;
+    private PlanetWeathers.State weather;
 
     PlanetLevel(MinecraftServer server, ResourceKey<Level> key, LevelStem stem, PlanetRecipe recipe) {
         super(server, server.executor, server.storageSource, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key, stem,
@@ -105,6 +106,47 @@ public final class PlanetLevel extends ServerLevel {
         int dark = super.getSkyDarken();
         var c = PlanetDays.character(this);
         return c.isEmpty() ? dark : Math.min(dark, dev.primordia.core.galaxy.PlanetClock.darkest(c.get().sky()));
+    }
+
+    // ---- its own weather (PlanetWeathers, docs/planet-sky.md) ------------------------------------------------------
+
+    PlanetWeathers.State weatherState() {
+        if (weather == null) weather = new PlanetWeathers.State();
+        return weather;
+    }
+
+    /** The world's rain is not this planet's: it storms only inside its cells ({@link #isRainingAt}). */
+    @Override
+    public float getRainLevel(float partial) {
+        return 0;
+    }
+
+    @Override
+    public float getThunderLevel(float partial) {
+        return 0;
+    }
+
+    /** Whether a wet storm is anywhere on the planet. */
+    @Override
+    public boolean isRaining() {
+        return watch != null && PlanetWeathers.raining(this);
+    }
+
+    /** Its own strikes fall in its thunder cells ({@link PlanetWeathers}); the game's are never started here. */
+    @Override
+    public boolean isThundering() {
+        return false;
+    }
+
+    /** Rain falls inside a wet cell on open ground: so fires go out there, whatever the biome says. */
+    @Override
+    public boolean isRainingAt(BlockPos pos) {
+        return watch != null && PlanetWeathers.rainingAt(this, pos);
+    }
+
+    @Override
+    public void tickPrecipitation(BlockPos column) {
+        PlanetWeathers.precipitation(this, column);
     }
 
     /** Whether chunks are still loading, saving or held here. */

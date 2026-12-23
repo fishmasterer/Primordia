@@ -49,6 +49,11 @@ sun moves at all.
   team's colonies only sleep.
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
+- **The sky shows it.** Once the devices have moved a planet's air or heat, its weather follows Spore's grid: cold
+  gives snow, hot and dry dust or ash, mild and wet rain, thick air thunder, and a Living planet is never ash or dust
+  ([A planet's sky, day and weather](planet-sky.md), "Weather"). Weather never lays snow or lets lightning burn within a
+  colony's reach.
+
 ## Rows
 
 8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter, growing or living within 48
@@ -81,6 +86,13 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
+- A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
+  of its colonies' blights. If the sickness fails, the colony's planet drops a level.
+
+## Sanctuary
+
+Spore's zoo planets, as something a town makes ([young-worlds.md](young-worlds.md)): the last tab of the Outpost
+block's screen on a Living planet.
 
 ## Debug commands (operators)
 

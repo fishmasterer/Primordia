@@ -43,12 +43,18 @@ final class VisitorsScene implements Scene {
     @Override
     public String prepare(ServerLevel level, ServerPlayer anchor, List<ServerPlayer> around) {
         int r = EventCreatureRules.HERD_RANGE;
-        double best = Double.MAX_VALUE;
+        // The species walking in the players' packs: the Visitors take their wild kin first, as in Spore.
+        java.util.Set<String> packKin = new java.util.HashSet<>();
+        for (ServerPlayer p : around)
+            for (CreatureEntity mate : level.getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(32), m -> m.isOwnedBy(p)))
+                packKin.add(dev.primordia.neoforge.social.Social.species(mate));
+        packKin.remove("");
+        List<EventCreatureRules.Candidate<CreatureEntity>> found = new java.util.ArrayList<>();
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, anchor.getBoundingBox().inflate(r, 16, r), VisitorsScene::mayLift)) {
             if (!level.canSeeSky(c.blockPosition().above((int) Math.ceil(c.getBbHeight())))) continue;
-            double d = c.distanceToSqr(anchor);
-            if (d < best) { best = d; target = c; }
+            found.add(new EventCreatureRules.Candidate<>(c, c.distanceTo(anchor), packKin.contains(dev.primordia.neoforge.social.Social.species(c))));
         }
+        target = EventCreatureRules.visitorsPick(found);
         return target == null ? "no herd under the open sky" : null;
     }
 
@@ -143,12 +149,23 @@ final class VisitorsScene implements Scene {
             if (target.getY() >= ship.getY() - 1.5) {
                 level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY(), target.getZ(), 20, 0.4, 0.4, 0.4, 0.05);
                 lifted = true;
+                taken(live, target);
                 target.discard(); // the herd's cap simply refills
                 target = null;
                 leaving = true;
             }
         }
         return true;
+    }
+
+    /** Kept for brief F's zoo catalogue, where the creature turns up as "taken by Visitors". */
+    private static void taken(WildEventDirector.Live live, CreatureEntity c) {
+        var body = c.genome().orElse(null);
+        if (body == null) return;
+        String name = body.name() == null || body.name().isBlank() ? c.getName().getString() : body.name();
+        var t = new dev.primordia.core.wild.events.EventLedger.Taken(dev.primordia.neoforge.social.Social.species(c), name, body,
+                WorldClock.day(live.level.getServer()), live.level.dimension().location().toString(), c.getBlockX(), c.getBlockZ());
+        WildEventData.get(live.level.getServer()).update(l -> l.withTaken(t));
     }
 
     /** Struck: it lets go and leaves early, and the species remembers who stood up for its member. */

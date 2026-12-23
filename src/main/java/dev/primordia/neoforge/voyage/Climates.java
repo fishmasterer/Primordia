@@ -160,6 +160,12 @@ public final class Climates {
         return Planets.entryAt(level).map(e -> stage(level.getServer(), e.getKey())).orElse(TerraRules.Stage.BARREN);
     }
 
+    /** A planet's climate if anyone has worked on it, without making a record of it as {@link #climate} does. */
+    public static Optional<Climate> worked(MinecraftServer server, String planetId) {
+        World w = Voyage.Data.get(server).climates.get(planetId);
+        return w == null ? Optional.empty() : Optional.of(w.climate);
+    }
+
     public static Climate climate(MinecraftServer server, String planetId) {
         return world(server, planetId).climate;
     }
@@ -260,6 +266,14 @@ public final class Climates {
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.WORLD_RAISED, w.planet + "|" + level));
             if (now == TerraRules.Stage.LIVING) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.WORLD_LIVING, w.planet));
         }
+    }
+
+    /** A planet drops one level, as when a sick colony world loses a species (Sicknesses): its climate falls back with it. */
+    static void dropLevel(MinecraftServer server, String planetId) {
+        World w = world(server, planetId);
+        if (w.stage == TerraRules.Stage.BARREN) return;
+        w.climate = w.climate.fellTo(w.stage.ordinal() - 1);
+        settle(server, w);
     }
 
     static void tell(MinecraftServer server, String planetId, Notify.Tone tone, String key, Object... args) {
