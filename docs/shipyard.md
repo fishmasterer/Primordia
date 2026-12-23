@@ -272,10 +272,10 @@ else (`ShipyardTests.makers` checks that none is better in everything). An empir
 Every variant is heavier and dearer than its plain module, and many want more power too.
 
 - The yard is a tab of the hail screen, and only at a star the empire holds.
-- A licence is a find, `maker:<line>:<base>`. It costs 32 credits times the module's class, once, and the module is then
+- A licence is a find, `maker:<line>:<base>`. It costs 1,600 credits times the module's class, once, and the module is then
   built for its items like any other.
 - Every empire has three ships of its own on offer (`Yards.offers`, from the seed and the empire's id): two of class A at
-  96 credits and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
+  4,800 credits and one of class B at 9,600. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
   brings more licences than its price would buy alone: that is the bargain, and why it takes a free place in the hangar. It owes all
   it is worth (`ShipRecord.owed`), so taking it apart gives nothing.
 - Neither goes round a pilot rank.
@@ -284,7 +284,7 @@ Every variant is heavier and dearer than its plain module, and many want more po
 
 ![An empire's Shipyard](shipyard-empire-yard.png)
 ![A ship of each maker](shipyard-makers.png)
-- A Builder or Warden empire also licenses the ship's climate tools (`Yards.TOOLS`, 32 credits each, standing 20) to pilots
+- A Builder or Warden empire also licenses the ship's climate tools (`Yards.TOOLS`, 1,600 credits each, standing 20) to pilots
   whose rank is too low for them. The find is `tool:<id>`.
 
 ## Hulks
@@ -327,7 +327,7 @@ takes a pip from their Weapons or Shield one time in three, never their Engines 
 party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
-seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
+seconds, so the Corsair job for three pays 900 credits and 300 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
 and 2 and at most two after: three fighters beat an average starter pilot at every step, so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
 one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
@@ -379,23 +379,23 @@ down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchang
 
 | Kind | Chance | Class (strongbox at step 0) |
 | --- | --- | --- |
-| Fighter (every Corsair today) | 25% | A (6 to 10) |
+| Fighter (every Corsair today) | 25% | A (300 to 500) |
 | Bomber | 40% | A |
 | Raider | 60% | A |
 | Interceptor | 30% | A |
-| Gunship | 50% | B (12 to 20) |
-| Flagship | always | C (24 to 40) |
+| Gunship | 50% | B (600 to 1,000) |
+| Flagship | always | C (1,200 to 2,000) |
 | Merchant | never: it drops cargo | B |
 
 A drop is a third of the ship's strongbox, at least 1. The strongbox is a roll in its class's range times a
 strength, 1 at step 0 to 1.5 at step 4: by the highest rank there when the ship came, and the top step for the Gloam. So a
-Corsair pays 2 to 5 when it pays at all, under 1 credit a kill on average, beside 10 to 40 for a lot of spice: pocket
+Corsair pays 100 to 250 when it pays at all, under 50 credits a kill on average, beside 120 to 2,100 for a lot of spice: pocket
 change, as in Spore. Nothing reads who fired last, their ship or how many they are. Taking a ship whole (boarding, to
 come) pays its whole strongbox, so a ship is always worth more taken than destroyed.
 
 What Spore does: a downed ship may drop money, the chance by kind, the size a roll between a least and a most looked up
 by the owning empire's weapon level. What we do: the same, with our own numbers. Differences: Spore rounds to steps of
-25 credits, its scale; ours are small whole credits to fit our prices. A merchant drops cargo, not money.
+25 credits, its scale; ours are whole credits to fit our prices. A merchant drops cargo, not money.
 
 ![A hulk](shipyard-hulk.png)
 

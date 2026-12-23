@@ -7,14 +7,14 @@ import java.util.Optional;
  * further out and the harder the world, the more it is worth. Names are placeholders in the lang file.
  */
 public enum Spice {
-    MOONSALT("moonsalt", "hush", 1, 4, 0xC9D2E0),
-    BRINEPEARL("brinepearl", "selke", 1, 4, 0x4FA8D8),
-    EMBERPEPPER("emberpepper", "scald", 2, 6, 0xE8643A),
-    FROSTCLOVE("frostclove", "brumal", 2, 6, 0xA8DCF0),
-    GLOWMACE("glowmace", "verdance", 3, 8, 0x8FE04A),
-    SKYANISE("skyanise", "loft", 3, 8, 0xF0E6B0),
+    MOONSALT("moonsalt", "hush", 1, 200, 0xC9D2E0),
+    BRINEPEARL("brinepearl", "selke", 1, 200, 0x4FA8D8),
+    EMBERPEPPER("emberpepper", "scald", 2, 300, 0xE8643A),
+    FROSTCLOVE("frostclove", "brumal", 2, 300, 0xA8DCF0),
+    GLOWMACE("glowmace", "verdance", 3, 400, 0x8FE04A),
+    SKYANISE("skyanise", "loft", 3, 400, 0xF0E6B0),
     /** The rare one: a dead world grows it only once you have made its land Living. */
-    DUSTROOT("dustroot", "fallow", 3, 14, 0xB08A5A);
+    DUSTROOT("dustroot", "fallow", 3, 700, 0xB08A5A);
 
     public final String id;
     /** The planet it grows on, without a namespace. */

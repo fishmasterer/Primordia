@@ -62,10 +62,10 @@ public final class CityDeals {
     public static final int LOTS = 4, LOT = 8;
     /** Goods a city may sell, one to each city of a planet, with a lot's price in credits. */
     public static final List<Good> GOODS = List.of(
-            new Good("minecraft:glass", 4), new Good("minecraft:iron_ingot", 6), new Good("minecraft:copper_ingot", 4),
-            new Good("minecraft:leather", 4), new Good("minecraft:paper", 3), new Good("minecraft:bricks", 3),
-            new Good("minecraft:honeycomb", 5), new Good("minecraft:candle", 4), new Good("minecraft:lantern", 6),
-            new Good("minecraft:dried_kelp", 2), new Good("minecraft:string", 3), new Good("minecraft:amethyst_shard", 6));
+            new Good("minecraft:glass", 200), new Good("minecraft:iron_ingot", 300), new Good("minecraft:copper_ingot", 200),
+            new Good("minecraft:leather", 200), new Good("minecraft:paper", 150), new Good("minecraft:bricks", 150),
+            new Good("minecraft:honeycomb", 250), new Good("minecraft:candle", 200), new Good("minecraft:lantern", 300),
+            new Good("minecraft:dried_kelp", 100), new Good("minecraft:string", 150), new Good("minecraft:amethyst_shard", 300));
 
     public record Good(String item, int price) {}
 
@@ -83,7 +83,7 @@ public final class CityDeals {
 
     /** What a lot of the planet's own spice costs at its source: what a Trade Post asks for its own spice, undrifted. */
     public static int spicePrice(Spice s) {
-        return Math.max(1, (int) Math.round(s.base * SpiceRules.NATIVE)) + 1;
+        return Math.max(1, (int) Math.round(s.base * SpiceRules.NATIVE)) + SpiceRules.MARKUP;
     }
 
     /** What a Friendly city pays for a lot of its planet's spice from a team's colony: its whole worth. */
@@ -313,7 +313,7 @@ public final class CityDeals {
 
     /** What a dawn of tribute pays, in credits, from a city's wealth. */
     public static int tribute(City c) {
-        return 5 + c.wealth() / 5;
+        return 250 + 10 * c.wealth();
     }
 
     /**

@@ -328,7 +328,7 @@ public final class InfluenceRules {
     /** The share of buyers after the guests' market wants; the rest want everyday goods. */
     public static final double WANTED_BUYER = 0.6;
     /** Money a sale pays into the town's fund, and the extra for a good the city's board wants. */
-    public static final int FAIR_PAY = 2, FAIR_WANT_PAY = 1;
+    public static final int FAIR_PAY = 100, FAIR_WANT_PAY = 50;
 
     /** A buyer's order: an item id, how many, and whether the city's board wants it. */
     public record Lot(String item, int count, boolean wanted) {
