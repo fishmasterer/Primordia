@@ -15,6 +15,8 @@ import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.TerraChunks;
+import dev.primordia.neoforge.voyage.UberTurrets;
+import dev.primordia.neoforge.voyage.Voids;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -389,6 +391,46 @@ public final class ColonyGameTests {
         } finally {
             forget(server, recipe, o);
         }
+        helper.succeed();
+    }
+
+    /** An Uber Turret keeps a store whole with nobody there, and shoots raiders and enemies, but no empire's ship at peace with the town. */
+    @GameTest(template = "floor", batch = "colonies_uber", timeoutTicks = 200, skyAccess = true)
+    public static void anUberTurretGuardsItsColony(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        PlanetRecipe recipe = moon("uber", 45);
+        String id = recipe.id().dimension();
+        RuntimePlanets.make(server, recipe);
+        Outpost o = colony(server, id, UUID.randomUUID(), 0, -100);
+        // Its record says the test's own level, so the turret has loaded ground to stand on.
+        BlockPos at = helper.absolutePos(new BlockPos(3, 3, 3));
+        List<net.minecraft.world.entity.Entity> ships = new ArrayList<>();
+        try {
+            Empires.stored(server, o.town(), id);
+            Empires.forTestsAgeStore(server, o.town(), id, 100);
+            int full = Empires.stored(server, o.town(), id);
+            UberTurrets.forTestsPut(level, o, at);
+            Climates.forTestsStrike(server, o, Threats.Kind.RAID);
+            helper.assertTrue(Empires.stored(server, o.town(), id) == full, "Raiders get nothing past it: " + Empires.stored(server, o.town(), id));
+            helper.assertTrue(UberTurrets.forTestsReload(server, o).filter(at::equals).isPresent(), "It is there after a restart");
+
+            var peaceful = Voids.forTestsEmpireShip(level, at.offset(4, 6, 0), "primordia:vashti", dev.primordia.core.voyage.fight.ShipKind.INTERCEPTOR);
+            ships.add(peaceful);
+            helper.assertTrue(!UberTurrets.forTestsShoot(level, o), "It leaves an empire's ship with no quarrel alone");
+            var raider = Voids.forTestsShip(level, at.offset(8, 6, 0), dev.primordia.core.voyage.fight.ShipKind.FIGHTER);
+            ships.add(raider);
+            for (int i = 0; i < 20 && raider.isAlive(); i++) {
+                raider.invulnerableTime = 0;
+                helper.assertTrue(UberTurrets.forTestsShoot(level, o), "It fires at a raider");
+            }
+            helper.assertTrue(!raider.isAlive() && peaceful.isAlive(), "And brings it down");
+            level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        } finally {
+            ships.forEach(net.minecraft.world.entity.Entity::discard);
+            forget(server, recipe, o);
+        }
+        helper.assertTrue(!UberTurrets.forTestsHas(server, o), "Its record goes with the colony");
         helper.succeed();
     }
 

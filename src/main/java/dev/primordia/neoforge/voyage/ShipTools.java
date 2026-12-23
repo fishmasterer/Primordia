@@ -847,7 +847,7 @@ public final class ShipTools {
         return x.isPresent() && y.isPresent() && TownWars.switchOn() && TownWars.war(server, x.get().id(), y.get().id()).isPresent();
     }
 
-    private static boolean pvp(MinecraftServer server) {
+    static boolean pvp(MinecraftServer server) {
         return forTestsPvp != null ? forTestsPvp : PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && server.isPvpAllowed();
     }
 

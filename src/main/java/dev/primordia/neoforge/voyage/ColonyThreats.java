@@ -171,6 +171,7 @@ public final class ColonyThreats {
     }
 
     private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s) {
+        if (UberTurrets.of(server, o).isPresent()) return 0; // nothing gets past an Uber Turret
         int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o, s), PrimordiaConfig.COLONY_FULL_STAKES.get());
         if (lost > 0) Empires.setStored(server, o, had - lost);
         return lost;
