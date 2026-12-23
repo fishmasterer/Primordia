@@ -205,13 +205,16 @@ def rules(m):
     for n, source, count in (("bricks", "block", 1), ("brick_stairs", "block", 1), ("brick_slab", "block", 2), ("brick_stairs", "bricks", 1), ("brick_slab", "bricks", 2)):
         made[n + "_from_" + source + "_cut"] = {"type": "minecraft:stonecutting", "ingredient": {"item": P + m + "_" + source}, "result": {"id": P + m + "_" + n, "count": count}}
     for n, r in made.items(): write(D, "primordia/recipe/" + m + "_" + n, r)
-    unlock(m, {"items": P + m}, [m + "_" + n for n in made])
+    unlock({"items": P + m}, [m + "_" + n for n in made])
 
 
-def unlock(name, item, recipes):
-    write(D, "primordia/advancement/recipes/minerals/" + name, {"parent": "minecraft:recipes/root", "criteria": {
-        "has_it": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [item]}}},
-        "requirements": [["has_it"]], "rewards": {"recipes": ["primordia:" + r for r in recipes]}})
+def unlock(item, recipes):
+    """One unlock to a recipe, where the game's recipe book looks for the mod's (LoopGameTests.recipesUnlockInTheRecipeBook)."""
+    for r in recipes:
+        write(D, "primordia/advancement/recipes/misc/" + r, {"parent": "minecraft:recipes/root", "criteria": {
+            "has_it": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [item]}},
+            "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": "primordia:" + r}}},
+            "requirements": [["has_it", "has_the_recipe"]], "rewards": {"recipes": ["primordia:" + r]}})
 
 
 def gear():
@@ -225,7 +228,7 @@ def gear():
               "key": {"A": {"item": "primordia:" + a}, "B": {"item": "primordia:" + b}, "D": {"item": "minecraft:diamond"},
                       "G": {"type": "neoforge:components", "items": "primordia:gear_" + g, "components": tier(1), "strict": False}},
               "result": {"id": "primordia:gear_" + g, "count": 1, "components": tier(2)}})
-    unlock("gear", {"items": "#primordia:minerals"}, ["gear_%s_%d" % (g, t) for g in GEAR for t in (1, 2)])
+    unlock({"items": "#primordia:minerals"}, ["gear_%s_%d" % (g, t) for g in GEAR for t in (1, 2)])
 
 
 def tags():

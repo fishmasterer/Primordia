@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_it": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "primordia:tidestone"
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "primordia:tidestone_brick_slab_from_bricks_cut"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_it",
+   "has_the_recipe"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "primordia:tidestone_brick_slab_from_bricks_cut"
+  ]
+ }
+}

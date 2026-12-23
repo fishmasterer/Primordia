@@ -442,6 +442,7 @@ public final class Adventures {
     private static Integer flat(PlanetLevel level, int x, int z, int reach, int uneven) {
         var y = SiteBuilder.ground(level, x, z);
         if (y.isEmpty()) return null;
+        for (var r : level.recipe().depth().rises()) if (Math.hypot(r.x() - x, r.z() - z) < r.reach() + reach * 1.5) return null; // nor any corner of it under an isle
         for (int[] o : new int[][]{{reach, 0}, {-reach, 0}, {0, reach}, {0, -reach}}) {
             var h = SiteBuilder.ground(level, x + o[0], z + o[1]);
             if (h.isEmpty() || Math.abs(h.getAsInt() - y.getAsInt()) > uneven) return null;

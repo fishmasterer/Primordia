@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_it": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "primordia:rimeglass"
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "primordia:rimeglass_bricks_from_block_cut"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_it",
+   "has_the_recipe"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "primordia:rimeglass_bricks_from_block_cut"
+  ]
+ }
+}
