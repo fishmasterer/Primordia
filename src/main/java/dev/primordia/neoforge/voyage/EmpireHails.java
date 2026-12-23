@@ -158,6 +158,7 @@ public final class EmpireHails {
     static boolean act(ServerPlayer p, UUID town, String place, String empireId, Empire e, String act, String arg) {
         MinecraftServer server = p.server;
         if (act.equals("job")) return !e.core() && Empires.relation(server, town, empireId).stance() != Stance.WAR && Jobs.handIn(p, town, empireId, index(arg));
+        if (act.equals("mend")) return EmpireYards.mend(p, empireId, e);
         if (act.equals("licence") || act.equals("buyship")) return EmpireYards.act(p, town, place, empireId, e, act, arg);
         Map<String, String> refusals = refusals(p, town, place, empireId, e);
         if (!refusals.containsKey(act)) return false;
@@ -272,7 +273,8 @@ public final class EmpireHails {
                 // An embassy's day and fading memories are Standing.dawn's.
                 if (!on) continue;
                 if (r.stance() == Stance.ALLIED && r.stanceSince() > 0 && !d.starGifts.contains(key)
-                        && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) {
+                        && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS / EmpireMinds.means(server, x.getKey()).quirk().allyGifts
+                        * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) { // a generous ally gives twice as soon
                     List<Integer> near = new ArrayList<>(List.of(g.home().address()));
                     EmpireRealms.townStars(server).forEach((star, town) -> { if (town.equals(t.id())) near.add(star); });
                     // An ally keeps at least one star beside its home.

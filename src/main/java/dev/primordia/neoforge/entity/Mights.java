@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.Bond;
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.companion.Might;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.neoforge.data.Evolution;
@@ -41,9 +42,9 @@ public final class Mights {
 
     private static double might(List<CreatureEntity> pack) { return pack.stream().mapToDouble(CreatureEntity::might).sum(); }
 
-    /** For a wild boss: {@code p}'s odds against it with the pack at hand, and the companion most likely to go down; "" for anything else. */
+    /** For a wild boss, or a chief who would fight as a champion: {@code p}'s odds against it with the pack at hand, and the companion most likely to go down; "" for anything else. */
     public static String odds(ServerPlayer p, CreatureEntity boss) {
-        if (boss.isTame() || boss.rank() == StageGoals.Rank.NORMAL) return "";
+        if (boss.isTame() || boss.rank() == StageGoals.Rank.NORMAL && Champion.could(boss) == ChampionRules.Kind.NONE) return "";
         List<CreatureEntity> pack = pack(p);
         // It is tougher for each friend who has hurt it, so they and their packs count too.
         double yours = of(p) + might(pack);

@@ -60,7 +60,7 @@ public final class GenomeValidator {
             PartPlacement p = after.parts().get(i);
             if (parts.get(p.partId()).isEmpty()) {
                 out.add(new Violation("unknown_part", "Unknown part " + p.partId(), i));
-            } else if (!player.unlockedParts().contains(p.partId())) {
+            } else if (!player.unlockedParts().contains(p.partId()) && !HomeBodies.isHome(p.partId())) { // home bodies are free for all
                 out.add(new Violation("locked_part", "Part not unlocked yet: " + p.partId(), i));
             }
             if (p.seg() < 0 || p.seg() > 1) {

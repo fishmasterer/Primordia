@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.RecoveryRules;
 import dev.primordia.core.companion.ThreatRules;
@@ -143,8 +144,9 @@ public final class BossThreat {
             return;
         }
         did(fighter, dealt * ThreatRules.PER_DAMAGE);
-        if (fighter instanceof OwnableEntity pet && pet.getOwner() instanceof LivingEntity owner && owner != fighter && owner.level() == boss.level())
-            see(owner).score.shared(dealt * ThreatRules.PER_DAMAGE * ThreatRules.OWNER_SHARE, now());
+        LivingEntity owner = fighter instanceof CreatureEntity c ? c.packFight().leader() : fighter instanceof OwnableEntity pet ? pet.getOwner() : null;
+        double share = boss.champion().on() ? ChampionRules.LEADER_SHARE : ThreatRules.OWNER_SHARE;
+        if (owner != null && owner != fighter && owner.level() == boss.level()) see(owner).score.shared(dealt * ThreatRules.PER_DAMAGE * share, now());
     }
 
     private void did(LivingEntity who, double amount) { see(who).score.did(amount, now()); }

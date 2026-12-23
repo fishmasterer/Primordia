@@ -525,6 +525,7 @@ public class VehicleEntity extends LivingEntity {
         }
         if (reload > 0) reload--;
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
+        if (stats.ram() && dev.primordia.neoforge.util.Ticks.every(this, 5)) Vehicles.ramChampion((ServerLevel) level(), this);
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
         if (stats.catapult() && !knockedOut() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
@@ -571,6 +572,12 @@ public class VehicleEntity extends LivingEntity {
         if (dx * dx + dz * dz < 1e-6) return 1.0;
         double towards = Math.toDegrees(Math.atan2(-dx, dz));
         return dev.primordia.core.civ.vehicle.VehicleRules.damageFactor(design, towards - getYRot());
+    }
+
+    /** Whether {@code at} is before its front. */
+    public boolean faces(Vec3 at) {
+        double degrees = Math.toDegrees(Math.atan2(-(at.x - getX()), at.z - getZ())) - getYRot();
+        return VehicleRules.facing(degrees).filter(dev.primordia.core.civ.vehicle.Mount.FRONT::equals).isPresent();
     }
 
     @Override
