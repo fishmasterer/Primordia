@@ -99,6 +99,17 @@ public final class CampPlan {
 
     public static final List<Biome> ALL = List.of(PLAINS, TAIGA, DESERT, SAVANNA, SNOW, SWAMP, JUNGLE);
 
+    /**
+     * A kit made of some other world's blocks (a planet's people build of their own ground and plants): walls of two
+     * blocks, a roof, a fence for posts and racks, ground of two blocks, a plant for the thorn ring, seats, the path and
+     * the fire ring. Ids may leave out {@code minecraft:}.
+     */
+    public static Biome kit(String name, String wall, String wallAlt, String roof, String fence, String ground, String groundAlt,
+                            String plant, String wood, String path, String ring) {
+        return new Biome(name, "brown", "barrel[facing=up]", "composter", mix(wall, 3, wallAlt, 2), roof, "cone", 0, fence,
+                mix(ground, 5, groundAlt, 2), new String[]{fence, roof, plant, fence}, wood, path, ring);
+    }
+
     // The five Nether kits (Nether integration design, "The five hut kits"): the same layout, only the materials
     // change, and nothing in them burns. Mats and the colour go on terracotta, never wool or carpet.
     public static final Biome NETHER_WASTES = new Biome("nether_wastes", "brown", "barrel[facing=up]", "cauldron",

@@ -113,6 +113,8 @@ public final class Specimens {
         if (!Sanctuaries.mayLift(p, e)) return false;
         if (!(e instanceof Mob mob) || mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
         if (mob instanceof CreatureEntity c) {
+            // One of a planet's people may be lifted (Spore's abduction); their camp remembers who did it.
+            if (dev.primordia.neoforge.voyage.people.PeopleMembers.isMember(c)) return dev.primordia.neoforge.voyage.people.PlanetPeoples.liftable(c) && !c.isDowned();
             if (c.groupOwner().isPresent() || c.isApex() || c.roams() || c.isDowned()) return false;
         } else if (mob instanceof AbstractVillager) {
             if (!(forTestsVillagers != null ? forTestsVillagers : PrimordiaConfig.get(PrimordiaConfig.SHIP_LIFTS_VILLAGERS))) return false;

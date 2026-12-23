@@ -6,7 +6,8 @@
   "mixins": [
     "PlanetRainMixin",
     "PlanetSeaMixin",
-    "VehicleSpeedMixin"
+    "VehicleSpeedMixin",
+    "HeldGroundFluidMixin"
   ],
   "client": [
     "AbstractButtonMixin",

@@ -418,6 +418,12 @@ public final class Rivals {
      * rather than on a pad with sheer walls. Built things, water and the trees' trunks are left alone.
      */
     public static void taper(ServerLevel level, BlockPos at, int half) {
+        taper(level, at, half, null, null);
+    }
+
+    /** As above, with this ground and fill under it in place of grass and dirt (a planet's own), where given. */
+    public static void taper(ServerLevel level, BlockPos at, int half, @javax.annotation.Nullable net.minecraft.world.level.block.state.BlockState ground,
+                             @javax.annotation.Nullable net.minecraft.world.level.block.state.BlockState under) {
         int floor = at.getY() - 1, out = half + CAMP_TAPER;
         for (int dx = -out; dx <= out; dx++)
             for (int dz = -out; dz <= out; dz++) {
@@ -431,8 +437,8 @@ public final class Rivals {
                 if (!level.getFluidState(surfaceAt).isEmpty() || built(level, surfaceAt)) continue;
                 int target = dev.primordia.core.civ.rival.RivalCityLayout.taperHeight(floor, top, d, CAMP_TAPER);
                 if (target == top) continue;
-                var surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
-                var fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : Blocks.DIRT.defaultBlockState();
+                var surface = ground != null ? ground : s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
+                var fill = under != null ? under : s.is(net.minecraft.tags.BlockTags.SAND) ? s : Blocks.DIRT.defaultBlockState();
                 if (target > top) for (int y = top; y < target; y++) level.setBlock(new BlockPos(x, y, z), fill, 2);
                 else for (int y = top; y > target; y--) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
                 level.setBlock(new BlockPos(x, target, z), surface, 2);
@@ -453,7 +459,7 @@ public final class Rivals {
     }
 
     /** As above, filling down to {@code below} blocks under the floor (a camp cut into a hillside needs more). */
-    static void levelGround(ServerLevel level, BlockPos at, int half, int above, int below, net.minecraft.world.level.block.state.BlockState fill) {
+    public static void levelGround(ServerLevel level, BlockPos at, int half, int above, int below, net.minecraft.world.level.block.state.BlockState fill) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -half; dx <= half; dx++)
             for (int dz = -half; dz <= half; dz++) {
