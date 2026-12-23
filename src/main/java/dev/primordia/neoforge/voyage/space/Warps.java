@@ -102,7 +102,12 @@ public final class Warps {
         var wants = ship.powerWanted();
         var now = ship.running(); // a pip knocked out of the drive slows the spool
         int t = StarTravel.spoolTicks(PowerRules.share(now, wants, PowerSystem.DRIVE), PowerRules.boost(now, wants, PowerSystem.DRIVE)) * ship.stats().spool() / 100;
-        return t * (ship.crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1);
+        return demon(ship, t * (ship.crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1));
+    }
+
+    /** Spore's Speed Demon: a warp, spool and trip, in half the time. Only star travel; flight in a world is untouched. */
+    static int demon(ShipEntity ship, int ticks) {
+        return dev.primordia.core.voyage.StagePower.warp(ticks, ship.owner() != null && dev.primordia.neoforge.voyage.Deeds.holds(ship.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.SPEED_DEMON));
     }
 
     /** The star a target on the map belongs to, or empty for one that isn't there. */
@@ -273,7 +278,7 @@ public final class Warps {
             return;
         }
         if (dev.primordia.neoforge.voyage.Rides.atDoor(ship)) return; // someone is halfway through a door: wait for them
-        int trip = StarTravel.tripTicks(from.distance(to));
+        int trip = demon(ship, StarTravel.tripTicks(from.distance(to)));
         warps.get().put(p.getUUID(), new Warp(w.ship(), w.star(), w.body(), p.server.getTickCount() + trip, w.of(), trip));
         tell(ship, trip, known(p, to));
         p.serverLevel().playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.9f, 1.8f);

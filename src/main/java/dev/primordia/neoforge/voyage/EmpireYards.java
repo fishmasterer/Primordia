@@ -53,7 +53,7 @@ public final class EmpireYards {
         ModuleVariant v = Modules.get(id).orElseThrow();
         if (found.contains(v.unlock())) return Optional.of("yard_had");
         if (!Yards.rank(id).isEmpty() && !found.contains(Yards.rank(id))) return Optional.of("yard_rank");
-        return money < Yards.licencePrice(v) ? Optional.of("no_money") : Optional.empty();
+        return money < licencePrice(p, v) ? Optional.of("no_money") : Optional.empty();
     }
 
     /** Why a tool's licence can't be bought here, or empty. A tool asks for less standing than the maker's modules do. */
@@ -90,7 +90,7 @@ public final class EmpireYards {
             if (no.isEmpty()) no = licence(p, arg, found, money);
             if (refused(p, e, no)) return false;
             ModuleVariant v = Modules.get(arg).orElseThrow();
-            if (!Money.pay(p, Yards.licencePrice(v), MoneyRules.LICENCE)) return false;
+            if (!Money.pay(p, licencePrice(p, v), MoneyRules.LICENCE)) return false;
             Voyage.Data.get(p.server).addDrive(p.getUUID(), v.unlock());
             Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.licence", v.name());
             return true;
@@ -147,7 +147,17 @@ public final class EmpireYards {
     }
 
     private static int refillPrice(ShipEntity s) {
-        return ShipTools.record(s).map(r -> dev.primordia.core.voyage.ship.StarTravel.refillPrice(r.design().shipClass(), r.hundredths(), r.full())).orElse(0);
+        int price = ShipTools.record(s).map(r -> dev.primordia.core.voyage.ship.StarTravel.refillPrice(r.design().shipClass(), r.hundredths(), r.full())).orElse(0);
+        // Spore's Gentle Generalist: energy costs its captain less.
+        boolean generalist = s.owner() != null && Deeds.holds(s.getServer(), s.owner(), dev.primordia.core.voyage.StagePower.GENTLE_GENERALIST);
+        return generalist ? dev.primordia.core.voyage.StagePower.price(price, dev.primordia.core.voyage.StagePower.GENERALIST_PERCENT) : price;
+    }
+
+    /** A module's licence for this player: a Hardpoint's for less with Spore's Arms Dealer. */
+    static int licencePrice(ServerPlayer p, ModuleVariant v) {
+        int price = Yards.licencePrice(v);
+        boolean arms = v.kind() == dev.primordia.core.voyage.ship.ModuleKind.HARDPOINT && Deeds.holds(p, dev.primordia.core.voyage.StagePower.ARMS_DEALER);
+        return arms ? dev.primordia.core.voyage.StagePower.price(price, dev.primordia.core.voyage.StagePower.ARMS_PERCENT) : price;
     }
 
     /** Pays for the ship at the post to have its tank filled, priced by how empty it is (Spore's energy refill). */
@@ -170,7 +180,7 @@ public final class EmpireYards {
     static CompoundTag screen(ServerPlayer p, UUID town, String place, String empireId, Empire e) {
         Set<String> found = Voyage.found(p);
         int money = Money.balance(p);
-        CompoundTag t = goods(maker(e), offers(p.server, empireId, e), id -> licence(p, id, found, money).orElse(""), l -> ship(p, l, found, money).orElse(""));
+        CompoundTag t = goods(maker(e), offers(p.server, empireId, e), id -> licence(p, id, found, money).orElse(""), l -> ship(p, l, found, money).orElse(""), v -> licencePrice(p, v));
         t.putString("Shut", shut(p, town, place, empireId, e).orElse(""));
         hurt(p, empireId).ifPresent(s -> {
             CompoundTag m = new CompoundTag();
@@ -208,6 +218,11 @@ public final class EmpireYards {
     }
 
     static CompoundTag goods(String maker, List<ShipLayout> offers, java.util.function.Function<String, String> licence, java.util.function.Function<ShipLayout, String> ship) {
+        return goods(maker, offers, licence, ship, Yards::licencePrice);
+    }
+
+    static CompoundTag goods(String maker, List<ShipLayout> offers, java.util.function.Function<String, String> licence, java.util.function.Function<ShipLayout, String> ship,
+                             java.util.function.ToIntFunction<ModuleVariant> price) {
         CompoundTag t = new CompoundTag();
         t.putString("Maker", maker);
         ListTag modules = new ListTag(), ships = new ListTag();
@@ -215,7 +230,7 @@ public final class EmpireYards {
             for (String id : Makers.line(maker)) {
                 CompoundTag m = new CompoundTag();
                 m.putString("Id", id);
-                m.putInt("Price", Yards.licencePrice(Modules.get(id).orElseThrow()));
+                m.putInt("Price", price.applyAsInt(Modules.get(id).orElseThrow()));
                 m.putString("No", licence.apply(id));
                 modules.add(m);
             }

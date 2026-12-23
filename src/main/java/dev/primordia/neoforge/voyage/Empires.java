@@ -986,7 +986,7 @@ public final class Empires {
                 && o.distanceSq(anchor.getX(), anchor.getZ()) <= 96.0 * 96.0 ? new BlockPos(o.x(), o.y(), o.z()) : null;
         Party party = new Party(town.id(), empireId, planetId, Planets.dim(level), cordon, anchor, outpost);
         var rng = level.getRandom();
-        int n = dev.primordia.core.voyage.StagePower.party(EmpireRules.partySize(e, ring), Deeds.townHolds(p.server, town.id(), dev.primordia.core.voyage.StagePower.DREAD));
+        int n = dev.primordia.core.voyage.StagePower.party(EmpireRules.partySize(e, ring), Deeds.townHolds(p.server, town.id(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE));
         for (int i = 0; i < n; i++) {
             double angle = Math.PI * 2 * i / n + rng.nextDouble() * 0.4, dist = cordon ? 5 + rng.nextDouble() * 3 : 14 + rng.nextDouble() * 8;
             int x = anchor.getX() + (int) Math.round(Math.cos(angle) * dist), z = anchor.getZ() + (int) Math.round(Math.sin(angle) * dist);
@@ -1164,7 +1164,7 @@ public final class Empires {
         Data d = Data.get(server);
         if (pays(server, town, postPlanet, s) == 0) return 0; // this post doesn't buy it: the spice waits
         int paid = 0;
-        boolean haggler = Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.HAGGLER); // only on what colonies make, so nothing bought can be sold back at a profit
+        boolean haggler = Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.SPICE_SAVANT); // only on what colonies make, so nothing bought can be sold back at a profit
         for (int i = 0; i < lots; i++) {
             paid += dev.primordia.core.voyage.StagePower.haggled(SpiceRules.byRoute(pays(server, town, postPlanet, s)), true, haggler);
             d.glut.put(key(postPlanet, s.id), new long[]{SpiceRules.glutAfterSale(glut(server, postPlanet, s), 1), WorldClock.day(server)});
@@ -1265,6 +1265,50 @@ public final class Empires {
 
     // ---- building a post --------------------------------------------------------------------------------------
 
+    /** Posts levelled by a Gravitation Wave, by planet, with the day they may stand again. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<String, Long>> levelled = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a restart is a day's work for the empire
+
+    /** The planets whose empire posts stand within this many blocks of a place, nearest first. */
+    static List<String> postsNear(ServerLevel level, BlockPos at, int reach) {
+        List<Map.Entry<String, Voyage.Site>> near = new ArrayList<>();
+        for (var x : Data.get(level.getServer()).sites.entrySet()) {
+            Voyage.Site site = x.getValue();
+            if (site.dim().equals(Planets.dim(level)) && site.pos().distSqr(at) <= (double) reach * reach && postEmpire(level.getServer(), x.getKey()).isPresent()) near.add(x);
+        }
+        near.sort(java.util.Comparator.comparingDouble(x -> x.getValue().pos().distSqr(at)));
+        return near.stream().map(Map.Entry::getKey).toList();
+    }
+
+    /**
+     * Spore's Gravitation Wave on a post: its pavilion comes down, block by block as {@link #build} set them and only
+     * where the block is still the one it set, with its Trade Post and envoy. The paved floor stays, since the ground
+     * under it was the planet's. It stands again the next day. Returns whether anything came down.
+     */
+    static boolean level(ServerLevel level, String planetId) {
+        Voyage.Site site = Data.get(level.getServer()).sites.get(planetId);
+        if (site == null || !level.isLoaded(site.pos()) || !level.getBlockState(site.pos()).is(TRADE_POST.get())) return false;
+        BlockPos at = site.pos();
+        int r = 3;
+        java.util.function.Predicate<BlockState> built = s -> s.is(Blocks.STRIPPED_SPRUCE_LOG) || s.is(net.minecraft.tags.BlockTags.WOOL) || s.is(net.minecraft.tags.BlockTags.WOOL_CARPETS)
+                || s.is(Blocks.LANTERN) || s.is(TRADE_POST.get());
+        List<BlockPos> spots = new ArrayList<>();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            if (Math.abs(x) == r && Math.abs(z) == r) for (int up = 0; up < 3; up++) spots.add(at.offset(x, up, z));
+            spots.add(at.offset(x, 3, z));
+            if (Math.max(Math.abs(x), Math.abs(z)) == 1) spots.add(at.offset(x, 0, z));
+        }
+        spots.add(at.above(4));
+        spots.add(at.above(2));
+        spots.add(at);
+        for (BlockPos b : spots) if (built.test(level.getBlockState(b))) {
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, level.getBlockState(b)), b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.1);
+            level.setBlock(b, Blocks.AIR.defaultBlockState(), 3);
+        }
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(12, 8, 12), c -> planetId.equals(c.getPersistentData().getString(TAG_ENVOY)))) c.discard();
+        levelled.get().put(planetId, WorldClock.day(level.getServer()) + 1);
+        return true;
+    }
+
     /** A player is near a post's place: the pavilion is built if it isn't there, and the right envoy stands at it. */
     public static void wakePost(ServerLevel level, String planetId, BlockPos at) {
         MinecraftServer server = level.getServer();
@@ -1272,6 +1316,7 @@ public final class Empires {
         Empire e = empireId == null ? null : get(empireId).orElse(null);
         if (e == null) return;
         Data d = Data.get(server);
+        if (levelled.get().getOrDefault(planetId, Long.MIN_VALUE) > WorldClock.day(server)) return; // levelled by a Wave: back tomorrow
         if (!level.getBlockState(at).is(TRADE_POST.get())) {
             build(level, at, e.colour());
             d.sites.put(planetId, new Voyage.Site(Planets.dim(level), at));
@@ -1570,6 +1615,11 @@ public final class Empires {
     /** A post's place in the data, with no pavilion. */
     public static void forTestsPost(ServerLevel level, String planetId, BlockPos at) {
         Data.get(level.getServer()).sites.put(planetId, new Voyage.Site(Planets.dim(level), at));
+    }
+
+    /** Lets a post levelled by a Wave stand again at once. */
+    public static void forTestsUnlevel(MinecraftServer server) {
+        levelled.get().clear();
     }
 
     /** Takes a test's Trade Post away again: its block, its envoy and its place in the data. */

@@ -32,10 +32,17 @@ public final class Threats {
 
     /** What happens to a colony today, the same however often it is asked. */
     public static Optional<Kind> today(long seed, String colony, long day, long founded) {
+        return today(seed, colony, day, founded, 1);
+    }
+
+    /** As above, with raids that many times more rarely (Pirates-B-Gone's 3); blights come as often. */
+    public static Optional<Kind> today(long seed, String colony, long day, long founded, int raidsRarer) {
         if (day - founded < PEACE) return Optional.empty();
         long h = SpiceRules.mix(seed ^ SpiceRules.mix(colony.hashCode() * 31L + day));
         if (Math.floorMod(h, (long) ONE_IN) != 0) return Optional.empty();
-        return Optional.of(((h >> 20) & 1) == 0 ? Kind.RAID : Kind.BLIGHT);
+        Kind k = ((h >> 20) & 1) == 0 ? Kind.RAID : Kind.BLIGHT;
+        if (k == Kind.RAID && Math.floorMod(h >> 24, (long) Math.max(1, raidsRarer)) != 0) return Optional.empty();
+        return Optional.of(k);
     }
 
     /**

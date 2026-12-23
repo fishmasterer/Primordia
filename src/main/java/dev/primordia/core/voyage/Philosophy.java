@@ -56,14 +56,16 @@ public enum Philosophy {
     public static final int TURN_RANGE = 64, TURN_SECONDS = 30;
     /** Shepherd (Ecologist's Safari Vacuum): how far it reaches, and how many of each species come up. */
     public static final int SAFARI_RANGE = 96, SAFARI_PAIR = 2;
-    /** Bard (Soothing Song): what each empire near adds to the meter, and how far is near, in map units. */
-    public static final int SONG_STANDING = 4;
+    /** Bard (Soothing Song): how far from the pilot's star an empire's star is near, in map units (its standing is the {@code song} deed's). */
+    public static final int SONG_RANGE = 40;
     /** Knight (Summon Mini-U): how long the ship stays. */
     public static final int ESCORT_SECONDS = 180;
     /** Diplomat (Static Cling): how far it reaches and how long what it holds stays held. */
     public static final int CLING_RANGE = 64, CLING_SECONDS = 20;
-    /** Scientist's Gravitation Wave and the Zealot's Fanatical Frenzy break the code: what every empire that knows the town takes. */
-    public static final int CODE_BROKEN = -12;
+    /** Scientist's Gravitation Wave: how near the pilot an empire's post must be to be levelled, in blocks. */
+    public static final int WAVE_RANGE = 96;
+    /** Zealot's Fanatical Frenzy: days the town must play before it may turn another star. */
+    public static final int FRENZY_REST_DAYS = 5;
 
     public final Path path;
     public final String displayName;

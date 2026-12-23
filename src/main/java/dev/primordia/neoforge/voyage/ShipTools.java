@@ -241,12 +241,20 @@ public final class ShipTools {
         });
     }
 
+    /** What one use costs this ship, in hundredths: less with Power Monger, and for a friendly tool with Social Suave. */
+    static int cost(ShipEntity ship, ShipPart part) {
+        int e = ship.design().tool(part).energy();
+        if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return e;
+        var server = level.getServer();
+        return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
+    }
+
     /** One use is paid for and the tool cools down; the whole crew's belts show it. */
     private static void spend(ShipEntity ship, ShipPart part) {
         var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
-        setEnergy(ship, energy(ship) - t.energy());
+        setEnergy(ship, energy(ship) - cost(ship, part));
         dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
         long now = ship.level().getGameTime(), ready = now + cooldown;
         for (ShipPart p : ship.design().belt()) {
@@ -321,7 +329,7 @@ public final class ShipTools {
         boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
         // Anything spent since last second (a tool, a hop) starts the quiet spell again.
         if (ship.energyWas >= 0 && had < ship.energyWas) ship.spentAt = ship.tickCount;
-        boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.CHARGE);
+        boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.GENTLE_GENERALIST);
         int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20, charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1);
         // Spore's energy comes back by itself: after a quiet spell the reactor fills the tank, twice as fast with a Star
         // scoop up high (parts-and-flight.md 2.2).
@@ -330,10 +338,11 @@ public final class ShipTools {
                     || dev.primordia.neoforge.voyage.space.Deep.is(level));
             now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high) * (charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1));
         }
+        ship.specimen(ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.PRIME_SPECIMEN));
         // Mend: a still ship patches itself up a little, once the fight has been quiet a while. Never a crippled one: only a dock mends that.
         if (!ship.crippled() && ship.tickCount - ship.lastHit >= dev.primordia.core.voyage.StagePower.MEND_QUIET_SECONDS * 20
                 && ship.getHealth() < ship.getMaxHealth() && ship.getDeltaMovement().lengthSqr() < 1e-3 && ship.owner() != null
-                && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.MEND))
+                && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE))
             ship.heal(ship.getMaxHealth() * dev.primordia.core.voyage.StagePower.MEND_PER_SECOND / 100f);
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
@@ -476,7 +485,7 @@ public final class ShipTools {
         // The Ward shield can always be lowered, on an empty tank or a cooling switch.
         boolean lowering = part == ShipPart.WARD_SHIELD && ship.wardUp();
         return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship),
-                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L), part == null ? 0 : ship.design().tool(part).energy());
+                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L), part == null ? 0 : cost(ship, part));
     }
 
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {

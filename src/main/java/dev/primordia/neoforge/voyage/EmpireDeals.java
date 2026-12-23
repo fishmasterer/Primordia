@@ -198,6 +198,13 @@ final class EmpireDeals {
     static void dawn(MinecraftServer server) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         long today = WorldClock.day(server);
+        // A Frenzy's rest counts only days the town played: a day nobody of it was on puts its end back a day.
+        for (var x : d.offers.entrySet())
+            if (x.getKey().endsWith(ShipPowers.FRENZY_KEY)) {
+                try {
+                    if (EmpireHails.online(server, UUID.fromString(x.getKey().substring(0, x.getKey().indexOf('|')))).isEmpty()) x.setValue(x.getValue() + 1);
+                } catch (IllegalArgumentException | StringIndexOutOfBoundsException ignored) { }
+            }
         d.offers.values().removeIf(day -> day < today);
         for (var x : java.util.List.copyOf(d.pacts.entrySet())) {
             int bar = x.getKey().indexOf('|');

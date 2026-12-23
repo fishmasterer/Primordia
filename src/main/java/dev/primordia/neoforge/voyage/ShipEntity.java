@@ -499,10 +499,26 @@ public class ShipEntity extends LivingEntity {
         if (PowerRules.allowed(s, wants, stats.powerMade())) entityData.set(DATA_POWER, s.pack());
     }
 
+    /** Whether its captain holds Prime Specimen: hull x1.5 (server; the attribute syncs). */
+    private boolean specimen;
+
+    /** Its captain holds Prime Specimen, or no longer does: the whole hull follows, and what it has left stays. */
+    public void specimen(boolean holds) {
+        if (holds == specimen) return;
+        specimen = holds;
+        applyHull(false);
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    /** The hull its modules give, with Prime Specimen. */
+    public float wholeHull() {
+        return specimen ? stats.hull() * dev.primordia.core.voyage.StagePower.SPECIMEN_PERCENT / 100f : stats.hull();
+    }
+
     private void applyHull(boolean fresh) {
         var hp = getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(stats.hull());
-        if (fresh) setHealth(stats.hull());
+        if (hp != null) hp.setBaseValue(wholeHull());
+        if (fresh) setHealth(wholeHull());
         refreshDimensions();
     }
 
@@ -601,6 +617,7 @@ public class ShipEntity extends LivingEntity {
         tag.putInt("Power", power().pack());
         tag.putBoolean("Crippled", crippled());
         tag.putBoolean("MendPaid", paid);
+        tag.putBoolean("Specimen", specimen);
         tag.putInt("BoostEnds", entityData.get(DATA_BOOST));
         if (beside != null) tag.putLong("Beside", beside.asLong());
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
@@ -623,6 +640,7 @@ public class ShipEntity extends LivingEntity {
         unsettled = true;
         entityData.set(DATA_CRIPPLED, tag.getBoolean("Crippled"));
         paid = tag.getBoolean("MendPaid");
+        specimen = tag.getBoolean("Specimen");
         entityData.set(DATA_BOOST, tag.getInt("BoostEnds"));
         super.readAdditionalSaveData(tag);
         applyHull(false); // the saved maximum goes with the ship as it was: its modules decide

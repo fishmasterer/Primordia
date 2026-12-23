@@ -270,6 +270,59 @@ public final class DeedGameTests {
         }, M, M, M, A);
     }
 
+    /** Spore's Gravitation Wave: an empire's post near comes down, and only what the empire built; it stands again the next day. */
+    @GameTest(template = "floor", batch = "voyage_deeds_4", timeoutTicks = 200)
+    public static void aScholarLevelsAnEmpirePost(GameTestHelper helper) {
+        with(helper, t -> {
+            var server = t.p.server;
+            String planet = dev.primordia.neoforge.voyage.Empires.owners(server).keySet().iterator().next();
+            BlockPos at = t.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(t.ship().getX() + 8, 0, t.ship().getZ()));
+            dev.primordia.neoforge.voyage.Empires.forTestsPost(t.level, planet, at);
+            try {
+                dev.primordia.neoforge.voyage.Empires.wakePost(t.level, planet, at);
+                helper.assertTrue(t.level.getBlockState(at).is(dev.primordia.neoforge.voyage.Empires.TRADE_POST.get()), "The post stands");
+                BlockPos mine = at.offset(2, 1, 0);
+                t.level.setBlockAndUpdate(mine, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+                t.use();
+                helper.assertTrue(t.level.getBlockState(at).isAir() && t.level.getBlockState(at.offset(3, 1, 3)).isAir() && t.level.getBlockState(at.above(3)).isAir(), "The pavilion is levelled");
+                helper.assertTrue(t.level.getBlockState(mine).is(net.minecraft.world.level.block.Blocks.COBBLESTONE), "A block a player placed stays");
+                helper.assertTrue(t.level.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.SMOOTH_STONE), "And the floor, which was the ground");
+                helper.assertTrue(t.level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(8), c -> c.getPersistentData().contains("PrimordiaEnvoy")).isEmpty(), "Its envoy goes");
+                dev.primordia.neoforge.voyage.Empires.wakePost(t.level, planet, at);
+                helper.assertTrue(t.level.getBlockState(at).isAir(), "Not back until tomorrow");
+            } finally {
+                dev.primordia.neoforge.voyage.Empires.forTestsUnlevel(server);
+                dev.primordia.neoforge.voyage.Empires.forTestsRemovePost(t.level, planet, at);
+                t.level.setBlockAndUpdate(at.offset(2, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+        }, M, M, M, A);
+    }
+
+    /** Spore's Fanatical Frenzy: the empire star the ship is at turns to the town; never an empire's home. */
+    @GameTest(template = "floor", batch = "voyage_deeds_6")
+    public static void aZealotTurnsAnEmpireStar(GameTestHelper helper) {
+        with(helper, t -> {
+            var server = t.p.server;
+            var realm = dev.primordia.neoforge.voyage.EmpireRealms.realms(server).values().stream().filter(r -> !r.empire().core()).findFirst().orElseThrow();
+            int star = dev.primordia.neoforge.voyage.EmpireRealms.forTestsBorderStar(server, realm.id());
+            var land = dev.primordia.neoforge.voyage.EmpireRealms.forTestsLand(server);
+            String had = land.get(star);
+            try {
+                dev.primordia.neoforge.voyage.Galaxies.forTestsOrbit(t.p, realm.home());
+                t.keeps("An empire's home star won't turn");
+                dev.primordia.neoforge.voyage.Galaxies.forTestsOrbit(t.p, star);
+                t.use();
+                helper.assertTrue(land.get(star).equals(dev.primordia.core.galaxy.EmpireLand.TOWN + t.town.id()), "The star turns to the town, not the player: " + land.get(star));
+                land.put(star, had);
+                ShipPowers.forTestsRested(t.p);
+                t.keeps("Five days of play before the town's faith turns another");
+            } finally {
+                land.put(star, had);
+                ShipPowers.forTestsForgetFrenzy(t.p.server, t.town.id());
+            }
+        }, A, A, A, P);
+    }
+
     @GameTest(template = "floor", batch = "voyage_deeds_5")
     public static void aConquerorCallsRaiders(GameTestHelper helper) {
         with(helper, t -> {
@@ -312,6 +365,24 @@ public final class DeedGameTests {
 
     // ---- stage powers (Spore parity D1) --------------------------------------------------------------------------
 
+    /** Spore's Prime Specimen (Creature, predator): hull x1.5, and being crippled and mended at a dock go by the raised hull. */
+    @GameTest(template = "floor", batch = "voyage_deeds_2")
+    public static void primeSpecimenRaisesTheHull(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.PRIME_SPECIMEN), "Aggressive as a Creature: Prime Specimen");
+            ShipEntity ship = t.ship();
+            float base = ship.stats().hull();
+            ShipTools.forTestsSecond(ship);
+            helper.assertTrue(Math.abs(ship.getMaxHealth() - base * 1.5f) < 0.01f, "Half as strong again: " + base + " to " + ship.getMaxHealth());
+            ship.setHealth(ship.getMaxHealth());
+            helper.assertTrue(ship.getHealth() > base, "And it can be filled to the raised hull");
+            ship.kill(); // crippled, never destroyed
+            helper.assertTrue(ship.crippled() && dev.primordia.core.voyage.ShipRules.stillCrippled(ship.getHealth() / ship.getMaxHealth()), "Crippled, by the raised hull");
+            ship.setHealth((float) (base * dev.primordia.core.voyage.ShipRules.FIT) + 0.1f);
+            helper.assertTrue(dev.primordia.core.voyage.ShipRules.stillCrippled(ship.getHealth() / ship.getMaxHealth()), "What would be fit without it is still crippled with it: a dock mends the whole raised hull");
+        }, P, A, P, P);
+    }
+
     /** First Strike (Tide Pool, aggressive) and Claws (Creature, aggressive): harder blows, never on a player. */
     @GameTest(template = "floor", batch = "voyage_deeds_2")
     public static void firstStrikeAndClawsHitHarder(GameTestHelper helper) {
@@ -336,7 +407,7 @@ public final class DeedGameTests {
     @GameTest(template = "floor", batch = "voyage_deeds_2", skyAccess = true)
     public static void mendPatchesAStillShip(GameTestHelper helper) {
         with(helper, t -> {
-            helper.assertTrue(Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.MEND) && !Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.CHARGE), "Peaceful in the Tide Pool: Mend");
+            helper.assertTrue(Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE) && !Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.GENTLE_GENERALIST), "Peaceful in the Tide Pool: Social Suave, with Mend");
             ShipEntity ship = t.ship();
             ship.setHealth(ship.getMaxHealth() / 2);
             ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);

@@ -109,7 +109,7 @@ public final class ColonyThreats {
         List<UUID> members = members(server, o);
         if (!PrimordiaConfig.COLONY_FULL_STAKES.get() && !Climates.anyOnline(server, members)) return;
         if (!Climates.awake(server, o)) return;
-        Threats.today(server.overworld().getSeed(), Climates.landKey(o), today, o.founded()).ifPresent(kind -> strike(server, o, kind));
+        Threats.today(server.overworld().getSeed(), Climates.landKey(o), today, o.founded(), Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE) ? dev.primordia.core.voyage.StagePower.RARER : 1).ifPresent(kind -> strike(server, o, kind));
     }
 
     private static List<UUID> members(MinecraftServer server, Outpost o) {
@@ -148,7 +148,7 @@ public final class ColonyThreats {
     /** The colony's turrets. A fed Guard at a Nest of the town's in its land holds off as much as one more. */
     static int turrets(MinecraftServer server, Outpost o) {
         int towers = o.count(TownBuilding.WATCHTOWER);
-        boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.WATCHTOWERS); // the Watchtowers stage power
+        boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.ARMS_DEALER); // the Watchtowers stage power
         return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0);
     }
 
