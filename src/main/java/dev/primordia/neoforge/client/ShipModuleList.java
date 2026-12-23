@@ -70,6 +70,10 @@ final class ShipModuleList extends AbstractWidget {
         String tip(Entry e);
         /** Whether it was opened to the player since they last looked. */
         boolean isNew(Entry e);
+        /** Where a row's mark stands in its line and how many the line has, from 1; or null for a module on its own. */
+        int[] mark(Entry e);
+        /** The same row on the next mark of its line, or the one before. */
+        void turn(Entry e, int by);
         /** Draws an entry's picture centred on (cx, cy). */
         void thumb(GuiGraphics g, Entry e, int cx, int cy, int size);
     }
@@ -172,7 +176,16 @@ final class ShipModuleList extends AbstractWidget {
                 room -= font.width(n) + 3;
             }
             g.drawString(font, Tidepool.fit(font, e.title(), room), x + 24, y + 3, theme.buttonText(false, ok), false);
-            host.line(g, e, x + 24, y + 12, w - 28);
+            int[] mark = host.mark(e);
+            int marks = 0;
+            if (mark != null) {
+                String s = marks(mark);
+                marks = font.width(s) + 4;
+                int mx = x + w - marks;
+                boolean over = e == hot && mouseX >= mx && mouseY >= y + 11;
+                g.drawString(font, s, mx, y + 12, over ? 0xFFFFD65A : theme.head(), false);
+            }
+            host.line(g, e, x + 24, y + 12, w - 28 - marks);
         }
         g.disableScissor();
         if (scrolls) {
@@ -183,18 +196,56 @@ final class ShipModuleList extends AbstractWidget {
         }
     }
 
+    /** "< 2/6 >": a press on its left half goes a mark back, on its right half one on. */
+    private static String marks(int[] mark) {
+        return "< " + mark[0] + "/" + mark[1] + " >";
+    }
+
+    /** Which way a press at this spot turns the row under it along its line, or 0 for a press on the row itself. */
+    private int turns(Entry e, double mx, double my) {
+        int[] mark = host.mark(e);
+        if (mark == null || (my - getY() + scroll[0]) % ROW_H < 11) return 0;
+        int wide = Tidepool.font().width(marks(mark)) + 4, right = getX() + width - (maxScroll() > 0 ? 4 : 0);
+        return mx < right - wide ? 0 : mx < right - wide / 2.0 ? -1 : 1;
+    }
+
+    /** Turns the row a controller is on along its line. Returns whether it has one. */
+    boolean turn(int by) {
+        if (at >= rows.size() || host.mark(rows.get(at)) == null) return false;
+        host.turn(rows.get(at), by);
+        return true;
+    }
+
+    /** Shows other rows with the list where it was: a row was turned to another mark. */
+    void swap(List<Entry> next) {
+        rows = next;
+        at = Math.min(at, Math.max(0, rows.size() - 1));
+        clampScroll();
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (!active || !visible || button != 0) return false;
         Entry e = rowAt(mx, my);
         if (e == null) return false;
+        int by = turns(e, mx, my);
+        if (by != 0) {
+            host.turn(e, by);
+            return true;
+        }
         if (host.usable(e)) host.press(e, mx, my);
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (!isMouseOver(mx, my) || maxScroll() == 0) return false;
+        if (!isMouseOver(mx, my)) return false;
+        Entry e = rowAt(mx, my);
+        if (sy != 0 && e != null && net.minecraft.client.gui.screens.Screen.hasShiftDown() && host.mark(e) != null) {
+            host.turn(e, sy > 0 ? 1 : -1);
+            return true;
+        }
+        if (maxScroll() == 0) return false;
         scroll[0] -= sy * ROW_H;
         clampScroll();
         return true;

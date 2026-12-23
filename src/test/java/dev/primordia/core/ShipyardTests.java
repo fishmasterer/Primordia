@@ -20,6 +20,8 @@ import dev.primordia.core.voyage.ship.FlightCheck.Code;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
 import dev.primordia.core.voyage.ship.HangarRules;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.ship.Lines;
+import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
@@ -83,6 +85,7 @@ public final class ShipyardTests {
         makers();
         snapping();
         models();
+        lines();
         walking();
         moving();
         records();
@@ -945,6 +948,41 @@ public final class ShipyardTests {
         }
     }
 
+    /** Lines of marks: three marks of a test line, one in each class. */
+    static void lines() {
+        Map<String, ModuleVariant> marks = new HashMap<>();
+        for (int i = 0; i < 3; i++) marks.put("test:jar_" + (i + 1), ModuleVariant.read(JsonParser.parseString("{\"kind\": \"cell\", \"name\": \"Jar " + (i + 1) + "\", \"line\": \"jar\", \"class\": \""
+                + "ABC".charAt(i) + "\", \"mass\": 1, \"unlock\": \"" + (i == 0 ? "" : "rank4") + "\", \"join\": [\"up\"], \"boxes\": [[1, 1, 1, 9, 9, 9, \"glow\"]]}")));
+        try {
+            Modules.REGISTRY.load(marks, List.of());
+            List<String> all = List.of("test:jar_1", "test:jar_2", "test:jar_3");
+            check("a line's marks are found from any of them, in order", all.stream().allMatch(id -> Lines.marks(id).equals(all)) && Lines.marks("tank").equals(List.of("tank")));
+            check("stepping along a line stops at its ends", Lines.step("test:jar_1", 1).equals("test:jar_2") && Lines.step("test:jar_1", -1).equals("test:jar_1")
+                    && Lines.step("test:jar_2", 5).equals("test:jar_3") && Lines.step("tank", 1).equals("tank"));
+            check("a line opens on the best mark the ship takes", Lines.best(all, id -> true, ShipClass.B).equals("test:jar_2") && Lines.best(all, id -> true, ShipClass.C).equals("test:jar_3"));
+            check("or the best one found, or its first", Lines.best(all, id -> id.endsWith("3"), ShipClass.A).equals("test:jar_3") && Lines.best(all, id -> false, ShipClass.C).equals("test:jar_1"));
+            List<String> mixed = List.of("tank", "test:jar_1", "test:jar_2", "test:jar_3", "hold");
+            check("a list has one row for a line", Lines.folded(mixed, Map.of(), id -> true, ShipClass.A).equals(List.of("tank", "test:jar_1", "hold")));
+            check("on the mark it was turned to", Lines.folded(mixed, Map.of("jar", "test:jar_3"), id -> true, ShipClass.A).equals(List.of("tank", "test:jar_3", "hold")));
+            ShipLayout dart = ShipLayout.starter(Hull.DART);
+            check("walk mode turns only to marks the builder has found", WalkRules.mark("test:jar_1", 1, Set.of(), dart).equals("test:jar_1")
+                    && WalkRules.rows(ModuleKind.CELL, Set.of(), dart, Map.of()).stream().filter(id -> id.startsWith("test:")).count() == 1);
+        } finally {
+            Modules.REGISTRY.load(Map.of(), List.of());
+        }
+        check("a client isn't sent the mod's own modules, but is sent a changed one", Modules.BUNDLED.stream().allMatch(id -> Modules.isBundled("primordia:" + id, ownText(id)))
+                && !Modules.isBundled("primordia:tank", ownText("tank").replace("\"mass\":", "\"mass\":1")) && !Modules.isBundled("test:tank", ownText("tank")));
+    }
+
+    /** A module file's text as the content pipeline has it. */
+    private static String ownText(String id) {
+        try {
+            return JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/ship_modules/" + id + ".json"))).toString();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     static void models() {
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h).with(ShipPart.PULSE_CANNON).with(ShipPart.LIFT_BEAM).with(ShipPart.WARD_SHIELD);
@@ -962,16 +1000,23 @@ public final class ShipyardTests {
         check("a turned module faces the way it is turned", ShipMesh.cells(new Placed("wing", 2, 1, 2, 0, false)).stream().anyMatch(b -> b[3] > 2.9f)
                 && ShipMesh.cells(new Placed("wing", 2, 1, 2, 0, true)).stream().anyMatch(b -> b[0] < 2.1f));
         ModuleSkin skin = ModuleSkin.current();
+        // Faces painted alike share a spot; any others keep clear of each other.
+        record Spot(Maker.Skin skin, ShipMesh.Mat mat, int u, int v, int w, int h, char side) {}
+        java.util.Set<Spot> spots = new HashSet<>();
+        for (String id : Modules.BUNDLED) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            Maker.Skin metal = v.skin() != null ? v.skin() : v.maker().isEmpty() ? null : Makers.get(v.maker()).orElseThrow().skin();
+            check(id + " has six faces a box", skin.faces(id).size() == v.boxes().size() * 6);
+            for (var f : skin.faces(id)) spots.add(new Spot(metal, f.box().mat(), f.u(), f.v(), f.w(), f.h(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'));
+        }
         boolean[][] used = new boolean[skin.height][ShipMesh.ATLAS_W];
         boolean apart = true;
-        for (String id : Modules.BUNDLED) {
-            check(id + " has six faces a box", skin.faces(id).size() == Modules.get(id).orElseThrow().boxes().size() * 6);
-            for (var f : skin.faces(id)) for (int y = f.v(); y < f.v() + f.h(); y++) for (int x = f.u(); x < f.u() + f.w(); x++) {
-                apart &= !used[y][x];
-                used[y][x] = true;
-            }
+        for (Spot f : spots) for (int y = f.v(); y < f.v() + f.h(); y++) for (int x = f.u(); x < f.u() + f.w(); x++) {
+            apart &= !used[y][x];
+            used[y][x] = true;
         }
-        check("no two faces share a spot on the modules' texture", apart);
+        check("only faces painted alike share a spot on the modules' texture", apart);
+        check("the modules' texture fits any graphics card: " + skin.height, skin.height <= 4096);
         int[] paint = skin.paint();
         boolean painted = paint.length == skin.height * ShipMesh.ATLAS_W;
         for (int y = 0; y < skin.height; y++) for (int x = 0; x < ShipMesh.ATLAS_W; x++) painted &= !used[y][x] || paint[y * ShipMesh.ATLAS_W + x] >>> 24 == 0xFF;
