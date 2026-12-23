@@ -109,7 +109,7 @@ public final class Atlas {
             int meter = Relations.get(server, Side.town(t.id()), Side.city(id)).meter();
             var standing = RivalCities.standing(server, c, t);
             int relation = RivalCityRules.relation(meter, standing);
-            boolean blocked = RivalCities.heldByAnotherNotAtWar(server, id, t.id());
+            boolean blocked = RivalCities.heldByAnother(server, id, t.id());
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),

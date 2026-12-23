@@ -360,7 +360,7 @@ public final class RivalCities {
         if (online - started.get()[0] < 2) return;
         for (UUID id : atlas) {
             CityStanding s = data.standing(id, t.id(), online);
-            if (s.holds() || s.attacked() || heldByAnotherNotAtWar(server, id, t.id())) continue;
+            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id())) continue;
             join(server, id, t.id(), HeldKind.JOINED, Math.max(s.footing(), RivalCityRules.FORCE_JOIN));
         }
     }
@@ -381,10 +381,18 @@ public final class RivalCities {
         return RivalCityRules.standing(c.trait(), near, false);
     }
 
-    public static boolean heldByAnotherNotAtWar(MinecraftServer server, UUID city, UUID town) {
-        for (CityStanding s : RivalCityData.get(server).standingsOf(city))
-            if (!s.town().equals(town) && s.holds() && !Relations.atWar(server, Side.town(town), Side.town(s.town()))) return true;
-        return false;
+    /**
+     * Whether another town holds this city, which closes every route to it (trade, influence, mop-up). War opens it only
+     * to the siege of a war declared for it ({@code war.TownWars.cityWar}), whose winner first makes the holder leave.
+     */
+    public static boolean heldByAnother(MinecraftServer server, UUID city, UUID town) {
+        return holder(server, city).filter(h -> !h.equals(town)).isPresent();
+    }
+
+    /** The town that holds this city, if one does. */
+    public static Optional<UUID> holder(MinecraftServer server, UUID city) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city)) if (s.holds()) return Optional.of(s.town());
+        return Optional.empty();
     }
 
     static boolean seatFree(MinecraftServer server, UUID city) {
@@ -392,9 +400,9 @@ public final class RivalCities {
         return true;
     }
 
-    /** Whether the city can't join this town however well it stands there: a free city, one another town holds in peace, or one a rival city took in. */
+    /** Whether the city can't join this town however well it stands there: a free city, one another town holds, or one a rival city took in. */
     static boolean closed(MinecraftServer server, UUID city, UUID town) {
-        return FreeCities.is(server, city) || heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town);
+        return FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town);
     }
 
     /**
@@ -449,7 +457,7 @@ public final class RivalCities {
         else data.put(s.withBar(bar, value).logged(online, value - s.bar(bar), reason, false));
     }
 
-    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
+    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
         if (closed(server, city, town)) return false;
         RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now

@@ -200,14 +200,16 @@ public final class CivTests {
     }
 
     static void playerSieges() {
-        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 0).isEmpty());
-        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, 100, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, 100, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 161, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, true, 5, 0, 0).isPresent());
-        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 6, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 9).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 9, 6, 9).isEmpty());
+        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 0, 0).isEmpty());
+        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, true, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, false, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 161, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, true, 5, 0, 0).isPresent());
+        check("player siege: not on the day the war was declared", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, true, 100, false, 5, 0, 0).isPresent()
+                && !dev.primordia.core.civ.war.PlayerSiegeRules.warned(10, 10) && dev.primordia.core.civ.war.PlayerSiegeRules.warned(10, 11));
+        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 6, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 0, 9).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 9, 6, 9).isEmpty());
         check("player siege: fought once a defender was on at midday", dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(true, 10, 10) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.FIGHT
                 && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 12) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT
                 && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 13) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.GUARDS_ONLY);
@@ -760,7 +762,7 @@ public final class CivTests {
         check("and says so once", !RivalCityRules.addLoyalty(sale.standing(), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1).forSale());
         check("bars don't add up", !RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90).withBar(Bar.SWAY, 50), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1).joined());
         var blocked = RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, true, true, 1);
-        check("a city another town holds won't join you without war", !blocked.joined() && blocked.standing().held().isEmpty());
+        check("a city another town holds won't join you", !blocked.joined() && blocked.standing().held().isEmpty());
         check("nor is it for sale", !RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1).forSale());
         check("a siege makes it Occupied, a festival Kindred, a purchase Partner", Bar.FORCE.wins == HeldKind.OCCUPIED && Bar.SWAY.wins == HeldKind.KINDRED && Bar.TRADE.wins == HeldKind.PARTNER);
         check("a loss never goes below 0", RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().footing() == 0);

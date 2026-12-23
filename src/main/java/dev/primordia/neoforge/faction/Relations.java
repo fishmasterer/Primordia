@@ -103,6 +103,12 @@ public final class Relations {
         return get(server, a, b).stance() == Stance.WAR;
     }
 
+    /** Whether the stance between two sides has stood long enough to change again. */
+    public static boolean cooled(MinecraftServer server, Side a, Side b) {
+        Relation r = get(server, a, b);
+        return r.stanceSince() <= 0 || now(server) - r.stanceSince() >= dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS;
+    }
+
     /** Drops everything about a side that no longer exists, such as a team whose last member left. */
     public static void forget(MinecraftServer server, Side s) {
         RelationsData d = data(server);

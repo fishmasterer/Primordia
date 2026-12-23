@@ -33,9 +33,9 @@ import java.util.UUID;
 public final class Contest {
     private Contest() {}
 
-    /** Whether another town, not at war with {@code town}, holds this (non-free) city: {@code town}'s bars are capped. */
+    /** Whether another town holds this (non-free) city: {@code town}'s bars are capped. */
     public static boolean courtingHeld(MinecraftServer server, UUID city, UUID town) {
-        return !FreeCities.is(server, city) && RivalCities.heldByAnotherNotAtWar(server, city, town);
+        return !FreeCities.is(server, city) && RivalCities.heldByAnother(server, city, town);
     }
 
     /** A town won a city: the first {@link ContestRules#FIRST_WINS_SAFE} are safe for good. */

@@ -266,18 +266,18 @@ public final class RivalCityRules {
     /**
      * Applies a change from {@code source}: to the loyalty of a city the town holds, else to that source's own bar.
      * The trait multiplies gains, a hostile city caps them, and the change goes in the log. A full Influence or Force
-     * bar wins the city, unless another town already holds it and the two aren't at war (Sky, 16 Dec 2026). A full
+     * bar wins the city, unless another town already holds it. A full
      * Trade bar only puts it up for sale.
      */
     public static Applied addLoyalty(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
-                                     int relation, boolean heldByAnotherNotAtWar, boolean seatFree, long today) {
+                                     int relation, boolean heldByAnother, boolean seatFree, long today) {
         int scaled = amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount;
         int cap = relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : 100;
         int was = s.holds() ? s.loyalty() : s.bar(source.bar);
         int now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
         CityStanding next = (s.holds() ? s.withLoyalty(now) : s.withBar(source.bar, now)).logged(today, now - was, source.words, false);
         if (scaled > 0 && source.gain && (s.holds() || source.bar == Bar.TRADE)) next = next.gainedOn(today);
-        boolean full = !s.holds() && now >= JOIN && !heldByAnotherNotAtWar;
+        boolean full = !s.holds() && now >= JOIN && !heldByAnother;
         boolean joined = full && source.bar != Bar.TRADE;
         if (joined) next = next.won(new CityStanding.Held(source.bar.wins, today, seatFree, true), JOIN);
         return new Applied(next, now - was, joined, full && !joined && was < JOIN);

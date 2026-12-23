@@ -49,10 +49,10 @@ public final class AtlasView {
     /** How far a town's bars at a city, or its loyalty there, can go now, and why they stop there. */
     public record Cap(int value, String why) {}
 
-    public static Cap loyaltyCap(int relation, boolean heldByAnotherNotAtWar) {
+    public static Cap loyaltyCap(int relation, boolean heldByAnother) {
         if (relation <= RivalCityRules.HOSTILE)
             return new Cap(RivalCityRules.HOSTILE_LOYALTY_CAP, "hostile: capped at " + RivalCityRules.HOSTILE_LOYALTY_CAP + " until relation is above " + RivalCityRules.HOSTILE);
-        if (heldByAnotherNotAtWar) return new Cap(ContestRules.CHALLENGE_CAP, "another town holds it: get one bar above their loyalty and stay ahead for "
+        if (heldByAnother) return new Cap(ContestRules.CHALLENGE_CAP, "another town holds it: get one bar above their loyalty and stay ahead for "
                 + ContestRules.OVERTAKE_DAYS + " of their days and it comes over to you, unless it is one of their home cities");
         return new Cap(RivalCityRules.JOIN, "fill any one to win it. With Trade full, its market keeper hears your offer to buy it");
     }
@@ -65,7 +65,7 @@ public final class AtlasView {
      * (or its loyalty) and their cap, the board, and how far each route has come.
      */
     public static List<String> card(RivalCity c, CityStanding s, int hx, int hz, int meter, List<RivalCityRules.Modifier> standing,
-                                    boolean heldByAnotherNotAtWar, Map<String, String> goodsNames) {
+                                    boolean heldByAnother, Map<String, String> goodsNames) {
         List<String> out = new ArrayList<>();
         out.add(c.trait().displayName + ": " + c.trait().description);
         out.add("Level " + c.level() + " " + c.size().displayName.toLowerCase() + ", " + c.citizens() + " citizens, "
@@ -76,7 +76,7 @@ public final class AtlasView {
         out.add("Relation " + signed(relation) + (relation <= RivalCityRules.HOSTILE ? " (hostile)" : relation >= RivalCityRules.TREATY ? " (a treaty is offered)" : ""));
         for (RivalCityRules.Modifier m : standing) out.add("  " + signed(m.amount()) + " " + m.text());
         if (meter != 0) out.add("  " + signed(meter) + " gifts, deliveries and deeds (fades 1 a day)");
-        Cap cap = loyaltyCap(relation, heldByAnotherNotAtWar);
+        Cap cap = loyaltyCap(relation, heldByAnother);
         if (s.holds()) out.add("Its loyalty to you " + s.loyalty() + "/" + RivalCityRules.JOIN);
         else out.add(bars(s.bars()) + " of " + cap.value() + ": " + cap.why());
         s.held().ifPresent(h -> out.add("Answers to you as " + h.kind().name().toLowerCase() + (h.seat() ? ", you hold its seat" : "")));

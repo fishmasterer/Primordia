@@ -16,7 +16,7 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 | Force | a won siege, all at once | the city joins as Occupied |
 
 - Three online days without a crate and Trade falls 2 a day. The other two don't fall.
-- While the relation is -50 or worse, no bar passes 50. While another town holds the city in peace, none passes 75.
+- While the relation is -50 or worse, no bar passes 50. While another town holds the city, none passes 75.
 - Where one number is needed (who holds a free city, who is ahead in a contest, how many guards stand down) a town's
   fullest bar counts, or its loyalty if it holds the city: `CityStanding.footing`.
 - **Loyalty** is only for a city you hold: how firmly. A city that rebels or is let go leaves what is left in the bar it
