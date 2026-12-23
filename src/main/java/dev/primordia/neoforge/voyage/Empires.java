@@ -1234,8 +1234,8 @@ public final class Empires {
 
     // ---- building a post --------------------------------------------------------------------------------------
 
-    /** Posts levelled by a Gravitation Wave, by planet, with the day they may stand again (memory-only: a restart is a day's work for the empire). */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<String, Long>> levelled = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new);
+    /** Posts levelled by a Gravitation Wave, by planet, with the day they may stand again. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<String, Long>> levelled = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a restart is a day's work for the empire
 
     /** The planets whose empire posts stand within this many blocks of a place, nearest first. */
     static List<String> postsNear(ServerLevel level, BlockPos at, int reach) {
