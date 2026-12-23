@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Song stage",
+  "description": "Parked within 64 blocks of a city, +2 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "mass": 8,
+  "cost": {"#minecraft:planks": 12, "#minecraft:wool": 4, "minecraft:note_block": 2},
+  "join": ["down"],
+  "limit": 1,
+  "size": [2, 1, 2],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "sway", "power": 6, "voice": 2, "on": ["land", "sea"], "is": "song_stage"},
+  "boxes": [
+    [0, 0, 0, 32, 3, 32, "wood"],
+    [-0.5, 3, -0.5, 32.5, 4.5, 32.5, "trim"],
+    [1, 4.5, 1, 3, 24, 3, "wood"],
+    [29, 4.5, 1, 31, 24, 3, "wood"],
+    [1, 4.5, 29, 3, 24, 31, "wood"],
+    [29, 4.5, 29, 31, 24, 31, "wood"],
+    [-1, 24, -1, 33, 26, 33, "cloth"],
+    [4, 26, 4, 28, 28, 28, "cloth"],
+    [3, 5, 1.6, 29, 24, 2.4, "cloth"],
+    [8, 4.5, 6, 14, 11, 12, "engine"],
+    [19, 4.5, 6, 24, 14, 11, "hull"]
+  ]
+}

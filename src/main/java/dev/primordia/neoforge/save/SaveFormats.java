@@ -322,6 +322,7 @@ public final class SaveFormats {
             .step(9, SaveFormats::voyageRelics)
             .step(10, SaveFormats::voyageWater)
             .step(11, SaveFormats::voyageRooms)
+            .step(12, SaveFormats::voyageOldMarks)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -479,6 +480,25 @@ public final class SaveFormats {
     }
 
     /**
+     * v13 (the Kiln opens to a drive, not to marks): the marks each player holds are kept among their finds too, so a team
+     * that had opened the Kiln, or lit it, is given the drive it asks for now ({@code Deeds.oldMarks}). Marks taken after
+     * this count for nothing there.
+     */
+    static CompoundTag voyageOldMarks(CompoundTag in) {
+        CompoundTag drives = in.getCompound("Drives");
+        for (net.minecraft.nbt.Tag t : in.getList("Firsts", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            if (!e.hasUUID("Player") || e.getList("Firsts", net.minecraft.nbt.Tag.TAG_STRING).stream().noneMatch(x -> x.getAsString().equals(dev.primordia.core.voyage.SurveyRules.WAYMARK))) continue;
+            String who = e.getUUID("Player").toString();
+            net.minecraft.nbt.ListTag l = drives.getList(who, net.minecraft.nbt.Tag.TAG_STRING);
+            l.add(net.minecraft.nbt.StringTag.valueOf(dev.primordia.core.voyage.DriveLicences.OLD_MARK + e.getString("Planet")));
+            drives.put(who, l);
+        }
+        in.put("Drives", drives);
+        return in;
+    }
+
+    /**
      * v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and the Kindling's pools of charges: the pool
      * each player and each town draws on, and what each pool has used. Nobody had one before.
      */
@@ -541,6 +561,35 @@ public final class SaveFormats {
     /** World data {@code primordia_towns} (TownSavedData). */
     public static final Migrations<CompoundTag> TOWNS = Versioned.nbt("towns")
             .step(0, Versioned.introduced())
+            // Version 2: town moods. Towns from before start a little happy, so none finds itself unhappy on the first load.
+            .step(1, t -> {
+                net.minecraft.nbt.ListTag moods = new net.minecraft.nbt.ListTag();
+                for (net.minecraft.nbt.Tag town : t.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    net.minecraft.nbt.Tag id = ((CompoundTag) town).get("Id");
+                    if (id == null) continue;
+                    CompoundTag m = new CompoundTag();
+                    m.put("Town", id.copy());
+                    m.putDouble("Mood", 60);
+                    for (String count : new String[] {"Angry", "Low", "Civic", "CivicCount"}) m.putInt(count, 0);
+                    m.putBoolean("Walls", false);
+                    CompoundTag timed = new CompoundTag();
+                    for (String day : new String[] {"FestivalDay", "PartyDay", "RaidDay"}) timed.putLong(day, -1);
+                    timed.putInt("FestivalStars", 0);
+                    timed.putBoolean("RaidBeaten", false);
+                    m.put("Timed", timed);
+                    CompoundTag unrest = new CompoundTag();
+                    unrest.putString("Kind", "CALM");
+                    unrest.putLong("Since", -1);
+                    unrest.putInt("Days", 0);
+                    unrest.putBoolean("Held", false);
+                    unrest.putString("Cause", "FOOD");
+                    unrest.putInt("Value", 0);
+                    m.put("Unrest", unrest);
+                    moods.add(m);
+                }
+                t.put("Moods", moods);
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */

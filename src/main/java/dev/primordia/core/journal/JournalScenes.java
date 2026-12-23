@@ -224,6 +224,11 @@ public final class JournalScenes {
                     step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
                     step("Plant a War Banner to besiege.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("The siege opens at dusk.", "Hold the banner through the night.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("town_wars", List.of(
+                    step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
+                    step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),
+                    step("Hold the square at dusk.", "Dawn means they held.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), kin(Spot.RIGHT)),
+                    step("One siege ends the war.", "Nobody dies, nothing is dropped.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("spire", List.of(
                     step("Win the cities on your Atlas.", "Each one is a banner.", item("primordia:atlas", Spot.LEFT), item("minecraft:white_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),
@@ -260,7 +265,7 @@ public final class JournalScenes {
                     step("Trade at the market.", "At Liked it sells you its own good.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
                     step("Win every city over.", "Its people start as your allies in space.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
-                    step("Take the Waymarks' marks.", "They open the Kiln on the galaxy map.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
+                    step("Earn a Rift drive.", "Chart stars and buy it, or ally with an empire.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),

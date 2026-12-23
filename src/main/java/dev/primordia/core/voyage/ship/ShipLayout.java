@@ -74,6 +74,25 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         }
     }
 
+    /** A build space: its first cell across and along, and how many cells it has. Its floor is at 0. */
+    public record Space(int x0, int z0, int wide, int high, int length) {
+        /** One for every vehicle. Its cells are a block a side, where a ship's are two. */
+        public static final Space VEHICLE = new Space(0, 0, 5, 4, 7);
+
+        public static Space of(ShipClass c) {
+            return new Space(c.x0, c.z0, c.wide, c.high, c.length);
+        }
+
+        public boolean holds(int x, int y, int z) {
+            return x >= x0 && x < x0 + wide && y >= 0 && y < high && z >= z0 && z < z0 + length;
+        }
+
+        /** Whether all of a module is inside. */
+        public boolean holds(Placed p) {
+            return p.cells().stream().allMatch(c -> holds(c.x, c.y, c.z));
+        }
+    }
+
     /** One face of a module's cell with another module against it. */
     public record Touch(Cell cell, Side side, Placed other) {
         /** Whether both let the other's side snap. */
@@ -294,6 +313,17 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public Optional<Placed> at(int x, int y, int z) {
         for (Placed p : modules) if (p.at(x, y, z)) return Optional.of(p);
         return Optional.empty();
+    }
+
+    /** The cells it may be built in: a vehicle's, or its class's. */
+    public Space space() {
+        return vehicle() ? Space.VEHICLE : Space.of(shipClass());
+    }
+
+    /** Whether it is a vehicle and not a ship: anything on it is a vehicle's part. */
+    public boolean vehicle() {
+        for (Placed p : modules) if (dev.primordia.core.civ.vehicle.VehicleParts.named(p.id())) return true;
+        return false;
     }
 
     /** The class its reactor makes it, or the smallest with none. */

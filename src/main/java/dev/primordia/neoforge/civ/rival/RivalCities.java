@@ -338,7 +338,9 @@ public final class RivalCities {
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
-        for (var e : split.town().entrySet()) ledger = ledger.receive(e.getKey(), e.getValue());
+        double mood = dev.primordia.neoforge.civ.Moods.pay(server, t); // a happy town's cities pay it more wealth, an angry one's less
+        for (var e : split.town().entrySet())
+            ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
     }
@@ -359,7 +361,7 @@ public final class RivalCities {
         if (online - started.get()[0] < 2) return;
         for (UUID id : atlas) {
             CityStanding s = data.standing(id, t.id(), online);
-            if (s.holds() || s.attacked() || heldByAnotherNotAtWar(server, id, t.id())) continue;
+            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id())) continue;
             join(server, id, t.id(), HeldKind.JOINED, Math.max(s.loyalty(), RivalCityRules.FORCE_JOIN));
         }
     }
@@ -380,10 +382,18 @@ public final class RivalCities {
         return RivalCityRules.standing(c.trait(), near, false);
     }
 
-    public static boolean heldByAnotherNotAtWar(MinecraftServer server, UUID city, UUID town) {
-        for (CityStanding s : RivalCityData.get(server).standingsOf(city))
-            if (!s.town().equals(town) && s.holds() && !Relations.atWar(server, Side.town(town), Side.town(s.town()))) return true;
-        return false;
+    /**
+     * Whether another town holds this city, which closes every route to it (trade, influence, mop-up). War opens it only
+     * to the siege of a war declared for it ({@code war.TownWars.cityWar}), whose winner first makes the holder leave.
+     */
+    public static boolean heldByAnother(MinecraftServer server, UUID city, UUID town) {
+        return holder(server, city).filter(h -> !h.equals(town)).isPresent();
+    }
+
+    /** The town that holds this city, if one does. */
+    public static Optional<UUID> holder(MinecraftServer server, UUID city) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city)) if (s.holds()) return Optional.of(s.town());
+        return Optional.empty();
     }
 
     static boolean seatFree(MinecraftServer server, UUID city) {
@@ -400,7 +410,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town) || FreeCities.is(server, city), seatFree(server, city), online);
+                heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town) || FreeCities.is(server, city), seatFree(server, city), online);
         // Courting a city another town holds: loyalty stops at the challenge cap (rival multiplayer design, step 6).
         if (a.delta() > 0 && Contest.courtingHeld(server, city, town) && a.standing().loyalty() > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
             int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.loyalty());
@@ -429,9 +439,9 @@ public final class RivalCities {
         data.put(s.withLoyalty(loyalty).logged(online, loyalty - s.loyalty(), reason, false));
     }
 
-    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
+    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
-        if (FreeCities.is(server, city) || heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
+        if (FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
         RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);

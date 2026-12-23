@@ -42,7 +42,20 @@ public final class PlanetRoller {
      */
     public static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near, int turn, int before) {
         boolean rare = anomaly(seed, near);
-        List<Look> deck = rare ? PlanetLooks.ALL.stream().filter(l -> l.kind().equals(PlanetLooks.ANOMALY)).toList() : deck(climate);
+        return roll(seed, climate, near, turn, before, rare, rare ? PlanetLooks.ALL.stream().filter(l -> l.kind().equals(PlanetLooks.ANOMALY)).toList() : deck(climate));
+    }
+
+    /**
+     * A moon of a gas giant, dealt like a planet.
+     *
+     * @param air whether it is one of the few with air; the others are bare rock or ice under a black sky, and most are cratered
+     */
+    public static RolledPlanet moon(long seed, Climate climate, List<RolledPlanet> near, int turn, int before, boolean air) {
+        List<Look> deck = deck(climate).stream().filter(l -> l.air() == air).distinct().toList();
+        return roll(seed, climate, near, turn, before, false, deck);
+    }
+
+    private static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near, int turn, int before, boolean rare, List<Look> deck) {
         int step = 5;
         while (gcd(step, deck.size()) > 1) step += 2;
         // The anomalies, dealt by the galaxy's order too, so one a few planets on is another.

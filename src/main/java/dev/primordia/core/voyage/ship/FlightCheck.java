@@ -1,5 +1,6 @@
 package dev.primordia.core.voyage.ship;
 
+import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
@@ -107,6 +108,9 @@ public final class FlightCheck {
                 out.add(new Issue(Code.CLASS, "The " + v.name() + " needs a class " + v.shipClass() + " reactor.", ModuleKind.REACTOR, p));
             }
         }
+        // Whatever the ship had: no ship ever had one of these.
+        l.modules().stream().filter(p -> VehicleParts.named(p.id())).findFirst().ifPresent(p ->
+                out.add(new Issue(Code.UNKNOWN, p.variant().map(v -> "The " + v.name() + " is for vehicles, not ships.").orElse("Vehicle parts don't go on ships."), null, p)));
         List<Placed> loose = loose(l);
         if (!loose.isEmpty()) out.add(new Issue(Code.LOOSE, loose.size() == 1 ? "1 module isn't joined." : loose.size() + " modules aren't joined.", null, loose.get(0)));
         // Only by hand, or when a file makes a module bigger than it was.
@@ -141,10 +145,9 @@ public final class FlightCheck {
         if (s.powerWanted() > s.powerMade() && !l.of(ModuleKind.REACTOR).isEmpty())
             out.add(new Issue(Code.POWER, "Short " + (s.powerWanted() - s.powerMade()) + " power to run it all.", ModuleKind.REACTOR, l.of(ModuleKind.REACTOR).get(0)));
         if (aboard.crew() > s.seats()) out.add(new Issue(Code.SEATS, s.seats() + " seats for a crew of " + aboard.crew() + ".", ModuleKind.CABIN, null));
-        for (Placed p : l.modules()) {
-            ModuleKind k = p.variant().map(ModuleVariant::kind).orElse(null);
-            if (k != null) p.open().flatMap(o -> l.touching(p).stream().filter(t -> t.side() == o).findFirst()).ifPresent(q ->
-                    out.add(new Issue(Code.BLOCKED, (k == ModuleKind.ENGINE ? "An " : "A ") + k.title.toLowerCase() + " is blocked.", k, p)));
+        for (Placed p : blocked(l)) {
+            ModuleKind k = p.variant().orElseThrow().kind();
+            out.add(new Issue(Code.BLOCKED, (k == ModuleKind.ENGINE ? "An " : "A ") + k.title.toLowerCase() + " is blocked.", k, p));
         }
         if (s.shield() == 0) out.add(new Issue(Code.SHIELD, "No shield.", ModuleKind.SHIELD, null));
         if (!aboard.fits(s)) out.add(new Issue(Code.CARGO, "What is aboard won't fit the holds.", ModuleKind.HOLD, null));
@@ -173,12 +176,17 @@ public final class FlightCheck {
         return v.missing(found).isEmpty();
     }
 
-    /** The modules no chain of joined faces leads to from the cockpit (or, with no cockpit, from the first module). */
-    static List<Placed> loose(ShipLayout l) {
+    /** The modules with something against the side that must stay clear. */
+    public static List<Placed> blocked(ShipLayout l) {
+        return l.modules().stream().filter(p -> p.open().map(o -> l.touching(p).stream().anyMatch(t -> t.side() == o)).orElse(false)).toList();
+    }
+
+    /** The modules no chain of joined faces leads to from the cockpit, or a vehicle's driving bench (or, with neither, from the first module). */
+    public static List<Placed> loose(ShipLayout l) {
         if (l.modules().isEmpty()) return List.of();
         Set<Placed> reached = new HashSet<>();
         Deque<Placed> next = new ArrayDeque<>();
-        Placed start = l.of(ModuleKind.COCKPIT).stream().findFirst().orElse(l.modules().get(0));
+        Placed start = l.of(ModuleKind.COCKPIT).stream().findFirst().or(() -> VehicleParts.helm(l)).orElse(l.modules().get(0));
         reached.add(start);
         next.add(start);
         while (!next.isEmpty()) {

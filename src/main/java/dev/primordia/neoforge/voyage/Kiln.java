@@ -143,7 +143,27 @@ public final class Kiln {
         if (r.pools.light(p.getUUID(), townId(p.server, p.getUUID()), UUID.randomUUID()))
             Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
         d.setDirty();
+        hand(p);
         speak(p);
+    }
+
+    /** As Spore hands over its Staff of Life: the Kindling is on the pilot's own ship when they get back to it, if it stands on this planet with room on its belt. */
+    private static void hand(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        var rec = d.ship(p.getUUID()).orElse(null);
+        ShipEntity body = Jumps.body(p).filter(s -> s.level() == p.level()).orElse(null);
+        if (rec == null || body == null || rec.design().belt().contains(dev.primordia.core.voyage.ShipPart.KINDLING)) return;
+        var with = rec.design().with(dev.primordia.core.voyage.ShipPart.KINDLING);
+        if (!with.belt().contains(dev.primordia.core.voyage.ShipPart.KINDLING) || with.belt().size() > rec.stats().belt()) {
+            Notify.chat(p, Notify.Tone.HINT, "voyage.kindling.full");
+            return;
+        }
+        // Nobody paid for it, so the ship owes what it is made of, and taking it off gives nothing back.
+        java.util.Map<String, Integer> owed = new java.util.LinkedHashMap<>(rec.owed());
+        dev.primordia.core.voyage.ShipPart.KINDLING.cost.forEach((k, n) -> owed.merge(k, n, Integer::sum));
+        d.putShip(rec.withDesign(with).withOwed(owed));
+        body.refit(with);
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.fitted");
     }
 
     /** What the forge says to this player now. */
@@ -265,6 +285,10 @@ public final class Kiln {
     /** Gives a player a pool as if they had lit the hearth. */
     public static void forTestsLight(ServerPlayer p) {
         Voyage.Data.get(p.server).kiln.pools.light(p.getUUID(), townId(p.server, p.getUUID()), UUID.randomUUID());
+    }
+
+    public static void forTestsHand(ServerPlayer p) {
+        hand(p);
     }
 
     public static int forTestsHeard(ServerPlayer p) {

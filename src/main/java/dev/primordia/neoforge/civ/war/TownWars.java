@@ -44,10 +44,13 @@ import java.util.UUID;
 
 /**
  * War between player towns (rival multiplayer design, step 8), behind the server's {@code townWar} switch, which is
- * off by default. A leader declares on a town that has stood as their rival for a full day, with one aim: Tribute, or
- * one of the defender's contested cities. Either leader offers peace and the other accepts; a war with no siege for
- * {@link TownDiplomacy#QUIET_WAR_DAYS} days ends by itself. Peace leaves the meter at the peace floor or above and
- * starts a truce. War closes trade routes between the two (TownTrade) and lets each besiege the other's held cities.
+ * off by default. A leader declares on a town that has stood as their rival for a full day, with one aim: Tribute (a
+ * siege of the Hall's square, {@link PlayerSieges}), or one of the defender's won cities that isn't a home city (a War
+ * Banner at that city, {@link Sieges}). Sieges start the day after the declaration, and one siege settles the war.
+ * Either leader offers peace and the other accepts; a war with no siege for {@link TownDiplomacy#QUIET_WAR_DAYS} days
+ * ends by itself and costs its attacker the price of a beaten siege. Peace leaves the meter at the peace floor or above
+ * and starts a truce. War closes trade routes between the two (TownTrade). With the switch off no war has any effect:
+ * ask {@link #between}, never the ledger's stance. See docs/player-wars.md.
  */
 public final class TownWars {
     private TownWars() {}
@@ -75,6 +78,17 @@ public final class TownWars {
         return Optional.ofNullable(Data.get(server).wars.get(pair(a, b)));
     }
 
+    /** The war two towns are fighting now: none with the switch off, whatever is on record. */
+    public static Optional<War> between(MinecraftServer server, UUID a, UUID b) {
+        return switchOn() ? war(server, a, b) : Optional.empty();
+    }
+
+    /** The war {@code town} declared on this city's holder to take it, if one is on. */
+    public static Optional<War> cityWar(MinecraftServer server, UUID city, UUID town) {
+        return RivalCities.holder(server, city).flatMap(h -> between(server, town, h))
+                .filter(w -> w.aim() == TownDiplomacy.Aim.CITY && city.equals(w.city()) && w.attacker().equals(town));
+    }
+
     public static List<War> wars(MinecraftServer server) {
         return List.copyOf(Data.get(server).wars.values());
     }
@@ -89,20 +103,31 @@ public final class TownWars {
     /** Declares war for one of the holder's contested cities. */
     public static boolean declareForCity(ServerPlayer p, UUID city) {
         MinecraftServer server = p.server;
-        RivalCityData data = RivalCityData.get(server);
-        Optional<RivalCity> c = data.get(city);
-        CityStanding holding = null;
-        for (CityStanding s : data.standingsOf(city)) if (s.holds()) holding = s;
-        Optional<Town> holder = holding == null ? Optional.empty() : TownSavedData.get(server).get(holding.town());
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        Optional<Town> holder = RivalCities.holder(server, city).flatMap(TownSavedData.get(server)::get);
         if (c.isEmpty() || holder.isEmpty() || FreeCities.is(server, city)) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.city_not_held");
             return false;
         }
-        if (Contest.safe(server, c.get(), holder.get(), holding.held().orElseThrow())) {
+        if (home(server, c.get(), holder.get())) {
             Notify.news(p, Notify.Tone.NOTE, "civ.town_war.city_safe", c.get().name(), holder.get().name());
             return false;
         }
         return declare(p, holder.get().id(), TownDiplomacy.Aim.CITY, city);
+    }
+
+    /** Whether this is one of its holder's home cities, which no war can take. */
+    public static boolean home(MinecraftServer server, RivalCity c, Town holder) {
+        return RivalCityData.get(server).existing(c.id(), holder.id()).flatMap(CityStanding::held)
+                .map(h -> Contest.safe(server, c, holder, h)).orElse(false);
+    }
+
+    /** Why this town can't declare war on the other now, or empty. */
+    public static Optional<String> refusal(MinecraftServer server, Town t, Town o) {
+        boolean bothOpen = Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.OPEN && Diplomacy.mode(server, o.id()) == TownDiplomacy.Mode.OPEN;
+        return TownDiplomacy.warRefusal(switchOn(), Diplomacy.met(server, t.id(), o.id()), Diplomacy.relation(server, t.id(), o.id()).stance(),
+                        Diplomacy.inTruce(server, t.id(), o.id()), bothOpen, Diplomacy.rivalSince(server, t.id(), o.id()), WorldClock.day(server), t.level(), o.level())
+                .or(() -> PlayerSieges.safe(server, t.id(), o.id()));
     }
 
     static boolean declare(ServerPlayer p, UUID target, TownDiplomacy.Aim aim, UUID city) {
@@ -114,9 +139,7 @@ public final class TownWars {
         if (!Roles.check(p, t.get(), TownRoles.Act.LEAD)) return false;
         UUID a = t.get().id();
         long today = WorldClock.day(server);
-        boolean bothOpen = Diplomacy.mode(server, a) == TownDiplomacy.Mode.OPEN && Diplomacy.mode(server, target) == TownDiplomacy.Mode.OPEN;
-        Optional<String> no = TownDiplomacy.warRefusal(switchOn(), Diplomacy.met(server, a, target), Diplomacy.relation(server, a, target).stance(),
-                Diplomacy.inTruce(server, a, target), bothOpen, Diplomacy.rivalSince(server, a, target), today, t.get().level(), o.get().level());
+        Optional<String> no = refusal(server, t.get(), o.get());
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         RelationLedger.StanceResult r = Relations.setStance(server, Side.town(a), Side.town(target), Stance.WAR);
         if (r != RelationLedger.StanceResult.CHANGED) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
@@ -149,7 +172,8 @@ public final class TownWars {
         String key = pair(t.get().id(), target);
         UUID offered = d.offers.get(key);
         if (offered != null && offered.equals(target)) {
-            if (!end(server, t.get().id(), target)) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
+            if (!mayEnd(server, t.get().id(), target)) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
+            end(server, t.get().id(), target);
             return true;
         }
         d.offers.put(key, t.get().id());
@@ -159,17 +183,26 @@ public final class TownWars {
         return true;
     }
 
-    /** Ends a war: the meter to the peace floor at least, neutral, a truce, and both rivalries dropped. */
-    static boolean end(MinecraftServer server, UUID a, UUID b) {
-        int meter = Diplomacy.relation(server, a, b).meter();
-        int floor = TownDiplomacy.peaceMeter(meter);
-        if (floor != meter) Relations.change(server, Side.town(a), Side.town(b), floor - meter);
-        RelationLedger.StanceResult r = Relations.setStance(server, Side.town(a), Side.town(b), Stance.NEUTRAL);
-        if (r != RelationLedger.StanceResult.CHANGED && r != RelationLedger.StanceResult.ALREADY) return false;
+    /** Whether two towns' leaders may settle a peace yet: not within a day of the declaration. */
+    public static boolean mayEnd(MinecraftServer server, UUID a, UUID b) {
+        return Relations.cooled(server, Side.town(a), Side.town(b));
+    }
+
+    /** Whether a town's leader has offered this one peace. */
+    public static boolean offered(MinecraftServer server, UUID by, UUID to) {
+        return by.equals(Data.get(server).offers.get(pair(by, to)));
+    }
+
+    /**
+     * Ends a war at once: off the record, a truce, both rivalries dropped, and the meter at the peace floor at least.
+     * The ledger's stance may still be in its cooldown; {@link #newDay} then tries it again.
+     */
+    static void end(MinecraftServer server, UUID a, UUID b) {
         Data d = Data.get(server);
         d.wars.remove(pair(a, b));
         d.offers.remove(pair(a, b));
         d.setDirty();
+        neutral(server, a, b);
         Diplomacy.makeTruce(server, a, b, WorldClock.day(server) + TownDiplomacy.TRUCE_DAYS);
         TownSavedData towns = TownSavedData.get(server);
         List<UUID> both = new ArrayList<>();
@@ -177,30 +210,60 @@ public final class TownWars {
         towns.get(b).ifPresent(x -> both.addAll(RivalCities.members(server, x)));
         Notify.eventAll(server, both, "town", "civ.town_war.peace", towns.get(a).map(Town::name).orElse("?"),
                 towns.get(b).map(Town::name).orElse("?"), TownDiplomacy.TRUCE_DAYS);
-        return true;
     }
 
-    /** A siege was fought in this war today: it isn't quiet. */
-    public static void sieged(MinecraftServer server, UUID a, UUID b) {
-        Data d = Data.get(server);
-        War w = d.wars.get(pair(a, b));
-        if (w == null) return;
-        d.wars.put(pair(a, b), new War(w.attacker(), w.defender(), w.aim(), w.city(), w.since(), WorldClock.day(server)));
-        d.setDirty();
+    /** The two towns' stance from war to neutral, unless it changed within the day. */
+    static void neutral(MinecraftServer server, UUID a, UUID b) {
+        Side x = Side.town(a), y = Side.town(b);
+        if (!Relations.atWar(server, x, y) || !Relations.cooled(server, x, y)) return;
+        int meter = Relations.get(server, x, y).meter(), floor = TownDiplomacy.peaceMeter(meter);
+        if (floor != meter) Relations.change(server, x, y, floor - meter);
+        Relations.setStance(server, x, y, Stance.NEUTRAL);
     }
 
-    /** The day: quiet wars end by themselves, and every war ends if the server switch is off. */
+    /**
+     * The day: a war nobody fought ends by itself and its attacker pays as if beaten off, so a declaration is no free
+     * way to close a town's trade. It pays nothing if it was kept from fighting: the defender is safe, someone else's
+     * siege is in the way, or the defender lost the city the war was for. A war with a siege set waits for it. Every war ends if the switch is off.
+     */
     public static void newDay(MinecraftServer server) {
         long today = WorldClock.day(server);
-        for (War w : wars(server))
-            if (!switchOn() || TownSavedData.get(server).get(w.attacker()).isEmpty() || TownSavedData.get(server).get(w.defender()).isEmpty()
-                    || TownDiplomacy.quietEnough(w.lastSiege(), today)) {
-                end(server, w.attacker(), w.defender()); // inside the stance cooldown it tries again tomorrow
+        TownSavedData towns = TownSavedData.get(server);
+        for (War w : wars(server)) {
+            boolean gone = towns.get(w.attacker()).isEmpty() || towns.get(w.defender()).isEmpty();
+            if (switchOn() && !gone) {
+                boolean set = w.city() != null ? Sieges.on(server, w.city()).filter(s -> s.town.equals(w.attacker())).isPresent()
+                        : PlayerSieges.set(server, w.attacker(), w.defender());
+                boolean moot = w.city() != null && RivalCities.holder(server, w.city()).filter(w.defender()::equals).isEmpty();
+                if (!moot && (set || !TownDiplomacy.quietEnough(w.lastSiege(), today))) continue;
+                boolean kept = moot || PlayerSieges.safe(server, w.attacker(), w.defender()).isPresent()
+                        || (w.city() == null ? PlayerSieges.pending(server, w.defender()).isPresent() || PlayerSieges.active(server, w.defender()).isPresent()
+                        : Sieges.on(server, w.city()).isPresent());
+                if (!kept) {
+                    String paid = PlayerSieges.repulsed(server, w.attacker(), w.defender(), false);
+                    Notify.eventAll(server, RivalCities.members(server, towns.get(w.attacker()).orElseThrow()), "town", "civ.town_war.quiet",
+                            towns.get(w.defender()).orElseThrow().name(), paid);
+                }
             }
+            end(server, w.attacker(), w.defender());
+        }
+        // Wars that ended inside the stance cooldown.
+        List<Town> all = List.copyOf(towns.all());
+        for (int i = 0; i < all.size(); i++)
+            for (int j = i + 1; j < all.size(); j++)
+                if (war(server, all.get(i).id(), all.get(j).id()).isEmpty()) neutral(server, all.get(i).id(), all.get(j).id());
     }
 
     static String pair(UUID a, UUID b) {
         return a.compareTo(b) <= 0 ? a + "|" + b : b + "|" + a;
+    }
+
+    /** For tests: a war on record since {@code since}, its stance out of the cooldown. */
+    public static void forTestsWar(MinecraftServer server, UUID attacker, UUID defender, UUID city, long since) {
+        Data d = Data.get(server);
+        d.wars.put(pair(attacker, defender), new War(attacker, defender, city == null ? TownDiplomacy.Aim.TRIBUTE : TownDiplomacy.Aim.CITY, city, since, since));
+        d.setDirty();
+        Relations.restore(server, Side.town(attacker), Side.town(defender), new dev.primordia.core.faction.Relation(-40, Stance.WAR, 0, 0, 0));
     }
 
     /** For tests: forgets a town's wars and offers. */

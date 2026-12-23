@@ -84,6 +84,8 @@ public final class VehicleMeshExport {
             sample("ram-strike-" + (int) (arm * 10), v("War wagon", WAGON, RED, f(WHEELS, Mount.UNDER), f(RAM, Mount.FRONT), f(IRON_PLATING, Mount.SIDES),
                     f(SPRING_ENGINE, Mount.DECK)), 0, arm);
         // The same four parts on different mounts.
+        sample("ram-skiff", v("Ram skiff", SKIFF, SLATE, f(OARS, Mount.SIDES), f(RAM, Mount.FRONT)), 0, 0);
+        sample("ram-barge", v("Ram barge", BARGE, SLATE, f(OARS, Mount.SIDES), f(RAM, Mount.FRONT), f(SPRING_ENGINE, Mount.DECK)), 0, 0);
         sample("siege-wagon-a", v("Siege wagon A", WAGON, SLATE, f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK), f(CARGO_CRATE, Mount.REAR), f(IRON_PLATING, Mount.SIDES)), 0, 0);
         sample("siege-wagon-b", v("Siege wagon B", WAGON, SLATE, f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK), f(CARGO_CRATE, Mount.DECK), f(IRON_PLATING, Mount.FRONT)), 0, 0);
 

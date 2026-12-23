@@ -505,6 +505,15 @@ public final class DeepGameTests {
                     p.stopRiding();
                     Warps.forTestsHurry(p);
                     check(helper, Warps.forTestsRoute(p).isEmpty(), "Getting up ends the route, for nothing");
+                    // The heart of the galaxy: shut to this drive, by the server's own rules, and open to a Rift drive.
+                    Star centre = galaxy.role(Star.Role.CENTRE);
+                    Star beside = galaxy.stars().stream().filter(s -> s.address() != centre.address()).min(java.util.Comparator.comparingDouble(centre::distance)).orElseThrow();
+                    var core = galaxy.coreSpace();
+                    check(helper, core.reach(beside, centre, reach, Jumps.drive(p)) < 0 && core.reach(beside, centre, reach, 4) > 0, "The Kiln's star needs a level 4 drive");
+                    var kiln = dev.primordia.neoforge.voyage.Planets.get("primordia:kiln").orElseThrow();
+                    check(helper, Jumps.tripRefusal(p, "primordia:kiln", kiln, 99).equals(Optional.of(dev.primordia.core.voyage.PlanetRules.JumpRefusal.KILN_SHUT)), "The Kiln is shut to a Deep drive");
+                    c.refit(ShipPart.RIFT_DRIVE, 4);
+                    check(helper, Jumps.tripRefusal(p, "primordia:kiln", kiln, 99).isEmpty(), "And open to a Rift drive");
                 }))
                 .thenExecute(c::cleanUp).thenSucceed();
     }

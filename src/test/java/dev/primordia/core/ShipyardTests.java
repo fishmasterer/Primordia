@@ -68,7 +68,7 @@ import java.util.UUID;
 /** Dependency-free checks for the Shipyard: modules, layouts, numbers, the flight check, costs and old ships. Run with {@code ./gradlew shipyardTests}. */
 public final class ShipyardTests {
     private static int passed, failed;
-    private static final Set<String> ALL = Set.of(ShipRules.OUTPOST_FIND, "ring2", "ring3", VoidRules.CORSAIR_FIND, "rank3", "rank4", "rank6", "rank7");
+    private static final Set<String> ALL = Set.of(ShipRules.OUTPOST_FIND, "ring2", "ring3", "ring4", "ring5", VoidRules.CORSAIR_FIND, "rank3", "rank4", "rank6", "rank7");
 
     public static void main(String[] args) throws Exception {
         moduleFiles();
@@ -92,6 +92,7 @@ public final class ShipyardTests {
         makes();
         guns();
         balance();
+        ranksOpenStronger();
         walking();
         moving();
         records();
@@ -1261,6 +1262,24 @@ public final class ShipyardTests {
         check("mixed turrets take turns, never inside the time a hit protects", Combat.volleyTicks(30, 1) == 30 && Combat.volleyTicks(30, 2) == 15 && Combat.volleyTicks(30, 4) == Combat.HURT_TICKS);
     }
 
+    /** A ship grows stronger by its parts: in every line of weapons a mark that opens later is stronger, and every rank from 3 opens some. */
+    static void ranksOpenStronger() {
+        Map<String, List<ModuleVariant>> lines = new java.util.TreeMap<>();
+        for (ModuleVariant v : weapons()) if (!v.line().isEmpty()) lines.computeIfAbsent(v.line(), l -> new ArrayList<>()).add(v);
+        for (List<ModuleVariant> marks : lines.values()) for (ModuleVariant a : marks) for (ModuleVariant b : marks)
+            if (rank(a) < rank(b)) check(b.name() + " opens after " + a.name() + " and is no weaker", strength(b) >= strength(a));
+        for (int rank = 3; rank <= dev.primordia.core.voyage.Ranks.MAX; rank++) {
+            int r = rank;
+            check("rank " + r + " opens a weapon", weapons().stream().anyMatch(v -> rank(v) == r));
+        }
+    }
+
+    /** Damage a tick, or for a weapon that only stuns, how often it does. */
+    private static double strength(ModuleVariant v) {
+        BeltRules.Tool t = Combat.turretGun(v).numbers();
+        return (t.damage() > 0 ? t.damage() : 1) / t.cooldown();
+    }
+
     private static int price(ModuleVariant v) {
         return v.cost().entrySet().stream().mapToInt(e -> e.getValue() * (e.getKey().endsWith("_block") ? 9 : 1)).sum();
     }
@@ -1290,7 +1309,7 @@ public final class ShipyardTests {
             boolean ground = true;
             for (var f : m.faces()) for (float[] c : f.corners()) ground &= c[1] >= -0.001;
             check(h.id + " stands on the ground", ground && Math.abs(m.faces().stream().flatMap(f -> java.util.Arrays.stream(f.corners())).mapToDouble(c -> c[1]).min().orElse(9)) < 0.01);
-            check(h.id + " is made of every material", java.util.Arrays.stream(ShipMesh.Mat.values()).allMatch(x -> m.faces().stream().anyMatch(f -> f.box().mat() == x)));
+            check(h.id + " is made of every material a ship has", java.util.Arrays.stream(ShipMesh.Mat.values()).filter(x -> x != ShipMesh.Mat.WOOD && x != ShipMesh.Mat.CLOTH).allMatch(x -> m.faces().stream().anyMatch(f -> f.box().mat() == x)));
             check(h.id + " shows its tools", !m.tools().isEmpty());
             check(h.id + " has its seats aboard", m.seats().length == h.seats && java.util.Arrays.stream(m.seats()).allMatch(s ->
                     Math.abs(s[0]) <= m.frame().hw() && Math.abs(s[2]) <= m.frame().hl()));

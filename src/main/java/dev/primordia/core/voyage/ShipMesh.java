@@ -40,7 +40,9 @@ public final class ShipMesh {
         /** The canopy. */ GLASS,
         /** Engine ports, drawn full bright. */ GLOW,
         /** The Star Core, drawn full bright. */ CORE,
-        /** What an engine burns: see-through, full bright, and fading to nothing at its far end. Never there on a still ship. */ FLAME;
+        /** What an engine burns: see-through, full bright, and fading to nothing at its far end. Never there on a still ship. */ FLAME,
+        /** Boards, as they are: a vehicle's frame, floors and wheels. */ WOOD,
+        /** Sails, bags and awnings, tinted as the trim is. */ CLOTH;
 
         public boolean lit() { return this == GLOW || this == CORE || this == FLAME; }
     }
@@ -810,6 +812,12 @@ public final class ShipMesh {
                 raw(b, -6, 6, -7, 6, 11, -5, Mat.TRIM);
                 raw(b, -4, 5, -9, 4, 12, -8, Mat.GLOW);
                 raw(b, -1, 13, -5, 1, 15, -3, Mat.CORE);
+            }
+            case RIFT_DRIVE, HEART_DRIVE -> {
+                raw(b, -5, 4, -9, 5, 13, 0, Mat.ENGINE);
+                for (int z = -8; z <= -2; z += 3) raw(b, -6, 5, z, 6, 12, z + 1, Mat.TRIM);
+                raw(b, -4, 5, -10, 4, 12, -9, Mat.GLOW);
+                raw(b, -1, 13, -7, 1, p == ShipPart.HEART_DRIVE ? 16 : 14, -2, Mat.CORE);
             }
             case LONG_TANK -> {
                 rawPair(b, 2, 3, -6, 5, 6, 6, Mat.TRIM);

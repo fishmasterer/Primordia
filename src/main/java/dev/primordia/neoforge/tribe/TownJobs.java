@@ -143,7 +143,7 @@ public final class TownJobs {
             c.getLookControl().setLookAt(face.getX() + 0.5, face.getY() + 0.5, face.getZ() + 0.5);
             c.setActivity(Activity.WORK);
             if (c.tickCount % 10 == 0) level.playSound(null, face, SoundEvents.STONE_HIT, SoundSource.NEUTRAL, 0.6f, 0.9f);
-            int need = DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, TribeRoles.skill(c, JobCatalogue.MINER)));
+            int need = dev.primordia.neoforge.civ.Moods.pace(c, DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, TribeRoles.skill(c, JobCatalogue.MINER))));
             if (++work < need) return;
             work = 0;
             trips++;

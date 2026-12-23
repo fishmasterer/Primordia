@@ -56,6 +56,12 @@ public record RolledPlanet(long seed, String kind, String look, String palette, 
         return air ? 0.6 + 0.7 * u : 0.15 + 0.35 * u;
     }
 
+    /** Its gravity. A moon with air is lighter than a planet with air; one without is as light as any airless world. */
+    public double gravity(boolean moon) {
+        double g = gravity(seed, air);
+        return moon && air ? 0.2 + 0.5 * g : g;
+    }
+
     public static final double TWIN = 0.6;
 
     /**
@@ -65,7 +71,11 @@ public record RolledPlanet(long seed, String kind, String look, String palette, 
      * @param archetype the biome and dimension type it borrows
      */
     public PlanetRecipe recipe(PlanetId id, String name, String archetype) {
-        double gravity = gravity(seed, air);
+        return recipe(id, name, archetype, gravity(false));
+    }
+
+    /** The same with the gravity said, for a moon. */
+    public PlanetRecipe recipe(PlanetId id, String name, String archetype, double gravity) {
         return new PlanetRecipe(id, name, seed, archetype, gravity, air ? List.of() : List.of("no_air"), sea, fluid, new PlanetRecipe.Palette(rock, rock, rock), sky, fog,
                 new PlanetRecipe.Ground(script.land().mid(), 0, 0, rough), script);
     }

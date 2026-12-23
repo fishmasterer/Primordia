@@ -29,10 +29,11 @@ ticked off whole, so a Space page must never sit in the Town chapter.
 
 ## The Space road (`VoyageGuide`)
 
-Pinned: take the Waymarks' marks (n of N), then rekindle the Kiln. Next steps, first undone first, at most three: make
+Pinned: reach the Kiln at the heart of the galaxy and rekindle it. Next steps, first undone first, at most three: make
 the ship, land on a planet, survey a species, found an outpost, meet an empire, sell spice, do a job, chart a star,
-take a mark, then the Kiln. Everything counts for the whole team (`Deeds.teamCount`, `PlanetLife.waymarks`), so a crew
-sees one road. On a planet with life, that planet's firsts take the tracker over (`Voyage.goals`).
+earn the Rift drive (chart 25 stars or make an ally, buy the licence, fit it), then the Kiln. Once it burns: worlds to wake with the
+Kindling, the Heart drive, the next pilot rank. Most counts for the whole team (`Deeds.teamCount`), so a crew sees one road;
+the drive is the pilot's own. On a planet with life, that planet's firsts take the tracker over (`Voyage.goals`).
 
 ## Hooks for work still landing
 

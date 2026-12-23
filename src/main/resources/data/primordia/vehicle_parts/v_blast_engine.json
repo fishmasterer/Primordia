@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Blast engine",
+  "description": "Pulls 50 weight and lets any body drive a heavy vehicle.",
+  "mass": 12,
+  "cost": {"minecraft:blast_furnace": 1, "minecraft:diamond": 2, "minecraft:redstone": 16, "minecraft:piston": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 1,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "engines", "pull": 50},
+  "boxes": [
+    [1, 0, 1, 15, 3, 15, "engine"],
+    [2, 3, 2, 14, 11, 14, "hull"],
+    [1.4, 5, 4, 14.6, 8, 12, "glow", {"do": "flicker", "on": "speed", "from": 0.2, "to": 0.5}],
+    [3, 11, 3, 7, 18, 7, "engine"],
+    [9, 11, 3, 13, 18, 7, "engine"],
+    [4, 11, 9, 12, 14, 13, "engine"]
+  ]
+}

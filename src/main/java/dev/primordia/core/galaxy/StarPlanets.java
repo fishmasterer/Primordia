@@ -70,13 +70,15 @@ public final class StarPlanets {
             Star.Stub stub = world.stub();
             int turn = PlanetCharacters.turn(star, stub.index());
             Climate climate = climate(star.kind(), stub);
-            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address(), stub.index() < star.planets().size() && star.turn() >= 0 ? star.turn() : star.address() * 8);
+            boolean lives = world.moon() && PlanetLives.moonLives(stub.seed());
+            RolledPlanet rolled = world.moon() ? PlanetRoller.moon(stub.seed(), climate, near, star.address(), star.address() * 8, lives)
+                    : PlanetRoller.roll(stub.seed(), climate, near, star.address(), stub.index() < star.planets().size() && star.turn() >= 0 ? star.turn() : star.address() * 8);
             near.add(rolled);
-            PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), star.name() + " " + system.label(stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
+            PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), star.name() + " " + system.label(stub.index()), PlanetFamily.BARREN, rolled.gravity(world.moon())).ofKind(rolled.kind());
             // Hazards are dealt before life, so that what lives there keeps them off.
             int index = out.size();
             PlanetRecipe ground = bare.withHazards(PlanetCharacters.hazards(star, index, climate, bare.hazards(), bare.gravity(), PlanetCharacters.day(star, index), deal));
-            PlanetRecipe.Life life = PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
+            PlanetRecipe.Life life = world.moon() && !lives ? PlanetRecipe.Life.NONE : PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
             PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
             out.add(planet.withSites(PlanetSites.roll(planet, turn)));
         }

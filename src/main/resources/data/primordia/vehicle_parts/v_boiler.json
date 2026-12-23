@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Boiler engine",
+  "description": "Pulls 30 weight and lets any body drive a heavy vehicle.",
+  "mass": 14,
+  "cost": {"minecraft:furnace": 1, "minecraft:iron_ingot": 8, "minecraft:copper_ingot": 6, "minecraft:redstone": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "engines", "pull": 30},
+  "boxes": [
+    [2, 0, 1, 14, 2, 15, "wood"],
+    [2.5, 2, 2, 13.5, 12, 14, "engine"],
+    [2, 3, 5, 14, 11, 6.5, "trim"],
+    [2, 3, 10, 14, 11, 11.5, "trim"],
+    [5, 3.5, 1.4, 11, 8, 2, "glow", {"do": "flicker", "on": "speed", "from": 0.2, "to": 0.5}],
+    [5.5, 12, 10, 9.5, 21, 14, "engine"],
+    [4.8, 20, 9.3, 10.2, 22, 14.7, "trim"]
+  ]
+}

@@ -1,0 +1,72 @@
+package dev.primordia.neoforge.civ;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
+import dev.primordia.core.civ.mood.MoodTuning;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.network.CivTuningPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+import org.slf4j.Logger;
+
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Reads {@code data/primordia/civ_tuning.json}, the civilization stage's own numbers, on load and {@code /reload}. Each
+ * section goes to the pure class that holds it ({@code mood}: {@link MoodTuning}). A data pack replaces the whole file;
+ * a number it leaves out keeps its usual value.
+ */
+public final class CivTuningFile extends SimplePreparableReloadListener<String> {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final ResourceLocation FILE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "civ_tuning.json");
+    private static volatile String text = "{}";
+
+    @Override
+    protected String prepare(ResourceManager resources, ProfilerFiller profiler) {
+        var file = resources.getResource(FILE);
+        if (file.isEmpty()) return "{}";
+        try (Reader r = file.get().openAsReader()) {
+            return JsonParser.parseReader(r).toString();
+        } catch (Exception e) {
+            LOG.error("Could not read {}; the usual numbers are used", FILE, e);
+            return "{}";
+        }
+    }
+
+    @Override
+    protected void apply(String json, ResourceManager resources, ProfilerFiller profiler) {
+        text = json;
+        use(json);
+    }
+
+    /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
+    public static void use(String json) {
+        List<String> problems = new ArrayList<>();
+        Map<String, Double> mood = new LinkedHashMap<>();
+        try {
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            if (root.has("mood")) root.getAsJsonObject("mood").entrySet().forEach(e -> {
+                try {
+                    mood.put(e.getKey(), e.getValue().getAsDouble());
+                } catch (RuntimeException bad) {
+                    problems.add("mood number " + e.getKey() + " is not a number");
+                }
+            });
+        } catch (RuntimeException e) {
+            problems.add("not a JSON object of sections");
+        }
+        MoodTuning.use(MoodTuning.read(mood, problems));
+        for (String p : problems) LOG.warn("{}: {}", FILE, p);
+    }
+
+    public static CivTuningPayload payload() {
+        return new CivTuningPayload(text);
+    }
+}

@@ -331,9 +331,16 @@ public final class WildSpawnGameTests {
                 + ", target " + c.getTarget() + ", path " + (c.getNavigation().isDone() ? "none" : "to " + c.getNavigation().getTargetPos());
     }
 
+    /** Animals other tests left in the arenas near by are prey too. The hunters' tests each run alone, on cleared ground. */
+    private static void clearPrey(GameTestHelper helper) {
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(64))) e.discard();
+    }
+
     /** Who a hunter picks: never its own herd, pets or unmarked creatures, and the hurt one before the healthy one. */
     @GameTest(template = "floor", batch = "food_chain_pick")
     public static void hunterPicksTheWeakest(GameTestHelper helper) {
+        clearPrey(helper);
         CreatureEntity hunter = wildOne(helper, "hexapod", 5101, new BlockPos(1, 2, 1));
         CreatureEntity packmate = wildOne(helper, "hexapod", 5101, new BlockPos(2, 2, 1));
         CreatureEntity healthy = wildOne(helper, "starter", 5102, new BlockPos(4, 2, 4));
@@ -357,8 +364,9 @@ public final class WildSpawnGameTests {
     }
 
     /** A hungry hunter creeps up on an animal that can't get away, catches it, eats, and is then no longer hungry. */
-    @GameTest(template = "floor", batch = "food_chain", timeoutTicks = 600)
+    @GameTest(template = "floor", batch = "food_chain_stalk", timeoutTicks = 600)
     public static void hungryHunterStalksAndEats(GameTestHelper helper) {
+        clearPrey(helper);
         CreatureEntity hunter = wildOne(helper, "hexapod", 5201, new BlockPos(1, 2, 1));
         CreatureEntity prey = wildOne(helper, "starter", 5202, new BlockPos(6, 2, 6));
         prey.setNoAi(true);
@@ -380,8 +388,9 @@ public final class WildSpawnGameTests {
     }
 
     /** The alarm: the herd runs from the hunter as one, and its alpha turns to face it. */
-    @GameTest(template = "floor", batch = "food_chain", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "food_chain_herd", timeoutTicks = 200)
     public static void herdRunsAndTheAlphaStands(GameTestHelper helper) {
+        clearPrey(helper);
         CreatureEntity hunter = wildOne(helper, "hexapod", 5301, new BlockPos(1, 2, 1));
         hunter.setNoAi(true);
         List<CreatureEntity> herd = List.of(wildOne(helper, "starter", 5302, new BlockPos(2, 2, 2)),

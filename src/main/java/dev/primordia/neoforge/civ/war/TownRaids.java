@@ -279,7 +279,7 @@ public final class TownRaids {
 
     static boolean barred(MinecraftServer server, RivalCity c, Town t) {
         boolean ours = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
-        return ours || RivalCities.heldByAnotherNotAtWar(server, c.id(), t.id())
+        return ours || RivalCities.heldByAnother(server, c.id(), t.id())
                 || RivalCities.relation(server, c, t) >= RivalCityRules.TREATY
                 || Sieges.on(server, c.id()).isPresent(); // a besieged city keeps its people home
     }
@@ -466,6 +466,11 @@ public final class TownRaids {
         Plan p = Data.get(server).of(t.id());
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
+        switch (outcome) {
+            case DEFENDED, HELD_AWAY -> dev.primordia.neoforge.civ.Moods.raid(server, t, true);
+            case LOST, LOST_AWAY -> dev.primordia.neoforge.civ.Moods.raid(server, t, false);
+            default -> {}
+        }
         switch (outcome) {
             case DEFENDED -> {
                 RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
