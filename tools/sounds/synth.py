@@ -272,6 +272,78 @@ def proboscis_call(rng, pitch=1.0, length=0.7, rise=True):
 
 # ---- the list -------------------------------------------------------------------------------------------
 
+# ---- the ship in flight (parts-and-flight.md 5b): layers the game mixes by throttle, speed and boost ----------------
+
+def engine_idle(rng):
+    """The idle hum: a low chord with a slow beat, seamless over 4 s."""
+    total = 4.0
+    tt = t(total)
+    beat = 0.8 + 0.2 * np.sin(2 * np.pi * 0.5 * tt)
+    tone = (np.sin(2 * np.pi * 55 * tt) * 0.5 + np.sin(2 * np.pi * 110 * tt) * 0.25 + np.sin(2 * np.pi * 165 * tt) * 0.1
+            + np.sin(2 * np.pi * 220.5 * tt) * 0.05) * beat
+    air = lowpass(noise(rng, total + 0.3), 300)[:len(tt)] * 1.5
+    return norm(loop_seamless(np.concatenate([tone + air, (tone + air)[:int(0.3 * SR)]]), 0.3), 0.6)
+
+
+def engine_thrust(rng):
+    """The thrust layer: a rushing burn over a growl; the game raises its pitch with the throttle. Seamless over 3 s."""
+    total = 3.3
+    burn = bandpass(noise(rng, total), 120, 1500) * 1.4
+    tt = t(total)
+    growl = np.sign(np.sin(2 * np.pi * 82.5 * tt)) * 0.12 * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * tt))
+    growl = lowpass(growl, 500)
+    return norm(loop_seamless(mix(burn, growl)), 0.7)
+
+
+def engine_boost(rng):
+    """The boost roar: a wide, hard burn with crackle. Seamless over 2 s."""
+    total = 2.3
+    roar = bandpass(noise(rng, total), 60, 3000) * 1.2
+    crackle = np.zeros(int(total * SR))
+    for at in rng.uniform(0, total - 0.05, 40):
+        c = highpass(noise(rng, 0.02), 1500) * env(int(0.02 * SR), 0.001, 0.008, 3) * rng.uniform(0.3, 0.9)
+        crackle += place(c, at, total)
+    return norm(loop_seamless(mix(roar, crackle)), 0.75)
+
+
+def deep_hum(rng):
+    """The hull in the Deep, where there is no wind: a dark drone, seamless over 4 s."""
+    total = 4.3
+    tt = t(total)
+    drone = np.sin(2 * np.pi * 41.25 * tt) * 0.5 + np.sin(2 * np.pi * 61.875 * tt) * 0.2
+    drone *= 0.85 + 0.15 * np.sin(2 * np.pi * 0.25 * tt)
+    rumble = lowpass(noise(rng, total), 90) * 3
+    return norm(loop_seamless(mix(drone, rumble)), 0.6)
+
+
+def spool(rng):
+    """A star drive charging: a bright whine with a fast shimmer; the game raises it as the charge climbs. Seamless over 2 s."""
+    total = 2.2
+    tt = t(total)
+    whine = (np.sin(2 * np.pi * 330 * tt) * 0.4 + np.sin(2 * np.pi * 495 * tt) * 0.2 + np.sin(2 * np.pi * 662 * tt) * 0.1)
+    whine *= 0.75 + 0.25 * np.sin(2 * np.pi * 12 * tt)
+    hiss = bandpass(noise(rng, total), 2000, 6000) * 0.08
+    return norm(loop_seamless(mix(whine, hiss)), 0.6)
+
+
+def jump(rng):
+    """The jump itself: a falling boom with a rushing tail."""
+    total = 1.6
+    n = int(total * SR)
+    boom = sine(np.linspace(110, 30, n), total) * env(n, 0.005, 0.5, 3)
+    rush = bandpass(noise(rng, total), 200, 3000) * env(n, 0.02, 0.9, 3) * 0.6
+    return norm(fade(mix(boom, rush), 0.05), 0.85)
+
+
+def gear(rng):
+    """Landing gear moving: a short servo whirr and a clunk."""
+    total = 0.7
+    n = int(0.45 * SR)
+    whirr = sine(np.linspace(260, 420, n), 0.45) * 0.25 * env(n, 0.03, 0.4, 1.5)
+    clunk = lowpass(noise(rng, 0.12), 700) * env(int(0.12 * SR), 0.002, 0.04, 3) * 5
+    return norm(fade(mix(whirr, place(clunk, 0.45, total)), 0.02), 0.7)
+
+
 def render():
     """(file path under sounds/, seed, function) for every file."""
     S = {}
@@ -302,6 +374,13 @@ def render():
         S[f"voice/proboscis/call{i + 1}"] = (220 + i, lambda r, i=i: proboscis_call(r, 0.9 + 0.1 * i, 0.6 + 0.1 * i, True))
     for i in range(2):
         S[f"voice/proboscis/drone{i + 1}"] = (230 + i, lambda r, i=i: proboscis_call(r, 0.6 + 0.08 * i, 1.1, False))
+    S["ship/engine_idle"] = (240, engine_idle)
+    S["ship/engine_thrust"] = (241, engine_thrust)
+    S["ship/engine_boost"] = (242, engine_boost)
+    S["ship/deep_hum"] = (243, deep_hum)
+    S["ship/spool"] = (244, spool)
+    S["ship/jump"] = (245, jump)
+    S["ship/gear"] = (246, gear)
     S.update(voices.render())
     import palette  # the interface, reward and stage-change family (cohesion step 10)
     S.update(palette.render())
@@ -330,7 +409,10 @@ def write_ogg(x, path, wav_dir=None):
 def main():
     wav_dir = sys.argv[sys.argv.index("--wav") + 1] if "--wav" in sys.argv else None
     total = 0
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
     for name, (seed, fn) in render().items():
+        if not name.startswith(only):
+            continue
         x = fn(np.random.default_rng(seed))
         p = OUT / (name + ".ogg")
         write_ogg(x, p, wav_dir)

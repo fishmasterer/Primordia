@@ -62,7 +62,7 @@ public final class SpawnProbe {
     }
 
     public static TimeOfDay time(ServerLevel level) {
-        return level.dimensionType().hasFixedTime() ? null : TimeOfDay.of(level.getDayTime());
+        return level.dimensionType().hasFixedTime() ? null : TimeOfDay.of(dev.primordia.neoforge.worldgen.PlanetDays.hours(level));
     }
 
     public static Weather weather(ServerLevel level) {

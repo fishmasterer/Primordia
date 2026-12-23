@@ -17,13 +17,26 @@ package dev.primordia.core.terrain;
  * @param peaks     how high the ranges stand, 0 for none
  * @param range     the share of the planet the ranges cover, 0 to 1
  * @param terrace   the height of a step where the land is cut in steps, 0 where it is smooth
+ * @param form      the one big shape the land is bent into ({@link LandForm}); {@link LandForm#PLAIN} for none, as on
+ *                  every planet saved before there were forms
  */
 public record Land(long seed, double low, double mid, double high, int scale, double hills, int hillScale, double warp,
-                   double peaks, double range, double terrace) {
+                   double peaks, double range, double terrace, LandForm form) {
     public Land {
+        if (form == null) form = LandForm.PLAIN;
         if (low > mid || mid > high) throw new IllegalArgumentException("Land: " + low + ", " + mid + ", " + high + " must rise");
         if (scale < 16 || hillScale < 8) throw new IllegalArgumentException("Land: scales of " + scale + " and " + hillScale + " are too small");
         if (hills < 0 || warp < 0 || peaks < 0 || terrace < 0 || range < 0 || range > 1) throw new IllegalArgumentException("Land: a height below 0");
+    }
+
+    /** Plain ground with no form, as every planet had before there were forms. */
+    public Land(long seed, double low, double mid, double high, int scale, double hills, int hillScale, double warp, double peaks, double range, double terrace) {
+        this(seed, low, mid, high, scale, hills, hillScale, warp, peaks, range, terrace, LandForm.PLAIN);
+    }
+
+    /** The same land bent into another form. */
+    public Land with(LandForm form) {
+        return new Land(seed, low, mid, high, scale, hills, hillScale, warp, peaks, range, terrace, form);
     }
 
     /** The plain ground's height at x, z. */
@@ -42,6 +55,7 @@ public record Land(long seed, double low, double mid, double high, int scale, do
                 h += peaks * mask * (crest * crest * 0.75 + crest * spur * 0.25);
             }
         }
+        h = form.apply(this, x, z, wx, wz, h);
         if (terrace > 0) {
             // Flat treads with a steep riser in the last quarter of each step.
             double step = Math.floor(h / terrace), in = h / terrace - step;
@@ -51,11 +65,11 @@ public record Land(long seed, double low, double mid, double high, int scale, do
     }
 
     public double min() {
-        return low - hills - terrace;
+        return form.min(this, low - hills) - terrace;
     }
 
     public double max() {
-        return high + hills + peaks + terrace;
+        return form.max(this, high + hills + peaks) + terrace;
     }
 
     /** Smooth noise, about -1 to 1, of its own for each {@code channel}. */
