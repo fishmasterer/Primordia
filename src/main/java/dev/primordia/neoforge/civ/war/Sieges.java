@@ -309,6 +309,8 @@ public final class Sieges {
         boolean strongPoint;
         boolean spawned, gatesShut, rallied, yielded;
         int garrison, bellTicks, sallyTicks;
+        /** How long the last stand has gone on past dawn (memory-only: after a restart nobody is there, and dawn ends it). */
+        int overtime;
         boolean secondBell, reliefDone;
         /** This second: whether the town has someone in the square, and whether a standing defender holds it (memory-only, for the bar). */
         boolean inSquare, guarded;
@@ -642,8 +644,14 @@ public final class Sieges {
             return;
         }
         if (!night) {
-            dawn(server, s, c, town.get());
-            return;
+            Night n = nights.get().get(s.city);
+            if (n == null || !SiegeRules.dawnWaits(s.phase, !attackers(server, level, Geo.of(server, c), town.get()).isEmpty(), n.overtime)) {
+                dawn(server, s, c, town.get());
+                return;
+            }
+            if (n.overtime == 0) tell(server, town.get(), Notify.text("civ.sieges.dawn_held", c.name(), SiegeRules.OVERTIME / SiegeRules.MINUTE).withStyle(ChatFormatting.GOLD));
+            if (n.overtime == SiegeRules.OVERTIME - SiegeRules.MINUTE) tell(server, town.get(), Notify.text("civ.sieges.dawn_soon", c.name()).withStyle(ChatFormatting.YELLOW));
+            n.overtime += SECOND;
         }
         fight(server, level, s, c, town.get());
     }

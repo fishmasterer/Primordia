@@ -94,6 +94,14 @@ public final class SiegeRules {
 
     // ---- the night --------------------------------------------------------------------------------------------------
 
+    /** A last stand that has begun goes on this long after dawn, so the clock can't take the chief from under a party that got that far. */
+    public static final int OVERTIME = 5 * MINUTE;
+
+    /** Whether dawn waits: the chief is out or has yielded, somebody of the party is still there, and there is time left. */
+    public static boolean dawnWaits(Phase phase, boolean party, int overtime) {
+        return (phase == Phase.CAPTAIN || phase == Phase.BELL) && party && overtime < OVERTIME;
+    }
+
     /** If dawn comes first: half the meter is kept for the next night if the War Banner still stands, else nothing. */
     public static double kept(double meter, boolean bannerStands) {
         return bannerStands ? meter / 2 : 0;

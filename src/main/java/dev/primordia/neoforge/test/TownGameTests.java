@@ -1343,6 +1343,9 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
         helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN, "The captain's stand: " + siege.phase());
         var chief = dev.primordia.neoforge.civ.war.Sieges.forTestsChief(level, cityId).orElseThrow();
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
+        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN && dev.primordia.neoforge.civ.war.Sieges.forTestsChief(level, cityId).orElse(null) == chief,
+                "Dawn waits for a last stand that has begun");
         chief.invulnerableTime = 0;
         chief.hurt(level.damageSources().playerAttack(p), 1000);
         helper.assertTrue(chief.isAlive() && !chief.isDowned() && Math.abs(chief.getHealth() - chief.getMaxHealth() * 0.25) < 0.01, "The chief yields at a quarter");
@@ -1405,6 +1408,17 @@ public final class TownGameTests {
         var siege = dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).orElseThrow();
         helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED && Math.abs(siege.meter() - 0.3) < 1e-9,
                 "Dawn keeps half: " + siege.meter());
+        // A last stand nobody of the party is at ends with the night like the rest.
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(helper.getLevel(), cityId)) { g.invulnerableTime = 0; g.hurt(helper.getLevel().damageSources().playerAttack(p), 1000); }
+        dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, cityId, 0.9999);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN, "The last stand: " + siege.phase());
+        p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 400.5);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
+        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED, "With nobody there dawn ends it: " + siege.phase());
         helper.setBlock(new BlockPos(1, 1, 6), Blocks.AIR);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty(), "The banner down ends it");
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, false), "No declaring at night");

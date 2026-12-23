@@ -1150,6 +1150,9 @@ public final class CivTests {
                 SiegeRules.beat(0.49, 0.5) == SiegeRules.Beat.RALLY && SiegeRules.beat(0.99, 1) == SiegeRules.Beat.CAPTAIN
                         && SiegeRules.beat(0.6, 0.7) == SiegeRules.Beat.NONE);
         check("dawn keeps half the meter only if the banner stands", SiegeRules.kept(0.8, true) == 0.4 && SiegeRules.kept(0.8, false) == 0);
+        check("dawn waits for a last stand while somebody is there, and not for ever", SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, true, 0)
+                && SiegeRules.dawnWaits(SiegeRules.Phase.BELL, true, 0) && !SiegeRules.dawnWaits(SiegeRules.Phase.OPEN, true, 0)
+                && !SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, false, 0) && !SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, true, SiegeRules.OVERTIME));
         double fast = SiegeRules.gateTick(0, true, true, false, 20);
         check("a second at a stone gate is 20 ticks of it", Math.abs(fast - 20.0 / 4800) < 1e-12);
         check("a second in the square is 20 ticks of it",
