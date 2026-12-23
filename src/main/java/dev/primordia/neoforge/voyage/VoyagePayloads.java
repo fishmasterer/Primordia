@@ -444,6 +444,15 @@ public final class VoyagePayloads {
     }
 
     /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
+    /** Client → server: the pilot pressed the mark key (the server finds what is on their line). */
+    public record Mark() implements CustomPacketPayload {
+        public static final Type<Mark> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_mark"));
+        public static final StreamCodec<ByteBuf, Mark> STREAM_CODEC = StreamCodec.unit(new Mark());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public record AskDock() implements CustomPacketPayload {
         public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));
         public static final StreamCodec<ByteBuf, AskDock> STREAM_CODEC = StreamCodec.unit(new AskDock());

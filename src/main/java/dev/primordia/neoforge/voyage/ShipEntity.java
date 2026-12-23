@@ -455,6 +455,21 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_KNOCKED, packed);
     }
 
+    /** Holds every knocked-out pip out for this many more ticks (server): an AI ship under fire doesn't mend. */
+    void delayKnocks(int ticks) {
+        for (var list : knocks.values()) list.replaceAll(t -> t + ticks);
+    }
+
+    /** Where in the world a system's first module is, for the ring aimed fire shows; empty if it has none. */
+    public java.util.Optional<Vec3> systemAt(PowerSystem sys) {
+        for (var placed : design.modules()) {
+            if (!placed.variant().flatMap(PowerSystem::of).filter(sys::equals).isPresent()) continue;
+            double[] m = ShipMesh.middle(design, placed);
+            return java.util.Optional.of(position().add(new Vec3(m[0], m[1], m[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)));
+        }
+        return java.util.Optional.empty();
+    }
+
     /** The system whose module is nearest a point in the world, of those that draw power; empty for a ship with none. */
     public java.util.Optional<PowerSystem> nearestSystem(Vec3 at) {
         PowerSystem best = null;
@@ -1432,6 +1447,7 @@ public class ShipEntity extends LivingEntity {
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
             if (owner == null) mendKnocks(false); // a player's ship mends with the rest of its second (ShipTools.second)
+            Marks.second((ServerLevel) level(), this);
             onSecond((ServerLevel) level());
         }
     }
