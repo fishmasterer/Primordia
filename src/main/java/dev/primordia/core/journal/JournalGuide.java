@@ -247,6 +247,12 @@ public final class JournalGuide {
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+            new Page("town_wars", "War with another town", List.of(
+                    "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Open the Hall's Towns button and name that town your rival. A full day later you can declare war.",
+                    "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
+                    "It is fought at the first dusk after one of the defenders is online at midday, or after 3 days without one. Hold the square until the meter fills. Dawn means the defenders held.",
+                    "Nobody dies: a beaten fighter gets up on their own side's ground, drops nothing, and counts in the square again after 20 seconds. One siege ends the war.",
+                    "Your Town Hall, buildings, chests, land and home cities are always safe. A home city is a Charter city, one within 256 blocks of your Hall, or one of the first two you won.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "By day, use your War Banner to open the siege camp. Your crews assemble vehicles there from your town's blueprints, at a Workshop's cost and time. A war party has three places for vehicles with a siege part or plating.",
                     "A ram breaks a gate and a catapult hits engines. A bolt thrower shoots where its rider looks. Bring a siege tower to a shut gate's side of the wall and use it: it takes you over to the winch, and 10 seconds there open the gate.",
@@ -516,7 +522,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

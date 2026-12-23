@@ -325,7 +325,7 @@ public final class Towns {
             var s = data.existing(b.city(), town);
             int dx = c.get().x() - t.hall().x(), dz = c.get().z() - t.hall().z();
             int cap = dev.primordia.core.civ.rival.AtlasView.loyaltyCap(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c.get(), t),
-                    dev.primordia.neoforge.civ.rival.RivalCities.heldByAnotherNotAtWar(server, b.city(), town)).value();
+                    dev.primordia.neoforge.civ.rival.RivalCities.heldByAnother(server, b.city(), town)).value();
             cities.add(new dev.primordia.core.civ.CivGuide.City(c.get().name(), c.get().trait(), s.map(x -> x.met()).orElse(false),
                     b.hook() != dev.primordia.core.civ.SpireRules.Hook.OUT, s.map(x -> x.loyalty()).orElse(0), cap,
                     dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, b.city(), town), guests.contains(b.city()),
