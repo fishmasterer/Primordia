@@ -206,6 +206,12 @@ public final class ColonyThreats {
             }
             return false;
         }
+        // A raider that left with its chunk wasn't beaten: flying off until the party unloads is not answering, so the turrets settle it.
+        if (s.party.stream().anyMatch(ColonyThreats::unloaded)) {
+            if (!s.stolen) settle(server, o, s.kind, s);
+            else Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+            return true;
+        }
         if (s.kind == Threats.Kind.RAID) return raid(server, s, o, level, core, near, members);
         List<CreatureEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved()).map(CreatureEntity.class::cast).toList();
         if (alive.isEmpty()) {
@@ -235,6 +241,11 @@ public final class ColonyThreats {
         if (!there || ++s.held < HOLD) return false;
         settle(server, o, s.kind);
         return true;
+    }
+
+    /** Whether one of a threat's party went with its chunk, not brought down or sent away. */
+    private static boolean unloaded(LivingEntity c) {
+        return c.getRemovalReason() != null && !c.getRemovalReason().shouldDestroy();
     }
 
     private static void shoot(ServerLevel level, Outpost o, List<? extends LivingEntity> raiders, Strike s) {
@@ -300,7 +311,7 @@ public final class ColonyThreats {
         List<Voids.CorsairEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved() && c instanceof Voids.CorsairEntity)
                 .map(Voids.CorsairEntity.class::cast).toList();
         List<Voids.CorsairEntity> raiders = alive.stream().filter(c -> c.kind() == ShipKind.RAIDER).toList();
-        if (alive.isEmpty() || !s.stolen && raiders.isEmpty()) {
+        if (!s.stolen && (alive.isEmpty() || raiders.isEmpty())) {
             // Every thief down before it took anything: the rest break off.
             Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.beaten", Climates.name(o.planet()));
             return true;
