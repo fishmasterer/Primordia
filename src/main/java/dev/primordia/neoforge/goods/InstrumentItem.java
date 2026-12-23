@@ -40,6 +40,7 @@ public class InstrumentItem extends Item {
             if (RivalMusic.played(sp, kind)) cooldown = CALL_COOLDOWN;
             else {
                 RivalMusic.phrase(sp.serverLevel(), sp.position(), kind, 1.0f);
+                dev.primordia.neoforge.voyage.people.PeopleDeals.played(sp); // a performance at a planet's camp fire
                 HideDrumItem.dance(sp);
                 rouse(sp, kind);
             }

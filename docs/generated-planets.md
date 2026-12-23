@@ -263,7 +263,7 @@ handoff folder) is the design; P4 to P7 draw, people and fill what this deals.
   (`RivalCityLayout.footprint(TOWN)`); a nations world three to five, 300 apart, held by two or three nations, each
   holding the cities nearest its first. No room for cities: camps. No room for a camp: wild. The people are one
   species on a body with hands (ape, monkey or rearer, one no wild species there has where it can), in a coat no wild
-  species there wears (`PlanetNatives.peopleBody`, `peopleCoat`). A tribe's camps are built, lived in and met as
+  species there wears (`PlanetNatives.peopleBody`, `peopleCoat`). A tribe's camps are built, lived in, met and dealt with as
   [planet peoples](planet-peoples.md) says.
 - **Day.** Half a red star's planets are locked: the sun stands at dusk, behind the planet, or at noon over the pads, in
   turn, so no two locked worlds near each other match (a locked night world is dark). Other days are 12,000, 16,000,

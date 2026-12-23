@@ -163,7 +163,12 @@ public final class ColonyRules {
     }
 
     public static int colonists(Outpost o) {
-        return FIRST_COLONISTS + COLONISTS_PER_HOUSE * o.count(TownBuilding.HOUSE);
+        return colonists(o, 0);
+    }
+
+    /** The same with camps of the planet's people Friendly with the town: each one a free House's worth of hands. */
+    public static int colonists(Outpost o, int friendCamps) {
+        return FIRST_COLONISTS + COLONISTS_PER_HOUSE * (o.count(TownBuilding.HOUSE) + Math.max(0, friendCamps));
     }
 
     /** Lots the route can carry in a day: its own, a Market's, and a parked ship's ({@link ShipRules#routeLots}). */

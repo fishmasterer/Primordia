@@ -20,6 +20,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue BOARDING;
+    public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
@@ -49,6 +50,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
+    public static final ModConfigSpec.BooleanValue SHARED_SHELF;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
@@ -86,6 +88,8 @@ public final class PrimordiaConfig {
                 .define("raids", true);
         BOARDING = b.comment("Boarding AI ships that are adrift. Off: an adrift ship only offers terms (cargo for passage).")
                 .define("boarding", true);
+        BOARDINGS = b.comment("Boardings that can be on at once. Each draws an adrift ship's rooms in a plot of its own until it ends.")
+                .defineInRange("boardings", 4, 1, 64);
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
@@ -162,6 +166,8 @@ public final class PrimordiaConfig {
                 "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
         CLUE_HELP = b.comment("The galaxy map dims the stars a hunt's clues rule out, from what your team has charted.",
                 "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
+        SHARED_SHELF = b.comment("The journal's Catalogue has a shared shelf: creature, vehicle and ship designs players chose to share, for others to copy.",
+                "Off: nothing can be shared and the shelf is not shown. What is on it is kept.").define("sharedShelf", true);
         SPEC = b.build();
     }
 

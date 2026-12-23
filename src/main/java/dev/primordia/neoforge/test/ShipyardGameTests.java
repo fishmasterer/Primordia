@@ -554,7 +554,7 @@ public final class ShipyardGameTests {
     public static void modulesLoadAndSyncAsContent(GameTestHelper helper) {
         var report = ContentPipeline.INSTANCE.report("ship_modules").orElseThrow();
         helper.assertTrue(report.problems().isEmpty() && report.loaded() == Modules.BUNDLED.size(), "Every module file loads: " + report.summary());
-        helper.assertTrue(ContentPipeline.INSTANCE.syncPayload().content().get("ship_modules").size() == Modules.BUNDLED.size(), "And goes to clients");
+        helper.assertTrue(ContentPipeline.INSTANCE.syncPayload().content().get("ship_modules").isEmpty(), "A client has the mod's own modules, so none are sent");
         for (var e : Modules.all().entrySet()) for (String id : e.getValue().cost().keySet())
             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)),
                     e.getKey() + " costs an item there is: " + id);
