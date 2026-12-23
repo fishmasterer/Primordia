@@ -5,6 +5,8 @@ import dev.primordia.api.event.SystemEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.galaxy.Asteroids;
 import dev.primordia.core.galaxy.DeepRules;
+import dev.primordia.core.galaxy.DriveRange;
+import java.util.Optional;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.tribe.Tribe;
@@ -366,7 +368,10 @@ public final class DeepGameTests {
                 .thenSucceed();
     }
 
-    /** A warp asks for the hop's drive and fuel, takes ten seconds, and stops if the pilot gets up; a black hole asks for its key. */
+    /**
+     * A warp asks for the hop's drive and energy (or hull to pay what the tank can't), spools by the drive's power, and stops
+     * if the pilot gets up while it spools; a black hole asks for its key.
+     */
     @GameTest(template = "floor", batch = "deep_warp", timeoutTicks = 60000)
     public static void aShipWarpsToAnotherStarAndThroughABlackHole(GameTestHelper helper) {
         Crew c = new Crew(helper);
@@ -388,18 +393,23 @@ public final class DeepGameTests {
             check(helper, !Warps.choose(p, "#" + near.address()), "Not from the ground");
             c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5);
             check(helper, !Warps.choose(p, "#" + near.address()), "Not with a drive that never leaves its star");
-            c.refit(ShipPart.DEEP_DRIVE, 1);
-            check(helper, !Warps.choose(p, "#" + near.address()) && !Warps.choose(p, "#9999"), "Not without the fuel, nor to nowhere");
+            c.refit(ShipPart.DEEP_DRIVE, 0);
+            c.ship().setHealth(c.ship().getMaxHealth() * 0.15f);
+            check(helper, !Warps.choose(p, "#" + near.address()) && !Warps.choose(p, "#9999"), "Not with an empty tank and a hull too weak to pay, nor to nowhere");
+            c.ship().setHealth(c.ship().getMaxHealth());
             c.refit(ShipPart.DEEP_DRIVE, 3);
             check(helper, Warps.choose(p, "#" + near.address()) && !Warps.choose(p, "#" + near.address()), "The warp begins, once");
-            check(helper, Warps.forTestsWait(p) == DeepRules.WARP, "Ten seconds with the drive at full power: " + Warps.forTestsWait(p));
+            int spool = dev.primordia.core.voyage.ship.StarTravel.spoolTicks(1, 0);
+            check(helper, Warps.forTestsWait(p) == spool, "Eight seconds with the drive at full power: " + Warps.forTestsWait(p));
+            c.ship().hurt(p.damageSources().generic(), 1);
+            check(helper, Warps.forTestsWait(p) == spool, "A hit before any charge sets nothing back: " + Warps.forTestsWait(p));
             check(helper, p.level() == helper.getLevel() && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == 3, "Nothing has been spent yet");
             p.stopRiding();
             Warps.forTestsHurry(p);
             check(helper, p.level() == helper.getLevel() && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == 3, "Getting up stops it, for nothing");
             p.startRiding(c.ship(), true);
             c.ship().kill();
-            check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == DeepRules.WARP * 2, "Crippled it takes twice as long, and still gets there: " + Warps.forTestsWait(p));
+            check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == spool * 2, "Crippled it takes twice as long, and still gets there: " + Warps.forTestsWait(p));
             p.stopRiding();
             Warps.forTestsHurry(p);
             c.ship().setHealth(c.ship().getMaxHealth());
@@ -407,7 +417,7 @@ public final class DeepGameTests {
             p.startRiding(c.ship(), true);
             int drive = dev.primordia.core.voyage.ship.PowerSystem.DRIVE.ordinal();
             check(helper, ShipTools.shiftPower(p, drive, true) && ShipTools.shiftPower(p, drive, true) && !ShipTools.shiftPower(p, drive, true), "Two pips past full, and no more");
-            check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == DeepRules.WARP * 6 / 10, "And again, in six seconds: " + Warps.forTestsWait(p));
+            check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == dev.primordia.core.voyage.ship.StarTravel.spoolTicks(1, 2), "And again, in five seconds: " + Warps.forTestsWait(p));
         }).run();
         helper.startSequence()
                 .thenWaitUntil(() -> check(helper, Crew.ready(deep, out[0], out[2]) && Crew.ready(deep, rim.x() + rim.air() + 30, rim.z()) && Crew.ready(deep, beyond[0], beyond[1]), "Waiting for the way to load"))
@@ -434,6 +444,66 @@ public final class DeepGameTests {
                     check(helper, Warps.choose(p, "home"), "Home from there, whatever the range and the fuel");
                     Warps.forTestsHurry(p);
                     check(helper, Deep.systemOf(p).orElseThrow().equals(home), "At the home star");
+                }))
+                .thenExecute(c::cleanUp).thenSucceed();
+    }
+
+    /**
+     * Star travel's own rules: a hop the tank can't pay comes off the hull, a hit halfway through the spool sets it back by
+     * half, the reactor refills the tank after a quiet spell, and a star past reach is a route of hops.
+     */
+    @GameTest(template = "floor", batch = "deep_travel", timeoutTicks = 60000)
+    public static void starTravelSpoolsPaysAndPlots(GameTestHelper helper) {
+        Crew c = new Crew(helper);
+        ServerPlayer p = c.p;
+        ServerLevel deep = Deep.level(p.server);
+        var galaxy = Galaxies.galaxy(p.server);
+        Star home = galaxy.home(), near = galaxy.role(Star.Role.NEAR);
+        double[] out = Deep.layout(p.server, near).arrival(home.x() - near.x(), home.y() - near.y());
+        int spool = dev.primordia.core.voyage.ship.StarTravel.spoolTicks(1, 0);
+        float[] hull = new float[1];
+        int[] tank = new int[1];
+        step(c, () -> {
+            c.hold(deep, out[0], out[2]);
+            c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5);
+            c.refit(ShipPart.DEEP_DRIVE, 0);
+            hull[0] = c.ship().getMaxHealth();
+            check(helper, Warps.choose(p, "#" + near.address()), "An empty tank still warps while the hull can pay");
+        }).run();
+        helper.startSequence()
+                .thenExecuteAfter(spool / 2, step(c, () -> {
+                    int before = Warps.forTestsWait(p);
+                    c.ship().hurt(p.damageSources().generic(), 1);
+                    hull[0] = c.ship().getHealth();
+                    int after = Warps.forTestsWait(p);
+                    check(helper, Math.abs(after - (spool - (spool - before) / 2)) <= 1, "A hit halfway loses half the charge: " + before + " to " + after);
+                    Warps.forTestsHurry(p);
+                }))
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, out[0], out[2]) && p.level() == deep && c.seated(), "Waiting for the warp"))
+                .thenExecute(step(c, () -> {
+                    int cost = DriveRange.cost(home.distance(near));
+                    float want = hull[0] - (float) (cost * dev.primordia.core.voyage.ship.StarTravel.HULL_A_UNIT * c.ship().getMaxHealth());
+                    check(helper, Math.abs(c.ship().getHealth() - want) < 0.01, "The hull paid " + cost + " units: " + c.ship().getHealth() + ", not " + want);
+                    tank[0] = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().hundredths();
+                    check(helper, tank[0] < 10, "And the tank is still all but empty: " + tank[0]);
+                    c.ship().forTestsQuiet();
+                }))
+                .thenExecuteAfter(45, step(c, () -> {
+                    int now = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().hundredths();
+                    check(helper, now >= tank[0] + dev.primordia.core.voyage.ship.StarTravel.recharge(c.ship().stats().powerMade(), false), "After a quiet spell the reactor fills the tank: " + tank[0] + " to " + now);
+                    // A star past reach, through stars the team knows.
+                    Star from = Warps.here(p);
+                    double reach = Jumps.reach(p);
+                    Optional<Star> far = galaxy.stars().stream().filter(s -> Galaxies.known(p).getOrDefault(s.address(), dev.primordia.core.galaxy.Charting.State.UNKNOWN)
+                            != dev.primordia.core.galaxy.Charting.State.UNKNOWN && s.distance(from) > reach && Warps.plot(p, from, s).filter(r -> r.hops() > 1).isPresent()).findFirst();
+                    check(helper, far.isPresent(), "There is a star past reach with a route");
+                    c.refit(ShipPart.DEEP_DRIVE, 3);
+                    check(helper, Warps.choose(p, "#" + far.get().address()) && !Warps.forTestsRoute(p).isEmpty() || Warps.plot(p, from, far.get()).orElseThrow().hops() == 1,
+                            "Picking it plots the route and starts the first hop");
+                    check(helper, Warps.forTestsWait(p) > 0, "The first hop spools");
+                    p.stopRiding();
+                    Warps.forTestsHurry(p);
+                    check(helper, Warps.forTestsRoute(p).isEmpty(), "Getting up ends the route, for nothing");
                 }))
                 .thenExecute(c::cleanUp).thenSucceed();
     }

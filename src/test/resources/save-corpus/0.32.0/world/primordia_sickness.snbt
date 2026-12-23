@@ -1,0 +1,27 @@
+{
+    Cases: [
+        {
+            DaysLeft: 3,
+            Destroyed: 2,
+            Healthy: 1,
+            Mustered: 7,
+            Planet: "primordia:galaxy/112/2",
+            Seen: 1b,
+            SeenBy: [
+                "1d2b8f0e-6a3c-4f51-9a7e-0c4b2d6e8f10"
+            ],
+            Species: "64d38918-b9d7-5d6c-f3df-28541d2fc301",
+            Start: 41L,
+            Town: "1d2b8f0e-6a3c-4f51-9a7e-0c4b2d6e8f10"
+        }
+    ],
+    DataVersion: 1,
+    Gone: {
+        "primordia:galaxy/112/3": [
+            "0b5e2c11-7d4a-4e1f-8c3b-5a6d7e8f9a01"
+        ]
+    },
+    LastStart: {
+        "1d2b8f0e-6a3c-4f51-9a7e-0c4b2d6e8f10": 41L
+    }
+}

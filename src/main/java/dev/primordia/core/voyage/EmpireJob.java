@@ -36,14 +36,24 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         CORSAIRS("corsairs", true),
         /** Meet an empire. */
         CONTACT("contact", true),
-        /** Find what the giver lost on the planet {@code target} (a dimension id) by its clues, and bring it back. */
+        /** Find what the giver lost on the planet {@code target} (a dimension id) by its clues, and bring it back: Spore's relic fetch. */
         FETCH("fetch", true),
-        // Written, and never offered until what they ask for is in the game.
-        TERRAFORM("terraform", false), CURE("cure", false), ESCORT("escort", false),
+        /** Raise a planet of theirs in two steps, as in Spore: its climate to {@code base}'s level, then life to hold it there ({@code need} 2). */
+        TERRAFORM("terraform", true),
+        /** Cure the sickness on a planet ({@link Sickness}); it fails if the sickness does. */
+        CURE("cure", true),
+        /**
+         * Fly beside one of their ships from their home star to the target star. {@code base} is the first day it may
+         * start, after one was lost.
+         */
+        ESCORT("escort", true),
         /** Find a ship adrift at the star {@code target} (an address) by its clues, and bring back its log. */
-        SEEK("seek", true);
+        SEEK("seek", true),
+        /** Bring an animal, a plant or a spice to one of their planets, Spore's other fetches: the target is "kind|what|to|from". */
+        BRING("bring", true);
 
         public final String id;
+        /** Whether it is offered: a kind can be written before what it asks for is in the game. */
         public final boolean live;
 
         Kind(String id, boolean live) {
