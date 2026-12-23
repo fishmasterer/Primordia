@@ -278,8 +278,9 @@ public final class PlanetLifeGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(level.getGameTime() - since[0] > 400, "Riding"))
                 .thenExecute(() -> {
                     CreatureEntity c = giant[0];
+                    // Held up by the ground it is only helped along once 24 behind, and that is looked at every five seconds.
                     double off = Math.abs(loop.ahead(loop.nearest(c.getX(), c.getZ()), loop.along(level.getGameTime())));
-                    helper.assertTrue(c.isAlive() && a.getVehicle() == c && b.getVehicle() == c && off < 20, "Twenty seconds on it still carries them, " + off + " off its time");
+                    helper.assertTrue(c.isAlive() && a.getVehicle() == c && b.getVehicle() == c && off < 32, "Twenty seconds on it still carries them, " + off + " off its time");
                     // Somebody claims ground on its way.
                     GiantLoop.Spot on = loop.at(loop.along(level.getGameTime()) + 300);
                     ChunkRef chunk = ChunkRef.ofBlock(id, (int) Math.floor(on.x()), (int) Math.floor(on.z()));
