@@ -167,6 +167,15 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
      * Marks a study-ladder rung of a species reached (0.18). Returns this journal if the species is unknown or the
      * rung was already reached; {@link dev.primordia.core.progress.StudyLadder#pay} says what it is worth.
      */
+    /** A met species studied at a ship's Lab bench; one not met, or studied there already, changes nothing. */
+    public Journal studyAboard(String speciesId) {
+        SpeciesRecord r = species.get(speciesId);
+        if (r == null || dev.primordia.core.progress.StudyLadder.aboard(r.study())) return this;
+        Map<String, SpeciesRecord> m = new HashMap<>(species);
+        m.put(speciesId, r.withStudiedAboard());
+        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle, bodies, extras);
+    }
+
     public Journal study(String speciesId, dev.primordia.core.progress.StudyLadder.Rung rung) {
         SpeciesRecord r = species.get(speciesId);
         if (r == null || r.studied(rung)) return this;

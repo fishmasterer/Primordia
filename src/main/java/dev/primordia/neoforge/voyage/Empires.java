@@ -803,6 +803,7 @@ public final class Empires {
         t.put("Asks?", asks);
         t.put("News", news(p));
         EmpireHails.screen(t, p, town, planetId, empireId, e);
+        if (!Talks.remote(planetId)) Ledgers.post(p, town, planetId); // being there writes the Ledger; a call from afar doesn't
         return t;
     }
 

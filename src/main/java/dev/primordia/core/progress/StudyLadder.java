@@ -42,6 +42,16 @@ public final class StudyLadder {
     /** DNA for finishing a species' whole ladder. */
     public static final int COMPLETE_DNA = 40;
 
+    /**
+     * Not a rung: the species was studied at a ship's Lab bench (docs/ship-interiors.md). It opens the field notes a first
+     * befriending opens, pays nothing, and lies outside {@link #FULL}, so the ladder neither counts nor pays it.
+     */
+    public static final int ABOARD = 1 << 15;
+
+    public static boolean aboard(int mask) {
+        return (mask & ABOARD) != 0;
+    }
+
     public static boolean has(int mask, Rung r) {
         return (mask & r.bit()) != 0;
     }

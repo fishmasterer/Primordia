@@ -33,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.opengl.GL11;
 
+import dev.primordia.core.voyage.Spice;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -127,6 +128,11 @@ public class GalaxyMapScreen extends Screen {
     private boolean orbit;
     /** Opened at a Chart room's table: to read, not to fly by. */
     private boolean readOnly;
+    /** At the table: the Ledger's lines and the Job slate's jobs, and which of the two the side panel shows ("" for neither). */
+    private net.minecraft.nbt.ListTag ledger = new net.minecraft.nbt.ListTag(), slate = new net.minecraft.nbt.ListTag();
+    private String book = "";
+    /** The spice the Ledger is sorted by, as an index into the spices, or -1 for newest first. */
+    private int sortBy = -1;
 
     private final MapCamera camera;
     private final SpaceDraw space;
@@ -170,6 +176,8 @@ public class GalaxyMapScreen extends Screen {
 
     private void read(CompoundTag chart) {
         readOnly = chart.getBoolean("ReadOnly");
+        ledger = chart.getList("Ledger", Tag.TAG_COMPOUND);
+        slate = chart.getList("Slate", Tag.TAG_COMPOUND);
         fuel = chart.getInt("Fuel");
         tank = chart.getInt("Tank");
         drive = chart.getInt("Drive");
@@ -595,13 +603,30 @@ public class GalaxyMapScreen extends Screen {
         if (!Empires.all().isEmpty())
             addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(showEmpires ? "voyage.chart.back" : "voyage.chart.empires")), b -> {
                 showEmpires = !showEmpires;
+                book = "";
                 rebuildWidgets();
             }).bounds(x + half + 4, y - 24, half, Tidepool.BUTTON_H).theme(T).build());
         // Hail whoever holds the star the ship is at, or at home see what your own town wants done.
         Dot here = stars.get(at);
         boolean home = here.role.equals(Star.Role.HOME.id) && !orbit;
         Holder held = owner(here).filter(h -> !h.id().startsWith(EmpireLand.TOWN)).orElse(null);
-        if (!showEmpires && star == at && (home || held != null)) {
+        if (readOnly) { // at the table: the Ledger and the Job slate, where a pilot would hail
+            for (String b : List.of("ledger", "slate"))
+                addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(book.equals(b) ? "voyage.chart.back" : "voyage.chart." + b, (b.equals("ledger") ? ledger : slate).size())), x2 -> {
+                    book = book.equals(b) ? "" : b;
+                    showEmpires = false;
+                    listed = 0;
+                    rebuildWidgets();
+                }).bounds(b.equals("ledger") ? x : x + half + 4, y - 48, half, Tidepool.BUTTON_H).theme(T).build());
+            if (book.equals("ledger"))
+                addRenderableWidget(TidepoolButton.tide(Component.literal(sortBy < 0 ? Tidepool.tr("voyage.chart.sort_newest")
+                        : Tidepool.tr("voyage.chart.sort_by", HailScreen.spiceName(Spice.values()[sortBy]))), b -> {
+                    sortBy = sortBy + 1 >= Spice.values().length ? -1 : sortBy + 1;
+                    listed = 0;
+                    rebuildWidgets();
+                }).bounds(x, y - 72, w, Tidepool.BUTTON_H).theme(T).build());
+        }
+        if (!readOnly && !showEmpires && star == at && (home || held != null)) {
             String label = held == null ? Tidepool.tr("voyage.chart.town_jobs") : Tidepool.fit(font, Tidepool.tr("voyage.chart.hail", held.name()), w - 12);
             addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
                     PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
@@ -702,7 +727,7 @@ public class GalaxyMapScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sideways, double up) {
-        if (showEmpires && panel().contains(mx, my)) {
+        if ((showEmpires || !book.isEmpty()) && panel().contains(mx, my)) {
             listed = Math.max(0, Math.min(more, listed - (int) Math.signum(up)));
             return true;
         }
@@ -765,6 +790,8 @@ public class GalaxyMapScreen extends Screen {
         }
         T.panel(g, f);
         if (showEmpires) empires(g, f);
+        else if (book.equals("ledger")) ledger(g, f);
+        else if (book.equals("slate")) slate(g, f);
         else side(g, f);
         if (!showEmpires && hunt >= 0) clues(g);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
@@ -1129,6 +1156,77 @@ public class GalaxyMapScreen extends Screen {
                 y += 9;
             }
         }
+    }
+
+    /** The Ledger: each place as it was when you were last there, newest first or sorted by a spice. */
+    private void ledger(GuiGraphics g, Tidepool.Rect f) {
+        int x = f.x() + EDGE, y = f.y() + EDGE + 1, w = f.w() - 2 * EDGE, bottom = f.bottom() - EDGE - 3 * 24 - 2;
+        g.drawString(font, Tidepool.tr("voyage.chart.ledger_head"), x, y, T.head(), false);
+        y += 12;
+        if (ledger.isEmpty()) {
+            for (var line : font.split(Component.literal(Tidepool.tr("voyage.chart.ledger_empty")), w)) {
+                g.drawString(font, line, x, y, T.muted(), false);
+                y += 9;
+            }
+            return;
+        }
+        List<CompoundTag> rows = new ArrayList<>();
+        for (Tag t : ledger) rows.add((CompoundTag) t);
+        if (sortBy >= 0) {
+            String sp = Spice.values()[sortBy].id;
+            List<CompoundTag> buy = new ArrayList<>(), sell = new ArrayList<>(), rest = new ArrayList<>();
+            for (CompoundTag r : rows) (r.getCompound("Buys").contains(sp) ? buy : r.getString("Sells").equals(sp) ? sell : rest).add(r);
+            buy.sort(Comparator.comparingInt((CompoundTag r) -> r.getCompound("Buys").getInt(sp)).reversed());
+            sell.sort(Comparator.comparingInt(r -> r.getBoolean("Colony") ? Integer.MAX_VALUE : r.getInt("Price")));
+            rows = new ArrayList<>(buy);
+            rows.addAll(sell);
+            rows.addAll(rest);
+        }
+        int fits = Math.max(1, (bottom - y) / 31);
+        more = Math.max(0, rows.size() - fits);
+        listed = Math.min(listed, more);
+        for (CompoundTag r : rows.subList(listed, Math.min(rows.size(), listed + fits))) {
+            long ago = r.getLong("Ago");
+            String when = ago == 0 ? Tidepool.tr("voyage.chart.today") : Tidepool.tr("voyage.chart.days_ago", ago);
+            g.drawString(font, Tidepool.fit(font, r.getString("Name"), w - font.width(when) - 4), x, y, r.getBoolean("Colony") ? GOLD : T.head(), false);
+            g.drawString(font, when, x + w - font.width(when), y, T.muted(), false);
+            y += 10;
+            CompoundTag buys = r.getCompound("Buys");
+            List<String> parts = new ArrayList<>();
+            for (String k : buys.getAllKeys()) Spice.byId(k).ifPresent(sp -> parts.add(HailScreen.spiceName(sp) + " " + buys.getInt(k)));
+            if (!parts.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.chart.buys", String.join(", ", parts)), w), x, y, T.text(), false);
+            y += 9;
+            String sells = Spice.byId(r.getString("Sells")).map(HailScreen::spiceName).orElse("");
+            if (!sells.isEmpty()) g.drawString(font, Tidepool.fit(font, r.getBoolean("Colony") ? Tidepool.tr("voyage.chart.makes", sells, r.getInt("Stock"))
+                    : Tidepool.tr("voyage.chart.sells", sells, r.getInt("Price"), r.getInt("Stock")), w), x, y, T.muted(), false);
+            y += 12;
+        }
+        if (more > listed) g.drawString(font, Tidepool.tr("voyage.chart.more", more - listed), x, y, T.muted(), false);
+    }
+
+    /** The Job slate: the jobs the towns of everyone aboard hold, and who gave each. */
+    private void slate(GuiGraphics g, Tidepool.Rect f) {
+        int x = f.x() + EDGE, y = f.y() + EDGE + 1, w = f.w() - 2 * EDGE, bottom = f.bottom() - EDGE - 2 * 24 - 2;
+        g.drawString(font, Tidepool.tr("voyage.chart.slate_head"), x, y, T.head(), false);
+        y += 12;
+        if (slate.isEmpty()) {
+            g.drawString(font, Tidepool.tr("voyage.chart.slate_empty"), x, y, T.muted(), false);
+            return;
+        }
+        int fits = Math.max(1, (bottom - y) / 30);
+        more = Math.max(0, slate.size() - fits);
+        listed = Math.min(listed, more);
+        for (int i = listed; i < Math.min(slate.size(), listed + fits); i++) {
+            CompoundTag r = slate.getCompound(i);
+            g.drawString(font, Tidepool.fit(font, r.getString("Giver"), w), x, y, GOLD, false);
+            y += 10;
+            for (var line : font.split(Component.literal(HailScreen.jobLine(r)), w).stream().limit(2).toList()) {
+                g.drawString(font, line, x, y, T.text(), false);
+                y += 9;
+            }
+            y += 2;
+        }
+        if (more > listed) g.drawString(font, Tidepool.tr("voyage.chart.more", more - listed), x, y, T.muted(), false);
     }
 
     private void side(GuiGraphics g, Tidepool.Rect f) {

@@ -823,6 +823,60 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The Ledger: a post's screen opened there writes its line, a call from afar doesn't, and each player keeps their own. */
+    @GameTest(template = "floor", batch = "inside_ledger", timeoutTicks = 100, skyAccess = true)
+    public static void theLedgerIsWrittenOnlyByBeingThere(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        ServerPlayer other = dev.primordia.neoforge.test.TestPlayers.mock(helper);
+        try {
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(p);
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(other);
+            var realm = dev.primordia.neoforge.voyage.EmpireRealms.realms(p.server).entrySet().iterator().next();
+            String place = dev.primordia.core.galaxy.EmpireLand.STAR + realm.getValue().home();
+            dev.primordia.neoforge.voyage.Empires.screen(p, dev.primordia.neoforge.voyage.Talks.CALL + realm.getKey());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Ledgers.of(p).lines().isEmpty(), "A call from afar writes nothing");
+            dev.primordia.neoforge.voyage.Empires.screen(p, place);
+            var lines = dev.primordia.neoforge.voyage.Ledgers.of(p).lines();
+            helper.assertTrue(lines.size() == 1 && lines.get(0).place().equals("post:" + place) && !lines.get(0).buys().isEmpty(), "Being there writes what it buys: " + lines);
+            dev.primordia.neoforge.voyage.Empires.screen(p, place);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Ledgers.of(p).lines().size() == 1, "Once a place");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Ledgers.of(other).lines().isEmpty(), "Another player's Ledger is their own");
+        } finally {
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(p);
+            other.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A study at the Lab's bench marks the species' Journal page, and leaving the bench stops it. */
+    @GameTest(template = "floor", batch = "inside_study", timeoutTicks = 100, skyAccess = true)
+    public static void aLabStudyFillsTheJournalPage(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        String species = "primordia:test_studied";
+        try {
+            y.ship.discard();
+            ShipLayout lab = with(collared(), "lab", Rooms.Piece.STUDY_BENCH);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), lab.withName("Curio"));
+            s.setOnGround(true);
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            dev.primordia.neoforge.voyage.Labs.forTestsBegin(p, species, "Testy", "primordia:hush");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "Studying");
+            dev.primordia.neoforge.voyage.Labs.forTestsFinish(p);
+            var rec = dev.primordia.neoforge.data.Journals.get(p).species().get(species);
+            helper.assertTrue(rec != null && dev.primordia.core.progress.StudyLadder.aboard(rec.study()) && rec.befriended() == 0, "Its page is marked studied, and nothing else: " + rec);
+            dev.primordia.neoforge.voyage.Labs.forTestsBegin(p, species + "_2", "Other", "primordia:hush");
+            dev.primordia.neoforge.voyage.Labs.forTestsSecond(p, record(p).plot(), false);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "With the Lab cut off, the study stops");
+        } finally {
+            dev.primordia.neoforge.voyage.Labs.forTestsForget(p);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** The Engine room: a knocked-out system comes back twice as fast. */
     @GameTest(template = "floor", batch = "inside_engine_room", timeoutTicks = 100, skyAccess = true)
     public static void theEngineRoomMendsSystemsTwiceAsFast(GameTestHelper helper) {

@@ -730,7 +730,7 @@ public class HailScreen extends Screen {
     }
 
     /** What a job asks for, in a line. */
-    private static String jobLine(CompoundTag t) {
+    static String jobLine(CompoundTag t) {
         EmpireJob j = Jobs.read(t).orElse(null);
         if (j == null) return "";
         String name = j.kind() == EmpireJob.Kind.DELIVER ? Spice.byId(j.target()).map(HailScreen::spiceName).orElse(j.target()) : t.getString("Name");

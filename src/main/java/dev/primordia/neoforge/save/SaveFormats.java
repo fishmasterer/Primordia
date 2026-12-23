@@ -293,6 +293,7 @@ public final class SaveFormats {
             .step(9, SaveFormats::voyageRelics)
             .step(10, SaveFormats::voyageWater)
             .step(11, SaveFormats::voyageRooms)
+            .step(12, SaveFormats::voyageLedger)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -416,6 +417,15 @@ public final class SaveFormats {
     static CompoundTag voyageRooms(CompoundTag in) {
         if (!in.contains("Rooms")) in.put("Rooms", new net.minecraft.nbt.ListTag());
         if (!in.contains("Returns")) in.put("Returns", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /**
+     * v13 (the Chart room's Ledger): each player's memory of the posts and colonies they visited. Older saves have none:
+     * nobody has seen a price yet, which is what an empty Ledger reads as.
+     */
+    static CompoundTag voyageLedger(CompoundTag in) {
+        if (!in.contains("Ledger")) in.put("Ledger", new net.minecraft.nbt.ListTag());
         return in;
     }
 

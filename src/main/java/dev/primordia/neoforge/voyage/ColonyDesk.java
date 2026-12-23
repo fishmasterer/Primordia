@@ -56,7 +56,9 @@ public final class ColonyDesk {
     }
 
     static void open(ServerPlayer p, Outpost o) {
-        Net.send(p, new Show(screen(p, Outposts.current(p.server, o))));
+        Outpost now = Outposts.current(p.server, o);
+        Ledgers.colony(p, now);
+        Net.send(p, new Show(screen(p, now)));
     }
 
     /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */

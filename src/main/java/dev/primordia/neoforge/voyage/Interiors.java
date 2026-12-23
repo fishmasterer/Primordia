@@ -755,6 +755,7 @@ public final class Interiors {
         if (!p.isSpectator() && (at == null || !at.open())) toDoor(p, plot);
         if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> workshop(p, s));
+        Labs.second(p, plot, r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB));
         if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> {
                 SickBays.tend(s, p);
@@ -1078,6 +1079,14 @@ public final class Interiors {
     }
 
     /** Whether a player inside is at the Workshop's bench: working it, or within a few blocks. */
+    /** Whether a player stands within so many blocks of one of a plot's pieces. */
+    static boolean near(ServerPlayer p, int plot, Rooms.Piece piece, double reach) {
+        Rooms.Corner c = Rooms.corner(plot);
+        for (Rooms.Spot s : shellOf(p.server, plot).all(piece))
+            if (p.distanceToSqr(c.x() + s.x() + 0.5, c.y() + s.y() + 0.5, c.z() + s.z() + 0.5) <= reach * reach + 1) return true;
+        return false;
+    }
+
     private static boolean atBench(ServerPlayer p, int plot) {
         if (p.containerMenu instanceof BenchMenu b && b.plot == plot) return true;
         Rooms.Corner c = Rooms.corner(plot);
@@ -1111,6 +1120,8 @@ public final class Interiors {
     private static void chartTable(ServerPlayer p, ShipEntity ship) {
         net.minecraft.nbt.CompoundTag chart = Jumps.chart(p, ship);
         chart.putBoolean("ReadOnly", true);
+        chart.put("Ledger", Ledgers.rows(p));
+        chart.put("Slate", Ledgers.slate(p, ship));
         dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.Chart(chart));
     }
 

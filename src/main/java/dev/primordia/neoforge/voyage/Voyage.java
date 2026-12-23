@@ -1076,6 +1076,9 @@ public final class Voyage {
         final Map<UUID, java.util.List<ItemStack>> returns = new LinkedHashMap<>();
 
         /** What waits for a player whose locker was taken back while they were away. */
+        /** Each player's Ledger (Ledgers): what posts and colonies held when they were last there. */
+        final Map<UUID, dev.primordia.core.voyage.Ledger> ledgers = new LinkedHashMap<>();
+
         public java.util.List<ItemStack> returns(UUID who) {
             return returns.getOrDefault(who, new java.util.ArrayList<>());
         }
@@ -1479,6 +1482,14 @@ public final class Voyage {
                 back.add(e);
             });
             tag.put("Returns", back);
+            ListTag led = new ListTag();
+            ledgers.forEach((who, l) -> {
+                if (l.lines().isEmpty()) return;
+                CompoundTag e = Ledgers.write(l);
+                e.putUUID("Who", who);
+                led.add(e);
+            });
+            tag.put("Ledger", led);
             tag.put("Kiln", kiln.write());
             tag.put("Relics", relics.write());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
@@ -1539,6 +1550,10 @@ public final class Voyage {
                 java.util.List<ItemStack> items = new java.util.ArrayList<>();
                 for (Tag x : e.getList("Items", Tag.TAG_COMPOUND)) ItemStack.parse(reg, x).ifPresent(items::add);
                 if (!items.isEmpty()) d.returns.put(e.getUUID("Who"), items);
+            }
+            for (Tag t : tag.getList("Ledger", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                if (e.hasUUID("Who")) d.ledgers.put(e.getUUID("Who"), Ledgers.read(e));
             }
             d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
             CompoundTag known = tag.getCompound("Learnt");

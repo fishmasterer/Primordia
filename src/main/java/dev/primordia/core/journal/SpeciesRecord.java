@@ -47,7 +47,7 @@ public record SpeciesRecord(String name, long firstMetDay, int befriended, int h
         befriended = Math.max(0, befriended);
         hunted = Math.max(0, hunted);
         if (study < 0) study = StudyLadder.fromOldRecord(befriended, hunted, !bond.isEmpty());
-        study &= StudyLadder.FULL;
+        study &= StudyLadder.FULL | StudyLadder.ABOARD; // the rungs, and the Lab's mark beside them
     }
 
     public SpeciesRecord(String name, long firstMetDay, int befriended, int hunted, String bond, int study,
@@ -99,6 +99,11 @@ public record SpeciesRecord(String name, long firstMetDay, int befriended, int h
 
     public SpeciesRecord withStudied(StudyLadder.Rung r) {
         return new SpeciesRecord(name, firstMetDay, befriended, hunted, bond, study | r.bit(), pieces, seen);
+    }
+
+    /** The same, studied at a ship's Lab ({@link StudyLadder#ABOARD}). */
+    public SpeciesRecord withStudiedAboard() {
+        return new SpeciesRecord(name, firstMetDay, befriended, hunted, bond, study | StudyLadder.ABOARD, pieces, seen);
     }
 
     public boolean studied(StudyLadder.Rung r) {

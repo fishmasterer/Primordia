@@ -73,6 +73,7 @@ public final class ShipyardTests {
     public static void main(String[] args) throws Exception {
         moduleFiles();
         crewStations();
+        ledger();
         starters();
         oldDesigns();
         shareCodes();
@@ -1995,6 +1996,31 @@ public final class ShipyardTests {
             left = FlightRules.refill(left - go, 1);
         }
         check("messages can't fly it faster than a fifth over: " + went / 2000, went <= 2000 * 1.2 + 48);
+    }
+
+    /** The Chart room's Ledger: written only by a visit, one line a place, newest first; and the Lab's study mark. */
+    static void ledger() {
+        dev.primordia.core.voyage.Ledger l = dev.primordia.core.voyage.Ledger.EMPTY;
+        var a = new dev.primordia.core.voyage.Ledger.Line("post:p1", "Ashfall", 3, false, java.util.Map.of("moonsalt", 40, "emberleaf", 22), "glowcap", 30, 5);
+        var b = new dev.primordia.core.voyage.Ledger.Line("post:p2", "Brine", 5, false, java.util.Map.of("moonsalt", 55), "", 0, 0);
+        var c = new dev.primordia.core.voyage.Ledger.Line("colony:t#1", "Cinder", 6, true, java.util.Map.of(), "moonsalt", 0, 12);
+        l = l.seen(a).seen(b).seen(c);
+        check("newest first", l.lines().get(0) == c && l.lines().get(2) == a);
+        var a2 = new dev.primordia.core.voyage.Ledger.Line("post:p1", "Ashfall", 9, false, java.util.Map.of("moonsalt", 31), "glowcap", 34, 2);
+        var again = l.seen(a2);
+        check("a visit replaces that place's line and nothing else", again.lines().size() == 3 && again.lines().get(0) == a2 && again.lines().get(1) == c && again.lines().get(2) == b);
+        check("the old ledger is unchanged", l.lines().get(2) == a);
+        check("days ago", dev.primordia.core.voyage.Ledger.ago(12, a2) == 3 && dev.primordia.core.voyage.Ledger.ago(1, a2) == 0);
+        var bySalt = again.by("moonsalt");
+        check("sorted by a spice: who buys it best first, then who has it", bySalt.get(0) == b && bySalt.get(1) == a2 && bySalt.get(2) == c);
+        check("no spice: as it was", again.by("") == again.lines());
+        dev.primordia.core.voyage.Ledger full = dev.primordia.core.voyage.Ledger.EMPTY;
+        for (int i = 0; i < dev.primordia.core.voyage.Ledger.KEPT + 5; i++)
+            full = full.seen(new dev.primordia.core.voyage.Ledger.Line("post:" + i, "P" + i, i, false, java.util.Map.of(), "", 0, 0));
+        check("it keeps the newest " + dev.primordia.core.voyage.Ledger.KEPT, full.lines().size() == dev.primordia.core.voyage.Ledger.KEPT && full.lines().get(0).place().equals("post:" + (dev.primordia.core.voyage.Ledger.KEPT + 4)));
+        int mask = dev.primordia.core.progress.StudyLadder.Rung.MEET.bit() | dev.primordia.core.progress.StudyLadder.ABOARD;
+        check("a Lab study is marked, and the ladder neither counts nor pays it", dev.primordia.core.progress.StudyLadder.aboard(mask)
+                && dev.primordia.core.progress.StudyLadder.count(mask) == 1 && dev.primordia.core.progress.StudyLadder.pay(mask, dev.primordia.core.progress.StudyLadder.Rung.IMPRESS) == dev.primordia.core.progress.StudyLadder.Rung.IMPRESS.dna);
     }
 
     /** A cockpit's stations: the pilot and the first {@code stations - 1} of gunner, operator and engine station work. */

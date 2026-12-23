@@ -1592,7 +1592,7 @@ public class JournalScreen extends Screen {
         // Met: how to meet them well.
         y = noteTier(g, y, true, Tidepool.tr("journal.species.tier.met"), Tidepool.tr("journal.species.band." + s.band().name().toLowerCase(java.util.Locale.ROOT)), lx, lw);
         // One befriended: what it likes.
-        boolean friend = s.befriended() >= 1;
+        boolean friend = s.befriended() >= 1 || dev.primordia.core.progress.StudyLadder.aboard(s.study()); // or studied at a ship's Lab
         if (friend && taste != null) {
             tierLabel(g, y, true, Tidepool.tr("journal.species.tier.friend"));
             g.drawString(font, Tidepool.tr("journal.species.likes"), lx, y, T.text(), false);

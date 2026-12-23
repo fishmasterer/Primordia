@@ -21,6 +21,8 @@ public final class DeedEvent extends PlayerEvent {
     public static final String PLANET_LANDED = "planet_landed";
     /** Subject: planet id, "|", species id. Each once. */
     public static final String SPECIES_SURVEYED = "species_surveyed";
+    /** A creature aboard studied at a ship's Lab bench. Subject: planet id, "|", species id. Each once. */
+    public static final String SPECIES_STUDIED = "species_studied";
     /** Every species of a planet surveyed. Subject: the planet's id. Each once. */
     public static final String PLANET_SURVEYED = "planet_surveyed";
     /** A planet's apex defeated or calmed. Subject: the planet's id. Each once. */
