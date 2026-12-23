@@ -40,9 +40,10 @@ def disc(d, y, r, z0, z1, mat='hull'):
 
 def slant(d, a, b, n, t=0.12, mat='hull', both=True):
     """A strut from a to b, in n steps."""
+    flat = a[2] == b[2]  # straight across the ship: as thick along it as it is high
     for k in range(n):
         p, q = [a[i] + (b[i] - a[i]) * k / n for i in range(3)], [a[i] + (b[i] - a[i]) * (k + 1) / n for i in range(3)]
-        lo, hi = [min(p[i], q[i]) - (t if i < 2 else 0) for i in range(3)], [max(p[i], q[i]) + (t if i < 2 else 0) for i in range(3)]
+        lo, hi = [min(p[i], q[i]) - (t if i < 2 or flat else 0) for i in range(3)], [max(p[i], q[i]) + (t if i < 2 or flat else 0) for i in range(3)]
         (d.m if both else d.b)(*lo, *hi, mat)
     return d
 

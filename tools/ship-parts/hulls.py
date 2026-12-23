@@ -206,45 +206,6 @@ def room(maker, wide, long_):
 
 # ---- hull shapes ---------------------------------------------------------------------------------------------------------
 
-def cowl(i, n):
-    k = Kit('Iron', (1, 1, 1), [BACK, 'left', 'right', DOWN])
-    k.taper(1, 0, 0, 31, 30, 32, 'plain', n=5, dx=.25, top=.8); k.b(0, 2, 0, 32, 10, 6, 'trim'); k.b(8, 28, 1, 24, 31, 5, 'dark'); k.b(12, 4, 32, 20, 6, 32.8, 'glow')
-    return k.done()
-
-
-def keel(i, n):
-    k = Kit('Iron', (1, 1, 2), ['up'])
-    k.b(12, 16, 4, 20, 28, 60, 'plain'); k.b(13, 8, 10, 19, 16, 54, 'plain'); k.b(14, 2, 18, 18, 8, 48, 'trim'); k.b(9, 28, 0, 23, 32, 64, 'dark')
-    for z in (12, 26, 40): k.b(11, 19, z, 12, 25, z + 8, 'dark'); k.b(20, 19, z, 21, 25, z + 8, 'dark')
-    k.b(14.5, 4, 48, 17.5, 6, 49, 'glow')
-    return k.done()
-
-
-def iron_wing(i, n):
-    k = Kit('Iron', (2, 1, 2), ['left', 'up'])
-    k.b(0, 9, 4, 28, 21, 60, 'plain'); k.b(28, 10, 4, 48, 20, 52, 'plain'); k.b(48, 11, 4, 62, 19, 42, 'plain')
-    k.b(58, 5, 2, 63, 28, 30, 'trim'); k.b(0, 21, 10, 24, 22.5, 54, 'trim'); k.b(6, 22.5, 18, 20, 32, 46, 'dark')
-    for z in (12, 24, 36): k.b(29, 20, z, 46, 21, z + 6, 'dark')
-    k.b(59.5, 15, 30, 61.5, 18, 32, 'glow'); k.b(4, 7, 14, 24, 9, 50, 'dark')
-    return k.done()
-
-
-def dome_window(i, n):
-    k = Kit('Dome', (1, 1, 1), [DOWN])
-    k.rnd(3, 0, 3, 29, 5, 29, 'plain', 5); k.rnd(6, 5, 6, 26, 9, 26, 'glass', 4); k.rnd(10, 9, 10, 22, 12, 22, 'glass', 3)
-    k.b(15, 12, 10, 17, 12.8, 22, 'trim'); k.b(10, 12, 15, 22, 12.7, 17, 'trim')
-    k.b(15, 5, 5.4, 17, 9.4, 10, 'trim'); k.b(15, 5, 22, 17, 9.4, 26.6, 'trim'); k.b(5.4, 5, 15, 10, 9.4, 17, 'trim'); k.b(22, 5, 15, 26.6, 9.4, 17, 'trim')
-    return k.done()
-
-
-def top_fins(i, n):
-    k = Kit('Dome', (1, 1, 1), [DOWN])
-    k.b(3, 0, 3, 29, 4, 29, 'dark')
-    for x in (5, 10.5, 16, 21.5, 27): k.b(x - 1, 4, 4, x + 1, 16, 28, 'trim'); k.b(x - .4, 5, 28, x + .4, 14, 28.6, 'glow')
-    k.b(4, 7, 14, 28, 9, 18, 'dark')
-    return k.done()
-
-
 def nose_cone(i, n):
     k = Kit('Dome', (1, 1, 1), [BACK])
     k.rnd(1, 1, 0, 31, 31, 8, 'hull', 6); k.rnd(4, 4, 8, 28, 28, 15, 'plain', 6); k.rnd(8, 8, 15, 24, 24, 21, 'plain', 5); k.rnd(11, 11, 21, 21, 21, 26, 'trim', 3); k.b(14, 14, 26, 18, 18, 31, 'dark')
@@ -295,7 +256,7 @@ COCKPITS = {'Finch cockpit': finch, 'Curlew cockpit': curlew, 'Kestrel cockpit':
 ROOMS = {'Iron quarters': ('quarters', 3, 1, 1), 'Dome quarters': ('quarters', 0, 1, 1), 'Parlour quarters': ('quarters', -1, 1, 1), 'Works galley': ('galley', 2, 2, 3), 'Parlour galley': ('galley', -1, 2, 3),
          'Works workshop': ('workshop', 2, 1, 2), 'Dome bunk room': ('bunk_room', 0, 1, 2), 'Lantern bunk room': ('bunk_room', -3, 1, 2)}
 # Hull and mass.
-HULLS = {'Iron cowl': (cowl, 5, 9), 'Iron keel': (keel, 5, 10), 'Iron wing': (iron_wing, 5, 10), 'Dome window': (dome_window, 2, 3), 'Dome top fins': (top_fins, 2, 3), 'Dome nose cone': (nose_cone, 4, 6),
+HULLS = {'Iron cowl': (None, 5, 9), 'Iron keel': (None, 5, 10), 'Iron wing': (None, 5, 10), 'Dome window': (None, 2, 3), 'Dome top fins': (None, 2, 3), 'Dome nose cone': (nose_cone, 4, 6),
          'Parlour brace': (brace, 4, 7), 'Parlour nose': (parlour_nose, 4, 6), 'Lantern slope': (slope, 3, 5), 'Works lamp mast': (lamp_mast, 2, 3), 'Works pipes': (pipes, 3, 5)}
 SAYS = {
     'Finch cockpit': 'A small round shell with a framed canopy. Light, and yours from the start.',
@@ -314,8 +275,8 @@ SAYS = {
     'Parlour quarters': 'The ship\'s home in wood and brass: the Ship\'s Nest and two bunks.', 'Works galley': 'A mess hall two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.',
     'Parlour galley': 'A dining room two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.', 'Works workshop': 'A long room with the Fitter\'s bench: a crafting grid aboard, and near it the hull mends slowly from iron in the hold, out of a fight and never past 60%.',
     'Dome bunk room': 'A long round room with two bunks for crew. A ship may have two.', 'Lantern bunk room': 'A slim, lit room with two bunks for crew. A ship may have two.',
-    'Iron cowl': 'A sloped plate for the edge of a roof or the front of a wall.', 'Iron keel': 'A deep blade under the hull.', 'Iron wing': 'A thick armoured wing with a mount on its back. Flip it for the other side.',
-    'Dome window': 'A round skylight. Turn a room\'s roof into a view.', 'Dome top fins': 'Cooling fins for the top of the ship.', 'Dome nose cone': 'A round nose for the front of a room.', 'Parlour brace': 'A strut that holds two parts a cell apart.',
+    'Iron cowl': 'A full-height bow that slopes down to a blunt lip.', 'Iron keel': 'A deep blade under the hull.', 'Iron wing': 'A thick armoured wing with a mount on its back. Flip it for the other side.',
+    'Dome window': 'A round eye of glass for a roof.', 'Dome top fins': 'Cooling fins for the top of the ship.', 'Dome nose cone': 'A round nose for the front of a room.', 'Parlour brace': 'A strut that holds two parts a cell apart.',
     'Parlour nose': 'A pointed nose banded in brass.', 'Lantern slope': 'A smooth slope from a roof down to a deck.', 'Works lamp mast': 'A lamp on a post, to be seen by.', 'Works pipes': 'Pipework that runs along a roof.',
 }
 

@@ -14,6 +14,7 @@ import csv, json, os, re, sys
 import drives
 import engines
 import hulls
+import iron_and_dome
 import landers
 import marks as dressing
 from kit import ALL, Shape, grow
@@ -759,6 +760,7 @@ def whole_part(name, design, class_, k):
     if (design, class_) in engines.SERIES: return engines.engine(design, class_, k)
     if name in landers.SERIES: return landers.lander(name)
     if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)
+    if name in iron_and_dome.SHAPES: return iron_and_dome.SHAPES[name]().s
     return None
 
 
@@ -775,11 +777,13 @@ def parts():
         for i, r in enumerate(marks):
             if r['phase'] != '1': continue
             kind, room = GROUPS[r['group']], {}
+            same = [x['name'] for x in marks if x['class'] == r['class']]
+            whole = whole_part(r['name'], design, r['class'], same.index(r['name']))
             if design == 'Outrigger mount': kind = 'tool_mount'
             if kind == 'cabin':  # as its plain one, but for its mass
                 room = json.load(open(os.path.join(OUT, hulls.ROOMS[design][0] + '.json')))
                 m = {**room['gives'], 'mass': room['mass'] + hulls.ROOMS[design][1], 'power': room.get('power', 0)}
-            elif kind == 'structure': m = hulls.weight(design, i, SHAPES[design](i, len(marks)).size)
+            elif kind == 'structure': m = hulls.weight(design, i, (whole or SHAPES[design](i, len(marks))).size)
             else: m = dict(f.split('=') for f in r['numbers'].split(';'))
             if kind == 'cockpit': m['stations'] = m['seats']
             finds, gun = [m.pop('needs')] if 'needs' in m else [], None
@@ -789,7 +793,7 @@ def parts():
             m = {k: int(v) for k, v in m.items()}
             m['class'], m['rank'], m['gun'] = 'ABC'.index(r['class']), r['rank'], gun
             id_ = (r['name'] if len(marks) > 1 else design).lower().replace(' ', '_')  # for good: ships are saved with it
-            name = r['name'] if built > 1 else design
+            name = (r['name'] if built > 1 else design).replace('Dome high', 'Dome long')  # two cells long; its id is older
             d = {'kind': kind, 'name': name, 'description': SAYS[design], 'class': r['class'], 'mass': m['mass']}
             if len(marks) > 1: d['line'] = design.lower().replace(' ', '_')
             if m.get('power'): d['power'] = m['power']
@@ -801,8 +805,6 @@ def parts():
             elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])
             if finds: d['unlock'] = '+'.join(finds)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
-            same = [x['name'] for x in marks if x['class'] == r['class']]
-            whole = whole_part(r['name'], design, r['class'], same.index(r['name']))
             if whole:
                 d.update(whole.json())
                 out.append((id_, d))

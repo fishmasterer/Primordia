@@ -46,6 +46,27 @@ class Draw:
                 for s in sides: self.b(*(r if s > 0 else [-r[3], r[1], r[2], -r[0], r[4], r[5], r[6]]))
         return self
 
+    def loft(self, stations, rows, mat, step=0.45):
+        """A body that changes along its length: stations are (z, left, right, foot, top) from back to front, and rows its
+        cross-section, (from, to, in on the left, in on the right), from 0 at its foot to 1 at its top."""
+        for a, b in zip(stations, stations[1:]):
+            if b[0] - a[0] < 0.05: continue  # a step, not a slope
+            n = max(1, math.ceil(max(abs(a[k] - b[k]) for k in range(1, 5)) / step))
+            for i in range(n):
+                t = (i + 0.5) / n
+                x0, x1, y0, y1 = [a[k] + (b[k] - a[k]) * t for k in range(1, 5)]
+                z0, z1 = a[0] + (b[0] - a[0]) * i / n, a[0] + (b[0] - a[0]) * (i + 1) / n
+                for f0, f1, l, r in rows:
+                    if x1 - r - x0 - l > 0.1: self.b(round(x0 + l, 2), round(y0 + (y1 - y0) * f0, 2), z0, round(x1 - r, 2), round(y0 + (y1 - y0) * f1, 2), z1, mat)
+        return self
+
+    def back_to_front(self):
+        """The same part the other way round: its bow to the stern."""
+        long_ = 16 * self.s.size[2]
+        for b in self.s.boxes: b[2], b[5] = round(long_ - b[5], 2), round(long_ - b[2], 2)
+        self.s.join = [{'back': 'front', 'front': 'back'}.get(j, j) for j in self.s.join]
+        return self
+
     def ring(self, x, y, w, h, z0, z1, wall, mat, cut=None):
         """A hollow ring with its corners cut: w and h are its half width and half height."""
         c = min(w, h) * 0.42 if cut is None else cut
