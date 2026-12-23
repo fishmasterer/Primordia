@@ -262,7 +262,13 @@ public final class PlayerFormClient {
         PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
     }
 
+    /** The one power key: aboard a ship its power, and on foot the helper you wear. */
     static void useShipPower() {
+        var me = Minecraft.getInstance().player;
+        if (me != null && !me.isPassenger() && GearClient.helper()) {
+            GearClient.useHelper();
+            return;
+        }
         PacketDistributor.sendToServer(dev.primordia.neoforge.voyage.DeedPayloads.UsePower.INSTANCE);
     }
 

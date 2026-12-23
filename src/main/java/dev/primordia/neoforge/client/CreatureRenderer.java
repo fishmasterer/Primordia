@@ -216,6 +216,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
+            if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
         }
 
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
