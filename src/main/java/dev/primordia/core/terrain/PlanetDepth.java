@@ -1,5 +1,6 @@
 package dev.primordia.core.terrain;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.SplittableRandom;
 
@@ -7,12 +8,19 @@ import java.util.SplittableRandom;
  * What a rolled planet has that a height can't say (docs/planet-depth.md). Kept in its recipe with every number, so that
  * tuning how these are rolled never moves a cave somebody has been in. A planet saved without one has {@link #PLAIN},
  * and is the planet it was, to the block.
+ *
+ * @param rises the land that hangs over its land; most planets have none
  */
-public record PlanetDepth(Caves caves) {
-    public static final PlanetDepth PLAIN = new PlanetDepth(Caves.WARRENS);
+public record PlanetDepth(Caves caves, List<Rise> rises) {
+    public static final PlanetDepth PLAIN = new PlanetDepth(Caves.WARRENS, List.of());
 
     public PlanetDepth {
         java.util.Objects.requireNonNull(caves);
+        rises = List.copyOf(rises);
+    }
+
+    public PlanetDepth with(List<Rise> r) {
+        return new PlanetDepth(caves, r);
     }
 
     /** How a planet's rock is hollowed. */
@@ -72,9 +80,9 @@ public record PlanetDepth(Caves caves) {
         }
     }
 
-    /** A planet's depth, from its seed alone. */
+    /** A planet's caves, from its seed alone, with no rises. */
     public static PlanetDepth roll(long seed) {
         SplittableRandom r = new SplittableRandom(seed ^ 0x428A2F98D728AE22L);
-        return new PlanetDepth(Caves.of(Style.values()[r.nextInt(Style.values().length)], r.nextDouble()));
+        return new PlanetDepth(Caves.of(Style.values()[r.nextInt(Style.values().length)], r.nextDouble()), List.of());
     }
 }

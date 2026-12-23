@@ -2,10 +2,12 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.galaxy.PlanetMinerals.Mineral;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetRises;
 import dev.primordia.core.galaxy.PlanetSites;
 import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.galaxy.SiteShapes;
 import dev.primordia.core.terrain.PlanetDepth;
+import dev.primordia.core.terrain.Rise;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Minerals;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
@@ -102,5 +104,60 @@ public final class CaveGameTests {
         var id = recipe.id();
         RuntimePlanets.drop(server, id);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(id) && !RuntimePlanets.isFiling(id), "Waiting for the planet to close")).thenSucceed();
+    }
+
+    /** Every block of the chunks about a rise, in the order asked for them. */
+    private static java.util.Map<Long, Integer> hashes(PlanetLevel level, Rise about, boolean backwards) {
+        java.util.Map<Long, Integer> out = new java.util.HashMap<>();
+        int r = (about.reach() >> 4) + 1, mx = about.x() >> 4, mz = about.z() >> 4;
+        for (int i = 0; i < (2 * r + 1) * (2 * r + 1); i++) {
+            int n = backwards ? (2 * r + 1) * (2 * r + 1) - 1 - i : i, cx = mx - r + n % (2 * r + 1), cz = mz - r + n / (2 * r + 1), hash = 1;
+            var chunk = level.getChunk(cx, cz);
+            for (var section : chunk.getSections()) for (int k = 0; k < 4096; k++) hash = hash * 31 + net.minecraft.world.level.block.Block.getId(section.getBlockState(k & 15, k >> 8, k >> 4 & 15));
+            out.put(net.minecraft.world.level.ChunkPos.asLong(cx, cz), hash);
+        }
+        return out;
+    }
+
+    @GameTest(template = "floor", batch = "caves", timeoutTicks = 60000)
+    public static void landHangsOverLand(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe bare = RuntimePlanetGameTests.look("Glow woods", "rises", 5, new PlanetRecipe.Life("mycel", 1, false, 0, 0)).ofKind(Mineral.VIOLITE.world);
+        List<Rise> rises = PlanetRises.lay(bare, Rise.Kind.ISLE);
+        Rise isle = rises.getFirst();
+        PlanetRecipe recipe = bare.withDepth(PlanetDepth.PLAIN.with(rises));
+        var saved = PlanetRecipes.CODEC.encodeStart(NbtOps.INSTANCE, recipe).getOrThrow();
+        helper.assertTrue(PlanetRecipes.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().equals(recipe), "A recipe keeps its isles");
+        ((CompoundTag) saved).getCompound("depth").getList("rises", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).putString("kind", "nonsense");
+        helper.assertTrue(PlanetRecipes.CODEC.parse(NbtOps.INSTANCE, saved).isError(), "One that doesn't read is an error, never left out");
+
+        PlanetLevel level = (PlanetLevel) RuntimePlanets.make(server, recipe);
+        var before = hashes(level, isle, false);
+        String rock = recipe.palette().rock();
+        int covered = 0, dressed = 0, topped = 0, seams = 0;
+        for (int x = isle.x() - isle.radius() / 2; x <= isle.x() + isle.radius() / 2; x++) for (int z = isle.z() - isle.radius() / 2; z <= isle.z() + isle.radius() / 2; z++) {
+            covered++;
+            int top = isle.roof();
+            while (top > isle.foot() && level.getBlockState(new BlockPos(x, top, z)).isAir()) top--;
+            if (top > isle.top() - 6) topped++;
+            int y = isle.foot() - 1;
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
+            while (y > level.getMinBuildHeight() && level.getBlockState(pos.setY(y)).canBeReplaced()) y--;
+            BlockState land = level.getBlockState(pos);
+            if (land.getBlock() instanceof Minerals.SeamBlock) seams++;
+            if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(land.getBlock()).toString().equals(rock)) dressed++;
+        }
+        System.out.println("Isle: " + isle + ", " + topped + " of " + covered + " columns have its top, " + dressed + " have dressed land under it");
+        helper.assertTrue(topped * 10 > covered * 9, "It is there: " + topped + " of " + covered);
+        helper.assertTrue(dressed * 10 > covered * 9, "The land under it is dressed as the rest is: " + dressed + " of " + covered);
+        helper.assertTrue(seams == 0, "No mineral lies on the ground under it: " + seams);
+        var id = recipe.id();
+        helper.startSequence().thenIdle(2).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts"))
+                .thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(id) && !RuntimePlanets.isFiling(id), "Waiting for the planet to close")).thenExecute(() -> {
+                    helper.assertTrue(RuntimePlanets.lastPrune(id).orElseThrow()[0] == 0, "No chunk was kept");
+                    PlanetLevel again = (PlanetLevel) RuntimePlanets.open(server, id);
+                    helper.assertTrue(hashes(again, isle, true).equals(before), "Its chunks are made again as they were, in any order");
+                    RuntimePlanets.drop(server, id);
+                }).thenWaitUntil(() -> helper.assertTrue(!RuntimePlanets.isOpen(id) && !RuntimePlanets.isFiling(id), "Waiting for the planet to close")).thenSucceed();
     }
 }

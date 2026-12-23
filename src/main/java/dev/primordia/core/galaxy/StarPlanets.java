@@ -80,7 +80,7 @@ public final class StarPlanets {
             out.add(planet.withSites(PlanetSites.roll(planet, star.turn() + index)));
         }
         List<PlanetRecipe> dealt = new ArrayList<>();
-        for (PlanetRecipe r : PlanetCharacters.deal(star, out, deal)) dealt.add(r.withDepth(dev.primordia.core.terrain.PlanetDepth.roll(r.seed())));
+        for (PlanetRecipe r : PlanetCharacters.deal(star, out, deal)) dealt.add(PlanetRises.deepen(r, star.turn() + dealt.size()));
         return dealt;
     }
 }

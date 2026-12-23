@@ -9,6 +9,7 @@ import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.Dressing.Shape;
 import dev.primordia.core.terrain.Dressing.Thing;
 import dev.primordia.core.terrain.DressingField;
+import dev.primordia.core.terrain.Rise;
 import dev.primordia.core.terrain.ThingShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,6 +55,8 @@ final class PlanetDresser {
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     /** The ground's top block in each column, before anything stands on it. */
     private final int[] tops = new int[256];
+    /** The land that hangs over this chunk's land. */
+    private final List<Rise> rises;
 
     PlanetDresser(WorldGenLevel level, ChunkGenerator generator, RandomState random, TerrainScriptFunction ground, int chunkX, int chunkZ) {
         this.level = level;
@@ -63,6 +66,7 @@ final class PlanetDresser {
         this.dress = ground.dress().orElseThrow();
         this.recipe = level.getLevel() instanceof PlanetLevel made ? made.recipe() : null;
         this.sites = recipe == null ? List.of() : recipe.sites();
+        this.rises = recipe == null ? List.of() : Rise.in(recipe.depth().rises(), chunkX, chunkZ);
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
         this.x0 = chunkX << 4;
@@ -228,7 +232,7 @@ final class PlanetDresser {
         for (int i = 0; i < 11; i++) for (int j = 0; j < 11; j++) h[i][j] = ground.height(x0 + i * 2 - 3, z0 + j * 2 - 3);
         for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
             int x = x0 + dx, z = z0 + dz, i = (dx + 3) / 2, j = (dz + 3) / 2;
-            int top = tops[dx << 4 | dz] = mendPad(x, z, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1);
+            int top = tops[dx << 4 | dz] = mendPad(x, z, rises.isEmpty() ? level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1 : under(x, z, dx << 4 | dz));
             if (top > level.getMinBuildHeight()) {
                 double slope = Math.hypot(h[i + 1][j] - h[i - 1][j], h[i][j + 1] - h[i][j - 1]) / 4, low = h[i][j];
                 for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) low = Math.min(low, h[a][b]);
@@ -237,6 +241,37 @@ final class PlanetDresser {
             StampPaintFeature.fill(level, ground.field().fill(x, z), ground::plainGround, x, z);
         }
     }
+
+    /**
+     * Dresses the rise over a column, if there is one, as the ground beneath it is dressed, and gives back the top of
+     * that ground: the column's own top where nothing hangs over it. Where a stem or a foot stands it is the rise's.
+     */
+    private int under(int x, int z, int column) {
+        int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, foot = Integer.MAX_VALUE;
+        Rise over = rise(x, top, z);
+        overs[column] = NONE;
+        if (over == null) return top;
+        for (int y = top; y >= over.foot(); y--) if (over.solid(x, y, z)) foot = y;
+        // As over the land: the bed of a sea is no ground for an isle's top.
+        int lie = Math.max((int) ground.height(x, z), recipe.seaLevel() + 3);
+        paint(x, z, top, dress.surface(x, z, lie, 0), foot);
+        overs[column] = over.ground() ? top : NONE;
+        int y = Math.min(foot, top) - 1;
+        // Down through the open air to the land; a stem has none under it.
+        if (!level.getBlockState(pos.set(x, y, z)).canBeReplaced()) return top;
+        while (y > level.getMinBuildHeight() + 1 && level.getBlockState(pos.set(x, y, z)).canBeReplaced()) y--;
+        return y;
+    }
+
+    /** The rise a block is part of, if any. */
+    private Rise rise(int x, int y, int z) {
+        for (Rise r : rises) if (r.solid(x, y, z)) return r;
+        return null;
+    }
+
+    private static final int NONE = Integer.MIN_VALUE;
+    /** The top of the isle or table over each column. */
+    private final int[] overs = new int[256];
 
     /** Closes a cave or a ravine that has opened under a landing pad. Gives back the ground's top block. */
     private int mendPad(int x, int z, int top) {
@@ -271,6 +306,7 @@ final class PlanetDresser {
         int reach = Thing.REACH;
         if (footX + reach < x0 || footX - reach > x0 + 15 || footZ + reach < z0 || footZ - reach > z0 + 15) return;
         int foot = generator.getBaseHeight(footX, footZ, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+        for (Rise r : recipe == null ? List.<Rise>of() : recipe.depth().rises()) if (r.covers(footX, footZ) && r.solid(footX, foot - 1, footZ) && (thing.wet() || !r.ground())) return;
         // A cave has opened under it.
         if (foot < ground.height(footX, footZ) - 6) return;
         BlockState body = state(thing.body()), accent = thing.accent().isEmpty() ? body : state(thing.accent());
@@ -284,7 +320,8 @@ final class PlanetDresser {
     /** Sets one small plant, where such a plant can live. */
     private void sprout(Thing thing, int x, int z) {
         BlockState plant = state(thing.body());
-        pos.set(x, tops[(x & 15) << 4 | z & 15] + 1, z);
+        int column = (x & 15) << 4 | z & 15;
+        pos.set(x, (rises.isEmpty() || overs[column] == NONE ? tops[column] : overs[column]) + 1, z);
         if (!level.getBlockState(pos).isAir() || !plant.canSurvive(level, pos)) return;
         if (!plant.hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF)) {
             level.setBlock(pos, plant, Block.UPDATE_CLIENTS);

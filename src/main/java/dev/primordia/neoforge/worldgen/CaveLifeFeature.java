@@ -7,6 +7,7 @@ import dev.primordia.core.galaxy.CaveLife.Hang;
 import dev.primordia.core.galaxy.PlanetMinerals;
 import dev.primordia.core.galaxy.PlanetMinerals.Mineral;
 import dev.primordia.core.galaxy.SmallFinds;
+import dev.primordia.core.terrain.Rise;
 import dev.primordia.neoforge.voyage.Minerals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -109,6 +110,7 @@ public class CaveLifeFeature extends Feature<NoneFeatureConfiguration> {
 
         /** Whether a block is the planet's own rock, under the ground and clear of a pad or a find. */
         private boolean rock(int x, int y, int z) {
+            if (level.getLevel() instanceof PlanetLevel made && Rise.beneath(made.recipe().depth().rises(), x0 + x, y, z0 + z)) return false;
             if (y > top(x, z) - PlanetMinerals.UNDER || y < low) return false;
             BlockState s = at(x, y, z);
             return s.isSolidRender(level, pos) && !s.hasBlockEntity() && s.getDestroySpeed(level, pos) >= 0 && !s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES)

@@ -29,7 +29,7 @@ import java.util.List;
  * @param sites     what was left there to be found ({@link PlanetSites}); none on a planet from before there were any
  * @param dealt     its character ({@link PlanetCharacters}); empty on a planet saved before planets had one, which
  *                  {@link #character()} reads as {@link PlanetCharacter#none}
- * @param deep      its caves ({@link PlanetDepth}); empty on a planet saved before planets had their own, whose ground
+ * @param deep      its caves, and its land that hangs over land ({@link PlanetDepth}); empty on a planet saved before planets had their own, whose ground
  *                  must stay as it was
  */
 public record PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,

@@ -128,6 +128,8 @@ public final class PlanetGround {
         DensityFunction rock = DensityFunctions.rangeChoice(solid, -1000000, 1.5625, min(solid, mul(constant(5), entrances)), under);
         DensityFunction shape = mul(constant(0.64), DensityFunctions.interpolated(DensityFunctions.blendDensity(slide(rock)))).squeeze();
         DensityFunction density = min(shape, bent(c.threads(), add(cave(access, "noodle"), closed)));
+        // Land over the land, exact to the block, and never hollowed by the caves.
+        if (!r.depth().rises().isEmpty()) density = max(density, new RiseFunction(r.depth().rises()));
 
         // Ore veins are the game's own, placed by noise.
         NoiseRouter home = access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).noiseRouter();

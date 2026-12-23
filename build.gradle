@@ -348,6 +348,14 @@ tasks.register('smallFindsTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.SmallFindsTests'
 }
 tasks.named('check') { dependsOn 'smallFindsTests' }
+
+tasks.register('planetDepthTests', JavaExec) {
+    group = 'verification'
+    description = "Checks a planet's caves and the land that hangs over its land"
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.PlanetDepthTests'
+}
+tasks.named('check') { dependsOn 'planetDepthTests' }
 tasks.register('planetLifeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of life in grades, the odd ecologies and the roaming giant.'

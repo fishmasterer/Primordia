@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.primordia.core.galaxy.PlanetMinerals;
 import dev.primordia.core.galaxy.PlanetMinerals.Mineral;
 import dev.primordia.core.galaxy.SmallFinds;
+import dev.primordia.core.terrain.Rise;
 import dev.primordia.neoforge.voyage.Minerals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,6 +101,7 @@ public class MineralSeamsFeature extends Feature<NoneFeatureConfiguration> {
         int top = top(level, x0 + x, z0 + z);
         boolean floor = y == top && water(level, pos.set(x0 + x, y + PlanetMinerals.DEEP, z0 + z));
         if (!floor && y > top - PlanetMinerals.UNDER || y <= level.getMinBuildHeight() + 5) return false;
+        if (level.getLevel() instanceof PlanetLevel made && Rise.beneath(made.recipe().depth().rises(), x0 + x, y, z0 + z)) return false; // walked over, though it has a roof
         BlockState s = level.getBlockState(pos.set(x0 + x, y, z0 + z));
         if (!s.isSolidRender(level, pos) || s.hasBlockEntity() || s.getDestroySpeed(level, pos) < 0 || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)
                 || s.getBlock() instanceof Minerals.SeamBlock) return false;

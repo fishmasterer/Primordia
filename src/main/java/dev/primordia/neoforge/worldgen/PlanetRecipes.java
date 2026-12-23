@@ -12,6 +12,7 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.terrain.PlanetDepth;
+import dev.primordia.core.terrain.Rise;
 
 /** How a {@link PlanetRecipe} is saved. The whole recipe is kept, so changing how planets are rolled never changes one already visited. */
 public final class PlanetRecipes {
@@ -164,9 +165,21 @@ public final class PlanetRecipes {
             Codec.DOUBLE.fieldOf("tall").forGetter(PlanetDepth.Caves::tall)
     ).apply(i, PlanetDepth.Caves::new));
 
+    static final Codec<Rise> RISE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.xmap(Rise.Kind::byId, Rise.Kind::id).fieldOf("kind").forGetter(Rise::kind),
+            Codec.INT.fieldOf("x").forGetter(Rise::x),
+            Codec.INT.fieldOf("z").forGetter(Rise::z),
+            Codec.INT.fieldOf("base").forGetter(Rise::base),
+            Codec.INT.fieldOf("top").forGetter(Rise::top),
+            Codec.INT.fieldOf("radius").forGetter(Rise::radius),
+            Codec.DOUBLE.optionalFieldOf("turn", 0.0).forGetter(Rise::turn),
+            Codec.LONG.fieldOf("seed").forGetter(Rise::seed)
+    ).apply(i, Rise::new));
+
     /** Unlike a character, a depth that doesn't read is an error: without it a planet's new chunks would not meet the ones already made. */
     private static final Codec<PlanetDepth> DEPTH = RecordCodecBuilder.create(i -> i.group(
-            CAVES.fieldOf("caves").forGetter(PlanetDepth::caves)
+            CAVES.fieldOf("caves").forGetter(PlanetDepth::caves),
+            RISE.listOf().optionalFieldOf("rises", java.util.List.of()).forGetter(PlanetDepth::rises)
     ).apply(i, PlanetDepth::new));
 
     // Sixteen fields is the most a group takes: whatever comes next goes in OUTER, beside this one.

@@ -574,6 +574,8 @@ public final class SaveFormats {
      * v5 (planet depth): a recipe may carry {@code depth} (caves of its own). One without it keeps the caves it had.
      * Nothing changes on disk: the version is there so that a release from before warns before it saves a v5 file, which
      * would drop the depth and make the planet's new chunks meet the old ones badly.
+     * v6 (rises): a {@code depth} may carry {@code rises} (isles, arches and tables over its ground). As v5: nothing
+     * changes on disk, and a release from before warns instead of cutting them in half.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
@@ -581,6 +583,7 @@ public final class SaveFormats {
             .step(2, Versioned.introduced())
             .step(3, SaveFormats::planetsKeepTheirLife)
             .step(4, Versioned.introduced())
+            .step(5, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps and city world's cities, by planet (0.31.x, P5-a). Version 3 may hold cities (P6-a), which an older one would drop. */
