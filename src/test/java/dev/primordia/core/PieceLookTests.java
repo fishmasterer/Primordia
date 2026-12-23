@@ -18,8 +18,24 @@ public final class PieceLookTests {
         pieces();
         seats();
         words();
+        shelf();
         System.out.println("Piece look tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** What the Larder's door shows of what is in it. */
+    static void shelf() {
+        var none = dev.primordia.core.voyage.ship.LarderShelf.of(java.util.Arrays.asList("", null, ""), java.util.List.of(0, 0, 0));
+        check("an empty larder has its slots and no rows", none.used() == 0 && none.slots() == 3 && none.rows().isEmpty() && none.full() == 0);
+        var some = dev.primordia.core.voyage.ship.LarderShelf.of(java.util.List.of("a:bread", "a:fish", "a:bread", "", "a:pie", "a:roast", "a:berry"), java.util.List.of(3, 9, 4, 0, 1, 2, 9));
+        check("slots in use are counted, not kinds", some.used() == 6 && some.slots() == 7);
+        check("the same food in two slots is one row", some.rows().stream().filter(r -> r.item().equals("a:bread")).count() == 1 && some.rows().stream().anyMatch(r -> r.item().equals("a:bread") && r.count() == 7));
+        check("the most comes first, and ties go by name", some.rows().get(0).item().equals("a:berry") && some.rows().get(1).item().equals("a:fish") && some.rows().get(2).item().equals("a:bread"));
+        check("no more rows than the door holds", some.rows().size() == dev.primordia.core.voyage.ship.LarderShelf.ROWS);
+        check("a stack of none, or a name too long to send, is no food", dev.primordia.core.voyage.ship.LarderShelf.of(java.util.List.of("a:bread", "x".repeat(200)), java.util.List.of(0, 5)).used() == 0);
+        check("fewer counts than slots is read as none there", dev.primordia.core.voyage.ship.LarderShelf.of(java.util.List.of("a:bread", "a:fish"), java.util.List.of(2)).used() == 1);
+        check("more used than slots is held to the slots", new dev.primordia.core.voyage.ship.LarderShelf(12, 9, java.util.List.of()).used() == 9 && new dev.primordia.core.voyage.ship.LarderShelf(-1, -4, java.util.List.of()).slots() == 0);
+        check("how full it is", Math.abs(some.full() - 6 / 7.0) < 1e-9);
     }
 
     static void pieces() {

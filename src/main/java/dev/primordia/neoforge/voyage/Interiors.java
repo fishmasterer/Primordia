@@ -108,10 +108,10 @@ public final class Interiors {
     /** The rooms' pieces ({@link dev.primordia.core.voyage.ship.RoomKind}): each looks into its room from the back wall. */
     public static final DeferredBlock<PieceBlock> NEST = Voyage.BLOCKS.register("ship_nest", () -> new FurnitureBlock(Rooms.Piece.NEST, shell().noOcclusion().lightLevel(s -> 7), 1, 0, 2, 15, 14, 14));
     public static final DeferredBlock<PieceBlock> BUNK = Voyage.BLOCKS.register("ship_bunk", () -> new FurnitureBlock(Rooms.Piece.BUNK, shell().sound(SoundType.WOOL).noOcclusion(), 0, 0, 0, 16, 9, 16));
-    public static final DeferredBlock<PieceBlock> LARDER = Voyage.BLOCKS.register("ship_larder", () -> new FurnitureBlock(Rooms.Piece.LARDER, shell().noOcclusion(), 1, 0, 1, 15, 16, 15));
+    public static final DeferredBlock<PieceBlock> LARDER = Voyage.BLOCKS.register("ship_larder", () -> new ScreenBlock(Rooms.Piece.LARDER, shell().noOcclusion(), 1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<PieceBlock> STOVE = Voyage.BLOCKS.register("ship_stove", () -> new FurnitureBlock(Rooms.Piece.STOVE, shell().noOcclusion().lightLevel(s -> 6), 1, 0, 1, 15, 14, 15));
     public static final DeferredBlock<PieceBlock> BENCH = Voyage.BLOCKS.register("ship_bench", () -> new FurnitureBlock(Rooms.Piece.BENCH, shell().noOcclusion(), 0, 0, 1, 16, 14, 15));
-    public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new FurnitureBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5), 1, 0, 2, 15, 14, 14));
+    public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new PanelBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5)));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -121,7 +121,7 @@ public final class Interiors {
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
-            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get()).build(null));
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get()).build(null));
 
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
@@ -186,6 +186,7 @@ public final class Interiors {
         Rides.register();
         Outlook.register();
         Charted.register();
+        LarderShown.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
@@ -680,7 +681,7 @@ public final class Interiors {
 
     /** Why nobody can sit down in a seat of the ship from inside, as a message: this seat, or any free one with -1. */
     private static Optional<String> noSeat(ShipEntity ship, int seat) {
-        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) >= ship.stats().seats()
+        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) + ship.guests() >= ship.stats().seats()
                 || seat >= 0 && ship.getPassengers().stream().anyMatch(e -> ship.seatOf(e) == seat);
         return taken || ship.work() != null ? Optional.of(seat < 0 ? "voyage.inside.no_seat" : "voyage.inside.seat_taken") : Optional.empty();
     }
@@ -1226,6 +1227,18 @@ public final class Interiors {
         @Override
         protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
             return shape.get(s.getValue(PanelBlock.FACING));
+        }
+    }
+
+    /** A room's piece with a display on it, which {@code PanelRenderer} draws. */
+    public static class ScreenBlock extends FurnitureBlock implements net.minecraft.world.level.block.EntityBlock {
+        ScreenBlock(Rooms.Piece piece, Properties props, double x0, double y0, double z0, double x1, double y1, double z1) {
+            super(piece, props, x0, y0, z0, x1, y1, z1);
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos at, BlockState s) {
+            return new PanelBlockEntity(at, s);
         }
     }
 

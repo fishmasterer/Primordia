@@ -30,6 +30,8 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
     private static final int TEXT = 0xFFE8F4F0, FAINT = 0xFF7F97A0, TEAL = 0xFF6AE8D8, ORANGE = 0xFFE8A23C, RED = 0xFFE0503C, LINE = 0xFF2C4650, DARK = 0xFF11161C;
     /** Squares of the map to a side, their size on the screen, and the blocks each one stands for. */
     private static final int MAP = 21, DOT = 3, BLOCKS = 12;
+    /** How far out the gunner's sight reaches, in blocks. */
+    private static final double SIGHT = 160;
 
     private final Font font;
 
@@ -59,6 +61,10 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
 
     @Override
     public void render(Interiors.PanelBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (be.getBlockState().is(Interiors.LARDER.get())) {
+            larder(be, pose, buffers);
+            return;
+        }
         VoyagePayloads.Ride r = RideClient.now();
         RideRules.Place at = r == null ? null : RideClient.place(partial);
         if (at == null) return;
@@ -73,6 +79,7 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         Screen s = new Screen(pose, buffers);
         if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at, RideClient.speed());
         else if (be.getBlockState().is(Interiors.DASH.get())) map(s, r, at);
+        else if (be.getBlockState().is(Interiors.GUN_DESK.get())) guns(s, r, at);
         else engines(s, r, RideClient.thrust());
         pose.popPose();
     }
@@ -184,6 +191,64 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         bar(s, "warp", r.warping(), 36, TEAL);
         bar(s, "hull", r.hull(), 48, r.hull() < 0.3 ? RED : TEAL);
         bar(s, "energy", r.tank(), 60, ORANGE);
+    }
+
+    /** The Larder's door: a smaller display set flat in it, with what the ship's food store holds. */
+    private void larder(Interiors.PanelBlockEntity be, PoseStack pose, MultiBufferSource buffers) {
+        dev.primordia.core.voyage.ship.LarderShelf shelf = RideClient.larder();
+        if (shelf.slots() == 0) return; // not told yet
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(Interiors.PanelBlock.FACING).toYRot()));
+        pose.translate(0, 14 / 16f, 7 / 16f + 0.003f);
+        pose.scale(1 / 160f, -1 / 160f, 1 / 160f);
+        pose.translate(-WIDE / 2f, 0, 0);
+        Screen s = new Screen(pose, buffers);
+        s.box(0, 0, WIDE, HIGH, DARK);
+        pose.translate(0, 0, 0.4f);
+        s.text(ui("larder"), 8, 5, TEXT, 0, 1);
+        s.text(Component.translatable("primordia.ui.voyage.panel.slots", shelf.used(), shelf.slots()), WIDE - 8, 6, FAINT, 1, 0.75f);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        if (shelf.rows().isEmpty()) s.text(ui("larder.empty"), 8, 20, FAINT, 0, 0.75f);
+        for (int i = 0; i < shelf.rows().size(); i++) {
+            var row = shelf.rows().get(i);
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(row.item());
+            Component name = id == null ? Component.literal(row.item()) : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription();
+            s.fit(name, 8, 19 + i * 10, i == 0 ? TEAL : TEXT, 0, WIDE - 40);
+            s.text(Component.literal(String.valueOf(row.count())), WIDE - 8, 19 + i * 10, TEXT, 1, 1);
+        }
+        bar(s, "larder.full", shelf.full(), 62, ORANGE);
+        pose.popPose();
+    }
+
+    /** The gunner's sight: the ships near this one with its nose up, the nearest of them and how far off it is, and the hull. */
+    private void guns(Screen s, VoyagePayloads.Ride r, RideRules.Place at) {
+        s.text(ui("guns"), 8, 5, TEXT, 0, 1);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        double yaw = at.yaw() * Mth.DEG_TO_RAD, ax = -Math.sin(yaw), az = Math.cos(yaw);
+        float mx = 32, my = 40, reach = 20;
+        for (int ring = 10; ring <= 20; ring += 10)
+            for (int deg = 0; deg < 360; deg += 15)
+                s.box(mx + ring * Mth.cos(deg * Mth.DEG_TO_RAD) - 0.5f, my + ring * Mth.sin(deg * Mth.DEG_TO_RAD) - 0.5f, mx + ring * Mth.cos(deg * Mth.DEG_TO_RAD) + 0.5f, my + ring * Mth.sin(deg * Mth.DEG_TO_RAD) + 0.5f, LINE);
+        s.box(mx - reach, my, mx + reach, my + 0.5f, LINE);
+        s.box(mx, my - reach, mx + 0.5f, my + reach, LINE);
+        double nearest = Double.MAX_VALUE;
+        for (RideRules.Place o : RideOutside.near()) {
+            double dx = o.x() - at.x(), dz = o.z() - at.z(), far = Math.sqrt(dx * dx + dz * dz + (o.y() - at.y()) * (o.y() - at.y()));
+            nearest = Math.min(nearest, far);
+            double on = (dx * ax + dz * az) / SIGHT * reach, side = (-dx * az + dz * ax) / SIGHT * reach;
+            double in = Math.min(1, (reach - 1) / Math.max(1e-3, Math.max(Math.abs(on), Math.abs(side)))); // at the edge, the way to it
+            s.over(mx + (float) (side * in) - 1.5f, my - (float) (on * in) - 1.5f, mx + (float) (side * in) + 1.5f, my - (float) (on * in) + 1.5f, ORANGE);
+        }
+        s.over(mx - 1, my - 4, mx + 1, my + 3, TEXT);
+        s.over(mx - 3, my, mx + 3, my + 1.5f, TEXT);
+        int x = 62;
+        s.text(ui("range"), x, 20, FAINT, 0, 0.75f);
+        if (nearest == Double.MAX_VALUE) s.fit(ui("clear"), x, 28, TEAL, 0, WIDE - x - 6);
+        else s.text(Component.literal(String.valueOf(Math.round(nearest))), x, 27, nearest <= SIGHT ? ORANGE : TEXT, 0, 1.2f);
+        s.text(ui("hull"), x, 46, FAINT, 0, 0.75f);
+        s.box(x, 54, WIDE - 8, 58, LINE);
+        s.over(x, 54, x + (float) (Mth.clamp(r.hull(), 0, 1) * (WIDE - 8 - x)), 58, r.hull() < 0.3 ? RED : TEAL);
     }
 
     private static Component place(VoyagePayloads.Ride r) {

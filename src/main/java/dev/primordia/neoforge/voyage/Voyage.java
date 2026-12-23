@@ -173,6 +173,7 @@ public final class Voyage {
         ColonyThreats.register();
         Sicknesses.register();
         Escorts.register();
+        Ferries.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         DryDock.register();
