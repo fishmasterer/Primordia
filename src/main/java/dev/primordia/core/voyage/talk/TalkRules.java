@@ -97,6 +97,10 @@ public final class TalkRules {
             case "plea_no" -> Say.PLEA_NO;
             case "sue_yes" -> Say.SUE_YES;
             case "sue_no" -> Say.SUE_NO;
+            case "tribute_pay" -> Say.TRIBUTE_PAID;
+            case "tribute_no" -> Say.TRIBUTE_WITHHELD;
+            case "purse_yes" -> Say.PURSE_TAKEN;
+            case "purse_no" -> Say.PURSE_DECLINED;
             case "giftmoney" -> Say.GIFT;
             case "ally_no" -> Say.ALLY_NO;
             case "star_refused" -> Say.STAR_REFUSED;
