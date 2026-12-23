@@ -629,6 +629,7 @@ and `shipSound`.
   degrees, scaled by the game's FOV effects.
 - **Bent light, in the Deep.** From 60% of top speed the stars ahead bunch toward the nose and turn blue and those behind
   spread and redden, the way light really does it (`SpeedFeel.seen`, `shift`). On a boost each draws out into a short line.
+  How hard they bend is eased and drawn between ticks, so a turn or a boost never moves the sky in steps.
   As a jump charges, lines run in from the edges of the picture toward its middle. Off with another mod's shaders.
 - **Sound.** Layers, not one loop: an idle hum, a burn whose pitch and loudness follow the throttle, a roar on a boost, wind
   in air (louder from the cockpit), the hull's deep hum in the Deep, the spool's rising tone and a boom at the jump, and

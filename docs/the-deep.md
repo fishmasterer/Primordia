@@ -39,6 +39,7 @@ the clouds and ships jump. Turning it off brings home whoever is out there.
 | Piece | Where | What it does |
 |---|---|---|
 | `SystemLayout` | `core/galaxy` | Where everything round a star is: 8,192-block cells by address, orbits, balls, belts. Pure, never saved |
+| `StarDrift` | `core/galaxy` | Faint stars in three layers that drift by as a ship flies, the near ones faster |
 | `DeepRules` | `core/galaxy` | Speeds, heat, and the steering that keeps ships out of balls and inside a system |
 | `Asteroids` | `core/galaxy` | One lump of rock or none for each chunk of a belt |
 | `Deep` | `neoforge/voyage/space` | The dimension, going up and coming down, who is at which star, bringing people back |

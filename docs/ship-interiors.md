@@ -155,8 +155,11 @@ page depends on it, and nothing of it is saved.
   black for as long as the rooms take to arrive). A door that is shut says so and stays light.
 - You go on looking the way you did: into the ship as you came to its door, and away from it as you step out before it. From a
   seat you stand up a step behind it, turned to the rest of the ship, or come in by the door where there is no room for you.
+- **It moves evenly**: the server says where the ship is every 4 ticks, and `RideTrack` smooths the way between, for this ship and those
+  near it, so a late message doesn't make the sky stop and jump.
 - **It leans**: the whole view outside tips as the ship turns (up to 14 degrees), climbs and dives (up to 12), and comes back level bit by
   bit (`RideRules.lean`). The client works it out from how the ship moves. `shipLeans = false` in `primordia-client.toml` turns it off.
+  Only what is outside tips. The ship's own hull, with the frames round the windows, stays put with the rooms (`RideOutside.ownHull`).
 - **The screens** (`PanelRenderer`) are drawn by each client from what it is told of the flight and, for the map, from the land below.
 - **What those inside are told**: where the ship is, the name of that place and which way it points, its hull, its energy, its full speed, whether it stands, is in space,
   docked, boosting or has a pilot, how far a warp has charged, hits on its hull, and the rain and thunder there. One small

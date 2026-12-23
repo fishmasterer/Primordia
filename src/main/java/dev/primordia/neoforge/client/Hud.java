@@ -57,11 +57,17 @@ public final class Hud {
     /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
     static int bossBottom() { return bossBottom; }
 
+    /** Bottom of the goal lines this frame, or 0 when none are drawn. */
+    private static int goalsBottom;
+
+    /** Where a card at the top of the screen starts: under the boss bars and the goal lines. */
+    static int cardTop() { return Math.max(3, Math.max(bossBottom, goalsBottom) + 2); }
+
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
-            bossBottom = 0;
+            bossBottom = goalsBottom = 0;
         }
 
         /** The creature HUD draws its DNA bar where the XP bar was. */
@@ -290,7 +296,7 @@ public final class Hud {
             int y = Math.max(6, bossBottom + 4);
             // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
             HudStatePayload.Goal stage = ClientState.hud.stage();
-            if (stage != null && !stage.text().isEmpty()) y = stageLine(g, font, w, y, stage);
+            if (stage != null && !stage.text().isEmpty()) y = goalsBottom = stageLine(g, font, w, y, stage);
             if (!list.isEmpty()) goalLine(g, font, w, y, list.get(0));
         }
         instinctPopup(g, font, w, Math.max(30, h / 5));
@@ -318,6 +324,7 @@ public final class Hud {
         Tidepool.centred(g, font, text[0], w / 2, y, Tidepool.GILT, true);
         if (!text[1].isEmpty()) Tidepool.centred(g, font, text[1], w / 2, y += 10, Tidepool.GILT, true);
         int n = goal.need(), py = y + 12;
+        goalsBottom = n <= 0 ? py - 2 : py + 8;
         if (n <= 0) return;
         // One animated count per goal: pips light one after another, and finishing the goal glows.
         var count = HudAnim.of("goal:" + goal.text(), Math.min(goal.have(), n) / (double) n);
