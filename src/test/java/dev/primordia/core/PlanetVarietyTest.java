@@ -28,6 +28,8 @@ public final class PlanetVarietyTest {
     /** One axis a planet differs on, by what it reads of the planet: two planets differ on it when the readings do. */
     record Axis(String name, Function<PlanetRecipe, Object> read) {}
 
+    private static final String LIFE = "life";
+
     static final List<Axis> AXES = List.of(
             new Axis("tech", r -> r.character().tech()),
             new Axis("day", r -> r.character().day()),
@@ -36,12 +38,16 @@ public final class PlanetVarietyTest {
                 return List.of(s.moons().size(), s.ring().kind(), s.secondSun(), s.giant().isPresent());
             }),
             new Axis("weather", r -> r.character().weather().kind()),
+            new Axis(LIFE, r -> r.life().isNone() ? "none" : List.of(r.character().grade(), r.character().giant(), dev.primordia.core.wild.PlanetNatives.ecology(r))),
             new Axis("hazards", PlanetRecipe::hazards),
             new Axis("land", r -> r.script().land() == null ? LandForm.Kind.PLAIN : r.script().land().form().kind()));
 
-    /** Of the README's seven axes, any two planets in a run differ on four: three may be the same. */
-    static int mustDiffer() {
-        return AXES.size() - 3;
+    /**
+     * Of the README's seven axes, any two planets in a run differ on four: three may be the same. How much lives there
+     * can't tell two lifeless worlds apart, so those are measured on the other six.
+     */
+    static int mustDiffer(PlanetRecipe a, PlanetRecipe b) {
+        return AXES.size() - 3 - (a.life().isNone() && b.life().isNone() ? 1 : 0);
     }
 
     public static void main(String[] args) {
@@ -65,15 +71,16 @@ public final class PlanetVarietyTest {
         for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < Math.min(all.size(), i + RUN); j++) {
             int differ = 0;
             for (Axis a : AXES) if (!Objects.equals(a.read().apply(all.get(i)), a.read().apply(all.get(j)))) differ++;
-            if (differ < worst) {
-                worst = differ;
+            int spare = differ - mustDiffer(all.get(i), all.get(j));
+            if (spare < worst) {
+                worst = spare;
                 StringBuilder b = new StringBuilder(all.get(i).name() + " and " + all.get(j).name() + ":");
                 for (Axis a : AXES) b.append(" ").append(a.name()).append(" ").append(a.read().apply(all.get(i))).append("/").append(a.read().apply(all.get(j)));
                 worstPair = b.toString();
             }
         }
-        check("seed " + seed + ": any two planets in a run of " + RUN + " differ on " + mustDiffer() + " of " + AXES.size() + " axes (worst " + worst + ", " + worstPair + ")",
-                worst >= mustDiffer());
+        check("seed " + seed + ": any two planets in a run of " + RUN + " differ on " + (AXES.size() - 3) + " of " + AXES.size() + " axes, or one fewer with nothing living (closest, with " + worst + " to spare, " + worstPair + ")",
+                worst >= 0);
         int twins = 0;
         String twin = "";
         for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < Math.min(all.size(), i + RUN); j++) {

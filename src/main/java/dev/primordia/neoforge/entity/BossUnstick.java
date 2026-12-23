@@ -81,6 +81,7 @@ public final class BossUnstick {
     /** A champion, or a free wild boss on land. Raiders, settlement members, swimmers and gliders have ways of their own. */
     boolean applies() {
         if (boss.champion().on()) return boss.isAlive();
+        if (boss.roams() && boss.getTarget() == null) return false; // it walks its line over whatever lies there
         if (!RecoveryRules.recovers(boss.rank()) || boss.isTame() || !boss.isAlive() || boss.groupOwner().isPresent()
                 || boss.isDoorWidth() || boss.getTags().contains(Raids.RAIDER_TAG)) return false;
         var mark = boss.wildMark();

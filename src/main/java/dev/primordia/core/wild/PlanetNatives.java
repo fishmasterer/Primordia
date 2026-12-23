@@ -1,6 +1,8 @@
 package dev.primordia.core.wild;
 
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.galaxy.PlanetCharacter.Ecology;
+import dev.primordia.core.galaxy.PlanetCharacter.Grade;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
@@ -17,6 +19,7 @@ import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.DressingField;
 import dev.primordia.core.terrain.Ground;
 import dev.primordia.core.wild.spawn.Niche;
+import dev.primordia.core.wild.spawn.TimeOfDay;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +29,8 @@ import java.util.SplittableRandom;
 
 /**
  * The creatures of a generated planet whose regions have life of their own (docs/generated-planets.md, "Creatures").
- * Each region has a plant eater that comes in herds and a hunter that lives off it, and a sea has a swimmer. A species
+ * Each region has a plant eater that comes in herds and a hunter that lives off it, and a sea has a swimmer; a poor
+ * planet has fewer, a rich one more, and an odd ecology its own way (docs/generated-planets.md, "Life in grades"). A species
  * is coloured for the ground it lives on, built for the planet's gravity, and wears a part or two of the planet's
  * family among parts any wild creature may have. The same recipe always has the same creatures.
  */
@@ -35,23 +39,52 @@ public final class PlanetNatives {
 
     /** The home of what lives in the sea, whatever region it lies in. */
     public static final int SEA = -1;
+    /** The home of what lives on cliffs, in every region of the land. */
+    public static final int CLIFFS = -2;
     /** A region with less than this share of the planet as dry land has no creatures of its own: you would never find them. */
     static final double SMALLEST_HOME = 0.04;
     /** Gravity below which creatures grow tall and light, and above which they grow squat and strong. */
     static final double LIGHT = 0.55, HEAVY = 1.05;
 
-    public enum Role { PREY, HUNTER, SWIMMER }
+    /** A scavenger eats meat but never hunts: it follows kills. A percher is a plant eater of the cliffs. */
+    public enum Role { PREY, HUNTER, SWIMMER, SCAVENGER, PERCHER }
+
+    /** How big a species is beside others of its body, and so how its herds are made up. */
+    public enum Size {
+        TINY(0.62), SMALL(0.78), NORMAL(1), LARGE(1.35);
+
+        final double scale;
+
+        Size(double scale) {
+            this.scale = scale;
+        }
+    }
 
     /**
      * One species.
      *
      * @param index its place among the planet's species
-     * @param home  the region it lives in, or {@link #SEA}
+     * @param home  the region it lives in, {@link #SEA} or {@link #CLIFFS}
      * @param plan  its body plan's name ({@link AlienBody} or {@link BodyPlan})
      */
-    public record Native(int index, int home, Role role, String plan) {
+    public record Native(int index, int home, Role role, String plan, Size size) {
+        private static final String SCAVENGES = "_scavenger";
+
+        public Native(int index, int home, Role role, String plan) {
+            this(index, home, role, plan, Size.NORMAL);
+        }
+
         public String id() {
-            return "native_" + index;
+            return "native_" + index + (role == Role.SCAVENGER ? SCAVENGES : "");
+        }
+
+        /** Whether the species of a niche ({@link #id}) is a scavenger, told without its planet. */
+        public static boolean scavenges(String niche) {
+            return niche.endsWith(SCAVENGES);
+        }
+
+        Native sized(Size s) {
+            return new Native(index, home, role, plan, s);
         }
     }
 
@@ -77,11 +110,87 @@ public final class PlanetNatives {
         return out;
     }
 
+    /** A planet's species, by its grade and ecology. */
     public static List<Native> of(PlanetRecipe planet) {
-        return of(planet.seed(), planet.gravity(), planet.life().homes());
+        if (planet.life().homes().isEmpty()) return List.of(); // from before regions had creatures: the habitat's own few
+        List<Native> fair = of(planet.seed(), planet.gravity(), planet.life().homes());
+        Grade grade = planet.character().grade();
+        return switch (ecology(planet)) {
+            case GARDEN -> List.of();
+            case SWARM -> List.of(fair.stream().filter(n -> n.role() == Role.PREY).findFirst().orElseThrow().sized(Size.TINY));
+            case SEA -> {
+                List<Native> out = new ArrayList<>(fair.stream().filter(n -> n.home() == SEA).toList());
+                List<String> plans = plans(Role.SWIMMER, planet.gravity());
+                String plan = plans.stream().filter(p -> out.stream().noneMatch(n -> n.plan().equals(p))).findFirst().orElse(plans.get(0));
+                out.add(new Native(fair.size(), SEA, Role.SWIMMER, plan, Size.LARGE));
+                yield out;
+            }
+            case PLAIN, NIGHT -> graded(planet, fair, grade);
+        };
     }
 
-    /** A planet's species: no two with the same body plan while there are plans to go round. */
+    /**
+     * How its life is arranged, as far as its ground allows: a sea ecology with no sea to speak of is a plain one, and
+     * so is a swarm with no land to live on.
+     */
+    public static Ecology ecology(PlanetRecipe planet) {
+        Ecology e = planet.character().ecology();
+        List<Integer> homes = planet.life().homes();
+        if (e == Ecology.SEA && !homes.contains(SEA) || e == Ecology.SWARM && homes.stream().allMatch(h -> h == SEA)) return Ecology.PLAIN;
+        return e;
+    }
+
+    /**
+     * A poor planet keeps one small plant eater a region, one swimmer, and for half of them one hunter in all. A rich
+     * one adds to what a fair one has, after it, so that no species is another for the planet being rich.
+     */
+    private static List<Native> graded(PlanetRecipe planet, List<Native> fair, Grade grade) {
+        if (grade == Grade.FAIR) return fair;
+        List<Native> out = new ArrayList<>();
+        Set<Integer> fed = new java.util.HashSet<>();
+        if (grade == Grade.POOR) {
+            boolean hunted = (new SplittableRandom(planet.seed() ^ 0x428A2F98D728AE22L).nextInt() & 1) == 0;
+            for (Native n : fair) {
+                if (n.role() == Role.HUNTER ? !hunted : !fed.add(n.home())) continue;
+                if (n.role() == Role.HUNTER) hunted = false;
+                out.add(n.role() == Role.PREY ? n.sized(Size.SMALL) : n);
+            }
+            return out;
+        }
+        Random r = new Random(new SplittableRandom(planet.seed() ^ 0x7137449123EF65CDL).nextLong());
+        Set<String> used = new java.util.HashSet<>();
+        for (Native n : fair) {
+            used.add(n.plan());
+            out.add(n.role() == Role.PREY ? n.sized(fed.add(n.home()) ? Size.SMALL : Size.LARGE) : n);
+        }
+        for (int home : planet.life().homes()) {
+            if (home == SEA) continue;
+            if (fair.stream().filter(n -> n.home() == home && n.role() == Role.PREY).count() < 2)
+                out.add(new Native(out.size(), home, Role.PREY, plan(r, plans(Role.PREY, planet.gravity()), used), Size.LARGE));
+            out.add(new Native(out.size(), home, Role.SCAVENGER, plan(r, plans(Role.HUNTER, planet.gravity()), used), Size.SMALL));
+        }
+        if (cliffs(planet) && planet.life().homes().stream().anyMatch(h -> h != SEA))
+            out.add(new Native(out.size(), CLIFFS, Role.PERCHER, plan(r, plans(Role.PREY, planet.gravity()), used), Size.SMALL));
+        return out;
+    }
+
+    /** Whether the planet's one big shape is made of cliffs, with ledges to perch on. */
+    static boolean cliffs(PlanetRecipe planet) {
+        if (planet.script().land() == null) return false;
+        return switch (planet.script().land().form().kind()) {
+            case RIFT, SHELVES, SINKS, NEEDLES, MAZE -> true;
+            default -> false;
+        };
+    }
+
+    /** The species the planet's roaming giant is one of: its largest plant eater of the land. Empty where no giant roams. */
+    public static java.util.Optional<Native> giant(PlanetRecipe planet) {
+        if (!planet.character().giant() || planet.life().homes().isEmpty()) return java.util.Optional.empty();
+        return of(planet).stream().filter(n -> n.role() == Role.PREY).max(java.util.Comparator
+                .comparingDouble((Native n) -> n.size().scale * AlienBody.of(n.plan()).map(AlienBody::length).orElse(1.0)).thenComparingInt(n -> -n.index()));
+    }
+
+    /** A fair planet's species: no two with the same body plan while there are plans to go round. */
     public static List<Native> of(long seed, double gravity, List<Integer> homes) {
         Random r = new Random(new SplittableRandom(seed ^ 0x1F83D9ABFB41BD6BL).nextLong());
         List<Native> out = new ArrayList<>();
@@ -130,25 +239,49 @@ public final class PlanetNatives {
 
     /**
      * The species on the land of a region. One too small for creatures of its own has those of the first that isn't.
+     * None where the land is bare.
      */
     public static List<Native> on(PlanetRecipe planet, int region) {
+        List<Native> all = of(planet);
         List<Integer> homes = planet.life().homes();
-        int home = homes.contains(region) ? region : homes.stream().filter(h -> h != SEA).findFirst().orElse(SEA);
-        return of(planet).stream().filter(n -> n.home() == home).toList();
+        boolean bare = ecology(planet) == Ecology.SEA;
+        // A swarm is everywhere, though its one species has one home.
+        int home = homes.contains(region) && ecology(planet) != Ecology.SWARM ? region : homes.stream().filter(h -> h != SEA).findFirst().orElse(SEA);
+        return all.stream().filter(n -> !bare && (n.home() == home || n.home() == CLIFFS && home != SEA)).toList();
     }
 
     /** The places in the wild the species of a region and of the sea take, for the spawner. */
     public static List<Niche> niches(PlanetRecipe planet, int region) {
         List<Native> here = new ArrayList<>(on(planet, region));
         for (Native n : of(planet)) if (n.home() == SEA && !here.contains(n)) here.add(n);
-        return here.stream().map(PlanetNatives::niche).toList();
+        return here.stream().map(n -> niche(planet, n)).toList();
     }
 
-    private static Niche niche(Native n) {
-        boolean hunter = n.role() == Role.HUNTER, sea = n.role() == Role.SWIMMER;
+    /** A swarm's herds. No more than an area holds ({@link dev.primordia.core.wild.spawn.SpawnerRules.Config#hardLimit}), so another team's area has some too. */
+    public static final int SWARM_LEAST = 20, SWARM_MOST = 24;
+
+    private static Niche niche(PlanetRecipe planet, Native n) {
+        Grade grade = planet.character().grade();
         // Hunters come in twos and threes, so that a pack takes on whatever grazes there.
-        return new Niche(n.id(), -1, sea ? Niche.Context.WATER : Niche.Context.LAND, hunter ? Niche.Bucket.UNCOMMON : Niche.Bucket.COMMON, 1,
-                2, hunter ? 3 : 5, Set.of(), Set.of(), Niche.Where.ANY, Niche.Rhythm.RESTLESS, new Niche.Body(List.of(), List.of(n.plan()), List.of(), "walker", 0));
+        int[] herd = switch (n.role()) {
+            case HUNTER -> new int[]{2, 3};
+            case SCAVENGER -> new int[]{1, 2};
+            case PERCHER -> new int[]{2, 4};
+            case SWIMMER -> n.size() == Size.LARGE ? new int[]{1, 2} : new int[]{2, 5};
+            case PREY -> switch (n.size()) {
+                case TINY -> new int[]{SWARM_LEAST, SWARM_MOST};
+                case SMALL -> grade == Grade.POOR ? new int[]{2, 3} : new int[]{5, 8};
+                case LARGE -> new int[]{2, 3};
+                case NORMAL -> new int[]{2, 5};
+            };
+        };
+        boolean common = n.role() == Role.PREY || n.role() == Role.SWIMMER && n.size() != Size.LARGE, night = ecology(planet) == Ecology.NIGHT;
+        Niche.Where any = Niche.Where.ANY;
+        Niche.Where where = n.role() != Role.PERCHER ? any : new Niche.Where(any.sky(), any.minY(), any.maxY(), any.minLight(), any.maxLight(), any.on(),
+                any.nearBlocks(), any.nearFluid(), any.minDepth(), true);
+        return new Niche(n.id(), -1, n.role() == Role.SWIMMER ? Niche.Context.WATER : Niche.Context.LAND, common ? Niche.Bucket.COMMON : Niche.Bucket.UNCOMMON, 1,
+                herd[0], herd[1], night ? Set.of(TimeOfDay.DUSK, TimeOfDay.NIGHT) : Set.of(), Set.of(), where, night ? Niche.Rhythm.NOCTURNAL : Niche.Rhythm.RESTLESS,
+                new Niche.Body(List.of(), List.of(n.plan()), List.of(), "walker", 0));
     }
 
     /** The species that fills a place {@link #niches} gave. */
@@ -183,7 +316,7 @@ public final class PlanetNatives {
         AlienBody body = AlienBody.of(who.plan()).orElse(null);
         Genome g;
         if (body != null) {
-            g = built(body, who.role() == Role.HUNTER, planet.gravity(), born, r, lookup);
+            g = built(body, who.role() == Role.HUNTER || who.role() == Role.SCAVENGER, planet.gravity(), who.size().scale, born, r, lookup);
             boolean kin = r.nextDouble() < FAMILY;
             String standout = one(r, body.looks().standout());
             g = with(g, kin && family != null ? family : part(lookup, standout), body.back(), lookup);
@@ -197,9 +330,22 @@ public final class PlanetNatives {
             for (int i = 0; i < BodyPlan.ALL.size(); i++) if (BodyPlan.ALL.get(i).name().equals(who.plan())) plan = i;
             g = WildDesigns.generate(born, plan, Climate.TEMPERATE, List.of(), worn, lookup);
         }
-        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), coat(planet, who),
+        Paint coat = coat(planet, who);
+        if (ecology(planet) == Ecology.NIGHT) { // its eyes are lamps, and its coat has lights in it
+            PartDefinition lamps = part(lookup, "eyes_lantern");
+            List<PartPlacement> lit = new ArrayList<>();
+            for (PartPlacement p : g.parts())
+                lit.add(lamps != null && lookup.get(p.partId()).map(d -> d.slot() == PartSlot.EYES).orElse(false)
+                        ? new PartPlacement(lamps.id(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p);
+            g = g.withParts(lit);
+            coat = new Paint(coat.base(), coat.accent(), LIGHTS[who.index() % LIGHTS.length], "calm_glow_spots");
+        }
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), coat,
                 g.generation(), g.dnaSpent(), g.build());
     }
+
+    /** The colours night creatures shine in. */
+    private static final int[] LIGHTS = {0x6FE3F0, 0x7FF0C0, 0xF08A3C, 0xE58BD8};
 
     private static String one(Random r, List<String> from) {
         return from.isEmpty() ? "" : from.get(r.nextInt(from.size()));
@@ -210,11 +356,16 @@ public final class PlanetNatives {
      * light, long thin legs under a slim body, and where it is heavy, short thick ones under a broad one.
      */
     public static Genome built(AlienBody body, boolean hunts, double gravity, Random born, Random r, PartLookup lookup) {
+        return built(body, hunts, gravity, 1, born, r, lookup);
+    }
+
+    /** @param scale how big the species is beside others of its body, 1 being as big */
+    static Genome built(AlienBody body, boolean hunts, double gravity, double scale, Random born, Random r, PartLookup lookup) {
         java.util.UUID id = new java.util.UUID(born.nextLong(), born.nextLong());
         String name = WildDesigns.name(born);
         AlienBody.Looks looks = body.looks();
         double light = Math.max(0, Math.min(0.8, 1 - gravity)), heavy = Math.max(0, Math.min(0.6, gravity - 1));
-        double size = around(r, 0.95, 0.12), girth = size * around(r, 1, 0.08) * (1 - 0.1 * light + 0.15 * heavy);
+        double size = around(r, 0.95, 0.12) * scale, girth = size * around(r, 1, 0.08) * (1 - 0.1 * light + 0.15 * heavy);
         double leggy = body.legLong() * around(r, 1, 0.08) * (1 + 0.25 * light - 0.35 * heavy), thick = body.legWide() * (1 - 0.15 * light + 0.35 * heavy);
         List<SpineSegment> spine = new ArrayList<>();
         for (double[] s : body.spine()) spine.add(new SpineSegment(s[0], s[1] < CreatureLook.NO_TAIL ? s[1] : Math.min(0.7, s[1] * (s[0] >= 0.9 ? size : girth)), s[2]));

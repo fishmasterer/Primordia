@@ -23,6 +23,9 @@ public final class FoodChains {
 
     /** One wild creature's part in the chain. Memory-only: a reloaded hunter is simply hungry again. */
     public static final class State {
+        /** A kill it has smelt, and until when it makes for it (scavengers). */
+        @Nullable Vec3 carrion;
+        long carrionUntil;
         long satedUntil, retryAt, chaseUntil, lastCall = -1000;
         /** Game time it last broke away from a losing fight. */
         long routedAt = -100000;
@@ -54,12 +57,41 @@ public final class FoodChains {
 
     /** A grown wild meat-eater whose last meal was long enough ago. Game tests make one hungry with {@link #starve}. */
     public static boolean hungry(CreatureEntity c) {
-        if (!inChain(c) || c.isBaby() || c.diet() != Diet.CARNIVORE) return false;
+        if (!inChain(c) || c.isBaby() || c.diet() != Diet.CARNIVORE || scavenger(c)) return false;
         long now = c.level().getGameTime();
         State s = c.foodChain();
         long first = s.satedUntil != 0 ? s.satedUntil
                 : FoodChain.firstHungryAt(c.wildMark().spawnedAt, c.getUUID().getLeastSignificantBits());
         return now >= first && now >= s.retryAt;
+    }
+
+    /** Whether this one lives off what others kill. */
+    public static boolean scavenger(CreatureEntity c) {
+        return c.wildMark() != null && dev.primordia.core.wild.PlanetNatives.Native.scavenges(c.wildMark().niche);
+    }
+
+    /** Every scavenger near a kill comes for what is left of it. */
+    static void smell(CreatureEntity kill) {
+        for (CreatureEntity m : kill.level().getEntitiesOfClass(CreatureEntity.class, kill.getBoundingBox().inflate(FoodChain.CARRION_RANGE, 16, FoodChain.CARRION_RANGE),
+                m -> inChain(m) && scavenger(m) && m.getTarget() == null)) {
+            m.foodChain().carrion = kill.position();
+            m.foodChain().carrionUntil = kill.level().getGameTime() + FoodChain.CARRION_TICKS;
+            m.setAwakeUntil(m.foodChain().carrionUntil);
+        }
+    }
+
+    /** A scavenger on its way to a kill, and eating there. */
+    private static void feast(CreatureEntity c, State s, long now) {
+        if (now >= s.carrionUntil || c.getTarget() != null || s.threat != null) {
+            s.carrion = null;
+        } else if (c.position().distanceToSqr(s.carrion) > 3 * 3) {
+            c.getNavigation().moveTo(s.carrion.x, s.carrion.y, s.carrion.z, 1.1);
+        } else {
+            c.getNavigation().stop();
+            c.playEat();
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
+            s.carrion = null;
+        }
     }
 
     /** Makes a hunter hungry now (game tests and the debug command). */
@@ -246,6 +278,7 @@ public final class FoodChains {
             s.fleeTo = null;
         }
         if (s.leadsFrom > 0 && now >= s.leadsFrom) HerdLives.succeed(c);
+        if (s.carrion != null) feast(c, s, now);
         CreatureEntity prey = s.prey;
         if (prey == null) return;
         if (prey.isDeadOrDying()) { // caught: it eats, and the pack beside it shares the meal
@@ -255,6 +288,7 @@ public final class FoodChains {
                 if (ms.prey == prey) ms.prey = null;
             }
             s.prey = null;
+            smell(prey);
             c.playEat();
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
         } else if (!Objects.equals(c.getTarget(), prey)) { // something else took over (a fight, a player)
