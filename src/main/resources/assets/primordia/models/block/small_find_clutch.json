@@ -1,0 +1,353 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "egg": "primordia:block/small/egg",
+  "straw": "primordia:block/small/straw",
+  "particle": "primordia:block/small/straw"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    3
+   ],
+   "to": [
+    14,
+    2,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "south": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "west": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "east": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "up": {
+     "uv": [
+      2,
+      3,
+      14,
+      13
+     ],
+     "texture": "#straw"
+    },
+    "down": {
+     "uv": [
+      2,
+      3,
+      14,
+      13
+     ],
+     "texture": "#straw",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    0,
+    2
+   ],
+   "to": [
+    13,
+    2,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "south": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "west": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "east": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "up": {
+     "uv": [
+      3,
+      2,
+      13,
+      14
+     ],
+     "texture": "#straw"
+    },
+    "down": {
+     "uv": [
+      3,
+      2,
+      13,
+      14
+     ],
+     "texture": "#straw",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    2,
+    5
+   ],
+   "to": [
+    7,
+    6,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      9,
+      10,
+      12,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "south": {
+     "uv": [
+      4,
+      10,
+      7,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "west": {
+     "uv": [
+      5,
+      10,
+      8,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "east": {
+     "uv": [
+      8,
+      10,
+      11,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "up": {
+     "uv": [
+      4,
+      5,
+      7,
+      8
+     ],
+     "texture": "#egg"
+    },
+    "down": {
+     "uv": [
+      4,
+      8,
+      7,
+      11
+     ],
+     "texture": "#egg"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    2,
+    4
+   ],
+   "to": [
+    11,
+    5.5,
+    7
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      10.5,
+      8,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "south": {
+     "uv": [
+      8,
+      10.5,
+      11,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "west": {
+     "uv": [
+      4,
+      10.5,
+      7,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "east": {
+     "uv": [
+      9,
+      10.5,
+      12,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "up": {
+     "uv": [
+      8,
+      4,
+      11,
+      7
+     ],
+     "texture": "#egg"
+    },
+    "down": {
+     "uv": [
+      8,
+      9,
+      11,
+      12
+     ],
+     "texture": "#egg"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    2,
+    8.5
+   ],
+   "to": [
+    10,
+    6,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      10,
+      9,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "south": {
+     "uv": [
+      7,
+      10,
+      10,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "west": {
+     "uv": [
+      8.5,
+      10,
+      11.5,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "east": {
+     "uv": [
+      4.5,
+      10,
+      7.5,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "up": {
+     "uv": [
+      7,
+      8.5,
+      10,
+      11.5
+     ],
+     "texture": "#egg"
+    },
+    "down": {
+     "uv": [
+      7,
+      4.5,
+      10,
+      7.5
+     ],
+     "texture": "#egg"
+    }
+   }
+  }
+ ]
+}

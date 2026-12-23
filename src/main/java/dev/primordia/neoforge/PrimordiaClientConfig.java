@@ -23,6 +23,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SHIP_SOUND;
     public static final ModConfigSpec.BooleanValue WALK_DARK;
     public static final ModConfigSpec.BooleanValue HAZARD_EDGES;
+    public static final ModConfigSpec.BooleanValue PLANET_COMPASS;
 
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
@@ -60,6 +61,7 @@ public final class PrimordiaClientConfig {
                 .define("walkDarkYard", true);
         HAZARD_EDGES = b.comment("On a planet that harms you, let the hazard close in from the edge of the screen: frost, heat, the dark. Off: only the row over the food bar.")
                 .define("hazardEdges", true);
+        PLANET_COMPASS = b.comment("Show the compass strip at the top of the screen while you walk a planet.").define("planetCompass", true);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",

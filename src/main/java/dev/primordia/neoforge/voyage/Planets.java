@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.content.ContentRegistry;
+import dev.primordia.core.voyage.Enclosure;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
@@ -209,6 +210,31 @@ public final class Planets {
         return false;
     }
 
+    /** Whether a player stands in a cave, a hole or a room, which holds a planet off for as long as they stay in. */
+    public static boolean enclosed(ServerPlayer p) {
+        Level level = p.level();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        return Enclosure.shut(new Enclosure.Ground() {
+            @Override
+            public boolean solid(int x, int y, int z) {
+                return level.getBlockState(at.set(x, y, z)).blocksMotion();
+            }
+
+            @Override
+            public boolean sky(int x, int y, int z) {
+                return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) <= y;
+            }
+        }, p.getX(), p.getEyeY(), p.getZ());
+    }
+
+    /** Takes some off a player's meter, as a glow pod does. False if there was nothing to take. */
+    static boolean ease(ServerPlayer p, double by) {
+        double now = meter(p);
+        if (now <= 0.02) return false;
+        meters.get().put(p.getUUID(), Math.max(0, now - by));
+        return true;
+    }
+
     public static double meter(Player p) {
         return meters.get().getOrDefault(p.getUUID(), 0.0);
     }
@@ -223,8 +249,10 @@ public final class Planets {
         Planet planet = here.get().getValue();
         List<Hazard> hz = planet.hazardList();
         double cover = cover(p, planet);
-        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p),
-                Climates.stageAt(p.serverLevel()).exposure * dev.primordia.neoforge.worldgen.PlanetWeathers.hazardPace(p));
+        boolean deep = Deep.is(p.level());
+        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p) ? PlanetRules.Shelter.FULL
+                        : !deep && (before > 0 || cover < 1) && enclosed(p) ? PlanetRules.Shelter.ENCLOSED : PlanetRules.Shelter.NONE,
+                deep ? PlanetRules.DEEP_PACE : Climates.stageAt(p.serverLevel()).exposure * dev.primordia.neoforge.worldgen.PlanetWeathers.hazardPace(p));
         meters.get().put(p.getUUID(), after);
         String worst = "";
         double low = 2;

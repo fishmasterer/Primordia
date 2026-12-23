@@ -1,0 +1,217 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "egg": "primordia:block/small/egg",
+  "straw": "primordia:block/small/straw",
+  "particle": "primordia:block/small/straw"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    3
+   ],
+   "to": [
+    14,
+    2,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "south": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "west": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "east": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "up": {
+     "uv": [
+      2,
+      3,
+      14,
+      13
+     ],
+     "texture": "#straw"
+    },
+    "down": {
+     "uv": [
+      2,
+      3,
+      14,
+      13
+     ],
+     "texture": "#straw",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    0,
+    2
+   ],
+   "to": [
+    13,
+    2,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "south": {
+     "uv": [
+      3,
+      14,
+      13,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "west": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "east": {
+     "uv": [
+      2,
+      14,
+      14,
+      16
+     ],
+     "texture": "#straw"
+    },
+    "up": {
+     "uv": [
+      3,
+      2,
+      13,
+      14
+     ],
+     "texture": "#straw"
+    },
+    "down": {
+     "uv": [
+      3,
+      2,
+      13,
+      14
+     ],
+     "texture": "#straw",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    2,
+    4
+   ],
+   "to": [
+    11,
+    5,
+    7
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      11,
+      8,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "south": {
+     "uv": [
+      8,
+      11,
+      11,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "west": {
+     "uv": [
+      4,
+      11,
+      7,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "east": {
+     "uv": [
+      9,
+      11,
+      12,
+      14
+     ],
+     "texture": "#egg"
+    },
+    "up": {
+     "uv": [
+      8,
+      4,
+      11,
+      7
+     ],
+     "texture": "#egg"
+    },
+    "down": {
+     "uv": [
+      8,
+      9,
+      11,
+      12
+     ],
+     "texture": "#egg"
+    }
+   }
+  }
+ ]
+}

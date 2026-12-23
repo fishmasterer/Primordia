@@ -1,0 +1,216 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "cap": "primordia:block/small/cap",
+  "frill": "primordia:block/small/frill",
+  "particle": "primordia:block/small/frill"
+ },
+ "elements": [
+  {
+   "from": [
+    6.5,
+    0,
+    6.5
+   ],
+   "to": [
+    9.5,
+    2,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6.5,
+      14,
+      9.5,
+      16
+     ],
+     "texture": "#frill"
+    },
+    "south": {
+     "uv": [
+      6.5,
+      14,
+      9.5,
+      16
+     ],
+     "texture": "#frill"
+    },
+    "west": {
+     "uv": [
+      6.5,
+      14,
+      9.5,
+      16
+     ],
+     "texture": "#frill"
+    },
+    "east": {
+     "uv": [
+      6.5,
+      14,
+      9.5,
+      16
+     ],
+     "texture": "#frill"
+    },
+    "up": {
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ],
+     "texture": "#frill"
+    },
+    "down": {
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ],
+     "texture": "#frill",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    2,
+    3
+   ],
+   "to": [
+    13,
+    4,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      12,
+      13,
+      14
+     ],
+     "texture": "#cap"
+    },
+    "south": {
+     "uv": [
+      3,
+      12,
+      13,
+      14
+     ],
+     "texture": "#cap"
+    },
+    "west": {
+     "uv": [
+      3,
+      12,
+      13,
+      14
+     ],
+     "texture": "#cap"
+    },
+    "east": {
+     "uv": [
+      3,
+      12,
+      13,
+      14
+     ],
+     "texture": "#cap"
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#cap"
+    },
+    "down": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#cap"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    4,
+    5
+   ],
+   "to": [
+    11,
+    5,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      11,
+      11,
+      12
+     ],
+     "texture": "#cap"
+    },
+    "south": {
+     "uv": [
+      5,
+      11,
+      11,
+      12
+     ],
+     "texture": "#cap"
+    },
+    "west": {
+     "uv": [
+      5,
+      11,
+      11,
+      12
+     ],
+     "texture": "#cap"
+    },
+    "east": {
+     "uv": [
+      5,
+      11,
+      11,
+      12
+     ],
+     "texture": "#cap"
+    },
+    "up": {
+     "uv": [
+      5,
+      5,
+      11,
+      11
+     ],
+     "texture": "#cap"
+    },
+    "down": {
+     "uv": [
+      5,
+      5,
+      11,
+      11
+     ],
+     "texture": "#cap"
+    }
+   }
+  }
+ ]
+}

@@ -253,7 +253,7 @@ public final class PlanetWeatherGameTests {
         helper.succeed();
     }
 
-    /** On a planet with a hazard, a storm makes it bite half again as fast on an uncovered body; any roof stops that. */
+    /** On a planet with a hazard, a storm makes it bite twice as fast on an uncovered body; any roof stops that. */
     @GameTest(template = "floor", batch = "planet_weather", timeoutTicks = 200)
     public static void aStormSpeedsTheHazardUnlessRoofed(GameTestHelper helper) {
         PlanetRecipe recipe = planet("hazard", 87, new Weather(WeatherKind.RAIN, 0.4, false));
@@ -264,7 +264,7 @@ public final class PlanetWeatherGameTests {
             BlockPos open = floor(level, 20, 20, Blocks.STONE), roofed = floor(level, 26, 26, Blocks.STONE);
             level.setBlockAndUpdate(roofed.above(3), Blocks.STONE.defaultBlockState());
             p.teleportTo(level, open.getX() + 0.5, open.getY(), open.getZ() + 0.5, 0, 0);
-            helper.assertTrue(PlanetWeathers.hazardPace(p) == PlanetWeathers.STORM_HAZARD, "Out in the storm, half again as fast");
+            helper.assertTrue(PlanetWeathers.hazardPace(p) == PlanetWeathers.STORM_HAZARD, "Out in the storm, twice as fast");
             p.teleportTo(level, roofed.getX() + 0.5, roofed.getY(), roofed.getZ() + 0.5, 0, 0);
             helper.assertTrue(PlanetWeathers.hazardPace(p) == 1, "Under a roof, as usual");
             PlanetWeathers.forTestsRelease(level);

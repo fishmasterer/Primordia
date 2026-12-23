@@ -6,7 +6,8 @@ import java.util.Set;
 /**
  * A planet's hazards (space-stage-plan.md section 5, "one shared rule"). Each one is covered by your body's parts and
  * one worn piece, or it isn't; under cover an exposure meter fills like freezing in powder snow and then hurts slowly.
- * Shelter empties it. There is never a consumable to top up (anti-grind rule 3).
+ * Shelter empties it, a cave or a room slowly, and glow pods growing on the planet give some of it back
+ * ({@code core.galaxy.SmallFinds}). There is never a consumable to carry (anti-grind rule 3).
  */
 public enum Hazard {
     NO_AIR("no_air", "No air"),

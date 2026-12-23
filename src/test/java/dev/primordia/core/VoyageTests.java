@@ -257,8 +257,10 @@ public final class VoyageTests {
                 Set.of("primordia:heatproof"), Set.of()), 0));
         check("no hazards, full cover", near(PlanetRules.cover(List.of(), Set.of(), Set.of()), 1));
         double m = 0;
-        for (int i = 0; i < 60; i++) m = PlanetRules.expose(m, 0, false);
-        check("with no cover the meter fills in a minute", near(m, 1));
+        for (int i = 0; i < 120; i++) m = PlanetRules.expose(m, 0, false);
+        check("with no cover the meter fills in two minutes", near(m, 1));
+        check("a cave eases it, more slowly than a ship", PlanetRules.expose(0.5, 0, PlanetRules.Shelter.ENCLOSED, 2) < 0.5
+                && PlanetRules.expose(0.5, 0, PlanetRules.Shelter.ENCLOSED, 1) > PlanetRules.expose(0.5, 0, PlanetRules.Shelter.FULL, 1));
         check("full cover keeps it empty", near(PlanetRules.expose(0, 1, false), 0));
         check("shelter drains it", PlanetRules.expose(0.5, 0, true) < 0.5);
         check("the meter never goes past full", near(PlanetRules.expose(1, 0, false), 1));

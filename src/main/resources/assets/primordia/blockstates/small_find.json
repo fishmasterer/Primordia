@@ -1,0 +1,472 @@
+{
+ "variants": {
+  "kind=pod,open=true": [
+   {
+    "model": "primordia:block/small_find_pod",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_pod",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_pod",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_pod",
+    "y": 270
+   }
+  ],
+  "kind=pod,open=false": [
+   {
+    "model": "primordia:block/small_find_pod_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_pod_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_pod_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_pod_spent",
+    "y": 270
+   }
+  ],
+  "kind=bloom,open=true": [
+   {
+    "model": "primordia:block/small_find_bloom",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_bloom",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_bloom",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_bloom",
+    "y": 270
+   }
+  ],
+  "kind=bloom,open=false": [
+   {
+    "model": "primordia:block/small_find_bloom_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_bloom_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_bloom_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_bloom_spent",
+    "y": 270
+   }
+  ],
+  "kind=geode,open=true": [
+   {
+    "model": "primordia:block/small_find_geode",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_geode",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_geode",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_geode",
+    "y": 270
+   }
+  ],
+  "kind=geode,open=false": [
+   {
+    "model": "primordia:block/small_find_geode_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_geode_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_geode_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_geode_spent",
+    "y": 270
+   }
+  ],
+  "kind=bones,open=true": [
+   {
+    "model": "primordia:block/small_find_bones",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_bones",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_bones",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_bones",
+    "y": 270
+   }
+  ],
+  "kind=bones,open=false": [
+   {
+    "model": "primordia:block/small_find_bones_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_bones_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_bones_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_bones_spent",
+    "y": 270
+   }
+  ],
+  "kind=marker,open=true": [
+   {
+    "model": "primordia:block/small_find_marker",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_marker",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_marker",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_marker",
+    "y": 270
+   }
+  ],
+  "kind=marker,open=false": [
+   {
+    "model": "primordia:block/small_find_marker_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_marker_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_marker_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_marker_spent",
+    "y": 270
+   }
+  ],
+  "kind=clutch,open=true": [
+   {
+    "model": "primordia:block/small_find_clutch",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_clutch",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_clutch",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_clutch",
+    "y": 270
+   }
+  ],
+  "kind=clutch,open=false": [
+   {
+    "model": "primordia:block/small_find_clutch_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_clutch_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_clutch_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_clutch_spent",
+    "y": 270
+   }
+  ],
+  "kind=star_stone,open=true": [
+   {
+    "model": "primordia:block/small_find_star_stone",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_star_stone",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_star_stone",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_star_stone",
+    "y": 270
+   }
+  ],
+  "kind=star_stone,open=false": [
+   {
+    "model": "primordia:block/small_find_star_stone_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_star_stone_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_star_stone_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_star_stone_spent",
+    "y": 270
+   }
+  ],
+  "kind=pack,open=true": [
+   {
+    "model": "primordia:block/small_find_pack",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_pack",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_pack",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_pack",
+    "y": 270
+   }
+  ],
+  "kind=pack,open=false": [
+   {
+    "model": "primordia:block/small_find_pack_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_pack_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_pack_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_pack_spent",
+    "y": 270
+   }
+  ],
+  "kind=puff,open=true": [
+   {
+    "model": "primordia:block/small_find_puff",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_puff",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_puff",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_puff",
+    "y": 270
+   }
+  ],
+  "kind=puff,open=false": [
+   {
+    "model": "primordia:block/small_find_puff_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_puff_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_puff_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_puff_spent",
+    "y": 270
+   }
+  ],
+  "kind=chime,open=true": [
+   {
+    "model": "primordia:block/small_find_chime",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_chime",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_chime",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_chime",
+    "y": 270
+   }
+  ],
+  "kind=chime,open=false": [
+   {
+    "model": "primordia:block/small_find_chime_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_chime_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_chime_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_chime_spent",
+    "y": 270
+   }
+  ],
+  "kind=husk,open=true": [
+   {
+    "model": "primordia:block/small_find_husk",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_husk",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_husk",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_husk",
+    "y": 270
+   }
+  ],
+  "kind=husk,open=false": [
+   {
+    "model": "primordia:block/small_find_husk_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_husk_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_husk_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_husk_spent",
+    "y": 270
+   }
+  ],
+  "kind=tile,open=true": [
+   {
+    "model": "primordia:block/small_find_tile",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_tile",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_tile",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_tile",
+    "y": 270
+   }
+  ],
+  "kind=tile,open=false": [
+   {
+    "model": "primordia:block/small_find_tile_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_tile_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_tile_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_tile_spent",
+    "y": 270
+   }
+  ],
+  "kind=mound,open=true": [
+   {
+    "model": "primordia:block/small_find_mound",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_mound",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_mound",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_mound",
+    "y": 270
+   }
+  ],
+  "kind=mound,open=false": [
+   {
+    "model": "primordia:block/small_find_mound_spent",
+    "y": 0
+   },
+   {
+    "model": "primordia:block/small_find_mound_spent",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/small_find_mound_spent",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/small_find_mound_spent",
+    "y": 270
+   }
+  ]
+ }
+}

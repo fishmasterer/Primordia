@@ -1,0 +1,354 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "gold": "primordia:block/small/gold",
+  "husk": "primordia:block/small/husk",
+  "stalk": "primordia:block/small/stalk",
+  "particle": "primordia:block/small/husk"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    6
+   ],
+   "to": [
+    12,
+    5,
+    10
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      11,
+      12,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "south": {
+     "uv": [
+      4,
+      11,
+      12,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "west": {
+     "uv": [
+      6,
+      11,
+      10,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "east": {
+     "uv": [
+      6,
+      11,
+      10,
+      16
+     ],
+     "texture": "#husk"
+    },
+    "up": {
+     "uv": [
+      4,
+      6,
+      12,
+      10
+     ],
+     "texture": "#husk"
+    },
+    "down": {
+     "uv": [
+      4,
+      6,
+      12,
+      10
+     ],
+     "texture": "#husk",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    5,
+    6.5
+   ],
+   "to": [
+    11,
+    7,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      9,
+      11,
+      11
+     ],
+     "texture": "#husk"
+    },
+    "south": {
+     "uv": [
+      5,
+      9,
+      11,
+      11
+     ],
+     "texture": "#husk"
+    },
+    "west": {
+     "uv": [
+      6.5,
+      9,
+      9.5,
+      11
+     ],
+     "texture": "#husk"
+    },
+    "east": {
+     "uv": [
+      6.5,
+      9,
+      9.5,
+      11
+     ],
+     "texture": "#husk"
+    },
+    "up": {
+     "uv": [
+      5,
+      6.5,
+      11,
+      9.5
+     ],
+     "texture": "#husk"
+    },
+    "down": {
+     "uv": [
+      5,
+      6.5,
+      11,
+      9.5
+     ],
+     "texture": "#husk"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    4.6,
+    5.6
+   ],
+   "to": [
+    10,
+    5.6,
+    10.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      10.4,
+      10,
+      11.4
+     ],
+     "texture": "#gold"
+    },
+    "south": {
+     "uv": [
+      6,
+      10.4,
+      10,
+      11.4
+     ],
+     "texture": "#gold"
+    },
+    "west": {
+     "uv": [
+      5.6,
+      10.4,
+      10.4,
+      11.4
+     ],
+     "texture": "#gold"
+    },
+    "east": {
+     "uv": [
+      5.6,
+      10.4,
+      10.4,
+      11.4
+     ],
+     "texture": "#gold"
+    },
+    "up": {
+     "uv": [
+      6,
+      5.6,
+      10,
+      10.4
+     ],
+     "texture": "#gold"
+    },
+    "down": {
+     "uv": [
+      6,
+      5.6,
+      10,
+      10.4
+     ],
+     "texture": "#gold"
+    }
+   },
+   "shade": false
+  },
+  {
+   "from": [
+    12,
+    1,
+    7
+   ],
+   "to": [
+    14,
+    3,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      13,
+      4,
+      15
+     ],
+     "texture": "#husk"
+    },
+    "south": {
+     "uv": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "texture": "#husk"
+    },
+    "west": {
+     "uv": [
+      7,
+      13,
+      9,
+      15
+     ],
+     "texture": "#husk"
+    },
+    "east": {
+     "uv": [
+      7,
+      13,
+      9,
+      15
+     ],
+     "texture": "#husk"
+    },
+    "up": {
+     "uv": [
+      12,
+      7,
+      14,
+      9
+     ],
+     "texture": "#husk"
+    },
+    "down": {
+     "uv": [
+      12,
+      7,
+      14,
+      9
+     ],
+     "texture": "#husk"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    1,
+    7.5
+   ],
+   "to": [
+    4,
+    2,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12,
+      14,
+      14,
+      15
+     ],
+     "texture": "#stalk"
+    },
+    "south": {
+     "uv": [
+      2,
+      14,
+      4,
+      15
+     ],
+     "texture": "#stalk"
+    },
+    "west": {
+     "uv": [
+      7.5,
+      14,
+      8.5,
+      15
+     ],
+     "texture": "#stalk"
+    },
+    "east": {
+     "uv": [
+      7.5,
+      14,
+      8.5,
+      15
+     ],
+     "texture": "#stalk"
+    },
+    "up": {
+     "uv": [
+      2,
+      7.5,
+      4,
+      8.5
+     ],
+     "texture": "#stalk"
+    },
+    "down": {
+     "uv": [
+      2,
+      7.5,
+      4,
+      8.5
+     ],
+     "texture": "#stalk"
+    }
+   }
+  }
+ ]
+}

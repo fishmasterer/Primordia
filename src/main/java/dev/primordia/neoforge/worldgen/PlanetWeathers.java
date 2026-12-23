@@ -59,7 +59,7 @@ public final class PlanetWeathers {
     /** The chance each second that a strike lands near a player standing in a thunder cell. */
     static final double STRIKE_CHANCE = 1 / 6.0;
     /** How much slower a body walks in a snowstorm off made ground, and how much faster an uncovered body takes a hazard in a storm. */
-    public static final double SNOW_SLOW = 0.1, STORM_HAZARD = 1.5;
+    public static final double SNOW_SLOW = 0.1, STORM_HAZARD = 2;
     /** How much nearer a hunter comes in fog before it is seen, and how much its own sight is cut. */
     public static final double FOG_SIGHT = 0.5;
     static final ResourceLocation SNOW_SLOW_ID = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_snow");
@@ -186,7 +186,7 @@ public final class PlanetWeathers {
         return kindAt(level, BlockPos.containing(x, 64, z)) == WeatherKind.FOG ? FOG_SIGHT : 1;
     }
 
-    /** How fast a player's hazard bites now: half again in a storm with open sky over them. */
+    /** How fast a player's hazard bites now: twice as fast in a storm with open sky over them. */
     public static double hazardPace(ServerPlayer p) {
         return storm(p.level(), p.getX(), p.getZ()) > 0 && open(p.level(), BlockPos.containing(p.getEyePosition())) ? STORM_HAZARD : 1;
     }
