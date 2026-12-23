@@ -354,21 +354,33 @@ public final class ChampionGameTests {
             CreatureEntity guard = c.guards().get(0);
             guard.setNoAi(true);
             guard.moveTo(chief.position().add(2, 0, 0));
+            // Both blows from the front: a body's plates and shell make its sides differ.
+            guard.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.p.getEyePosition());
+            guard.setYBodyRot(guard.getYRot());
             float full = guard.getHealth();
             c.strike(guard, 4);
             float beside = full - guard.getHealth();
             guard.setHealth(full);
             guard.moveTo(chief.position().add(12, 0, 0));
+            guard.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.p.getEyePosition());
+            guard.setYBodyRot(guard.getYRot());
             c.strike(guard, 4);
             helper.assertTrue(beside < full - guard.getHealth(), "Beside its champion a guard takes less: " + beside);
             guard.setNoAi(false);
+            // On their way into the fight, as most are when it falls.
+            for (CreatureEntity g : c.guards()) {
+                g.moveTo(chief.position().add(5, 0, 0));
+                g.getNavigation().moveTo(c.p.getX(), c.p.getY(), c.p.getZ(), 1);
+            }
             c.strike(chief, 100000);
             helper.assertFalse(chief.isAlive(), "Down it goes");
             var people = c.guards();
             helper.assertTrue(!people.isEmpty() && people.stream().allMatch(g -> g.getTarget() == null), "And its guards let go");
             later(60, () -> {
                 helper.assertTrue(people.stream().allMatch(g -> g.getTarget() == null), "They start no fight");
-                helper.assertTrue(people.stream().anyMatch(g -> g.distanceTo(c.p) > 10), "They run");
+                helper.assertTrue(people.stream().anyMatch(g -> g.distanceTo(c.p) > 10), "They run: " + people.stream().map(g -> String.format("%.1f away, %s, to %s, up %s, doing %s", g.distanceTo(c.p),
+                        helper.relativeVec(g.position()), g.getNavigation().getTargetPos(), !g.isDowned(),
+                        g.goalSelector.getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList())).toList() + ", you at " + helper.relativeVec(c.p.position()));
                 c.done(friend);
             });
         });
