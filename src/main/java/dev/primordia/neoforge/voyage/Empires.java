@@ -581,6 +581,7 @@ public final class Empires {
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
                 done = true;
             }
+            case "relic_sell", "relic_gift" -> done = RelicHunt.trade(p, town.id(), empireId, e, act.equals("relic_gift"));
             case "ally", "end", "war", "peace" -> {
                 EmpireRules.Ask ask = switch (act) {
                     case "ally" -> EmpireRules.Ask.ALLY;
@@ -671,6 +672,7 @@ public final class Empires {
         t.putString("Stance", r.stance().name());
         t.putBoolean("Trades", EmpireRules.trades(r.stance()) && !Talks.remote(planetId));
         t.putBoolean("Gifts", EmpireRules.takesGifts(e, r.stance()) && !Talks.remote(planetId));
+        t.putString("Trait", e.trait());
         t.putInt("Balance", Money.balance(p));
         t.putInt("Fund", Money.fund(server, town));
         t.putBoolean("Spends", Money.spends(p, town));
@@ -746,6 +748,7 @@ public final class Empires {
             e.putBoolean("Met", met || get(id).map(Empire::core).orElse(false));
             e.putInt("Meter", get(id).filter(Empire::core).isPresent() && !met ? RelationRules.MIN : r.meter());
             e.putString("Stance", (get(id).filter(Empire::core).isPresent() && !met ? Stance.WAR : r.stance()).name());
+            if (met) e.putString("Quirk", EmpireMinds.means(server, id).quirk().id);
             list.put(id, e);
         }
         t.put("Empires", list);
@@ -1067,34 +1070,47 @@ public final class Empires {
         if (d.lastDawn < 0) { d.lastDawn = today; d.setDirty(); return; }
         if (today <= d.lastDawn) return;
         long from = Math.max(d.lastDawn + 1, today - EmpirePolitics.CATCH_UP + 1);
-        for (long day = from; day <= today; day++) dawn(server, day);
+        for (long day = from; day <= today; day++) dawn(server, day, day == today); // income and fading between empires once, not for each missed dawn
         d.lastDawn = today;
         d.setDirty();
     }
 
-    /** One dawn of empire politics, and what it means for the towns that have chosen sides. */
+    /** One dawn of empire politics, and what it means for the towns that have chosen sides. The awake empires' turns follow, one a tick ({@link EmpireMinds}). */
     public static List<EmpirePolitics.Event> dawn(MinecraftServer server, long day) {
+        return dawn(server, day, true);
+    }
+
+    static List<EmpirePolitics.Event> dawn(MinecraftServer server, long day, boolean upkeep) {
         Data d = Data.get(server);
         RelationsData rel = Relations.data(server);
-        Galaxy galaxy = Galaxies.galaxy(server);
-        Map<String, EmpireGen.Realm> realms = EmpireRealms.realms(server);
-        Map<Integer, String> land = EmpireRealms.land(server);
-        List<EmpirePolitics.Event> events = new ArrayList<>(EmpirePolitics.dawn(Relations.ledger(server), EmpireRealms.everyone(server), owners(server),
-                EmpireLand.neighbours(galaxy, realms, land), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
-        events.addAll(EmpireLand.dawn(galaxy, realms, land, EmpireRealms.townStars(server).keySet(), Relations.ledger(server), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
+        List<EmpirePolitics.Event> events = new ArrayList<>(EmpireMinds.dawn(server, day, upkeep));
         EmpireRealms.Data.get(server).setDirty();
         Standing.dawn(server);
         EmpireHails.dawn(server, day);
         Talks.dawn(server, events);
         rel.setDirty();
+        happened(server, events, false);
+        d.setDirty();
+        return events;
+    }
+
+    /** What the empires did, told: the news, and what it means for towns that have chosen sides. Pleas go out here unless a dawn sends them. */
+    static void happened(MinecraftServer server, List<EmpirePolitics.Event> events) {
+        happened(server, events, true);
+    }
+
+    private static void happened(MinecraftServer server, List<EmpirePolitics.Event> events, boolean pleas) {
+        if (events.isEmpty()) return;
+        Data d = Data.get(server);
+        if (pleas) Talks.pleas(server, events);
         for (EmpirePolitics.Event ev : events) {
             addNews(server, ev);
             String a = get(ev.a()).map(Empire::name).orElse(ev.a()), b = get(ev.b()).map(Empire::name).orElse(ev.b());
             switch (ev.kind()) {
                 case WAR -> {
-                    // Your ally's enemy cools toward you.
-                    for (UUID town : alliesOf(server, ev.a())) { Standing.feel(server, town, ev.b(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", a, b); }
-                    for (UUID town : alliesOf(server, ev.b())) { Standing.feel(server, town, ev.a(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", b, a); }
+                    // Your ally's enemy cools toward you, unless nobody of your town is on (nothing hurts a town that is offline).
+                    for (UUID town : alliesOf(server, ev.a())) { if (EmpireHails.online(server, town).isEmpty()) continue; Standing.feel(server, town, ev.b(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", a, b); }
+                    for (UUID town : alliesOf(server, ev.b())) { if (EmpireHails.online(server, town).isEmpty()) continue; Standing.feel(server, town, ev.a(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", b, a); }
                 }
                 case POST_TAKEN -> {
                     // The post changes hands: its envoy goes, and the new one steps out when someone next comes by.
@@ -1106,7 +1122,6 @@ public final class Empires {
             }
         }
         d.setDirty();
-        return events;
     }
 
     // ---- building a post --------------------------------------------------------------------------------------

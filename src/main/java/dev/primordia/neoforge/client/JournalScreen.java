@@ -39,7 +39,7 @@ public class JournalScreen extends Screen {
 
     public enum Tab {
         YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), DEEDS("deeds", "order_defend"), NEWS("news", "nest_call"), SEARCH("search", "search");
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), RELICS("relics", "rapport"), DEEDS("deeds", "order_defend"), NEWS("news", "nest_call"), SEARCH("search", "search");
 
         final String key, glyph;
 
@@ -51,6 +51,7 @@ public class JournalScreen extends Screen {
         List<Tab> out = new java.util.ArrayList<>(List.of(Tab.values()));
         if (ClientJournal.home().isEmpty()) out.remove(Tab.HOME);
         if (ShipClient.planets().isEmpty()) out.remove(Tab.PLANETS); // shown from your first landing
+        if (ShipClient.relics().isEmpty()) out.remove(Tab.RELICS); // shown from your first relic
         if (ShipClient.deeds().isEmpty()) out.remove(Tab.DEEDS); // shown from Voyage, or a passenger's first deed
         return out;
     }
@@ -454,6 +455,13 @@ public class JournalScreen extends Screen {
                 for (Found f : found())
                     out.add(new Row(f.hit().item().title(), Tidepool.tr("journal.search.kind." + f.hit().item().kind().id), T.muted(), false));
             }
+            case RELICS -> {
+                for (var s : dev.primordia.core.voyage.Relics.Set.values()) {
+                    int n = dev.primordia.core.voyage.Relics.count(s, ShipClient.relics().keySet());
+                    out.add(new Row(Tidepool.tr("relic.set." + s.id()), Tidepool.tr("journal.count", n, dev.primordia.core.voyage.Relics.PER_SET),
+                            n == dev.primordia.core.voyage.Relics.PER_SET ? GOOD_INK : T.muted(), false));
+                }
+            }
             case PLANETS -> {
                 for (var e : ShipClient.planets().planets())
                     out.add(new Row(e.name(), Tidepool.tr("journal.count", e.done(), e.lines().size()), e.done() == e.lines().size() ? GOOD_INK : T.muted(), false));
@@ -793,6 +801,7 @@ public class JournalScreen extends Screen {
             case NEWS -> String.valueOf(ClientNews.entries().size());
             case SEARCH -> query.isBlank() && found().isEmpty() ? "" : String.valueOf(found().size());
             case PLANETS -> String.valueOf(ShipClient.planets().planets().size());
+            case RELICS -> Tidepool.tr("journal.count", ShipClient.relics().size(), dev.primordia.core.voyage.Relics.all().size());
             case DEEDS -> Tidepool.tr("journal.count", badgesHeld(), Badges.ALL.size());
             case YOU -> "";
         };
@@ -812,6 +821,7 @@ public class JournalScreen extends Screen {
             case NEWS -> Tidepool.tr("journal.news.footer");
             case SEARCH -> Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
             case PLANETS -> Tidepool.tr("journal.planets.footer", ShipClient.planets().waymarks(), ShipClient.planets().waymarksNeeded());
+            case RELICS -> Tidepool.tr("journal.relics.footer", dev.primordia.core.voyage.Relics.finished(ShipClient.relics().keySet()).size());
             case DEEDS -> Tidepool.tr("journal.deeds.footer", ShipClient.deeds().points());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
@@ -831,6 +841,7 @@ public class JournalScreen extends Screen {
             case NEWS -> drawNews(g);
             case SEARCH -> drawSearch(g);
             case PLANETS -> drawPlanet(g);
+            case RELICS -> drawRelics(g);
             case DEEDS -> drawDeeds(g);
             case YOU -> { }
         }
@@ -2782,6 +2793,33 @@ public class JournalScreen extends Screen {
                     pageX() + 11, y, l.done() ? T.text() : T.muted(), false);
             Tidepool.right(g, font, dna, pageX() + pageW(), y, l.done() ? T.muted() : T.dna(), false);
             y += 11;
+        }
+    }
+
+    /** A set of relics: each one found with where and what it tells, the rest unknown, and what the whole set gives. */
+    private void drawRelics(GuiGraphics g) {
+        var sets = dev.primordia.core.voyage.Relics.Set.values();
+        if (selected >= sets.length) return;
+        var s = sets[selected];
+        var found = ShipClient.relics();
+        int y = pageTitle(g, Tidepool.tr("relic.set." + s.id()), Tidepool.tr("journal.count", dev.primordia.core.voyage.Relics.count(s, found.keySet()), dev.primordia.core.voyage.Relics.PER_SET));
+        boolean done = dev.primordia.core.voyage.Relics.count(s, found.keySet()) == dev.primordia.core.voyage.Relics.PER_SET;
+        y = drawWrapped(g, Tidepool.tr(done ? "journal.relics.gave" : "journal.relics.gives", Tidepool.tr("relic.set." + s.id() + ".gives"), dev.primordia.core.voyage.Relics.SET_DNA),
+                pageX(), y, pageW(), done ? GOOD_INK : T.muted()) + 3;
+        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
+        y += 5;
+        for (int i = 1; i <= dev.primordia.core.voyage.Relics.PER_SET && y < pageBottom(); i++) {
+            String id = s.id() + "." + i, where = found.get(id);
+            if (where == null) {
+                Tidepool.gem(g, "sand", pageX() + 1, y + 1);
+                g.drawString(font, Tidepool.tr("journal.relics.unknown"), pageX() + 11, y, T.muted(), false);
+                y += 12;
+                continue;
+            }
+            tick(g, pageX(), y, GOOD_INK);
+            g.drawString(font, Tidepool.fit(font, net.minecraft.client.resources.language.I18n.get("primordia.relic." + id), pageW() - 11), pageX() + 11, y, T.text(), false);
+            y += 10;
+            y = drawWrapped(g, Tidepool.tr("journal.relics.where", where) + " " + net.minecraft.client.resources.language.I18n.get("primordia.relic." + id + ".text"), pageX() + 11, y, pageW() - 11, T.muted()) + 3;
         }
     }
 

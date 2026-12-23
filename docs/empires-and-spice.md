@@ -153,7 +153,7 @@ Where each kind is fired today:
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
 | `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
-| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `be_nice`, `be_nasty`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `uplifted`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `uplifted`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
 
 The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
 meeting are gone: repeats, fading and fit do their work.
@@ -219,6 +219,63 @@ the job count, so two towns get different hunts and asking again draws nothing n
 space. Clues are made on the server; the map dims stars only from what the team's map already holds (a seen star's
 place, a charted star's kind). Nothing happens while the town is offline: there is no timer. Settings: `clueHunts`
 (offer hunts at all) and `clueHelp` (off: no dimming, only the words).
+
+### Empires with minds (brief I)
+
+Empires choose what to do, as Spore's growth sim does (`core/voyage/mind`, game side `voyage/EmpireMinds`). This
+replaced the old daily drift of empire meters and the fixed lines at which they allied or went to war.
+
+**Who acts.** Only the empires near a player: at each dawn, those holding a star within reach (a level 2 hop) of a
+star where an online player is, or of a colony or star of a town with someone on, are awake. An empire's Trade Posts
+count as its stars here, so the Home Cluster's four wake for a player at home. Each awake empire takes a turn with
+its temperament's chance (`turn_chance`, one dawn in two for Warlike to one in four for Scholar, Warden and Devout),
+seeded by empire and day, and the turns are taken one a tick after the dawn. With nobody on, the galaxy stands still:
+no turns, no income, no fading between empires, no war moving on. A restart drops the turns left of a dawn.
+
+**The turn.** For every star within reach of its own, and every act that can be done there, the score is a base plus
+a weight times each of Spore's ten inputs: the share of stars around it that are its own, its allies', neutral and
+its enemies' (half a star each, at most 1), whether the star's holder is at war with it, its ally, or a players'
+town, its opinion of the holder (-1 to 1), how many stars it holds and how many of those are developed (in tens).
+A day's chance adds up to `jitter`. The best act wins if it scores over `floor` (1); one act a turn. If the winning
+star belongs to an aggressive (Warlike) empire, the whole turn is given up, which is how they are left alone.
+
+| Act | Can be done at | Does |
+| --- | --- | --- |
+| Settle | a free star with a planet, not a town's colony star, not where a player is; under 8 stars | takes it as a raw colony; costs treasury |
+| Develop | its own raw colony, not where a player is | the world is developed; costs treasury |
+| Raid | another holder's developed star, never an ally's | declares war, the victim keeps a `raided` grudge (-20, fading a quarter a day); settled at the next dawn by strength. A won raid leaves the world raw and takes up to 60 from the victim's treasury |
+| Ally | another holder's star (toward the holder) | both remember `be_nice`; if the alliance curve on their opinion is over one half (opinion over 25), they ally |
+| War | the same | both remember `be_nasty`; if the actor's opinion is at or under its war line, it declares war |
+
+Weights are data, `data/<ns>/empire_minds/default.json` (three size tiers for each act: under 4 stars, under 8, 8
+and up; costs; `turn_chance`, `floor`, `jitter`) and one file per temperament that replaces the acts it names.
+
+**What empires think of each other** is G's memory model in pairs: each remembers the other (`be_nice`, `be_nasty`,
+`raided`, `declared_war`), with the same tuning files, and the pair's meter is the average of the two sides' fixed
+part plus memories. The fixed part is the two temperaments' drift (5 a point), -20 if either cools toward the other,
+and Spore's **allies share enemies**: -50 while, for some town, one of the two is in its top band and the other in its
+bottom two. Memories fade at dawn while either is awake; peace wipes both sides' and leaves the war, softened to
+-5. An old pair's meter comes in as one memory each way the first time it is touched, so nothing changes the day a
+world updates.
+
+**Wars** end after 6 days (3 with an Envoy who has met both), and the winner, drawn in proportion to the two
+strengths, takes a Trade Post if the loser has more than one. Every second day of a war its better side, drawn the
+same way when it began, takes a border star. A war where neither side is awake stands still. The Gloam stay at war
+with everyone.
+
+**Quirks and means.** Each empire has, from the seed, a **quirk** (about a quarter each, and a quarter none):
+**Stingy** (gifts count 25% less, its jobs pay 20% less, `acceptance` 125% for deals), **Generous** (the reverse, and
+an ally of long standing gives its star in 5 days, not 10) or **Accident-prone** (a world falls sick about every 6
+days and each cure is worth 50% more; this waits for B3's sickness, and only `Quirk.sickToday` exists yet). Its
+**means** are its arms (1 to 5, one up for a Warlike empire), fighters, bombers, turret damage and health, travel,
+and its own sum and chance to sue for peace, and a **treasury** that starts at 60 + 20 x arms and grows at each dawn
+it is awake by 4 a star and 3 a trade pact, to 2000. **Strength** = 2 x stars + 3 x arms + 4 x allies decides every
+fight nobody watches. The map's card shows the quirk of an empire you have met; asked "about themselves" an empire
+tells its quirk, arms, strength and wealth (a word, never the sum).
+
+**Saved** in `primordia_realms` v4: `Raw`, `Minds` (keyed `who>of`), `Treasury`, `Means`, `Raids`. An older world gets
+every empire's means and treasury from the seed the first time they are asked for, and all its stars count as
+developed.
 
 ## Talking with empires
 

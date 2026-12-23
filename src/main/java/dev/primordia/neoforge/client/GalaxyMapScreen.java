@@ -406,6 +406,11 @@ public class GalaxyMapScreen extends Screen {
     }
 
     /** Why the picked jump can't happen, as far as the client can tell; null if it can. */
+    /** What a scan says of a planet's finds: how many signals, never what they are. */
+    private static String signals(int n) {
+        return n <= 0 ? "" : " " + Tidepool.tr(n == 1 ? "voyage.chart.scan.signal" : "voyage.chart.scan.signals", n);
+    }
+
     private String refusal(World w) {
         if (w.id.isEmpty()) return !flies() ? "no_world" : star == at ? null : hopRefusal();
         if (w.id.equals(here)) return orbit ? null : "already_there"; // from an orbit, back down is always open
@@ -1049,7 +1054,8 @@ public class GalaxyMapScreen extends Screen {
             String stance = st.getString("Stance").isEmpty() ? "NEUTRAL" : st.getString("Stance");
             String line = teams.contains(h.id()) ? Tidepool.tr("voyage.chart.your_kind") + " · " + starCount(teams.getCompound(h.id()).getInt("Stars"))
                     : (met ? Tidepool.tr("voyage.stance." + stance.toLowerCase(Locale.ROOT)) + " " + st.getInt("Meter") : Tidepool.tr("voyage.chart.not_met"))
-                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait"));
+                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait")
+                    + (st.getString("Quirk").isEmpty() || st.getString("Quirk").equals("none") ? "" : ", " + Tidepool.tr("voyage.quirk." + st.getString("Quirk"))));
             g.drawString(font, Tidepool.fit(font, line, w - 9), x + 9, y, met ? HailScreen.stanceColour(stance) : T.muted(), false);
             y += 11;
         }
@@ -1155,7 +1161,8 @@ public class GalaxyMapScreen extends Screen {
         String why = refusal(world);
         boolean locked = "ring_locked".equals(why) || "kiln_shut".equals(why);
         String about = p == null ? Tidepool.tr("voyage.chart.home_blurb") : world.read()
-                ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "") : p.blurb();
+                ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "")
+                + signals(scan.getCompound(world.id).getInt("Signals")) : p.blurb();
         String kind = world.read() ? scan.getCompound(world.id).getString("Kind") : "";
         if (!kind.isEmpty()) y = wrap(g, kind, x, y, w, T.muted()) + 2;
         y = wrap(g, about, x, y, w, T.text()) + 2;

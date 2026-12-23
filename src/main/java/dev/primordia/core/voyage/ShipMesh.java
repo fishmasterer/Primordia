@@ -79,14 +79,33 @@ public final class ShipMesh {
      * One face of a box: its four corners in pixels, in texture order (top-left, top-right, bottom-right,
      * bottom-left), its size in texels, where it sits on the texture, and what its box does on a ship.
      */
-    public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v, List<Motion> motions) {
+    public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v, int cell, List<Motion> motions) {
+        /** A face of no one module, painted as the ship is, that never moves. */
         public Face(Box box, char side, float[][] corners, int w, int h, int u, int v) {
-            this(box, side, corners, w, h, u, v, List.of());
+            this(box, side, corners, w, h, u, v, -1, List.of());
+        }
+
+        /** A face of a module's cell that never moves. */
+        public Face(Box box, char side, float[][] corners, int w, int h, int u, int v, int cell) {
+            this(box, side, corners, w, h, u, v, cell, List.of());
+        }
+
+        /** A face of no one module, moving as its box says. */
+        public Face(Box box, char side, float[][] corners, int w, int h, int u, int v, List<Motion> motions) {
+            this(box, side, corners, w, h, u, v, -1, motions);
         }
     }
 
     /** A small jet that turns, lifts or stops the ship: where it is and which way it blows, in blocks of rig space. */
     public record Jet(float[] at, float[] way) {}
+
+    /**
+     * The cell a module's faces carry ({@link Face#cell}), so a section painted its own way can be found as it is drawn.
+     * Never negative: cells run from -1 to 9.
+     */
+    public static int cellKey(int x, int y, int z) {
+        return ((y + 1) * 16 + z + 1) * 16 + x + 1;
+    }
 
     /** The textures are this wide. */
     public static final int ATLAS_W = 512;
@@ -119,7 +138,7 @@ public final class ShipMesh {
 
     /** A layout's model, worked out once for each layout. Names and paint don't change it. */
     public static Model model(ShipLayout l) {
-        Key k = new Key(new ShipLayout("", l.modules(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK), Modules.version());
+        Key k = new Key(l.unpainted(), Modules.version());
         synchronized (MODELS) {
             Model m = MODELS.get(k);
             if (m == null) MODELS.put(k, m = build(l));
@@ -154,7 +173,7 @@ public final class ShipMesh {
     private static final float RECOIL = 2.2f;
 
     private static Face fires(Face f, ShipPart tool, Placed on) {
-        return new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(),
+        return new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(),
                 List.of(new Motion(ShipAnim.Does.SLIDE, ShipAnim.On.FIRE, 0, RECOIL, new float[3], way(on, new float[]{0, 0, -1}, true), tool)));
     }
 
@@ -399,7 +418,7 @@ public final class ShipMesh {
         List<Face> out = new ArrayList<>(6), laid = layout(List.of(box));
         for (int i = 0; i < 6; i++) {
             Face f = laid.get(i), from = patch.get(i);
-            out.add(new Face(f.box(), f.side(), f.corners(), Math.min(f.w(), from.w()), Math.min(f.h(), from.h()), from.u(), from.v()));
+            out.add(new Face(f.box(), f.side(), f.corners(), Math.min(f.w(), from.w()), Math.min(f.h(), from.h()), from.u(), from.v(), f.cell()));
         }
         return out;
     }
@@ -442,7 +461,7 @@ public final class ShipMesh {
         int at = SIDES.indexOf(side);
         // A turn to the right takes the front (s) to the right (e), and that to the back (n).
         if (at >= 0) side = SIDES.charAt(Math.floorMod(at - p.turn(), 4));
-        return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v(), f.box().anims().stream().map(a -> {
+        return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v(), cellKey(p.x(), p.y(), p.z()), f.box().anims().stream().map(a -> {
             boolean turns = a.does() == ShipAnim.Does.SPIN || a.does() == ShipAnim.Does.SWING;
             // What turns goes the same way round on both sides of a ship: a vane swings with the ship, not with its mirror image.
             return new Motion(a.does(), a.on(), a.from(), a.to(), spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, a.way(), !turns), null);
@@ -465,7 +484,7 @@ public final class ShipMesh {
         for (Face f : faces) {
             float[][] c = new float[4][];
             for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
-            out.add(new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.motions().stream().map(m -> m.moved(by)).toList()));
+            out.add(new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.moved(by)).toList()));
         }
         return List.copyOf(out);
     }
