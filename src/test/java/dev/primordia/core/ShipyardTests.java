@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.DeckRules;
 import com.google.gson.JsonParser;
+import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
@@ -88,6 +89,8 @@ public final class ShipyardTests {
         models();
         lines();
         makes();
+        guns();
+        balance();
         walking();
         moving();
         records();
@@ -986,6 +989,37 @@ public final class ShipyardTests {
         check(h.id + "'s legs fold away above the shut doors: " + lowestLeg + " over " + lowestDoor, doorsUp[1] > doorsDown[1] + 1 && lowestLeg >= lowestDoor);
     }
 
+    /**
+     * Seen from outside, the pilot is under the glass: the biggest body drawn in the seat, from a player's feet below it, has
+     * the cockpit's hull or glass over it all along its length, and none of it is out of the cell.
+     */
+    private static void pilotsUnderGlass() {
+        for (var e : Modules.all().entrySet()) {
+            ModuleVariant v = e.getValue();
+            if (v.kind() != ModuleKind.COCKPIT) continue;
+            ShipLayout l = ShipLayout.empty("Seat").place(new ShipLayout.Placed(e.getKey(), 0, 0, 0));
+            ShipMesh.Model m = ShipMesh.model(l);
+            double[] seat = m.seats()[0];
+            double x = seat[0] * 16 - m.origin()[0], feet = (seat[1] - 0.6) * 16 - m.origin()[1], z = seat[2] * 16 - m.origin()[2];
+            double top = feet + SteerRules.HIGH * 16, half = SteerRules.LONG * 8, side = SteerRules.WIDE * 8;
+            boolean covered = z - half >= -2 && z + half <= ShipLayout.PIXELS + 2;
+            String gap = "";
+            for (double at = z - half; at <= z + half; at += 1) for (double across : new double[]{x - side * 0.5, x, x + side * 0.5}) {
+                double over = 0;
+                for (ShipMesh.Box small : v.boxes()) {
+                    ShipMesh.Box b = small.scaled();
+                    if (b.mat() == ShipMesh.Mat.FLAME || b.moves() != ShipMesh.Moves.STILL) continue;
+                    if (across >= b.x0() && across <= b.x1() && at >= b.z0() && at <= b.z1()) over = Math.max(over, b.y1());
+                }
+                if (over < top) {
+                    covered = false;
+                    gap = "at " + at + ", " + across + ": " + over + " under " + top;
+                }
+            }
+            check(e.getKey() + "'s pilot is under its glass " + gap, covered);
+        }
+    }
+
     private static boolean throwsBad(String box) {
         try {
             ModuleVariant.read(com.google.gson.JsonParser.parseString("{\"kind\": \"cell\", \"mass\": 1, \"join\": [\"up\"], \"boxes\": [" + box + "]}"));
@@ -1041,7 +1075,7 @@ public final class ShipyardTests {
             ShipLayout l = swapped(dart, ModuleKind.DRIVE, id);
             check(id + " says why it reaches as it does", ShipReasons.why(ShipReasons.Number.REACH, l).contains(ShipStats.of(l).thrown() + " mass") && ShipReasons.why(ShipReasons.Number.REACH, l).contains("less to charge"));
         }
-        Set<ModuleKind> kinds = Set.of(ModuleKind.REACTOR, ModuleKind.ENGINE, ModuleKind.DRIVE, ModuleKind.SHIELD, ModuleKind.CELL, ModuleKind.HOLD);
+        Set<ModuleKind> kinds = Set.of(ModuleKind.REACTOR, ModuleKind.ENGINE, ModuleKind.DRIVE, ModuleKind.SHIELD, ModuleKind.CELL, ModuleKind.HOLD, ModuleKind.HARDPOINT);
         for (String id : Modules.BUNDLED) {
             ModuleVariant v = Modules.get(id).orElseThrow();
             if (!kinds.contains(v.kind()) || !v.maker().isEmpty()) continue;
@@ -1057,7 +1091,17 @@ public final class ShipyardTests {
     private static boolean beats(ModuleVariant a, ModuleVariant b) {
         int[] x = a.gives().values(), y = b.gives().values();
         List<String> keys = ModuleVariant.Gives.KEYS;
-        boolean better = a.mass() < b.mass() || a.power() < b.power() || price(a) < price(b);
+        // Guns of two kinds, or a gun and an empty mount, are for different work.
+        var g = a.gives().turret() > 0 ? Combat.turretGun(a) : a.gun();
+        var h = b.gives().turret() > 0 ? Combat.turretGun(b) : b.gun();
+        if ((g == null) != (h == null) || g != null && g.tool() != h.tool()) return false;
+        if (g != null) {
+            var s = g.numbers();
+            var t = h.numbers();
+            if (s.range() < t.range() || perTick(s) < perTick(t) || s.damage() < t.damage() || s.cooldown() > t.cooldown() // quicker shots miss less
+                    || (double) s.energy() / s.cooldown() > (double) t.energy() / t.cooldown()) return false;
+        }
+        boolean better = g != null && (g.numbers().range() > h.numbers().range() || perTick(g.numbers()) > perTick(h.numbers())) || a.mass() < b.mass() || a.power() < b.power() || price(a) < price(b);
         if (a.shipClass().compareTo(b.shipClass()) > 0 || rank(a) > rank(b) || a.mass() > b.mass() || a.power() > b.power() || price(a) > price(b)) return false;
         for (int i = 0; i < x.length; i++) {
             int plain = Set.of("mend", "spool", "refill").contains(keys.get(i)) ? 100 : keys.get(i).equals("throw") ? 480 : 0, sign = keys.get(i).equals("spool") ? -1 : 1;
@@ -1066,6 +1110,134 @@ public final class ShipyardTests {
             better |= m > n;
         }
         return better;
+    }
+
+    private static double perTick(BeltRules.Tool t) {
+        return (double) t.damage() / t.cooldown();
+    }
+
+    private static List<ModuleVariant> weapons() {
+        return Modules.BUNDLED.stream().map(id -> Modules.get(id).orElseThrow()).filter(v -> v.gun() != null).toList();
+    }
+
+    private static ShipLayout attach(ShipLayout l, String id) {
+        return l.place(Snap.best(l, id).orElseThrow());
+    }
+
+    static void guns() {
+        ShipLayout bare = ShipLayout.starter(Hull.DART);
+        ShipLayout l = attach(bare, "longthorn_cannon_1");
+        ModuleVariant v = Modules.get("longthorn_cannon_1").orElseThrow();
+        check("a gun puts its weapon on the belt", v.fired() && l.belt().equals(List.of(ShipPart.PULSE_CANNON)) && l.has(ShipPart.PULSE_CANNON) && l.carried().isEmpty());
+        check("with its own numbers and name", l.tool(ShipPart.PULSE_CANNON).equals(v.gun().numbers()) && l.tool(ShipPart.PULSE_CANNON).range() == 48 && l.called(ShipPart.PULSE_CANNON).equals(v.name())
+                && bare.tool(ShipPart.PULSE_CANNON).equals(BeltRules.tool(ShipPart.PULSE_CANNON)) && bare.called(ShipPart.PULSE_CANNON).equals(ShipPart.PULSE_CANNON.title));
+        check("it is weighed and paid for once", ShipStats.of(l).mass() == ShipStats.of(bare).mass() + v.mass());
+        Placed at = l.gun(ShipPart.PULSE_CANNON).orElseThrow();
+        ShipLayout off = l.remove(at);
+        check("the weapon goes with its gun", off.belt().isEmpty() && off.equals(bare));
+        ShipLayout cannon = bare.with(ShipPart.PULSE_CANNON);
+        check("a tool of the belt's own stays when another module goes", cannon.remove(cannon.of(ModuleKind.HOLD).get(0)).belt().contains(ShipPart.PULSE_CANNON));
+        check("a gun isn't short of a find its weapon would need", !codes(FlightCheck.of(attach(bare, "cinder_lance_1"), Set.of("rank3"))).contains(Code.LOCKED));
+        ShipLayout big = classC().place(new Placed("longthorn_cannon_1", 1, 1, 6)), two = big.place(new Placed("burr_cannon_2", 3, 1, 6));
+        check("one gun of a kind a ship", codes(FlightCheck.of(two, ALL)).contains(Code.TOO_MANY) && !codes(FlightCheck.of(big, ALL)).contains(Code.TOO_MANY)
+                && !codes(FlightCheck.of(big.place(new Placed("wasp_launcher_2", 3, 1, 6)), ALL)).contains(Code.TOO_MANY));
+        ShipLayout many = classC();
+        List<ShipPart> held = many.belt();
+        for (String id : List.of("turret", "turret", "longthorn_turret", "cinder_turret_1")) many = attach(many, id);
+        ShipLayout both = big.with(ShipPart.BEAM).with(ShipPart.SEEKER);
+        check("a ship's guns share a trigger", both.waits(ShipPart.PULSE_CANNON, ShipPart.BEAM) && both.waits(ShipPart.BEAM, ShipPart.PULSE_CANNON) && !both.waits(ShipPart.PULSE_CANNON, ShipPart.SEEKER)
+                && !bare.waits(ShipPart.PULSE_CANNON, ShipPart.BEAM) && !both.waits(ShipPart.PULSE_CANNON, ShipPart.PULSE_CANNON));
+        check("four turrets of any make, and they leave the belt alone", !codes(FlightCheck.of(many, ALL)).contains(Code.TOO_MANY) && many.belt().equals(held)
+                && codes(FlightCheck.of(attach(many, "undertow_turret_1"), ALL)).contains(Code.TOO_MANY));
+        check("a gun survives its share code", ShipLayout.decode(l.encode()).orElseThrow().equals(l));
+        ShipMesh.Model m = ShipMesh.model(l);
+        check("a gun is its own picture, and turns and jumps back as it fires", m.tools().isEmpty() && m.faces().stream().anyMatch(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.FIRE && x.tool() == ShipPart.PULSE_CANNON))
+                && m.faces().stream().anyMatch(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.AIM)));
+        double[] mouth = ShipMesh.muzzle(l, ShipPart.PULSE_CANNON), middle = ShipMesh.middle(l, at);
+        check("it fires from its own barrel", Math.hypot(mouth[0] - middle[0], mouth[2] - middle[2]) < 1 && !Arrays.equals(mouth, middle));
+        ShipJob on = new ShipJob(ShipJob.Kind.REFIT, bare, l, 0, Map.of(), new UUID(0, 1)), away = new ShipJob(ShipJob.Kind.REFIT, l, bare, 0, Map.of(), new UUID(0, 1));
+        check("a refit has no step of its own for a gun's weapon", on.steps().stream().noneMatch(x -> x.tool() != null) && away.steps().stream().noneMatch(x -> x.tool() != null));
+        ShipJob swap = new ShipJob(ShipJob.Kind.REFIT, l, cannon, 0, Map.of(), new UUID(0, 1));
+        check("a gun can be changed for the plain weapon", swap.steps().stream().filter(x -> x.tool() == ShipPart.PULSE_CANNON && x.on()).count() == 1);
+        for (String bad : List.of("\"tool\": \"lift_beam\"", "\"tool\": \"beam\", \"cooldown\": 9", "\"tool\": \"beam\", \"range\": 65", "\"tool\": \"ground_bomb\"")) {
+            boolean thrown = false;
+            try {
+                ModuleVariant.read(JsonParser.parseString(ownText("longthorn_cannon_1").replaceAll("\"gun\":\\{[^}]*}", "\"gun\":{" + bad + "}")));
+            } catch (IllegalArgumentException e) {
+                thrown = true;
+            }
+            check("no gun with " + bad, thrown);
+        }
+        for (String id : Modules.BUNDLED) {
+            ModuleVariant w = Modules.get(id).orElseThrow();
+            if (w.gun() == null) continue;
+            ShipLayout with = attach(bare, id);
+            check(w.name() + " fits a ship", w.fired() == with.belt().contains(w.gun().tool()) && ShipMesh.model(with).tools().isEmpty());
+        }
+    }
+
+    // ---- how strong a whole belt is ----
+
+    /** How much more a new belt may do than the best plain one: a fight never ends sooner than four fifths of its time. */
+    private static final double BELT_MOST = 1.25;
+
+    /**
+     * Damage a second of a belt with every weapon fired as soon as it is ready and would hurt, the hardest first, and four plain turrets.
+     * A struck ship can't be hurt again for {@link Combat#HURT_TICKS} but for what a harder hit does beyond the last.
+     */
+    private static double perSecond(List<ModuleVariant.Gun> belt, boolean shield) {
+        int n = belt.size() + 1, ticks = 2400, open = 0;
+        double[] hits = new double[n], ready = new double[n];
+        int[] every = new int[n];
+        for (int i = 0; i < n; i++) {
+            Combat.Kind k = Combat.kind(i < n - 1 ? belt.get(i).tool() : ShipPart.PULSE_CANNON);
+            double raw = i < n - 1 ? belt.get(i).numbers().damage() : Combat.volley(Combat.MOST_TURRETS);
+            hits[i] = raw * (shield ? k.vsShield : k.vsHull);
+            every[i] = i < n - 1 ? belt.get(i).numbers().cooldown() : Combat.TURRET_COOLDOWN;
+        }
+        double all = 0;
+        for (int t = 0; t < ticks; t++) {
+            if (t < open) continue;
+            int best = -1;
+            for (int i = 0; i < n; i++) if (ready[i] <= t && (best < 0 || hits[i] > hits[best])) best = i;
+            if (best < 0) continue;
+            all += hits[best];
+            ready[best] = t + every[best];
+            open = t + Combat.HURT_TICKS;
+        }
+        return all * 20 / ticks;
+    }
+
+    private static ModuleVariant.Gun plain(ShipPart t) {
+        return new ModuleVariant.Gun(t, BeltRules.tool(t));
+    }
+
+    static void balance() {
+        Map<ShipPart, Integer> opens = new java.util.LinkedHashMap<>(Map.of(ShipPart.PULSE_CANNON, 1, ShipPart.BEAM, 3, ShipPart.SEEKER, 3, ShipPart.PARTICLE_BEAM, 6));
+        for (int rank : new int[]{3, 6, 10}) for (ShipClass c : ShipClass.values()) for (boolean shield : new boolean[]{true, false}) {
+            List<ModuleVariant.Gun> old = new ArrayList<>();
+            for (var e : opens.entrySet()) if (e.getValue() <= rank) old.add(plain(e.getKey()));
+            double was = perSecond(old, shield), is = was;
+            // Its guns share a trigger, so one is held; a launcher and the turrets have their own.
+            List<ModuleVariant> open = weapons().stream().filter(v -> v.fired() && rank(v) <= rank && v.shipClass().compareTo(c) <= 0).toList();
+            for (ModuleVariant held : open) for (ModuleVariant launcher : open) {
+                if (!held.gun().numbers().held() || launcher.gun().tool() != ShipPart.SEEKER) continue;
+                double then = perSecond(List.of(held.gun(), launcher.gun()), shield);
+                if (then > is) {
+                    is = then;
+                }
+            }
+            check("the best belt of class " + c + " at rank " + rank + " on a " + (shield ? "shield" : "hull") + " does " + is + ", at most a quarter more than the best plain one's " + was, is <= was * BELT_MOST);
+        }
+        for (ShipClass c : ShipClass.values()) for (ShipPart t : opens.keySet()) {
+            List<ModuleVariant> some = weapons().stream().filter(v -> v.fired() && v.shipClass() == c && v.gun().tool() == t && t != ShipPart.SEEKER).toList();
+            if (some.size() < 2) continue;
+            ModuleVariant far = some.stream().max(java.util.Comparator.comparingDouble(v -> v.gun().numbers().range())).orElseThrow();
+            check("the " + far.name() + " reaches farthest of class " + c + " and isn't the hardest", some.stream().anyMatch(v -> perTick(v.gun().numbers()) > perTick(far.gun().numbers())));
+        }
+        BeltRules.Tool usual = Combat.turretGun(Modules.get("turret").orElseThrow()).numbers();
+        check("no turret does more than the plain one", weapons().stream().filter(v -> !v.fired()).allMatch(v -> perTick(v.gun().numbers()) <= perTick(usual)));
+        check("mixed turrets take turns, never inside the time a hit protects", Combat.volleyTicks(30, 1) == 30 && Combat.volleyTicks(30, 2) == 15 && Combat.volleyTicks(30, 4) == Combat.HURT_TICKS);
     }
 
     private static int price(ModuleVariant v) {
@@ -1404,6 +1576,20 @@ public final class ShipyardTests {
             check(h + ": a third bunk room is too many", FlightCheck.of(withRoom(home, "bunk_room"), all).stream().anyMatch(i -> i.code() == Code.TOO_MANY && i.text().contains("bunk room")));
             check(h + ": the crew's numbers say what each room does", ShipReasons.why(ShipReasons.Number.SEATS, home).contains("Galley") && ShipReasons.why(ShipReasons.Number.SEATS, home).contains("6 crew"));
         }
+        // The Gunnery: a room with the gunner's seat in it.
+        ModuleVariant gun = Modules.get("gunnery").orElseThrow();
+        check("the Gunnery is a cabin room that adds one seat, at rank 3", gun.kind() == ModuleKind.CABIN && gun.room() == dev.primordia.core.voyage.ship.RoomKind.GUNNERY
+                && gun.gives().seats() == 1 && gun.unlock().equals("rank3") && gun.shipClass() == ShipClass.A);
+        for (Hull h : Hull.values()) {
+            ShipLayout old = ShipLayout.starter(h), armed = withRoom(old, "gunnery");
+            ShipStats a = ShipStats.of(armed);
+            check(h + ": a Gunnery works and adds its seat", a.has(dev.primordia.core.voyage.ship.RoomKind.GUNNERY) && a.seats() == ShipStats.of(old).seats() + 1);
+            Rooms.Shell gs = Rooms.of(armed);
+            check(h + ": its desk faces in, with room over it", gs.all(Rooms.Piece.GUN_DESK).size() == 1 && gs.all(Rooms.Piece.GUN_DESK).stream()
+                    .allMatch(d -> gs.facing().containsKey(d) && gs.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
+            check(h + ": one Gunnery is the most", FlightCheck.of(withRoom(armed, "gunnery"), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+        }
+
         // A room nobody can walk to does nothing, and the check says so.
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         ShipLayout cut = null;
@@ -1889,8 +2075,9 @@ public final class ShipyardTests {
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);
-            check("a body of " + body + " fits its seat", k <= 1 && body * k <= 1.2 + 1e-9 && body * 1.5 * k <= 1.5 + 1e-9);
+            check("a body of " + body + " fits its seat", k <= 1 && body * k <= SteerRules.HIGH + 1e-9 && body * 1.5 * k <= SteerRules.LONG + 1e-9);
         }
+        pilotsUnderGlass();
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h);
             ShipLayout.Placed room = ShipMesh.room(l, 0).orElseThrow();

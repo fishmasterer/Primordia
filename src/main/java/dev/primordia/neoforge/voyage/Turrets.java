@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.Combat;
+import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,14 +38,17 @@ public final class Turrets {
         ship.markUntil = ship.level().getGameTime() + Combat.MARK_TICKS;
     }
 
-    /** The places of a ship's turrets, in blocks from its foot. */
-    static List<Vec3> mounts(ShipEntity ship) {
+    /** A turret where it stands in the world, and what it fires. */
+    record Mount(Vec3 at, ModuleVariant.Gun gun) {}
+
+    /** A ship's turrets. */
+    static List<Mount> mounts(ShipEntity ship) {
         ShipLayout l = ship.design();
-        List<Vec3> out = new ArrayList<>();
+        List<Mount> out = new ArrayList<>();
         for (ShipLayout.Placed p : l.of(dev.primordia.core.voyage.ship.ModuleKind.HARDPOINT)) {
             if (!ShipMesh.turret(p)) continue;
             double[] m = ShipMesh.middle(l, p);
-            out.add(ship.position().add(new Vec3(m[0], m[1] + 0.3, m[2]).yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)));
+            out.add(new Mount(ship.position().add(new Vec3(m[0], m[1] + 0.3, m[2]).yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)), Combat.turretGun(p.variant().orElseThrow())));
         }
         return out;
     }
@@ -69,27 +73,45 @@ public final class Turrets {
         if (mark.isEmpty()) return false;
         LivingEntity t = mark.get();
         if (t.invulnerableTime > 10) return false; // just hit: a volley now would be lost, so it waits and costs nothing
-        List<Vec3> mounts = mounts(ship);
-        if (mounts.isEmpty()) return false;
-        Vec3 at = t.getBoundingBox().getCenter();
-        List<Vec3> firing = new ArrayList<>();
-        for (Vec3 m : mounts) {
-            Vec3 d = at.subtract(m);
-            if (!Combat.turretSees(d.x, d.y, d.z)) continue;
-            HitResult wall = level.clip(new ClipContext(m, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ship));
-            if (wall.getType() == HitResult.Type.MISS) firing.add(m);
+        List<Mount> mounts = mounts(ship);
+        List<ShipPart> kinds = mounts.stream().map(m -> m.gun().tool()).distinct().toList();
+        // Turrets of one kind fire together, and the kinds take turns: a hit is one kind of damage.
+        for (int i = 0; i < kinds.size(); i++) {
+            ShipPart tool = kinds.get((ship.turretTurn + i) % kinds.size());
+            if (!volley(level, ship, by, t, mounts.stream().filter(m -> m.gun().tool() == tool).toList(), tool, kinds.size(), now)) continue;
+            ship.turretTurn = (ship.turretTurn + i + 1) % kinds.size();
+            return true;
         }
-        if (firing.isEmpty()) return false;
-        int cost = firing.size() * Combat.TURRET_ENERGY;
-        if (ShipTools.energy(ship) < cost) return false;
-        ship.turretsReady = now + Math.max(5, Math.round(Combat.TURRET_COOLDOWN * ship.powered().cooldown()));
-        for (Vec3 m : firing) Voids.trail(level, m, at, ParticleTypes.END_ROD);
+        return false;
+    }
+
+    /** The turrets of one kind fire, those that see the mark. Whether it landed. */
+    private static boolean volley(ServerLevel level, ShipEntity ship, ServerPlayer by, LivingEntity t, List<Mount> mounts, ShipPart tool, int kinds, long now) {
+        Vec3 at = t.getBoundingBox().getCenter();
+        List<Mount> firing = new ArrayList<>();
+        int cost = 0, cooldown = 0;
+        float damage = 0;
+        for (Mount m : mounts) {
+            Vec3 d = at.subtract(m.at());
+            BeltRules.Tool gun = m.gun().numbers();
+            if (!Combat.turretSees(d.x, d.y, d.z, gun.range())) continue;
+            HitResult wall = level.clip(new ClipContext(m.at(), at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ship));
+            if (wall.getType() != HitResult.Type.MISS) continue;
+            firing.add(m);
+            cost += gun.energy();
+            cooldown = Math.max(cooldown, gun.cooldown());
+            damage += gun.damage();
+        }
+        if (firing.isEmpty() || ShipTools.energy(ship) < cost) return false;
+        ship.turretsReady = now + Math.max(5, Math.round(Combat.volleyTicks(cooldown, kinds) * ship.powered().cooldown()));
+        var trail = tool == ShipPart.BEAM ? ShipTools.BEAM_TRAIL : tool == ShipPart.PARTICLE_BEAM ? ShipTools.PARTICLE_TRAIL : ParticleTypes.END_ROD;
+        for (Mount m : firing) Voids.trail(level, m.at(), at, trail);
         level.playSound(null, ship.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.35f, 1.9f);
-        if (!t.hurt(new ShipShot(by.damageSources().playerAttack(by), ShipPart.PULSE_CANNON), Combat.volley(firing.size()))) return false;
-        // Paid for only when it lands, and it counts as the crew's shot: the same standing and burns as the cannon.
+        if (!t.hurt(new ShipShot(by.damageSources().playerAttack(by), tool), damage)) return false;
+        // Paid for only when it lands, and it counts as the crew's shot: the same standing and burns as the weapon it is.
         ShipTools.setEnergy(ship, ShipTools.energy(ship) - cost);
-        ClimateTools.mark(by, ship, level, ShipPart.PULSE_CANNON.sideEffect(), dev.primordia.core.voyage.SideEffect.Hit.COMBATANT);
-        Standing.toolUsed(by, ShipPart.PULSE_CANNON, ship.blockPosition(), false);
+        ClimateTools.mark(by, ship, level, tool.sideEffect(), dev.primordia.core.voyage.SideEffect.Hit.COMBATANT);
+        if (tool.standing() < 0) Standing.toolUsed(by, tool, ship.blockPosition(), false);
         return true;
     }
 
@@ -110,7 +132,7 @@ public final class Turrets {
      */
     private static Optional<LivingEntity> target(ServerLevel level, ShipEntity ship, ServerPlayer by, ServerPlayer gunner, long now) {
         if (gunner != null) {
-            LivingEntity seen = ShipTools.aim(gunner, ship, Combat.TURRET_RANGE + 8).target();
+            LivingEntity seen = ShipTools.aim(gunner, ship, mounts(ship).stream().mapToDouble(m -> m.gun().numbers().range()).max().orElse(0) + 8).target();
             if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity)
                     && ShipTools.mayHurt(by, ship, seen)) return Optional.of(seen);
         }

@@ -427,7 +427,7 @@ alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments
 against the plain one: a reactor's `mend` (how fast knocked-out pips come back), a drive's `throw` (the mass it carries its
 whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. All but `throw` are in hundredths of the
 plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
-needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
+needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear`, `ramp` or `gun` for one that moves (`gun`: a barrel, which turns after the pilot's eye and jumps back as it fires). A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
 
 `joints` say how it looks beside others (`ShipMesh.shown`), so that a ship reads as one hull and not as a pile of boxes:
@@ -629,10 +629,11 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 | EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield but always knocks a pip, out of the engines first. A Corsair whose engines lose all they want (at most 3) gives up its cargo and limps away, and has nothing more to drop | ours |
 | Particle beam | none | the late weapon (rank 6): hold attack to strike within 56 blocks, 1 on shields and 1 on hulls. Less a second than the Beam up close, and the thirstiest weapon there is | ours (Starfield's particle beams) |
 | Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while the mark has just been hit, so it never adds to the crew's own shot. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
+| Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One of each tool a ship. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects | Starfield's 155 ship weapons by maker, class and style |
 | Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
 | Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
 
-Later in this track: a Gunnery room, whose desk seats a player as the ship's gunner from inside.
+The Gunner station is the **Gunnery** room (`docs/ship-interiors.md`): it adds a seat, and its desk takes a player from inside to the gunner's seat.
 
 ## Power in flight
 

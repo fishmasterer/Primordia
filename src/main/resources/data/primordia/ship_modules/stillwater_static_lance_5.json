@@ -1,0 +1,31 @@
+{
+  "kind": "hardpoint",
+  "name": "Stillwater static lance 5",
+  "description": "Use to knock power out of a system. It harms no hull and no shield. Short and light, and sparing with energy.",
+  "class": "C",
+  "mass": 26,
+  "line": "stillwater_static_lance",
+  "power": 3,
+  "gives": {"hull": 5, "belt": 1},
+  "gun": {"tool": "static_lance", "energy": 19, "cooldown": 57, "range": 32, "damage": 0.0},
+  "cost": {"minecraft:iron_block": 7, "minecraft:diamond": 3, "minecraft:copper_ingot": 20, "minecraft:lightning_rod": 4, "minecraft:amethyst_shard": 12},
+  "unlock": "rank10",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E8ECE4", "trim": "5A9A9A", "engine": "3E4E50", "glow": "9AFFF0"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [5, 4.5, 1.5, 11, 9.5, 10, "glow"],
+    [11.5, 3, 0.8, 13.5, 4.4, 10.8, "trim"],
+    [2.5, 3, 0.8, 4.5, 4.4, 10.8, "trim"],
+    [11.5, 9.6, 0.8, 13.5, 11.0, 10.8, "trim"],
+    [2.5, 9.6, 0.8, 4.5, 11.0, 10.8, "trim"],
+    [2.5, 3, 0.8, 13.5, 11, 2.2, "hull"],
+    [2.5, 3, 9, 13.5, 11, 10.6, "hull"],
+    [7.2, 6.2, 9, 8.8, 7.8, 12.5, "engine", "gun"],
+    [7.4, 9.9, 9, 8.6, 11.1, 16.8, "trim", "gun"],
+    [4.1, 4.4, 9, 5.3, 5.6, 16.8, "trim", "gun"],
+    [10.7, 4.4, 9, 11.9, 5.6, 16.8, "trim", "gun"],
+    [6.7, 5.7, 12.5, 9.3, 8.3, 14.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"]
+  ]
+}

@@ -190,11 +190,11 @@ public final class MindGameTests {
                 for (String e : EmpireMinds.forTestsQueue(server)) EmpireMinds.forTestsTurn(server, e);
             }
             helper.assertTrue(!EmpireMinds.forTestsDemanded(server, town.id(), id)
-                    && Talks.forTestsCalls(p).stream().noneMatch(c -> c.arg().equals("tribute")), "A month of turns, and no tribute is demanded");
+                    && Talks.forTestsCalls(p).stream().noneMatch(c -> c.kind() == Calls.Kind.DEMAND), "A month of turns, and no tribute is demanded");
             Voyage.Data.get(server).putOutpost(Outpost.found(town.id(), far, far, 0, 100, 0, day));
             helper.assertTrue(EmpireMinds.forTestsOpen(server, id, town.id()), "A colony in another system opens it");
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.WAR, starOf(server, far), town.id()) == TowardTown.Step.DEMAND
-                    && Talks.forTestsCalls(p).stream().anyMatch(c -> c.empire().equals(id) && c.kind() == Calls.Kind.WARNING && c.arg().equals("tribute")),
+                    && Talks.forTestsCalls(p).stream().anyMatch(c -> c.empire().equals(id) && c.kind() == Calls.Kind.DEMAND),
                     "Then a war-minded empire above its war line demands tribute, with a call: " + Talks.forTestsCalls(p));
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.WAR, starOf(server, far), town.id()) == TowardTown.Step.NOTHING, "Once");
         } finally {

@@ -111,6 +111,7 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> LARDER = Voyage.BLOCKS.register("ship_larder", () -> new FurnitureBlock(Rooms.Piece.LARDER, shell().noOcclusion(), 1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<PieceBlock> STOVE = Voyage.BLOCKS.register("ship_stove", () -> new FurnitureBlock(Rooms.Piece.STOVE, shell().noOcclusion().lightLevel(s -> 6), 1, 0, 1, 15, 14, 15));
     public static final DeferredBlock<PieceBlock> BENCH = Voyage.BLOCKS.register("ship_bench", () -> new FurnitureBlock(Rooms.Piece.BENCH, shell().noOcclusion(), 0, 0, 1, 16, 14, 15));
+    public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new FurnitureBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5), 1, 0, 2, 15, 14, 14));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -131,7 +132,7 @@ public final class Interiors {
             Map.entry(Rooms.Piece.HELM, HELM.get()), Map.entry(Rooms.Piece.CONSOLE, CONSOLE.get()), Map.entry(Rooms.Piece.BAY, BAY.get()),
             Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()), Map.entry(Rooms.Piece.NEST, NEST.get()),
             Map.entry(Rooms.Piece.BUNK, BUNK.get()), Map.entry(Rooms.Piece.LARDER, LARDER.get()), Map.entry(Rooms.Piece.STOVE, STOVE.get()),
-            Map.entry(Rooms.Piece.BENCH, BENCH.get()))));
+            Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -929,6 +930,8 @@ public final class Interiors {
      */
     private static Optional<Integer> seatFor(ServerPlayer p, ShipEntity ship, Rooms.Piece piece) {
         if (piece == Rooms.Piece.CONSOLE) return Optional.of(ship.stationSeat()).filter(s -> s > 0 && noSeat(ship, s).isEmpty());
+        if (piece == Rooms.Piece.GUN_DESK) return Optional.of(dev.primordia.core.voyage.BeltRules.GUNNER)
+                .filter(s -> s < ship.stats().seats() && s != ship.stationSeat() && noSeat(ship, s).isEmpty());
         boolean flies = Voyage.mayPilot(p) && Hangars.mayFly(p, ship) && noSeat(ship, 0).isEmpty();
         if (flies && piece == Rooms.Piece.HELM) return Optional.of(0);
         for (int seat = 1; seat < ship.stats().seats(); seat++) if (seat != ship.stationSeat() && noSeat(ship, seat).isEmpty()) return Optional.of(seat);
@@ -964,7 +967,7 @@ public final class Interiors {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             }
-            case HELM, DASH, CONSOLE -> {
+            case HELM, DASH, CONSOLE, GUN_DESK -> {
                 Optional<Integer> seat = seatFor(p, ship, piece);
                 if (seat.isPresent()) {
                     // Whoever wanted the helm hears who has it.
@@ -973,9 +976,10 @@ public final class Interiors {
                     toSeat(p, ship, seat.get());
                     return;
                 }
-                int wanted = piece == Rooms.Piece.CONSOLE ? ship.stationSeat() : 0;
+                int wanted = piece == Rooms.Piece.CONSOLE ? ship.stationSeat() : piece == Rooms.Piece.GUN_DESK ? dev.primordia.core.voyage.BeltRules.GUNNER : 0;
                 String who = ship.getPassengers().stream().filter(e -> ship.seatOf(e) == wanted).findFirst().map(e -> e.getName().getString()).orElse(null);
-                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.CONSOLE ? "voyage.inside.has_station" : "voyage.inside.has_helm", who);
+                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.CONSOLE ? "voyage.inside.has_station" : piece == Rooms.Piece.GUN_DESK ? "voyage.inside.has_guns" : "voyage.inside.has_helm", who);
+                else if (piece == Rooms.Piece.GUN_DESK) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.no_gun_seat");
                 else Notify.bar(p, Notify.Tone.NOTE, wanted == 0 && !(Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) ? "voyage.inside.may_not_fly" : "voyage.inside.no_seat");
             }
             default -> {}

@@ -14,7 +14,7 @@ public final class ShipCost {
     public static Map<String, Integer> of(ShipLayout l) {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (Placed p : l.modules()) p.variant().ifPresent(v -> v.cost().forEach((k, n) -> m.merge(k, n, Integer::sum)));
-        for (ShipPart t : l.belt()) if (t != ShipPart.WARD_SHIELD) t.cost.forEach((k, n) -> m.merge(k, n, Integer::sum)); // its module was counted
+        for (ShipPart t : l.carried()) t.cost.forEach((k, n) -> m.merge(k, n, Integer::sum)); // a weapon that is a module was counted
         return m;
     }
 

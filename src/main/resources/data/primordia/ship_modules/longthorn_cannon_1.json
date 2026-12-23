@@ -1,0 +1,22 @@
+{
+  "kind": "hardpoint",
+  "name": "Longthorn cannon",
+  "description": "Hold attack to fire heavy slugs. Reaches the farthest of its kind, and hits a little softer for it.",
+  "class": "A",
+  "mass": 9,
+  "line": "longthorn_cannon",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "pulse_cannon", "energy": 3, "cooldown": 20, "range": 48, "damage": 8.5},
+  "cost": {"minecraft:iron_ingot": 8, "minecraft:blaze_rod": 4, "minecraft:redstone": 4},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E9E4D6", "trim": "7C8A52", "engine": "4C5044", "glow": "FFD27A"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [4.5, 4, 0.5, 11.5, 10, 11, "hull"],
+    [3.5, 5.5, 1.5, 12.5, 8.5, 9, "trim"],
+    [6.1, 5.1, 9, 9.9, 8.9, 14.4, "engine", "gun"],
+    [5.8, 4.8, 14.4, 10.2, 9.2, 15.4, "trim", "gun"]
+  ]
+}
