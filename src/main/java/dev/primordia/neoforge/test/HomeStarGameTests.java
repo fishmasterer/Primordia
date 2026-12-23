@@ -25,12 +25,13 @@ import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.Specimens;
 import dev.primordia.neoforge.voyage.Terraform;
 import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.neoforge.worldgen.RuntimePlanets;
+import dev.primordia.core.galaxy.TestPlanets;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
@@ -45,27 +47,22 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Room for newcomers at the home star ({@link HomeStar}), on Hush itself: only the story planets are the home star's. */
+/** Room for newcomers at the home star ({@link HomeStar}), in The End: of the home star's planets, the one a game test server has. */
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
 public final class HomeStarGameTests {
     private HomeStarGameTests() {}
 
-    private static final String HUSH = "primordia:hush", SCALD = "primordia:scald";
-    private static final Set<String> PLANETS = Set.of(HUSH, "primordia:selke", "minecraft:the_end", "primordia:the_end");
+    private static final String END = "primordia:the_end", HUSH = "primordia:hush", SCALD = "primordia:scald";
+    private static final Set<String> PLANETS = Set.of(HUSH, "primordia:selke", END);
     /** High over the ground, so nothing there is touched. */
     private static final BlockPos AT = new BlockPos(-712, 200, 712);
-
-    private static ServerLevel level(MinecraftServer server, String id) {
-        return server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)));
-    }
 
     private static FoodWeb.Census oneRow(int cows) {
         Map<FoodWeb.Size, List<FoodWeb.Count>> plants = new java.util.EnumMap<>(FoodWeb.Size.class);
@@ -79,14 +76,17 @@ public final class HomeStarGameTests {
     }
 
     /**
-     * The first town in space has filled Hush. A later one still founds its colony there, both work, and neither can take
+     * The first town in space has filled a planet of the home star. A later one still founds its colony there, both work, and neither can take
      * the planet's level from the other. At another star the first town's colony keeps the later one out, as before.
      */
     @GameTest(template = "floor", batch = "home_star_room", timeoutTicks = 200, skyAccess = true)
     public static void aLaterTownHasRoomBesideTheFirst(GameTestHelper helper) {
         var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.LIFT_BEAM));
         MinecraftServer server = r.p.server;
-        ServerLevel hush = level(server, HUSH);
+        ServerLevel end = server.getLevel(Level.END);
+        PlanetRecipe elsewhere = TestPlanets.moon(new PlanetId("gametest-newcomers", 0), 61);
+        String moon = elsewhere.id().dimension();
+        ServerLevel far = RuntimePlanets.make(server, elsewhere);
         ServerPlayer q = TestPlayers.mock(helper);
         Town first = new Town(UUID.randomUUID(), q.getUUID(), "Firstcome", new Town.Hall(r.town.hall().dim(), r.town.hall().x() + 400, r.town.hall().y(), r.town.hall().z()), TownStyle.MARTIAL, 1, 0);
         TownSavedData.get(server).put(first);
@@ -94,37 +94,36 @@ public final class HomeStarGameTests {
         BlockPos theirDevice = AT.offset(110, 0, 0), ourDevice = AT.offset(-6, 0, 0);
         BlockState air = Blocks.AIR.defaultBlockState();
         try {
-            Climates.forTestsForget(server, HUSH);
-            Outpost theirs = Outpost.found(first.id(), HUSH, HUSH, AT.getX() + 100, AT.getY(), AT.getZ(), 0);
+            Climates.forTestsForget(server, END);
+            Outpost theirs = Outpost.found(first.id(), END, "minecraft:the_end", AT.getX() + 100, AT.getY(), AT.getZ(), 0);
             d.putOutpost(theirs);
-            d.putOutpost(Outpost.found(first.id(), SCALD, SCALD, 900, 100, 900, 0));
-            r.flyTo(hush, AT.above(8));
+            d.putOutpost(Outpost.found(first.id(), moon, moon, 900, 100, 900, 0));
+            r.flyTo(end, AT.above(8));
 
-            helper.assertTrue(Outposts.found(r.p, hush, AT.offset(10, 0, 0)).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE)), "Not within 96 blocks of theirs");
-            helper.assertTrue(Outposts.found(r.p, hush, AT).isEmpty(), "The first town's colony doesn't fill Hush for the next");
-            helper.assertTrue(Outposts.found(r.p, hush, AT.offset(-300, 0, 0)).equals(Optional.of(ColonyRules.Refusal.TOWN_FULL)), "One each while it is Barren");
-            helper.assertTrue(Outposts.found(r.p, level(server, SCALD), new BlockPos(0, 200, 0)).equals(Optional.of(ColonyRules.Refusal.FULL)), "At another star it is first come, first served");
-            Outpost ours = Outposts.here(r.p, hush).orElseThrow();
+            helper.assertTrue(Outposts.found(r.p, end, AT.offset(10, 0, 0)).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE)), "Not within 96 blocks of theirs");
+            helper.assertTrue(Outposts.found(r.p, end, AT).isEmpty(), "The first town's colony doesn't fill the planet for the next");
+            helper.assertTrue(Outposts.found(r.p, end, AT.offset(-300, 0, 0)).equals(Optional.of(ColonyRules.Refusal.TOWN_FULL)), "One each while it is Barren");
+            helper.assertTrue(Outposts.found(r.p, far, new BlockPos(0, 200, 0)).equals(Optional.of(ColonyRules.Refusal.FULL)), "At another star it is first come, first served");
+            Outpost ours = Outposts.here(r.p, end).orElseThrow();
             helper.assertTrue(Climates.forTestsAwake(server, theirs) && Climates.forTestsAwake(server, ours), "Both work");
 
             // The devices: each town takes away its own.
-            hush.setBlockAndUpdate(theirDevice, Terraform.HEATER.get().defaultBlockState());
-            hush.setBlockAndUpdate(ourDevice, Terraform.HEATER.get().defaultBlockState());
-            helper.assertTrue(Terraform.placed(q, hush, theirDevice, Climate.Device.HEATER) || q.level() != hush, "Theirs joins the planet");
-            q.teleportTo(hush, theirDevice.getX(), theirDevice.getY() + 1, theirDevice.getZ(), 0, 0);
-            helper.assertTrue(Terraform.placed(q, hush, theirDevice, Climate.Device.HEATER) && Terraform.placed(r.p, hush, ourDevice, Climate.Device.HEATER), "Both join the planet");
-            helper.assertTrue(!breaks(r.p, hush, theirDevice) && breaks(r.p, hush, ourDevice), "We break ours and not theirs");
-            helper.assertTrue(breaks(q, hush, theirDevice) && !breaks(q, hush, ourDevice), "And they theirs and not ours");
+            end.setBlockAndUpdate(theirDevice, Terraform.HEATER.get().defaultBlockState());
+            end.setBlockAndUpdate(ourDevice, Terraform.HEATER.get().defaultBlockState());
+            q.teleportTo(end, theirDevice.getX(), theirDevice.getY() + 1, theirDevice.getZ(), 0, 0);
+            helper.assertTrue(Terraform.placed(q, end, theirDevice, Climate.Device.HEATER) && Terraform.placed(r.p, end, ourDevice, Climate.Device.HEATER), "Both join the planet");
+            helper.assertTrue(!breaks(r.p, end, theirDevice) && breaks(r.p, end, ourDevice), "We break ours and not theirs");
+            helper.assertTrue(breaks(q, end, theirDevice) && !breaks(q, end, ourDevice), "And they theirs and not ours");
 
             // The herd the level stands on stays, whoever's beam it is; one to spare may go.
-            Climates.forTestsSet(server, HUSH, 50, 50, 0);
+            Climates.forTestsSet(server, END, 50, 50, 0);
             Climates.forTestsCensus(server, ours, oneRow(FoodWeb.HERD));
-            helper.assertTrue(Climates.stage(server, HUSH) == Stage.SHELTERED, "One row holds the first level");
-            Cow cow = EntityType.COW.create(hush);
+            helper.assertTrue(Climates.stage(server, END) == Stage.SHELTERED, "One row holds the first level");
+            Cow cow = EntityType.COW.create(end);
             cow.setNoAi(true);
             cow.setNoGravity(true);
             cow.moveTo(r.ship.getX(), r.ship.getY() - 5, r.ship.getZ(), 0, 0);
-            hush.addFreshEntity(cow);
+            end.addFreshEntity(cow);
             r.made.add(cow);
             helper.assertTrue(Climates.forTestsHoldsLevel(r.p, cow) && Climates.forTestsHoldsLevel(q, cow), "The last cow the row needs stays");
             helper.assertTrue(Specimens.mayLift(r.p, r.ship, cow) && Specimens.forTestsUnder(r.p, r.ship) == null, "So the beam finds nothing to take");
@@ -135,12 +134,13 @@ public final class HomeStarGameTests {
             helper.assertTrue(Specimens.forTestsUnder(r.p, r.ship) == cow, "Alone on a planet, a town does as it likes with it");
             helper.succeed();
         } finally {
-            hush.setBlockAndUpdate(theirDevice, air);
-            hush.setBlockAndUpdate(ourDevice, air);
+            end.setBlockAndUpdate(theirDevice, air);
+            end.setBlockAndUpdate(ourDevice, air);
             Outposts.forTestsForget(server, first.id());
             Outposts.forTestsForget(server, r.town.id());
-            hush.setBlockAndUpdate(AT, air);
-            Climates.forTestsForget(server, HUSH);
+            end.setBlockAndUpdate(AT, air);
+            Climates.forTestsForget(server, END);
+            RuntimePlanets.drop(server, elsewhere.id());
             TownSavedData.get(server).remove(first.id());
             q.teleportTo(helper.getLevel(), r.p.getX(), 100, r.p.getZ(), 0, 0);
             r.cleanUp();
@@ -165,10 +165,8 @@ public final class HomeStarGameTests {
                 helper.assertTrue(open.size() == EmpireJob.OPEN && at >= 0, "Always one: " + open);
                 EmpireJob j = open.get(at);
                 helper.assertTrue(j.pay() >= HomeStar.JOB_PAY, "It pays: " + j);
-                if (j.kind() != EmpireJob.Kind.DELIVER) { // a survey needs its planet: put it aside
-                    var rest = new ArrayList<>(open);
-                    rest.remove(at);
-                    Jobs.forTestsPut(server, town, Jobs.TOWN, rest);
+                if (j.kind() != EmpireJob.Kind.DELIVER) { // a survey needs its planet: draw again
+                    Jobs.forTestsPut(server, town, Jobs.TOWN, List.of());
                     continue;
                 }
                 r.p.getInventory().add(new ItemStack(Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));

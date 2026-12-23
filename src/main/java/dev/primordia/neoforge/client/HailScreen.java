@@ -280,6 +280,8 @@ public class HailScreen extends Screen {
         static final Good TOOLS = new Good("", null, 0, "");
         /** Mending the hurt ship that stands at the post. */
         static final String MEND = "mend";
+        /** Filling the tank of the ship that stands at the post, paid for by how empty it is. */
+        static final String REFILL = "refill";
 
         /** The items a Far drive is built from, at the home star's posts. */
         static final String PARTS = "drive_parts";
@@ -288,8 +290,9 @@ public class HailScreen extends Screen {
             return PARTS.equals(id);
         }
 
+        /** Mending or a refill: something done for the ship at the post, which the yard sells even when it is shut. */
         boolean mends() {
-            return MEND.equals(id);
+            return MEND.equals(id) || REFILL.equals(id);
         }
 
         /** The tool this is a licence for, or null. */
@@ -312,6 +315,7 @@ public class HailScreen extends Screen {
         List<Good> out = new ArrayList<>();
         if (yard().contains("Mend")) out.add(new Good(Good.MEND, null, yard().getCompound("Mend").getInt("Price"), yard().getCompound("Mend").getString("No")));
         if (yard().contains("DriveParts")) out.add(new Good(Good.PARTS, null, yard().getCompound("DriveParts").getInt("Price"), yard().getCompound("DriveParts").getString("No")));
+        if (yard().contains("Refill")) out.add(new Good(Good.REFILL, null, yard().getCompound("Refill").getInt("Price"), yard().getCompound("Refill").getString("No")));
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
@@ -1051,7 +1055,7 @@ public class HailScreen extends Screen {
         }
     }
 
-    /** What a thing for sale is, and why it can't be bought now. */
+    /** What the parts are, by name. */
     private static String partsTip() {
         List<String> items = new ArrayList<>();
         dev.primordia.core.voyage.ship.Modules.get(dev.primordia.core.voyage.ShipPart.FAR_DRIVE.id).ifPresent(v -> v.cost().forEach((id, n) ->
@@ -1059,8 +1063,9 @@ public class HailScreen extends Screen {
         return Tidepool.tr("voyage.yard.drive_parts_tip", String.join(", ", items));
     }
 
+    /** What a thing for sale is, and why it can't be bought now. */
     private String tip(Good q) {
-        String about = q.mends() ? Tidepool.tr("voyage.yard.mend_tip") : q.parts() ? partsTip() : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        String about = q.mends() ? Tidepool.tr("voyage.yard." + q.id + "_tip") : q.parts() ? partsTip() : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
         return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, name());
     }
 
@@ -1084,7 +1089,7 @@ public class HailScreen extends Screen {
             if (q == Good.TOOLS) {
                 g.drawString(font, Tidepool.tr("voyage.yard.tools"), x, y + 3, T.head(), false);
             } else if (q.mends()) {
-                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard.mend"), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard." + q.id), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.parts()) {
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard.drive_parts"), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.tool() != null) {

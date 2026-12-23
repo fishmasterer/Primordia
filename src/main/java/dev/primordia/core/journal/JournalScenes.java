@@ -184,6 +184,10 @@ public final class JournalScenes {
                     step("The ground shakes.", "Wild creatures run from it.", wild(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Sneak past it.", "It never notices a sneaking player.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Or fell it.", "DNA, a part sample and bones.", you(Spot.LEFT), item("minecraft:bone", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
+            new Scene("wild_events", List.of(
+                    step("A warning first.", "Ten seconds to get ready.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Light keeps the Lurker off.", "Stand by torches or a campfire.", you(Spot.LEFT), item("minecraft:torch", Spot.RIGHT)),
+                    step("Break what falls.", "A Starfall Shard pays DNA.", you(Spot.LEFT), item("minecraft:amethyst_shard", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
             new Scene("style", List.of(
                     step("Befriend or hunt.", "Each act counts toward your lean.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Your lean gives an ability.", "Late in the Creature stage.", you(Spot.MID), glyph("ability_style", Spot.ABOVE_MID)),

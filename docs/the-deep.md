@@ -18,8 +18,9 @@ warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
 - Fly into a planet's air and you are over its land at y 300. Where you come in decides where you come down: round the
   ball is east and west, up it is north. At home that is the 4,096 blocks round your Launch Pad.
 - **M** opens the galaxy map from the pilot's seat (also on the action wheel, for controllers). A planet of this star
-  becomes your course. Another star is a warp: the hop's range and fuel, ten seconds, and you come out at the edge of
-  that system. If the pilot leaves the helm the warp stops and costs nothing. Going home is free from anywhere.
+  becomes your course. Another star is a warp: the hop's range and energy, the drive's spool, the trip, and you come out
+  at the edge of that system. If the pilot leaves the helm while it spools the warp stops and costs nothing. Going home
+  is free from anywhere. Star travel's rules are in "Star travel" below.
 - Out of the ship there is no air. Jump and sneak push you up and down.
 - Near the sun the heat gets through the hull and hurts whoever is aboard. The ship itself takes no damage.
 - A black hole throws a ship with a Wormhole Key in its drive slot to the hole's pair. Without the key it holds you off.
@@ -69,3 +70,24 @@ and one that crosses over by itself is put back.
   moment may be pulled back a little when it catches up.
 - Balls are drawn behind blocks and entities, always. An asteroid in front of a planet is right; a planet in front of an
   asteroid can't happen, as belts lie between the orbits.
+
+## Star travel
+
+Spore's energy bar with the jump fed by the ship's parts (`core/voyage/ship/StarTravel`, `core/galaxy/Routes`,
+`neoforge/voyage/space/Warps`; design: project file `handoff/shipyard-parts/parts-and-flight.md`, section 2).
+
+| Rule | What Spore does | What we do | Difference |
+| --- | --- | --- | --- |
+| Reach | one greatest travel distance, worked out again after every trade | drive range, less over 480 mass (`ShipStats.reach`), worked out when the ship changes | none |
+| Energy comes back | a wait after the last spend, then a steady refill | after 30 s with nothing spent, the reactor fills the tank at its output / 200 units a second (class A: a unit in 20 s); a Star scoop up high doubles it | the rate comes from the reactor |
+| Refilling at once | buying energy costs base x (max - current) / max | free at your pad, colonies, outposts, allies and friendly posts; any other post you trade with sells a fill on the hail screen's yard at 12 credits a class x missing share; refused at war | none |
+| Out of energy | travelling hurts the ship (from play) | a hop the tank can't pay still goes; each unit short costs 10% of the hull, and a hop that would leave under 10% is refused | nobody is wrecked or stranded |
+| Spool | none | 8 s with the DRIVE system at what it wants, 14 with nothing, 5 with both boost pips; twice that crippled. A hit that gets through the shield loses half the charge. The pilot leaving the helm stops it for nothing | ours (from Starfield's grav drive) |
+| Trip | time = distance / warp speed | 2 s plus 1 for each 15 of distance, at most 7; the ship can't be hurt and the hop is paid for | none |
+| Routes | none | a star past reach plots the cheapest chain of hops through known stars (the map draws it and its cost); each hop spools in turn, once the tank pays for it | ours |
+| Multiplayer | single player | only the pilot starts a warp; crew at the engine station move pips into DRIVE; a warp waits while anyone near or aboard is halfway through a door | ours |
+
+Not yet: Corsairs and empire ships don't spool to run from a fight, the jump is picked on the map rather than by
+holding a key, a black hole still throws a keyed ship at once, and with space flight off the old instant hop keeps its
+old rules.
+
