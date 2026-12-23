@@ -128,6 +128,9 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
 - **What Use does, on the look card.** Looking at a piece of a ship's rooms puts one line under its name on the look
   card: what Use does there, with the key (`PieceHints` for the words, `PieceLook` for the client side). A seat set
   before a Helm, Dashboard or Engine Console reads as that station. Pieces where Use does nothing stay quiet.
+- **The Gunner's Desk has a display like the cockpit's.** It is a panel as the Helm is (`Interiors.PanelBlock`, drawn by
+  `PanelRenderer.guns`): a sight with the ships near this one, nose up, how far off the nearest is, and the hull.
+  It reads what the client already has of the ride, so nothing new is sent.
 
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 

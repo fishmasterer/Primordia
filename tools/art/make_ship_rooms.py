@@ -187,7 +187,8 @@ def models():
     textures_ = {"side": tex("ship_dash_side"), "top": tex("ship_dash_top"), "screen": tex("ship_dash_screen"), "dark": tex("ship_deck_cockpit"), "particle": tex("ship_dash_side")}
     yoke = [element([7.25, 11, 10], [8.75, 13.5, 11.5], "#dark"), element([4, 12.5, 10], [12, 13.5, 11.5], "#dark"), element([3.5, 12.5, 10], [5, 15, 11.5], "#dark"), element([11, 12.5, 10], [12.5, 15, 11.5], "#dark")]
     levers = [element([x, 11, 10], [x + 1, 13.5, 11], "#dark") for x in (11, 13)]
-    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers)):
+    grips = [element([x, 11, 10], [x + 1.5, 14, 11.5], "#dark") for x in (4.5, 10)]
+    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips)):
         write("models/block", n, {"parent": "minecraft:block/block", "textures": textures_, "elements": base + more})
         facing(n)
     # A cradle that any body can lie or stand in: low, open before and at the sides.
@@ -210,9 +211,6 @@ def models():
         element([0, 14, 1], [16, 24, 2], {"all": "#leg", "south": "#face"})]})
     for n in ("ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench"):
         facing(n)
-    write("models/block", "ship_gun_desk", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_gun_desk"), "side": tex("ship_dash_side"), "particle": tex("ship_gun_desk")}, "elements": [
-        element([1, 0, 2], [15, 8, 14], "#side"), element([2, 8, 2], [14, 14, 4], {"all": "#side", "south": "#face"})]})
-    facing("ship_gun_desk")
     write("models/block", "ship_locker", {"parent": "minecraft:block/block", "textures": {"door": tex("ship_locker"), "side": tex("ship_dash_side"), "particle": tex("ship_locker")}, "elements": [
         element([2, 0, 3], [14, 16, 15], {"all": "#side", "south": "#door"})]})
     facing("ship_locker")

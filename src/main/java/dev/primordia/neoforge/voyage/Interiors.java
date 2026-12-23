@@ -111,7 +111,7 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> LARDER = Voyage.BLOCKS.register("ship_larder", () -> new FurnitureBlock(Rooms.Piece.LARDER, shell().noOcclusion(), 1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<PieceBlock> STOVE = Voyage.BLOCKS.register("ship_stove", () -> new FurnitureBlock(Rooms.Piece.STOVE, shell().noOcclusion().lightLevel(s -> 6), 1, 0, 1, 15, 14, 15));
     public static final DeferredBlock<PieceBlock> BENCH = Voyage.BLOCKS.register("ship_bench", () -> new FurnitureBlock(Rooms.Piece.BENCH, shell().noOcclusion(), 0, 0, 1, 16, 14, 15));
-    public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new FurnitureBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5), 1, 0, 2, 15, 14, 14));
+    public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new PanelBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5)));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -121,7 +121,7 @@ public final class Interiors {
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
-            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get()).build(null));
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get()).build(null));
 
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
