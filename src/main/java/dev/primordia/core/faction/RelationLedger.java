@@ -1,7 +1,6 @@
 package dev.primordia.core.faction;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +43,7 @@ public final class RelationLedger {
         return c != 0 ? c : p.b().compareTo(q.b());
     });
     /** team side → member key → loyalty */
-    private final Map<Side, Map<String, Integer>> loyalty = new HashMap<>();
+    private final Map<Side, Map<String, Integer>> loyalty = new LinkedHashMap<>(); // in order, so a save read back saves the same
 
     // ---- reading -------------------------------------------------------------------------------------------
 
@@ -104,6 +103,16 @@ public final class RelationLedger {
      * {@link RelationRules#STANCE_COOLDOWN_TICKS} after the last one.
      */
     public StanceResult setStance(Side x, Side y, Stance to, long now) {
+        return setStance(x, y, to, now, false);
+    }
+
+    /**
+     * As {@link #setStance(Side, Side, Stance, long)}; {@code agreed} means the other side has already said yes (an
+     * empire's alliance roll, a peace it was paid for), so the meter's bands don't stand in the way. The cooldown does.
+     * Only an empire's deals pass {@code true}: no path between two players' towns may, since neither side's yes is
+     * rolled or paid for there.
+     */
+    public StanceResult setStance(Side x, Side y, Stance to, long now, boolean agreed) {
         if (x.equals(y)) return StanceResult.SAME_SIDE;
         Pair p = Pair.of(x, y);
         Relation r = relations.getOrDefault(p, Relation.NEUTRAL);
@@ -114,12 +123,12 @@ public final class RelationLedger {
             case WAR -> delta = r.stance() == Stance.ALLIED ? RelationRules.DECLARE_WAR + RelationRules.BREAK_ALLIANCE : RelationRules.DECLARE_WAR;
             case ALLIED -> {
                 if (r.stance() == Stance.WAR) return StanceResult.STILL_HOSTILE;
-                if (r.meter() < RelationRules.ALLY_MIN) return StanceResult.NOT_FRIENDLY_ENOUGH;
+                if (!agreed && r.meter() < RelationRules.ALLY_MIN) return StanceResult.NOT_FRIENDLY_ENOUGH;
                 delta = RelationRules.FORM_ALLIANCE;
             }
             default -> {
                 if (r.stance() == Stance.WAR) {
-                    if (r.meter() < RelationRules.PEACE_MIN) return StanceResult.STILL_HOSTILE;
+                    if (!agreed && r.meter() < RelationRules.PEACE_MIN) return StanceResult.STILL_HOSTILE;
                     delta = RelationRules.MAKE_PEACE;
                 } else {
                     delta = RelationRules.BREAK_ALLIANCE;

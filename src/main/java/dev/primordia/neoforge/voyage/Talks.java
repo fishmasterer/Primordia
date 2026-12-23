@@ -123,11 +123,23 @@ public final class Talks {
 
     /** An act was done (or refused) at a hail: the speaker answers it when the screen is next sent. */
     static void replied(ServerPlayer p, String empireId, Empire e, String act, String arg, boolean done, int delta) {
+        String answered = said.get().remove(p.getUUID());
+        if (answered != null) {
+            act = answered;
+            done = true; // a deal they turned down was still answered
+        }
         boolean flag = Boolean.TRUE.equals(yes.get().remove(p.getUUID()));
         Town town = Voyage.town(p).orElse(null);
         boolean none = town != null && Standing.noEffect(town.id(), empireId);
         pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, done, delta, act.equals("gift") && arg.equals(e.craves()), flag, none), delta, none));
     }
+
+    /** The act a deal's answer is spoken for (ally_no, star_refused, peace_honoured...), in place of the act asked. */
+    static void said(ServerPlayer p, String act) {
+        said.get().put(p.getUUID(), act);
+    }
+
+    private static final ServerScoped<Map<UUID, String>> said = ServerScoped.perPlayer(HashMap::new); // memory-only: lives for one act
 
     /** For a demand, whether they gave in; for a ship, whether one was lent. Read by {@link #replied}. */
     static void flag(ServerPlayer p, boolean flag) {
@@ -263,7 +275,7 @@ public final class Talks {
 
     /** Whether this is one of the acts of a talk, which need no post and no orbit. */
     static boolean talks(String act) {
-        return act.equals("ask") || act.equals("compliment") || act.equals("insult") || act.startsWith("tone_") || act.startsWith("plea_") || act.startsWith("offer_") || act.equals("answer") || act.equals("dismiss");
+        return act.equals("ask") || act.equals("compliment") || act.equals("insult") || act.startsWith("tone_") || act.startsWith("plea_") || act.startsWith("offer_") || act.startsWith("sue_") || act.equals("answer") || act.equals("dismiss");
     }
 
     /** An act at a call answered from afar: only talk. */
@@ -287,7 +299,7 @@ public final class Talks {
             CompoundTag t = Empires.screen(p, place);
             Say say = TalkRules.honest(call.kind().say, call.kind() == Calls.Kind.WAR ? -1 : call.kind() == Calls.Kind.PEACE ? 1 : call.delta());
             speak(t, p, town.id(), empireId, e, say, call.delta(), call.kind() == Calls.Kind.GREET || call.kind() == Calls.Kind.GIFT ? call.arg() : "", other);
-            if (call.kind() != Calls.Kind.PLEA && call.kind() != Calls.Kind.ALLIANCE) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
+            if (call.kind() != Calls.Kind.PLEA && call.kind() != Calls.Kind.SUE && call.kind() != Calls.Kind.ALLIANCE) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
             Net.send(p, new VoyagePayloads.Envoy(t));
             return true;
         }
@@ -326,6 +338,27 @@ public final class Talks {
                 int delta = Empires.relation(server, town, empireId).meter() - before;
                 boolean none = Standing.noEffect(town, empireId);
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false, none), delta, none));
+                return true;
+            }
+            case "sue_yes", "sue_no" -> {
+                Calls.Call call = Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.SUE).orElse(null);
+                if (call == null) return false;
+                // Peace is the leader's to make or refuse; anyone else leaves the call waiting.
+                var t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
+                if (t == null || !dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.LEAD)) return false;
+                for (ServerPlayer q : EmpireHails.online(server, town))
+                    waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.SUE && c.empire().equals(empireId));
+                waiting(server, p.getUUID()).remove(call);
+                d.setDirty();
+                int before = Empires.relation(server, town, empireId).meter();
+                if (act.equals("sue_yes")) {
+                    String[] parts = call.arg().split("\\|", 2);
+                    int sum = 0;
+                    try { sum = Integer.parseInt(parts[0]); } catch (NumberFormatException ignored) {}
+                    Empires.suedPeace(server, town, empireId, parts.length > 1 ? parts[1] : "", p, sum);
+                }
+                int delta = Empires.relation(server, town, empireId).meter() - before;
+                pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false), delta));
                 return true;
             }
             case "plea_yes", "plea_no" -> {
@@ -369,6 +402,15 @@ public final class Talks {
             default -> {
                 return false;
             }
+        }
+    }
+
+    /** The sum of a peace offer's call: the part of its arg before the bar. */
+    static int parseSum(String arg) {
+        try {
+            return Integer.parseInt(arg.split("\\|", 2)[0]);
+        } catch (NumberFormatException e) {
+            return 0;
         }
     }
 
@@ -473,6 +515,8 @@ public final class Talks {
         talk.putLong("Today", WorldClock.day(server));
         Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.PLEA)
                 .ifPresent(c -> talk.putString("Plea", Empires.get(c.arg()).map(Empire::name).orElse("")));
+        Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.SUE)
+                .ifPresent(c -> talk.putInt("Sue", parseSum(c.arg())));
         Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.ALLIANCE).ifPresent(c -> talk.putBoolean("Offer", true));
         Standing.screen(talk, server, town, empireId, e);
         talk.putBoolean("Today_" + "compliment", d.marks.getOrDefault(mark("compliment", town, empireId), -1L) == WorldClock.day(server));
