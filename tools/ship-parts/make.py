@@ -11,6 +11,7 @@ and hull shapes. PLACES says how many cells a mark fills and where it joins. A r
 """
 import csv, json, os, re, sys
 
+import arms
 import cabs_and_rooms
 import drives
 import engines
@@ -399,6 +400,12 @@ LIT = {'do': 'glow', 'on': 'shield', 'from': 0.45, 'to': 1}
 TURNS = {'do': 'spin', 'on': 'shield', 'axis': 'y', 'to': 5}
 
 
+WARDS = {  # each maker's skin
+    'Palisade': ('E6E2D6', '8A6A44', '564A3E', 'A8E0FF'), 'Tortoise': ('8E9A6E', '5E6A44', '40463A', 'C8FF9A'), 'Glance': ('F4F6F8', '9AB4C4', '55606A', '9AF4FF'),
+    'Moonshell': ('F0EAF4', 'B09AD0', '5A5268', 'E8C8FF'), 'Greenshell': ('DCE8D0', '4A9A5A', '3E5244', '8AFFA0'), 'Vigil': ('D8DCE0', '2E4A7A', '2E343E', 'FFF0A0'),
+}
+
+
 def dish(skin):
     return Shape(['back', 'front', 'left', 'right', 'down'], skin=skin)
 
@@ -765,6 +772,9 @@ def whole_part(name, design, class_, k):
     if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)
     for of in (iron_and_dome, parlour_lantern_works):
         if name in of.SHAPES: return of.SHAPES[name]().s
+    line, _, style = design.partition(' ')
+    if line in GUNS and style in WAYS: return arms.gun(GUNS[line][0], line, style, class_, k)
+    if style == 'ward shield': return arms.ward(WARDS[line], line, class_)
     return cabs_and_rooms.cab_or_room(name, design, k) or stores.store(name, design, class_, k)
 
 

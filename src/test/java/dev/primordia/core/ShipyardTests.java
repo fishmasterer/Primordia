@@ -1921,7 +1921,7 @@ public final class ShipyardTests {
         for (Object[] m : new Object[][]{{"finch_cockpit_1", 2, 1, 6}, {"dome_bunk_room", 2, 1, 4}, {"dome_bunk_room", 2, 1, 2}, {"pulseheart_reactor_1", 2, 1, 1}, {"slipstone_drive_1", 2, 1, 0},
                 {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 1}, {"drawbridge_bay_door", 2, 0, 5},
                 {"handclasp_collar", 2, 2, 4}, {"glance_ward_shield_1", 2, 2, 2}, {"dome_top_fins", 2, 2, 1}, {"dome_window", 2, 2, 5}, {"pannier_hold_1", 2, 0, 3}, {"pannier_hold_1", 2, 0, 2},
-                {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 2, 0, 0}, {"stilt_gear_1", 2, 0, 1}, {"stilt_gear_1", 2, 0, 4}})
+                {"longthorn_cannon_1", 2, 2, 3}, {"stilt_gear_1", 2, 0, 0}, {"stilt_gear_1", 2, 0, 1}, {"stilt_gear_1", 2, 0, 4}})
             l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
         l = l.place(new Placed("pearl_engine_5", 3, 1, 1).mirrored()).place(new Placed("gourd_cell_2", 3, 1, 2).mirrored());
         check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
