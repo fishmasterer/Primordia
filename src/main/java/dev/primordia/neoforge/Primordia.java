@@ -365,7 +365,7 @@ public final class Primordia {
         dev.primordia.neoforge.goods.Goods.register(modBus);
         dev.primordia.neoforge.tribe.Pens.register(modBus);
         dev.primordia.neoforge.tribe.TribeTools.register(modBus);
-        dev.primordia.neoforge.remains.Remains.register(modBus);
+        dev.primordia.neoforge.remains.RetiredKeepsakes.register(modBus);
 
         modBus.addListener(Primordia::attributes);
         modBus.addListener(Primordia::payloads);

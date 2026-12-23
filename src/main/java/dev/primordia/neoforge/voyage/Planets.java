@@ -203,10 +203,7 @@ public final class Planets {
         Optional<Map.Entry<String, Planet>> here = Deep.is(p.level()) ? Optional.of(Map.entry(Deep.ID, Deep.around(p))) : entryAt(p.level());
         double before = meter(p);
         if (here.isEmpty() || p.isCreative() || p.isSpectator()) {
-            if (before > 0) {
-                meters.get().remove(p.getUUID());
-                PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure(0, ""));
-            }
+            if (meters.get().remove(p.getUUID()) != null) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure(0, ""));
             return;
         }
         Planet planet = here.get().getValue();
@@ -223,7 +220,7 @@ public final class Planets {
         }
         // By a sun it is the heat you feel, even with no air outside.
         if (hz.contains(Hazard.HEAT) && Deep.is(p.level()) && Hazard.HEAT.resist(Forms.abilities(p), worn(p)) < 1) worst = Hazard.HEAT.id;
-        if (after > 0 || before > 0) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure((float) after, worst));
+        if (after > 0 || before > 0) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure((float) after, after > 0 ? worst : "")); // nothing reaches them at 0
         if (PlanetRules.hurts(after, p.server.getTickCount() / 20)) p.hurt(p.damageSources().drown(), PlanetRules.HURT);
         if (before < 0.5 && after >= 0.5) {
             if (Deep.is(p.level())) Notify.bar(p, Notify.Tone.DANGER, Deep.scorched(p) ? "voyage.deep.hot" : "voyage.deep.no_air");

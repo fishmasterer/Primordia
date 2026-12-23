@@ -71,11 +71,13 @@ public final class ShipFeel {
     // ---- the ship you are in ----------------------------------------------------------------------------------
 
     /** The share of its top speed the ship you are in goes, eased; whether it is in air; whether it boosts; its spool. */
-    private static double speed, speedWas, widened, widenedWas;
+    private static double speed, widened, widenedWas;
     private static boolean air, boost;
     private static float spool;
     /** Which way it goes, as a unit, in the world. */
-    private static Vec3 way = new Vec3(0, 0, 1);
+    private static Vec3 way = new Vec3(0, 0, 1), wayWas = way;
+    /** How hard the stars bend, eased, so that a boost doesn't move the whole sky at once. */
+    private static double bend, bendWas;
 
     /** The ship the player rides, or null. */
     static ShipEntity mine() {
@@ -85,11 +87,16 @@ public final class ShipFeel {
 
     /** How hard the stars bend round the ship you are in, 0 for none, and the way it goes ({@link DeepSky}). */
     static double bend() {
-        return mine() == null || !light() ? 0 : SpeedFeel.bend(speed, boost, spool);
+        return mine() == null || !light() ? 0 : Mth.lerp(partial(), bendWas, bend);
     }
 
     static Vec3 way() {
-        return way;
+        return wayWas.lerp(way, partial()).normalize();
+    }
+
+    /** How far this frame is into the tick: the sky is drawn between two of them, or all its stars move in steps. */
+    private static float partial() {
+        return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
     }
 
     static boolean boosting() {
@@ -110,7 +117,8 @@ public final class ShipFeel {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
         ShipEntity me = mine();
-        speedWas = speed;
+        bendWas = bend;
+        wayWas = way;
         widenedWas = widened;
         if (me != null) {
             double[] g = me.going();
@@ -126,6 +134,7 @@ public final class ShipFeel {
             boost = false;
             spool = 0;
         }
+        bend += ((me == null ? 0 : SpeedFeel.bend(speed, boost, spool)) - bend) * 0.25;
         widened += ((me == null ? 0 : SpeedFeel.wider(speed, boost)) - widened) * 0.15;
         if (wind() && me != null && air) streaks(mc, me);
         else if (gusts != null) java.util.Arrays.fill(live, false);

@@ -1121,7 +1121,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 2,
                 "The next day it has stock again, and a Partner city sells a lot for 2");
 
-        // Its keeper changes emeralds and buys Keepsakes, for the purse and never for an item.
+        // Its keeper changes emeralds, for the purse and never for an item.
         p.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
         var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
         helper.getLevel().addFreshEntity(keeper); // tagged once it stands: city folk nobody placed are sent away as they join
@@ -1132,10 +1132,6 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 32 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 30, "And its screen sells a lot");
-        var fang = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
-        int paid = dev.primordia.neoforge.civ.rival.KeeperMarket.buyKeepsake(p, data.get(cityId).orElseThrow(), town, fang);
-        helper.assertTrue(paid > 0 && fang.isEmpty() && dev.primordia.neoforge.money.Money.balance(p) == 30 + paid
-                && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "It pays for a Keepsake: " + paid);
         keeper.discard();
 
         // By day the Martial city's barracks, drill yards and workshop are worked.

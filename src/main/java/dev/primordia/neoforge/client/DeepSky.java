@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarDrift;
 import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetHeavens;
 import dev.primordia.core.galaxy.SystemLayout;
@@ -72,6 +73,7 @@ final class DeepSky extends DimensionSpecialEffects {
         bendFrom();
         glows(b -> {
             dust(b, view);
+            drifting(b, view, x, y, z);
             stars(b, view);
         });
         SystemLayout s = DeepClient.layout();
@@ -128,7 +130,7 @@ final class DeepSky extends DimensionSpecialEffects {
     private static void dust(BufferBuilder b, Matrix4f view) {
         if (specks == null) {
             SplittableRandom r = new SplittableRandom(23);
-            specks = new Speck[1100];
+            specks = new Speck[700];
             for (int i = 0; i < specks.length; i++) {
                 boolean haze = i < 90;
                 double a = r.nextDouble() * 2 * Math.PI, band = (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) / 1.5;
@@ -141,6 +143,15 @@ final class DeepSky extends DimensionSpecialEffects {
         for (Speck s : specks) {
             if (s.r > 5) glow(b, view, s.x, s.y, s.z, s.r, s.rgb, s.k);
             else bent(b, view, s.x, s.y, s.z, s.r, s.rgb, s.k);
+        }
+    }
+
+    /** Stars near enough to drift by as the ship flies. */
+    private static void drifting(BufferBuilder b, Matrix4f view, double x, double y, double z) {
+        double[] at = new double[4];
+        for (int layer = 0; layer < StarDrift.WIDE.length; layer++) for (int i = 0; i < StarDrift.EACH; i++) {
+            if (!StarDrift.seen(layer, i, x, y, z, at)) continue;
+            bent(b, view, at[0] * SHELL, at[1] * SHELL, at[2] * SHELL, 0.1 + 0.03 * (i % 5), i % 4 == 0 ? 0xFFE2C0 : 0xC8D6FF, at[3] * (0.35 + 0.08 * (i % 7)));
         }
     }
 

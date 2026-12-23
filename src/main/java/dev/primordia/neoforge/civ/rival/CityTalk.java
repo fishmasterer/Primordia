@@ -94,7 +94,6 @@ public final class CityTalk {
             }
             acts.add(buy(p, c, t));
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
-            notes.add(Component.literal("Keepsakes: use me holding one and I'll buy it.").withStyle(ChatFormatting.GRAY));
         }
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts));
     }
