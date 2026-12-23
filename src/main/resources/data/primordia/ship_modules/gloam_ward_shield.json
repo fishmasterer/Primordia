@@ -3,7 +3,7 @@
   "name": "Gloam ward shield",
   "maker": "gloam",
   "base": "ward_shield",
-  "description": "A Ward shield that takes 64 in 100 off every hit, and wants 4 power.",
+  "description": "A Ward shield whose pool holds 64 in 100 of the hull, and wants 4 power.",
   "class": "A",
   "mass": 6,
   "power": 4,
@@ -19,7 +19,7 @@
   "join": ["back", "front", "left", "right", "down"],
   "boxes": [
     [2, 0, 2, 14, 3, 14, "trim"],
-    [4, 3, 4, 12, 8, 12, "glow"],
-    [6, 8, 6, 10, 11, 10, "glow"]
+    [4, 3, 4, 12, 8, 12, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [6, 8, 6, 10, 11, 10, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}, {"do": "spin", "on": "shield", "axis": "y", "to": 5}]
   ]
 }

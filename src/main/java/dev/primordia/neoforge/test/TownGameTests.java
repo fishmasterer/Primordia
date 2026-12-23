@@ -3208,7 +3208,8 @@ public final class TownGameTests {
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(level.getServer());
         // A Corsair has a raider's thin hull, and brought down by a player it drops blaze rods and gives up its Ward shield.
         var c = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(level, at);
-        helper.assertTrue(c.getMaxHealth() == dev.primordia.core.voyage.VoidRules.CORSAIR_HULL, "A Corsair's hull: " + c.getMaxHealth());
+        helper.assertTrue(c.getMaxHealth() == (float) (dev.primordia.core.voyage.VoidRules.CORSAIR_HULL * dev.primordia.core.voyage.fight.NpcShips.of(dev.primordia.core.voyage.fight.ShipKind.FIGHTER).hull()),
+                "A Corsair is a fighter, with 0.7 of a Corsair's hull: " + c.getMaxHealth());
         helper.assertTrue(c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "No boarding a Corsair");
         c.hurt(level.damageSources().playerAttack(p), 1000f);
         helper.assertTrue(!c.isAlive(), "Brought down");
@@ -3216,7 +3217,7 @@ public final class TownGameTests {
         helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BLAZE_ROD)), "It drops blaze rods");
         helper.assertTrue(V.drives(p.getUUID()).contains(dev.primordia.core.voyage.VoidRules.CORSAIR_FIND), "The first one gives up its Ward shield");
         drops.forEach(net.minecraft.world.entity.Entity::discard);
-        // A Ward shield takes half off a hit.
+        // A raised Ward shield's pool takes a hit before the hull.
         var plain = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.east(4), dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART));
         var warded = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.west(4),
                 dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).with(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
@@ -3224,8 +3225,8 @@ public final class TownGameTests {
         float before = plain.getHealth();
         plain.hurt(level.damageSources().generic(), 10f);
         warded.hurt(level.damageSources().generic(), 10f);
-        helper.assertTrue(before - plain.getHealth() == 10f && before - warded.getHealth() == 5f,
-                "Ward halves it: " + (before - plain.getHealth()) + " vs " + (before - warded.getHealth()));
+        helper.assertTrue(before - plain.getHealth() == 10f && before - warded.getHealth() == 0f && Math.abs(warded.shieldPool() - (warded.shieldMax() - 10f)) < 0.01f,
+                "The Ward's pool takes it: " + (before - plain.getHealth()) + " vs " + (before - warded.getHealth()) + ", pool " + warded.shieldPool() + " of " + warded.shieldMax());
         plain.discard();
         warded.discard();
         // A Derelict: a wreck on the ground with a chest of salvage.

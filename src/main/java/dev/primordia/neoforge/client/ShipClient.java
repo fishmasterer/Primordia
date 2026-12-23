@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ship.ModuleSkin;
+import dev.primordia.core.voyage.ship.ShipAnim;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.ShipEntity;
@@ -36,6 +37,7 @@ public final class ShipClient {
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hulks.HULK.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hunts.DRIFTER.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.VisitorShips.VISITOR_SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.ShipTools.SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
@@ -43,6 +45,7 @@ public final class ShipClient {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
         ShipEntity.climbKey = () -> Minecraft.getInstance().options.keyJump.isDown();
+        ShipEntity.sinkKey = () -> Minecraft.getInstance().options.keySprint.isDown();
         ShipEntity.helm = HelmClient.HELM;
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }
@@ -286,6 +289,13 @@ public final class ShipClient {
         public void render(ShipEntity s, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             pose.pushPose();
             HelmClient.lie(pose, s, partial);
+            now = s.anim.at(partial);
+            if (now.dip > 0) pose.translate(0, -now.dip, 0);
+            float shake = ShipFeel.shake(s, partial);
+            if (shake > 0) {
+                double t = s.tickCount + partial;
+                pose.translate(Math.sin(t * 2.7) * shake * 0.04, Math.sin(t * 3.9 + 1) * shake * 0.05, 0);
+            }
             // Corsairs fly in raider red.
             int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
@@ -298,6 +308,7 @@ public final class ShipClient {
                 WalkClient.drawPlan(s, pose, buffers);
             }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
+            now = ShipAnim.Moment.STILL;
             pose.popPose();
             // One of the two draws the gangway between them.
             if (s.docked() > s.getId() && s.level().getEntity(s.docked()) instanceof ShipEntity other)
@@ -427,23 +438,49 @@ public final class ShipClient {
             quads(vc, pose, faces, ah, light, overlay, new Coats(plates, paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
         }
 
+        /** What the ship being drawn is doing: its flames, vanes and lamps follow it. Still for anything not flying. Render thread only. */
+        static ShipAnim.Moment now = ShipAnim.Moment.STILL;
+
         private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, Coats coats, float gear, float ramp, int alpha) {
             var last = pose.last();
             float aw = ShipMesh.ATLAS_W;
+            ShipAnim.Moment at = now;
+            java.util.List<ShipMesh.Face> flames = null;
+            float[] c = new float[3], n = new float[3];
             for (ShipMesh.Face f : faces) {
                 ShipMesh.Mat m = f.box().mat();
-                int argb = alpha << 24 | coats.tint(m, f.cell());
+                java.util.List<ShipAnim.Motion> moving = f.motions();
+                if (m == ShipMesh.Mat.FLAME) {
+                    // Burnt on their own, see-through and adding light, once the opaque hull is drawn.
+                    if (!at.isStill() && !at.gone(moving) && ShipFeel.flames()) {
+                        if (flames == null) flames = new java.util.ArrayList<>();
+                        flames.add(f);
+                    }
+                    continue;
+                }
+                int rgb = coats.tint(m, f.cell());
+                if (m.lit() && !moving.isEmpty()) rgb = dim(rgb, at.bright(moving));
+                int argb = alpha << 24 | rgb;
                 ShipMesh.Moves moves = f.box().moves();
                 float up = moves == ShipMesh.Moves.STILL ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
-                float[] n = normal(f.side());
+                System.arraycopy(normal(f.side()), 0, n, 0, 3);
+                if (!moving.isEmpty()) at.turn(moving, n);
                 float[][] uv = {{f.u(), f.v()}, {f.u() + f.w(), f.v()}, {f.u() + f.w(), f.v() + f.h()}, {f.u(), f.v() + f.h()}};
                 for (int k = 0; k < 4; k++) {
-                    float[] c = f.corners()[k];
+                    System.arraycopy(f.corners()[k], 0, c, 0, 3);
+                    if (!moving.isEmpty()) at.place(moving, c);
                     vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }
+            if (flames != null && Minecraft.getInstance().renderBuffers() != null) ShipPlumes.draw(flames, at, last.pose());
+        }
+
+        /** A colour at this share of its brightness, never quite out: an unlit lamp still shows its glass. */
+        private static int dim(int rgb, float k) {
+            float m = 0.18f + 0.82f * Math.max(0, Math.min(1, k));
+            return (int) ((rgb >> 16 & 255) * m) << 16 | (int) ((rgb >> 8 & 255) * m) << 8 | (int) ((rgb & 255) * m);
         }
     }
 }

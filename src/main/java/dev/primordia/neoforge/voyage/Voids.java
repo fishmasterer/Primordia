@@ -254,8 +254,14 @@ public final class Voids {
 
     /** As above, or the Gloam's own ships, which fight the same. */
     static int spawnCorsairs(ServerPlayer p, int n, boolean gloam) {
+        return corsairs(p, n, gloam, null).size();
+    }
+
+    /** Corsairs come out of the sky behind a player, and go for this first if it is given. */
+    static List<CorsairEntity> corsairs(ServerPlayer p, int n, boolean gloam, @Nullable Entity quarry) {
         ServerLevel level = p.serverLevel();
         Random r = random(level);
+        List<CorsairEntity> out = new java.util.ArrayList<>();
         int made = 0;
         List<ShipKind> kinds = gloam ? RaidRules.flyingPack(n, false) : RaidRules.flyingPack(n, carriesSpice(p));
         for (int i = 0; i < n; i++) {
@@ -264,12 +270,14 @@ public final class Voids {
             double a = r.nextDouble() * Math.PI * 2;
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
+            if (quarry != null) c.quarry = quarry.getUUID();
             c.fly(gloam, kinds.get(i), r);
             level.addFreshEntity(c);
+            out.add(c);
             made++;
         }
         if (made > 0) Notify.title(p, Notify.text("voyage.corsair.title"), Notify.text("voyage.corsair.sub"));
-        return made;
+        return out;
     }
 
     /** Whether a player has spice on them, which brings a raider among the Corsairs that find them. */
@@ -305,6 +313,8 @@ public final class Voids {
      */
     public static class CorsairEntity extends ShipEntity {
         @Nullable java.util.UUID prey;
+        /** What it goes for before its prey while that is in reach: a ship under escort. */
+        @Nullable java.util.UUID quarry;
         private int bored;
         /** It flies by the belt's rules too: its own tank, and a Pulse cannon that cools down ({@link BeltRules}). */
         private int energy = 2 * BeltRules.UNIT;
@@ -312,6 +322,26 @@ public final class Voids {
         private double orbit;
 
         private boolean gloam;
+        /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
+        private boolean gaveUp;
+
+        /** Its engines are stopped: it drops what it carries, as if brought down, and leaves the fight. Once. */
+        void giveUp(@Nullable ServerPlayer by) {
+            if (gaveUp || !(level() instanceof ServerLevel sl)) return;
+            gaveUp = true;
+            prey = null;
+            quarry = null;
+            for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+            if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown); // a raider gives up its stolen spice too
+            carry = 0;
+            sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.HOSTILE, 1f, 0.6f);
+            if (by != null) Notify.bar(by, Notify.Tone.NEWS, "voyage.corsair.gave_up");
+        }
+
+        public boolean gaveUp() {
+            return gaveUp;
+        }
+
         /** Its kind and numbers, from the kind's data file (brief W). Corsairs met while flying are fighters. */
         private ShipKind kind = ShipKind.FIGHTER;
         private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
@@ -412,7 +442,12 @@ public final class Voids {
         /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
         @Nullable
         LivingEntity target() {
-            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || !spec.goesFor(NpcShip.Target.SHIPS)) return null;
+            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp || !spec.goesFor(NpcShip.Target.SHIPS)) return null;
+            if (quarry != null) {
+                Entity q = sl.getEntity(quarry);
+                if (q instanceof LivingEntity l && l.isAlive() && distanceTo(q) <= VoidRules.CORSAIR_LEASH) return l;
+                quarry = null;
+            }
             Entity p = prey == null ? null : sl.getEntity(prey);
             if (p == null || !p.isAlive() || p.level() != level() || distanceTo(p) > VoidRules.CORSAIR_LEASH) {
                 p = null;
@@ -482,7 +517,7 @@ public final class Voids {
         public void die(DamageSource source) {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
-                for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+                if (!gaveUp) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
                 if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (by != null) {

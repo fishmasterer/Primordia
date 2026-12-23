@@ -1,0 +1,9 @@
+{
+  "kind": "summon_help",
+  "check_minutes": 1,
+  "chance": 1.0,
+  "duration_seconds": 60,
+  "cooldown_days": 1,
+  "stages": ["creature"],
+  "numbers": { "range": 64, "helpers": 3 }
+}

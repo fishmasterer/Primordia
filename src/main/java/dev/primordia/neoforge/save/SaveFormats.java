@@ -140,6 +140,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_planet_days} (PlanetDays.Data): game ticks slept through on each planet. */
+    public static final Migrations<CompoundTag> PLANET_DAYS = Versioned.nbt("planet_days")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
+    public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -217,6 +227,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
     public static final Migrations<CompoundTag> DEEP = Versioned.nbt("deep")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_wild_events} (WildEventData): cooldowns by area and kind, events in progress, Starfall Shards. */
+    public static final Migrations<CompoundTag> WILD_EVENTS = Versioned.nbt("wild_events")
             .step(0, Versioned.introduced())
             .build();
 
@@ -447,10 +462,14 @@ public final class SaveFormats {
      * is dealt people, day, sky and weather the next time it opens (never hazards, land or finds). The step changes
      * nothing on disk: the version is there so that a release from before characters warns before it saves a v2 file
      * and drops them.
+     * v3 (land forms): a recipe's {@code land} may carry {@code form} (a rift, a basin...). A recipe without one is plain
+     * ground, as before. Nothing changes on disk: the version is there so that a release from before forms warns before
+     * it saves a v3 file, which would drop the form and make the planet's new chunks plain beside the ones already made.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .step(1, Versioned.introduced())
+            .step(2, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */
@@ -612,6 +631,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_sickness} (Sicknesses): the sick planets, and when each town's reach last fell sick. */
+    public static final Migrations<CompoundTag> SICKNESS = Versioned.nbt("sickness")
             .step(0, Versioned.introduced())
             .build();
 

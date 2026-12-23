@@ -172,6 +172,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
+| Sickness, sick | One species of a planet with life falls ill: destroy six **sick** creatures with ship weapons or the Lift beam within four days, or the species is gone from that planet. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage; you can own a few, with one out at a time; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
@@ -181,11 +182,13 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Star scoop | The fitting that fills the tank above the clouds. It was called the Fuel scoop, and its saved id still is | fuel scoop |
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
+| Escort, convoy | A job: fly beside an empire's ship (its **convoy**) from its home star to another; Corsairs come for it once | protect, guard mission |
 | Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet | A ship tool that **pushes** a planet's air or heat by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
 | Shaper | The ship tool that raises, lowers, levels or smooths the ground under it (name is a placeholder) | terraformer, brush |
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
 | Colours (of a planet) | The sky and water a team chose for a Living planet of its own, in the Outpost screen | theme, skin |
+| Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
@@ -206,6 +209,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
+| Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid or prowlers. Code and docs only; on screen each has its own name | random event, encounter |
+| Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
+| Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |
+| Starfall | A shower of falling stars over the land; where they land they leave Starfall Shards. Not Skyfall, which is a different thing | meteor shower, skyfall |
+| Starfall Shard | The glowing block a Starfall leaves; break it for DNA, and now and then a fossil part | meteorite, crystal |
+| The Visitors | A ship from the stars that comes to lift a grown wild creature away; strike it and they let go | aliens, UFO, abductors |
+| Hungry hunters | A creature attack: two to four of the area's meat-eaters that come for one player from two sides. Never "pack", which is yours | raid (that is a Nest's), ambush, pack |
+| Summoned help | An Allied herd coming, unasked, to a player losing a fight, once a day | reinforcements, backup |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
@@ -215,6 +226,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
+| Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
+| Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Storm cell | A drifting circle 150 to 300 blocks across where a planet's weather falls; clear outside it | weather zone, storm front |
+| Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
 | Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
@@ -234,6 +249,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
 | Quirk | What an empire is on top of its temperament: Stingy, Generous or Accident-prone, or none (name is a placeholder) | trait |
 | Arms; strength | An empire's arms are the level of its ships and turrets, 1 to 5; its strength (stars, arms and allies) settles every fight nobody watches | power, level |
+| Shielded | A town an empire's turn may not act toward: nobody of it is on, or it has no colony outside its home system | protected |
+| Alliance offer | A call from an empire that likes a town well: answered yes, the alliance is made on the spot | proposal |
 | Developed world | A star an empire has settled and then built up; a fresh one is a raw colony until it does, and a won raid leaves it raw again | |
 | Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy. An empire can hail you too: it waits on the HUD until you answer | call, contact |
 | First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
@@ -258,6 +275,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
 | Relic Case | The block that shows one relic | display case |
+| Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
 | Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |

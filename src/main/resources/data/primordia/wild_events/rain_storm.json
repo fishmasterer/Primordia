@@ -1,0 +1,8 @@
+{
+  "kind": "rain_storm",
+  "check_minutes": 1,
+  "chance": 0.04,
+  "duration_seconds": 150,
+  "cooldown_days": 1,
+  "stages": ["creature"]
+}

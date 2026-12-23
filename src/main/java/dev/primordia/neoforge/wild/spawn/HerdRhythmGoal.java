@@ -79,7 +79,9 @@ public final class HerdRhythmGoal extends Goal {
     public static Phase phaseOf(CreatureEntity c) {
         var level = c.level();
         long id = herdId(c);
-        return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.get().getOrDefault(id, level.getDayTime()), level.getGameTime(), id);
+        // A dust storm on a planet puts wild herds down where they stand until it passes.
+        if (dev.primordia.neoforge.worldgen.PlanetWeathers.kindAt(level, c.blockPosition()) == dev.primordia.core.galaxy.PlanetCharacter.WeatherKind.DUST) return Phase.SLEEP;
+        return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.get().getOrDefault(id, dev.primordia.neoforge.worldgen.PlanetDays.hours(level)), level.getGameTime(), id);
     }
 
     @Override
@@ -115,6 +117,7 @@ public final class HerdRhythmGoal extends Goal {
         ServerLevel level = (ServerLevel) c.level();
         Phase now = phaseOf(c);
         boolean awake = c.awakeUntil() > level.getGameTime() || level.isThundering()
+                || dev.primordia.neoforge.worldgen.PlanetWeathers.kindAt(level, c.blockPosition()) == dev.primordia.core.galaxy.PlanetCharacter.WeatherKind.THUNDER
                 || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 200);
         if (now == Phase.SLEEP && awake) now = Phase.GATHER; // woken: stand close together, alert
         if (now != phase) {
@@ -147,7 +150,7 @@ public final class HerdRhythmGoal extends Goal {
 
     private void forage(ServerLevel level) {
         // Rain sends a foraging herd under the nearest trees.
-        if (level.isRaining() && level.canSeeSky(c.blockPosition())) {
+        if (dev.primordia.neoforge.worldgen.PlanetWeathers.shelterFromRain(level, c.blockPosition())) {
             if (!searched) {
                 searched = true;
                 spot = cover(level, 12);

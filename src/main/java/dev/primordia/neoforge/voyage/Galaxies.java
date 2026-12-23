@@ -179,11 +179,11 @@ public final class Galaxies {
     /** The stars this pilot's team knows, for {@link Jumps#chart}. The rest of the galaxy is never sent. */
     static CompoundTag chart(ServerPlayer p) {
         Data d = Data.get(p.server);
-        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), d.first, EmpireRealms.holders(p.server), d::peopleSeen);
+        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), d.first, EmpireRealms.holders(p.server), d::peopleSeen, Sicknesses.byStar(p.server));
     }
 
     private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts, Map<Integer, String> owners,
-                                     java.util.function.IntPredicate peoples) {
+                                     java.util.function.IntPredicate peoples, Map<Integer, String> sick) {
         CompoundTag t = new CompoundTag();
         t.putDouble("Radius", g.radius());
         t.putInt("At", at.address());
@@ -205,6 +205,7 @@ public final class Galaxies {
                 if (s.link() >= 0) e.putInt("Link", s.link());
                 e.put("Orbits", new IntArrayTag(s.planets().stream().mapToInt(Star.Stub::orbit).toArray()));
                 if (peoples.test(address)) e.putBoolean("People", true);
+                if (sick.containsKey(address)) e.putString("Sick", sick.get(address)); // a planet there has a sickness
                 First f = firsts.get(address);
                 if (f != null) {
                     e.putString("By", f.player());
@@ -343,9 +344,9 @@ public final class Galaxies {
         empires.put("News", news);
         t.put("Empires", empires);
         CompoundTag scan = new CompoundTag();
-        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
+        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
         t.put("Scan", scan);
-        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false));
+        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false, Map.of()));
         return t;
     }
 
@@ -356,6 +357,11 @@ public final class Galaxies {
         Star at = at(p);
         return galaxy(p.server).stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty())
                 .min(java.util.Comparator.comparingDouble(at::distance)).orElseThrow();
+    }
+
+    /** Puts a pilot in orbit of a star, as a hop there would, while they stay in the ship they fly now. */
+    public static void forTestsOrbit(ServerPlayer p, int star) {
+        orbits.get().put(p.getUUID(), new Orbit(Jumps.piloting(p).orElseThrow().getUUID(), star));
     }
 
     public static Star forTestsAt(ServerPlayer p) {

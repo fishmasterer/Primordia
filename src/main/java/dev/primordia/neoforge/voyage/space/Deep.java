@@ -653,6 +653,8 @@ public final class Deep {
                 Landings.rolled(server, b.id()).ifPresent(r -> {
                     e.putInt("Air", r.skyColor());
                     e.putString("Name", r.name());
+                    // Its moons and ring round its ball, as from its ground (docs/planet-sky.md).
+                    r.dealt().ifPresent(c -> e.putIntArray("Heavens", dev.primordia.core.galaxy.PlanetHeavens.pack(c.sky())));
                 });
             list.add(e);
         }

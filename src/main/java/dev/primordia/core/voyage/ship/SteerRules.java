@@ -6,7 +6,7 @@ public final class SteerRules {
 
     /** The share of what is left to turn that a ship means to turn in a tick, and how fast it takes up a new rate. */
     static final double GAIN = 0.1, EASE = 0.25;
-    /** How many ticks a ship takes to come from nothing to turning as fast as it can, or back: it has weight. */
+    /** How many ticks an ordinary ship takes to come from nothing to turning as fast as it can, or back: it has weight. */
     static final double SWING = 14;
 
     /** An angle in degrees as the short way round, from -180 to 180. */
@@ -23,7 +23,12 @@ public final class SteerRules {
      * @param cap the most it turns in a tick
      */
     public static double turn(double was, double off, double cap) {
-        double left = wrap(off), push = cap / SWING;
+        return turn(was, off, cap, SWING);
+    }
+
+    /** @param swing how many ticks the ship takes to come to its full turning rate */
+    public static double turn(double was, double off, double cap, double swing) {
+        double left = wrap(off), push = cap / swing;
         // Never faster than it can still stop from before it points past the look.
         double want = Math.copySign(Math.min(Math.min(cap, Math.abs(left) * GAIN), 0.7 * Math.sqrt(2 * push * Math.abs(left))), left);
         double now = taken(was, want, push);
@@ -32,7 +37,11 @@ public final class SteerRules {
 
     /** As above, at the rate the pilot's keys ask for, -1 to 1. */
     public static double keys(double was, double side, double cap) {
-        double now = taken(was, side * cap, cap / SWING);
+        return keys(was, side, cap, SWING);
+    }
+
+    public static double keys(double was, double side, double cap, double swing) {
+        double now = taken(was, side * cap, cap / swing);
         return Math.abs(now) < 1e-3 ? 0 : now;
     }
 

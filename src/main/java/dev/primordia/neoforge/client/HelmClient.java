@@ -44,6 +44,9 @@ public final class HelmClient {
 
     /** Look about without steering, for as long as it is held (or until it is pressed again, with {@code lookAroundToggle}). */
     public static final KeyMapping LOOK = new KeyMapping("key.primordia.look_around", GLFW.GLFW_KEY_LEFT_ALT, "key.categories.primordia");
+    /** Lets the throttle go to nothing, and boosts. On foot these keys are abilities. */
+    public static final KeyMapping CUT = new KeyMapping("key.primordia.cut_throttle", GLFW.GLFW_KEY_X, "key.categories.primordia"),
+            BOOST = new KeyMapping("key.primordia.boost", GLFW.GLFW_KEY_R, "key.categories.primordia");
     /** The same key sidesteps on foot: each counts only where it does something. */
     private static final IKeyConflictContext ABOARD = where(true), AFOOT = where(false);
 
@@ -76,6 +79,11 @@ public final class HelmClient {
         }
 
         @Override
+        public boolean throttleStays() {
+            return PrimordiaConfig.get(PrimordiaClientConfig.THROTTLE_STAYS);
+        }
+
+        @Override
         public boolean looking() {
             return looking || back;
         }
@@ -89,7 +97,11 @@ public final class HelmClient {
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
         LOOK.setKeyConflictContext(ABOARD);
-        EvadeClient.EVADE.setKeyConflictContext(AFOOT);
+        for (KeyMapping k : new KeyMapping[]{CUT, BOOST}) {
+            k.setKeyConflictContext(ABOARD);
+            e.register(k);
+        }
+        for (KeyMapping k : new KeyMapping[]{EvadeClient.EVADE, PlayerFormClient.ABILITY[1], PlayerFormClient.STYLE_ABILITY}) k.setKeyConflictContext(AFOOT);
         e.register(LOOK);
     }
 
@@ -99,10 +111,16 @@ public final class HelmClient {
         boolean flies = p != null && p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p, was = looking;
         boolean pressed = false;
         while (LOOK.consumeClick()) pressed = true;
+        boolean cut = false, boost = false;
+        while (CUT.consumeClick()) cut = true;
+        while (BOOST.consumeClick()) boost = true;
         if (!flies) {
             looking = back = false;
             return;
         }
+        ShipEntity ship = (ShipEntity) p.getVehicle();
+        if (cut) ship.cut();
+        if (boost && ship.boostReady() >= 1) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.Boost());
         looking = PrimordiaConfig.get(PrimordiaClientConfig.LOOK_AROUND_TOGGLE) ? was != pressed : LOOK.isDown();
         if (looking && !was && !back) pitch = p.getXRot();
         if (looking) back = false;
@@ -155,6 +173,8 @@ public final class HelmClient {
 
     /** How far behind the ship the view stood last, and when. */
     private static double stands;
+    /** How far the ship has drawn away from the view, as a share of that: a little at speed, more on a boost. */
+    private static double drawn;
     private static long stoodAt;
 
     /** Where the camera stands for someone in a ship, or null to leave it. Called by the camera itself once it has its angles. */
@@ -164,7 +184,10 @@ public final class HelmClient {
         ShipMesh.Frame f = s.model().frame();
         Vec3 middle = s.getPosition(partial).add(0, f.high() * 0.5 + 0.4, 0);
         Vec3 away = new Vec3(camera.getLookVector()).scale(-1), up = new Vec3(camera.getUpVector());
-        double far = SteerRules.behind(f.hl(), f.hw(), f.high());
+        long now = net.minecraft.Util.getMillis();
+        double dt = Math.min(0.25, (now - stoodAt) / 1000.0), pace = Math.min(1.35, s.position().subtract(s.xo, s.yo, s.zo).length() / Math.max(0.01, s.fullSpeed(dev.primordia.neoforge.voyage.space.Deep.is(s.level()))));
+        drawn += (0.1 * pace + (s.boosting() ? 0.12 : 0) - drawn) * (1 - Math.exp(-dt / 0.5));
+        double far = SteerRules.behind(f.hl(), f.hw(), f.high()) * (1 + drawn);
         Vec3 nose = Vec3.directionFromRotation(0, Mth.rotLerp(partial, s.yRotO, s.getYRot()));
         Vec3 top = middle.add(up.scale(SteerRules.over(f.hl(), f.hw(), f.high(), up.y, up.dot(nose), up.x * nose.z - up.z * nose.x, far)));
         HitResult roof = level.clip(new ClipContext(middle, top.add(up.scale(0.3)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, s));
@@ -176,7 +199,6 @@ public final class HelmClient {
             if (hit.getType() != HitResult.Type.MISS) room = Math.min(room, hit.getLocation().distanceTo(from));
         }
         // In at once, so it is never inside a hill; back out at its ease, so that treetops going by don't make it jump.
-        long now = net.minecraft.Util.getMillis();
         stands = room < stands || now - stoodAt > 250 ? room : stands + (room - stands) * (1 - Math.exp(-(now - stoodAt) / 350.0));
         stoodAt = now;
         return from.add(away.scale(stands));

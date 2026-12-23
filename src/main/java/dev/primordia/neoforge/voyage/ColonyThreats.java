@@ -66,6 +66,8 @@ public final class ColonyThreats {
         final Outpost colony;
         final Threats.Kind kind;
         final long until;
+        /** The empire that sent the raiders, whose body they wear, or "" for the Gloam's (or a blight's beasts). */
+        final String by;
         /** Null until somebody gets there: creatures for a blight, ships for a raid. */
         List<? extends LivingEntity> party;
         int held, idle, seconds;
@@ -75,10 +77,11 @@ public final class ColonyThreats {
         boolean stolen;
         int stole, fleeing;
 
-        Strike(Outpost colony, Threats.Kind kind, long until) {
+        Strike(Outpost colony, Threats.Kind kind, long until, String by) {
             this.colony = colony;
             this.kind = kind;
             this.until = until;
+            this.by = by;
         }
     }
 
@@ -114,6 +117,11 @@ public final class ColonyThreats {
     }
 
     static void strike(MinecraftServer server, Outpost o, Threats.Kind sent) {
+        strike(server, o, sent, "");
+    }
+
+    /** As above, sent by an empire (its turn's raid, brief I2), whose raiders wear its body. */
+    static void strike(MinecraftServer server, Outpost o, Threats.Kind sent, String by) {
         Threats.Kind kind = Threats.at(sent, Climates.stage(server, o.planet()));
         if (strikes.get().containsKey(Climates.landKey(o))) return;
         Voyage.Data.get(server).putOutpost(Outposts.current(server, o).struck(WorldClock.day(server)));
@@ -124,7 +132,7 @@ public final class ColonyThreats {
         }
         boolean away = near.stream().anyMatch(p -> Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity);
         int within = away ? Threats.ANSWER_WITHIN : Threats.ANSWER_FROM_HOME;
-        strikes.get().put(Climates.landKey(o), new Strike(o, kind, WorldClock.now(server) + within));
+        strikes.get().put(Climates.landKey(o), new Strike(o, kind, WorldClock.now(server) + within, by));
         Notify.alertAll(server, members(server, o), "voyage.threat." + kind.id, Climates.name(o.planet()), o.x(), o.z(), within / 1200);
     }
 
@@ -190,7 +198,7 @@ public final class ColonyThreats {
                 && p.distanceToSqr(core.getCenter()) <= (s.party == null ? NEAR * NEAR : FAR * FAR)).toList();
         if (s.party == null) {
             if (!near.isEmpty() && level.isLoaded(core)) {
-                s.party = muster(level, o, s.kind, near.get(0));
+                s.party = muster(level, o, s.kind, s.by, near.get(0));
                 if (s.party.isEmpty()) return true;
             } else if (WorldClock.now(server) >= s.until) {
                 settle(server, o, s.kind);
@@ -440,11 +448,12 @@ public final class ColonyThreats {
     }
 
     /** Raiders wear the body of the power at the centre; a blight sends the planet's own creatures mad. */
-    private static List<? extends LivingEntity> muster(ServerLevel level, Outpost o, Threats.Kind kind, ServerPlayer first) {
+    private static List<? extends LivingEntity> muster(ServerLevel level, Outpost o, Threats.Kind kind, String by, ServerPlayer first) {
         if (kind == Threats.Kind.RAID) return ships(level, o, first);
         List<CreatureEntity> out = new ArrayList<>();
         BlockPos core = Outposts.pos(o);
-        var gloam = kind == Threats.Kind.RAID ? Empires.core().map(Map.Entry::getValue).filter(e -> !e.body().isEmpty()).orElse(null) : null;
+        var sender = by.isEmpty() ? Empires.core().map(Map.Entry::getValue) : Empires.get(by);
+        var gloam = kind == Threats.Kind.RAID ? sender.filter(e -> !e.body().isEmpty()).orElse(null) : null;
         var body = gloam != null ? ApexDesigns.load(level, ResourceLocation.parse(gloam.body())) : WildSpawns.designFor(level, core, o.x() * 31L + o.z());
         int n = Threats.party(Climates.stage(level.getServer(), o.planet()));
         for (int i = 0; i < n; i++) {

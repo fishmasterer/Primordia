@@ -3,6 +3,10 @@
 Voyage's planets, once somebody lives on them. Rules without Minecraft are in `core/voyage`; the world side is in
 `neoforge/voyage`. Everything is decided on the server.
 
+Every "dawn" here is the world's: a planet's own day ([planet-sky.md](planet-sky.md)) moves only its light and sky,
+so a colony's gauges, spice, lots and raids keep the home world's day however long the planet's is, or whether its
+sun moves at all.
+
 | Part | Rules | World |
 | --- | --- | --- |
 | Air, heat, devices, slipping back | `Climate` | `Climates`, `Terraform` (the blocks) |
@@ -45,6 +49,11 @@ Voyage's planets, once somebody lives on them. Rules without Minecraft are in `c
   team's colonies only sleep.
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
+- **The sky shows it.** Once the devices have moved a planet's air or heat, its weather follows Spore's grid: cold
+  gives snow, hot and dry dust or ash, mild and wet rain, thick air thunder, and a Living planet is never ash or dust
+  ([A planet's sky, day and weather](planet-sky.md), "Weather"). Weather never lays snow or lets lightning burn within a
+  colony's reach.
+
 ## Rows
 
 8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter, growing or living within 48
@@ -86,6 +95,13 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   Bring every raider down before it takes anything and the rest break off. The size follows the colony's worth (its
   finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
   bomber at 8. Blights are still the planet's own creatures gone mad.
+- A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
+  of its colonies' blights. If the sickness fails, the colony's planet drops a level.
+
+## Sanctuary
+
+Spore's zoo planets, as something a town makes ([young-worlds.md](young-worlds.md)): the last tab of the Outpost
+block's screen on a Living planet.
 
 ## Debug commands (operators)
 

@@ -150,6 +150,7 @@ public final class Voyage {
         ShipTools.register();
         Walks.register();
         Empires.register(modBus);
+        VisitorShips.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
@@ -161,8 +162,11 @@ public final class Voyage {
         ClimateTools.register();
         Kiln.register();
         Tinting.register();
+        Sanctuaries.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
+        Sicknesses.register();
+        Escorts.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         DryDock.register();

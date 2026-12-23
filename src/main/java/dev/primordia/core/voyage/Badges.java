@@ -48,6 +48,7 @@ public final class Badges {
             once("waymark_taken", 1, 3, 5),
             sum("creature_lifted", 5, 25, 100),
             sum("creature_settled", 3, 15, 50),
+            once("sanctuary_species", 5, 10, 20), // Sanctuary.MILESTONES
             // Worlds
             once("colony_founded", 1, 4, 12),
             once("world_raised", 2, 8, 24),
@@ -69,6 +70,8 @@ public final class Badges {
             sum("hulk_stripped", 1, 6, 20),
             // Relics
             once("relic_set", 1, 4, 10),
+            // The hidden home: one world to a galaxy, so a badge of its first tier only
+            once("hidden_home", 1, 2, 3),
             // Every badge you hold at least one tier of
             once("all_round", 6, 12, 20));
 

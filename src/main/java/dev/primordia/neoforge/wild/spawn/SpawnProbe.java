@@ -62,16 +62,26 @@ public final class SpawnProbe {
     }
 
     public static TimeOfDay time(ServerLevel level) {
-        return level.dimensionType().hasFixedTime() ? null : TimeOfDay.of(level.getDayTime());
+        return level.dimensionType().hasFixedTime() ? null : TimeOfDay.of(dev.primordia.neoforge.worldgen.PlanetDays.hours(level));
     }
 
     public static Weather weather(ServerLevel level) {
         return level.isThundering() ? Weather.THUNDER : level.isRaining() ? Weather.RAIN : Weather.CLEAR;
     }
 
+    /** The weather at a column: on a generated planet, its storm there if any. */
+    public static Weather weather(ServerLevel level, int x, int z) {
+        if (!(level instanceof dev.primordia.neoforge.worldgen.PlanetLevel)) return weather(level);
+        return switch (dev.primordia.neoforge.worldgen.PlanetWeathers.kindAt(level, new net.minecraft.core.BlockPos(x, 64, z))) {
+            case THUNDER -> Weather.THUNDER;
+            case RAIN -> Weather.RAIN;
+            default -> Weather.CLEAR;
+        };
+    }
+
     /** The conditions in the column at x, z between two heights (scanned top down). */
     public static SpawnConditions conditions(ServerLevel level, int x, int z, int bottomY, int topY) {
-        return new SpawnConditions(time(level), weather(level), points(level, x, z, bottomY, topY));
+        return new SpawnConditions(time(level), weather(level, x, z), points(level, x, z, bottomY, topY));
     }
 
     /** Spawn points in a column: up to two land points (surface and cave floor), water surface, deepest water, perches. */
@@ -132,7 +142,7 @@ public final class SpawnProbe {
         return false;
     }
 
-    static SpawnPoint point(ServerLevel level, Niche.Context context, BlockPos pos, int depth, boolean perch) {
+    public static SpawnPoint point(ServerLevel level, Niche.Context context, BlockPos pos, int depth, boolean perch) {
         BlockState below = level.getBlockState(pos.below());
         Map<String, Boolean> near = new HashMap<>(), fluids = new HashMap<>();
         return new SpawnPoint(context, pos.getY(), level.getMaxLocalRawBrightness(pos), level.canSeeSky(pos), depth, perch,

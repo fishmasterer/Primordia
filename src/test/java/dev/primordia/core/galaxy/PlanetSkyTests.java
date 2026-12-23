@@ -1,0 +1,238 @@
+package dev.primordia.core.galaxy;
+
+import dev.primordia.core.galaxy.PlanetCharacter.Day;
+import dev.primordia.core.galaxy.PlanetCharacter.Giant;
+import dev.primordia.core.galaxy.PlanetCharacter.Moon;
+import dev.primordia.core.galaxy.PlanetCharacter.Ring;
+import dev.primordia.core.galaxy.PlanetCharacter.RingKind;
+import dev.primordia.core.galaxy.PlanetCharacter.Sky;
+import dev.primordia.core.galaxy.PlanetCharacter.Spin;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Dependency-free checks for a planet's sky and day (docs/planet-sky.md): its time of day, sleeping to dawn, how
+ * light its nights are, and where its sun, moons, ring and giant are. Run with {@code ./gradlew planetSkyTests}.
+ */
+public final class PlanetSkyTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        time();
+        sleeping();
+        nights();
+        suns();
+        moons();
+        rings();
+        giants();
+        packing();
+        storms();
+        weatherKinds();
+        System.out.println("Planet sky tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    private static void check(String name, boolean ok) {
+        if (ok) {
+            passed++;
+            if (System.getenv("SKY_VERBOSE") != null) System.out.println("ok   " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static final Moon MOON = new Moon(1, 0xD8D4CC, 12);
+
+    private static void time() {
+        Day home = Day.HOME_DAY, longDay = new Day(48_000, Spin.TURNING), shortDay = new Day(12_000, Spin.TURNING);
+        long seed = 1234;
+        long s = PlanetClock.start(seed, home);
+        check("a home-length day moves one unit a tick", PlanetClock.dayTime(home, seed, 1000, 0) - PlanetClock.dayTime(home, seed, 0, 0) == 1000);
+        check("a day twice as long moves half as fast", PlanetClock.dayTime(longDay, seed, 48_000, 0) - PlanetClock.dayTime(longDay, seed, 0, 0) == 24_000);
+        check("a short day moves twice as fast", PlanetClock.dayTime(shortDay, seed, 6_000, 0) - PlanetClock.dayTime(shortDay, seed, 0, 0) == 12_000);
+        check("the start is inside a day", s >= 0 && s < home.length());
+        check("two planets start at different times", PlanetClock.start(1, home) != PlanetClock.start(2, home));
+        check("the same for every caller", PlanetClock.dayTime(longDay, seed, 123_456, 77) == PlanetClock.dayTime(longDay, seed, 123_456, 77));
+        for (Spin spin : List.of(Spin.NOON, Spin.DUSK, Spin.NIGHT)) {
+            Day locked = new Day(30_000, spin);
+            check(spin + ": a locked sun never moves", PlanetClock.dayTime(locked, seed, 0, 0) == PlanetClock.dayTime(locked, seed, 9_999_999, 5000));
+        }
+        check("locked at noon is noon", PlanetClock.dayTime(new Day(30_000, Spin.NOON), seed, 0, 0) == PlanetClock.NOON);
+        check("locked at night is midnight", PlanetClock.dayTime(new Day(30_000, Spin.NIGHT), seed, 0, 0) == PlanetClock.MIDNIGHT);
+        long dusk = PlanetClock.dayTime(new Day(30_000, Spin.DUSK), seed, 0, 0);
+        check("locked at dusk is past sunset, before dark", dusk > 12_000 && dusk < 13_500);
+        check("moons keep moving on a locked world", Math.abs(PlanetClock.days(new Day(30_000, Spin.DUSK), seed, 30_000, 0) - PlanetClock.days(new Day(30_000, Spin.DUSK), seed, 0, 0) - 1) < 1e-9);
+        check("days and day time agree on a turning planet",
+                Math.abs(PlanetClock.days(longDay, seed, 99_000, 0) * PlanetClock.UNITS - PlanetClock.dayTime(longDay, seed, 99_000, 0)) < 1);
+    }
+
+    private static void sleeping() {
+        long seed = 99;
+        for (Day day : List.of(Day.HOME_DAY, new Day(12_000, Spin.TURNING), new Day(37_000, Spin.TURNING), new Day(48_000, Spin.TURNING))) {
+            boolean dawns = true, forward = true;
+            for (long t = 0; t < 200_000; t += 7_919) {
+                long slept = 1234, skip = PlanetClock.toDawn(day, seed, t, slept);
+                long after = PlanetClock.dayTime(day, seed, t, slept + skip);
+                dawns &= Math.floorMod(after, PlanetClock.UNITS) < 2;
+                forward &= skip >= 0 && skip <= day.length();
+            }
+            check(day.length() + ": sleeping wakes at dawn", dawns);
+            check(day.length() + ": sleeping skips less than a day, never back", forward);
+        }
+        check("a locked world can't be slept through", PlanetClock.toDawn(new Day(20_000, Spin.NIGHT), seed, 5000, 0) == 0);
+    }
+
+    private static Sky sky(int moons, RingKind ring, boolean giant) {
+        List<Moon> m = java.util.Collections.nCopies(moons, MOON);
+        return new Sky(m, ring == RingKind.NONE ? Ring.NONE : new Ring(ring, 0xD8CCB0, 10), false,
+                giant ? Optional.of(new Giant(0xD8A870, 0xA86838, 0.8)) : Optional.empty());
+    }
+
+    private static void nights() {
+        check("no moons: home's night", PlanetClock.nightLight(Sky.EMPTY) == PlanetClock.HOME_NIGHT);
+        check("one moon: home's night", PlanetClock.nightLight(sky(1, RingKind.NONE, false)) == PlanetClock.HOME_NIGHT);
+        check("two moons: brighter", PlanetClock.nightLight(sky(2, RingKind.NONE, false)) > PlanetClock.HOME_NIGHT);
+        check("a ring: brighter", PlanetClock.nightLight(sky(0, RingKind.THIN, false)) > PlanetClock.HOME_NIGHT);
+        check("a giant: brighter", PlanetClock.nightLight(sky(0, RingKind.NONE, true)) > PlanetClock.HOME_NIGHT);
+        check("three moons brighter than two", PlanetClock.nightLight(sky(3, RingKind.NONE, false)) > PlanetClock.nightLight(sky(2, RingKind.NONE, false)));
+        check("never past the brightest", PlanetClock.nightLight(sky(3, RingKind.BROAD, true)) == PlanetClock.BRIGHTEST_NIGHT);
+        boolean agree = true;
+        for (int m = 0; m <= 3; m++)
+            for (RingKind r : RingKind.values())
+                for (boolean g : new boolean[]{false, true}) {
+                    Sky s = sky(m, r, g);
+                    agree &= 15 - PlanetClock.darkest(s) == PlanetClock.nightLight(s) && PlanetClock.darkest(s) <= PlanetClock.HOME_DARKEN;
+                    agree &= PlanetClock.nightFloor(s) >= 0 && PlanetClock.nightFloor(s) < 1;
+                }
+        check("darkness and night light agree, never darker than home", agree);
+    }
+
+    private static void suns() {
+        check("a yellow star's sun is home's", PlanetHeavens.sun(Star.Kind.YELLOW, false).equals(PlanetHeavens.HOME_SUN));
+        PlanetHeavens.Sun red = PlanetHeavens.sun(Star.Kind.RED, false), blue = PlanetHeavens.sun(Star.Kind.BLUE, false);
+        check("a red dwarf is big and red", red.size() > 1.5 && (red.colour() >> 16 & 255) > (red.colour() & 255) + 100);
+        check("a blue giant is small and blue", blue.size() < 1 && (blue.colour() & 255) > (blue.colour() >> 16 & 255));
+        check("only a double star has two suns", PlanetHeavens.sun(Star.Kind.BINARY, true).twin() && !PlanetHeavens.sun(Star.Kind.YELLOW, false).twin());
+        PlanetHeavens.Sun twin = PlanetHeavens.sun(Star.Kind.BINARY, true);
+        check("the second sun is smaller and trails", twin.secondSize() < twin.size() && twin.trail() > 0);
+    }
+
+    private static void moons() {
+        double[] up = PlanetHeavens.onPath(0, 0), west = PlanetHeavens.onPath(0.25, 0);
+        check("the path is overhead at noon", Math.abs(up[1] - 1) < 1e-9);
+        check("and west a quarter later, as the game's sun", west[0] < -0.99);
+        double[] leant = PlanetHeavens.onPath(0, 20);
+        check("a leant path passes off to one side", Math.abs(leant[2]) > 0.3);
+        check("a full moon is opposite the sun", Math.abs(PlanetHeavens.moonTurn(0, 0) - 0.5) < 1e-9 && PlanetHeavens.lit(0) == 1);
+        check("a new moon is beside the sun", Math.abs(PlanetHeavens.moonTurn(0.1, 0.5) - 0.1) < 1e-9 && PlanetHeavens.lit(0.5) < 1e-9);
+        double a = PlanetHeavens.orbit(0, MOON, 0), b = PlanetHeavens.orbit(0, MOON, MOON.days());
+        check("a moon comes round in its days", Math.abs(a - b) < 1e-9);
+        check("and is elsewhere halfway", Math.abs(PlanetHeavens.orbit(0, MOON, MOON.days() / 2.0) - a) > 0.4);
+        Moon other = new Moon(0.7, 0xC9A27A, 20);
+        check("three moons on three paths",
+                PlanetHeavens.tilt(0, MOON) != PlanetHeavens.tilt(1, other) && PlanetHeavens.tilt(1, other) != PlanetHeavens.tilt(2, MOON));
+        check("two moons are at different places", PlanetHeavens.orbit(0, MOON, 3) != PlanetHeavens.orbit(1, other, 3));
+    }
+
+    /** How far from the east-west line the ring's arch reaches overhead: 0 when edge-on. */
+    private static double spread(double latitude) {
+        double most = 0;
+        for (double r : PlanetHeavens.ringEdges(RingKind.BROAD))
+            for (int i = 0; i < 200; i++) {
+                double[] d = PlanetHeavens.ringPoint(latitude, r, i / 200.0);
+                if (d[1] > 0) most = Math.max(most, Math.abs(d[2]));
+            }
+        return most;
+    }
+
+    private static void rings() {
+        check("the map's middle is the equator", PlanetHeavens.latitude(0, 1000) == 0);
+        check("north of it is north", PlanetHeavens.latitude(-500, 1000) > 0 && PlanetHeavens.latitude(500, 1000) < 0);
+        check("never past the most", PlanetHeavens.latitude(-9000, 1000) == PlanetHeavens.MOST_LATITUDE);
+        check("edge-on at the equator", spread(0) < 1e-9);
+        check("wider toward the map's edge", spread(20) > 0.2 && spread(50) > spread(20));
+        double[] d = PlanetHeavens.ringPoint(40, 2, 0.25);
+        check("from the north it arches over the south", d[2] > 0);
+        double[] t = PlanetHeavens.turned(new double[]{1, 0, 0}, 90);
+        check("a lean turns it round the up line", Math.abs(t[2] - 1) < 1e-9 && t[1] == 0);
+    }
+
+    private static void giants() {
+        Giant big = new Giant(0xD8A870, 0xA86838, 1), small = new Giant(0xD8A870, 0xA86838, 0.4);
+        double r = Math.toRadians(PlanetHeavens.giantRadius(big));
+        double share = 2 * Math.PI * (1 - Math.cos(r)) / (2 * Math.PI);
+        check("the biggest giant fills a sixth of the sky overhead", Math.abs(share - 1 / 6.0) < 1e-6);
+        check("a smaller giant is smaller", PlanetHeavens.giantRadius(small) < PlanetHeavens.giantRadius(big));
+        double[] at = PlanetHeavens.giantAt(77);
+        check("a giant hangs above the horizon", at[1] > 0.4 && at[1] < 0.8);
+        check("the same place for everyone", Arrays.equals(at, PlanetHeavens.giantAt(77)));
+        check("each planet's in its own place", !Arrays.equals(at, PlanetHeavens.giantAt(78)));
+    }
+
+    private static void packing() {
+        Sky full = new Sky(List.of(MOON, new Moon(0.55, 0x9FB4C8, 7)), new Ring(RingKind.BROAD, 0xC8B898, 33), true,
+                Optional.of(new Giant(0x88A8D0, 0x506890, 0.62)));
+        check("a sky comes back as it was sent", PlanetHeavens.unpack(PlanetHeavens.pack(full)).equals(full));
+        check("an empty one too", PlanetHeavens.unpack(PlanetHeavens.pack(Sky.EMPTY)).equals(Sky.EMPTY));
+        check("nonsense reads as an empty sky", PlanetHeavens.unpack(new int[]{3, 1}).equals(Sky.EMPTY));
+    }
+
+    private static void storms() {
+        long seed = 4242;
+        double share = 0.4, edge = 1000;
+        check("the same cells for two callers", PlanetWeather.cells(seed, share, 123_456, edge).equals(PlanetWeather.cells(seed, share, 123_456, edge)));
+        check("no share, no storms", PlanetWeather.cells(seed, 0, 5000, edge).isEmpty());
+        int samples = 20_000, stormy = 0, most = 0;
+        boolean sizes = true, inside = true;
+        for (int i = 0; i < samples; i++) {
+            var cells = PlanetWeather.cells(seed, share, i * 997L, edge);
+            if (!cells.isEmpty()) stormy++;
+            most = Math.max(most, cells.size());
+            for (var c : cells) {
+                sizes &= c.radius() >= PlanetWeather.LEAST && c.radius() <= PlanetWeather.MOST;
+                inside &= Math.abs(c.x()) < edge * 1.3 && Math.abs(c.z()) < edge * 1.3;
+            }
+        }
+        check("a storm is somewhere on the map about its share of the time: " + stormy / (double) samples, Math.abs(stormy / (double) samples - share) < 0.04);
+        check("at most two cells", most <= PlanetWeather.SLOTS);
+        check("each cell 150 to 300 blocks across", sizes);
+        check("cells stay round the charted area", inside);
+        // drift: find a cell and follow it
+        long t = 0;
+        while (PlanetWeather.cells(seed, share, t, edge).isEmpty()) t += 200;
+        var a = PlanetWeather.cells(seed, share, t + 1000, edge).get(0);
+        var b = PlanetWeather.cells(seed, share, t + 2000, edge).stream().filter(c -> c.slot() == a.slot()).findFirst();
+        check("a cell drifts", b.isPresent() && Math.hypot(b.get().x() - a.x(), b.get().z() - a.z()) > 10 && Math.hypot(b.get().x() - a.x(), b.get().z() - a.z()) < 120);
+        var c = new PlanetWeather.Cell(0, 0, 0, 100, 1);
+        check("it storms inside a cell and not outside", c.at(0, 0) == 1 && c.at(150, 0) == 0);
+        check("the rim fades", c.at(90, 0) > 0 && c.at(90, 0) < 1);
+        boolean fades = true;
+        for (long g = 0; g < 200_000; g += 50) for (var x : PlanetWeather.cells(seed, share, g, edge)) fades &= x.strength() >= 0 && x.strength() <= 1;
+        check("a cell comes in and goes out", fades);
+    }
+
+    private static void weatherKinds() {
+        check("cold gives snow", PlanetWeather.kind(50, 10, true, false) == PlanetCharacter.WeatherKind.SNOW);
+        check("dry and hot gives dust", PlanetWeather.kind(50, 75, false, false) == PlanetCharacter.WeatherKind.DUST);
+        check("hotter still, ash", PlanetWeather.kind(50, 95, false, false) == PlanetCharacter.WeatherKind.ASH);
+        check("wet and mild gives rain", PlanetWeather.kind(50, 50, true, false) == PlanetCharacter.WeatherKind.RAIN);
+        check("thick wet air gives thunder", PlanetWeather.kind(85, 50, true, false) == PlanetCharacter.WeatherKind.THUNDER);
+        check("dry and mild gives fog", PlanetWeather.kind(50, 50, false, false) == PlanetCharacter.WeatherKind.FOG);
+        check("thin air carries nothing", PlanetWeather.kind(5, 50, true, false) == PlanetCharacter.WeatherKind.CLEAR);
+        boolean neverDry = true;
+        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) for (boolean sea : new boolean[]{false, true}) {
+            var k = PlanetWeather.kind(air, heat, sea, true);
+            neverDry &= k != PlanetCharacter.WeatherKind.ASH && k != PlanetCharacter.WeatherKind.DUST;
+        }
+        check("a Living planet is never ash or dust", neverDry);
+        var dealt = new PlanetCharacter.Weather(PlanetCharacter.WeatherKind.DUST, 0.3, false);
+        check("untouched, a planet keeps what it was dealt", PlanetWeather.now(dealt, null, false, false, false, true).equals(dealt)
+                && PlanetWeather.now(dealt, new int[]{40, 70, 40, 70}, false, false, false, true).equals(dealt));
+        check("moved, it follows the grid", PlanetWeather.now(dealt, new int[]{50, 50, 40, 70}, true, false, false, true).kind() == PlanetCharacter.WeatherKind.RAIN);
+        check("weather off: clear", PlanetWeather.now(dealt, null, false, false, false, false).kind() == PlanetCharacter.WeatherKind.CLEAR);
+        check("no air: clear", PlanetWeather.now(dealt, null, false, false, true, true).kind() == PlanetCharacter.WeatherKind.CLEAR);
+    }
+}

@@ -161,7 +161,7 @@ public final class Talks {
         callTown(server, town, empireId, by > 0 ? Calls.Kind.THANKS : Calls.Kind.ANGER, deed, by);
     }
 
-    private static String mark(String what, UUID town, String empireId) {
+    static String mark(String what, UUID town, String empireId) {
         return what + "|" + town + "|" + empireId;
     }
 
@@ -175,7 +175,7 @@ public final class Talks {
         long today = WorldClock.day(server);
         Long warned = d.marks.get(key);
         if (!TalkRules.warns(e, r.stance(), r.meter())) {
-            if (warned != null && r.stance() == Stance.NEUTRAL) { d.marks.remove(key); d.setDirty(); }
+            if (warned != null && r.stance() == Stance.NEUTRAL) { d.marks.remove(key); d.marks.remove(mark("demand", town, empireId)); d.setDirty(); }
             return false;
         }
         if (warned == null) {
@@ -263,7 +263,7 @@ public final class Talks {
 
     /** Whether this is one of the acts of a talk, which need no post and no orbit. */
     static boolean talks(String act) {
-        return act.equals("ask") || act.equals("compliment") || act.equals("insult") || act.startsWith("tone_") || act.startsWith("plea_") || act.equals("answer") || act.equals("dismiss");
+        return act.equals("ask") || act.equals("compliment") || act.equals("insult") || act.startsWith("tone_") || act.startsWith("plea_") || act.startsWith("offer_") || act.equals("answer") || act.equals("dismiss");
     }
 
     /** An act at a call answered from afar: only talk. */
@@ -287,7 +287,7 @@ public final class Talks {
             CompoundTag t = Empires.screen(p, place);
             Say say = TalkRules.honest(call.kind().say, call.kind() == Calls.Kind.WAR ? -1 : call.kind() == Calls.Kind.PEACE ? 1 : call.delta());
             speak(t, p, town.id(), empireId, e, say, call.delta(), call.kind() == Calls.Kind.GREET || call.kind() == Calls.Kind.GIFT ? call.arg() : "", other);
-            if (call.kind() != Calls.Kind.PLEA) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
+            if (call.kind() != Calls.Kind.PLEA && call.kind() != Calls.Kind.ALLIANCE) { calls.remove(call); EmpireRealms.Data.get(p.server).setDirty(); }
             Net.send(p, new VoyagePayloads.Envoy(t));
             return true;
         }
@@ -346,6 +346,25 @@ public final class Talks {
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false), delta));
                 otherName.get().put(p.getUUID(), Empires.get(call.arg()).map(Empire::name).orElse(""));
                 return true;
+            }
+            case "offer_yes", "offer_no" -> {
+                // Their offer of alliance: yes makes it, with no roll and whatever the town's standing (brief I2).
+                Calls.Call call = Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.ALLIANCE).orElse(null);
+                if (call == null) return false;
+                // The town answers once, for everyone of it, on or not.
+                TownSavedData.get(server).get(town).ifPresent(t -> {
+                    for (UUID m : dev.primordia.neoforge.civ.rival.RivalCities.members(server, t))
+                        waiting(server, m).removeIf(c -> c.kind() == Calls.Kind.ALLIANCE && c.empire().equals(empireId));
+                });
+                waiting(server, p.getUUID()).remove(call);
+                d.setDirty();
+                int before = Empires.relation(server, town, empireId).meter();
+                // The offer holds while they still think that well of this town.
+                boolean stands = dev.primordia.core.voyage.mind.EmpireMind.allianceCurve(before) > 0.5;
+                boolean made = act.equals("offer_yes") && stands && Empires.ask(server, town, empireId, dev.primordia.core.voyage.EmpireRules.Ask.ALLY, p, true).isEmpty();
+                int delta = Empires.relation(server, town, empireId).meter() - before;
+                pending.get().put(p.getUUID(), new Reply(empireId, made ? TalkRules.honest(Say.ALLIED, delta) : act.equals("offer_yes") ? Say.REFUSED : Say.OFFER_NO, delta));
+                return act.equals("offer_no") || made;
             }
             default -> {
                 return false;
@@ -454,6 +473,7 @@ public final class Talks {
         talk.putLong("Today", WorldClock.day(server));
         Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.PLEA)
                 .ifPresent(c -> talk.putString("Plea", Empires.get(c.arg()).map(Empire::name).orElse("")));
+        Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.ALLIANCE).ifPresent(c -> talk.putBoolean("Offer", true));
         Standing.screen(talk, server, town, empireId, e);
         talk.putBoolean("Today_" + "compliment", d.marks.getOrDefault(mark("compliment", town, empireId), -1L) == WorldClock.day(server));
         talk.putBoolean("Today_" + "insult", d.marks.getOrDefault(mark("insult", town, empireId), -1L) == WorldClock.day(server));

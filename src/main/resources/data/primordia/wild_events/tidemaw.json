@@ -1,0 +1,9 @@
+{
+  "kind": "tidemaw",
+  "check_minutes": 1,
+  "chance": 0.1,
+  "duration_seconds": 75,
+  "cooldown_days": 1,
+  "stages": ["creature"],
+  "numbers": { "dusk_factor": 2, "deep_factor": 3, "site_distance": 16 }
+}

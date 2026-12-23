@@ -48,7 +48,7 @@ public final class NightProwlers {
     static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> PROWLERS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: prowlers don't persist either
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> nightfall(e.getServer()));
+        // Nightfall's roll runs on the wild events director's clock and switch (its night_prowlers event).
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.DayBroke e) -> dawn(e.getServer()));
         WorldClock.every(20, NightProwlers::check);
     }
@@ -81,7 +81,8 @@ public final class NightProwlers {
         return n;
     }
 
-    static void nightfall(MinecraftServer server) {
+    /** At nightfall, from the wild events director: each camp rolls for prowlers, {@code chance} in 100. */
+    public static void nightfall(MinecraftServer server, int chance) {
         for (Tribe t : TribeSavedData.get(server).all()) {
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             ServerLevel level = Tribes.levelOf(server, t);
@@ -90,11 +91,11 @@ public final class NightProwlers {
             if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;
             Random rng = new Random(t.id().getLeastSignificantBits() ^ level.getGameTime());
             int roll = rng.nextInt(100), fires = fires(level, Tribes.totemPos(t));
-            if (NightRules.firesHeld(t.population(), fires, roll)) {
+            if (NightRules.firesHeld(t.population(), fires, roll, chance)) {
                 Notify.news(chief, Notify.Tone.NOTE, "tribe.night_prowlers.eyes_shine_past_firelight");
                 continue;
             }
-            int n = dev.primordia.core.tribe.RitualRules.warded(NightRules.prowlers(t.population(), fires, roll), DuskRitual.heldToday(server, t.id()));
+            int n = dev.primordia.core.tribe.RitualRules.warded(NightRules.prowlers(t.population(), fires, roll, chance), DuskRitual.heldToday(server, t.id()));
             if (n == 0) continue;
             int spawned = spawn(level, t, n, rng);
             if (spawned == 0) continue;

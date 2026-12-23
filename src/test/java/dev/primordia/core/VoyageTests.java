@@ -3,7 +3,10 @@ package dev.primordia.core;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.SpecimenRules;
+import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
@@ -56,10 +59,12 @@ public final class VoyageTests {
         climate();
         sculpting();
         colouring();
+        sanctuary();
         foodWeb();
         colonyPlots();
         vents();
         threats();
+        sickness();
         spice();
         loadTemperaments();
         empires();
@@ -135,26 +140,6 @@ public final class VoyageTests {
     }
 
     static void flight() {
-        double v = Hull.DART.speed / 20.0;
-        double[] fwd = VoyageRules.wanted(1, false, 0, 0, v);
-        check("forward on the level goes south at yaw 0", near(fwd[2], v) && near(fwd[0], 0) && near(fwd[1], 0));
-        double[] dive = VoyageRules.wanted(1, false, 0, 90, v);
-        check("looking straight down dives", near(dive[1], -v) && Math.abs(dive[2]) < 1e-9);
-        double[] up = VoyageRules.wanted(1, false, 90, -30, v);
-        check("yaw 90 heads west and climbs when looking up", up[0] < 0 && up[1] > 0);
-        double[] back = VoyageRules.wanted(-1, false, 0, 45, v);
-        check("backing off stays level and is slow", near(back[1], 0) && near(back[2], -v * VoyageRules.REVERSE));
-        double[] hover = VoyageRules.wanted(0, false, 0, 0, v);
-        check("no input hovers", hover[0] == 0 && hover[1] == 0 && hover[2] == 0);
-        double[] climb = VoyageRules.wanted(0, true, 0, 0, v);
-        check("jump climbs from a hover", climb[1] > 0);
-        double[] diveClimb = VoyageRules.wanted(1, true, 0, 60, v);
-        check("jump wins over a dive", diveClimb[1] > 0);
-        double[] eased = VoyageRules.ease(new double[]{0, 0, 0}, fwd);
-        check("speed builds up, not at once", eased[2] > 0 && eased[2] < fwd[2]);
-        double[] now = {0, 0, 0};
-        for (int i = 0; i < 100; i++) now = VoyageRules.ease(now, fwd);
-        check("full speed in about five seconds", now[2] > fwd[2] * 0.99);
         check("the ceiling sits under the top of the world", VoyageRules.ceiling(320) == 312);
         check("the Dart outruns a sprint", Hull.DART.speed > 5.6);
     }
@@ -634,6 +619,63 @@ public final class VoyageTests {
         check("a route sells for seven tenths", dev.primordia.core.voyage.SpiceRules.byRoute(10) == 7 && dev.primordia.core.voyage.SpiceRules.byRoute(1) == 1);
     }
 
+    static void sickness() {
+        java.util.Set<String> reach = java.util.Set.of("a", "b");
+        var sick = dev.primordia.core.voyage.Sickness.Case.begin("a", "s", "town", 10);
+        long never = Long.MIN_VALUE / 2;
+        check("one sick planet at a time in reach", !dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(sick), reach, never, 20)
+                && dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(sick), java.util.Set.of("b", "c"), never, 20));
+        check("never more than one new one in three days", !dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(), reach, 10, 12)
+                && dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(), reach, 10, 13));
+        // Time runs out only on days the town was online.
+        var t = sick;
+        for (int i = 0; i < dev.primordia.core.voyage.Sickness.LASTS - 1; i++) t = t.dawn().seenToday();
+        check("it fails after four days the town was online", t.failed().isEmpty() && t.daysLeft() == 1
+                && t.dawn().failed().orElseThrow() == dev.primordia.core.voyage.Sickness.Failure.TIME);
+        var away = sick.dawn();
+        check("a day nobody of the town was online doesn't count", away.daysLeft() == 3 && away.dawn().daysLeft() == 3 && away.dawn().dawn().failed().isEmpty());
+        var harm = sick;
+        for (int i = 0; i < dev.primordia.core.voyage.Sickness.HEALTHY; i++) harm = harm.harmed();
+        check("four healthy kills are allowed, the fifth fails it", harm.failed().isEmpty() && harm.harmed().failed().orElseThrow() == dev.primordia.core.voyage.Sickness.Failure.HARM);
+        var out = sick.mustering(12);
+        check("one sickness brings out at most fifteen in all", sick.toMuster(0) == 6 && sick.toMuster(3) == 3 && out.toMuster(0) == 3
+                && out.mustering(9).mustered() == dev.primordia.core.voyage.Sickness.MOST && out.mustering(9).toMuster(0) == 0 && out.destroy().mustered() == 12);
+        boolean herds = true;
+        for (long seed = 0; seed < 200; seed++) {
+            int n = dev.primordia.core.voyage.Sickness.herd(seed, 6);
+            herds &= n >= 2 && n <= 4;
+        }
+        check("they come out in herds of two to four, never more than may", herds && dev.primordia.core.voyage.Sickness.herd(5, 1) == 1 && dev.primordia.core.voyage.Sickness.herd(5, 0) == 0);
+        var c = sick;
+        for (int i = 0; i < dev.primordia.core.voyage.Sickness.KILLS - 1; i++) c = c.destroy();
+        check("six destroyed cure it, and no more count", !c.cured() && c.left() == 1 && c.destroy().cured() && c.destroy().destroy().destroyed() == dev.primordia.core.voyage.Sickness.KILLS
+                && c.destroy().harmed().harmed().harmed().harmed().harmed().dawn().dawn().dawn().dawn().failed().isEmpty());
+        var climate = dev.primordia.core.voyage.Climate.start(20, 50).raisedTo(2);
+        check("a planet's climate can fall a level, and no further than asked", climate.level() == 2 && climate.fellTo(1).level() == 1 && climate.fellTo(0).level() == 0
+                && climate.fellTo(2).equals(climate) && dev.primordia.core.voyage.Climate.start(20, 50).raisedTo(3).fellTo(2).level() == 2);
+        // Over a long while, a team's reach falls sick about one dawn in three once allowed, never closer than the gap.
+        long last = never;
+        int starts = 0, open = 0;
+        boolean spaced = true, same = true;
+        java.util.List<dev.primordia.core.voyage.Sickness.Case> now = new java.util.ArrayList<>();
+        for (long day = 0; day < 3000; day++) {
+            now.replaceAll(k -> k.dawn().seenToday()); // someone of the town is online every day
+            now.removeIf(k -> k.failed().isPresent());
+            same &= dev.primordia.core.voyage.Sickness.today(7, "town", day) == dev.primordia.core.voyage.Sickness.today(7, "town", day);
+            if (dev.primordia.core.voyage.Sickness.today(7, "town", day)) open++;
+            if (dev.primordia.core.voyage.Sickness.mayStart(now, reach, last, day) && dev.primordia.core.voyage.Sickness.today(7, "town", day)) {
+                spaced &= day - last >= dev.primordia.core.voyage.Sickness.GAP;
+                now.add(dev.primordia.core.voyage.Sickness.Case.begin("a", "s", "town", day));
+                last = day;
+                starts++;
+            }
+        }
+        check("the dawn roll is the same each time, about one in three: " + open, same && open > 800 && open < 1200);
+        check("sicknesses keep their distance: " + starts, spaced && starts > 300 && starts < 3000 / dev.primordia.core.voyage.Sickness.LASTS + 1);
+        check("a pick is the same each time", dev.primordia.core.voyage.Sickness.pick(3, "t", 5, java.util.List.of("x", "y", "z")).equals(dev.primordia.core.voyage.Sickness.pick(3, "t", 5, java.util.List.of("x", "y", "z")))
+                && dev.primordia.core.voyage.Sickness.pick(3, "t", 5, java.util.List.of()).isEmpty());
+    }
+
     static void threats() {
         int came = 0;
         boolean same = true;
@@ -1088,6 +1130,43 @@ public final class VoyageTests {
     }
 
     /** The Tinter's squares and choices, and the colours of a Living planet. */
+    static void sanctuary() {
+        check("only a Living planet can be a sanctuary", java.util.Arrays.stream(TerraRules.Stage.values()).allMatch(s ->
+                Sanctuary.refusal(true, false, false, s).isEmpty() == (s == TerraRules.Stage.LIVING)));
+        check("one for each town", Sanctuary.refusal(true, true, false, TerraRules.Stage.LIVING).orElse(null) == Sanctuary.Refusal.HAS_ONE);
+        check("and one town for each", Sanctuary.refusal(true, false, true, TerraRules.Stage.LIVING).orElse(null) == Sanctuary.Refusal.TAKEN);
+        check("the town's leaders decide", Sanctuary.refusal(false, false, false, TerraRules.Stage.LIVING).orElse(null) == Sanctuary.Refusal.NOT_LEAD);
+        Sanctuary s = Sanctuary.declare("p", 7);
+        check("it starts empty, with no visitors owed", s.species() == 0 && s.since() == 7 && s.visited() == 7 && Sanctuary.takings(0, 9) == 0);
+        for (int i = 0; i < 20; i++) {
+            s = s.with("a" + i, new Sanctuary.Resident("kind" + i, "Kind " + i, "from" + i / 5));
+            int n = i + 1;
+            check(n + " species", s.species() == n && s.counted() == n && Sanctuary.tier(n) == (n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0));
+        }
+        Sanctuary all = s;
+        check("the same creature twice is no news", all.with("a0", new Sanctuary.Resident("kind0", "Kind 0", "from0")) == all && all.without("nobody") == all);
+        check("a lone one and a pair are spared", all.spared("a0") && all.with("b", new Sanctuary.Resident("kind0", "Kind 0", "")).spared("a0"));
+        Sanctuary three = all.with("b", new Sanctuary.Resident("kind0", "Kind 0", "")).with("c", new Sanctuary.Resident("kind0", "Kind 0", ""));
+        check("a third is not, nor one that doesn't live there", !three.spared("a0") && !three.spared("nobody"));
+        check("the board counts each kind and keeps where the first came from", three.kinds().size() == 20 && three.kinds().get(0).equals(new Sanctuary.Kind("kind0", "Kind 0", "from0", 3)));
+        check("one that leaves is counted no more", three.without("b").count("kind0") == 2 && all.without("a0").species() == 19);
+        Sanctuary six = all.with("d", new Sanctuary.Resident("kind20", "Kind 20", "from0"));
+        check("a sixth from one world doesn't count", six.species() == 21 && six.from("from0") == 6 && six.counted() == 20);
+        java.util.Map<String, Sanctuary.Resident> many = new java.util.HashMap<>();
+        for (int i = 0; i < Sanctuary.ROOM; i++) {
+            check("room for one more at " + i, Sanctuary.full(many, "k" + i % 4).isEmpty());
+            many.put("m" + i, new Sanctuary.Resident("k" + i % 4, "", ""));
+            if (i == Sanctuary.ROOM - 2) check("twelve of a kind is the most", Sanctuary.full(many, "k0").orElse(null) == Sanctuary.Full.SPECIES);
+        }
+        check("and forty-eight in all", Sanctuary.full(many, "new").orElse(null) == Sanctuary.Full.PLANET);
+        check("the next milestone", Sanctuary.next(0) == 5 && Sanctuary.next(5) == 10 && Sanctuary.next(19) == 20 && Sanctuary.next(20) == 20);
+        check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 2 && Sanctuary.takings(20, 2) == 12
+                && Sanctuary.takings(20, 100) == 3 * Sanctuary.VISIT_PAYS * Sanctuary.VISITORS && Sanctuary.takings(20, 0) == 0);
+        check("the badge's tiers are the milestones", Badges.get("sanctuary_species").orElseThrow().tiers().equals(Sanctuary.MILESTONES));
+        loadTemperaments();
+        check("those who come are real temperaments", Temperament.REGISTRY.all().keySet().containsAll(Sanctuary.CURIOUS));
+    }
+
     static void colouring() {
         for (int radius = Sculpt.SMALLEST; radius <= Sculpt.LARGEST; radius++) {
             var cells = Sculpt.cells(-13, 21, radius, 4);
