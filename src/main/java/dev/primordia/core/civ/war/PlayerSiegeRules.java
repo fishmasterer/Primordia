@@ -18,9 +18,9 @@ public final class PlayerSiegeRules {
     public static final int IMMUNE_SAME = 7;
     /** Days with no defender online at midday before the siege is fought against the guards alone, at half stakes. */
     public static final int ABSENT_DAYS = 3;
-    /** A city aim: the attacker's win sets both towns' loyalty there to this. */
+    /** A city aim: the attacker's win sets the defender's loyalty there, and the attacker's Force bar, to this. */
     public static final int CITY_OPEN = 50;
-    /** A city aim: a repulsed attacker loses this much loyalty there. */
+    /** A city aim: a repulsed attacker loses this much of its fullest bar there. */
     public static final int CITY_REPULSED = -25;
 
     /** Why a siege can't be declared now, or empty. */

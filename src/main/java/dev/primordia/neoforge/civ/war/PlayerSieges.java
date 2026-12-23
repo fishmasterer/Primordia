@@ -293,13 +293,13 @@ public final class PlayerSieges {
             UUID city = war.get().city();
             if (attackerWon) {
                 RivalCities.setLoyalty(server, city, defender, PlayerSiegeRules.CITY_OPEN, "lost a siege");
-                RivalCities.setLoyalty(server, city, attacker, PlayerSiegeRules.CITY_OPEN, "won a siege");
+                RivalCities.setBar(server, city, attacker, dev.primordia.core.civ.rival.Bar.FORCE, PlayerSiegeRules.CITY_OPEN, "won a siege");
             } else {
-                int l = RivalCityData.get(server).existing(city, attacker).map(s -> s.loyalty()).orElse(0);
+                int l = RivalCityData.get(server).existing(city, attacker).map(s -> s.footing()).orElse(0);
                 RivalCities.setLoyalty(server, city, attacker, Math.max(0, l + PlayerSiegeRules.CITY_REPULSED), "a siege was beaten off");
             }
             String name = RivalCityData.get(server).get(city).map(c -> c.name()).orElse("the city");
-            what = attackerWon ? "an open seat at " + name : (-PlayerSiegeRules.CITY_REPULSED) + " loyalty at " + name;
+            what = attackerWon ? "an open seat at " + name : (-PlayerSiegeRules.CITY_REPULSED) + " standing at " + name;
         } else {
             UUID from = attackerWon ? defender : attacker, to = attackerWon ? attacker : defender;
             var src = towns.ledger(from);

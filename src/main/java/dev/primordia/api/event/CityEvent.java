@@ -31,16 +31,21 @@ public abstract class CityEvent extends Event {
         public Met(MinecraftServer s, UUID city, UUID town) { super(s, city, town); }
     }
 
-    /** The town's loyalty there changed by {@code delta}, to {@code loyalty}. */
+    /**
+     * How the town stands with the city changed by {@code delta}, to {@code loyalty}. While the town doesn't hold the
+     * city, that is one of its three bars there, named by {@code bar} ("TRADE", "SWAY" or "FORCE"); once it does,
+     * {@code bar} is empty and it is the city's loyalty.
+     */
     public static final class LoyaltyChanged extends CityEvent {
         public final int delta, loyalty;
-        public final String source;
+        public final String source, bar;
 
-        public LoyaltyChanged(MinecraftServer s, UUID city, UUID town, int delta, int loyalty, String source) {
+        public LoyaltyChanged(MinecraftServer s, UUID city, UUID town, int delta, int loyalty, String source, String bar) {
             super(s, city, town);
             this.delta = delta;
             this.loyalty = loyalty;
             this.source = source;
+            this.bar = bar;
         }
     }
 

@@ -226,7 +226,7 @@ public final class RivalCityRules {
     public static final int DELIVERY = 2, RAIDED = -40, BROKE_TREATY = -50;
     /** At or below: hostile (raids, loyalty capped). At or above: a treaty is offered. */
     public static final int HOSTILE = -50, TREATY = 50;
-    /** Loyalty can't pass this while the relation is hostile (9.5). */
+    /** Neither loyalty nor a bar can pass this while the relation is hostile (9.5). */
     public static final int HOSTILE_LOYALTY_CAP = 50;
 
     /** The standing modifiers that apply now; they hold while their cause holds and never drift. */
@@ -253,43 +253,38 @@ public final class RivalCityRules {
     // ---- loyalty ----------------------------------------------------------------------------------------------
 
     public static final int JOIN = 100, FORCE_JOIN = 50, REBEL_BELOW = 25, REBEL_STAYS = 25;
-    /** No route gain for this many online days, and loyalty falls {@link #DECAY} a day (9.4). */
+    /** No delivery for this many online days, and the Trade bar falls {@link #DECAY} a day (9.4). */
     public static final int IDLE_DAYS = 3, DECAY = 2;
     public static final int OCCUPIED_UPKEEP = -4, VISIT = 8, PARTNER_CUT_DAYS = 3, PARTNER_CUT = -5;
 
-    /** The result of a loyalty change: the new standing and whether the town now holds the city. */
-    public record Applied(CityStanding standing, int delta, boolean joined) {}
+    /**
+     * The result of a change: the new standing, how far the loyalty or bar moved, whether the town now holds the city,
+     * and whether its Trade bar has just filled, so that it can be bought ({@link CityPrice}).
+     */
+    public record Applied(CityStanding standing, int delta, boolean joined, boolean forSale) {}
 
     /**
-     * Applies a loyalty change from {@code source}: the trait multiplier on gains, the hostile cap, the log line, and
-     * a join at 100 unless another town already holds the city and the two aren't at war (Sky, 16 Dec 2026).
+     * Applies a change from {@code source}: to the loyalty of a city the town holds, else to that source's own bar.
+     * The trait multiplies gains, a hostile city caps them, and the change goes in the log. A full Influence or Force
+     * bar wins the city, unless another town already holds it and the two aren't at war (Sky, 16 Dec 2026). A full
+     * Trade bar only puts it up for sale.
      */
     public static Applied addLoyalty(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
                                      int relation, boolean heldByAnotherNotAtWar, boolean seatFree, long today) {
         int scaled = amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount;
         int cap = relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : 100;
-        int now = scaled > 0 ? Math.min(s.loyalty() + scaled, Math.max(cap, s.loyalty())) : Math.max(0, s.loyalty() + scaled);
-        CityStanding next = s.withLoyalty(now).logged(today, now - s.loyalty(), source.words, false);
-        if (scaled > 0 && source.gain) next = next.gainedOn(today);
-        boolean joined = false;
-        if (!s.holds() && now >= JOIN && !heldByAnotherNotAtWar) {
-            next = next.withHeld(Optional.of(new CityStanding.Held(kindFor(source), today, seatFree, true)));
-            joined = true;
-        }
-        return new Applied(next, now - s.loyalty(), joined);
-    }
-
-    /** The kind of city a route's win makes. */
-    public static HeldKind kindFor(LoyaltySource source) {
-        return switch (source) {
-            case TRADE, TRADE_BULK, FAIR -> HeldKind.PARTNER;
-            case SIEGE -> HeldKind.OCCUPIED;
-            default -> HeldKind.KINDRED;
-        };
+        int was = s.holds() ? s.loyalty() : s.bar(source.bar);
+        int now = scaled > 0 ? Math.min(was + scaled, Math.max(cap, was)) : Math.max(0, was + scaled);
+        CityStanding next = (s.holds() ? s.withLoyalty(now) : s.withBar(source.bar, now)).logged(today, now - was, source.words, false);
+        if (scaled > 0 && source.gain && (s.holds() || source.bar == Bar.TRADE)) next = next.gainedOn(today);
+        boolean full = !s.holds() && now >= JOIN && !heldByAnotherNotAtWar;
+        boolean joined = full && source.bar != Bar.TRADE;
+        if (joined) next = next.won(new CityStanding.Held(source.bar.wins, today, seatFree, true), JOIN);
+        return new Applied(next, now - was, joined, full && !joined && was < JOIN);
     }
 
     /**
-     * A town's online day passing for one city: decay without route gains, and for a held city its upkeep and
+     * A town's online day passing for one city: its Trade bar falls without deliveries, and for a held city its upkeep and
      * rebellion. {@code visited} is whether a member stood there that day; {@code routeRunning} whether a Partner's
      * route delivered in the last {@link #PARTNER_CUT_DAYS} days.
      */
@@ -314,8 +309,9 @@ public final class RivalCityRules {
         if (onlineDay <= s.lastDecayDay()) return s;
         CityStanding n = s.decayedTo(onlineDay);
         if (s.held().isEmpty()) {
-            if (onlineDay - s.lastGainDay() >= IDLE_DAYS && s.loyalty() > 0)
-                n = n.withLoyalty(s.loyalty() - DECAY).logged(onlineDay, -Math.min(DECAY, s.loyalty()), LoyaltySource.DECAY.words, false);
+            int trade = s.bar(Bar.TRADE);
+            if (onlineDay - s.lastGainDay() >= IDLE_DAYS && trade > 0)
+                n = n.withBar(Bar.TRADE, trade - DECAY).logged(onlineDay, -Math.min(DECAY, trade), LoyaltySource.DECAY.words, false);
             return n;
         }
         CityStanding.Held h = s.held().get();
@@ -336,7 +332,7 @@ public final class RivalCityRules {
         if (delta != 0) n = n.withLoyalty(s.loyalty() + delta).logged(onlineDay, delta,
                 delta > 0 ? (visited ? "your visit" : upkeepWords) : "unrest", false);
         if (n.loyalty() < REBEL_BELOW && h.kind() == HeldKind.OCCUPIED) {
-            n = n.withHeld(Optional.empty()).withLoyalty(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
+            n = n.released(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
         }
         return n;
     }

@@ -276,6 +276,27 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** Three bars: a town's old loyalty at a city it doesn't hold goes whole into one bar, and a held city keeps its own. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldLoyaltyBecomesOneBar(GameTestHelper helper) throws Exception {
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.34-hand-built/world/primordia_rival_cities.snbt"));
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer().apply(old, helper.getLevel().registryAccess());
+        var town = new java.util.UUID(0, 1L << 32);
+        var want = new java.util.LinkedHashMap<Integer, dev.primordia.core.civ.rival.Bars>();
+        want.put(1, new dev.primordia.core.civ.rival.Bars(60, 0, 0)); // most of it by deliveries, whatever the log says last
+        want.put(2, new dev.primordia.core.civ.rival.Bars(0, 45, 0)); // most of it by festivals
+        want.put(3, new dev.primordia.core.civ.rival.Bars(0, 0, 25)); // a city that rebelled
+        want.put(4, new dev.primordia.core.civ.rival.Bars(0, 18, 0)); // no counts: the newest gain in the log
+        want.put(5, new dev.primordia.core.civ.rival.Bars(12, 0, 0)); // nothing to go by: trade
+        want.forEach((n, bars) -> {
+            var s = data.existing(new java.util.UUID(0, n), town).orElseThrow();
+            helper.assertTrue(s.bars().equals(bars) && s.loyalty() == 0 && !s.holds(), "City " + n + " has " + s.bars() + ", not " + bars);
+        });
+        var held = data.existing(new java.util.UUID(0, 6), town).orElseThrow();
+        helper.assertTrue(held.holds() && held.loyalty() == 80 && held.bars().equals(dev.primordia.core.civ.rival.Bars.NONE), "A held city keeps its loyalty: " + held);
+        helper.succeed();
+    }
+
     /**
      * The newest release in the corpus has a file for every saved format, every format is listed in SaveFiles, and
      * every format that has been upgraded has a hand-built file at each older version.

@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * The contested middle (research 13.5; rival multiplayer design, step 5). When two towns' Halls stand within
  * {@link #RANGE} blocks, the server raises {@link #PER_PAIR} neutral free cities between them. Nobody wins a free
- * city: it is held, day by day, by the town with the most loyalty there (at least {@link #HOLD_MIN}), and pays that
+ * city: it is held, day by day, by the town with the fullest bar there (at least {@link #HOLD_MIN}), and pays that
  * town double tribute. It never counts toward the Spire or the won-city cap, so a team that ignores the middle still
  * finishes. Pure rules, no Minecraft types.
  */
@@ -23,7 +23,7 @@ public final class FreeCityRules {
     public static final int RANGE = 1500;
     /** Free cities raised between one pair of towns. */
     public static final int PER_PAIR = 2;
-    /** Loyalty a town needs before it can hold a free city at all. */
+    /** How full a town's best bar must be before it can hold a free city at all. */
     public static final int HOLD_MIN = 25;
     /** A free city pays its holder this many times a joined city's tribute. */
     public static final int TRIBUTE_TIMES = 2;
@@ -64,7 +64,7 @@ public final class FreeCityRules {
     }
 
     /**
-     * The town holding a free city: the one with the most loyalty, at least {@link #HOLD_MIN}. The current holder
+     * The town holding a free city: the one that stands best there, at least {@link #HOLD_MIN}. The current holder
      * keeps it on a tie, so a seat only passes when someone is strictly ahead.
      */
     public static Optional<UUID> holder(Map<UUID, Integer> loyalty, Optional<UUID> current) {

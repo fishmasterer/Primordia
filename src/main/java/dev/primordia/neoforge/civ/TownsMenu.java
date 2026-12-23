@@ -134,6 +134,7 @@ public final class TownsMenu {
             lines.add(Governors.line(s, online) + ".");
             CityRequests.line(server, c, t).ifPresent(lines::add);
         } else if (guest) lines.add("A guest of honour at your next festival.");
+        if (!s.holds()) lines.add(dev.primordia.core.civ.rival.AtlasView.bars(s.bars()) + " of " + RivalCityRules.JOIN + ". Fill one to win it.");
         if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < c.trait().routeOpensAt()
                 ? ", once your relation is at least " + c.trait().routeOpensAt() + "." : ": talk to it in " + c.name() + "."));
         boolean besieged = dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent();
@@ -153,7 +154,7 @@ public final class TownsMenu {
             }
             acts.add(new Action(WAYS_BACK, "Leave its ways", c.name() + " stays " + c.trait().displayName + ".", true));
             return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, held, relation,
-                    s.loyalty(), RivalCityRules.JOIN, lines, acts);
+                    s.holds() ? s.loyalty() : -1, RivalCityRules.JOIN, lines, acts);
         }
         if (!s.holds() && !besieged) {
             Optional<String> no = Influence.inviteRefusal(server, p.getUUID(), t, c);
@@ -168,7 +169,7 @@ public final class TownsMenu {
         if (s.holds()) acts.add(new Action(WAYS, "Change its ways", "Choose what " + c.name() + " is for. Now it "
                 + CityWays.gives(c.trait()) + ".", true));
         return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, !held.isEmpty() ? held
-                : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.loyalty(), RivalCityRules.JOIN, lines, acts);
+                : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.holds() ? s.loyalty() : -1, RivalCityRules.JOIN, lines, acts);
     }
 
     private static Entry town(MinecraftServer server, Town me, Town o, boolean leads) {

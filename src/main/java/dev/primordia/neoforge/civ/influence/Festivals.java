@@ -347,7 +347,7 @@ public final class Festivals {
         UUID grand = null;
         if (guests.size() == 1) {
             CityStanding s = rd.standing(guests.get(0), t.id(), online);
-            if (s.progress(Influence.ROUTE, Influence.ENVOY) > 0 && InfluenceRules.envoy(s.loyalty(), s.progress(Influence.ROUTE, Influence.HONOURED)))
+            if (s.progress(Influence.ROUTE, Influence.ENVOY) > 0 && InfluenceRules.envoy(s.bar(dev.primordia.core.civ.rival.Bar.SWAY), s.progress(Influence.ROUTE, Influence.HONOURED)))
                 grand = guests.get(0);
         }
         List<Display> asks = kind == InfluenceRules.Kind.SONG ? InfluenceRules.asks(level.getRandom().nextLong(), likes, InfluenceRules.ASKS) : List.of();
@@ -529,7 +529,7 @@ public final class Festivals {
             if (c.isPresent() && joinedTonight) {
                 hangBanner(server, t, s.stage, c.get());
             } else if (c.isPresent() && !already && InfluenceRules.grandWin(true, s.guests.size(), stars)) {
-                int loyalty = data.existing(s.grand, t.id()).map(CityStanding::loyalty).orElse(InfluenceRules.GRAND_LOYALTY);
+                int loyalty = data.existing(s.grand, t.id()).map(x -> x.bar(dev.primordia.core.civ.rival.Bar.SWAY)).orElse(InfluenceRules.GRAND_LOYALTY);
                 if (RivalCities.join(server, s.grand, t.id(), HeldKind.KINDRED, loyalty))
                     hangBanner(server, t, s.stage, c.get());
             } else if (c.isPresent() && !already) {

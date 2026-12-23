@@ -26,14 +26,14 @@ import java.util.UUID;
 
 /**
  * The peaceful contest of won cities (rival multiplayer design, step 6). Another town can court a city a town holds;
- * its loyalty stops at {@link ContestRules#CHALLENGE_CAP}, and if it stays ahead of the holder's loyalty for
+ * each of its bars stops at {@link ContestRules#CHALLENGE_CAP}, and if the fullest stays ahead of the holder's loyalty for
  * {@link ContestRules#OVERTAKE_DAYS} of the holder's online days, the city passes to it. Home cities are safe
  * ({@link ContestRules#safe}). At war the existing join rules apply instead.
  */
 public final class Contest {
     private Contest() {}
 
-    /** Whether another town, not at war with {@code town}, holds this (non-free) city: {@code town}'s loyalty is capped. */
+    /** Whether another town, not at war with {@code town}, holds this (non-free) city: {@code town}'s bars are capped. */
     public static boolean courtingHeld(MinecraftServer server, UUID city, UUID town) {
         return !FreeCities.is(server, city) && RivalCities.heldByAnotherNotAtWar(server, city, town);
     }
@@ -85,7 +85,7 @@ public final class Contest {
             Map<UUID, Integer> loyalty = new HashMap<>();
             for (CityStanding s : data.standingsOf(c.id())) {
                 if (towns.get(s.town()).isEmpty()) continue;
-                loyalty.put(s.town(), s.loyalty());
+                loyalty.put(s.town(), s.footing()); // the holder's loyalty against each other town's fullest bar
                 if (s.holds() && holding == null) holding = s;
             }
             Optional<ContestRules.Lead> was = Optional.ofNullable(d.leads.get(c.id()));

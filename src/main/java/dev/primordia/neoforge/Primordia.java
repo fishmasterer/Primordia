@@ -597,6 +597,7 @@ public final class Primordia {
 
     private static void reloadListeners(AddReloadListenerEvent e) {
         e.addListener(dev.primordia.neoforge.content.ContentPipeline.INSTANCE);
+        e.addListener(new dev.primordia.neoforge.civ.CivTuningLoader());
     }
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */

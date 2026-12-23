@@ -101,7 +101,7 @@ public final class Atlas {
             points.add(new int[]{c.x(), c.z()});
             if (!s.met()) {
                 int[] at = AtlasView.rumourCentre(id, c.x(), c.z());
-                cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, "", c.colour(),
+                cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, dev.primordia.core.civ.rival.Bars.NONE, "", c.colour(),
                         List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it.")));
                 continue;
             }
@@ -112,7 +112,7 @@ public final class Atlas {
             boolean blocked = RivalCities.heldByAnotherNotAtWar(server, id, t.id());
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
-                    s.loyalty(), cap.value(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
+                    s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
                     free(server, id, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names))));
         }
 

@@ -48,7 +48,8 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Standing | You and a wild species | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied |
 | Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
-| Loyalty | A city you won | Its own scale | "loyalty" |
+| Loyalty | A city you hold | 0 to 100 | "loyalty" |
+| Bars | Your town and a city it doesn't hold | 0 to 100 each | "Trade", "Influence", "Force"; never "loyalty" |
 | Renown | Your town and everyone | Its own scale | "renown" |
 
 Standing and relation use one bar and the same five band names everywhere. "Allied" is a band; the declared
