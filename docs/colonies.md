@@ -101,6 +101,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
   bomber at 8. Blights are still the planet's own creatures gone mad.
 - No colony is founded within 64 blocks of a camp's or a city's held ground (`docs/planet-peoples.md`).
+  So no Outpost is placed to take a city's spice vent. Each camp or city Friendly with the colony's town is one more free
+  House's worth of hands to it (`PlanetPeoples.friends`), and a city's wall engines guard the town's ships near it from Corsairs.
 - A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
   of its colonies' blights. If the sickness fails, the colony's planet drops a level.
 

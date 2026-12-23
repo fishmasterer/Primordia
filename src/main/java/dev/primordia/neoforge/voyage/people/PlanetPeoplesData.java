@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.galaxy.people.Camp;
 import dev.primordia.core.galaxy.people.Cities;
 import dev.primordia.core.galaxy.people.City;
+import dev.primordia.core.galaxy.people.CityBook;
 import dev.primordia.core.faction.Memory;
 import dev.primordia.core.galaxy.people.Need;
 import dev.primordia.core.galaxy.people.PlanetPeople;
@@ -110,6 +111,29 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             Codec.INT.fieldOf("b").forGetter(PlanetPeople.Bond::b),
             WorldCodecs.byName(PlanetPeople.Tie.class).fieldOf("tie").forGetter(PlanetPeople.Bond::tie)).apply(i, PlanetPeople.Bond::new));
 
+    // A city's dealings: every field left out at its default, so a city nobody dealt with saves an empty book. Added with no
+    // save step while planet_peoples v3 is unreleased (P6-b): if a release ships v3 without it, add a no-op step here so an
+    // older jar can't load a newer file and drop the books.
+    private static final Codec<CityBook.Deal> DEAL = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.optionalFieldOf("taken", -1L).forGetter(CityBook.Deal::taken),
+            Codec.INT.optionalFieldOf("ask", 0).forGetter(CityBook.Deal::ask),
+            Codec.LONG.optionalFieldOf("done", -1L).forGetter(CityBook.Deal::done),
+            Codec.INT.optionalFieldOf("rewarded", -1).forGetter(CityBook.Deal::rewarded),
+            Codec.BOOL.optionalFieldOf("crew", false).forGetter(CityBook.Deal::crew),
+            Codec.LONG.optionalFieldOf("sold_day", -1L).forGetter(CityBook.Deal::soldDay),
+            Codec.INT.optionalFieldOf("sold", 0).forGetter(CityBook.Deal::sold),
+            Codec.LONG.optionalFieldOf("stole_day", -1L).forGetter(CityBook.Deal::stoleDay),
+            Codec.LONG.optionalFieldOf("spice_day", -1L).forGetter(CityBook.Deal::spiceDay),
+            Codec.INT.optionalFieldOf("terms", -1).forGetter(CityBook.Deal::terms),
+            Codec.INT.optionalFieldOf("trips", 0).forGetter(CityBook.Deal::trips)).apply(i, CityBook.Deal::new));
+    private static final Codec<CityBook.Tribute> TRIBUTE = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.optionalFieldOf("left", 0).forGetter(CityBook.Tribute::left),
+            Codec.LONG.optionalFieldOf("paid", -1L).forGetter(CityBook.Tribute::paid)).apply(i, CityBook.Tribute::new));
+    private static final Codec<CityBook> BOOK = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.map(Codec.STRING, DEAL).optionalFieldOf("deals", Map.of()).forGetter(CityBook::deals),
+            WorldCodecs.map(Codec.STRING, TRIBUTE).optionalFieldOf("tribute", Map.of()).forGetter(CityBook::tribute),
+            Codec.INT.optionalFieldOf("burnt", 0).forGetter(CityBook::burnt)).apply(i, CityBook::new));
+
     private static final Codec<City> CITY = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("index").forGetter(City::index),
             Codec.INT.fieldOf("x").forGetter(City::x),
@@ -125,7 +149,8 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(Codec.INT, "y", City.UNBUILT).forGetter(City::y),
             WorldCodecs.field(Codec.INT, "rows", 0).forGetter(City::rows),
             WorldCodecs.field(WorldCodecs.list(Codec.STRING), "seen", List.of()).forGetter(City::seen),
-            WorldCodecs.field(WorldCodecs.map(Codec.STRING, MEMORIES), "memories", Map.of()).forGetter(City::memories)).apply(i, City::new));
+            WorldCodecs.field(WorldCodecs.map(Codec.STRING, MEMORIES), "memories", Map.of()).forGetter(City::memories),
+            WorldCodecs.field(BOOK, "book", CityBook.EMPTY).forGetter(City::book)).apply(i, City::new));
 
     private static final Codec<Cities.Nation> NATION = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("index").forGetter(Cities.Nation::index),

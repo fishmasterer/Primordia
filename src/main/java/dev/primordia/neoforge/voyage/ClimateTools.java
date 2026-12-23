@@ -145,6 +145,7 @@ public final class ClimateTools {
         if (to > WaterRules.FLOOD && from <= WaterRules.FLOOD && push.gauge == Climate.Gauge.WATER) town.ifPresent(t -> floods(server, t, id, p));
         // An empire whose post is near takes it as help, or as harm.
         Standing.toolUsed(p, push.tool, ship.blockPosition(), !away);
+        dev.primordia.neoforge.voyage.people.CityVisits.climateTool(p, ship, !away);
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, key, Climates.name(id), to, Climate.BEST);
         BlockPos under = BlockPos.containing(ship.position());

@@ -85,7 +85,18 @@ public final class YoungEmpires {
         d.setDirty();
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_SETTLED, y.id(), "", EmpireLand.STAR + home.get(), WorldClock.day(server)));
         Side.parse(raised).filter(s -> s.is(Side.TOWN)).ifPresent(s -> ally(server, UUID.fromString(s.id()), y));
+        // Every town its people had all come to count a friend begins as its ally too (docs/planet-peoples.md, "Dealing with a city").
+        for (String team : p.allies())
+            if (!team.equals(raised)) Side.parse(team).filter(s -> s.is(Side.TOWN)).ifPresent(s -> friend(server, UUID.fromString(s.id()), y));
         return Optional.of(y);
+    }
+
+    /** A town the people were all Friendly with is the young empire's ally from its first day. */
+    private static void friend(MinecraftServer server, UUID town, YoungEmpire y) {
+        Side a = Side.town(town), e = Empire.side(y.id());
+        Empires.relation(server, town, y.id());
+        Relation r = Relations.get(server, a, e);
+        Relations.restore(server, a, e, r.withStance(Stance.ALLIED, Math.max(1, WorldClock.now(server))));
     }
 
     /** The town that raised them is their ally from the first day, and every empire it has met hears of it. */
