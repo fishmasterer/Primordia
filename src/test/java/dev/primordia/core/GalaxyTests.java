@@ -63,16 +63,21 @@ public final class GalaxyTests {
 
     /** What is left on planets to be found: where it lies, and that each kind can be built and walked into. */
     static void sites() {
-        int planets = 0, few = 0, several = 0, dead = 0;
-        boolean same = true, dry = true, clear = true, apart = true, inside = true, own = true;
+        int planets = 0, several = 0, dead = 0, one = 0, many = 0;
+        boolean same = true, dry = true, clear = true, apart = true, inside = true, own = true, counted = true;
         Set<Site.Kind> kinds = new HashSet<>();
+        Galaxy g = Galaxy.generate(99, 100);
         for (int i = 0; i < 12; i++) {
-            Star star = Galaxy.generate(99, 100).stars().get(i * 7 + 3);
-            for (PlanetRecipe r : StarPlanets.roll(star)) {
+            Star star = g.stars().get(i * 7 + 3);
+            List<PlanetRecipe> rolled = StarPlanets.roll(star);
+            for (int k = 0; k < rolled.size(); k++) {
+                PlanetRecipe r = rolled.get(k);
                 planets++;
                 var sites = r.sites();
-                same &= sites.equals(PlanetSites.roll(r));
-                if (sites.size() < PlanetSites.FEWEST) few++;
+                same &= sites.equals(PlanetSites.roll(r, star.turn() + k));
+                counted &= sites.size() <= PlanetSites.MOST;
+                if (sites.size() == 1) one++;
+                if (sites.size() > 1) many++;
                 if (r.life().isNone() && !sites.isEmpty()) dead++;
                 var ground = new Ground(r.script());
                 var dress = new DressingField(ground.field());
@@ -84,20 +89,89 @@ public final class GalaxyTests {
                     inside &= Math.max(Math.abs(s.x()), Math.abs(s.z())) + s.kind().radius < PlanetRecipe.EDGE;
                     for (var pad : r.script().pads()) clear &= Math.hypot(pad.x() - s.x(), pad.z() - s.z()) > pad.radius() + s.kind().radius + 20;
                     for (Site t : sites) apart &= s == t || s.kind() != t.kind() && Math.hypot(s.x() - t.x(), s.z() - t.z()) > 100;
+                    check(s.kind() + " is one of the cards its planet was dealt", PlanetSites.cards(star.turn() + k).contains(s.kind()));
                 }
                 if (regions.size() > 1) several++;
                 own &= !r.script().groundBlocks().contains(PlanetSites.builders(r).wall());
             }
         }
         check("a planet's sites are the same every time", same);
-        check("nearly every planet has " + PlanetSites.FEWEST + " or more: " + few + " of " + planets + " have fewer", few * 10 <= planets);
-        check("they lie in more than one region: " + several + " of " + planets, several * 10 >= planets * 8);
+        check("no planet has more than " + PlanetSites.MOST, counted);
+        check("about half the planets have one, and many have more: " + one + " and " + many + " of " + planets, one * 10 >= planets * 3 && many * 10 >= planets * 3);
         check("a dead world has them too", dead > 0);
         check("they stand on dry ground", dry);
         check("they keep clear of the landing pads", clear);
         check("they are inside the edge", inside);
         check("they are apart, and no two on a planet are of a kind", apart);
         check("they are not built of the ground's own blocks", own);
+
+        // The deal: any five planets in a row are dealt fifteen different cards, and every kind is in the deck once.
+        check("the deck holds every kind once", new HashSet<>(PlanetSites.DECK).size() == Site.Kind.values().length && PlanetSites.DECK.size() == Site.Kind.values().length);
+        boolean fresh = true;
+        int ones = 0;
+        for (long place = 0; place < 3000; place++) {
+            List<Site.Kind> run = new java.util.ArrayList<>();
+            for (long k = place; run.size() < PlanetSites.FRESH; k++) run.addAll(PlanetSites.cards(k));
+            fresh &= new HashSet<>(run.subList(0, PlanetSites.FRESH)).size() == PlanetSites.FRESH;
+            if (PlanetSites.cards(place).size() == 1) ones++;
+            fresh &= PlanetSites.cards(place).size() == PlanetSites.wanted(place);
+        }
+        check("any " + PlanetSites.FRESH + " cards dealt in a row are of different kinds", fresh);
+        check("half the planets are dealt one: " + ones + " of 3000", ones > 1350 && ones < 1650);
+        Set<List<Site.Kind>> hands = new HashSet<>();
+        int threes = 0;
+        for (long place = 0; place < 400; place++) if (PlanetSites.cards(place).size() == 3) {
+            threes++;
+            hands.add(List.copyOf(new java.util.TreeSet<>(PlanetSites.cards(place))));
+        }
+        check("the same three don't keep coming back together: " + hands.size() + " hands of three in " + threes, hands.size() * 10 >= threes * 9);
+
+        // Walking out from home, as a pilot does: the planets met one after another don't repeat their finds.
+        for (long seed : new long[]{42, 99}) {
+            Galaxy walk = Galaxy.generate(seed, 300);
+            Star home = walk.home();
+            List<Star> near = walk.stars().stream().sorted(java.util.Comparator.comparingDouble((Star s) -> s.distance(home)).thenComparingInt(Star::address))
+                    .filter(s -> !s.planets().isEmpty()).limit(40).toList();
+            List<List<Site.Kind>> met = new java.util.ArrayList<>();
+            List<List<Site.Kind>> byStar = new java.util.ArrayList<>();
+            for (Star s : near) {
+                List<Site.Kind> here = new java.util.ArrayList<>();
+                for (PlanetRecipe r : StarPlanets.roll(s)) {
+                    List<Site.Kind> k = r.sites().stream().map(Site::kind).toList();
+                    met.add(k);
+                    here.addAll(k);
+                    kinds.addAll(k);
+                }
+                byStar.add(here);
+            }
+            int worst = 0;
+            for (int i = 0; i + 5 <= met.size(); i++) {
+                Map<Site.Kind, Integer> n = new java.util.EnumMap<>(Site.Kind.class);
+                for (int k = i; k < i + 5; k++) for (Site.Kind kind : met.get(k)) n.merge(kind, 1, Integer::sum);
+                worst = Math.max(worst, n.values().stream().mapToInt(Integer::intValue).max().orElse(0));
+            }
+            // The deal counts out from home by Star.turn; these are the hands and finds it gave when it moved there.
+            String dealt = Integer.toHexString(near.stream().map(s -> PlanetSites.cards(s.turn())).toList().toString().hashCode());
+            String found = Integer.toHexString(met.toString().hashCode());
+            check("seed " + seed + ": the dealt hands did not move: " + dealt, dealt.equals(seed == 42 ? "2afa1b5c" : "69307030"));
+            check("seed " + seed + ": the dealt finds did not move: " + found, found.equals(seed == 42 ? "98d975b9" : "58250e18"));
+            check("seed " + seed + ": no kind is found more than twice in any five planets in a row: at most " + worst, worst <= 2);
+            // Five neighbouring stars hold anything from a planet to a dozen; those with room for nine kinds show nine.
+            int fewest = Integer.MAX_VALUE, runs = 0, nine = 0;
+            for (int i = 0; i + 5 <= byStar.size(); i++) {
+                Set<Site.Kind> seen = new HashSet<>();
+                int finds = 0;
+                for (int k = i; k < i + 5; k++) {
+                    seen.addAll(byStar.get(k));
+                    finds += byStar.get(k).size();
+                }
+                if (finds < 9) continue;
+                runs++;
+                if (seen.size() >= 9) nine++;
+                fewest = Math.min(fewest, seen.size());
+            }
+            check("seed " + seed + ": five neighbouring stars with nine finds or more show nine kinds or more: " + nine + " of " + runs + ", fewest " + fewest, nine == runs);
+        }
         check("every kind turns up: " + kinds, kinds.size() == Site.Kind.values().length);
 
         for (Site.Kind kind : Site.Kind.values()) for (int turn = 0; turn < 4; turn++) for (long seed = 0; seed < 8; seed++) {
@@ -114,7 +188,17 @@ public final class GalaxyTests {
             if (chests.size() != 1) continue;
             var c = chests.get(0);
             var lid = built.get(List.of(c.get(0), c.get(1) + 1, c.get(2)));
-            check(what + "'s chest opens: " + lid, lid == null || lid == SiteShapes.Role.AIR);
+            check(what + "'s chest opens: " + lid, lid == null || lid == SiteShapes.Role.AIR || lid == SiteShapes.Role.SEA);
+            if (kind.wide > 0) {
+                int t = turn;
+                double across = built.keySet().stream().mapToInt(k -> t % 2 == 0 ? Math.abs(k.get(2)) : Math.abs(k.get(0))).max().orElse(0);
+                check(what + " keeps to its width: " + across, across <= kind.wide);
+            }
+            var uses = built.entrySet().stream().filter(e -> e.getValue() == SiteShapes.Role.USE).map(java.util.Map.Entry::getKey).toList();
+            int[] use = SiteShapes.use(kind);
+            check(what + " has a working block where it should, if it works: " + uses, use == null ? uses.isEmpty()
+                    : uses.size() == 1 && uses.get(0).equals(turned(use, turn)));
+            check(what + "'s working block is one a find that works has", (use != null) == dev.primordia.core.voyage.FindRules.byBlock(kind));
         }
 
         List<Site> two = List.of(new Site(Site.Kind.HALL, 100, 0, 0, 1), new Site(Site.Kind.TOWER, -300, 0, 0, 1));
@@ -122,6 +206,15 @@ public final class GalaxyTests {
         check("the lens points to the nearest you haven't found", SurveyRules.nextSite(two, Set.of(), 0, 0) == 0
                 && SurveyRules.nextSite(two, Set.of(SurveyRules.SITE + 0), 0, 0) == 1 && SurveyRules.nextSite(two, Set.of(SurveyRules.SITE + 0, SurveyRules.SITE + 1), 0, 0) == -1);
         check("each pays once found", SurveyRules.dna(SurveyRules.SITE + 1) == SurveyRules.SITE_DNA && SurveyRules.dna(SurveyRules.ALL_SITES) == SurveyRules.ALL_SITES_DNA);
+    }
+
+    private static List<Integer> turned(int[] at, int turn) {
+        return switch (turn) {
+            case 0 -> List.of(at[0], at[1], at[2]);
+            case 1 -> List.of(-at[2], at[1], at[0]);
+            case 2 -> List.of(-at[0], at[1], -at[2]);
+            default -> List.of(at[2], at[1], -at[0]);
+        };
     }
 
     static void sameSeedSameGalaxy() {
@@ -453,7 +546,8 @@ public final class GalaxyTests {
     private static void natives() {
         boolean fed = true, told = true, apart = true, tinted = true, bodies = true;
         int several = 0, alive = 0;
-        List<Star> some = Galaxy.generate(42, 300).stars().stream().filter(s -> s.role() == Star.Role.NONE).limit(25).toList();
+        Galaxy g = Galaxy.generate(42, 300);
+        List<Star> some = g.stars().stream().filter(s -> s.role() == Star.Role.NONE).limit(25).toList();
         for (Star s : some) for (PlanetRecipe r : StarPlanets.roll(s)) {
             for (String b : r.script().groundBlocks()) tinted &= GroundTints.known(b);
             tinted &= GroundTints.known(r.palette().rock()) && GroundTints.known(r.palette().surface());

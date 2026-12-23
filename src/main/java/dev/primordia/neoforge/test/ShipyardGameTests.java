@@ -450,6 +450,13 @@ public final class ShipyardGameTests {
             TownGameTests.give(y.p, cost);
             helper.assertTrue(y.refit(to) && y.p.getInventory().isEmpty(), "Paid");
             helper.assertTrue(y.refit(to.withPaint(0x102030, 0xFFD65A).withName("Repainted")) && y.p.getInventory().isEmpty(), "Paint and a name are free");
+            // A section painted its own way, and glow: free, and the ship keeps them.
+            Placed nose = y.ship.design().of(ModuleKind.COCKPIT).get(0);
+            ShipLayout coated = y.ship.design().withPaint(0x102030, 0xFFD65A, 0x40C0FF)
+                    .withCoats(List.of(new ShipLayout.Coat(nose.x(), nose.y(), nose.z(), 0xB02A22, -1, -1)));
+            helper.assertTrue(y.refit(coated) && y.p.getInventory().isEmpty(), "Sections and glow are free");
+            helper.assertTrue(y.ship.design().equals(coated) && Voyage.Data.get(y.p.server).ship(y.p.getUUID()).orElseThrow().design().equals(coated),
+                    "The body and the record keep the sections: " + y.ship.design().encode());
             helper.assertTrue(y.refit(dart) && y.has(cost), "All of it back: " + cost);
             y.p.getInventory().clearContent();
             // A full inventory: what has no room falls at the pilot's feet, and nothing is lost.
@@ -641,6 +648,15 @@ public final class ShipyardGameTests {
             helper.assertTrue(fresh.toString().contains("far_drive"), "The Far drive is new: " + fresh);
             Voyage.forTestsLearn(y.p, "looked:far_drive");
             helper.assertTrue(!Voyage.forTestsLearnt(y.p).getList("New", 8).toString().contains("\"far_drive\""), "Until it was looked at");
+
+            // Eight palettes kept with the player's ships; nonsense keeps nothing.
+            Voyage.forTestsLearn(y.p, "palette:2=203040,-,40c0ff");
+            Voyage.forTestsLearn(y.p, "palette:9=203040,-,-");
+            Voyage.forTestsLearn(y.p, "palette:4=zz,-,-");
+            var pals = Voyage.forTestsLearnt(y.p).getList("Palettes", 8);
+            helper.assertTrue(pals.size() == 8 && pals.getString(2).equals("203040,-,40c0ff") && pals.stream().filter(t -> !t.getAsString().isEmpty()).count() == 1, "One palette kept: " + pals);
+            Voyage.forTestsLearn(y.p, "palette:2=");
+            helper.assertTrue(Voyage.forTestsLearnt(y.p).getList("Palettes", 8).getString(2).isEmpty(), "And emptied again");
         } finally {
             y.cleanUp();
         }
