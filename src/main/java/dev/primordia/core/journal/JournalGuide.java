@@ -206,9 +206,10 @@ public final class JournalGuide {
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
-                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA.",
+                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA. Swim far out to sea and it may come up under you.",
                     "On a clear night, stars may fall. Rings on the ground show where they land. Each leaves a Starfall Shard to break for DNA, gone in ten minutes.",
-                    "And sometimes a ship with nobody at the helm comes for one creature of a herd. Hit it and it lets go.")),
+                    "And sometimes a ship with nobody at the helm comes for one creature of a herd, often kin of your pack. Hit it and it lets go.",
+                    "Hungry hunters may track you in the open: howls from two sides, then hunters from both. A storm sends herds to cover. And when you are losing a fight, an Allied herd close by may come to help, once a day.")),
             new Page("style", "Play style", List.of(
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
@@ -337,7 +338,8 @@ public final class JournalGuide {
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
-                    "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.")),
+                    "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
+                    "Your town may keep one Living planet as a sanctuary: choose it at its Outpost block. Bring species from other worlds with the Lift beam, up to 5 from each. At 5, 10 and 20 you earn a badge, and empires visit and pay.")),
             new Page("sickness", "Sick planets", List.of(
                     "Now and then a planet you have charted falls sick: one of its species turns ill. You hear of it, and the galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",

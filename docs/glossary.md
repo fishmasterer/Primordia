@@ -187,6 +187,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
 | Colours (of a planet) | The sky and water a team chose for a Living planet of its own, in the Outpost screen | theme, skin |
+| Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
@@ -207,12 +208,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
-| Wild event | Something the world does near players now and then in the Creature stage: a Night Lurker, a Tidemaw, a Starfall or the Visitors. Code and docs only; on screen each has its own name | random event, encounter |
+| Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid or prowlers. Code and docs only; on screen each has its own name | random event, encounter |
 | Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
 | Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |
 | Starfall | A shower of falling stars over the land; where they land they leave Starfall Shards. Not Skyfall, which is a different thing | meteor shower, skyfall |
 | Starfall Shard | The glowing block a Starfall leaves; break it for DNA, and now and then a fossil part | meteorite, crystal |
 | The Visitors | A ship from the stars that comes to lift a grown wild creature away; strike it and they let go | aliens, UFO, abductors |
+| Hungry hunters | A creature attack: two to four of the area's meat-eaters that come for one player from two sides. Never "pack", which is yours | raid (that is a Nest's), ambush, pack |
+| Summoned help | An Allied herd coming, unasked, to a player losing a fight, once a day | reinforcements, backup |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
@@ -224,6 +227,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
 | Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Storm cell | A drifting circle 150 to 300 blocks across where a planet's weather falls; clear outside it | weather zone, storm front |
+| Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
 | Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |

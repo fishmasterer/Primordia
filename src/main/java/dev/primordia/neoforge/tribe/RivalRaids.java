@@ -87,7 +87,7 @@ public final class RivalRaids {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> rolled = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: one roll a night; a restart may roll again
 
     static void register() {
-        WorldClock.every(20, RivalRaids::nightlyRoll);
+        // The nightly roll runs on the wild events director's clock and switch (its tribe_raid event).
         WorldClock.every(10, RivalRaids::tickAll);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide()) return;
@@ -127,7 +127,11 @@ public final class RivalRaids {
                 rv.get().camp().x(), rv.get().camp().z()));
     }
 
-    static void nightlyRoll(MinecraftServer server) {
+    /**
+     * Once a second at night, from the wild events director: each tribe whose chief is home rolls once a night for a
+     * rival's raid, at {@code nightly} times the rival's personality scale.
+     */
+    public static void nightlyRoll(MinecraftServer server, double nightly) {
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 || !dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)) return;
         long dayTime = WorldClock.dayTime(server);
@@ -147,7 +151,7 @@ public final class RivalRaids {
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
             Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
                     r -> Rivals.meter(server, r));
-            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale())) continue;
+            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), nightly)) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
             data.raided(t.id(), today);
         }
