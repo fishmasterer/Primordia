@@ -3,7 +3,7 @@
   "name": "Reach collar",
   "description": "A collar that reaches out further to meet the other ship.",
   "class": "A",
-  "mass": 14,
+  "mass": 11,
   "gives": {"hull": 5},
   "cost": {"minecraft:iron_ingot": 5, "minecraft:copper_ingot": 4},
   "unlock": "rank3",

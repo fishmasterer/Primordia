@@ -119,7 +119,7 @@ public final class FlightCheck {
             Optional<ModuleVariant> v = p.variant();
             if (now != null && l.count(p.id()) <= now.count(p.id()) || !seen.add(p.id())) continue;
             if (v.isEmpty()) out.add(new Issue(Code.UNKNOWN, "Nobody here can build \"" + p.id() + "\".", null, p));
-            else if (!available(v.get(), found)) out.add(new Issue(Code.LOCKED, "The " + v.get().name() + " isn't yours yet. " + ShipRules.howFound(v.get().unlock()), v.get().kind(), p));
+            else if (!available(v.get(), found)) out.add(new Issue(Code.LOCKED, "The " + v.get().name() + " isn't yours yet. " + ShipRules.howFound(v.get().missing(found)), v.get().kind(), p));
         }
         for (ShipPart t : l.belt())
             if (t != ShipPart.WARD_SHIELD && !ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
@@ -158,7 +158,7 @@ public final class FlightCheck {
     }
 
     public static boolean available(ModuleVariant v, Set<String> found) {
-        return v.unlock().isEmpty() || found.contains(v.unlock());
+        return v.missing(found).isEmpty();
     }
 
     /** The modules no chain of joined faces leads to from the cockpit (or, with no cockpit, from the first module). */

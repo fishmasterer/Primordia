@@ -114,7 +114,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public ShipLayout {
         name = ShipDesign.cleanName(name, null);
         modules = modules.stream().sorted(Comparator.comparingInt(Placed::y).thenComparingInt(Placed::z).thenComparingInt(Placed::x)).toList();
-        belt = belted(belt, modules.stream().anyMatch(m -> Modules.base(m.id()).equals(WARD)));
+        belt = belted(belt, modules.stream().anyMatch(ShipLayout::wards));
         hullPaint = hullPaint < 0 ? STOCK : hullPaint & 0xFFFFFF;
         trimPaint = trimPaint < 0 ? STOCK : trimPaint & 0xFFFFFF;
         glowPaint = glowPaint < 0 ? STOCK : glowPaint & 0xFFFFFF;
@@ -143,6 +143,11 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         if (!ward) out.removeIf(p -> p == ShipPart.WARD_SHIELD);
         else if (!out.contains(ShipPart.WARD_SHIELD)) out.add(ShipPart.WARD_SHIELD);
         return List.copyOf(out);
+    }
+
+    /** Whether a module is the Ward shield or another make of it. */
+    private static boolean wards(Placed m) {
+        return m.variant().map(v -> v.kind() == ModuleKind.SHIELD).orElse(Modules.base(m.id()).equals(WARD));
     }
 
     /** Nothing built yet. */

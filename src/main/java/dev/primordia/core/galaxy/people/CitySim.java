@@ -36,6 +36,14 @@ public final class CitySim {
      * @param space   whether the server lets peoples reach space ({@code peoplesReachSpace})
      */
     public static Result dawn(Cities all, long seed, long day, boolean[] vents, boolean watched, boolean space) {
+        return dawn(all, seed, day, vents, watched, space, 1, all.largest().index());
+    }
+
+    /**
+     * @param pace how many dawns' work is done on a launch tower: 1, more by a Monolith, 0 while the team raising them is away
+     * @param site the city the tower stands by
+     */
+    static Result dawn(Cities all, long seed, long day, boolean[] vents, boolean watched, boolean space, int pace, int site) {
         SplittableRandom r = new SplittableRandom(seed * 0x9E3779B97F4A7C15L + day * 0x632BE59BD9B4E019L);
         List<Event> events = new ArrayList<>();
         // War parties nobody saw arrive did, in the night.
@@ -50,7 +58,7 @@ public final class CitySim {
         all = work(all, vents, events);
         if (watched) {
             all = wars(all, day, events);
-            all = toSpace(all, space, events);
+            all = toSpace(all, space, pace, site, events);
         }
         return new Result(all, List.copyOf(events));
     }
@@ -63,11 +71,17 @@ public final class CitySim {
      * most {@link PeopleRules#CATCH_UP} in all, are quiet ones. What its cities remember fades as a camp's does.
      */
     public static Caught catchUp(PlanetPeople p, long today, boolean[] vents, boolean space, java.util.Set<String> online) {
+        return catchUp(p, today, vents, space, online, 1);
+    }
+
+    static Caught catchUp(PlanetPeople p, long today, boolean[] vents, boolean space, java.util.Set<String> online, int pace) {
         if (p.day() < 0) return new Caught(p.withDay(today), List.of());
         List<Event> events = new ArrayList<>();
         for (long d = Math.max(p.day() + 1, today - PeopleRules.CATCH_UP + 1); d <= today; d++) {
-            Result r = dawn(p.cities().orElseThrow(), p.seed(), d, vents, d == today, space);
-            p = PeopleMood.fade(p.withCities(r.cities()), online, d);
+            Result r = dawn(p.cities().orElseThrow(), p.seed(), d, vents, d == today, space, pace, UpliftRules.launches(p).index());
+            p = p.withCities(r.cities());
+            // Where camps live too, their own dawn has done this.
+            if (p.camps().isEmpty()) p = PeopleMood.fade(p, online, d);
             events = r.events();
         }
         return new Caught(p.withDay(Math.max(p.day(), today)), events);
@@ -85,7 +99,7 @@ public final class CitySim {
         for (City c : all.cities()) {
             int wealth = c.wealth() + earned[c.index()], garrison = c.garrison(), engines = c.engines();
             if (garrison < CityRules.garrison(c.size()) && wealth >= GUARD_COST) { garrison++; wealth -= GUARD_COST; }
-            if (engines < CityRules.ENGINES && wealth >= ENGINE_COST) { engines++; wealth -= ENGINE_COST; }
+            if (engines < CityRules.engines(c.size()) && wealth >= ENGINE_COST) { engines++; wealth -= ENGINE_COST; }
             City done = c.with(wealth, garrison, engines, c.wall() + MEND);
             all = all.city(c.index(), x -> done);
         }
@@ -112,7 +126,8 @@ public final class CitySim {
     /** Nations at war send their parties; two that have been quiet too long fall out. */
     private static Cities wars(Cities all, long day, List<Event> events) {
         List<Integer> left = all.standing();
-        if (left.size() < 2) return all;
+        // A people on its way to space has other things to do.
+        if (left.size() < 2 || all.program().stage() != Cities.Stage.NONE) return all;
         if (!all.atWar()) {
             int calm = all.calm() + 1;
             if (calm < CityRules.FALL_OUT) return calm(all, calm);
@@ -191,7 +206,7 @@ public final class CitySim {
     }
 
     /** One nation left, and in time a space program and an empire. */
-    private static Cities toSpace(Cities all, boolean allowed, List<Event> events) {
+    private static Cities toSpace(Cities all, boolean allowed, int pace, int site, List<Event> events) {
         if (all.united() < 0 && all.program().stage() == Cities.Stage.NONE) return all;
         int united = all.united() < 0 ? -1 : all.united() + 1;
         Cities.Program p = all.program();
@@ -199,13 +214,13 @@ public final class CitySim {
         if (p.stage() == Cities.Stage.NONE) {
             if (allowed && united >= CityRules.TO_PROGRAM) {
                 p = new Cities.Program(Cities.Stage.BUILDING, 0);
-                events.add(new Event(Event.Kind.PROGRAM, all.largest().index(), 0, 0));
+                events.add(new Event(Event.Kind.PROGRAM, site, 0, 0));
             }
         } else if (p.stage() == Cities.Stage.BUILDING) {
-            p = new Cities.Program(Cities.Stage.BUILDING, p.dawns() + 1);
+            p = new Cities.Program(Cities.Stage.BUILDING, p.dawns() + pace);
             if (p.dawns() >= CityRules.TO_SPACE) {
                 p = new Cities.Program(Cities.Stage.SPACE, 0);
-                events.add(new Event(Event.Kind.SPACE, all.largest().index(), 0, 0));
+                events.add(new Event(Event.Kind.SPACE, site, 0, 0));
             }
         }
         return new Cities(all.cities(), all.nations(), all.pacts(), all.marches(), all.calm(), united, p);

@@ -58,6 +58,32 @@ public class MakerGameTests {
         Money.earn(p, n, "test");
     }
 
+    /** Scholars and Builders sell Monoliths at any standing short of war, and nobody else does. */
+    @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
+    public static void someEmpiresSellMonoliths(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            int price = dev.primordia.core.voyage.EmpireRules.MONOLITH_PRICE;
+            for (var e : EmpireRealms.realms(p.server).entrySet()) {
+                String place = EmpireLand.STAR + e.getValue().home();
+                boolean sells = dev.primordia.core.voyage.EmpireRules.sellsMonoliths(e.getValue().empire().trait());
+                helper.assertTrue(Empires.screen(p, place).getCompound("Yard").contains("Monolith") == sells, "Offered by " + e.getValue().empire().trait() + ": " + sells);
+            }
+            var scholar = EmpireRealms.realms(p.server).entrySet().stream().filter(e -> e.getValue().empire().trait().equals("scholar")).findFirst().orElseThrow();
+            var trader = EmpireRealms.realms(p.server).entrySet().stream().filter(e -> e.getValue().empire().trait().equals("trader")).findFirst().orElseThrow();
+            String place = EmpireLand.STAR + scholar.getValue().home();
+            money(p, price - 1);
+            helper.assertTrue(!Empires.act(p, place, "monolith", "", false), "Not for less");
+            money(p, price + 10);
+            helper.assertTrue(!Empires.act(p, EmpireLand.STAR + trader.getValue().home(), "monolith", "", false), "Traders have none");
+            helper.assertTrue(Empires.act(p, place, "monolith", "", false) && Money.balance(p) == 10 && p.getInventory().countItem(Voyage.MONOLITH_ITEM.get()) == 1, "Sold");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
     public static void anEmpiresYardSellsLicencesAndShips(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
