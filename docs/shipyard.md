@@ -291,6 +291,14 @@ Whoever beat it, or one of their team, decides once, from within 12 blocks of it
 
 A pilot who comes alongside is asked by itself; on foot, use the hulk. Each choice fires a `DeedEvent`.
 
+### The ships you meet (brief W1)
+
+Corsairs come in Spore's raid kinds, each a data file in `data/primordia/ships/npc/` (hull and speed as a share of a
+Corsair's, pulse, what it goes for, a bomber's charge, a raider's hold): **fighter** (hull 0.7, fast, ships then
+turrets), **bomber** (hull 1.6, slow, buildings then turrets) and **raider** (hull 1.0, the spice store). Corsairs that
+find a pilot in flight are fighters, with a raider among them when the pilot carries spice; it shadows the cargo and
+takes nothing, because a player's ship is never robbed. Colony raids are in `docs/colonies.md`.
+
 ### Money from downed ships (Spore's drop)
 
 Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by how

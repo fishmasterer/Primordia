@@ -28,7 +28,16 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
+import dev.primordia.core.voyage.fight.NpcShip;
+import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.ShipKind;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,9 +68,14 @@ public final class ColonyThreats {
         final long until;
         /** The empire that sent the raiders, whose body they wear, or "" for the Gloam's (or a blight's beasts). */
         final String by;
-        /** Null until somebody gets there. */
-        List<CreatureEntity> party;
+        /** Null until somebody gets there: creatures for a blight, ships for a raid. */
+        List<? extends LivingEntity> party;
         int held, idle, seconds;
+        /** A raid's ships: charges each watchtower took, by its place in the colony's buildings. */
+        final Map<Integer, Integer> charges = new HashMap<>();
+        /** Whether a raider has taken its share, and how long it has been running with it. */
+        boolean stolen;
+        int stole, fleeing;
 
         Strike(Outpost colony, Threats.Kind kind, long until, String by) {
             this.colony = colony;
@@ -80,6 +94,7 @@ public final class ColonyThreats {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof CreatureEntity c && isRaider(c) && !ours.get().contains(c.getUUID())) e.setCanceled(true);
         });
+        NeoForge.EVENT_BUS.addListener(ColonyThreats::pickup);
     }
 
     static boolean isRaider(CreatureEntity c) {
@@ -135,16 +150,26 @@ public final class ColonyThreats {
         return o.count(TownBuilding.WATCHTOWER) + (PlanetNests.guarded(server, o) ? 1 : 0);
     }
 
+    /** The same, less the watchtowers a raid's bombers have knocked out. */
+    static int turrets(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s) {
+        int down = s == null ? 0 : (int) s.charges.values().stream().filter(n -> !RaidRules.towerStands(n)).count();
+        return Math.max(0, turrets(server, o) - down);
+    }
+
     /** Nobody answered: the turrets hold it off, or some spice is lost. */
     private static void settle(MinecraftServer server, Outpost seen, Threats.Kind kind) {
+        settle(server, seen, kind, null);
+    }
+
+    private static void settle(MinecraftServer server, Outpost seen, Threats.Kind kind, @javax.annotation.Nullable Strike s) {
         Outpost o = Outposts.current(server, seen);
-        int lost = take(server, o);
+        int lost = take(server, o, s);
         Notify.chatAll(server, members(server, o), lost == 0 ? Notify.Tone.NOTE : Notify.Tone.DANGER,
                 "voyage.threat." + kind.id + (lost == 0 ? "_held" : "_lost"), Climates.name(o.planet()), lost);
     }
 
-    private static int take(MinecraftServer server, Outpost o) {
-        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o), PrimordiaConfig.COLONY_FULL_STAKES.get());
+    private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s) {
+        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o, s), PrimordiaConfig.COLONY_FULL_STAKES.get());
         if (lost > 0) Empires.setStored(server, o, had - lost);
         return lost;
     }
@@ -155,7 +180,7 @@ public final class ColonyThreats {
         if (strikes.get().isEmpty()) return;
         for (var e : List.copyOf(strikes.get().entrySet())) if (step(server, e.getValue())) {
             strikes.get().remove(e.getKey());
-            if (e.getValue().party != null) for (CreatureEntity c : e.getValue().party) {
+            if (e.getValue().party != null) for (LivingEntity c : e.getValue().party) {
                 ours.get().remove(c.getUUID());
                 if (!c.isRemoved() && c.isAlive()) c.discard();
             }
@@ -181,7 +206,8 @@ public final class ColonyThreats {
             }
             return false;
         }
-        List<CreatureEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved()).toList();
+        if (s.kind == Threats.Kind.RAID) return raid(server, s, o, level, core, near, members);
+        List<CreatureEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved()).map(CreatureEntity.class::cast).toList();
         if (alive.isEmpty()) {
             Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.beaten", Climates.name(o.planet()));
             return true;
@@ -191,7 +217,7 @@ public final class ColonyThreats {
             return true;
         }
         if (!near.isEmpty()) s.idle = 0;
-        if (s.seconds % 2 == 0) shoot(level, o, alive);
+        if (s.seconds % 2 == 0) shoot(level, o, alive, s);
         for (CreatureEntity g : level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(core).inflate(TURRET_REACH),
                 g -> dev.primordia.neoforge.nest.NestJobs.lives(g) && members.contains(g.getOwnerUUID()) && dev.primordia.neoforge.nest.NestJobs.defends(g)))
             if (g.getTarget() == null || !g.getTarget().isAlive()) g.setTarget(alive.stream().min(java.util.Comparator.comparingDouble(g::distanceToSqr)).orElseThrow());
@@ -211,22 +237,219 @@ public final class ColonyThreats {
         return true;
     }
 
-    private static void shoot(ServerLevel level, Outpost o, List<CreatureEntity> raiders) {
-        for (TownBuilding.Placed b : o.buildings()) {
-            if (b.kind() != TownBuilding.WATCHTOWER || !b.done()) continue;
+    private static void shoot(ServerLevel level, Outpost o, List<? extends LivingEntity> raiders, Strike s) {
+        for (int i = 0; i < o.buildings().size(); i++) {
+            TownBuilding.Placed b = o.buildings().get(i);
+            if (b.kind() != TownBuilding.WATCHTOWER || !b.done() || !RaidRules.towerStands(s.charges.getOrDefault(i, 0))) continue;
             double x = o.x() + b.plot().minX() + CityPlan.PLOT / 2.0, z = o.z() + b.plot().minZ() + CityPlan.PLOT / 2.0, y = o.y() + 7;
-            CreatureEntity at = null;
-            for (CreatureEntity c : raiders)
+            LivingEntity at = null;
+            for (LivingEntity c : raiders)
                 if (c.isAlive() && c.distanceToSqr(x, y, z) <= TURRET_REACH * TURRET_REACH && (at == null || c.distanceToSqr(x, y, z) < at.distanceToSqr(x, y, z))) at = c;
             if (at == null) continue;
             at.hurt(level.damageSources().generic(), TURRET_HURT);
-            for (int i = 0; i <= 12; i++)
-                level.sendParticles(ParticleTypes.END_ROD, x + (at.getX() - x) * i / 12, y + (at.getY() + 0.5 - y) * i / 12, z + (at.getZ() - z) * i / 12, 1, 0, 0, 0, 0);
+            for (int k = 0; k <= 12; k++)
+                level.sendParticles(ParticleTypes.END_ROD, x + (at.getX() - x) * k / 12, y + (at.getY() + 0.5 - y) * k / 12, z + (at.getZ() - z) * k / 12, 1, 0, 0, 0, 0);
         }
     }
 
+    // ---- a raid: ships with jobs (brief W1) ---------------------------------------------------------------------
+
+    /** Where a building stands, at its middle and on the ground. */
+    private static Vec3 at(Outpost o, TownBuilding.Placed b) {
+        return new Vec3(o.x() + b.plot().minX() + CityPlan.PLOT / 2.0, o.y(), o.z() + b.plot().minZ() + CityPlan.PLOT / 2.0);
+    }
+
+    /** The nearest watchtower still standing to this ship, by its place in the colony's buildings, or -1. */
+    private static int tower(Outpost o, Strike s, Vec3 from) {
+        int best = -1;
+        double d = Double.MAX_VALUE;
+        for (int i = 0; i < o.buildings().size(); i++) {
+            TownBuilding.Placed b = o.buildings().get(i);
+            if (b.kind() != TownBuilding.WATCHTOWER || !b.done() || !RaidRules.towerStands(s.charges.getOrDefault(i, 0))) continue;
+            double e = at(o, b).distanceToSqr(from);
+            if (e < d) {
+                d = e;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** The nearest finished building to this ship, by its place, or -1. */
+    private static int building(Outpost o, Vec3 from) {
+        int best = -1;
+        double d = Double.MAX_VALUE;
+        for (int i = 0; i < o.buildings().size(); i++) {
+            if (!o.buildings().get(i).done()) continue;
+            double e = at(o, o.buildings().get(i)).distanceToSqr(from);
+            if (e < d) {
+                d = e;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * One second of a raid. Fighters go for the team's ships and players, then the watchtowers; bombers drop charges on
+     * buildings, which knock out a watchtower after {@link RaidRules#CHARGES_TO_DOWN} (never a block); the raider holds
+     * over the store, takes the share the turrets still standing allow, and runs. Shot down before it gets away, it
+     * drops what it took in a case. Whether it is over.
+     */
+    private static boolean raid(MinecraftServer server, Strike s, Outpost o, ServerLevel level, BlockPos core, List<ServerPlayer> near, List<UUID> members) {
+        List<Voids.CorsairEntity> alive = s.party.stream().filter(c -> c.isAlive() && !c.isRemoved() && c instanceof Voids.CorsairEntity)
+                .map(Voids.CorsairEntity.class::cast).toList();
+        List<Voids.CorsairEntity> raiders = alive.stream().filter(c -> c.kind() == ShipKind.RAIDER).toList();
+        if (alive.isEmpty() || !s.stolen && raiders.isEmpty()) {
+            // Every thief down before it took anything: the rest break off.
+            Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.beaten", Climates.name(o.planet()));
+            return true;
+        }
+        if (s.stolen) {
+            List<Voids.CorsairEntity> carrying = raiders.stream().filter(c -> c.carry > 0).toList();
+            if (carrying.isEmpty()) {
+                Notify.chatAll(server, members, Notify.Tone.NEWS, "voyage.threat.raid_case", Climates.name(o.planet()), s.stole);
+                return true;
+            }
+            if (++s.fleeing >= RaidRules.FLEE_SECONDS || carrying.stream().allMatch(c -> c.position().distanceTo(core.getCenter()) >= RaidRules.ESCAPE)) {
+                Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+                return true;
+            }
+        }
+        if (++s.seconds >= LAST || near.isEmpty() && ++s.idle >= IDLE) {
+            if (!s.stolen) settle(server, o, s.kind, s);
+            return true;
+        }
+        if (!near.isEmpty()) s.idle = 0;
+        if (s.seconds % 2 == 0) shoot(level, o, alive, s);
+        Vec3 home = core.getCenter();
+        for (Voids.CorsairEntity c : alive) {
+            switch (c.kind()) {
+                case RAIDER -> {
+                    if (c.carry > 0) {
+                        Vec3 away = c.position().subtract(home).multiply(1, 0, 1);
+                        if (away.lengthSqr() < 1) away = new Vec3(1, 0, 0);
+                        c.goal = home.add(away.normalize().scale(RaidRules.ESCAPE * 1.5)).add(0, 40, 0);
+                    } else if (!s.stolen) {
+                        c.goal = home.add(0, 4, 0);
+                        if (c.position().distanceTo(c.goal) <= 6 && ++s.held >= c.spec().holdSeconds()) steal(server, s, o, c, members);
+                    } else c.goal = home.add(0, 60, 0); // another raider took it: this one leaves with nothing
+                }
+                case BOMBER -> {
+                    int i = c.spec().goesFor(NpcShip.Target.BUILDINGS) ? building(o, c.position()) : -1;
+                    int t = tower(o, s, c.position());
+                    if (t >= 0 && (i < 0 || c.spec().goesFor(NpcShip.Target.TURRETS))) i = t; // a standing watchtower first: it shoots back
+                    c.goal = (i < 0 ? home : at(o, o.buildings().get(i))).add(0, 10, 0);
+                    if (i >= 0 && c.spec().chargeSeconds() > 0 && s.seconds % c.spec().chargeSeconds() == 0
+                            && c.position().multiply(1, 0, 1).distanceTo(c.goal.multiply(1, 0, 1)) <= 6) charge(server, level, s, o, i, c, members);
+                }
+                default -> {
+                    ServerPlayer foe = null;
+                    for (ServerPlayer p : near) if (!p.isCreative() && (foe == null || p.distanceToSqr(c) < foe.distanceToSqr(c))) foe = p;
+                    if (foe != null) c.prey = foe.getUUID();
+                    int t = tower(o, s, c.position());
+                    c.goal = (t < 0 ? home : at(o, o.buildings().get(t))).add(0, 14, 0);
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The raider takes the share the standing turrets allow from the store, and runs with it. */
+    private static void steal(MinecraftServer server, Strike s, Outpost seen, Voids.CorsairEntity c, List<UUID> members) {
+        Outpost o = Outposts.current(server, seen);
+        int n = take(server, o, s);
+        s.stolen = true;
+        s.stole = n;
+        // What the store holds, as the route sells it; a store that holds any on a planet growing none came from a post.
+        var spice = Climates.spice(server, o.planet()).or(() -> Empires.nativeSpice(server, o.planet())).orElse(dev.primordia.core.voyage.Spice.values()[0]);
+        if (n > 0) {
+            c.carry = n;
+            c.carryItem = Empires.item(spice);
+            c.caseTown = o.town();
+        }
+        Notify.chatAll(server, members, n > 0 ? Notify.Tone.DANGER : Notify.Tone.NOTE, n > 0 ? "voyage.threat.raid_took" : "voyage.threat.raid_held", Climates.name(o.planet()), n);
+    }
+
+    /** A bomber's charge: smoke and a blast that breaks no block, and a hit on a building. */
+    private static void charge(MinecraftServer server, ServerLevel level, Strike s, Outpost o, int i, Voids.CorsairEntity c, List<UUID> members) {
+        Vec3 b = at(o, o.buildings().get(i));
+        level.sendParticles(ParticleTypes.EXPLOSION, b.x, b.y + 3, b.z, 2, 1.5, 1, 1.5, 0);
+        level.playSound(null, BlockPos.containing(b), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.5f, 1.2f);
+        if (o.buildings().get(i).kind() != TownBuilding.WATCHTOWER) return;
+        int was = s.charges.getOrDefault(i, 0), now = was + c.spec().chargeHits();
+        s.charges.put(i, now);
+        if (RaidRules.towerStands(was) && !RaidRules.towerStands(now))
+            Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.tower_down", Climates.name(o.planet()));
+    }
+
+    /** A raider's stolen spice where it fell: the robbed town's for a while, then anyone's. */
+    static void dropCase(ServerLevel level, Vec3 where, net.minecraft.world.item.Item item, int n, @javax.annotation.Nullable UUID town) {
+        long now = level.getGameTime();
+        while (n > 0) {
+            int k = Math.min(n, item.getDefaultMaxStackSize());
+            n -= k;
+            ItemEntity e = new ItemEntity(level, where.x, where.y, where.z, new net.minecraft.world.item.ItemStack(item, k));
+            e.lifespan = RaidRules.CASE_LASTS * 20;
+            if (town != null) {
+                e.getPersistentData().putUUID(CASE, town);
+                e.getPersistentData().putLong(CASE_AT, now);
+            }
+            level.addFreshEntity(e);
+        }
+        level.sendParticles(ParticleTypes.FIREWORK, where.x, where.y, where.z, 20, 0.5, 0.5, 0.5, 0.1);
+    }
+
+    static final String CASE = "PrimordiaCaseTown", CASE_AT = "PrimordiaCaseAt";
+
+    /** Only the robbed town picks up a case at first. */
+    static void pickup(ItemEntityPickupEvent.Pre e) {
+        var item = e.getItemEntity();
+        if (!item.getPersistentData().hasUUID(CASE) || !(e.getPlayer() instanceof ServerPlayer p)) return;
+        if (!mayOpen(p, item)) e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
+    }
+
+    /** Whether this item lies in a raider's case. */
+    public static boolean isCase(ItemEntity item) {
+        return item.getPersistentData().hasUUID(CASE);
+    }
+
+    /** Whether this player may take from this case now. */
+    public static boolean mayOpen(ServerPlayer p, ItemEntity item) {
+        if (!item.getPersistentData().hasUUID(CASE)) return true;
+        UUID town = item.getPersistentData().getUUID(CASE);
+        long age = (p.serverLevel().getGameTime() - item.getPersistentData().getLong(CASE_AT)) / 20;
+        boolean robbed = dev.primordia.neoforge.civ.TownSavedData.get(p.server).all().stream().filter(t -> t.id().equals(town)).findFirst()
+                .map(t -> RivalCities.members(p.server, t).contains(p.getUUID())).orElse(false);
+        return RaidRules.mayOpen(robbed, age);
+    }
+
+    /** A raid's ships, sized by the colony's worth: Corsairs that wait high over the colony, then come in. */
+    private static List<Voids.CorsairEntity> ships(ServerLevel level, Outpost o, ServerPlayer first) {
+        List<Voids.CorsairEntity> out = new ArrayList<>();
+        BlockPos core = Outposts.pos(o);
+        int worth = RaidRules.worth((int) o.buildings().stream().filter(TownBuilding.Placed::done).count());
+        List<ShipKind> kinds = RaidRules.colonyRaid(worth);
+        int ring = Planets.get(o.planet()).map(dev.primordia.core.voyage.Planet::ring).orElse(1);
+        java.util.Random r = Voids.random(level);
+        for (int i = 0; i < kinds.size(); i++) {
+            double turn = Math.PI * 2 * i / kinds.size() + level.random.nextDouble() * 0.5, way = 40;
+            Voids.CorsairEntity c = Voids.CORSAIR.get().create(level);
+            if (c == null) continue;
+            c.fly(false, kinds.get(i), r);
+            c.raiding = true;
+            c.ring = ring;
+            c.moveTo(core.getX() + Math.cos(turn) * way, Math.min(core.getY() + 24, level.getMaxBuildHeight() - 12), core.getZ() + Math.sin(turn) * way, 0, 0);
+            if (level.addFreshEntity(c)) out.add(c);
+        }
+        level.playSound(null, core, PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, 1.0f);
+        Notify.alert(first, "voyage.threat.raid_here", out.size());
+        return out;
+    }
+
     /** Raiders wear the body of the power at the centre; a blight sends the planet's own creatures mad. */
-    private static List<CreatureEntity> muster(ServerLevel level, Outpost o, Threats.Kind kind, String by, ServerPlayer first) {
+    private static List<? extends LivingEntity> muster(ServerLevel level, Outpost o, Threats.Kind kind, String by, ServerPlayer first) {
+        if (kind == Threats.Kind.RAID) return ships(level, o, first);
         List<CreatureEntity> out = new ArrayList<>();
         BlockPos core = Outposts.pos(o);
         var sender = by.isEmpty() ? Empires.core().map(Map.Entry::getValue) : Empires.get(by);
@@ -271,7 +494,7 @@ public final class ColonyThreats {
     }
 
     /** The raiders in the world for a colony's threat, or none before anybody got there. */
-    public static List<CreatureEntity> forTestsParty(Outpost o) {
+    public static List<? extends LivingEntity> forTestsParty(Outpost o) {
         Strike s = strikes.get().get(Climates.landKey(o));
         return s == null || s.party == null ? List.of() : s.party;
     }
