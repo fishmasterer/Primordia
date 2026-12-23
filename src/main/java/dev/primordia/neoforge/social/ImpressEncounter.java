@@ -30,6 +30,8 @@ import java.util.UUID;
 public final class ImpressEncounter {
     private UUID player;
     private int rapport;
+    /** The rapport it takes: more for a knocked-out creature of a kind that hates you, or an alpha. */
+    private int goal = SocialRules.RAPPORT_GOAL;
     private Taste.Wish wish;
     private long wishEnds;
     private boolean answered, foodGiven;
@@ -144,7 +146,7 @@ public final class ImpressEncounter {
                 }
             }
             if (calm && c.tickCount % 60 == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
-            if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }
+            if (rapport >= goal) { succeed(c, starter(p)); return; }
             sync(c, taste(c));
         }
         if (now >= wishEnds) {
@@ -175,7 +177,14 @@ public final class ImpressEncounter {
             if (greeting) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(p, c);
             return Opening.REFUSED;
         }
-        if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) {
+        boolean out = c.isKnockedOut();
+        if (out && c.outForOthers(p)) {
+            if (greeting) Notify.bar(p, Notify.Tone.NOTE, "entity.stuns.claimed", c.getName().getString());
+            return Opening.REFUSED;
+        }
+        // Fists up in social stance (a held-back fight): it isn't charmed by whoever is hitting it.
+        if (!out && dev.primordia.neoforge.entity.Stuns.holdsBack(p) && c.getLastHurtByMob() == p && c.tickCount - c.getLastHurtByMobTimestamp() < 200) return Opening.REFUSED;
+        if (!out && snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) {
             if (greeting) say(p, c.getName().getString() + " is bored of you today. Try another creature.");
             return Opening.REFUSED;
         }
@@ -188,13 +197,17 @@ public final class ImpressEncounter {
             if (tell) say(p, c.getName().getString() + " already likes you. Make room in your pack or a Nest to take it in.");
             return Opening.REFUSED;
         }
-        if (Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) {
+        if (!out && Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) {
             if (greeting) say(p, c.getName().getString() + "'s kind hates you. It won't be greeted.");
             return Opening.REFUSED;
         }
         if (c.isApex() && !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)) {
             if (tell && dev.primordia.neoforge.voyage.PlanetLife.isApex(c)) Notify.bar(p, Notify.Tone.NOTE, "voyage.life.apex_ignores");
             else if (tell) say(p, "The apex ignores you. Only a creature Allied with a species of its biome can calm it.");
+            return Opening.REFUSED;
+        }
+        if (out && c.isAlpha() && !c.takeAlphaTry(p)) {
+            if (tell || greeting) Notify.bar(p, Notify.Tone.NOTE, "entity.stuns.alpha_tried", c.getName().getString());
             return Opening.REFUSED;
         }
         start(c, p, now);
@@ -230,6 +243,11 @@ public final class ImpressEncounter {
         rapport = Social.band(p, c).startingRapport() + dev.primordia.neoforge.remains.KeepsakeItem.callRapport(p, Social.species(c));
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.getName().getString());
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
+        goal = SocialRules.RAPPORT_GOAL;
+        if (c.isKnockedOut()) {
+            goal = dev.primordia.core.companion.WeaponRules.goal(Social.band(p, c), c.isAlpha());
+            rapport = 0;
+        }
         misses = 0;
         foodGifts = 0;
         foodGiven = false;
@@ -250,7 +268,7 @@ public final class ImpressEncounter {
     }
 
     private void sync(CreatureEntity c, Taste taste) {
-        c.setImpressDisplay(active() && wish != null ? icon(wish, taste) : ItemStack.EMPTY, active() ? rapport : -1);
+        c.setImpressDisplay(active() && wish != null ? icon(wish, taste) : ItemStack.EMPTY, active() ? Math.max(0, rapport * SocialRules.RAPPORT_GOAL / goal) : -1);
     }
 
     /** A display key pressed by the player this creature is watching. */
@@ -266,7 +284,7 @@ public final class ImpressEncounter {
             level.playSound(null, c.blockPosition(), PrimordiaSounds.IMPRESSED.get(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
             level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
-            if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }
+            if (rapport >= goal) { succeed(c, starter(p)); return; }
             // A short pause, then the next wish: long enough for a teammate to answer the same one.
             if (first) wishEnds = Math.min(wishEnds, level.getGameTime() + SocialRules.TEAM_PAUSE_TICKS);
         } else {
@@ -292,7 +310,7 @@ public final class ImpressEncounter {
         if (asked) answered = true;
         misses = 0;
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
-        if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return true; }
+        if (rapport >= goal) { succeed(c, starter(p)); return true; }
         sync(c, taste);
         return true;
     }
@@ -305,6 +323,7 @@ public final class ImpressEncounter {
         p.displayClientMessage(Notify.text("social.impress_encounter.wasn_t_impressed_walks", c.getName().getString()), true);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
         end(c);
+        if (c.isKnockedOut()) c.wakeShy();
         return true;
     }
 
@@ -312,6 +331,7 @@ public final class ImpressEncounter {
         end(c);
         Social.impressed(p, c);
         c.befriendBy(p);
+        if (c.isKnockedOut()) c.comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
     }
 
     /** Ends the encounter (also when the creature is attacked). */

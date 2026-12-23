@@ -181,6 +181,7 @@ recap card at each stage change.
   for all dimensions with the single `Claims.may(player, dim, pos, action)` check) and the world clock
   (`neoforge/clock/WorldClock`, world data `primordia_clock`: game tick, day, repeating work, saved jobs, cooldowns).
   Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
+- Space weapon parts and knocking creatures out: `docs/space-weapon-parts.md` (`core/companion/WeaponRules`, `neoforge/entity/Stuns`).
 
 ## Multiplayer model
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and

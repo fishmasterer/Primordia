@@ -97,6 +97,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(10).build("acid"));
 
+    /** A Space weapon part's bolt; which one it is, it says itself. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> BOLT = ENTITIES.register("bolt",
+            () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(2).build("bolt"));
+
     /** The earth a worn-down giant throws (core.companion.BossPhases). */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.EarthClod>> EARTH_CLOD = ENTITIES.register("earth_clod",
             () -> EntityType.Builder.<dev.primordia.neoforge.form.EarthClod>of(dev.primordia.neoforge.form.EarthClod::new, MobCategory.MISC)
@@ -303,6 +308,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
+        dev.primordia.neoforge.entity.Stuns.register();
         dev.primordia.neoforge.form.AcidPools.register();
         dev.primordia.neoforge.entity.CompanionRecall.register();
         dev.primordia.neoforge.nether.NetherLife.register(modBus);

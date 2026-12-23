@@ -130,7 +130,23 @@ public final class MoveRules {
         /** A worn-down giant's answer to a shooter: a clod of earth in a high arc. Walk out from under it. */
         EARTH(Weight.HEAVY, Pose.REAR_UP),
         /** Undertow's signature ({@link WaterAndAir}): draws in everyone near, ready to be bitten. Be out of its reach. */
-        PULL(Weight.SIGNATURE, Pose.REAR_BACK);
+        PULL(Weight.SIGNATURE, Pose.REAR_BACK),
+        /** Beam organ (Space weapon parts, {@link WeaponRules}): one fast bolt. */
+        BEAM(Weight.LIGHT, Pose.HEAD_LOW),
+        /** Rail spine: the longest wind-up of any shot, and the hardest. Hit it first. */
+        RAIL(Weight.SIGNATURE, Pose.HEAD_LOW),
+        /** Stun gland: a charge that stuns and never kills. */
+        STUN_BOLT(Weight.HEAVY, Pose.REAR_BACK),
+        /** Shock fan: three stunning sparks. */
+        STUN_FAN(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Edge arm: one long cut across the front. */
+        CLEAVE(Weight.HEAVY, Pose.SWIPE),
+        /** Breaker arm: a narrow blow that knocks a shield aside and its holder back. */
+        HAMMER(Weight.HEAVY, Pose.REAR_UP),
+        /** Shock arm: a stunning jab. */
+        STUN_JAB(Weight.HEAVY, Pose.SWIPE),
+        /** Shock horn: a wide sweep that stuns whatever it touches. */
+        STUN_SWEEP(Weight.HEAVY, Pose.HEAD_LOW);
 
         public final Weight weight;
         public final Pose pose;
@@ -139,6 +155,9 @@ public final class MoveRules {
             this.weight = weight;
             this.pose = pose;
         }
+
+        /** It never takes the last point of health ({@link WeaponRules}). */
+        public boolean stuns() { return this == STUN_BOLT || this == STUN_FAN || this == STUN_JAB || this == STUN_SWEEP; }
 
         /** The id parts use for this move in their JSON {@code "moves"} list, e.g. "primordia:gore_sweep". */
         public String id() {
@@ -194,6 +213,10 @@ public final class MoveRules {
             case PULL -> new Shape(Area.RING, 360, WaterAndAir.PULL_REACH, 0, 0, 0, false, false);
             case EARTH -> new Shape(Area.CONE, SNAP_CONE, 1.0, 0.8, 0.5, 0.1, false);
             case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true, false);
+            case CLEAVE -> new Shape(Area.CONE, 100, 2.4, 1.75, 0.4, 0, false);
+            case HAMMER -> new Shape(Area.CONE, 70, 1.7, 2.0, 1.6, 0.1, true);
+            case STUN_JAB -> new Shape(Area.CONE, 60, 1.7, 1.6, 0.2, 0, false);
+            case STUN_SWEEP -> new Shape(Area.CONE, 150, 2.2, 1.2, 0.6, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -205,7 +228,7 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP -> true;
             default -> false;
         };
     }
@@ -264,7 +287,7 @@ public final class MoveRules {
 
     /** Part moves made from melee range (the charge is made from further off). */
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
-            Kind.TAIL_SLAM, Kind.STOMP);
+            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

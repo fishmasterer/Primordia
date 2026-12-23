@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/shock_fan",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 90,
+ "tiers": 3,
+ "reach": 0.45,
+ "stats": {
+  "attack": 1,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:shock_fan",
+  "primordia:stun_touch"
+ ],
+ "unlock": {
+  "type": "space"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

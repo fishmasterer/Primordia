@@ -346,6 +346,11 @@ public final class JournalScenes {
                     step("Pick a tool and use it.", "Attack fires, use works tools.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)),
                     step("Hold the Lift beam over a creature.", "Attack sets it down again.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Charge at your pad.", "Or slowly, in daylight.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("minecraft:daylight_detector", Spot.RIGHT)))),
+            new Scene("space_weapons", List.of(
+                    step("Shoot down ships, or strip hulks.", "They teach weapon parts for your body.", item("primordia:launch_pad", Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Fire with [key:ability4].", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
+                    step("At 1 health it is knocked out.", "It lies there for a minute.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.05, Spot.ABOVE_RIGHT)),
+                    step("Greet it and win it over.", "Displays and food, as usual.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_MID), glyph("rapport", Spot.ABOVE_RIGHT)))),
             new Scene("colonies", List.of(
                     step("Use an Outpost Kit on a planet.", "Better planets hold more colonies.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),

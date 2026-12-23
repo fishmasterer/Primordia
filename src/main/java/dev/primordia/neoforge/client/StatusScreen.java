@@ -34,6 +34,10 @@ public class StatusScreen extends Screen {
             case SPIT -> "ability_spit";
             case QUILLS -> "ability_quills";
             case ACID -> "ability_acid";
+            case BEAM -> "ability_beam";
+            case RAIL -> "ability_rail";
+            case STUN -> "ability_stun";
+            case SPARKS -> "ability_sparks";
         };
     }
     private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};

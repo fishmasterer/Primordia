@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Ranged attacks (Nest system design, "Ranged parts: few shots, each one meant"): three shots, each from one part, all
- * on the Spit key. The rules that keep them from being spam, for players, wild creatures and companions alike:
+ * Ranged attacks (Nest system design, "Ranged parts: few shots, each one meant"): each from one part, all on the Spit
+ * key. The Space stage adds four ({@link WeaponRules}): two that kill and two that only stun. The rules that keep them
+ * from being spam, for players, wild creatures and companions alike:
  *
  * <ul>
  *   <li>One shot to a body. With more than one ranged part fitted, the first in the body's list is live and the others
@@ -29,7 +30,15 @@ public enum Shot {
     /** Quill back: three quills in a fan. All three only land up close. */
     QUILLS("primordia:quill_shot", "Quill fan", Kind.QUILL_FAN, 160, 3, 0.8, 10),
     /** Acid sac: a slow glob in a high arc that leaves a pool. */
-    ACID("primordia:acid_gland", "Acid lob", Kind.ACID_LOB, 240, 1, 1.2, 14);
+    ACID("primordia:acid_gland", "Acid lob", Kind.ACID_LOB, 240, 1, 1.2, 14),
+    /** Beam organ (Space): one fast, flat bolt of light. */
+    BEAM("primordia:beam_organ", "Beam", Kind.BEAM, 100, 1, 1.3, 18, 3.0, false),
+    /** Rail spine (Space): a long wind-up anyone can spoil, then a spike that keeps its force all the way. */
+    RAIL("primordia:rail_spine", "Rail spike", Kind.RAIL, 240, 1, 3.0, 28, 3.4, false),
+    /** Stun gland (Space): a slow charge that stuns and never kills. */
+    STUN("primordia:stun_gland", "Stun bolt", Kind.STUN_BOLT, 120, 1, 1.5, 14, 1.4, true),
+    /** Shock fan (Space): three sparks for close by, which stun and never kill. */
+    SPARKS("primordia:shock_fan", "Shock fan", Kind.STUN_FAN, 160, 3, 0.8, 8, 1.4, true);
 
     /** The passive ability a part grants for it. */
     public final String ability;
@@ -41,8 +50,16 @@ public enum Shot {
     public final double damage;
     /** The furthest target it is worth firing at, blocks. */
     public final double range;
+    /** How fast a Space shot flies, blocks per tick; 0 for the three older shots, which each fly their own way. */
+    public final double speed;
+    /** It stuns: it never takes the last point of health ({@link WeaponRules}). */
+    public final boolean stuns;
 
     Shot(String ability, String displayName, Kind kind, int cooldownTicks, int count, double damage, double range) {
+        this(ability, displayName, kind, cooldownTicks, count, damage, range, 0, false);
+    }
+
+    Shot(String ability, String displayName, Kind kind, int cooldownTicks, int count, double damage, double range, double speed, boolean stuns) {
         this.ability = ability;
         this.displayName = displayName;
         this.kind = kind;
@@ -50,6 +67,8 @@ public enum Shot {
         this.count = count;
         this.damage = damage;
         this.range = range;
+        this.speed = speed;
+        this.stuns = stuns;
     }
 
     // ---- which one -------------------------------------------------------------------------------------------
@@ -63,7 +82,16 @@ public enum Shot {
     /** The shot a part gives, by its own abilities. */
     public static boolean isRanged(Collection<String> partAbilities) { return of(partAbilities).isPresent(); }
 
-    public static boolean isShot(Kind k) { return k == Kind.SPIT || k == Kind.QUILL_FAN || k == Kind.ACID_LOB || k == Kind.EARTH; }
+    public static boolean isShot(Kind k) { return k == Kind.EARTH || byKind(k).isPresent(); }
+
+    /** The shot wound up as this move, or empty. */
+    public static Optional<Shot> byKind(Kind k) {
+        for (Shot s : values()) if (s.kind == k) return Optional.of(s);
+        return Optional.empty();
+    }
+
+    /** One of the Space stage's weapon parts, with a bolt of its own look and a limit on what it does to players. */
+    public boolean fromSpace() { return speed > 0; }
 
     /** What a part adds to a body that has {@code already}: everything, but no second shot. */
     public static Collection<String> live(Collection<String> already, Collection<String> partAbilities) {
@@ -98,18 +126,21 @@ public enum Shot {
         return 1 - 0.5 * Math.max(0, Math.min(1, (blocks - FULL) / (FAR - FULL)));
     }
 
+    /** What is left of this shot's hit after flying {@code blocks}: a rail spike loses nothing. */
+    public double left(double blocks) { return this == RAIL ? 1 : falloff(blocks); }
+
     /** Ticks of warning from a player, the same as a pack creature's. */
     public int tell() { return kind.weight.tell(MoveRules.Tempo.TAME); }
 
-    /** A hit taken in a heavy tell spoils the shot. */
-    public static boolean spoiledBy(Kind k, double damage) { return isShot(k) && k.weight == Weight.HEAVY && damage > 0; }
+    /** A hit taken in a heavy or longer tell spoils the shot. */
+    public static boolean spoiledBy(Kind k, double damage) { return isShot(k) && k.weight != Weight.LIGHT && damage > 0; }
 
     /** Everything one shot does to a target that takes all of it, standing in the pool to the end. */
     public double full(double attack) {
         double hits = hit(attack) * count;
         return switch (this) {
             case SPIT -> hits + Math.min(cooldownTicks, CombatRules.SPIT_POISON_TICKS) / 25.0; // Poison I: 1 every 25 ticks
-            case QUILLS -> hits;
+            case QUILLS, BEAM, RAIL, STUN, SPARKS -> hits;
             case ACID -> hits + Math.max(MIN_DAMAGE / 2, attack * POOL_DAMAGE) * (POOL_TICKS / POOL_EVERY);
         };
     }

@@ -79,7 +79,7 @@ public final class PlayerShots {
         double attack = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * ActiveAbilities.power(p, ActiveAbility.SPIT.effect);
         SpitGlob.launch(p, w.shot(), aim(p, w.shot()), attack);
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.PLAYERS, 1.0f,
+        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.sound(w.shot()), SoundSource.PLAYERS, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale())));
     }
 
@@ -105,7 +105,7 @@ public final class PlayerShots {
 
     /** The body gathers itself; for a lob, dots along the arc it would take now, seen by the shooter. */
     private static void preview(ServerPlayer p, Shot s) {
-        p.serverLevel().sendParticles(s == Shot.QUILLS ? ParticleTypes.CRIT : ParticleTypes.ITEM_SLIME, p.getX(), p.getY(0.8), p.getZ(), 2, 0.25, 0.15, 0.25, 0);
+        p.serverLevel().sendParticles(s == Shot.QUILLS || s == Shot.RAIL ? ParticleTypes.CRIT : s.fromSpace() ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.ITEM_SLIME, p.getX(), p.getY(0.8), p.getZ(), 2, 0.25, 0.15, 0.25, 0);
         if (s != Shot.ACID) return;
         Vec3 at = p.getEyePosition().add(0, -0.1, 0), to = aim(p, s), v = SpitGlob.lob(at, to);
         int ticks = Shot.lobTicks(to.subtract(at).horizontalDistance());

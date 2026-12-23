@@ -23,7 +23,15 @@ public final class SignatureMoves {
         MAUL(Kind.MAUL, "Maul", "bites for 1.5x on an open or soft target"),
         NIP(Kind.NIP, "Nip", "nips, a light bite that pulls its target's attention for 2 s"),
         QUILL_FAN(Kind.QUILL_FAN, "Quill fan", "looses three quills, and up close all of them land"),
-        ACID_LOB(Kind.ACID_LOB, "Acid lob", "lobs acid that leaves a burning pool");
+        ACID_LOB(Kind.ACID_LOB, "Acid lob", "lobs acid that leaves a burning pool"),
+        BEAM(Kind.BEAM, "Beam", "fires a fast bolt of light"),
+        RAIL(Kind.RAIL, "Rail spike", "winds up long and fires a spike that carries far"),
+        STUN_BOLT(Kind.STUN_BOLT, "Stun bolt", "stuns from afar and never kills"),
+        STUN_FAN(Kind.STUN_FAN, "Shock fan", "throws three sparks that stun and never kill"),
+        CLEAVE(Kind.CLEAVE, "Cleave", "cuts across everything in front of it"),
+        HAMMER(Kind.HAMMER, "Hammer blow", "knocks its target back"),
+        STUN_JAB(Kind.STUN_JAB, "Stun jab", "stuns its target and never kills it"),
+        STUN_SWEEP(Kind.STUN_SWEEP, "Shock sweep", "stuns everything in front of it and never kills");
 
         public final Kind kind;
         public final String displayName, effect;
@@ -36,6 +44,12 @@ public final class SignatureMoves {
 
         /** A shot recharges on its own time and is fired by the body's own choice of moves, not on the signature's clock. */
         public boolean isShot() { return Shot.isShot(kind); }
+
+        /** The signature that makes this move, or empty. */
+        public static java.util.Optional<Signature> of(Kind k) {
+            for (Signature s : values()) if (s.kind == k) return java.util.Optional.of(s);
+            return java.util.Optional.empty();
+        }
 
         public static Signature of(int ordinal) {
             Signature[] all = values();
@@ -60,12 +74,13 @@ public final class SignatureMoves {
     /** The signature move a body has. */
     public static Signature of(MoveRules.Body body) {
         if (body.has(Kind.PIN)) return Signature.PIN;
+        for (Kind k : WeaponRules.MELEE) if (body.has(k)) return Signature.of(k).orElseThrow();
         if (body.has(Kind.GORE_SWEEP)) return Signature.GORE_SWEEP;
         if (body.has(Kind.CHARGE)) return Signature.CHARGE;
         if (body.has(Kind.TAIL_SLAM)) return Signature.TAIL_SLAM;
         if (body.sides().front() || body.sides().rear()) return Signature.STAND_GUARD;
         var shot = Shot.of(body.abilities()).orElse(null);
-        if (shot != null) return switch (shot) { case SPIT -> Signature.SPIT; case QUILLS -> Signature.QUILL_FAN; case ACID -> Signature.ACID_LOB; };
+        if (shot != null) return Signature.of(shot.kind).orElseThrow();
         if (body.abilities().contains(Abilities.INTIMIDATE)) return Signature.ROAR;
         if (body.abilities().contains(Abilities.BITE) || body.has(Kind.DOUBLE_SWIPE) || body.has(Kind.CRUNCH)) return Signature.MAUL;
         return Signature.NIP;
@@ -76,9 +91,8 @@ public final class SignatureMoves {
         double gap = distance - selfRadius - targetRadius;
         return switch (s) {
             case CHARGE -> distance >= CHARGE_MIN && distance <= CHARGE_MAX;
-            case SPIT -> distance >= CreatureTactics.SPIT_MIN && distance <= Shot.SPIT.range;
-            case QUILL_FAN -> distance >= CreatureTactics.SPIT_MIN && distance <= Shot.QUILLS.range;
-            case ACID_LOB -> distance >= CreatureTactics.SPIT_MIN && distance <= Shot.ACID.range;
+            case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN ->
+                    distance >= CreatureTactics.SPIT_MIN && distance <= Shot.byKind(s.kind).orElseThrow().range;
             case ROAR -> gap <= CreatureTactics.ROAR_RANGE;
             case STAND_GUARD -> gap <= 6;
             case TAIL_SLAM -> gap <= MoveRules.shape(Kind.TAIL_SLAM).reach();

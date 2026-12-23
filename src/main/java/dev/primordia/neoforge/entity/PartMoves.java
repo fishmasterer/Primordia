@@ -209,12 +209,13 @@ final class PartMoves {
         double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
         playStrikeSound(k);
         boolean any = false;
+        var source = Stuns.blow(c.damageSources().mobAttack(c), k);
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1), this::isFoe)) {
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if (k == Kind.STOMP && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
-            if (!e.hurt(c.damageSources().mobAttack(c), (float) attack)) continue;
+            if (!e.hurt(source, (float) attack)) continue;
             any = true;
             hit.add(e);
             push(e, k);
@@ -240,13 +241,13 @@ final class PartMoves {
         switch (k) {
             case SHOVE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.5f);
             case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
-            case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
+            case GORE_SWEEP, DOUBLE_SWIPE, CLEAVE, HAMMER, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP || k == Kind.HAMMER ? 0.6f : 1.1f);
             case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.6f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
             case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}
         }
-        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM)) {
+        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
             double yaw = Math.toRadians(c.combat().lockedYaw() + (k == Kind.TAIL_SLAM ? 180 : 0)), d = c.getBbWidth() / 2 + 1;
             sl.sendParticles(ParticleTypes.SWEEP_ATTACK, c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
         }

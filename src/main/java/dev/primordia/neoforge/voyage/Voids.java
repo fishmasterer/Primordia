@@ -338,6 +338,8 @@ public final class Voids {
         private boolean gloam;
         /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
         private boolean gaveUp;
+        /** It has fired at somebody: only a ship that fights teaches a weapon part ({@link dev.primordia.neoforge.progress.SpaceParts}). */
+        private boolean fought;
 
         /** Its engines are stopped: it drops what it carries, as if brought down, and leaves the fight. Once. */
         void giveUp(@Nullable ServerPlayer by) {
@@ -696,6 +698,7 @@ public final class Voids {
             }
             if (can) {
                 charging = 0;
+                fought = true;
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
                 readyAt = sl.getGameTime() + spec.fireTicks() - spec.windupTicks(); // the charge is part of the time between shots, as the kind's file and FightModel count it
                 if (random.nextDouble() < spec.accuracy()) {
@@ -833,6 +836,7 @@ public final class Voids {
                 if (by != null) {
                     downed(by);
                     dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : ring >= 0 ? ring : Planets.at(sl).map(Planet::ring).orElse(1), by);
+                    if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
                 }
             }

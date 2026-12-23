@@ -2,8 +2,12 @@ package dev.primordia.core;
 
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.CreatureTactics;
+import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
+import dev.primordia.core.companion.WeaponRules;
+import dev.primordia.core.social.Reputation;
+import dev.primordia.core.social.SocialRules;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -61,6 +65,19 @@ public final class ShotTests {
             check("lob to " + flat + ", " + dy + " lands at " + x + ", " + y, Math.abs(x - flat) < 1e-6 && Math.abs(y - dy) < 1e-6);
             check("in time and in an arc: " + ticks + " ticks, " + top + " high", ticks < Shot.LIFE_TICKS && ticks >= 16 && top > dy + 0.5);
         }
+
+        // The Space stage's four, and stunning (WeaponRules).
+        check("a hit spoils a rail spike but not a beam", Shot.spoiledBy(MoveRules.Kind.RAIL, 1) && !Shot.spoiledBy(MoveRules.Kind.BEAM, 1));
+        check("a rail spike loses nothing on the way, a beam does", Shot.RAIL.left(28) == 1 && Shot.BEAM.left(18) == 0.75);
+        for (Shot s : Shot.values()) check(s + " stuns as its move does", s.stuns == s.kind.stuns() && Shot.byKind(s.kind).orElseThrow() == s);
+        check("a stun leaves one point", WeaponRules.takes(50, 20, 0) == 19 && WeaponRules.fells(50, 20, 0) && WeaponRules.takes(5, 20, 0) == 5 && !WeaponRules.fells(5, 20, 0));
+        check("and takes absorption first", WeaponRules.takes(50, 20, 4) == 23 && !WeaponRules.fells(20, 20, 4));
+        check("even at one point it fells and takes nothing", WeaponRules.takes(5, 1, 0) == 0 && WeaponRules.fells(5, 1, 0));
+        int usual = WeaponRules.goal(Reputation.Band.NEUTRAL, false);
+        check("half as much again for a kind that hates you, or an alpha, and once for both", usual == SocialRules.RAPPORT_GOAL
+                && WeaponRules.goal(Reputation.Band.HOSTILE, false) == usual * 3 / 2 && WeaponRules.goal(Reputation.Band.HOSTILE, true) == usual * 3 / 2);
+        var twoBlows = new MoveRules.Body(List.of(MoveRules.Kind.CLEAVE, MoveRules.Kind.STUN_SWEEP), MoveRules.Sides.PLAIN);
+        check("holding back picks the blow that stuns", HeavyMoves.of(twoBlows, false, true) == MoveRules.Kind.STUN_SWEEP && HeavyMoves.of(twoBlows, false, false) == MoveRules.Kind.CLEAVE);
 
         // Where a shooter stands.
         check("backs off, holds, closes in", Shot.step(3) == -1 && Shot.step(7) == 0 && Shot.step(12) == 1);
