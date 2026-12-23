@@ -131,6 +131,35 @@ public final class EmpireYards {
         return true;
     }
 
+    /**
+     * The player's own ship at this empire's post with a tank that isn't full, if the post sells energy: one that trades
+     * with the town and doesn't fill it free (allies and friends do that by themselves, {@link ShipTools#atPort}).
+     */
+    private static Optional<ShipEntity> thirsty(ServerPlayer p, String empireId) {
+        Optional<dev.primordia.core.civ.Town> town = Voyage.town(p);
+        if (town.isEmpty()) return Optional.empty();
+        var stance = Empires.relation(p.server, town.get().id(), empireId).stance();
+        return Jumps.body(p).filter(s -> s.level() == p.level() && ShipTools.postAt(p.serverLevel(), s).filter(empireId::equals).isPresent()
+                && ShipTools.record(s).map(r -> r.hundredths() < r.full()).orElse(false) && !ShipTools.atPort(p.serverLevel(), s)
+                && dev.primordia.core.voyage.ship.StarTravel.refill(false, stance == Stance.ALLIED, dev.primordia.core.voyage.EmpireRules.trades(stance))
+                == dev.primordia.core.voyage.ship.StarTravel.Refill.PAID);
+    }
+
+    private static int refillPrice(ShipEntity s) {
+        return ShipTools.record(s).map(r -> dev.primordia.core.voyage.ship.StarTravel.refillPrice(r.design().shipClass(), r.hundredths(), r.full())).orElse(0);
+    }
+
+    /** Pays for the ship at the post to have its tank filled, priced by how empty it is (Spore's energy refill). */
+    static boolean refill(ServerPlayer p, String empireId, Empire e) {
+        Optional<ShipEntity> s = thirsty(p, empireId);
+        if (s.isEmpty()) return false;
+        int price = refillPrice(s.get());
+        if (refused(p, e, Money.balance(p) < price ? Optional.of("no_money") : Optional.empty()) || !Money.pay(p, price, MoneyRules.REFILL)) return false;
+        ShipTools.record(s.get()).ifPresent(r -> ShipTools.setEnergy(s.get(), r.full()));
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.refilled", s.get().design().name());
+        return true;
+    }
+
     private static boolean refused(ServerPlayer p, Empire e, Optional<String> no) {
         no.ifPresent(code -> Notify.bar(p, Notify.Tone.NOTE, "voyage.hail.no." + code, e.name()));
         return no.isPresent();
@@ -147,6 +176,12 @@ public final class EmpireYards {
             m.putInt("Price", price(s));
             m.putString("No", money < price(s) ? "no_money" : "");
             t.put("Mend", m);
+        });
+        thirsty(p, empireId).ifPresent(s -> {
+            CompoundTag m = new CompoundTag();
+            m.putInt("Price", refillPrice(s));
+            m.putString("No", money < refillPrice(s) ? "no_money" : "");
+            t.put("Refill", m);
         });
         t.put("Tools", tools(e.trait(), part -> tool(p, town, place, empireId, part, found, money).orElse("")));
         return t;

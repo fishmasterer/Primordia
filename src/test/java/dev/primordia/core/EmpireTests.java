@@ -214,10 +214,11 @@ public final class EmpireTests {
         choices.add(new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 8, 10, 5));
         choices.add(new EmpireJob(EmpireJob.Kind.CONTACT, "p:a", 1, 10, 5));
         choices.add(new EmpireJob(EmpireJob.Kind.ESCORT, "x", 1, 10, 5));
+        check("every kind of job is in the game now", java.util.Arrays.stream(EmpireJob.Kind.values()).allMatch(k -> k.live));
         for (long seed = 1; seed <= 30; seed++) {
             List<EmpireJob> open = new ArrayList<>();
             for (int i = 0; i < EmpireJob.OPEN; i++) open.add(EmpireJob.next(seed, i, choices, open).orElseThrow());
-            check("three jobs of three kinds, none of a kind that isn't in the game: " + open, open.stream().map(EmpireJob::kind).distinct().count() == 3 && open.stream().allMatch(j -> j.kind().live));
+            check("three jobs of three kinds: " + open, open.stream().map(EmpireJob::kind).distinct().count() == 3);
             check("the same draw each time", EmpireJob.next(seed, 0, choices, List.of()).equals(EmpireJob.next(seed, 0, choices, List.of())));
         }
         check("nothing left to offer, nothing offered", EmpireJob.next(1, 1, choices.subList(12, 13), choices.subList(12, 13)).isEmpty());

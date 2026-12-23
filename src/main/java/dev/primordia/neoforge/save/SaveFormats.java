@@ -225,6 +225,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_wild_events} (WildEventData): cooldowns by area and kind, events in progress, Starfall Shards. */
+    public static final Migrations<CompoundTag> WILD_EVENTS = Versioned.nbt("wild_events")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())
@@ -653,6 +658,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_sickness} (Sicknesses): the sick planets, and when each town's reach last fell sick. */
+    public static final Migrations<CompoundTag> SICKNESS = Versioned.nbt("sickness")
             .step(0, Versioned.introduced())
             .build();
 

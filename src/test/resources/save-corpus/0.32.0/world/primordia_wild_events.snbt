@@ -1,0 +1,27 @@
+{
+    DataVersion: 1,
+    LastDay: {
+        "0,0|night_lurker": 12L,
+        "-3,2|visitors": 10L
+    },
+    Running: [
+        {
+            Area: "0,0",
+            Creatures: [
+                "7c105658-b46a-46e6-b982-cf982730ff01"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 245000L,
+            Kind: "night_lurker",
+            Pos: [I; 12, 70, -40],
+            Started: 240000L
+        }
+    ],
+    Shards: [
+        {
+            Dim: "minecraft:overworld",
+            Placed: 239000L,
+            Pos: [I; 30, 68, 25]
+        }
+    ]
+}
