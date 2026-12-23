@@ -6,6 +6,8 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.people.Camp;
 import dev.primordia.core.galaxy.people.CampKit;
+import dev.primordia.core.galaxy.people.City;
+import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.Memory;
 import dev.primordia.core.galaxy.people.PeopleRules;
 import dev.primordia.core.galaxy.people.PeopleSim;
@@ -92,6 +94,9 @@ public final class PlanetPeoples {
             skipped.get().clear();
         });
         PeopleMembers.register();
+        PlanetCities.register();
+        PlanetCitizens.register();
+        PlanetRoads.register();
     }
 
     static boolean on() {
@@ -144,6 +149,10 @@ public final class PlanetPeoples {
             PlanetPeople p = found.get();
             // Its dawns pass only while someone is in its star system.
             boolean here = PlanetId.ofDimension(p.planet()).map(id -> starsWithPlayers.contains(id.star())).orElse(false);
+            if (p.cities().isPresent()) {
+                PlanetCities.tick(level, p, here, today);
+                continue;
+            }
             List<PeopleSim.Event> events = List.of();
             if (here && p.day() < today) {
                 PeopleSim.Result r = PeopleSim.catchUp(p, today, PeopleRules.lands(level.recipe(), p));
@@ -234,6 +243,7 @@ public final class PlanetPeoples {
     /** The name of the camp a member belongs to, or "" for anything else. */
     public static String campName(Entity e) {
         if (e.getServer() == null) return "";
+        if (PlanetCitizens.isCitizen(e)) return PlanetCitizens.cityOf(e).map(dev.primordia.core.galaxy.people.City::name).orElse("");
         return PeopleMembers.tagOf(e).flatMap(t -> of(e.getServer(), t.planet()).filter(p -> t.camp() < p.camps().size()).map(p -> p.camps().get(t.camp()).name())).orElse("");
     }
 
@@ -250,7 +260,7 @@ public final class PlanetPeoples {
     public static boolean near(Level level, BlockPos pos, int range) {
         if (!(level instanceof PlanetLevel) || level.getServer() == null) return false;
         return of(level.getServer(), level.dimension().location().toString())
-                .map(p -> p.camps().stream().anyMatch(c -> horizontal(pos.getX() + 0.5, pos.getZ() + 0.5, c) <= range)).orElse(false);
+                .map(p -> p.camps().stream().anyMatch(c -> horizontal(pos.getX() + 0.5, pos.getZ() + 0.5, c) <= range) || PlanetCities.near(p, pos.getX(), pos.getZ(), pos.getX(), pos.getZ(), range)).orElse(false);
     }
 
     /** Whether a spot is in any camp's held ground; lean, as fluids ask it each time they spread on a planet. */
@@ -259,7 +269,7 @@ public final class PlanetPeoples {
         PlanetPeople p = PlanetPeoplesData.get(level.getServer()).get().get(level.dimension().location().toString());
         if (p == null) return false;
         for (Camp c : p.camps()) if (PeopleRules.held(c, pos.getX() + 0.5, pos.getZ() + 0.5)) return true;
-        return false;
+        return PlanetCities.at(p, pos.getX() + 0.5, pos.getZ() + 0.5) != null;
     }
 
     /** Fluid never flows into held ground from outside it: lava or water poured by the ring stays out. */
@@ -314,15 +324,19 @@ public final class PlanetPeoples {
             int dx = Math.max(0, Math.max(minX - c.x(), c.x() - (minX + 15))), dz = Math.max(0, Math.max(minZ - c.z(), c.z() - (minZ + 15)));
             if (dx * dx + dz * dz <= PeopleRules.NO_COLONY * PeopleRules.NO_COLONY) return true;
         }
-        return false;
+        return PlanetCities.near(p.get(), minX, minZ, minX + 15, minZ + 15, CityRules.NO_COLONY);
     }
 
     private static boolean refused(Entity who, Level level, BlockPos pos) {
         if (!(who instanceof ServerPlayer p) || p.gameMode.isCreative()) return false;
         Optional<Camp> c = campAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
-        if (c.isEmpty()) return false;
-        Notify.bar(p, Notify.Tone.DANGER, "voyage.people.ground_held", c.get().name());
-        return true;
+        if (c.isPresent()) {
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.people.ground_held", c.get().name());
+            return true;
+        }
+        Optional<City> city = PlanetCities.cityAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        city.ifPresent(x -> Notify.bar(p, Notify.Tone.DANGER, "voyage.people.city_held", x.name()));
+        return city.isPresent();
     }
 
     private static void onBreak(BlockEvent.BreakEvent e) {
@@ -454,7 +468,7 @@ public final class PlanetPeoples {
         String team = team(pl.server, pl.getUUID());
         Optional<Camp> next = ensure(level).flatMap(p -> p.camps().stream().filter(c -> !c.seen().contains(team))
                 .min(java.util.Comparator.comparingDouble(c -> horizontal(pl.getX(), pl.getZ(), c))));
-        if (next.isEmpty()) return false;
+        if (next.isEmpty()) return PlanetCities.point(pl, level, team);
         double dx = next.get().x() + 0.5 - pl.getX(), dz = next.get().z() + 0.5 - pl.getZ();
         Notify.bar(pl, Notify.Tone.HINT, "voyage.people.lens_camp", (int) Math.round(Math.hypot(dx, dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));

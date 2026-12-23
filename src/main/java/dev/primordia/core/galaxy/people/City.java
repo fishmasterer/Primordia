@@ -13,7 +13,8 @@ import java.util.Map;
  *
  * @param index    its place among the planet's cities, from 0
  * @param x        the middle of its square
- * @param nation   the nation that holds it now, an index into {@link Cities#nations}
+ * @param founder  the nation that built it, an index into {@link Cities#nations}: its look, which stays
+ * @param nation   the nation that holds it now: its colour, which changes with it
  * @param size     how big it is built: a nation's first city is a walled {@link CitySize#CITY}, the others towns
  * @param wealth   what its work and trade have made, up to {@link CityRules#MOST_WEALTH}
  * @param garrison its guards, up to {@link CityRules#garrison}
@@ -24,7 +25,7 @@ import java.util.Map;
  * @param seen     teams that have seen it
  * @param memories what it remembers of each team, oldest first
  */
-public record City(int index, int x, int z, int nation, String name, CitySize size, int wealth, int garrison, int engines,
+public record City(int index, int x, int z, int founder, int nation, String name, CitySize size, int wealth, int garrison, int engines,
                    int wall, int y, int rows, List<String> seen, Map<String, List<Memory>> memories) {
     /** {@link #y} of a city with no blocks yet, and {@link #rows} of one that is all there. */
     public static final int UNBUILT = Integer.MIN_VALUE, DONE = -1;
@@ -43,16 +44,17 @@ public record City(int index, int x, int z, int nation, String name, CitySize si
     }
 
     public City builtTo(int groundY, int rowsDown) {
-        return new City(index, x, z, nation, name, size, wealth, garrison, engines, wall, groundY, rowsDown, seen, memories);
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, groundY, rowsDown, seen, memories);
     }
 
+    /** The same city in another nation's hands: it is painted over in that nation's colour, so its rows are laid again. */
     public City withNation(int n) {
-        return new City(index, x, z, n, name, size, wealth, garrison, engines, wall, y, rows, seen, memories);
+        return new City(index, x, z, founder, n, name, size, wealth, garrison, engines, wall, y, started() ? 0 : rows, seen, memories);
     }
 
     /** The same city with these numbers, each kept within what a city can have. */
     public City with(int wealth, int garrison, int engines, int wall) {
-        return new City(index, x, z, nation, name, size, clamp(wealth, CityRules.MOST_WEALTH), clamp(garrison, CityRules.garrison(size)),
+        return new City(index, x, z, founder, nation, name, size, clamp(wealth, CityRules.MOST_WEALTH), clamp(garrison, CityRules.garrison(size)),
                 clamp(engines, CityRules.ENGINES), clamp(wall, CityRules.WHOLE), y, rows, seen, memories);
     }
 
@@ -60,7 +62,7 @@ public record City(int index, int x, int z, int nation, String name, CitySize si
         if (seen.contains(team)) return this;
         List<String> s = new ArrayList<>(seen);
         s.add(team);
-        return new City(index, x, z, nation, name, size, wealth, garrison, engines, wall, y, rows, s, memories);
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, s, memories);
     }
 
     /** Remembers something a team did; one of a kind a day, so staying over a city is one panic and not many. */
@@ -72,7 +74,7 @@ public record City(int index, int x, int z, int nation, String name, CitySize si
         while (now.size() > CityRules.REMEMBERED) now.remove(0);
         Map<String, List<Memory>> all = new HashMap<>(memories);
         all.put(team, List.copyOf(now));
-        return new City(index, x, z, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, all);
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, all);
     }
 
     public boolean remembers(String team, String kind) {

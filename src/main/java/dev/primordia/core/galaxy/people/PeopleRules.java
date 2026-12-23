@@ -43,9 +43,11 @@ public final class PeopleRules {
     /** What each memory a ship brings weighs. Returning one lifted takes half the grudge back. */
     public static final int FROM_SKY = 10, SPEARS = -5, STOLE_ONE = -20, RETURNED = -STOLE_ONE / 2;
 
-    /** The record for a planet's people, as P1 dealt them; empty when the planet has none or has cities. */
+    /** The record for a planet's people, as P1 dealt them, camps or cities; empty when the planet has none. */
     public static Optional<PlanetPeople> found(PlanetRecipe planet) {
         PlanetCharacter c = planet.character();
+        Optional<Cities> cities = CityRules.found(planet);
+        if (cities.isPresent()) return Optional.of(new PlanetPeople(planet.id().dimension(), c.people().orElseThrow().seed(), -1, List.of(), List.of(), cities));
         if (c.tech() != PlanetCharacter.Tech.TRIBE || c.people().isEmpty()) return Optional.empty();
         PlanetCharacter.People p = c.people().get();
         List<Camp> camps = new ArrayList<>();

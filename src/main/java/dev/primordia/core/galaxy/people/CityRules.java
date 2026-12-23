@@ -91,7 +91,7 @@ public final class CityRules {
             String name = GivenNames.pick(planet, r.nextLong(), taken);
             taken.add(name);
             CitySize size = cities.stream().noneMatch(c -> c.nation() == nation) ? CitySize.CITY : CitySize.TOWN;
-            cities.add(new City(i, at.x(), at.z(), nation, name, size, 20 + r.nextInt(31), garrison(size), ENGINES, WHOLE,
+            cities.add(new City(i, at.x(), at.z(), nation, nation, name, size, 20 + r.nextInt(31), garrison(size), ENGINES, WHOLE,
                     City.UNBUILT, 0, List.of(), java.util.Map.of()));
         }
         return new Cities(cities, nations, pacts(nations.size(), seed), List.of(), 0, -1, Cities.Program.NONE);

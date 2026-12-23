@@ -92,6 +92,12 @@ public final class PeopleMembers {
     /** planet → its people's body. */
     private static final ServerScoped<Map<String, Optional<Genome>>> bodies = ServerScoped.of(HashMap::new); // memory-only: made again from the recipe
 
+    /** The body a planet's people wear. */
+    static Optional<Genome> body(PlanetLevel level) {
+        return bodies.get().computeIfAbsent(level.dimension().location().toString(), k -> level.recipe().character().people()
+                .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE)));
+    }
+
     static void register() {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
@@ -128,9 +134,9 @@ public final class PeopleMembers {
         return Optional.of(new Tag(t.getString(T_PLANET), t.getInt(T_CAMP), t.getBoolean(T_CHIEF), t.getBoolean(T_RAIDER)));
     }
 
-    /** Whether this is one of a planet's people. */
+    /** Whether this is one of a planet's people, of a camp or a city. */
     public static boolean isMember(Entity e) {
-        return e.getPersistentData().contains(TAG);
+        return e.getPersistentData().contains(TAG) || PlanetCitizens.isCitizen(e);
     }
 
     /** No longer one of them: a wild creature from now on. */
@@ -195,8 +201,7 @@ public final class PeopleMembers {
 
     @Nullable
     static CreatureEntity spawn(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire, boolean chief, boolean raider) {
-        Optional<Genome> body = bodies.get().computeIfAbsent(p.planet(), k -> level.recipe().character().people()
-                .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE)));
+        Optional<Genome> body = body(level);
         if (body.isEmpty()) return null;
         RandomSource rng = level.getRandom();
         int x = fire.getX() + rng.nextInt(13) - 6, z = fire.getZ() + rng.nextInt(13) - 6;
@@ -404,7 +409,7 @@ public final class PeopleMembers {
         if (!raiders.get().getOrDefault(key, List.of()).isEmpty()) return;
         double dx = from.x() - to.x(), dz = from.z() - to.z(), d = Math.max(1, Math.hypot(dx, dz));
         int sx = to.x() + (int) Math.round(dx / d * 40), sz = to.z() + (int) Math.round(dz / d * 40);
-        Optional<Genome> body = bodies.get().getOrDefault(p.planet(), Optional.empty());
+        Optional<Genome> body = body(level);
         if (body.isEmpty()) return;
         for (int i = 0; i < dev.primordia.core.galaxy.people.PeopleSim.RAID_PARTY; i++) {
             CreatureEntity r = place(level, p, to, body.get(), sx + i % 2 * 2, sz + i / 2 * 2, fire.getY() + 1, false, true);

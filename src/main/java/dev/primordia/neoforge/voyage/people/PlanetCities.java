@@ -1,0 +1,530 @@
+package dev.primordia.neoforge.voyage.people;
+
+import dev.primordia.core.civ.CityBuilder;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.core.claim.ChunkRef;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.people.Cities;
+import dev.primordia.core.galaxy.people.City;
+import dev.primordia.core.galaxy.people.CityLook;
+import dev.primordia.core.galaxy.people.CityRules;
+import dev.primordia.core.galaxy.people.CitySim;
+import dev.primordia.core.galaxy.people.Memory;
+import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.core.terrain.Ground;
+import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.war.CityEngines;
+import dev.primordia.neoforge.civ.war.EngineShots;
+import dev.primordia.neoforge.civ.war.SiegeEngineEntity;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.TerraChunks;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.worldgen.PlanetChanges;
+import dev.primordia.neoforge.worldgen.PlanetLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BellAttachType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+
+/**
+ * The cities of a planet's people in the world (docs/planet-peoples.md, "Cities"; brief P6-a). The record in
+ * {@link PlanetPeoplesData} is the truth: a city is stamped a few rows a pass once a player comes near, its citizens
+ * ({@link PlanetCitizens}) and its carts and war parties ({@link PlanetRoads}) are views of it. The home world's rival
+ * cities lend their plans and their townsfolk's day, and nothing here reads or writes their data.
+ */
+public final class PlanetCities {
+    private PlanetCities() {}
+
+    /** In blocks: how far a wall engine reaches at a ship, and how far off engines are shown. */
+    static final int GUN_RANGE = 64, GUNS_SHOWN = 160;
+    /** Ticks a city stares at a ship, or stays indoors after a fright. */
+    static final int STARES = 60 * 20, HIDES = 60 * 20;
+
+    /** A ship by a city now: since when, how long it has hung low over it, and whether its crew has been told. */
+    private static final class Visit {
+        long since;
+        int low;
+    }
+
+    /** What a city is doing about ships, until a tick: staring at one, or indoors. */
+    record Mood(CityRules.Welcome how, @Nullable UUID ship, long until) {}
+
+    private record Built(int nation, CityBuilder.Plan plan) {}
+
+    private static final ServerScoped<Map<String, Visit>> visits = ServerScoped.of(HashMap::new); // memory-only: which ship is where now, by city|ship
+    private static final ServerScoped<Map<String, Mood>> moods = ServerScoped.of(HashMap::new); // memory-only: a minute's behaviour
+    private static final ServerScoped<Map<String, Built>> plans = ServerScoped.of(HashMap::new); // memory-only: a cache of plans being stamped
+    private static final ServerScoped<Map<String, List<UUID>>> engines = ServerScoped.of(HashMap::new); // memory-only: engines shown now, never saved
+    private static final ServerScoped<Map<String, Integer>> towers = ServerScoped.of(HashMap::new); // memory-only: how much of a tower was last seen to stand
+    private static final ServerScoped<Set<String>> skipped = ServerScoped.of(HashSet::new); // memory-only: a log line each
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            visits.get().clear();
+            moods.get().clear();
+            plans.get().clear();
+            engines.get().clear();
+            towers.get().clear();
+            skipped.get().clear();
+        });
+    }
+
+    static String key(PlanetPeople p, City c) {
+        return PeopleMembers.key(p.planet(), c.index());
+    }
+
+    /** Changes one city of a planet, if there is such a city. */
+    static void edit(MinecraftServer server, String planet, int city, UnaryOperator<City> change) {
+        PlanetPeoples.of(server, planet).filter(p -> p.cities().isPresent() && city >= 0 && city < p.cities().get().cities().size())
+                .ifPresent(p -> PlanetPeoples.put(server, p.withCities(p.cities().get().city(city, change))));
+    }
+
+    static City now(MinecraftServer server, PlanetPeople p, int city) {
+        return PlanetPeoples.of(server, p.planet()).flatMap(PlanetPeople::cities).orElseThrow().cities().get(city);
+    }
+
+    // ---- once a second ----------------------------------------------------------------------------------------
+
+    static void tick(PlanetLevel level, PlanetPeople p, boolean watched, long today) {
+        MinecraftServer server = level.getServer();
+        if (watched && p.day() < today) {
+            int[] works = CityRules.vents(p.cities().orElseThrow(), Climates.vents(server, p.planet()));
+            boolean[] vents = new boolean[works.length];
+            for (int i = 0; i < works.length; i++) vents[i] = works[i] >= 0;
+            CitySim.Caught c = CitySim.catchUp(p, today, vents, PrimordiaConfig.get(PrimordiaConfig.PEOPLES_REACH_SPACE));
+            p = c.people();
+            PlanetPeoples.put(server, p);
+            tell(level, p, c.events());
+        }
+        if (level.players().isEmpty()) {
+            for (City c : p.cities().orElseThrow().cities()) hide(level, p, c);
+            PlanetRoads.hide(level);
+            return;
+        }
+        for (int i = 0; i < p.cities().orElseThrow().cities().size(); i++) city(level, p, now(server, p, i));
+        p = PlanetPeoples.of(server, p.planet()).orElseThrow();
+        if (PlanetPeoples.on()) {
+            tower(level, p);
+            PlanetRoads.tick(level, p);
+        } else PlanetRoads.hide(level);
+    }
+
+    private static void city(PlanetLevel level, PlanetPeople p, City c) {
+        double near = nearestPlayer(level, c);
+        if (!c.built() && PlanetPeoples.on() && near <= CityRules.BUILD_RANGE) {
+            stamp(level, p, c);
+            c = now(level.getServer(), p, c.index());
+        }
+        if (!c.built() || !PlanetPeoples.on()) {
+            hide(level, p, c);
+            return;
+        }
+        for (ServerPlayer pl : level.players()) {
+            String team = PlanetPeoples.team(level.getServer(), pl.getUUID());
+            if (out(c, pl.getX(), pl.getZ()) > CityRules.SHOW || c.seen().contains(team)) continue;
+            c = c.seenBy(team);
+            edit(level.getServer(), p.planet(), c.index(), x -> x.seenBy(team));
+            Notify.bar(pl, Notify.Tone.NEWS, "voyage.people.city_seen", c.name(), people(p.cities().orElseThrow(), c.nation()));
+        }
+        ships(level, p, c);
+        PlanetCitizens.tick(level, p, now(level.getServer(), p, c.index()), near, moods.get().get(key(p, c)));
+    }
+
+    static double nearestPlayer(ServerLevel level, City c) {
+        double best = Double.MAX_VALUE;
+        for (ServerPlayer pl : level.players()) if (!pl.isSpectator()) best = Math.min(best, Math.hypot(pl.getX() - c.x() - 0.5, pl.getZ() - c.z() - 0.5));
+        return best;
+    }
+
+    private static void hide(PlanetLevel level, PlanetPeople p, City c) {
+        PlanetCitizens.hide(level, key(p, c));
+        lower(level, key(p, c));
+        moods.get().remove(key(p, c));
+        visits.get().keySet().removeIf(k -> k.startsWith(key(p, c) + "|"));
+    }
+
+    /** What the people of a nation are called: by its first city, whoever holds that now. */
+    static String people(Cities all, int nation) {
+        return all.cities().stream().filter(c -> c.founder() == nation).findFirst().map(City::name).orElse("");
+    }
+
+    /** Tells everyone in the star system what a dawn, or a fight, brought. */
+    static void tell(PlanetLevel level, PlanetPeople p, List<CitySim.Event> events) {
+        if (events.isEmpty()) return;
+        MinecraftServer server = level.getServer();
+        String star = PlanetId.ofDimension(p.planet()).map(PlanetId::star).orElse("");
+        List<UUID> here = server.getPlayerList().getPlayers().stream().filter(pl -> Integer.toString(Galaxies.at(pl).address()).equals(star)).map(ServerPlayer::getUUID).toList();
+        Cities all = p.cities().orElseThrow();
+        for (CitySim.Event e : events) {
+            String from = e.from() < all.cities().size() ? all.cities().get(e.from()).name() : "", to = e.to() < all.cities().size() ? all.cities().get(e.to()).name() : "";
+            switch (e.kind()) {
+                case CART -> {}
+                case MARCH -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.war_party", e.amount(), from, to);
+                case HELD -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.city_stood", to, from);
+                case FELL -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.city_fell", to, people(all, all.cities().get(e.to()).nation()));
+                case WAR -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.nations_fall_out", people(all, e.from()), people(all, e.to()));
+                case UNITED -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.united", people(all, e.from()));
+                case PROGRAM -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.program", from);
+                case SPACE -> Notify.newsAll(server, here, Notify.Tone.NEWS, "voyage.people.reached_space", from);
+            }
+        }
+    }
+
+    // ---- building ---------------------------------------------------------------------------------------------
+
+    /**
+     * Lays the next rows of a city, west to east across its held ground, as far as it is loaded: the plan's own rows,
+     * and round them the ring it keeps. Every chunk of it becomes somebody's for prune, and every column is marked as
+     * used, so neither a ship's sculpting nor a colony's turning ground touches it.
+     */
+    static void stamp(PlanetLevel level, PlanetPeople p, City c) {
+        int held = CityRules.held(c), rows = 2 * held + 1;
+        if (!c.started()) {
+            for (ChunkRef ch : RivalCityWorld.chunks(p.planet(), c.x(), c.z(), held))
+                if (Claims.map(level.getServer()).ownerAt(ch).isPresent()) {
+                    if (skipped.get().add(key(p, c))) LOG.warn("Primordia: city {} of {} is not built: claimed land lies under it (chunk {}, {})", c.index(), p.planet(), ch.x(), ch.z());
+                    return;
+                }
+            c = c.builtTo(ground(level, c), 0);
+        }
+        int from = c.rows(), x0 = c.x() - held;
+        // Its last pass grades the land round it, which takes all of that loaded.
+        if (from >= rows) {
+            int half = RivalCityLayout.footprint(c.size()) - 1;
+            if (!RivalCityWorld.loaded(level, c.x(), c.z(), half + RivalCityLayout.TAPER)) return;
+            RivalCityWorld.taper(level, blocks(level, c), half);
+            done(level, p, c, City.DONE);
+            plans.get().remove(key(p, c));
+            return;
+        }
+        boolean watched = nearestPlayer(level, c) <= RivalCityLayout.WATCHED;
+        int to = from, most = Math.min(rows, from + RivalCityLayout.rowsPerPass(watched) / 2);
+        while (to < most && strip(level, x0 + to, c.z(), held)) to++;
+        if (to == from) return;
+        City now = c;
+        Built b = plans.get().get(key(p, c));
+        if (b == null || b.nation() != c.nation())
+            plans.get().put(key(p, c), b = new Built(c.nation(), CityLook.plan(p.cities().orElseThrow().city(c.index(), x -> now), c, level.recipe(), p.seed())));
+        int half = b.plan().half;
+        int first = Math.max(0, from - (held - half)), last = Math.min(2 * half + 1, to - (held - half));
+        if (first < last) RivalCityWorld.stampRows(level, blocks(level, c), b.plan(), first, last);
+        if (from <= held && held < to) bell(level, c);
+        for (int r = from; r < to; r++)
+            for (int z = c.z() - held; z <= c.z() + held; z++) {
+                BlockPos at = new BlockPos(x0 + r, c.y(), z);
+                TerraChunks.used(level, at);
+                if (r == from || ((x0 + r) & 15) == 0) if (z == c.z() - held || (z & 15) == 0) PlanetChanges.changed(level, level.getChunkAt(at));
+            }
+        done(level, p, c, to);
+    }
+
+    private static void done(PlanetLevel level, PlanetPeople p, City c, int rows) {
+        edit(level.getServer(), p.planet(), c.index(), x -> x.builtTo(c.y(), rows));
+    }
+
+    /** Whether one row of a city's held ground is loaded. */
+    private static boolean strip(ServerLevel level, int x, int z, int held) {
+        for (int cz = (z - held) >> 4; cz <= (z + held) >> 4; cz++) if (!level.hasChunk(x >> 4, cz)) return false;
+        return true;
+    }
+
+    /** The height of a city's square, from the recipe alone: its ground need not be loaded to know it. */
+    static int ground(PlanetLevel level, City c) {
+        Ground ground = new Ground(level.recipe().script());
+        List<RivalCityLayout.Sample> samples = new ArrayList<>();
+        for (int[] o : RivalCityLayout.sampleOffsets(RivalCityLayout.footprint(c.size())))
+            samples.add(new RivalCityLayout.Sample(o[0], o[1], (int) Math.floor(ground.height(c.x() + o[0], c.z() + o[1])), false));
+        return RivalCityLayout.plazaY(samples);
+    }
+
+    private static RivalCityWorld.Ground blocks(PlanetLevel level, City c) {
+        BlockState top = state(dev.primordia.core.galaxy.people.CampKit.ground(level.recipe(), c.x(), c.z()), Blocks.GRASS_BLOCK);
+        return new RivalCityWorld.Ground(c.x(), c.y(), c.z(), (x, z) -> true, top, state(level.recipe().palette().under(), Blocks.DIRT));
+    }
+
+    private static BlockState state(String id, Block otherwise) {
+        return Building.stateOf(id).orElse(otherwise.defaultBlockState());
+    }
+
+    private static void bell(ServerLevel level, City c) {
+        BlockPos at = new BlockPos(c.x(), c.y() + 1, c.z());
+        level.setBlockAndUpdate(at, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        level.setBlockAndUpdate(at.above(), Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.FLOOR));
+    }
+
+    /** The launch tower of a people on its way to space, in the ring beside its largest city, as tall as its dawns make it. */
+    private static void tower(PlanetLevel level, PlanetPeople p) {
+        Cities all = p.cities().orElseThrow();
+        if (all.program().stage() == Cities.Stage.NONE) return;
+        boolean done = all.program().stage() == Cities.Stage.SPACE;
+        City c = all.largest();
+        int stage = done ? CityRules.TO_SPACE + 1 : all.program().dawns();
+        if (!c.built() || towers.get().getOrDefault(p.planet(), -1) == stage) return;
+        int x = c.x() + RivalCityLayout.footprint(c.size()) + CityLook.TOWER_OUT, z = c.z();
+        if (!RivalCityWorld.loaded(level, x, z, 5)) return;
+        for (var e : CityLook.tower(all.program().dawns(), done, all.nationOf(c).colour()).entrySet()) {
+            BlockPos at = new BlockPos(x + e.getKey().get(0), c.y() + e.getKey().get(1), z + e.getKey().get(2));
+            BlockState want = state(e.getValue(), Blocks.SMOOTH_STONE);
+            if (!level.getBlockState(at).is(want.getBlock())) level.setBlockAndUpdate(at, want);
+        }
+        towers.get().put(p.planet(), stage);
+    }
+
+    // ---- held ground ------------------------------------------------------------------------------------------
+
+    /** The city whose held ground this is, or null. Lean, as fluids ask it. */
+    @Nullable
+    static City at(PlanetPeople p, double x, double z) {
+        if (p.cities().isEmpty()) return null;
+        for (City c : p.cities().get().cities()) if (CityRules.held(c, x, z)) return c;
+        return null;
+    }
+
+    public static Optional<City> cityAt(Level level, double x, double z) {
+        if (!(level instanceof PlanetLevel) || level.getServer() == null) return Optional.empty();
+        return PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).map(p -> at(p, x, z));
+    }
+
+    /** Whether any city's held ground comes within {@code range} blocks of a rectangle. */
+    static boolean near(PlanetPeople p, int minX, int minZ, int maxX, int maxZ, int range) {
+        if (p.cities().isEmpty()) return false;
+        for (City c : p.cities().get().cities()) {
+            int h = CityRules.held(c);
+            int dx = Math.max(0, Math.max(minX - (c.x() + h), c.x() - h - maxX)), dz = Math.max(0, Math.max(minZ - (c.z() + h), c.z() - h - maxZ));
+            if (dx * dx + dz * dz <= range * range) return true;
+        }
+        return false;
+    }
+
+    /** How far a spot is outside a city's wall, 0 within it. */
+    static double out(City c, double x, double z) {
+        int half = RivalCityLayout.footprint(c.size());
+        double dx = Math.max(0, Math.abs(x - c.x() - 0.5) - half), dz = Math.max(0, Math.abs(z - c.z() - 0.5) - half);
+        return Math.hypot(dx, dz);
+    }
+
+    // ---- a ship comes near ------------------------------------------------------------------------------------
+
+    /** Every team's ship by a city with somebody aboard: greeted once as it comes, and watched while it stays. */
+    private static void ships(PlanetLevel level, PlanetPeople p, City c) {
+        String key = key(p, c);
+        double r = CityRules.SHIP_RANGE;
+        Set<String> here = new HashSet<>();
+        ShipEntity foe = null;
+        for (ShipEntity ship : level.getEntitiesOfClass(ShipEntity.class, new AABB(c.x() - r, level.getMinBuildHeight(), c.z() - r, c.x() + r, level.getMaxBuildHeight() + 256, c.z() + r),
+                s -> s.isAlive() && s.owner() != null && Math.hypot(s.getX() - c.x(), s.getZ() - c.z()) <= r && s.getPassengers().stream().anyMatch(ServerPlayer.class::isInstance))) {
+            String at = key + "|" + ship.getUUID();
+            here.add(at);
+            Visit v = visits.get().get(at);
+            if (v == null) {
+                visits.get().put(at, v = new Visit());
+                v.since = level.getGameTime();
+                greet(level, p, c, ship);
+            }
+            hover(level, p, c, ship, v);
+            String team = PlanetPeoples.team(level.getServer(), ship.owner());
+            City now = now(level.getServer(), p, c.index());
+            if (CityRules.welcome(now, trait(p, now), team, WorldClock.day(level.getServer())) == CityRules.Welcome.GUNS
+                    && (foe == null || ship.distanceToSqr(c.x(), c.y(), c.z()) < foe.distanceToSqr(c.x(), c.y(), c.z()))) foe = ship;
+        }
+        visits.get().keySet().removeIf(k -> k.startsWith(key + "|") && !here.contains(k));
+        guns(level, p, c, foe);
+    }
+
+    private static dev.primordia.core.civ.rival.RivalTrait trait(PlanetPeople p, City c) {
+        return p.cities().orElseThrow().nationOf(c).trait();
+    }
+
+    /** A team's ship has come near a city: the city answers by what it thinks of that team, and remembers the first time. */
+    static CityRules.Welcome greet(PlanetLevel level, PlanetPeople p, City c, ShipEntity ship) {
+        MinecraftServer server = level.getServer();
+        String team = PlanetPeoples.team(server, ship.owner());
+        long day = WorldClock.day(server);
+        City now = now(server, p, c.index());
+        CityRules.Welcome how = CityRules.welcome(now, trait(p, now), team, day);
+        if (!now.remembers(team, Memory.FROM_SKY)) edit(server, p.planet(), c.index(), x -> x.remember(team, new Memory(Memory.FROM_SKY, CityRules.FROM_SKY, day)));
+        moods.get().put(key(p, c), new Mood(how, ship.getUUID(), level.getGameTime() + STARES));
+        crew(ship, how == CityRules.Welcome.CROWD ? Notify.Tone.NEWS : Notify.Tone.DANGER, switch (how) {
+            case CROWD -> "voyage.people.city_crowd";
+            case INDOORS -> "voyage.people.city_indoors";
+            case GUNS -> "voyage.people.city_guns";
+        }, c);
+        return how;
+    }
+
+    private static void crew(ShipEntity ship, Notify.Tone tone, String line, City c) {
+        for (var e : ship.getPassengers()) if (e instanceof ServerPlayer pl) Notify.bar(pl, tone, line, c.name());
+    }
+
+    /** Low and slow over the roofs for half a minute frightens a city. */
+    private static void hover(PlanetLevel level, PlanetPeople p, City c, ShipEntity ship, Visit v) {
+        boolean low = out(c, ship.getX(), ship.getZ()) == 0 && ship.getY() - c.y() <= CityRules.LOW && ship.getDeltaMovement().length() <= CityRules.SLOW;
+        v.low = low ? v.low + PlanetPeoples.PERIOD : 0;
+        if (v.low < CityRules.HOVER) return;
+        v.low = 0;
+        panic(level, p, c, ship);
+    }
+
+    /** Spore's "city panicked": the bells ring, everyone runs in, and it is remembered of the ship's team. */
+    static void panic(PlanetLevel level, PlanetPeople p, City c, ShipEntity ship) {
+        String team = PlanetPeoples.team(level.getServer(), ship.owner());
+        long day = WorldClock.day(level.getServer());
+        edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, new Memory(CityRules.PANIC, CityRules.PANICKED, day)));
+        alarm(level, p, c);
+        crew(ship, Notify.Tone.DANGER, "voyage.people.city_panic", c);
+    }
+
+    /** The bells ring and everyone goes in for a while. */
+    static void alarm(ServerLevel level, PlanetPeople p, City c) {
+        Mood m = moods.get().get(key(p, c));
+        long now = level.getGameTime();
+        if (m == null || m.how() == CityRules.Welcome.CROWD || m.until() - now < HIDES / 2)
+            level.playSound(null, new BlockPos(c.x(), c.y() + 2, c.z()), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 6f, 1f);
+        moods.get().put(key(p, c), new Mood(CityRules.Welcome.INDOORS, null, now + HIDES));
+    }
+
+    /** A ship's tool was used: a city it is near takes fright. */
+    public static void toolUsed(ShipEntity ship) {
+        if (!(ship.level() instanceof PlanetLevel level) || ship.owner() == null) return;
+        PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
+        if (p == null || p.cities().isEmpty()) return;
+        for (City c : p.cities().get().cities()) if (c.built() && CityRules.held(c, ship.getX(), ship.getZ())) panic(level, p, c, ship);
+    }
+
+    /** A ship's bomb came down here, or its crew did a city harm: it is remembered, and the wall engines answer it for days. */
+    public static void struck(ServerLevel in, double x, double z, ServerPlayer by) {
+        if (!(in instanceof PlanetLevel level)) return;
+        PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
+        City c = p == null ? null : at(p, x, z);
+        if (c != null && c.built()) harmed(level, p, c, by);
+    }
+
+    static void harmed(ServerLevel level, PlanetPeople p, City c, ServerPlayer by) {
+        if (by.gameMode.isCreative()) return;
+        String team = PlanetPeoples.team(level.getServer(), by.getUUID());
+        long day = WorldClock.day(level.getServer());
+        boolean first = now(level.getServer(), p, c.index()).memories().getOrDefault(team, List.of()).stream().noneMatch(m -> m.kind().equals(CityRules.HARM) && m.day() == day);
+        edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, new Memory(CityRules.HARM, CityRules.HARMED, day)));
+        if (first) Notify.bar(by, Notify.Tone.DANGER, "voyage.people.city_harmed", c.name());
+        alarm(level, p, c);
+    }
+
+    // ---- the wall engines -------------------------------------------------------------------------------------
+
+    /** Where a wall engine stands: one on each corner tower. */
+    static Vec3 corner(Cities all, City c, int i) {
+        int r = dev.primordia.core.civ.CityGrid.WALL;
+        var look = CityLook.look(all, c);
+        int up = CityBuilder.perch(look, dev.primordia.core.civ.CityKit.of(look, look.defaultWood, look.defaultColour).wallHeight(), c.size(), false);
+        return new Vec3(c.x() + 0.5 + (i % 2 == 0 ? -r : r), c.y() + up, c.z() + 0.5 + (i < 2 ? -r : r));
+    }
+
+    /** Shows the engines that stand, and has them shoot at what the city is fighting. */
+    private static void guns(PlanetLevel level, PlanetPeople p, City c, @Nullable ShipEntity foe) {
+        String key = key(p, c);
+        Cities all = p.cities().orElseThrow();
+        List<UUID> up = engines.get().getOrDefault(key, List.of());
+        boolean near = nearestPlayer(level, c) <= GUNS_SHOWN && RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityLayout.footprint(c.size()));
+        if (!near || up.size() != c.engines() || up.stream().anyMatch(id -> level.getEntity(id) == null)) {
+            lower(level, key);
+            if (!near) return;
+            List<UUID> now = new ArrayList<>();
+            for (int i = 0; i < c.engines(); i++) {
+                SiegeEngineEntity e = CityEngines.ENGINE.get().create(level);
+                if (e == null) continue;
+                Vec3 at = corner(all, c, i);
+                e.setKind(EngineRules.Kind.BALLISTA);
+                e.moveTo(at.x, at.y, at.z, i % 2 == 0 ? 90 : -90, 0);
+                if (level.addFreshEntity(e)) now.add(e.getUUID());
+            }
+            engines.get().put(key, now);
+        }
+        if (foe != null) shoot(level, p, c, foe, GUN_RANGE);
+    }
+
+    /** Each engine that can see a target and is loaded shoots at it, one after another. Returns how many did. */
+    static int shoot(PlanetLevel level, PlanetPeople p, City c, LivingEntity at, double range) {
+        int shot = 0, beat = (int) (level.getGameTime() / PlanetPeoples.PERIOD);
+        for (int i = 0; i < c.engines(); i++) {
+            if ((beat + i) % (EngineRules.Kind.BALLISTA.reload / PlanetPeoples.PERIOD) != 0) continue;
+            Vec3 from = corner(p.cities().orElseThrow(), c, i).add(0, 1.4, 0);
+            if (at.distanceToSqr(from) > range * range || !EngineShots.clear(level, from, at)) continue;
+            EngineShots.aim(level, EngineRules.Kind.BALLISTA, null, from, at, e -> e == at, at::isAlive, () -> {});
+            shot++;
+        }
+        return shot;
+    }
+
+    private static void lower(ServerLevel level, String key) {
+        List<UUID> up = engines.get().remove(key);
+        if (up != null) for (UUID id : up) if (level.getEntity(id) instanceof SiegeEngineEntity e) e.discard();
+    }
+
+    // ---- the Survey Lens --------------------------------------------------------------------------------------
+
+    /** Points to the nearest city a player's team hasn't seen. Whether there was one. */
+    static boolean point(ServerPlayer pl, PlanetLevel level, String team) {
+        Optional<City> next = PlanetPeoples.ensure(level).flatMap(PlanetPeople::cities).flatMap(a -> a.cities().stream().filter(c -> !c.seen().contains(team))
+                .min(java.util.Comparator.comparingDouble(c -> out(c, pl.getX(), pl.getZ()))));
+        if (next.isEmpty()) return false;
+        double dx = next.get().x() + 0.5 - pl.getX(), dz = next.get().z() + 0.5 - pl.getZ();
+        Notify.bar(pl, Notify.Tone.HINT, "voyage.people.lens_city", (int) Math.round(Math.hypot(dx, dz)), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
+        return true;
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** Lays a whole city now, with its ground loaded. */
+    public static void forTestsBuild(PlanetLevel level, int city) {
+        for (int i = 0; i < 400; i++) {
+            PlanetPeople p = PlanetPeoples.ensure(level).orElseThrow();
+            City c = now(level.getServer(), p, city);
+            if (c.built()) return;
+            stamp(level, p, c);
+        }
+    }
+
+    public static CityRules.Welcome forTestsGreet(PlanetLevel level, int city, ShipEntity ship) {
+        PlanetPeople p = PlanetPeoples.ensure(level).orElseThrow();
+        return greet(level, p, now(level.getServer(), p, city), ship);
+    }
+
+    public static int forTestsEngines(PlanetLevel level, int city) {
+        return engines.get().getOrDefault(PeopleMembers.key(level.dimension().location().toString(), city), List.of()).size();
+    }
+}

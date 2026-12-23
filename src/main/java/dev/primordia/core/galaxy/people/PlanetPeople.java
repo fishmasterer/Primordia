@@ -2,6 +2,7 @@ package dev.primordia.core.galaxy.people;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
@@ -13,11 +14,17 @@ import java.util.function.UnaryOperator;
  * @param day    the last world day its camps lived through, or -1 before the first
  * @param camps  its camps, in the order of P1's places
  * @param bonds  one for each two camps
+ * @param cities its cities and nations, on a world that has those and no camps
  */
-public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds) {
+public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds, Optional<Cities> cities) {
     public PlanetPeople {
         camps = List.copyOf(camps);
         bonds = List.copyOf(bonds);
+    }
+
+    /** A tribe world's people. */
+    public PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds) {
+        this(planet, seed, day, camps, bonds, Optional.empty());
     }
 
     /** How two camps get on. */
@@ -42,11 +49,15 @@ public record PlanetPeople(String planet, long seed, long day, List<Camp> camps,
     }
 
     public PlanetPeople withDay(long d) {
-        return new PlanetPeople(planet, seed, d, camps, bonds);
+        return new PlanetPeople(planet, seed, d, camps, bonds, cities);
     }
 
     public PlanetPeople withCamps(List<Camp> c) {
-        return new PlanetPeople(planet, seed, day, c, bonds);
+        return new PlanetPeople(planet, seed, day, c, bonds, cities);
+    }
+
+    public PlanetPeople withCities(Cities c) {
+        return new PlanetPeople(planet, seed, day, camps, bonds, Optional.of(c));
     }
 
     /** The same people with camp {@code i} changed. */

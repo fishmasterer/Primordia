@@ -241,6 +241,7 @@ public final class ShipTools {
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         setEnergy(ship, energy(ship) - t.energy());
         ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
+        dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(part.id, cooldown));
     }
@@ -724,6 +725,7 @@ public final class ShipTools {
      */
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
+        dev.primordia.neoforge.voyage.people.PlanetCities.struck(level, at.x, at.z, shooter);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
             if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);
