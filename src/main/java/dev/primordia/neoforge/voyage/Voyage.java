@@ -448,6 +448,8 @@ public final class Voyage {
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
             }
         });
+        // A sick planet the town may cure comes first, wherever the pilot is.
+        Sicknesses.forTown(p).ifPresent(s -> out.add(0, dev.primordia.core.voyage.VoyageGuide.sickStep(s)));
         return out;
     }
 
