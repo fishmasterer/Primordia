@@ -28,8 +28,6 @@ public final class EmpireLand {
 
     /** How far from a star of its own an empire settles, fights and has neighbours: a level 2 drive's hop. */
     public static final double REACH = DriveRange.of(2);
-    /** An empire this big settles no more, and one this big wins no more in a war. */
-    public static final int SETTLED_MAX = 8, HELD_MAX = 12;
     /** A war moves a star every this many days. */
     public static final int TAKE_DAYS = 2;
     /** What a town's stars are held as, before its id. */
@@ -45,6 +43,12 @@ public final class EmpireLand {
         } catch (NumberFormatException e) {
             return -1;
         }
+    }
+
+    /** Which of a star's planets an empire lives on and raises: the first that is mild by nature, else the first there is; -1 for none. */
+    public static int raisedPlanet(Star s) {
+        for (Star.Stub stub : s.planets()) if (StarPlanets.climate(s.kind(), stub) == dev.primordia.core.planetgen.RolledPlanet.Climate.MILD) return stub.index();
+        return s.planets().isEmpty() ? -1 : s.planets().get(0).index();
     }
 
     /** From a star to the nearest of these, or a very long way if there are none. */
@@ -114,7 +118,6 @@ public final class EmpireLand {
             boolean aWins = new SplittableRandom(seed * 31 + EmpirePolitics.pair(a, b).hashCode() * 1_000_003L + rel.stanceSince()).nextDouble() < (double) pa / (pa + pb);
             String winner = aWins ? a : b, loser = aWins ? b : a;
             List<Integer> mine = of(land, winner);
-            if (mine.size() >= HELD_MAX) continue;
             border(g, land, realms.get(loser), mine).filter(s -> gap(g, g.stars().get(s), mine) <= REACH).ifPresent(s -> {
                 land.put(s, winner);
                 out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_TAKEN, winner, loser, STAR + s, day));

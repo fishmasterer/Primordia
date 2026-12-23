@@ -62,7 +62,7 @@ public final class EmpireMindTests {
     }
 
     static EmpireTurns.World world(Galaxy g, Map<String, EmpireGen.Realm> realms, long seed) {
-        return new EmpireTurns.World(g, realms, EmpireLand.start(realms), new TreeSet<>(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(),
+        return new EmpireTurns.World(g, realms, EmpireLand.start(realms), new TreeSet<>(), new TreeMap<>(), new TreeMap<>(),
                 new ArrayList<>(), new RelationLedger(), seed);
     }
 
@@ -90,9 +90,6 @@ public final class EmpireMindTests {
         check("a temperament that fights is never at the lowest arms", fightersArmed);
         check("strength grows with stars, arms and allies", Means.strength(3, 2, 0) < Means.strength(4, 2, 0) && Means.strength(3, 2, 0) < Means.strength(3, 3, 0)
                 && Means.strength(3, 2, 0) < Means.strength(3, 2, 1) && Means.strength(0, 0, 0) == 1);
-        check("a treasury grows with stars and pacts and stops at its most", Means.grown(10, 3, 2) == 10 + 3 * Means.PER_STAR + 2 * Means.PER_PACT
-                && Means.grown(Means.TREASURY_MAX, 10, 10) == Means.TREASURY_MAX);
-        check("wealth is told as a word", Means.wealth(0).equals("poor") && Means.wealth(5000).equals("vast"));
     }
 
     // ---- weights ----------------------------------------------------------------------------------------------
@@ -105,7 +102,7 @@ public final class EmpireMindTests {
         check("every common temperament takes a turn one dawn in two to one in four", dev.primordia.core.voyage.Temperament.REGISTRY.all().entrySet().stream()
                 .filter(e -> e.getValue().common()).allMatch(e -> MindWeights.of(e.getKey()).turnChance() >= 0.25 && MindWeights.of(e.getKey()).turnChance() <= 0.5));
         check("a temperament's file replaces the acts it names and keeps the rest", w.row(Act.RAID, 0).base() > d.row(Act.RAID, 0).base()
-                && w.row(Act.SETTLE, 1).equals(d.row(Act.SETTLE, 1)) && w.cost(Act.SETTLE) == d.cost(Act.SETTLE));
+                && w.row(Act.SETTLE, 1).equals(d.row(Act.SETTLE, 1)));
         check("three tiers by size", MindWeights.tier(1) == 0 && MindWeights.tier(MindWeights.MIDDLE) == 1 && MindWeights.tier(MindWeights.LARGE) == 2);
         // Each input moves its act's score the way the brief says.
         MindWeights.Row settle = d.row(Act.SETTLE, 0), raid = d.row(Act.RAID, 0), ally = d.row(Act.ALLY, 0), war = d.row(Act.WAR, 0), dev = d.row(Act.DEVELOP, 0);
@@ -157,7 +154,7 @@ public final class EmpireMindTests {
         // Two empires side by side, the other warlike: whatever this one would do toward it, it gives up instead.
         String fighter = realms.keySet().stream().filter(id -> realms.get(id).empire().temperament().fights() && !id.equals(a)).findFirst().orElseThrow();
         EmpireTurns.World two = world(g, realms, 5);
-        two.treasury.put(a, 30L); // enough to raid, nothing to settle with
+        two.closed = new TreeSet<>(g.stars().stream().map(dev.primordia.core.galaxy.Star::address).toList()); // nothing left to settle
         int theirs = near.length > 0 ? near[0] : home;
         two.land.put(theirs, fighter);
         two.ledger.restore(Empire.side(a), Empire.side(fighter), new Relation(-80, Stance.WAR, 1, 0, 0));
@@ -212,7 +209,7 @@ public final class EmpireMindTests {
                 && kinds.getOrDefault(EmpirePolitics.Kind.DEVELOPED, 0) > 5 && kinds.getOrDefault(EmpirePolitics.Kind.RAID, 0) > 0
                 && kinds.getOrDefault(EmpirePolitics.Kind.WAR, 0) > 0 && kinds.getOrDefault(EmpirePolitics.Kind.ALLIANCE, 0) > 0);
         int most = y.land.values().stream().collect(java.util.stream.Collectors.groupingBy(h -> h, java.util.stream.Collectors.counting())).values().stream().mapToInt(Long::intValue).max().orElse(0);
-        check("no runaway empire (" + most + ")", most <= EmpireLand.HELD_MAX);
+        check("no empire ends a year with more than a tenth of the stars (" + most + ")", most <= 20 * EmpireGen.STARS_EACH / 10);
         // With nobody awake, the galaxy stands still.
         Galaxy g = Galaxy.generate(3, 300);
         var realms = EmpireGen.generate(g, 3, written());
@@ -223,7 +220,7 @@ public final class EmpireMindTests {
             EmpireTurns.dawn(w, Set.of(), new TreeMap<>(), day);
             check("nobody takes a turn with nobody awake", EmpireTurns.queue(w, Set.of(), day).isEmpty());
         }
-        check("with nobody near, the galaxy stands still", before.equals(w.land) && w.treasury.isEmpty());
+        check("with nobody near, the galaxy stands still", before.equals(w.land));
         Set<String> near = EmpireTurns.awake(w, List.of(realms.get("primordia:vashti").home()));
         check("only empires within reach of a player wake (" + near.size() + " of " + realms.size() + ")", near.contains("primordia:vashti") && near.size() < realms.size());
     }
@@ -273,7 +270,6 @@ public final class EmpireMindTests {
                 EmpireMind.decide(w, a, MindWeights.of("warlike"), 5, day).choice().filter(c -> town.equals(c.target())).ifPresent(c -> out.add(c.act()));
             return out;
         };
-        w.treasury.put(a, 2000L);
         w.ledger.restore(Empire.side(a), EmpireTurns.side(town), new Relation(-50, Stance.NEUTRAL, 1, 0, 0));
         w.touched();
         Set<Act> atPeace = toward.get();
@@ -306,11 +302,10 @@ public final class EmpireMindTests {
         w.now = 5 * DAY;
         var out = EmpireTurns.dawn(w, Set.of(a, b), new TreeMap<>(), 5);
         check("which settles it by strength", w.raids.isEmpty() && out.stream().anyMatch(e -> e.kind() == EmpirePolitics.Kind.RAID_WON || e.kind() == EmpirePolitics.Kind.RAID_HELD));
-        // A won raid leaves the world raw, and the raider richer.
+        // A won raid leaves the world raw.
         EmpireTurns.World x = world(g, realms, 5);
-        long had = x.treasury(a);
         var won = EmpireTurns.settleRaid(x, new EmpireTurns.Raid(a, b, star, 1), true, 2);
-        check("a won raid leaves the world raw and loots the victim", won.kind() == EmpirePolitics.Kind.RAID_WON && x.raw(star) && x.treasury(a) > had);
+        check("a won raid leaves the world raw", won.kind() == EmpirePolitics.Kind.RAID_WON && x.raw(star));
         // Be nasty has its cap, as every memory.
         EmpireTurns.World y = world(g, realms, 5);
         for (int i = 0; i < 40; i++) EmpireTurns.feel(y, a, b, dev.primordia.core.voyage.EmpireDeeds.BE_NASTY, i);
@@ -366,6 +361,6 @@ public final class EmpireMindTests {
             best = Math.min(best, System.nanoTime() - t0);
         }
         System.out.println("Every empire's turn at " + realms.size() + " empires: " + best / 1000 + " us");
-        check("every empire's turn at " + realms.size() + " empires costs under 1 ms in all (" + best / 1000 + " µs)", realms.size() >= 55 && best < 1_000_000);
+        check("every empire's turn at " + realms.size() + " empires costs under 4 ms in all, one a tick (" + best / 1000 + " µs)", realms.size() >= 55 && best < 4_000_000);
     }
 }

@@ -14,6 +14,6 @@
     {"say": "war", "temperament": ["trader"], "lines": ["War is bad for trade. You will find out how bad.", "You have closed every market we run to yourselves. Foolish."]},
     {"say": "refused", "temperament": ["trader"], "lines": ["The numbers do not work, {player}. Not yet.", "No deal. Come back when the terms are better."]},
     {"say": "ask_self", "temperament": ["trader"], "lines": ["We buy, we sell, we carry. A customer is safe with us; we are slow to quarrel with one.", "Coin is our language. We are quick to befriend anyone who speaks it."]},
-    {"say": "topic_trade", "temperament": ["trader"], "lines": ["Now you are talking! The board is up; craved spice pays best.", "Trade. The only talk that matters. Show us your hold."]}
+    {"say": "topic_trade", "temperament": ["trader"], "lines": ["Now you are talking! The board is up; it changes every day.", "Trade. The only talk that matters. Show us your hold."]}
   ]
 }

@@ -211,6 +211,11 @@ public final class SaveFormats {
             .step(3, SaveFormats::realmsMinds)
             .step(4, SaveFormats::realmsPactBars)
             .step(5, SaveFormats::realmsYoung)
+            // Empires have no treasury any more (Spore's spend nothing): what they had is dropped.
+            .step(6, tag -> {
+                tag.remove("Treasury");
+                return tag;
+            })
             .build();
 
     /**
@@ -239,9 +244,10 @@ public final class SaveFormats {
 
     /**
      * v4 (empires with minds): optional {@code Raw} (stars of empires settled and not yet developed), {@code Minds}
-     * (what one empire remembers of another, keyed {@code who>of}, rows as in {@code Memories}), {@code Treasury},
-     * {@code Means} (each empire's quirk, arms and what follows from them) and {@code Raids}. An older world has none of
-     * them: every empire's means and treasury come from the seed the first time it is asked for, its stars all count as
+     * (what one empire remembers of another, keyed {@code who>of}, rows as in {@code Memories}),
+     * {@code Means} (each empire's quirk, arms and what follows from them) and {@code Raids}. A {@code Treasury} that older
+     * saves hold is passed over: empires have no purse, as in Spore. An older world has none of
+     * them: every empire's means come from the seed the first time it is asked for, its stars all count as
      * developed, and a pair of empires brings its meter in as one memory each way the first time it is touched, so the
      * step changes nothing.
      */
@@ -283,6 +289,20 @@ public final class SaveFormats {
     /** World data {@code primordia_deeds} (Deeds): each player's philosophy, badge counts and tiers paid. */
     public static final Migrations<CompoundTag> DEEDS = Versioned.nbt("deeds")
             .step(0, Versioned.introduced())
+            // The philosophy follows Spore's own table of paths; the paths themselves were always kept.
+            .step(1, tag -> {
+                CompoundTag all = tag.getCompound("Players");
+                for (String id : all.getAllKeys()) {
+                    CompoundTag t = all.getCompound(id);
+                    var paths = t.getList("Paths", net.minecraft.nbt.Tag.TAG_STRING).stream().map(x -> dev.primordia.core.lineage.Path.valueOf(x.getAsString())).toList();
+                    String was = t.getString("Philosophy");
+                    if (was.isEmpty() || paths.isEmpty()) continue;
+                    String is = dev.primordia.core.voyage.Philosophy.of(paths).id();
+                    t.putString("Philosophy", is);
+                    if (!is.equals(was)) t.putString("Was", was); // told at their next login
+                }
+                return tag;
+            })
             .build();
 
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */

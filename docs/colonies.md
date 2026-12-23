@@ -27,8 +27,11 @@ sun moves at all.
 | T2 Settled | 20 | 2 | 2 | 8 | +1 | a quarter |
 | T3 Living | 10 | 3 | 3 | 10 | +2 | none |
 
-- The worst of the three gauges, air, heat and water, decides. Air and heat are measured together, water by itself
-  (under 30, 20 and 10 from 50, the same limits).
+- As in Spore, water sets no level. A planet has a water of its own, and what shows is kept in a range worked out from air
+  and heat (`Climate.range`): cold keeps ice, thick cool air is wet, a planet near perfect has some water, and a hot
+  planet with no air has none. Cool a boiled planet and its own water comes back. Spore's code has the sum but not its
+  numbers, so those are ours. Water Pumps, Drains and the two water tools move it only inside that range, and what they
+  change is the sea, the rain and the look of the grass.
 - As in Spore, air and heat count as one distance: the straight line from (air 50, heat 50) to the two gauges, so the
   levels are circles. A save from before this keeps the level it had: its gauges are moved in just far enough.
 - As Spore caps a colony's buildings by its planet's level, a colony may have 4, 6, 8 or all 10 of its plots built.
@@ -50,8 +53,8 @@ sun moves at all.
 - A planet never slips below the climate it began with. One that began mild enough for T1 keeps T1 once it is reached.
 - The climate is shared, so it can slip for a team that is offline while another team there is on. The offline
   team's colonies only sleep.
-- A save from before water keeps every planet's level: water starts at the planet's own, pulled towards 50 only as far as the
-  level needs (`Climate.watered`).
+- A save from before water gets the planet's own (`Climate.watered`). The save holds a planet's own water, not what shows, so
+  saves from when water was a third gauge of the level read as they are; a planet water was holding down rises.
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
 - **The sky shows it.** Once a planet's air, heat or water has moved, its weather follows Spore's grid: cold
@@ -89,7 +92,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   its whole team is offline. If one of the team is in that star system they have 5 minutes to get there and fight it,
   or 10 if they are at home. Only blights come to a Living planet. If the whole team leaves while one is under way it
   is called off, on purpose: a crash or a bedtime must never cost spice.
-  Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
+  Otherwise turrets settle it: an eighth of the stored spice is lost at rank 1 and up to a quarter at rank 10, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
 - A raid is Corsair ships with jobs, Spore's raid (brief W1, `core/voyage/fight/RaidRules`, kinds in
   `data/primordia/ships/npc/<kind>.json`): **fighters** go for the team's ships and players, then the watchtowers;
@@ -97,9 +100,10 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   raid ends (no block is ever broken); the **raider** hovers over the Outpost block for 20 seconds, takes the share the
   standing turrets allow (the same cap as above), and runs. Bring it down before it gets 96 blocks away (or 25 seconds)
   and it drops the spice in a case only the robbed town can take from for 5 minutes, then anyone; it lies 10 minutes.
-  Bring every raider down before it takes anything and the rest break off. The size follows the colony's worth (its
-  finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
-  bomber at 8. Blights are still the planet's own creatures gone mad.
+  Bring every raider down before it takes anything and the rest break off. As in Spore the size is drawn
+  between a low and a high number for the player's level, which is the highest rank among the town's members there
+  (`RankScale`): one or two fighters and a raider at rank 1, three or four fighters, a raider and two or three bombers
+  at rank 10. Blights are still the planet's own creatures gone mad.
 - No colony is founded within 64 blocks of a camp's or a city's held ground (`docs/planet-peoples.md`).
   So no Outpost is placed to take a city's spice vent. Each camp or city Friendly with the colony's town is one more free
   House's worth of hands to it (`PlanetPeoples.friends`), and a city's wall engines guard the town's ships near it from Corsairs.

@@ -170,7 +170,7 @@ public final class DeedGameTests {
     @GameTest(template = "floor", batch = "voyage_deeds_1")
     public static void aBardCalmsEveryoneNear(GameTestHelper helper) {
         with(helper, t -> {
-            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.BARD, "Two peaceful, two middle");
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.BARD, "Two middle, one of each other");
             Mob zombie = t.zombie();
             zombie.setTarget(t.p);
             helper.assertTrue(zombie.getTarget() == t.p, "It hunts them first");
@@ -184,13 +184,13 @@ public final class DeedGameTests {
             ShipPowers.forTestsEnd(t.p);
             zombie.setTarget(t.p);
             helper.assertTrue(zombie.getTarget() == t.p && bystander.hurt(t.level.damageSources().mobAttack(zombie), 2), "Until it wears off");
-        }, P, M, P, M);
+        }, M, P, M, A);
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_2")
     public static void aShepherdLiftsAPairOfEverySpecies(GameTestHelper helper) {
         with(helper, t -> {
-            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.SHEPHERD, "All peaceful");
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.SHEPHERD, "Two peaceful, one of each other");
             List<Mob> hens = new java.util.ArrayList<>();
             for (int i = 0; i < 3; i++) {
                 var hen = t.add(EntityType.CHICKEN.create(t.level));
@@ -204,13 +204,13 @@ public final class DeedGameTests {
             int lifted = dev.primordia.neoforge.voyage.Specimens.aboard(t.ship()).size() - before;
             helper.assertTrue(lifted == 2 && hens.stream().filter(Entity::isAlive).count() == 1, "A pair of the species, not the third: " + lifted + " in a bay of " + t.ship().stats().room());
             helper.assertTrue(ShipPowers.calm(zombie), "The monster is calmed beside it");
-        }, P, P, P, P);
+        }, P, M, P, A);
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_2")
     public static void aKnightCallsAnEscort(GameTestHelper helper) {
         with(helper, t -> {
-            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.KNIGHT, "Two peaceful, two aggressive");
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.KNIGHT, "Two aggressive, one of each other");
             t.use();
             var escorts = t.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.EmpireShips.AllyShip.class, t.ship().getBoundingBox().inflate(24));
             helper.assertTrue(escorts.size() == 1, "One ship joins: " + escorts.size());
@@ -218,13 +218,13 @@ public final class DeedGameTests {
             helper.assertTrue(!escorts.get(0).shouldBeSaved(), "Never saved, so a restart can't leave it for good");
             ShipPowers.forTestsRested(t.p);
             t.keeps("One escort at a time");
-        }, P, A, P, A);
+        }, A, P, A, M);
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_2")
     public static void aDiplomatHoldsShipsStill(GameTestHelper helper) {
         with(helper, t -> {
-            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.DIPLOMAT, "Two middle, two aggressive");
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.DIPLOMAT, "Two peaceful, two middle");
             t.keeps("Nothing to hold");
             CreatureEntity raider = t.creature(-1);
             ShipPowers.forTestsEnlist(raider, "first");
@@ -233,7 +233,7 @@ public final class DeedGameTests {
             t.use();
             helper.assertTrue(ShipPowers.calm(raider) && ShipPowers.calm(corsair) && raider.getTarget() == null, "Held, Corsair and all");
             helper.assertTrue(raider.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "And still");
-        }, M, A, M, A);
+        }, P, M, P, M);
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_2")
@@ -248,14 +248,44 @@ public final class DeedGameTests {
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_3")
-    public static void aMerchantIsPaidByTheirTradePosts(GameTestHelper helper) {
+    public static void aMerchantFillsAPact(GameTestHelper helper) {
         with(helper, t -> {
-            t.keeps("No posts, nothing to collect");
-            for (String post : List.of("a", "b", "b", "c")) NeoForge.EVENT_BUS.post(new DeedEvent(t.p, DeedEvent.TRADE_POST, post));
+            var server = t.p.server;
+            var realm = dev.primordia.neoforge.voyage.EmpireRealms.realms(server).values().stream().filter(r -> !r.empire().core()).findFirst().orElseThrow();
+            t.keeps("No empire's star");
+            dev.primordia.neoforge.voyage.Galaxies.forTestsOrbit(t.p, realm.home());
+            t.keeps("No pact with the empire here");
+            Empires.forTestsPactBar(server, t.town.id(), realm.id(), 0);
             t.use();
-            helper.assertTrue(Money.balance(t.p) == Philosophy.merchantPays(3) && t.p.getInventory().countItem(Items.EMERALD) == 0, "Paid for three posts, with no item: " + Money.balance(t.p));
+            helper.assertTrue(Empires.forTestsPactBar(server, t.town.id(), realm.id()) == 100, "The pact is ready");
+            helper.assertTrue(Money.balance(t.p) == 0, "And no money changes hands");
+            ShipPowers.forTestsRested(t.p);
+            t.keeps("A pact that is ready can't be filled");
         }, M, M, M, M);
     }
+
+    /** An ally's lesson stays through a save, and a philosophy settled by the old table is read by Spore's. */
+    @GameTest(template = "floor", batch = "voyage_deeds_3")
+    public static void aPhilosophyIsReadFromItsPaths(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.forTestsReload(t.p, "bard") == Philosophy.DIPLOMAT, "Two peaceful, two middle: a Bard before, a Diplomat now");
+            helper.assertTrue(Deeds.forTestsTold(t.p, "bard").equals(List.of("bard", "")), "They are told what they were, once");
+            helper.assertTrue(Deeds.forTestsTold(t.p, "diplomat").equals(List.of("", "")), "Nobody is told of no change");
+            Deeds.forTestsTeach(t.p, Philosophy.ZEALOT);
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.ZEALOT && Deeds.page(t.p).paths().equals(List.of(P, M, P, M)), "Taught, with the same past");
+            helper.assertTrue(Deeds.forTestsReload(t.p, null) == Philosophy.ZEALOT, "And it stays");
+        }, P, M, P, M);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_3")
+    public static void aWandererHasNoPower(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.WANDERER, "No marks make a Wanderer");
+            t.ship().teleportTo(t.x, 120, t.z);
+            t.keeps("No power, as in Spore");
+        }, Path.NONE, Path.NONE, Path.NONE, Path.NONE);
+    }
+
 
     @GameTest(template = "floor", batch = "voyage_deeds_4")
     public static void aScholarChartsTheStarsAround(GameTestHelper helper) {
@@ -267,7 +297,7 @@ public final class DeedGameTests {
             helper.assertTrue(count(t.p, DeedEvent.STAR_CHARTED) == 0, "Only going there counts toward the badge");
             ShipPowers.forTestsRested(t.p);
             t.keeps("Nothing more in reach");
-        }, M, M, M, A);
+        }, M, A, M, A);
     }
 
     /** Spore's Gravitation Wave: an empire's post near comes down, and only what the empire built; it stands again the next day. */
@@ -295,7 +325,7 @@ public final class DeedGameTests {
                 dev.primordia.neoforge.voyage.Empires.forTestsRemovePost(t.level, planet, at);
                 t.level.setBlockAndUpdate(at.offset(2, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             }
-        }, M, M, M, A);
+        }, M, A, M, A);
     }
 
     /** Spore's Fanatical Frenzy: the empire star the ship is at turns to the town; never an empire's home. */
@@ -320,7 +350,7 @@ public final class DeedGameTests {
                 land.put(star, had);
                 ShipPowers.forTestsForgetFrenzy(t.p.server, t.town.id());
             }
-        }, A, A, A, P);
+        }, A, P, A, P);
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_5")
@@ -360,7 +390,7 @@ public final class DeedGameTests {
             ShipPowers.forTestsEnd(t.p);
             one.setTarget(t.p);
             helper.assertTrue(one.getTarget() == t.p, "Then they remember whose side they were on");
-        }, A, A, A, P);
+        }, A, P, A, P);
     }
 
     // ---- stage powers (Spore parity D1) --------------------------------------------------------------------------
@@ -429,11 +459,11 @@ public final class DeedGameTests {
 
     /** Home from far off in the same world, and from another planet, with the pilot still at the helm. */
     @GameTest(template = "floor", batch = "voyage_deeds_7", timeoutTicks = 200)
-    public static void aWandererGoesHomeFromAnywhere(GameTestHelper helper) {
-        Pilot t = new Pilot(helper);
+    public static void aWardenGoesHomeFromAnywhere(GameTestHelper helper) {
+        Pilot t = new Pilot(helper, P, P, P, P);
         Runnable[] steps = {
                 () -> {
-                    helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.WANDERER, "No marks make a Wanderer");
+                    helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.WARDEN, "All peaceful");
                     t.keeps("Home already");
                     t.ship().teleportTo(t.x, 120, t.z);
                     t.use();
@@ -605,7 +635,7 @@ public final class DeedGameTests {
 
                 Empires.forTestsStored(server, o, 16);
                 dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, o, dev.primordia.core.voyage.Threats.Kind.RAID);
-                helper.assertTrue(Empires.stored(server, t.town.id(), o.key()) == 14, "A fed Guard there halves what a raid takes: " + Empires.stored(server, t.town.id(), o.key()));
+                helper.assertTrue(Empires.stored(server, t.town.id(), o.key()) == 15, "A fed Guard there halves the eighth a raid takes: " + Empires.stored(server, t.town.id(), o.key()));
             } finally {
                 dev.primordia.neoforge.nest.NestLedger.forget(level, at.pos());
                 Voyage.Data.get(server).forTestsRemoveOutpost(t.town.id(), id);

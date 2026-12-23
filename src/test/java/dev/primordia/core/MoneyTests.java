@@ -172,7 +172,7 @@ public final class MoneyTests {
     static void counters() {
         boolean loses = true;
         for (Spice s : Spice.values()) for (long day = 0; day < 200; day++) for (int glut = 0; glut <= SpiceRules.GLUT_MAX; glut++) for (boolean allied : new boolean[]{false, true})
-            loses &= SpiceRules.asks(s, s.planet, 77, day, allied) > SpiceRules.pays(s, s.planet, Optional.of(s), Optional.of(s), 77, day, glut, allied);
+            loses &= SpiceRules.asks(s, allied) > SpiceRules.pays(s, s.planet, Optional.of(s), 77, day, glut, allied);
         check("nothing is made at one counter", loses);
     }
 

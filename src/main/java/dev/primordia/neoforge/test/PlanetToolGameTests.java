@@ -151,7 +151,7 @@ public final class PlanetToolGameTests {
         }
     }
 
-    /** The Rain bringer and the Dry wind push water as the others push theirs, and a dry or drowned planet changes level by it. */
+    /** The Rain bringer and the Dry wind push water as the others push theirs, and the level stays: that is for air and heat. */
     @GameTest(template = "floor", batch = "planet_tools_water", timeoutTicks = 100, skyAccess = true)
     public static void waterIsPushedAndPumpedLikeTheOtherGauges(GameTestHelper helper) {
         Over o = new Over(helper, "water", 54, ShipPart.RAIN_BRINGER, ShipPart.DRY_WIND);
@@ -161,7 +161,7 @@ public final class PlanetToolGameTests {
             Climates.forTestsWater(o.server, o.id, 58);
             helper.assertTrue(Climates.stage(o.server, o.id) == Stage.LIVING, "Water at 58 is Living");
             r.press(r.p, ShipPart.RAIN_BRINGER, false);
-            helper.assertTrue(o.climate().water() == 62 && Climates.stage(o.server, o.id) == Stage.SETTLED, "Too wet: " + o.climate() + ", " + Climates.stage(o.server, o.id));
+            helper.assertTrue(o.climate().water() == 62 && Climates.stage(o.server, o.id) == Stage.LIVING, "Water sets no level: " + o.climate() + ", " + Climates.stage(o.server, o.id));
             r.press(r.p, ShipPart.DRY_WIND, false);
             helper.assertTrue(o.climate().water() == 62, "Once a day");
             ClimateTools.forTestsNextDay(o.server, o.id);
@@ -238,7 +238,7 @@ public final class PlanetToolGameTests {
             helper.assertTrue(sea(level, 488, 488) == 139, "Made as the recipe has it: " + sea(level, 488, 488));
             BlockState[] before = ColonyGameTests.blocks(level, new ChunkPos(new BlockPos(488, 0, 488)));
             Climates.forTestsWater(server, id, 100);
-            int up = dev.primordia.core.voyage.WaterRules.shift(100, start);
+            int up = dev.primordia.core.voyage.WaterRules.shift(Climates.climate(server, id).water(), start);
             helper.assertTrue(up > 0, "The gauge asks for more: " + up);
             // Further off than the steps reach, and further than making the first chunk laid any other's ground.
             helper.assertTrue(sea(level, -488, -488) == 139 + up, "New land stands deeper: " + sea(level, -488, -488) + " for " + up);
@@ -282,8 +282,10 @@ public final class PlanetToolGameTests {
         try {
             Climates.forTestsSet(server, id, 50, 50, 3);
             helper.assertTrue(PlanetRain.forTestsRains(server, id, true, 0) && !PlanetRain.forTestsRains(server, id, false, 0), "At 50 it has the world's weather");
+            Climates.forTestsSet(server, id, 50, 80, 0); // heat lets a planet be this dry
             Climates.forTestsWater(server, id, 20);
             helper.assertTrue(!PlanetRain.forTestsRains(server, id, true, 0), "A dry planet has no rain");
+            Climates.forTestsSet(server, id, 50, 50, 3);
             Climates.forTestsWater(server, id, 100);
             int often = 0;
             for (int i = 0; i < 100; i++) if (PlanetRain.forTestsRains(server, id, false, (long) i * WaterRules.SPELL)) often++;
