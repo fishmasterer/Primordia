@@ -114,6 +114,8 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new PanelBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> MEDIC = Voyage.BLOCKS.register("ship_medic", () -> new PanelBlock(Rooms.Piece.MEDIC, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> ENGINE_BOARD = Voyage.BLOCKS.register("ship_engine_board", () -> new PanelBlock(Rooms.Piece.ENGINE_BOARD, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> STUDY_BENCH = Voyage.BLOCKS.register("ship_study_bench", () -> new PanelBlock(Rooms.Piece.STUDY_BENCH, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> CHART_TABLE = Voyage.BLOCKS.register("ship_chart_table", () -> new PanelBlock(Rooms.Piece.CHART_TABLE, shell().noOcclusion().lightLevel(s -> 5)));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -123,7 +125,7 @@ public final class Interiors {
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
-            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get(), MEDIC.get(), ENGINE_BOARD.get()).build(null));
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get(), MEDIC.get(), ENGINE_BOARD.get(), STUDY_BENCH.get(), CHART_TABLE.get()).build(null));
 
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
@@ -135,7 +137,8 @@ public final class Interiors {
             Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()), Map.entry(Rooms.Piece.NEST, NEST.get()),
             Map.entry(Rooms.Piece.BUNK, BUNK.get()), Map.entry(Rooms.Piece.LARDER, LARDER.get()), Map.entry(Rooms.Piece.STOVE, STOVE.get()),
             Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()),
-            Map.entry(Rooms.Piece.MEDIC, MEDIC.get()), Map.entry(Rooms.Piece.ENGINE_BOARD, ENGINE_BOARD.get()))));
+            Map.entry(Rooms.Piece.MEDIC, MEDIC.get()), Map.entry(Rooms.Piece.ENGINE_BOARD, ENGINE_BOARD.get()),
+            Map.entry(Rooms.Piece.STUDY_BENCH, STUDY_BENCH.get()), Map.entry(Rooms.Piece.CHART_TABLE, CHART_TABLE.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -980,6 +983,14 @@ public final class Interiors {
                     dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS, dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS);
             case ENGINE_BOARD -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM) ? "voyage.inside.engine_room" : "voyage.inside.room_cut",
                     dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS);
+            case CHART_TABLE -> {
+                if (ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.CHART_ROOM)) chartTable(p, ship);
+                else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.room_cut");
+            }
+            case STUDY_BENCH -> {
+                if (ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB)) Labs.study(p, ship);
+                else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.room_cut");
+            }
             case BAY -> {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
@@ -1094,6 +1105,13 @@ public final class Interiors {
         hold.removeItem(iron, 1);
         ship.setHealth((float) mended.getAsDouble());
         p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.4f);
+    }
+
+    /** The chart table: the galaxy map, to read. Choosing a star there asks the server, which only a pilot at the helm is answered for. */
+    private static void chartTable(ServerPlayer p, ShipEntity ship) {
+        net.minecraft.nbt.CompoundTag chart = Jumps.chart(p, ship);
+        chart.putBoolean("ReadOnly", true);
+        dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.Chart(chart));
     }
 
     /** The Fitter's bench: a crafting grid, for as long as its user stays in the room. */

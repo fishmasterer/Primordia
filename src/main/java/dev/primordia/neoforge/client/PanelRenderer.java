@@ -67,8 +67,9 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         }
         VoyagePayloads.Ride r = RideClient.now();
         RideRules.Place at = r == null ? null : RideClient.place(partial);
-        boolean medic = be.getBlockState().is(Interiors.MEDIC.get()); // it reads you, not the ride, so it shows parked too
-        if (at == null && !medic) return;
+        boolean medic = be.getBlockState().is(Interiors.MEDIC.get()), lab = be.getBlockState().is(Interiors.STUDY_BENCH.get()),
+                table = be.getBlockState().is(Interiors.CHART_TABLE.get()); // these show parked too
+        if (at == null && !medic && !lab && !table) return;
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(Interiors.PanelBlock.FACING).toYRot()));
@@ -79,6 +80,8 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         pose.translate(-WIDE / 2f, 0, 0);
         Screen s = new Screen(pose, buffers);
         if (medic) medic(s);
+        else if (lab) lab(s);
+        else if (table) table(s, r);
         else if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at, RideClient.speed());
         else if (be.getBlockState().is(Interiors.DASH.get())) map(s, r, at);
         else if (be.getBlockState().is(Interiors.GUN_DESK.get())) guns(s, r, at);
@@ -210,6 +213,27 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rate", dev.primordia.core.voyage.ship.SickBay.EVERY_SECONDS), 8, 40, TEXT, 0, WIDE - 16);
         s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rest", dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS), 8, 50, FAINT, 0, WIDE - 16);
         s.fit(Component.translatable("primordia.ui.voyage.panel.medic.quiet", dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS), 8, 59, FAINT, 0, WIDE - 16);
+    }
+
+    /** The Lab's bench: what the room does for surveys, and what the bench does. */
+    private void lab(Screen s) {
+        s.text(ui("lab"), 8, 5, TEXT, 0, 1);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        s.text(Component.translatable("primordia.ui.voyage.panel.lab.more", Math.round(dev.primordia.core.voyage.SurveyRules.LAB_MORE * 100)), 8, 22, TEAL, 0, 1);
+        s.fit(ui("lab.while"), 8, 34, FAINT, 0, WIDE - 16);
+        s.box(6, 46, WIDE - 6, 47, LINE);
+        s.fit(ui("lab.study"), 8, 53, TEXT, 0, WIDE - 16);
+    }
+
+    /** The Chart room's table: where the ship is, and that the map is read here. */
+    private void table(Screen s, VoyagePayloads.Ride r) {
+        s.text(ui("table"), 8, 5, TEXT, 0, 1);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        s.text(ui("place"), 8, 21, FAINT, 0, 0.75f);
+        s.fit(r == null ? ui("parked") : place(r), 8, 30, TEXT, 0, WIDE - 16);
+        s.box(6, 44, WIDE - 6, 45, LINE);
+        s.fit(ui("table.use"), 8, 51, TEAL, 0, WIDE - 16);
+        s.fit(ui("table.helm"), 8, 60, FAINT, 0, WIDE - 16);
     }
 
     /** The Engine room's board: the drive's spool, the energy and the hull, and how fast knocked-out systems come back. */

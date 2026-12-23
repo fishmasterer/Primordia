@@ -190,7 +190,8 @@ def models():
     grips = [element([x, 11, 10], [x + 1.5, 14, 11.5], "#dark") for x in (4.5, 10)]
     tray = [element([3, 11, 9.5], [13, 12, 12.5], "#dark"), element([7.5, 12, 10.5], [8.5, 13.5, 11.5], "#dark")]  # the medic's: a tray and a lamp stem
     throttles = [element([x, 11, 10], [x + 1, 14.5, 11], "#dark") for x in (3, 5, 7, 9, 11, 13)]  # the engine board's: a row of throttles
-    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips), ("ship_medic", tray), ("ship_engine_board", throttles)):
+    glass = [element([3, 11, 10], [5, 13, 12], "#dark"), element([7, 11, 10], [9, 14, 12], "#dark"), element([11, 11, 10], [13, 12.5, 12], "#dark")]  # the study bench's: jars
+    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips), ("ship_medic", tray), ("ship_engine_board", throttles), ("ship_study_bench", glass), ("ship_chart_table", [])):
         write("models/block", n, {"parent": "minecraft:block/block", "textures": textures_, "elements": base + more})
         facing(n)
     # A cradle that any body can lie or stand in: low, open before and at the sides.

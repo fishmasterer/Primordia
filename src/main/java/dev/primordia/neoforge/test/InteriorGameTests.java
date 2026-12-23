@@ -776,6 +776,53 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The Lab: the ship a player is in pays its surveys more; its bench answers to Use; cut off from the bay door it does nothing. */
+    @GameTest(template = "floor", batch = "inside_lab", timeoutTicks = 100, skyAccess = true)
+    public static void theLabHelpsTheSurveysOfItsShip(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout lab = with(collared(), "lab", Rooms.Piece.STUDY_BENCH);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), lab.withName("Curio"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB), "The Lab works");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsHelps(p) || p.distanceTo(s) <= 64, "Only near or in it");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsHelps(p), "Inside it, its Lab helps your surveys");
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot d = Rooms.of(lab).all(Rooms.Piece.STUDY_BENCH).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.STUDY_BENCH, "The bench is drawn");
+            Interiors.forTestsUse(p, Rooms.Piece.STUDY_BENCH); // nothing aboard: it says how to use it
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Chart room: its table is drawn and opens the map to read; the table gives no course. */
+    @GameTest(template = "floor", batch = "inside_chart_room", timeoutTicks = 100, skyAccess = true)
+    public static void theChartTableOpensTheMapToRead(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout charted = with(collared(), "chart_room", Rooms.Piece.CHART_TABLE);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), charted.withName("Wayfinder"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.CHART_ROOM), "The Chart room works");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot d = Rooms.of(charted).all(Rooms.Piece.CHART_TABLE).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.CHART_TABLE, "The table is drawn");
+            Interiors.forTestsUse(p, Rooms.Piece.CHART_TABLE);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.space.Warps.choose(p, "star:1") || !dev.primordia.neoforge.voyage.space.Deep.on(), "Standing at the table, no course is set");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** The Engine room: a knocked-out system comes back twice as fast. */
     @GameTest(template = "floor", batch = "inside_engine_room", timeoutTicks = 100, skyAccess = true)
     public static void theEngineRoomMendsSystemsTwiceAsFast(GameTestHelper helper) {

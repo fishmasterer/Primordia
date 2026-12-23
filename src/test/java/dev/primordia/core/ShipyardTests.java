@@ -1600,20 +1600,24 @@ public final class ShipyardTests {
         }
 
         // The Sick bay and the Engine room: each one piece facing in, one a ship.
-        for (String[] r : new String[][]{{"sick_bay", "SICK_BAY", "MEDIC"}, {"engine_room", "ENGINE_ROOM", "ENGINE_BOARD"}}) {
+        for (String[] r : new String[][]{{"sick_bay", "SICK_BAY", "MEDIC", "rank3"}, {"engine_room", "ENGINE_ROOM", "ENGINE_BOARD", "rank3"}, {"lab", "LAB", "STUDY_BENCH", "rank4"}, {"chart_room", "CHART_ROOM", "CHART_TABLE", "rank4"}}) {
             ModuleVariant v = Modules.get(r[0]).orElseThrow();
             var kind = dev.primordia.core.voyage.ship.RoomKind.valueOf(r[1]);
             Rooms.Piece piece = Rooms.Piece.valueOf(r[2]);
-            check(r[0] + " is a cabin room at rank 3 that gives no seat", v.kind() == ModuleKind.CABIN && v.room() == kind && v.gives().seats() == 0 && v.unlock().equals("rank3"));
+            check(r[0] + " is a cabin room at " + r[3] + " that gives no seat", v.kind() == ModuleKind.CABIN && v.room() == kind && v.gives().seats() == 0 && v.unlock().equals(r[3]));
             for (Hull h : Hull.values()) {
                 ShipLayout with = withRoom(ShipLayout.starter(h), r[0]);
                 check(h + ": " + r[0] + " works", ShipStats.of(with).has(kind));
                 Rooms.Shell sh = Rooms.of(with);
                 check(h + ": its " + piece + " faces in, with room over it", sh.all(piece).size() == 1 && sh.all(piece).stream()
                         .allMatch(d -> sh.facing().containsKey(d) && sh.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
-                check(h + ": one " + r[0] + " is the most", FlightCheck.of(withRoom(with, r[0]), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+                check(h + ": one " + r[0] + " is the most", FlightCheck.of(withRoom(with, r[0]), Set.of(r[3])).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
             }
         }
+        // The Lab pays a quarter more for what the lens records, and nothing more for what is fought or made.
+        check("a Lab pays a quarter more, rounded down", dev.primordia.core.voyage.SurveyRules.labMore(25) == 6 && dev.primordia.core.voyage.SurveyRules.labMore(60) == 15);
+        check("for surveys", dev.primordia.core.voyage.SurveyRules.scan("species:x") && dev.primordia.core.voyage.SurveyRules.scan("site:3") && dev.primordia.core.voyage.SurveyRules.scan("apex_seen"));
+        check("not for the apex, the Waymark or a world made living", !dev.primordia.core.voyage.SurveyRules.scan("apex") && !dev.primordia.core.voyage.SurveyRules.scan("waymark") && !dev.primordia.core.voyage.SurveyRules.scan("living"));
         // The Sick bay mends only out of a fight, slowly, and never past whole.
         check("the sick bay mends one at rest", dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 10, 30, 2));
         check("not soon after a hurt", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 9, 30, 2));

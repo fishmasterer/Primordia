@@ -52,6 +52,20 @@ public final class SurveyRules {
         };
     }
 
+    /** A survey made while a player's ship has a working Lab pays this share more, rounded down. */
+    public static final double LAB_MORE = 0.25;
+
+    /** Whether a first is a survey's, which a Lab pays more for: what the lens records, not what is fought or made. */
+    public static boolean scan(String first) {
+        return first.startsWith(SPECIES) || first.startsWith(SITE) || first.equals(ALL_SPECIES) || first.equals(ALL_SITES)
+                || first.equals(APEX_SEEN) || first.equals(GIANT);
+    }
+
+    /** What a Lab adds to a survey's pay. Paid with the first, so never twice. */
+    public static int labMore(int dna) {
+        return (int) Math.floor(dna * LAB_MORE);
+    }
+
     /** What surveying every one of a planet's species pays, once: a rich world is worth the longer stay. */
     public static int allSpeciesDna(int species) {
         return Math.max(ALL_SPECIES_DNA, EACH_SPECIES_DNA * species);
