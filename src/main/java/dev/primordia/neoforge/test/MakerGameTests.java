@@ -516,6 +516,29 @@ public class MakerGameTests {
             helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own), "Fly off and the collar breaks");
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
 
+            // Companions cross with their boarder: two of theirs at most, never one too big for a doorway, and none is
+            // left behind to be cleared away.
+            Voids.CorsairEntity d = adriftShip(y, p, y.pad.above(8).north(6));
+            p.teleportTo(y.level, d.getX() + 2, y.pad.getY() + 1, d.getZ(), 0, 0);
+            var pets = new java.util.ArrayList<dev.primordia.neoforge.entity.CreatureEntity>();
+            for (int i = 0; i < 3; i++) pets.add(PackFightGameTests.companion(helper, p, 2 + i, 2));
+            for (var pet : pets) pet.teleportTo(p.getX() + 1, p.getY(), p.getZ());
+            dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, d);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsCompanionsAboard(server, d) == 2, "Two companions cross: "
+                    + dev.primordia.neoforge.voyage.Boarding.forTestsCompanionsAboard(server, d));
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            // A creature that changes worlds comes back as a new body: count them in both worlds. They went with their
+            // owner (here into our own ship's rooms, which are near) and none is left in the prize's plot.
+            var aboardWorld = server.getLevel(dev.primordia.neoforge.voyage.Interiors.KEY);
+            var everywhere = new net.minecraft.world.phys.AABB(-3e7, -100, -3e7, 3e7, 400, 3e7);
+            var mineNow = new java.util.ArrayList<dev.primordia.neoforge.entity.CreatureEntity>();
+            mineNow.addAll(y.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID())));
+            mineNow.addAll(aboardWorld.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID())));
+            helper.assertTrue(mineNow.size() == 3 && mineNow.stream().noneMatch(pet -> dev.primordia.core.voyage.fight.BoardRules.hostilePlot(dev.primordia.neoforge.voyage.Interiors.plotOf(pet))),
+                    "And all come back out when it ends: " + mineNow.size());
+            mineNow.forEach(net.minecraft.world.entity.Entity::discard);
+            pets.forEach(net.minecraft.world.entity.Entity::discard);
+
             // The Gloam's ships go adrift like any other (design 4.9).
             Voids.CorsairEntity g = Voids.forTestsGloam(y.level, y.pad.above(8).east(6));
             var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;

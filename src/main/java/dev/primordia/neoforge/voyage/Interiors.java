@@ -767,7 +767,7 @@ public final class Interiors {
     }
 
     /** Everywhere a plot's rooms can be. */
-    private static AABB bounds(int plot) {
+    static AABB bounds(int plot) {
         Rooms.Corner c = Rooms.corner(plot);
         return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
     }
@@ -805,7 +805,8 @@ public final class Interiors {
                 for (BlockPos at : BlockPos.betweenClosed(x0, c.y(), z0, x1, c.y() + Rooms.HIGH - 1, z1))
                     if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
             }
-        for (Entity e : level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player))) e.discard();
+        for (Entity e : level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player)
+                && !(e instanceof dev.primordia.neoforge.entity.CreatureEntity owned && owned.getOwnerUUID() != null))) e.discard(); // a companion is never cleared away
     }
 
     /**

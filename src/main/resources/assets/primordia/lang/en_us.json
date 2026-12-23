@@ -3260,6 +3260,7 @@
   "primordia.msg.voyage.board.collared": "Collar joined to %s. Board it through your hatch.",
   "primordia.msg.voyage.board.collar_broke": "The collar broke away. Leave by the door.",
   "primordia.msg.voyage.dock.collared": "Its collar is joined to a ship being boarded.",
+  "primordia.msg.voyage.board.too_big": "%s is too big for its doorways and stays behind.",
   "primordia.msg.voyage.board.in": "Aboard %s. Use the door to leave.",
   "primordia.msg.voyage.board.left": "You leave the ship.",
   "primordia.msg.voyage.board.thrown_back": "You're thrown back out. You can go aboard once more.",
