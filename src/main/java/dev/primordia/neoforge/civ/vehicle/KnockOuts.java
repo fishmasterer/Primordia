@@ -48,7 +48,7 @@ public final class KnockOuts {
 
     static void knockOut(ServerLevel level, VehicleEntity v) {
         v.setHealth(1);
-        v.ejectPassengers();
+        if (!v.aloft()) v.ejectPassengers(); // from the air they ride it down
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         v.setDeltaMovement(Vec3.ZERO);
         v.setKnockedOut(true);
@@ -59,8 +59,9 @@ public final class KnockOuts {
 
     /** One second of lying there: smoke, and the tow home once nobody fights here any more. */
     static void lying(ServerLevel level, VehicleEntity v) {
+        if (!v.aloft() && v.isVehicle()) v.ejectPassengers();
         level.sendParticles(ParticleTypes.SMOKE, v.getX(), v.getY() + 0.8, v.getZ(), 4, 0.4, 0.2, 0.4, 0.01);
-        if (v.town() == null || level.getGameTime() - v.knockedAt() < EngineRules.TOW_AFTER || atHome(level, v)
+        if (v.town() == null || level.getGameTime() - v.knockedAt() < EngineRules.TOW_AFTER || v.aloft() || atHome(level, v)
                 || in(level.getServer(), level, v.town(), v.position(), true)) return;
         tow(level, v);
     }

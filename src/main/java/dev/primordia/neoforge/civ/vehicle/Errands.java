@@ -489,6 +489,7 @@ public final class Errands {
     /** Why this crew can't be sent anywhere now. */
     private static Optional<Component> unfit(ServerPlayer p, VehicleEntity v) {
         if (!enabled() || !Vehicles.mayUse(p, v) || v.town() == null || v.knockedOut() || v.refitting()) return Optional.of(Notify.text("civ.errands.not_now"));
+        if (v.aloft()) return Optional.of(Notify.text("civ.vehicles.land_first"));
         if (v.driver() == null || v.driver() instanceof ServerPlayer) return Optional.of(Notify.text("civ.errands.no_crew"));
         if (!VehicleRules.canDrive(v.design(), v.driver().getBbHeight())) return Optional.of(Notify.text("civ.errands.too_heavy"));
         return Optional.empty();

@@ -1321,6 +1321,11 @@ public final class Sieges {
         return true;
     }
 
+    /** Whether a town's own siege of a city is being fought now. */
+    public static boolean besieges(MinecraftServer server, UUID town, UUID city) {
+        return Data.get(server).on(city).filter(s -> s.town.equals(town) && s.fighting()).isPresent();
+    }
+
     /** Whether a war wagon or a patrol skiff belongs to a night of siege going on now. */
     public static boolean isSortie(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
         Night n = v.sortie() == null ? null : nights.get().get(v.sortie());

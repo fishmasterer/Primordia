@@ -32,7 +32,7 @@ Who is a foe is `Sieges.boltFoe`, so neither starts a fight that isn't on.
 - **It drives while a player is within 64 blocks.** Unseen, it waits where it was last seen for as long as the way takes at its
   speed (a quarter more than the straight line; at road speed if the town's road there is paved), and is then there. One that
   is stuck for 20 seconds does the same, unless a player rides along.
-- A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
+- Crews never fly: one that can is driven on the ground, and takes no orders in the air. A land vehicle can't cross more than 128 blocks of open sea. A boat goes only to a city the sea comes near.
 - **Nothing moves while no member of the town is on.**
 - On the way, preaching, or at a wellspring, a vehicle keeps its own chunk loaded with a ticket. `VehicleSavedData` keeps
   where such vehicles are (`Out`), so they are loaded and go on after a restart. The most there can be is the town's limit.

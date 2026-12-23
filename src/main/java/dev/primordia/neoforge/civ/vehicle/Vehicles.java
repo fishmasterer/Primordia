@@ -191,6 +191,12 @@ public final class Vehicles {
         PacketDistributor.sendToPlayer(p, view(p, pos));
     }
 
+    /** Whether a town builds what flies: only one that holds enough cities, its own counted, where the server lets anyone. */
+    public static int air(MinecraftServer server, UUID town) {
+        if (!dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.get()) return WorkshopPayloads.Open.AIR_OFF;
+        return 1 + RivalCityData.get(server).held(town) >= dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES ? WorkshopPayloads.Open.AIR_OPEN : WorkshopPayloads.Open.AIR_LATER;
+    }
+
     /** What the Workshop screen opens with. */
     static WorkshopPayloads.Open view(ServerPlayer p, BlockPos pos) {
         UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
@@ -205,7 +211,7 @@ public final class Vehicles {
         }
         String status = unpaidToday(p.server, town) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
         String refit = refitCandidate((ServerLevel) p.level(), pos, town).map(v -> v.design().encode()).orElse("");
-        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, refit, fleet(p.server, town));
+        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, refit, fleet(p.server, town), air(p.server, town));
     }
 
     /** What a town has, may have, and builds for less. */
@@ -236,7 +242,7 @@ public final class Vehicles {
     /** The town's vehicle parked nearest the Workshop, within refit range, with no one aboard and not already in a refit. */
     static Optional<VehicleEntity> refitCandidate(ServerLevel level, BlockPos workshop, UUID town) {
         AABB box = new AABB(workshop).inflate(VehicleRules.REFIT_RANGE);
-        return level.getEntitiesOfClass(VehicleEntity.class, box, v -> v.isAlive() && town.equals(v.town()) && !v.isVehicle() && !v.refitting() && !v.knockedOut())
+        return level.getEntitiesOfClass(VehicleEntity.class, box, v -> v.isAlive() && town.equals(v.town()) && !v.isVehicle() && !v.refitting() && !v.knockedOut() && !v.aloft())
                 .stream().min(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(workshop.getCenter())));
     }
 
@@ -246,7 +252,7 @@ public final class Vehicles {
         Optional<VehicleEntity> found = refitCandidate((ServerLevel) p.level(), workshop, town);
         if (found.isEmpty()) return Optional.of("Park a vehicle of your town within " + VehicleRules.REFIT_RANGE + " blocks of the Workshop, empty, to refit it.");
         VehicleEntity v = found.get();
-        List<String> problems = VehicleRules.refitProblems(v.design(), to);
+        List<String> problems = VehicleRules.refitProblems(v.design(), to, air(p.server, town) == WorkshopPayloads.Open.AIR_OPEN);
         if (!problems.isEmpty()) return Optional.of(problems.get(0));
         Map<String, Integer> cost = VehicleRules.refitCost(v.design(), to);
         if (!p.getAbilities().instabuild) {
@@ -282,7 +288,7 @@ public final class Vehicles {
         Optional<VehicleDesign> d = VehicleDesign.decode(encoded);
         if (d.isEmpty()) return;
         UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
-        List<String> problems = VehicleRules.problems(d.get());
+        List<String> problems = VehicleRules.problems(d.get(), air(p.server, town) == WorkshopPayloads.Open.AIR_OPEN);
         if (!problems.isEmpty()) {
             p.displayClientMessage(Component.literal(problems.get(0)).withStyle(ChatFormatting.RED), false);
             return;
@@ -432,6 +438,10 @@ public final class Vehicles {
 
     // ---- once a second: arriving, the ram ---------------------------------------------------------------------
 
+    public static void forTestsSecond(VehicleEntity v) {
+        secondTick((ServerLevel) v.level(), v);
+    }
+
     /** Keeps the town's count of vehicles that harvest: a refit may change what one is for. */
     private static void noteJob(ServerLevel level, VehicleEntity v) {
         if (v.town() != null) VehicleSavedData.get(level.getServer()).setHarvester(v.town(), v.getUUID(),
@@ -448,6 +458,8 @@ public final class Vehicles {
             if (!dev.primordia.neoforge.civ.war.Sieges.isSortie(v) && !dev.primordia.neoforge.voyage.people.PlanetRoads.owns(v)) v.discard();
             return;
         }
+        Skies.second(level, v);
+        if (v.aloft()) return; // what it does, it does on the ground
         MinecraftServer server = level.getServer();
         Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), v.blockPosition());
         UUID city = owner.filter(o -> Claimant.CITY.equals(o.kind())).map(Claimant::id).orElse(null);
@@ -486,6 +498,10 @@ public final class Vehicles {
     public static void whistleCrew(ServerPlayer p, VehicleEntity v) {
         if (v.getPassengers().stream().anyMatch(e -> e instanceof Player)) {
             Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.get_off_first_crew");
+            return;
+        }
+        if (v.aloft()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.land_first");
             return;
         }
         if (v.crewMode() != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && Errands.enabled()) {
@@ -727,9 +743,14 @@ public final class Vehicles {
         return p -> on.contains(p.id());
     }
 
+    /** Whether a vehicle stands somewhere, so that what sways does. */
+    public static boolean bannerParked(VehicleEntity v) {
+        return !v.aloft() && !v.knockedOut() && v.town() != null && v.getControllingPassenger() == null;
+    }
+
     /** One parked vehicle's day of loyalty. Returns the loyalty it added. {@code done} holds the town and city pairs already paid. */
     public static int bannerMast(ServerLevel level, VehicleEntity v, Set<String> done) {
-        if (!v.stats().bannerMast() || v.knockedOut() || v.town() == null || v.getControllingPassenger() != null) return 0;
+        if (!v.stats().bannerMast() || !bannerParked(v)) return 0;
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
             double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
