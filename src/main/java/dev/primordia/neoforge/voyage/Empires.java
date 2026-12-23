@@ -955,7 +955,7 @@ public final class Empires {
                 && o.distanceSq(anchor.getX(), anchor.getZ()) <= 96.0 * 96.0 ? new BlockPos(o.x(), o.y(), o.z()) : null;
         Party party = new Party(town.id(), empireId, planetId, Planets.dim(level), cordon, anchor, outpost);
         var rng = level.getRandom();
-        int n = EmpireRules.partySize(e, ring);
+        int n = dev.primordia.core.voyage.StagePower.party(EmpireRules.partySize(e, ring), Deeds.townHolds(p.server, town.id(), dev.primordia.core.voyage.StagePower.DREAD));
         for (int i = 0; i < n; i++) {
             double angle = Math.PI * 2 * i / n + rng.nextDouble() * 0.4, dist = cordon ? 5 + rng.nextDouble() * 3 : 14 + rng.nextDouble() * 8;
             int x = anchor.getX() + (int) Math.round(Math.cos(angle) * dist), z = anchor.getZ() + (int) Math.round(Math.sin(angle) * dist);
@@ -1133,8 +1133,9 @@ public final class Empires {
         Data d = Data.get(server);
         if (pays(server, town, postPlanet, s) == 0) return 0; // this post doesn't buy it: the spice waits
         int paid = 0;
+        boolean haggler = Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.HAGGLER); // only on what colonies make, so nothing bought can be sold back at a profit
         for (int i = 0; i < lots; i++) {
-            paid += SpiceRules.byRoute(pays(server, town, postPlanet, s));
+            paid += dev.primordia.core.voyage.StagePower.haggled(SpiceRules.byRoute(pays(server, town, postPlanet, s)), true, haggler);
             d.glut.put(key(postPlanet, s.id), new long[]{SpiceRules.glutAfterSale(glut(server, postPlanet, s), 1), WorldClock.day(server)});
         }
         d.setDirty();

@@ -423,7 +423,13 @@ public final class Outposts {
     /** Spice a colony makes a dawn as things stand. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
         if (!Climates.awake(server, o)) return 0;
-        return ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o));
+        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), feast(server, o));
+        return dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.GATHERERS));
+    }
+
+    /** A colony's cheer from its town's Feast stage power. */
+    static int feast(MinecraftServer server, Outpost o) {
+        return Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.FEAST) ? dev.primordia.core.voyage.StagePower.FEAST_CHEER : 0;
     }
 
     /** A dawn at an outpost: lots are made, the route carries what it can to the home pad's depot, and spice is sold. */
@@ -432,7 +438,7 @@ public final class Outposts {
         String name = Climates.name(o.planet());
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
         ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), Climates.flooded(server, o), today - o.day(),
-                shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT);
+                shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, feast(server, o));
         for (int i = 0; i < day.sent(); i++) d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT);
         d.putOutpost(o.worked(day.waiting(), today));
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.

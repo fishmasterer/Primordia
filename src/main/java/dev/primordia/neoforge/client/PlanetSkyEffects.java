@@ -60,7 +60,7 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
 
     private static PlanetHeavens.Sun sunOf(ClientLevel level) {
         PlanetSkyMsg m = PlanetSkyClient.forLevel(level);
-        return m == null ? PlanetHeavens.HOME_SUN : PlanetHeavens.sun(m.starKind(), m.heavens().secondSun());
+        return m == null ? PlanetHeavens.HOME_SUN : m.sun();
     }
 
     @Override
@@ -130,7 +130,7 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         float clear = 1 - level.getRainLevel(partial);
         PlanetCharacter.Sky sky = m.heavens();
-        PlanetHeavens.Sun sun = PlanetHeavens.sun(m.starKind(), sky.secondSun());
+        PlanetHeavens.Sun sun = m.sun();
         Matrix4f at = pose.last().pose();
         if (sun.twin()) sun(tesselator, at, PlanetHeavens.onPath(turn - sun.trail() / 360.0, 0), 30 * sun.secondSize(), sun.second(), clear);
         sun(tesselator, at, PlanetHeavens.onPath(turn, 0), 30 * sun.size(), sun.colour(), clear);
