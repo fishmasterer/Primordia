@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Long oar",
+  "description": "Up to 7 speed on any water. Rowing takes one seat.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 1, "minecraft:stick": 3},
+  "join": ["left"],
+  "limit": 2,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "boat", "kin": "oars", "top": 7, "row": true, "ways": "ahead", "soft": true, "on": ["sea"], "is": "oars"},
+  "boxes": [
+    [-5, 14.3, 7.3, 22, 15.7, 8.7, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [0, 15, 8], "from": -24, "to": -24}, {"do": "swing", "on": "drift", "axis": "y", "at": [0, 15, 8], "from": 0, "to": 26}],
+    [22, 12.6, 6.3, 29, 17.4, 7.1, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [0, 15, 8], "from": -24, "to": -24}, {"do": "swing", "on": "drift", "axis": "y", "at": [0, 15, 8], "from": 0, "to": 26}],
+    [-1, 13, 6.8, 1, 16.6, 9.2, "engine"]
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Twin floats",
+  "description": "Floats 30 weight and adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 5, "minecraft:iron_ingot": 1},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 3, "float": 30, "ways": "along"},
+  "boxes": [
+    [-0.33, 2.62, 0.0, 6.33, 5.38, 16.0, "hull"],
+    [-0.33, 2.62, -0.02, 6.33, 5.38, 16.02, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [3, 4, 8], "from": 45.0, "to": 45.0}],
+    [-0.33, 2.62, -0.04, 6.33, 5.38, 16.04, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [3, 4, 8], "from": 90.0, "to": 90.0}],
+    [-0.33, 2.62, -0.06, 6.33, 5.38, 16.06, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [3, 4, 8], "from": 135.0, "to": 135.0}],
+    [9.67, 2.62, 0.0, 16.33, 5.38, 16.0, "hull"],
+    [9.67, 2.62, -0.02, 16.33, 5.38, 16.02, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [13, 4, 8], "from": 45.0, "to": 45.0}],
+    [9.67, 2.62, -0.04, 16.33, 5.38, 16.04, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [13, 4, 8], "from": 90.0, "to": 90.0}],
+    [9.67, 2.62, -0.06, 16.33, 5.38, 16.06, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [13, 4, 8], "from": 135.0, "to": 135.0}],
+    [0, 12, 0, 16, 15, 16, "wood"],
+    [2, 7, 2, 4, 12, 4, "engine"],
+    [12, 7, 2, 14, 12, 4, "engine"],
+    [2, 7, 12, 4, 12, 14, "engine"],
+    [12, 7, 12, 14, 12, 14, "engine"]
+  ]
+}

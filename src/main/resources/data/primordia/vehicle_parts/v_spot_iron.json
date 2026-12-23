@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Iron spot lamp",
+  "description": "Points the way. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_nugget": 2, "minecraft:glowstone_dust": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [3.93, 6.32, 1.0, 12.07, 9.68, 5.0, "engine"],
+    [3.93, 6.32, 0.98, 12.07, 9.68, 5.02, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [3.93, 6.32, 0.96, 12.07, 9.68, 5.04, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [3.93, 6.32, 0.94, 12.07, 9.68, 5.06, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [4.86, 6.7, 5.0, 11.14, 9.3, 5.8, "glow"],
+    [4.86, 6.7, 4.98, 11.14, 9.3, 5.82, "glow", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [4.86, 6.7, 4.96, 11.14, 9.3, 5.84, "glow", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [4.86, 6.7, 4.94, 11.14, 9.3, 5.86, "glow", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [7, 7, -0.4, 9, 9, 1, "engine"]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Dart rack",
+  "description": "Shoots bolts as every bolt thrower does, and adds 5 hull.",
+  "mass": 4,
+  "cost": {"#minecraft:planks": 4, "minecraft:iron_ingot": 8, "minecraft:string": 6},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "bolt_thrower", "hull": 5, "power": 5, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "wood"],
+    [7, 2, 7, 9, 8, 9, "engine"],
+    [3, 7, 2, 13, 15, 12, "hull"],
+    [4, 8.5, 12, 6, 10.5, 17, "engine"],
+    [7, 8.5, 12, 9, 10.5, 17, "engine"],
+    [10, 8.5, 12, 12, 10.5, 17, "engine"],
+    [4, 11.9, 12, 6, 13.9, 17, "engine"],
+    [7, 11.9, 12, 9, 13.9, 17, "engine"],
+    [10, 11.9, 12, 12, 13.9, 17, "engine"]
+  ]
+}

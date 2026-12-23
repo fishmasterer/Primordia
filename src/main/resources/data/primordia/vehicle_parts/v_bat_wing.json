@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Scalloped wing",
+  "description": "Lifts 20 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 2,
+  "cost": {"minecraft:leather": 4, "minecraft:iron_ingot": 1},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "wing", "wing": 20, "hull": 0, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 6.8, 3, 10, 7.8, 13, "cloth", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}],
+    [10, 6.8, 4, 20, 7.8, 13, "cloth", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}],
+    [20, 6.8, 5, 30, 7.8, 13, "cloth", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}],
+    [9, 6.4, -1, 10.4, 8.4, 14, "engine", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}],
+    [19, 6.4, 1, 20.4, 8.4, 14, "engine", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}],
+    [29, 6.4, 3, 30.4, 8.4, 14, "engine", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}],
+    [0, 6.2, 12.5, 30.4, 8.4, 14, "engine", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 24}]
+  ]
+}

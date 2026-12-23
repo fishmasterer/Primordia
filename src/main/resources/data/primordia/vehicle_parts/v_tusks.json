@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Tusks",
+  "description": "Two tusks, curving up. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:bone": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [2, 3, 0, 4.4, 5.4, 6, "trim"],
+    [2.2, 4, 6, 4.2, 7, 9, "trim"],
+    [2.4, 6, 8.4, 4, 11, 10.4, "trim"],
+    [11.6, 3, 0, 14.0, 5.4, 6, "trim"],
+    [11.8, 4, 6, 13.8, 7, 9, "trim"],
+    [12.0, 6, 8.4, 13.6, 11, 10.4, "trim"]
+  ]
+}

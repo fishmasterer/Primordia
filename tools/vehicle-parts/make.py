@@ -95,7 +95,7 @@ part('iron_frame', 'Iron frame', 'body', 3, 'Stronger than a beam, and heavier.'
 part('bed', 'Cart bed', 'body', 6, 'A bed with low sides: 8 cargo. One crate can stand on it.', [
     b(0, 7, 0, 16, 10, 16, 'wood'), b(2, 5, 1, 14, 7, 4, 'wood'), b(2, 5, 12, 14, 7, 15, 'wood'),
     b(0, 10, 0, 1.5, 18, 16, 'hull'), b(14.5, 10, 0, 16, 18, 16, 'hull'), b(1.5, 10, 0, 14.5, 18, 1.5, 'hull'), b(1.5, 10, 14.5, 14.5, 18, 16, 'hull'),
-    b(-0.5, 16.5, -0.2, 2, 18.6, 16.2, 'trim'), b(14, 16.5, -0.2, 16.5, 18.6, 16.2, 'trim')], {PLANKS: 5, 'stick': 2}, limit=6, hull=6, cargo=8, bed=True,
+    b(-0.5, 16.5, -0.2, 2, 18.6, 16.2, 'trim'), b(14, 16.5, -0.2, 16.5, 18.6, 16.2, 'trim')], {PLANKS: 5, 'stick': 2}, kin='bed', limit=6, hull=6, cargo=8, bed=True,
     joints=[wall('back', [5]), wall('front', [6])])
 part('hull', 'Hull section', 'body', 1, 'Planked hull that floats 20 weight.', [
     b(2, 0, 0, 14, 2, 16, 'hull'), b(1, 2, 0, 15, 4, 16, 'hull'), b(0, 4, 0, 2, 16, 16, 'hull'), b(14, 4, 0, 16, 16, 16, 'hull'),
@@ -114,7 +114,7 @@ part('keel', 'Keel', 'body', 7, 'A deep, coppered hull section. Floats 60 weight
     joints=[wall('left', [2, 7]), wall('right', [3, 8]), wall('back', [5]), wall('front', [6])])
 part('bench', 'Bench', 'seats', 4, 'Seats 2. Whoever sits first on the first bench drives.', [
     b(1, 0, 4, 3, 5, 12, 'wood'), b(13, 0, 4, 15, 5, 12, 'wood'), b(0.5, 5, 3, 15.5, 7, 13, 'wood'), b(1, 7, 3.5, 15, 8, 12.5, 'cloth'),
-    b(0.5, 7, 2, 15.5, 15, 3.6, 'hull'), b(0.2, 14, 1.6, 15.8, 16, 4, 'trim')], {PLANKS: 5, 'stick': 2}, limit=3, hull=4, seats=2)
+    b(0.5, 7, 2, 15.5, 15, 3.6, 'hull'), b(0.2, 14, 1.6, 15.8, 16, 4, 'trim')], {PLANKS: 5, 'stick': 2}, kin='seat', limit=6, hull=4, seats=2)
 
 # ---- land -------------------------------------------------------------------------------------------------------
 part('wheel', 'Wheel', 'wheels', 2, 'Carries 20 weight at up to 6 speed on roads, half that on rough ground.',
@@ -132,43 +132,43 @@ oar = []
 for z in (4, 12):
     move = [set_at('z', [0, 15, z], -24), swing('drift', 'y', [0, 15, z], 26)]
     oar += [b(-5, 14.3, z - 0.7, 17, 15.7, z + 0.7, 'wood', *move), b(17, 13.2, z - 1.7, 24, 16.8, z - 0.9, 'hull', *move), b(-1, 13, z - 1.2, 1, 16.6, z + 1.2, 'engine')]
-part('oars', 'Oars', 'boat', 2, 'Up to 8 speed on any water. Rowing takes one seat.', oar, {'copper_ingot': 3, 'stick': 2}, join=['left'], limit=2, top=8, row=True,
+part('oars', 'Oars', 'boat', 2, 'Up to 8 speed on any water. Rowing takes one seat.', oar, {'copper_ingot': 3, 'stick': 2}, join=['left'], kin='oars', limit=2, top=8, row=True,
      ways='ahead', soft=True, skin=COPPER, on=['sea'], **{'is': 'oars'})
 part('sail', 'Sail', 'boat', 4, 'Up to 8 speed, and 2 more on open sea. Carries your crest.', [
     b(7, 0, 7, 9, 32, 9, 'wood'), b(-6, 27, 7.4, 22, 28.6, 9.2, 'wood'), b(-4, 8, 7.4, 20, 9.2, 9.2, 'wood'),
     b(-5, 9.2, 9.2, 21, 27, 9.9, 'cloth'), b(4, 14, 9.9, 12, 22, 10.3, 'hull'), b(9, 30, 7.7, 17, 33, 8.3, 'hull', swing('turn', 'y', [8, 31, 8], 20))],
-    {WOOL: 6, 'stick': 4}, join=['down'], size=[1, 2, 1], limit=1, top=8, sail=2, ways='ahead', soft=True, on=['sea'], **{'is': 'sail'})
+    {WOOL: 6, 'stick': 4}, join=['down'], size=[1, 2, 1], kin='sail', limit=1, top=8, sail=2, ways='ahead', soft=True, on=['sea'], **{'is': 'sail'})
 paddle, c = [], [9, 9, 8]
 for a in (0, 45, 90, 135):
     paddle += [b(4, 0, 7.4, 14, 18, 8.6, 'wood', *([set_at('x', c, a)] if a else []), spin('speed', 'x', c, 20))]
 paddle += [b(3, 7.5, 6.5, 15, 10.5, 9.5, 'engine', spin('speed', 'x', c, 20)), b(-3, 8, 7, 3, 10, 9, 'engine'), b(1.5, 16.5, 0, 16, 18.5, 16, 'hull'),
            b(1.5, 9, 0, 3, 16.5, 16, 'hull')]
-part('paddle', 'Paddle wheel', 'boat', 4, 'Up to 9 speed on any water. Needs an engine to turn it.', paddle, {'iron_ingot': 4, PLANKS: 4}, join=['left'], limit=2, top=9,
+part('paddle', 'Paddle wheel', 'boat', 4, 'Up to 9 speed on any water. Needs an engine to turn it.', paddle, {'iron_ingot': 4, PLANKS: 4}, join=['left'], kin='driven_boat', limit=2, top=9,
      driven=True, ways='ahead', soft=True, on=['sea'], skin=IRON)
 
 # ---- air --------------------------------------------------------------------------------------------------------
 part('wing', 'Wing', 'air', 2, 'Lifts 20 weight. A plane also needs a propeller and a tail fin.', [
     b(0, 7, 3, 32, 8, 14, 'cloth'), b(0, 6.4, 12.5, 32, 8.8, 14.5, 'wood'), b(0, 6.4, 5, 31, 8.4, 6.2, 'wood'), b(9, 6.2, 3, 10.4, 8.6, 14, 'wood'),
-    b(20, 6.2, 3, 21.4, 8.6, 14, 'wood'), b(30.6, 6, 2.6, 32.4, 9, 14.8, 'hull')], {PLANKS: 4, WOOL: 2, 'stick': 4}, join=['left'], size=[2, 1, 1], limit=6, wing=20,
+    b(20, 6.2, 3, 21.4, 8.6, 14, 'wood'), b(30.6, 6, 2.6, 32.4, 9, 14.8, 'hull')], {PLANKS: 4, WOOL: 2, 'stick': 4}, join=['left'], size=[2, 1, 1], kin='wing', limit=6, wing=20,
      ways='ahead', soft=True, on=['air'])
 part('tail', 'Tail fin', 'air', 2, 'Steadies a plane, and turns it 15 degrees a second faster.', [
     b(-6, 6, 1, 22, 7, 8, 'cloth'), b(-6, 5.6, 7, 22, 7.6, 8.4, 'wood'), b(7.4, 7, 1, 8.6, 21, 9, 'hull'), b(7, 7, 8, 9, 20, 9.6, 'wood'),
-    b(7.5, 7.5, -3, 8.5, 20, 1, 'cloth', swing('turn', 'y', [8, 12, 1], 22)), b(6, 3, 6, 10, 8, 16, 'wood')], {PLANKS: 2, WOOL: 1}, join=['front'], limit=1, turn=15,
+    b(7.5, 7.5, -3, 8.5, 20, 1, 'cloth', swing('turn', 'y', [8, 12, 1], 22)), b(6, 3, 6, 10, 8, 16, 'wood')], {PLANKS: 2, WOOL: 1}, join=['front'], kin='tail', limit=1, turn=15,
      ways='ahead', soft=True, on=['air'])
 blades, c = [], [8, 8, 11]
 for a in (0, 90):
     blades.append(b(6.8, -5, 10.4, 9.2, 21, 11.6, 'wood', *([set_at('z', c, a)] if a else []), spin('speed', 'z', c, 60, 2)))
 part('propeller', 'Propeller', 'air', 3, 'Up to 12 speed in the air on wings, or 6 under a gas bag. Needs an engine to turn it.', blades + [
-    b(6, 6, 9.5, 10, 10, 13.5, 'engine', spin('speed', 'z', c, 60, 2)), b(5, 5, 0, 11, 11, 9, 'hull')], {'iron_ingot': 3, 'stick': 2}, join=['back'], open='front', limit=2,
+    b(6, 6, 9.5, 10, 10, 13.5, 'engine', spin('speed', 'z', c, 60, 2)), b(5, 5, 0, 11, 11, 9, 'hull')], {'iron_ingot': 3, 'stick': 2}, join=['back'], open='front', kin='propeller', limit=2,
      top=12, driven=True, ways='along', soft=True, on=['air'], skin=IRON)
 part('gas_bag', 'Gas bag', 'air', 3, 'Lifts 30 weight once a burner heats it.', [
     b(4, 6, 4, 28, 30, 28, 'cloth'), b(1, 10, 6, 31, 26, 26, 'cloth'), b(6, 10, 1, 26, 26, 31, 'cloth'), b(8, 30, 8, 24, 33, 24, 'cloth'), b(9, 3, 9, 23, 6, 23, 'cloth'),
     b(0.4, 17, 5.4, 31.6, 19, 26.6, 'trim'), b(5.4, 17, 0.4, 26.6, 19, 31.6, 'trim')] + [b(x, 0, z, x + 1, 8, z + 1, 'wood') for x in (6, 25) for z in (6, 25)],
-    {WOOL: 12, 'string': 4, 'leather': 2}, join=['down', 'left', 'right', 'front', 'back'], size=[2, 2, 2], limit=3, bag=30, soft=True, on=['air'])
+    {WOOL: 12, 'string': 4, 'leather': 2}, join=['down', 'left', 'right', 'front', 'back'], size=[2, 2, 2], kin='gas_bag', limit=3, bag=30, soft=True, on=['air'])
 part('burner', 'Burner', 'air', 4, 'Heats gas bags so they lift. Drifts at up to 4 speed by itself.', [
     b(4, 0, 4, 12, 4, 12, 'engine'), b(5, 4, 5, 11, 7, 11, 'trim'), b(6, 7, 6, 10, 13, 10, 'glow', {'do': 'flicker', 'on': 'speed', 'from': 0.5, 'to': 0.9}),
     b(1, 0, 1, 2.4, 16, 2.4, 'wood'), b(13.6, 0, 1, 15, 16, 2.4, 'wood'), b(1, 0, 13.6, 2.4, 16, 15, 'wood'), b(13.6, 0, 13.6, 15, 16, 15, 'wood')],
-    {'campfire': 1, 'iron_ingot': 2, 'copper_ingot': 2}, join=['down', 'up'], limit=1, top=4, burner=True, soft=True, on=['air'], skin=COPPER)
+    {'campfire': 1, 'iron_ingot': 2, 'copper_ingot': 2}, join=['down', 'up'], kin='burner', limit=1, top=4, burner=True, soft=True, on=['air'], skin=COPPER)
 
 # ---- engines ----------------------------------------------------------------------------------------------------
 part('spring_engine', 'Spring engine', 'engines', 20, 'Pulls 20 weight and lets any body drive a heavy vehicle.', [
@@ -188,40 +188,40 @@ part('blast_engine', 'Blast engine', 'engines', 12, 'Pulls 50 weight and lets an
 # ---- purpose ----------------------------------------------------------------------------------------------------
 part('crate', 'Cargo crate', 'trade', 2, 'Adds 8 cargo. Goes on a cart bed. Crates hold a vehicle to 6 speed.', [
     b(2.5, 0, 2.5, 13.5, 11, 13.5, 'wood'), b(2, -0.2, 2, 4.5, 11.5, 4.5, 'engine'), b(11.5, -0.2, 2, 14, 11.5, 4.5, 'engine'), b(2, -0.2, 11.5, 4.5, 11.5, 14, 'engine'),
-    b(11.5, -0.2, 11.5, 14, 11.5, 14, 'engine'), b(4.5, 9.5, 2, 11.5, 11.5, 14, 'engine')], {'chest': 2}, limit=6, cargo=8, power=2, on_bed=True, skin=DARK,
+    b(11.5, -0.2, 11.5, 14, 11.5, 14, 'engine'), b(4.5, 9.5, 2, 11.5, 11.5, 14, 'engine')], {'chest': 2}, kin='load', limit=6, cargo=8, power=2, on_bed=True, skin=DARK,
     join=['down', 'up'], **{'is': 'cargo_crate'})
 part('banner_mast', 'Banner mast', 'sway', 2, 'Parked within 64 blocks of a city, +3 loyalty a day there. Carries your crest.', [
     b(7, 0, 7, 9, 32, 9, 'wood'), b(1, 27, 7.3, 15, 28.4, 8.7, 'wood'), b(2, 10, 8.7, 14, 27, 9.3, 'cloth'), b(5, 16, 9.3, 11, 22, 9.7, 'hull'), b(6.4, 32, 6.4, 9.6, 34, 9.6, 'engine')],
-    {'copper_ingot': 4, BANNERS: 1}, join=['down'], size=[1, 2, 1], limit=1, power=3, soft=True, skin=GOLD, **{'is': 'banner_mast'})
+    {'copper_ingot': 4, BANNERS: 1}, join=['down'], size=[1, 2, 1], kin='mast', limit=1, power=3, soft=True, skin=GOLD, **{'is': 'banner_mast'})
 hit = slide('spool', 'z', 7)
 part('ram', 'Ram', 'fight', 3, 'Opens a city gate: 30 seconds for a palisade, 60 for stone. It must touch the gate, or from a boat the harbour chain.', [
     b(1, 0, 1, 3, 13, 3, 'wood'), b(13, 0, 1, 15, 13, 3, 'wood'), b(1, 0, 19, 3, 13, 21, 'wood'), b(13, 0, 19, 15, 13, 21, 'wood'),
     b(0, 13, 0, 16, 15, 22, 'hull'), b(3, 15, 0, 13, 17, 22, 'hull'), b(5, 4, -4, 11, 10, 25, 'wood', hit), b(4.2, 3.2, 25, 11.8, 10.8, 31, 'engine', hit),
-    b(7, 9, 4, 9, 13, 5, 'wood'), b(7, 9, 16, 9, 13, 17, 'wood')], {LOGS: 4, 'iron_ingot': 8}, join=['back', 'down'], size=[1, 1, 2], limit=1, open='front', hull=10, power=6,
+    b(7, 9, 4, 9, 13, 5, 'wood'), b(7, 9, 16, 9, 13, 17, 'wood')], {LOGS: 4, 'iron_ingot': 8}, join=['back', 'down'], size=[1, 1, 2], kin='ram', limit=1, open='front', hull=10, power=6,
     ways='ahead', skin=IRON, on=['land', 'sea'], **{'is': 'ram'})
 arm = swing('spool', 'x', [8, 7, 14], 70)
 part('catapult', 'Catapult', 'fight', 3, 'Parked and crewed, it lobs at wall posts within 16 blocks: each hit makes the guard there duck for 8 seconds.', [
     b(1, 0, 0, 4, 4, 30, 'wood'), b(12, 0, 0, 15, 4, 30, 'wood'), b(2, 4, 16, 4, 16, 19, 'wood'), b(12, 4, 16, 14, 16, 19, 'wood'), b(2, 14, 16, 14, 17, 19, 'wood'),
     b(4, 5.5, 12.5, 12, 8.5, 15.5, 'engine'), b(7, 6, 0, 9, 8, 14, 'wood', arm), b(5, 6, -4, 11, 9.5, 2, 'wood', arm), b(6, 9, -3, 10, 12, 1, 'engine', arm)],
-    {LOGS: 4, 'redstone': 8, 'string': 6}, join=['down', 'back', 'front'], size=[1, 1, 2], limit=1, power=6, ways='ahead', skin=IRON, on=['land'], **{'is': 'catapult'})
+    {LOGS: 4, 'redstone': 8, 'string': 6}, join=['down', 'back', 'front'], size=[1, 1, 2], kin='catapult', limit=1, power=6, ways='ahead', skin=IRON, on=['land'], **{'is': 'catapult'})
 aim = swing('aim', 'y', [8, 8, 8], -180, 180)
 aim['span'] = [-1, 1]
 part('bolt_thrower', 'Bolt thrower', 'fight', 3, 'Crewed, it shoots a bolt every 3 seconds at guards and enemy vehicles within 20 blocks. Ride along and it shoots where you look.', [
     b(5, 0, 5, 11, 2, 11, 'wood'), b(7, 2, 7, 9, 8, 9, 'engine'), b(6.5, 8, -2, 9.5, 11, 18, 'wood'), b(0, 8.5, 13, 16, 10.5, 15, 'engine'), b(7.5, 11, 2, 8.5, 12, 20, 'hull'),
-    b(-1, 9, 10, 1, 10, 14, 'engine'), b(15, 9, 10, 17, 10, 14, 'engine')], {LOGS: 2, 'iron_ingot': 6, 'string': 6}, join=['down'], limit=1, power=5, ways='ahead', skin=IRON,
+    b(-1, 9, 10, 1, 10, 14, 'engine'), b(15, 9, 10, 17, 10, 14, 'engine')], {LOGS: 2, 'iron_ingot': 6, 'string': 6}, join=['down'], kin='bolt_thrower', limit=1, power=5, ways='ahead', skin=IRON,
     on=['land', 'air'], **{'is': 'bolt_thrower'})
 tower = [b(0, 0, 0, 2, 48, 2, 'wood'), b(14, 0, 0, 16, 48, 2, 'wood'), b(0, 0, 14, 2, 48, 16, 'wood'), b(14, 0, 14, 16, 48, 16, 'wood'), b(2, 2, 14.5, 14, 30, 15.5, 'hull')]
 tower += [b(2, y, 0, 14, y + 1.5, 14, 'wood') for y in (14, 30)] + [b(5, y, -0.6, 11, y + 1, 0.4, 'wood') for y in range(2, 44, 4)]
 tower += [b(1, 32, 14.5, 15, 47, 15.8, 'wood', swing('spool', 'x', [8, 32, 15], 90)), b(0, 47, 0, 16, 49, 2, 'trim')]
 part('siege_tower', 'Siege tower', 'fight', 3, 'Needs a heavy vehicle. Parked against a city wall at night, use it to climb over with your party to that side\'s gate winch.', tower,
-     {LOGS: 12, 'iron_ingot': 4, 'ladder': 8}, join=['down', 'back'], size=[1, 3, 1], limit=1, hull=10, power=6, ways='ahead', soft=True, on=['land'], **{'is': 'siege_tower'})
+     {LOGS: 12, 'iron_ingot': 4, 'ladder': 8}, join=['down', 'back'], size=[1, 3, 1], kin='siege_tower', limit=1, hull=10, power=6, ways='ahead', soft=True, on=['land'], **{'is': 'siege_tower'})
 part('horn', 'Speaking horn', 'sway', 3, 'Parked within 64 blocks of a city, +1 loyalty a day there, on top of a mast\'s. Nobody listens to it on an armed vehicle.', [
     b(6, 0, 5, 10, 5, 9, 'wood'), b(6.5, 5, 0, 9.5, 8, 7, 'engine'), b(5.5, 4, 7, 10.5, 9, 11, 'engine'), b(4, 2.5, 11, 12, 10.5, 14, 'engine'), b(2.5, 1, 14, 13.5, 12, 16, 'trim')],
-    {'copper_ingot': 6, 'goat_horn': 1}, join=['down'], limit=1, power=3, voice=1, skin=COPPER, **{'is': 'speaking_horn'})
+    {'copper_ingot': 6, 'goat_horn': 1}, join=['down'], kin='voice', limit=1, power=3, voice=1, skin=COPPER, **{'is': 'speaking_horn'})
 part('stage', 'Song stage', 'sway', 8, 'Parked within 64 blocks of a city, +2 loyalty a day there, on top of a mast\'s. Nobody listens to it on an armed vehicle.', [
     b(0, 0, 0, 32, 3, 32, 'wood'), b(-0.5, 3, -0.5, 32.5, 4.5, 32.5, 'trim'), b(1, 4.5, 1, 3, 24, 3, 'wood'), b(29, 4.5, 1, 31, 24, 3, 'wood'), b(1, 4.5, 29, 3, 24, 31, 'wood'),
     b(29, 4.5, 29, 31, 24, 31, 'wood'), b(-1, 24, -1, 33, 26, 33, 'cloth'), b(4, 26, 4, 28, 28, 28, 'cloth'), b(3, 5, 1.6, 29, 24, 2.4, 'cloth'), b(8, 4.5, 6, 14, 11, 12, 'engine'),
-    b(19, 4.5, 6, 24, 14, 11, 'hull')], {PLANKS: 12, WOOL: 4, 'note_block': 2}, join=['down'], size=[2, 1, 2], limit=1, power=6, voice=2, on=['land', 'sea'], skin=DARK, **{'is': 'song_stage'})
+    b(19, 4.5, 6, 24, 14, 11, 'hull')], {PLANKS: 12, WOOL: 4, 'note_block': 2}, join=['down'], size=[2, 1, 2], kin='voice', limit=1, power=6, voice=2, on=['land', 'sea'], skin=DARK, **{'is': 'song_stage'})
 part('tap_rig', 'Tap rig', 'harvest', 8, 'Parked within 12 blocks of one of your town\'s Claim Posts, that post pays a quarter more a day. One rig a post.', [
     b(1, 0, 1, 15, 2, 15, 'wood'), b(2, 2, 2, 4, 28, 4, 'engine'), b(12, 2, 2, 14, 28, 4, 'engine'), b(2, 2, 12, 4, 28, 14, 'engine'), b(12, 2, 12, 14, 28, 14, 'engine'),
     b(1.8, 26, 1.8, 14.2, 29, 14.2, 'hull'), b(6.8, 4, 6.8, 9.2, 26, 9.2, 'engine', spin('speed', 'y', [8, 10, 8], 0, 5)), b(5.5, 6, 5.5, 10.5, 9, 10.5, 'trim', spin('speed', 'y', [8, 10, 8], 0, 5)),
@@ -232,14 +232,14 @@ part('tap_rig', 'Tap rig', 'harvest', 8, 'Parked within 12 blocks of one of your
 for id, name, hull, pay, skin, says in (('iron_plate', 'Iron plate', 10, {'iron_ingot': 5}, STEEL, 40), ('diamond_plate', 'Diamond plate', 20, {'diamond': 2}, DIAMOND, 60)):
     part(id, name, 'armour', 5, f'Adds {hull} hull. Two facing front, or one on each side, take {says}% off hits from there.', [
         b(0.5, 2, 0, 15.5, 16, 2, 'engine'), b(0, 1, 0.2, 16, 3, 3, 'engine'), b(0, 14.5, 0.2, 16, 16.5, 3, 'engine'), b(2, 5, 1.6, 4, 7, 3, 'engine'), b(12, 5, 1.6, 14, 7, 3, 'engine'),
-        b(2, 11, 1.6, 4, 13, 3, 'engine'), b(12, 11, 1.6, 14, 13, 3, 'engine')], pay, join=['back'], open='front', limit=4, hull=hull, armour=says, soft=True, skin=skin,
+        b(2, 11, 1.6, 4, 13, 3, 'engine'), b(12, 11, 1.6, 14, 13, 3, 'engine')], pay, join=['back'], open='front', kin='plate', limit=4, hull=hull, armour=says, soft=True, skin=skin,
         **{'is': id.replace('plate', 'plating')})
 
 # ---- looks ------------------------------------------------------------------------------------------------------
 part('figurehead', 'Figurehead', 'looks', 0, 'A carved head for the front. Looks only.', [
     b(6, 3, 0, 10, 8, 5, 'wood'), b(5, 6, 4, 11, 12, 9, 'hull'), b(6, 6, 9, 10, 9, 13, 'hull'), b(5, 12, 4, 6.5, 16, 6, 'trim'), b(9.5, 12, 4, 11, 16, 6, 'trim')], {PLANKS: 2},
     join=['back'], soft=True)
-part('lantern', 'Lantern', 'looks', 0, 'Lights the way. Looks only.', [
+part('lantern', 'Lantern', 'lights', 0, 'Lights the way. Looks only.', [
     b(7.3, 9, 0, 8.7, 10.4, 7, 'engine'), b(6, 3, 4.5, 10, 8, 8.5, 'glow'), b(5.5, 8, 4, 10.5, 9, 9, 'engine'), b(5.5, 2, 4, 10.5, 3, 9, 'engine')], {'lantern': 1}, join=['back'],
     soft=True, skin=IRON)
 part('awning', 'Awning', 'looks', 0, 'Shade for whoever sits under it. Looks only.', [
@@ -254,6 +254,12 @@ part('shields', 'Shield row', 'looks', 0, 'Two round shields. Looks only.', [x f
 part('bell', 'Bell', 'looks', 0, 'Rings as you go. Looks only.', [
     b(3, 0, 7, 4.5, 14, 9, 'wood'), b(11.5, 0, 7, 13, 14, 9, 'wood'), b(3, 14, 7, 13, 15.5, 9, 'wood'), b(6, 7, 6, 10, 13, 10, 'engine', swing('drift', 'x', [8, 14, 8], 18)),
     b(5, 5, 5, 11, 7, 11, 'engine', swing('drift', 'x', [8, 14, 8], 18))], {'gold_ingot': 2}, join=['down', 'back'], soft=True, skin=GOLD)
+
+
+import families
+import sys
+
+families.add(sys.modules[__name__])
 
 
 def lines(o):

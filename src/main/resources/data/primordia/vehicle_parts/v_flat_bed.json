@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Flat bed",
+  "description": "8 cargo, and one load can stand on it. 3 hull.",
+  "mass": 4,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "body", "kin": "bed", "hull": 3, "cargo": 8, "bed": true},
+  "boxes": [
+    [0, 11, 0, 16, 14, 16, "wood"],
+    [2, 8, 0, 5, 11, 16, "engine"],
+    [11, 8, 0, 14, 11, 16, "engine"],
+    [-0.3, 13, 0, 0.7, 16, 16, "hull"],
+    [15.3, 13, 0, 16.3, 16, 16, "hull"]
+  ]
+}

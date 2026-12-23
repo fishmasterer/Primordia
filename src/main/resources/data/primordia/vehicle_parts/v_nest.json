@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Lookout",
+  "description": "Seats 1, and adds 2 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3, "minecraft:stick": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 2, "seats": 1, "ways": "any"},
+  "boxes": [
+    [6.5, 0, 6.5, 9.5, 12, 9.5, "wood"],
+    [2, 12, 2, 14, 13.5, 14, "wood"],
+    [2, 13.5, 2, 3.4, 20, 3.4, "wood"],
+    [2, 13.5, 12.6, 3.4, 20, 14.0, "wood"],
+    [12.6, 13.5, 2, 14.0, 20, 3.4, "wood"],
+    [12.6, 13.5, 12.6, 14.0, 20, 14.0, "wood"],
+    [1.6, 19, 1.6, 14.4, 20.6, 3.6, "trim"],
+    [1.6, 19, 12.4, 14.4, 20.6, 14.4, "trim"],
+    [1.6, 19, 3.6, 3.6, 20.6, 12.4, "trim"],
+    [12.4, 19, 3.6, 14.4, 20.6, 12.4, "trim"]
+  ]
+}

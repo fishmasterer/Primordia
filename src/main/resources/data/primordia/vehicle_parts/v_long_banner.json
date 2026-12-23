@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Long banner",
+  "description": "Parked within 64 blocks of a city, +3 loyalty a day there, as every mast.",
+  "mass": 1,
+  "cost": {"minecraft:copper_ingot": 2, "#minecraft:banners": 1},
+  "join": ["down"],
+  "limit": 1,
+  "size": [1, 2, 1],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "sway", "kin": "mast", "power": 3, "soft": true, "is": "banner_mast"},
+  "boxes": [
+    [7, 0, 7, 9, 32, 9, "wood"],
+    [6.4, 32, 6.4, 9.6, 34, 9.6, "engine"],
+    [8.6, 4, 7.5, 16, 30, 8.5, "cloth"],
+    [10, 18, 7.2, 14.6, 25, 8.8, "hull"]
+  ]
+}

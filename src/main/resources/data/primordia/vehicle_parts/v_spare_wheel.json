@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Spare wheel",
+  "description": "Just in case. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [2.09, 5.55, 0.0, 13.91, 10.45, 2.4, "engine"],
+    [2.09, 5.55, -0.02, 13.91, 10.45, 2.42, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [2.09, 5.55, -0.04, 13.91, 10.45, 2.44, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [2.09, 5.55, -0.06, 13.91, 10.45, 2.46, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [4.86, 6.7, 2.3, 11.14, 9.3, 3.0, "wood"],
+    [4.86, 6.7, 2.28, 11.14, 9.3, 3.02, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [4.86, 6.7, 2.26, 11.14, 9.3, 3.04, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [4.86, 6.7, 2.24, 11.14, 9.3, 3.06, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [7, 7, 2.8, 9, 9, 4, "engine"]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Tapered wing",
+  "description": "Lifts 25 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 3,
+  "cost": {"#minecraft:planks": 5, "#minecraft:wool": 2},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "vehicle": {"group": "air", "kin": "wing", "wing": 25, "hull": 1, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7.0, 4.0, 8, 8.0, 14.0, "hull"],
+    [8, 7.0, 5.4, 16, 8.0, 13.2, "hull"],
+    [16, 7.0, 6.8, 24, 8.0, 12.4, "hull"],
+    [24, 7.0, 8.2, 32, 8.0, 11.6, "hull"],
+    [0, 6.4, 11.5, 31, 8.4, 13, "wood"]
+  ]
+}

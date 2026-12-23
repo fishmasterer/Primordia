@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Pair of ears",
+  "description": "Two upright ears. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:leather": 1},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [2, 0, 7, 5.6, 7, 9, "hull"],
+    [2.8, 7, 7.2, 4.8, 10.6, 8.8, "hull"],
+    [2.9, 1, 9, 4.7, 6.4, 9.5, "trim"],
+    [10.4, 0, 7, 14.0, 7, 9, "hull"],
+    [11.2, 7, 7.2, 13.2, 10.6, 8.8, "hull"],
+    [11.3, 1, 9, 13.1, 6.4, 9.5, "trim"]
+  ]
+}

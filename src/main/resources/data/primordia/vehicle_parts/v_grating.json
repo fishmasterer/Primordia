@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Grating",
+  "description": "A floor to stand on. 2 hull.",
+  "mass": 1,
+  "cost": {"minecraft:iron_nugget": 6},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 2, "deck": true},
+  "boxes": [
+    [0, 13, 0, 16, 16, 1.5, "engine"],
+    [0, 13, 14.5, 16, 16, 16, "engine"],
+    [0, 14, 1.5, 1.2, 15.8, 14.5, "engine"],
+    [3, 14, 1.5, 4.2, 15.8, 14.5, "engine"],
+    [6, 14, 1.5, 7.2, 15.8, 14.5, "engine"],
+    [8.8, 14, 1.5, 10.0, 15.8, 14.5, "engine"],
+    [11.8, 14, 1.5, 13.0, 15.8, 14.5, "engine"],
+    [14.8, 14, 1.5, 16.0, 15.8, 14.5, "engine"],
+    [0, 13, 7, 16, 14, 9, "engine"]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Coil of rope",
+  "description": "Neatly wound. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:string": 3},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3.01, 0.0, 5.93, 12.99, 1.3, 10.07, "cloth"],
+    [3.01, -0.02, 5.93, 12.99, 1.32, 10.07, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [3.01, -0.04, 5.93, 12.99, 1.34, 10.07, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [3.01, -0.06, 5.93, 12.99, 1.36, 10.07, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [3.47, 1.5, 6.12, 12.53, 2.8, 9.88, "cloth"],
+    [3.47, 1.48, 6.12, 12.53, 2.82, 9.88, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [3.47, 1.46, 6.12, 12.53, 2.84, 9.88, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [3.47, 1.44, 6.12, 12.53, 2.86, 9.88, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [3.93, 3.0, 6.32, 12.07, 4.3, 9.68, "cloth"],
+    [3.93, 2.98, 6.32, 12.07, 4.32, 9.68, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [3.93, 2.96, 6.32, 12.07, 4.34, 9.68, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [3.93, 2.94, 6.32, 12.07, 4.36, 9.68, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}]
+  ]
+}

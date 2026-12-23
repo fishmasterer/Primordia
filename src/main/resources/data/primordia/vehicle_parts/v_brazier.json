@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Brazier",
+  "description": "Heats gas bags so they lift. Drifts at up to 3 speed by itself.",
+  "mass": 3,
+  "cost": {"minecraft:campfire": 1, "minecraft:gold_ingot": 1},
+  "join": ["down", "up"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "air", "kin": "burner", "top": 3, "burner": true, "soft": true, "on": ["air"]},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "engine"],
+    [7, 2, 7, 9, 6, 9, "engine"],
+    [3, 6, 3, 13, 9, 13, "engine"],
+    [4.4, 9, 4.4, 11.6, 13, 11.6, "glow", {"do": "flicker", "on": "speed", "from": 0.5, "to": 0.9}],
+    [6.4, 13, 6.4, 9.6, 16, 9.6, "glow", {"do": "flicker", "on": "speed", "from": 0.5, "to": 0.9}]
+  ]
+}

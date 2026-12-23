@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Finned iron tail",
+  "description": "Tougher, and heavier. Adds 7 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 7, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [1, 7, 0, 15, 14, 16, "hull"],
+    [0.4, 12, 0, 2.0, 16, 9, "engine"],
+    [0.4, 12, 0, 2.0, 19, 3, "engine"],
+    [14, 12, 0, 15.6, 16, 9, "engine"],
+    [14, 12, 0, 15.6, 19, 3, "engine"],
+    [0.3, 8, 0.8, 15.7, 9.2, 2.0, "engine"],
+    [0.3, 8, 14, 15.7, 9.2, 15.2, "engine"],
+    [0.3, 12, 0.8, 15.7, 13.2, 2.0, "engine"],
+    [0.3, 12, 14, 15.7, 13.2, 15.2, "engine"]
+  ]
+}

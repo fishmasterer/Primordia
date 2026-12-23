@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Iron hull section",
+  "description": "Floats 30 weight and adds 12 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 12, "float": 30, "ways": "along"},
+  "boxes": [
+    [2, 0, 0, 14, 4, 16, "engine"],
+    [0, 4, 0, 2, 16, 16, "hull"],
+    [14, 4, 0, 16, 16, 16, "hull"],
+    [2, 4, 0.2, 14, 6, 15.8, "engine"],
+    [-0.6, 14.5, -0.1, 2.4, 16.6, 16.1, "trim"],
+    [13.6, 14.5, -0.1, 16.6, 16.6, 16.1, "trim"]
+  ]
+}

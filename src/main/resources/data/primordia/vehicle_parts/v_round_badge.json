@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Round badge",
+  "description": "A badge in your colours. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [2.83, 5.86, 0.0, 13.17, 10.14, 1.2, "trim"],
+    [2.83, 5.86, -0.02, 13.17, 10.14, 1.22, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [2.83, 5.86, -0.04, 13.17, 10.14, 1.24, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [2.83, 5.86, -0.06, 13.17, 10.14, 1.26, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [4.12, 6.39, 1.1, 11.88, 9.61, 1.8, "hull"],
+    [4.12, 6.39, 1.08, 11.88, 9.61, 1.82, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [4.12, 6.39, 1.06, 11.88, 9.61, 1.84, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [4.12, 6.39, 1.04, 11.88, 9.61, 1.86, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [7, 5, 1.6, 9, 11, 2.4, "trim"],
+    [5, 7, 1.6, 11, 9, 2.4, "trim"]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Gong",
+  "description": "Parked within 64 blocks of a city, +2 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "mass": 8,
+  "cost": {"minecraft:gold_ingot": 5, "#minecraft:planks": 2},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "sway", "kin": "voice", "power": 5, "voice": 2},
+  "boxes": [
+    [0.4, 0, 6.6, 2.4, 17, 9.4, "wood"],
+    [13.6, 0, 6.6, 15.6, 17, 9.4, "wood"],
+    [-0.6, 17, 6.4, 16.6, 19, 9.6, "wood"],
+    [3.01, 6.93, 7.2, 12.99, 11.07, 8.6, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 10}],
+    [3.01, 6.93, 7.18, 12.99, 11.07, 8.62, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 9, 8], "from": 45.0, "to": 45.0}, {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 10}],
+    [3.01, 6.93, 7.16, 12.99, 11.07, 8.64, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 9, 8], "from": 90.0, "to": 90.0}, {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 10}],
+    [3.01, 6.93, 7.14, 12.99, 11.07, 8.66, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 9, 8], "from": 135.0, "to": 135.0}, {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 10}],
+    [6.59, 7.59, 8.6, 9.41, 10.41, 9.6, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 10}],
+    [6.59, 7.59, 8.58, 9.41, 10.41, 9.62, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 9, 8], "from": 90.0, "to": 90.0}, {"do": "swing", "on": "drift", "axis": "x", "at": [8, 14, 8], "from": 0, "to": 10}]
+  ]
+}

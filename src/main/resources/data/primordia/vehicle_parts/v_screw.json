@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Screw",
+  "description": "Up to 10 speed on any water. Needs an engine to turn it.",
+  "mass": 3,
+  "cost": {"minecraft:copper_ingot": 4},
+  "join": ["front"],
+  "limit": 2,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "boat", "kin": "driven_boat", "top": 10, "driven": true, "ways": "ahead", "soft": true, "on": ["sea"]},
+  "boxes": [
+    [7, -2, 3.0, 9, 10, 4.4, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, -2, 3.05, 9, 10, 4.45, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [6.4, 2.4, 2, 9.6, 5.6, 6, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, 3, 6, 9, 5, 16, "engine"],
+    [6, 5, 11, 10, 9, 16, "hull"]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "structure",
+  "name": "Skirted track",
+  "description": "Carries 60 weight at up to 4 speed, and 80% of that on rough ground.",
+  "mass": 10,
+  "cost": {"minecraft:iron_ingot": 10},
+  "join": ["left"],
+  "size": [1, 1, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "wheels", "hull": 16, "carry": 60, "top": 4, "rough": 0.8, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "boxes": [
+    [3.0, 1.61, 2.61, 8.4, 8.39, 9.39, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 0, "to": 40}],
+    [2.98, 1.61, 2.61, 8.42, 8.39, 9.39, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 6.0], "from": 0, "to": 40}],
+    [3.0, 1.61, 9.27, 8.4, 8.39, 16.06, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 12.666666666666668], "from": 0, "to": 40}],
+    [2.98, 1.61, 9.27, 8.42, 8.39, 16.06, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 5, 12.666666666666668], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 12.666666666666668], "from": 0, "to": 40}],
+    [3.0, 1.61, 15.94, 8.4, 8.39, 22.73, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 19.333333333333336], "from": 0, "to": 40}],
+    [2.98, 1.61, 15.94, 8.42, 8.39, 22.73, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 5, 19.333333333333336], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 19.333333333333336], "from": 0, "to": 40}],
+    [3.0, 1.61, 22.61, 8.4, 8.39, 29.39, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 26.0], "from": 0, "to": 40}],
+    [2.98, 1.61, 22.61, 8.42, 8.39, 29.39, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 5, 26.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 5, 26.0], "from": 0, "to": 40}],
+    [2, -1, 6, 9, 0.6, 26, "engine"],
+    [2, 9.4, 5, 9, 11, 27, "engine"],
+    [2, 1, 0, 9, 9, 1.6, "engine"],
+    [2, 1, 30.4, 9, 9, 32, "engine"],
+    [2, -0.4, 1, 9, 1.6, 6, "engine"],
+    [2, -0.4, 26, 9, 1.6, 31, "engine"],
+    [-4, 4, 8, 4, 6, 10, "engine"],
+    [-4, 4, 22, 4, 6, 24, "engine"],
+    [9, 5, 1, 10.4, 12.4, 31, "hull"],
+    [1.6, 11, 0, 10.4, 12.6, 32, "hull"]
+  ]
+}

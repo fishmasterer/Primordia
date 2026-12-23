@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Long iron body",
+  "description": "Tougher, and heavier. Adds 22 hull.",
+  "mass": 10,
+  "cost": {"minecraft:iron_ingot": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "size": [1, 1, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 22, "ways": "any"},
+  "boxes": [
+    [1, 5, 0, 4, 8, 32, "engine"],
+    [12, 5, 0, 15, 8, 32, "engine"],
+    [0, 8, 0, 16, 16, 32, "hull"],
+    [-0.3, 11, -0.2, 16.3, 12.5, 32.2, "engine"],
+    [-0.7, 9, 0.8, 16.7, 10.2, 2.0, "engine"],
+    [-0.7, 9, 30, 16.7, 10.2, 31.2, "engine"],
+    [-0.7, 14, 0.8, 16.7, 15.2, 2.0, "engine"],
+    [-0.7, 14, 30, 16.7, 15.2, 31.2, "engine"]
+  ]
+}
