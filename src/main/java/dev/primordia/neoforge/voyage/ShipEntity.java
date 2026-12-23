@@ -1688,7 +1688,8 @@ public class ShipEntity extends LivingEntity {
         if (level() instanceof ServerLevel sl) {
             dev.primordia.neoforge.voyage.space.Warps.knocked(sl.getServer(), getUUID());
             // A hit that reached the hull may knock a pip out of the system nearest the shot.
-            if (!isDeadOrDying() && random.nextDouble() < Combat.knockChance(kind, amount, getMaxHealth()))
+            // Not the hit that crippled it: a crippled ship already limps, and only a dock mends it.
+            if (!isDeadOrDying() && !crippled() && random.nextDouble() < Combat.knockChance(kind, amount, getMaxHealth()))
                 nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(this::knock);
         }
         return true;
