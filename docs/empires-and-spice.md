@@ -207,6 +207,10 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 
 ### Deals and demands (brief H)
 
+The numbers that are Spore's own are in `data/primordia/space_tuning.json`, kept at Spore's size and turned into credits by
+`core/voyage/SpaceTuning`. It has two scales, because a star costs over a hundred times what peace does and credits are whole: a star goes by the
+rate of everything bought (`EmpireRules.fromSpore`), the small sums (peace, a paid strike) by the file's `money_scale`.
+
 Spore's comm screen, button for button (`core/voyage/Deals`, `voyage/EmpireDeals`). Every price comes from one table by
 the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6, 7 and up; core empires are 4):
 `Deals.PRICES`.
@@ -223,16 +227,18 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   of 100 (jumps between your home and theirs, first-drive hops), clamped to between 100/60 and 100/10, so a near route
   fills it in 10 days and a far one in up to 60. Each day's trade is also a `trade_done` memory. When the bar fills,
   the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
-- **Buying a star** is an offer: five sums, 50% to 150% of its worth (the tier's base, plus a sum per planet). The
-  empire weighs it against its own price, within a fifth of the worth and the same every time for that star: 20%
+- **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 32 to 640 credits (1 : 2 : 6 : 10 : 20). The
+  screen says about what it is worth (the tier's base, plus a sum per planet), and the
+  empire weighs the offer against its own price, within a fifth of the worth and the same every time for that star: 20%
   over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
   refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
   money is only taken on a sale. One offer a day for each star.
 - **Peace has a price.** At war, Diplomacy offers peace for one of five fixed sums, more for each rank. **The sum is
   paid whether or not it is taken.** The empire's own price is Spore's sum (`Deals.peacePrice`): less the longer the war
   has gone on, more for each star on either side and for ill will, times 1 + 0.2 a rank. Spore's code has the sum but
-  not its numbers, so those are ours. Well over the price is honoured (`good_offer`), at the price is accepted, under it
-  is refused; the last two leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
+  not its numbers, so those are ours. The offers are Spore's, 40 to 80 credits in even steps at rank 1, and so is how one is judged, by its distance
+  from the price: 10 over is honoured (`good_offer`), less than 5 under is accepted, 5 under is refused, and 11 under is an
+  insult. These distances grow with rank as the offers do. All but the first leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
   highest of the town's members who are on, where Spore reads the one player's level. Stars taken in the war count in
   Spore too: that comes with taking a star by war.
 - **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
@@ -248,7 +254,7 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
 - **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
   to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
   has its home or a colony. The price is Spore's: 10 for each of its turrets (its arms level), 2 for each of its
-  posts at that star, and a flat 40 (`Deals.strikePrice`; the numbers are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
+  posts at that star, and a flat 2 (`Deals.strikePrice`; the flat sum is Spore's, the other two are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
   paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
   dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
   land, no ships fly it.

@@ -160,7 +160,7 @@ public final class EmpireHails {
         if (sale.isEmpty() || r.stance() == Stance.WAR || !pact(server, town, empireId)) return "not_offered";
         if (home(server, empireId, sale.get())) return "home_star";
         if (EmpireDeals.bar(server, town, empireId) < dev.primordia.core.voyage.Deals.BAR_FULL) return "bar_filling";
-        return money < EmpireDeals.starOffers(server, empireId, e, sale.get())[0] ? "no_money" : "";
+        return money < EmpireDeals.starOffers()[0] ? "no_money" : "";
     }
 
     /** Does one of the acts above, or hands in a job ({@code arg} is its place in the list). */
@@ -444,7 +444,8 @@ public final class EmpireHails {
         t.put("No", no);
         t.put("Asks?", asks);
         t.putInt("Pact", 40);
-        t.put("StarOffers", new net.minecraft.nbt.IntArrayTag(new int[]{80, 120, 160, 200, 240}));
+        t.put("StarOffers", new net.minecraft.nbt.IntArrayTag(EmpireDeals.starOffers()));
+        t.putInt("StarWorth", 160);
         t.put("GiftMoney", new net.minecraft.nbt.IntArrayTag(new int[]{15, 38, 90}));
         t.put("GiftLeft", new net.minecraft.nbt.IntArrayTag(new int[]{6, 2, 1}));
         t.putString("AllyChance", "even");

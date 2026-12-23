@@ -78,7 +78,7 @@ public final class DealTests {
     static void stars() {
         int worth = Deals.starWorth(2, 3, 1);
         check("a star's worth: base, planets and level", worth == 110 + 3 * 16 + 10);
-        check("offers round to fives", Deals.offer(worth, 0.75) % 5 == 0 && Deals.offer(101, 1.0) == 100);
+        check("five fixed offers, 1 : 2 : 6 : 10 : 20, at the scale of an embassy", inRatio(Deals.STAR_OFFERS, 1, 2, 6, 10, 20) && Deals.STAR_OFFERS[0] == EmpireRules.EMBASSY_PRICE);
         int price = 100;
         check("well over is sold gladly", Deals.starAnswer(120, price, false) == Deals.StarAnswer.SOLD_GLADLY);
         check("at the price is sold", Deals.starAnswer(100, price, false) == Deals.StarAnswer.SOLD);
@@ -93,10 +93,16 @@ public final class DealTests {
         }
         check("an empire's price is its own and steady", steady);
         check("and near the worth", near);
-        int top = Deals.offer(worth, Deals.STAR_OFFERS[4]);
+        int top = Deals.STAR_OFFERS[4];
         boolean topSells = true;
         for (int s = 0; s < 300; s++) topSells &= Deals.starAnswer(top, Deals.starPrice(worth, s), true).sold;
         check("the top offer sells whatever the empire's price", topSells);
+        boolean guess = true;
+        for (int tier = 1; tier <= 4; tier++) for (int planets = 1; planets <= 8; planets++) {
+            int w = Deals.starWorth(tier, planets, 0);
+            guess &= Deals.STAR_OFFERS[0] < 0.8 * Deals.starPrice(w, 1) && Deals.STAR_OFFERS[4] >= Deals.starPrice(w, 1);
+        }
+        check("the lowest offer is always an insult and the top one always covers the price", guess);
     }
 
     static void peace() {
@@ -106,16 +112,19 @@ public final class DealTests {
         for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.peacePrice(0, 1, 4, 0, -60, r + 1) > Deals.peacePrice(0, 1, 4, 0, -60, r);
         for (int r = 1; r <= Ranks.MAX; r++) for (int i = 1; i < Deals.PEACE_OFFERS.length; i++) offers &= Deals.peaceOffer(i, r) > Deals.peaceOffer(i - 1, r);
         check("the war costs more with rank", rising);
-        check("five offers, each more than the last at every rank", offers && Deals.PEACE_OFFERS.length == 5 && Deals.peaceOffer(0, 1) > 0);
+        check("five offers, each more than the last at every rank", offers && inRatio(Deals.PEACE_OFFERS, 4, 5, 6, 7, 8));
+        boolean even = true;
+        for (int r = 1; r <= Ranks.MAX; r++) for (int i = 2; i < 5; i++) even &= Deals.peaceOffer(i, r) - Deals.peaceOffer(i - 1, r) == Deals.peaceOffer(1, r) - Deals.peaceOffer(0, r);
+        check("in even steps at every rank", even);
         check("a long war costs less to end, more stars on either side cost more, and so does ill will", Deals.peacePrice(9, 1, 4, 0, -60, 1) < base
                 && Deals.peacePrice(0, 2, 4, 0, -60, 1) > base && Deals.peacePrice(0, 1, 5, 0, -60, 1) > base && Deals.peacePrice(0, 1, 4, 0, -90, 1) > base);
         check("an empire that is losing stars asks less for peace", Deals.peacePrice(0, 1, 4, 2, -60, 1) < base);
         check("peace is never free", Deals.peacePrice(1000, 0, 0, 0, 0, 1) == Deals.PEACE_LEAST);
         int price = 100;
-        check("well over is honoured", Deals.peaceAnswer(131, price, false, 1) == Deals.PeaceAnswer.HONOURED);
-        check("at the price is accepted", Deals.peaceAnswer(100, price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
-        check("a little under leaves them unmoved", Deals.peaceAnswer(80, price, false, 1) == Deals.PeaceAnswer.UNMOVED);
-        check("far under insults them", Deals.peaceAnswer(60, price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(60, price, false, 10) == Deals.PeaceAnswer.UNMOVED);
+        check("10 over is honoured", Deals.peaceAnswer(110, price, false, 1) == Deals.PeaceAnswer.HONOURED && Deals.peaceAnswer(109, price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
+        check("near the price is accepted, even a little under", Deals.peaceAnswer(100, price, false, 1) == Deals.PeaceAnswer.ACCEPTED && Deals.peaceAnswer(96, price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
+        check("5 under leaves them unmoved", Deals.peaceAnswer(95, price, false, 1) == Deals.PeaceAnswer.UNMOVED && Deals.peaceAnswer(90, price, false, 1) == Deals.PeaceAnswer.UNMOVED);
+        check("11 under insults them, and the distances grow with rank", Deals.peaceAnswer(89, price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(89, price, false, 10) == Deals.PeaceAnswer.ACCEPTED);
         check("the top offer is always taken", Deals.peaceAnswer(1, price, true, 1).peace);
         Deals.Sue a = Deals.sue(2, true, 9), b = Deals.sue(2, false, 9);
         check("a fighter sues less often", a.chance() < b.chance());
@@ -146,7 +155,7 @@ public final class DealTests {
     static void strikes() {
         check("four targets at most", Deals.STRIKE_TARGETS == 4);
         check("a bare post costs the flat sum", Deals.strikePrice(0, 0) == Deals.STRIKE_FLAT);
-        check("turrets and buildings add", Deals.strikePrice(2, 0) == 60 && Deals.strikePrice(0, 4) == 48);
+        check("turrets and buildings add", Deals.STRIKE_FLAT == 2 && Deals.strikePrice(2, 0) == 22 && Deals.strikePrice(0, 4) == 10);
         boolean rising = true;
         for (int t = 0; t < 5; t++) rising &= Deals.strikePrice(t + 1, 1) > Deals.strikePrice(t, 1);
         check("each turret level costs more", rising);
@@ -160,6 +169,13 @@ public final class DealTests {
         check("generous from 50, others from 70", Deals.purseChance(true, 50, false) == 0.25 && Deals.purseChance(false, 69, false) == 0 && Deals.purseChance(false, 70, false) == 0.1);
         check("a fair gift, by the quirk", Deals.purse(1, 1) == 25 && Deals.purse(1, 1.25) == 30 && Deals.purse(4, 0.75) == 55);
         check("never under five", Deals.purse(1, 0) == 5);
+    }
+
+    /** Whether these sums stand in this ratio, whatever the scale of the money. */
+    private static boolean inRatio(int[] sums, int... ratio) {
+        boolean ok = sums.length == ratio.length && sums[0] > 0;
+        for (int i = 0; ok && i < sums.length; i++) ok = sums[i] * ratio[0] == sums[0] * ratio[i];
+        return ok;
     }
 
     private static void check(String name, boolean ok) {

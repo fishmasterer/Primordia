@@ -248,11 +248,8 @@ public final class EmpireDeals {
     }
 
     /** The five sums a star may be offered for. */
-    static int[] starOffers(MinecraftServer server, String empireId, Empire e, Star s) {
-        int worth = starWorth(server, empireId, e, s);
-        int[] out = new int[Deals.STAR_OFFERS.length];
-        for (int i = 0; i < out.length; i++) out[i] = Deals.offer(worth, Deals.STAR_OFFERS[i]);
-        return out;
+    static int[] starOffers() {
+        return Deals.STAR_OFFERS.clone();
     }
 
     /**
@@ -263,7 +260,7 @@ public final class EmpireDeals {
         MinecraftServer server = p.server;
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         String key = Empires.key(town, empireId), asked = key + "|star|" + s.address();
-        int[] offers = starOffers(server, empireId, e, s);
+        int[] offers = starOffers();
         if (index < 0 || index >= offers.length) return Optional.empty();
         if (askedToday(server, asked)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.asked_today", e.name()); return Optional.empty(); }
         int sum = offers[index];
@@ -301,7 +298,8 @@ public final class EmpireDeals {
         t.putInt("PactsHeld", pactsHeld(server, town));
         t.putInt("PactCap", Deals.pactCap(Deeds.rank(p)));
         EmpireHails.forSaleHere(server, place, empireId).ifPresent(s -> {
-            t.put("StarOffers", new IntArrayTag(starOffers(server, empireId, e, s)));
+            t.put("StarOffers", new IntArrayTag(starOffers()));
+            t.putInt("StarWorth", starWorth(server, empireId, e, s));
             t.putBoolean("StarAsked", askedToday(server, Empires.key(town, empireId) + "|star|" + s.address()));
         });
     }
