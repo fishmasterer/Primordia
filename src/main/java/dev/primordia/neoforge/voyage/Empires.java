@@ -166,7 +166,9 @@ public final class Empires {
         final String empire, planet, dim;
         final boolean cordon;
         final BlockPos anchor;
-        @javax.annotation.Nullable final BlockPos outpost;
+        @javax.annotation.Nullable BlockPos outpost;
+        /** The job it was raised for (Defend, Strike: {@link JobDeeds}), or null for a war's own party. */
+        @javax.annotation.Nullable String job;
         final List<CreatureEntity> members = new ArrayList<>();
         int idle, strike;
 
@@ -1012,6 +1014,38 @@ public final class Empires {
         return Optional.of(party);
     }
 
+    /**
+     * Raiders for a job round a player: a Defend job's raiders at its post, or a Strike job's garrison. They fight the
+     * town's people whatever stands between them, and go after a while with nobody to fight.
+     */
+    static Optional<Party> raise(ServerPlayer p, ServerLevel level, Town town, String empireId, String planetId, String job) {
+        Empire e = get(empireId).orElse(null);
+        if (e == null) return Optional.empty();
+        Optional<Party> party = muster(p, level, town, empireId, e, planetId, ring(planetId), false, p.blockPosition());
+        party.ifPresent(x -> {
+            x.job = job;
+            x.outpost = null; // it fights the town's people where they stand, and takes nothing
+        });
+        return party;
+    }
+
+    /** The town a job's raider fights, if this is one. */
+    static Optional<UUID> jobTown(net.minecraft.world.entity.Entity c) {
+        if (!(c instanceof CreatureEntity) || !c.getPersistentData().contains(TAG_PARTY)) return Optional.empty();
+        for (Party x : parties.get()) if (x.job != null && x.members.contains(c)) return Optional.of(x.town);
+        return Optional.empty();
+    }
+
+    /** Whether a job's raiders are in the field. */
+    static boolean raising(String job) {
+        return parties.get().stream().anyMatch(x -> job.equals(x.job));
+    }
+
+    /** A job's raiders go: it failed, or was dropped. */
+    static void dismissJob(String job) {
+        for (Party x : List.copyOf(parties.get())) if (job.equals(x.job)) dismiss(x);
+    }
+
     static void step(MinecraftServer server) {
         if (parties.get().isEmpty()) return;
         for (Party party : List.copyOf(parties.get())) {
@@ -1022,7 +1056,7 @@ public final class Empires {
             if (level == null) { dismiss(party); continue; }
             Town town = dev.primordia.neoforge.civ.TownSavedData.get(server).get(party.town).orElse(null);
             Stance stance = town == null ? Stance.NEUTRAL : relation(server, party.town, party.empire).stance();
-            if (stance != Stance.WAR) { dismiss(party); continue; } // peace was made while it stood
+            if (stance != Stance.WAR && party.job == null) { dismiss(party); continue; } // peace was made while it stood
             List<UUID> members = RivalCities.members(server, town);
             List<ServerPlayer> foes = level.getEntitiesOfClass(ServerPlayer.class, new AABB(party.anchor).inflate(SIGHT, 96, SIGHT),
                     q -> q.isAlive() && !q.isSpectator() && !q.isCreative() && members.contains(q.getUUID()));
@@ -1071,6 +1105,10 @@ public final class Empires {
     static void beaten(MinecraftServer server, @javax.annotation.Nullable ServerLevel level, Party party) {
         parties.get().remove(party);
         for (CreatureEntity c : party.members) ours.get().remove(c.getUUID());
+        if (party.job != null) { // raised for a job: beating it is the job's, and no war's
+            JobDeeds.beaten(server, party.town, party.job);
+            return;
+        }
         Empire e = get(party.empire).orElse(null);
         Town town = dev.primordia.neoforge.civ.TownSavedData.get(server).get(party.town).orElse(null);
         if (e == null || town == null) return;
@@ -1568,6 +1606,10 @@ public final class Empires {
         Town town = Voyage.town(p).orElseThrow();
         Empire e = get(empireId).orElseThrow();
         return muster(p, level, town, empireId, e, planetId, ring(planetId), cordon, anchor);
+    }
+
+    public static Optional<Party> forTestsJobParty(String job) {
+        return parties.get().stream().filter(x -> job.equals(x.job)).findFirst();
     }
 
     public static List<CreatureEntity> forTestsMembers(Party party) {

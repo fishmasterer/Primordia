@@ -397,6 +397,10 @@ public final class Specimens {
         return mayLift(p, ship, e) && take(p, ship, e);
     }
 
+    public static String forTestsSpecies(Entity e) {
+        return species(e);
+    }
+
     public static boolean forTestsSetDown(ServerPlayer p, ShipEntity ship) {
         return setDown(p, ship);
     }

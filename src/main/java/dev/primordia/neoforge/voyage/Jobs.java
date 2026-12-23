@@ -68,6 +68,7 @@ public final class Jobs {
     private static final ServerScoped<Map<UUID, int[]>> seen = ServerScoped.perPlayer(HashMap::new); // memory-only: only new deeds count, from when you log in
 
     static void register() {
+        JobDeeds.register();
         WorldClock.everyPlayer(100, Jobs::notice);
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> {
             if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED, 1, e.getServerPlayer()));
@@ -155,6 +156,7 @@ public final class Jobs {
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.job.fetch_dropped", j.done() + n, j.need());
             }
         }
+        if (!took && JobDeeds.dropped(p, stack)) took = true; // a Balance plant, a Cheer spice, a Round stop
         if (took && !stack.isEmpty()) p.getInventory().placeItemBackInInventory(stack.copy());
         return took;
     }
@@ -305,11 +307,18 @@ public final class Jobs {
         List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
         if (finished != null) choices = choices.stream().filter(c -> c.kind() != finished.kind() || !c.target().equals(finished.target())).toList();
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
+        // A chain's next step takes a place first, if one is due.
+        JobDeeds.chainStep(server, town, giver, b, choices, seed).ifPresent(j -> {
+            b.serial++;
+            b.open.add(started(server, town, giver, j).offered().withChain(j.chain(), j.text()));
+            d.setDirty();
+        });
         while (b.open.size() < EmpireJob.OPEN) {
             Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open);
             if (next.isEmpty()) break;
             b.serial++;
-            b.open.add(started(server, town, giver, next.get()));
+            EmpireJob j = started(server, town, giver, next.get());
+            b.open.add(giver.equals(TOWN) ? j : j.offered()); // an empire's job may have a deadline; your own town's never
             d.setDirty();
         }
         return b.open;
@@ -403,6 +412,7 @@ public final class Jobs {
         for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
         // An envoy to carry to the nearest of them, in a seat of the ship.
         if (!to.isEmpty()) out.add(new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to.get(0).address()), 1, 16, 5));
+        Empires.get(giver).ifPresent(e -> JobDeeds.offer(server, town, giver, e, planets, out));
     }
 
     /** The empire whose home star is nearest a planet's, the same every time: who asks for a cure where nobody holds the star. */
@@ -483,12 +493,13 @@ public final class Jobs {
         EmpireJob j = open.get(index);
         if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
         if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
-        Money.earn(p, j.pay(), MoneyRules.JOB);
+        Money.earn(p, j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.pay(), MoneyRules.JOB); // a round paid its stops on the way
         open.remove(index);
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         d.boards.get(Empires.key(town, giver)).done++;
         d.setDirty();
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
+        if (!j.chain().isEmpty()) JobDeeds.chainDone(p, town, giver, j);
         open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));
@@ -507,6 +518,8 @@ public final class Jobs {
                         ? Planets.get(fetchFrom(j)).flatMap(planet -> PlanetLife.species(p.serverLevel(), planet).stream().filter(g -> g.id().toString().equals(fetchWhat(j))).findFirst())
                                 .map(dev.primordia.core.genome.Genome::name).orElse("?")
                         : fetchWhat(j); // the screen names the plant or spice in the player's language
+                case DEFEND, STRIKE, BALANCE, CULL, CHEER -> planetName(JobDeeds.part(j.target(), 0));
+                case ROUND -> JobDeeds.part(j.target(), 0); // the screen names the spice
                 case ADVENTURE -> Adventures.name(j);
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
@@ -514,6 +527,20 @@ public final class Jobs {
             if (j.kind().hunt()) row.put("Marks", Hunts.marks(p.server, town, j));
             // Where it starts or ends, for the line that tells it.
             if (j.kind() == EmpireJob.Kind.BRING) row.putString("Where", planetName(fetchTo(j)));
+            if (!j.chain().isEmpty()) JobDeeds.chain(dev.primordia.core.voyage.JobChain.idOf(j.chain())).ifPresent(c -> {
+                row.putString("ChainTitle", c.title());
+                row.putInt("ChainStep", dev.primordia.core.voyage.JobChain.stepOf(j.chain()));
+                row.putInt("ChainSteps", c.steps().size());
+            });
+            switch (j.kind()) {
+                case DEFEND, STRIKE -> row.putString("Where", Empires.get(JobDeeds.part(j.target(), 1)).map(Empire::name).orElse(""));
+                case CULL -> row.putString("Where", Planets.get(JobDeeds.part(j.target(), 0)).flatMap(planet -> PlanetLife.species(p.serverLevel(), planet).stream()
+                        .filter(g -> g.id().toString().equals(JobDeeds.part(j.target(), 1))).findFirst()).map(dev.primordia.core.genome.Genome::name).orElse("?"));
+                case CHEER -> row.putString("Spice", JobDeeds.cheerSpice(j, p.server).id);
+                case ROUND -> row.putString("Where", String.join(", ", List.of(planetName(JobDeeds.part(j.target(), 1)), planetName(JobDeeds.part(j.target(), 2)),
+                        planetName(JobDeeds.part(j.target(), 3)))));
+                default -> { }
+            }
             if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));
             if (j.kind() == EmpireJob.Kind.ESCORT || j.kind() == EmpireJob.Kind.FERRY) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
                     .flatMap(r -> Galaxies.galaxy(p.server).star(r.home())).map(Star::name).orElse(""));
@@ -553,6 +580,9 @@ public final class Jobs {
             t.put("Clues", clues);
         }
         if (j.hop() != 0) t.putInt("Hop", j.hop());
+        // A deadline and a chain's step, likewise only when there is one.
+        if (j.left() >= 0) t.putInt("Left", j.left());
+        if (!j.chain().isEmpty()) t.putString("Chain", j.chain());
         return t;
     }
 
@@ -560,7 +590,7 @@ public final class Jobs {
         List<dev.primordia.core.galaxy.Clues.Clue> clues = new ArrayList<>();
         for (net.minecraft.nbt.Tag c : t.getList("Clues", net.minecraft.nbt.Tag.TAG_STRING)) dev.primordia.core.galaxy.Clues.Clue.decode(c.getAsString()).ifPresent(clues::add);
         return EmpireJob.Kind.byId(t.getString("Kind")).map(k -> new EmpireJob(k, t.getString("Target"), t.getInt("Need"), t.getInt("Base"), t.getInt("Done"),
-                t.getInt("Pay"), t.getInt("Standing"), t.getString("Text"), clues, t.getInt("Hop")));
+                t.getInt("Pay"), t.getInt("Standing"), t.getString("Text"), clues, t.getInt("Hop"), t.contains("Left") ? t.getInt("Left") : -1, t.getString("Chain")));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

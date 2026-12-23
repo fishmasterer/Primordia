@@ -380,7 +380,8 @@ public final class ShipToolsGameTests {
             ShipTools.forTestsSecond(r.ship);
             helper.assertTrue(r.ship.shieldPool() > empty, "After a quiet spell it refills: " + r.ship.shieldPool());
 
-            // A pip knocked out of the engines slows the ship until it mends. (The big hit above may have knocked one out already.)
+            // A pip knocked out of the engines slows the ship until it mends. The big hit above may have knocked one out
+            // already (a hull hit rolls for it), so start from none.
             r.ship.forTestsMendKnocks();
             double speed = r.ship.powered().speed();
             helper.assertTrue(r.ship.knock(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) && r.ship.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) == 1,

@@ -1,0 +1,24 @@
+{
+  "title": "Living Worlds",
+  "temperament": "warden",
+  "steps": [
+    {
+      "kind": "balance",
+      "text": "One of our worlds is missing whole kinds of life. Bring a grazer, a hunter and a plant."
+    },
+    {
+      "kind": "bring",
+      "text": "A creature that belongs there was lost. Bring one of its kind home to our world."
+    },
+    {
+      "kind": "cull",
+      "text": "Now too many of one kind crowd the rest. Thin them. But never to the last: we will not forgive an ending."
+    },
+    {
+      "kind": "survey",
+      "text": "Last, count what lives there now, so we know the world is whole again."
+    }
+  ],
+  "money": 100,
+  "standing": 12
+}
