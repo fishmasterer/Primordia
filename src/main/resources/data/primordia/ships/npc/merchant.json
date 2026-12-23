@@ -1,10 +1,15 @@
 {
   "kind": "merchant",
-  "hull": 117.9,
-  "shield": 107.2,
+  "hull": 220,
+  "shield": 200,
   "speed": 0.8,
-  "weapon": { "damage": 1, "every": 60, "accuracy": 0.4 },
-  "targets": ["ships"],
+  "weapon": { "damage": 1,
+    "every": 60,
+    "accuracy": 0.4
+  },
+  "targets": [
+    "ships"
+  ],
   "runAt": 0.6,
   "strikes": true
 }

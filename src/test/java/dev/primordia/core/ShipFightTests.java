@@ -236,10 +236,16 @@ public final class ShipFightTests {
     static void fightBands() {
         for (FightModel.Band b : FightModel.BANDS) {
             FightModel.Outcome o = FightModel.fight(b);
-            System.out.printf("  %s: %.0f s, %.0f%% hull left%n", b.name(), o.seconds(), o.hullLeft() * 100);
+            System.out.printf("  %s: %.0f s under fire, %d breaks (%.0f s in all), %.0f%% hull left%n", b.name(), o.seconds(), o.breaks(), o.total(), o.hullLeft() * 100);
             check(b.name() + " lasts " + b.least() + " to " + b.most() + " s (" + Math.round(o.seconds()) + ")", o.seconds() >= b.least() && o.seconds() <= b.most());
             check(b.name() + " leaves 40 to 70% hull (" + Math.round(o.hullLeft() * 100) + ")", o.hullLeft() >= FightModel.HULL_LEFT_LEAST && o.hullLeft() <= FightModel.HULL_LEFT_MOST);
         }
+        NpcShip fighter = NpcShips.of(ShipKind.FIGHTER), gun = NpcShips.of(ShipKind.GUNSHIP), flag = NpcShips.of(ShipKind.FLAGSHIP), icpt = NpcShips.of(ShipKind.INTERCEPTOR);
+        check("a gunship's hit is at least twice a fighter's, a flagship's three times (design 4.8)", gun.damage() >= FightModel.GUNSHIP_HITS * fighter.damage()
+                && flag.damage() >= FightModel.FLAGSHIP_HITS * fighter.damage());
+        check("heavy ships fire slowly", gun.fireTicks() >= FightModel.HEAVY_FIRE_TICKS && flag.fireTicks() >= FightModel.HEAVY_FIRE_TICKS);
+        check("and charge where all can see first, the flagship for at least 30 ticks", gun.windupTicks() > 0 && flag.windupTicks() >= 30 && fighter.windupTicks() == 0);
+        check("an interceptor is never weaker than a raid fighter", icpt.hull() >= fighter.hull() && icpt.shield() >= fighter.shield());
         FightModel.Outcome weak = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 1), strong = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 4);
         check("a stronger empire's ship takes longer", strong.seconds() > weak.seconds());
         double one = FightModel.secondsToDown(NpcShips.of(ShipKind.FIGHTER), 1);

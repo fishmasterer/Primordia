@@ -305,6 +305,7 @@ public final class Voids {
         }
     }
 
+    static final DustParticleOptions CHARGE_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.85f, 0.3f), 0.6f);
     static final DustParticleOptions CORSAIR_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.25f, 0.2f), 1.2f);
 
     /**
@@ -350,6 +351,8 @@ public final class Voids {
         @Nullable Vec3 goal;
         /** The ring its owners' strength is read from, for its hull and the money drop; -1 for the planet it is over. */
         int ring = -1;
+        /** Ticks its heavy gun has charged for the next shot. */
+        int charging;
         /** What its mind chose last (boarding design 4.3), and how far its spool has come while it runs, in seconds. */
         ShipMind.Stance stance = ShipMind.Stance.PRESS;
         int spooled;
@@ -533,8 +536,19 @@ public final class Voids {
             if (level().isClientSide || !(level() instanceof ServerLevel sl)) return;
             LivingEntity t = target();
             boolean armed = running().of(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) > 0 || power().of(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) == 0;
-            if (t != null && armed && ShipMind.fires(stance) && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
-                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
+            boolean can = t != null && armed && ShipMind.fires(stance) && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
+                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty();
+            // A heavy gun charges where all can see before it fires, so a pilot can break away (design 4.8).
+            if (!can) charging = 0;
+            else if (spec.windupTicks() > 0 && charging < spec.windupTicks()) {
+                if (charging++ % 4 == 0) {
+                    trail(sl, position().add(0, 0.6, 0), t.position().add(0, t.getBbHeight() / 2, 0), CHARGE_TRAIL);
+                    if (charging == 1) sl.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.2f, 1.4f);
+                }
+                can = false;
+            }
+            if (can) {
+                charging = 0;
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
                 readyAt = sl.getGameTime() + spec.fireTicks();
                 if (random.nextDouble() < spec.accuracy()) {

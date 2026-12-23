@@ -14,7 +14,8 @@ import java.util.List;
  * <p>The pilot flies a ship of the party's class with a plain loadout, a Pulse cannon and a Ward shield, and keeps each
  * kind under fire for its share of the time ({@link #onTarget}). They bring the ships down one at a time, in the order
  * given (escorts and fighters first). Every AI ship still flying fires at its own rate and accuracy. Shields take hits
- * first, at the weapon's rate against shields, and a fight is too busy for either side's to refill.
+ * first, at the weapon's rate against shields. The pilot breaks away once for each full {@link #BREAK_EVERY} seconds
+ * under fire, which costs {@link #BREAK_SECONDS} and fills their pool, as P4's refill allows (design 4.8).
  */
 public final class FightModel {
     private FightModel() {}
@@ -24,7 +25,7 @@ public final class FightModel {
 
     public static final List<Band> BANDS = List.of(
             new Band("fighter pair", ShipClass.A, List.of(ShipKind.FIGHTER, ShipKind.FIGHTER), 40, 70),
-            new Band("merchant and two interceptors", ShipClass.B, List.of(ShipKind.INTERCEPTOR, ShipKind.INTERCEPTOR, ShipKind.MERCHANT), 60, 100),
+            new Band("merchant and two interceptors", ShipClass.B, List.of(ShipKind.INTERCEPTOR, ShipKind.INTERCEPTOR, ShipKind.MERCHANT), 110, 160),
             new Band("gunship party", ShipClass.B, List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.GUNSHIP), 120, 180),
             new Band("flagship party", ShipClass.C, List.of(ShipKind.GUNSHIP, ShipKind.FLAGSHIP), 240, 300));
     public static final double HULL_LEFT_LEAST = 0.4, HULL_LEFT_MOST = 0.7;
@@ -48,6 +49,13 @@ public final class FightModel {
         };
     }
 
+    /** The pilot breaks away once each this many seconds under fire, which takes this long and fills their pool. */
+    public static final int BREAK_EVERY = 60, BREAK_SECONDS = 10;
+    /** A heavy ship's hit is at least this many times a fighter's (design 4.8). */
+    public static final double GUNSHIP_HITS = 2, FLAGSHIP_HITS = 3;
+    /** And it fires no faster than this, in ticks. */
+    public static final int HEAVY_FIRE_TICKS = 100;
+
     /** A Ward shield's share of the hull. */
     public static final int PLAYER_WARD = 50;
 
@@ -65,24 +73,45 @@ public final class FightModel {
         return s.damage() * s.accuracy() * 20.0 / s.fireTicks();
     }
 
-    /** One fight's outcome: how long, and the share of the pilot's hull left. */
-    public record Outcome(double seconds, double hullLeft) {}
+    /**
+     * One fight's outcome.
+     *
+     * @param seconds  seconds under fire
+     * @param breaks   times the pilot broke away to fill their shield
+     * @param hullLeft the share of the pilot's hull left
+     */
+    public record Outcome(double seconds, int breaks, double hullLeft) {
+        /** The whole fight, breaks and all. */
+        public double total() {
+            return seconds + breaks * BREAK_SECONDS;
+        }
+    }
 
     public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step) {
         Combat.Kind k = Combat.kind(ShipPart.PULSE_CANNON); // AI ships fire pulses (VoidRules' Corsair pulse)
-        double hull = playerHull(playerClass), pool = Combat.capacity(PLAYER_WARD, (float) hull), seconds = 0;
+        double full = Combat.capacity(PLAYER_WARD, playerHull(playerClass)), hull = playerHull(playerClass), pool = full, clock = 0, dt = 0.05;
+        int breaks = 0;
         for (int i = 0; i < party.size(); i++) {
-            double t = secondsToDown(party.get(i), step), raw = 0;
-            for (int j = i; j < party.size(); j++) raw += perSecond(party.get(j)) * t;
-            seconds += t;
-            double onPool = raw * k.vsShield;
-            if (onPool <= pool) pool -= onPool;
-            else {
-                hull -= (onPool - pool) / k.vsShield * k.vsHull;
-                pool = 0;
+            double t = secondsToDown(party.get(i), step), perSecond = 0;
+            for (int j = i; j < party.size(); j++) perSecond += perSecond(party.get(j));
+            for (double x = 0; x < t - 1e-9; ) {
+                double step2 = Math.min(dt, t - x);
+                x += step2;
+                clock += step2;
+                double onPool = perSecond * step2 * k.vsShield;
+                if (onPool <= pool) pool -= onPool;
+                else {
+                    hull -= (onPool - pool) / k.vsShield * k.vsHull;
+                    pool = 0;
+                }
+                boolean over = i == party.size() - 1 && x >= t - 1e-9;
+                if (!over && clock >= BREAK_EVERY * (breaks + 1)) {
+                    breaks++;
+                    pool = full;
+                }
             }
         }
-        return new Outcome(seconds, Math.max(0, hull) / playerHull(playerClass));
+        return new Outcome(clock, breaks, Math.max(0, hull) / playerHull(playerClass));
     }
 
     /** A band's fight, with the kinds' data. */

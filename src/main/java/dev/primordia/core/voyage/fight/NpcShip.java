@@ -26,9 +26,10 @@ import java.util.Locale;
  * @param holdSeconds a raider holds over the spice store this long before it takes its share, or 0
  * @param runAt    it runs when its hull is at or under this share; 0 never runs
  * @param strikes  it may strike its colours, beaten and alone (merchants and lone Corsairs; never a warship)
+ * @param windupTicks a heavy gun's visible charge before each shot, in ticks, so a pilot can break away; 0 for none
  */
 public record NpcShip(ShipKind kind, double hull, double shield, double speed, float damage, int fireTicks, double accuracy, List<Target> targets,
-                      int chargeSeconds, int chargeHits, int holdSeconds, double runAt, boolean strikes) {
+                      int chargeSeconds, int chargeHits, int holdSeconds, double runAt, boolean strikes, int windupTicks) {
 
     /** What a ship goes for. */
     public enum Target {
@@ -51,6 +52,7 @@ public record NpcShip(ShipKind kind, double hull, double shield, double speed, f
 
     public NpcShip {
         if (hull <= 0 || speed <= 0 || damage < 0 || fireTicks <= 0) throw new IllegalArgumentException("A ship needs a hull, a speed and a rate of fire");
+        if (windupTicks < 0 || windupTicks >= fireTicks) throw new IllegalArgumentException("A wind-up is shorter than the time between shots");
         if (shield < 0 || accuracy < 0 || accuracy > 1 || runAt < 0 || runAt >= 1) throw new IllegalArgumentException("Shield, accuracy or runAt out of range");
         if (chargeSeconds < 0 || chargeHits < 0 || holdSeconds < 0) throw new IllegalArgumentException("No negative times");
         if (targets.isEmpty()) throw new IllegalArgumentException("A ship needs something to go for");
@@ -93,7 +95,8 @@ public record NpcShip(ShipKind kind, double hull, double shield, double speed, f
             return new NpcShip(kind, o.get("hull").getAsDouble(), o.has("shield") ? o.get("shield").getAsDouble() : 0, o.get("speed").getAsDouble(),
                     w.get("damage").getAsFloat(), w.get("every").getAsInt(), w.has("accuracy") ? w.get("accuracy").getAsDouble() : 0.7, targets,
                     c == null ? 0 : c.get("every").getAsInt(), c == null ? 0 : c.get("hits").getAsInt(), o.has("hold") ? o.get("hold").getAsInt() : 0,
-                    o.has("runAt") ? o.get("runAt").getAsDouble() : 0, o.has("strikes") && o.get("strikes").getAsBoolean());
+                    o.has("runAt") ? o.get("runAt").getAsDouble() : 0, o.has("strikes") && o.get("strikes").getAsBoolean(),
+                    w.has("windup") ? w.get("windup").getAsInt() : 0);
         } catch (RuntimeException e) {
             throw e instanceof IllegalArgumentException iae ? iae : new IllegalArgumentException("Not a ship kind: " + e.getMessage(), e);
         }
