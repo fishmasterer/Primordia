@@ -134,6 +134,12 @@ public final class PlanetDays {
 
     private static void show(ServerPlayer p, PlanetLevel planet) {
         message(planet).ifPresent(m -> Net.send(p, m));
+        PlanetWeathers.show(p, planet);
+    }
+
+    /** Those inside ships over a planet are shown its sky and weather again. */
+    static void forget(String dim) {
+        shown.get().values().removeIf(r -> r.toString().equals(dim));
     }
 
     static void arrived(net.minecraft.world.entity.player.Player player) {
@@ -191,7 +197,9 @@ public final class PlanetDays {
         @SubscribeEvent
         public static void register(RegisterPayloadHandlersEvent e) {
             e.registrar("2").playToClient(PlanetSkyMsg.TYPE, PlanetSkyMsg.STREAM_CODEC,
-                    (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkyClient.arrive(msg)));
+                    (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkyClient.arrive(msg)))
+                    .playToClient(PlanetWeatherMsg.TYPE, PlanetWeatherMsg.STREAM_CODEC,
+                    (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetWeatherClient.arrive(msg)));
         }
     }
 }

@@ -76,6 +76,8 @@ public final class PlanetPeoples {
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     public static void register() {
+        // Weather lays no snow and strikes no real lightning on a camp's ground.
+        dev.primordia.neoforge.worldgen.PlanetWeathers.addHeldGround((l, at) -> held(l, at));
         WorldClock.every(PERIOD, PlanetPeoples::tick);
         NeoForge.EVENT_BUS.addListener(PlanetPeoples::onBreak);
         NeoForge.EVENT_BUS.addListener(PlanetPeoples::onPlace);

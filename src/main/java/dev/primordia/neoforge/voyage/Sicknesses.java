@@ -190,16 +190,22 @@ public final class Sicknesses {
             Set<String> reach = reach(server, t.id());
             long lastStart = d.lastStart.getOrDefault(t.id(), Long.MIN_VALUE / 2);
             if (!Sickness.mayStart(d.cases.values(), reach, lastStart, day) || !Sickness.today(seed, t.id().toString(), day)) continue;
-            // Colony worlds fall sick too: their life is as real as any other's.
-            // A colony world only for a town with a colony there: no town's colony is put at stake by a sickness rolled for another.
-            List<String> may = reach.stream().filter(id -> !d.cases.containsKey(id)).filter(id -> {
-                Set<String> there = colonyTowns(server, id);
-                return there.isEmpty() || there.contains(t.id().toString());
-            }).sorted().toList();
+            List<String> may = reach.stream().filter(id -> mayFallSick(server, id, t.id())).sorted().toList();
             Optional<String> planet = Sickness.pick(seed, t.id().toString(), day, may);
             if (planet.isEmpty()) continue;
             start(server, planet.get(), t.id(), day);
         }
+    }
+
+    /**
+     * Whether a sickness rolled for a town may strike a planet. Colony worlds fall sick too, their life is as real as any
+     * other's, but only for a town with a colony there: no town's colony is put at stake by another's roll. A sanctuary
+     * never does.
+     */
+    static boolean mayFallSick(MinecraftServer server, String planetId, UUID town) {
+        if (Data.get(server).cases.containsKey(planetId) || Sanctuaries.is(server, planetId)) return false;
+        Set<String> there = colonyTowns(server, planetId);
+        return there.isEmpty() || there.contains(town.toString());
     }
 
     /** One dawn for every sickness: a day gone where its town was online, and those out of days fail. */
@@ -555,6 +561,10 @@ public final class Sicknesses {
 
     public static boolean forTestsStart(MinecraftServer server, String planetId, UUID town, long day) {
         return start(server, planetId, town, day);
+    }
+
+    public static boolean forTestsMayFallSick(MinecraftServer server, String planetId, UUID town) {
+        return mayFallSick(server, planetId, town);
     }
 
     /** One dawn for the sicknesses there are. No new one starts, so other tests' planets stay well. */

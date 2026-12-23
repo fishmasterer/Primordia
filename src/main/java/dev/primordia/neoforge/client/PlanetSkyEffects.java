@@ -149,6 +149,7 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
             pose.popPose();
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
+        if (stars > 0.2f && PlanetWeatherClient.aurora(level)) aurora(tesselator, pose.last().pose(), ticks + partial, Math.min(1, (stars - 0.2f) * 2));
 
         // What hangs there, nearest last: the giant, the moons, the ring. They hide the stars and suns behind them.
         RenderSystem.defaultBlendFunc();
@@ -181,6 +182,47 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.depthMask(true);
         return true;
+    }
+
+    /** The fall inside the planet's storm cells ({@link PlanetWeatherClient}): its biomes never rain, so the game draws none. */
+    @Override
+    public boolean renderSnowAndRain(ClientLevel level, int ticks, float partial, LightTexture light, double x, double y, double z) {
+        return PlanetWeatherClient.render(level, ticks, partial, light, x, y, z);
+    }
+
+    @Override
+    public boolean tickRain(ClientLevel level, int ticks, Camera camera) {
+        return PlanetWeatherClient.tickRain(level, ticks, camera);
+    }
+
+    /** The game's clouds, and the storm cells as darker discs among them. */
+    @Override
+    public boolean renderClouds(ClientLevel level, int ticks, float partial, PoseStack pose, double x, double y, double z, Matrix4f view, Matrix4f projection) {
+        PoseStack at = new PoseStack();
+        at.mulPose(view);
+        PlanetWeatherClient.cellsFromAbove(level, getCloudHeight() + 2, at.last().pose(), x, y, z);
+        return false;
+    }
+
+    /** An aurora: three curtains low in the northern sky, swaying, green below and violet above. */
+    private static void aurora(Tesselator t, Matrix4f m, float time, float bright) {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        for (int band = 0; band < 3; band++) {
+            BufferBuilder b = t.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+            double base = 12 + band * 7, phase = band * 1.7;
+            for (int i = 0; i <= 40; i++) {
+                double yaw = Math.toRadians(-70 + i * 3.5 + band * 6);
+                double sway = Math.sin(i * 0.35 + time * 0.012 + phase) * 4 + Math.sin(i * 0.9 - time * 0.02) * 1.5;
+                double low = Math.toRadians(base + sway * 0.5), high = Math.toRadians(base + 16 + sway);
+                float edge = (float) Math.sin(Math.PI * i / 40.0), a = 0.45f * bright * edge;
+                b.addVertex(m, (float) (100 * Math.sin(yaw) * Math.cos(low)), (float) (100 * Math.sin(low)), (float) (-100 * Math.cos(yaw) * Math.cos(low))).setColor(0.3f, 1f, 0.55f, a);
+                b.addVertex(m, (float) (100 * Math.sin(yaw) * Math.cos(high)), (float) (100 * Math.sin(high)), (float) (-100 * Math.cos(yaw) * Math.cos(high))).setColor(0.55f, 0.3f, 0.9f, 0f);
+            }
+            BufferUploader.drawWithShader(b.buildOrThrow());
+        }
+        RenderSystem.defaultBlendFunc();
     }
 
     /** The glow round the sun at dawn and dusk, as the game draws it. */

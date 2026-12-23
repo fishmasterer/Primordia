@@ -110,6 +110,7 @@ public final class Specimens {
     public static boolean mayLift(ServerPlayer p, ShipEntity ship, Entity e) {
         if (!e.isAlive() || e.isPassenger() || e.isVehicle()) return false;
         if (e instanceof ItemEntity) return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.OPEN_CONTAINERS);
+        if (!Sanctuaries.mayLift(p, e)) return false;
         if (!(e instanceof Mob mob) || mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
         if (mob instanceof CreatureEntity c) {
             // One of a planet's people may be lifted (Spore's abduction); their camp remembers who did it.
@@ -259,7 +260,12 @@ public final class Specimens {
     /** Whether a creature set down here has been brought to a planet that isn't its own: not where it was lifted, and not one its species lives on. */
     private static boolean settles(ServerLevel level, Specimen s, Entity e) {
         var here = Planets.entryAt(level);
-        return here.isPresent() && !here.get().getKey().equals(s.from()) && !PlanetLife.speciesIds(level, here.get().getValue()).contains(species(e));
+        return here.isPresent() && !here.get().getKey().equals(s.from()) && !nativeHere(level, e);
+    }
+
+    /** Whether a creature's species is one of this planet's own. */
+    private static boolean nativeHere(ServerLevel level, Entity e) {
+        return Planets.entryAt(level).map(here -> PlanetLife.speciesIds(level, here.getValue()).contains(species(e))).orElse(false);
     }
 
     /** Puts a specimen back in the world, or null if it can't be made. */
@@ -275,7 +281,10 @@ public final class Specimens {
         if (e == null) return null;
         e.resetFallDistance();
         Sicknesses.restock(level, species(e)); // a species lost to sickness lives there again once one is set down
+        var full = Sanctuaries.mark(level, e, s.from(), nativeHere(level, e));
         if (!level.addFreshEntity(e)) return null;
+        if (by != null) full.ifPresent(why -> Notify.chat(by, Notify.Tone.NOTE, "voyage.sanctuary.full." + why.name().toLowerCase(java.util.Locale.ROOT), s.name(),
+                dev.primordia.core.voyage.Sanctuary.ROOM, dev.primordia.core.voyage.Sanctuary.ROOM_FOR_ONE));
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), false));
         return e;
     }
