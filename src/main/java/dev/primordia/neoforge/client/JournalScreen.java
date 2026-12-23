@@ -1577,7 +1577,7 @@ public class JournalScreen extends Screen {
         if (y + 22 > bottom) return;
         y = fact(g, Tidepool.tr("journal.species.history.befriended"), String.valueOf(s.befriended()), y, T.text());
         y = fact(g, Tidepool.tr("journal.species.history.hunted"), String.valueOf(s.hunted()), y, T.text());
-        if (!s.pieces().isEmpty() && y + 11 <= bottom) fact(g, Tidepool.tr("journal.species.history.keepsakes"), String.valueOf(s.pieces().size()), y, T.text());
+        if (!s.pieces().isEmpty() && y + 11 <= bottom) fact(g, Tidepool.tr("journal.species.history.pieces"), String.valueOf(s.pieces().size()), y, T.text());
     }
 
     /** A met species' second page: field notes, each tier opening as you befriend more of them (Hunter's Journal style). */
@@ -1667,12 +1667,12 @@ public class JournalScreen extends Screen {
 
     /**
      * The body outline (creature loot, step 2): one tile per part of the species' body, lit in its stamp's colour
-     * (Taken red, Given green, Found sand) once you hold a Keepsake of it. Hover names the parts.
+     * (Taken red, Given green, Found sand) once you know it. Hover names the parts.
      */
     private int drawOutline(GuiGraphics g, dev.primordia.core.genome.Genome body, java.util.Map<String, String> pieces, int x, int y, int w) {
-        var outline = dev.primordia.core.remains.Keepsakes.outline(body);
+        var outline = dev.primordia.core.remains.BodyPieces.outline(body);
         if (outline.isEmpty() || y + 20 > pageBottom()) return y;
-        int held = dev.primordia.core.remains.Keepsakes.held(outline, pieces);
+        int held = dev.primordia.core.remains.BodyPieces.held(outline, pieces);
         boolean done = held == outline.size();
         String label = done ? Tidepool.tr("journal.species.outline.done") : Tidepool.tr("journal.species.outline", held, outline.size());
         g.drawString(font, Tidepool.fit(font, label, w), x, y, done ? GOOD_INK : T.muted(), false);
@@ -1690,7 +1690,7 @@ public class JournalScreen extends Screen {
             g.fill(dx, ty, dx + 8, ty + 8, T.rule());
             g.fill(dx + 1, ty + 1, dx + 7, ty + 7, stamp == null ? T.trough() : colour);
             tip.add((stamp == null ? "\u25CB " : "\u2714 ") + partName(part)
-                    + (stamp == null ? "" : "  " + dev.primordia.core.remains.Keepsakes.Stamp.parse(stamp).map(st -> st.title).orElse("")));
+                    + (stamp == null ? "" : "  " + dev.primordia.core.remains.BodyPieces.Stamp.parse(stamp).map(st -> st.title).orElse("")));
             dx += 10;
         }
         if (mouseX >= x && mouseX < x + w && mouseY >= y - 1 && mouseY < ty + 9) studyTip = tip;

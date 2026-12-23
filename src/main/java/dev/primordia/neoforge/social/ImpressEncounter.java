@@ -240,7 +240,7 @@ public final class ImpressEncounter {
 
     private void start(CreatureEntity c, ServerPlayer p, long now) {
         player = p.getUUID();
-        rapport = Social.band(p, c).startingRapport() + dev.primordia.neoforge.remains.KeepsakeItem.callRapport(p, Social.species(c));
+        rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.getName().getString());
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
         goal = SocialRules.RAPPORT_GOAL;

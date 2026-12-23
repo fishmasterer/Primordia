@@ -186,8 +186,8 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle, bodies, extras);
     }
 
-    /** Records a Keepsake of a species' part (creature loot, step 2), meeting the species if needed. */
-    public Journal keepsake(String speciesId, String name, long day, String basePart, String stamp) {
+    /** Records that you know a species' part (creature loot, step 2), meeting the species if needed. */
+    public Journal piece(String speciesId, String name, long day, String basePart, String stamp) {
         Journal j = meet(speciesId, name, day);
         SpeciesRecord r = j.species.get(speciesId);
         if (r == null) return j;

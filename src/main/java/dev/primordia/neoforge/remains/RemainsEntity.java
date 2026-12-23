@@ -64,7 +64,7 @@ public class RemainsEntity extends Entity {
     private Genome genome;
     private UUID maker;
     private Rank rank = Rank.ORDINARY;
-    /** The kill was clean (soft side or staggered): Keepsakes from ordinary bodies need it. */
+    /** The kill was clean (soft side or staggered): learning a part of an ordinary body needs it. */
     private boolean clean;
     private int age;
     /** Players who took their one piece from Remains they didn't make. */
@@ -246,8 +246,8 @@ public class RemainsEntity extends Entity {
                 dev.primordia.neoforge.progress.Samples.give(p, partId, this);
             p.displayClientMessage(Component.translatable("primordia.remains.took", Progression.prettyPart(partId)).withStyle(ChatFormatting.GOLD), true);
         }
-        var stamp = dev.primordia.core.remains.Keepsakes.fromTake(isMaker, rank, clean, partBurned);
-        if (stamp.isPresent() && genome != null) KeepsakeGrants.give(p, genome, partId, stamp.get(), rank);
+        var stamp = dev.primordia.core.remains.BodyPieces.fromTake(isMaker, rank, clean, partBurned);
+        if (stamp.isPresent() && genome != null) BodyStudy.learn(p, genome, partId, stamp.get());
         level().playSound(null, getX(), getY(), getZ(), dev.primordia.neoforge.sound.PrimordiaSounds.REMAINS_PICK.get(), SoundSource.PLAYERS, 0.8f, 0.8f + random.nextFloat() * 0.2f);
         afterUse();
         return InteractionResult.CONSUME;

@@ -15,15 +15,14 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /**
- * Keepsakes (creature loot, step 2): the one non-vanilla loot item. A named piece of one creature that remembers its
- * part, its species, the day and how you came by it. They are rare: a take gives one only on a clean kill or from an
- * alpha or bigger, and befriended creatures give them by shedding, moulting and nest gifts. A Keepsake carries no
- * DNA; it fills the species' body outline in the journal, whose sixth study rung is "Know its body".
+ * Body pieces (creature loot, step 2): the parts of a species you know, kept only in the journal's body outline, whose
+ * sixth study rung is "Know its body". You learn one by taking it from a clean kill, an alpha or bigger, or from a
+ * creature you befriended. A piece is never an item in your bags.
  */
-public final class Keepsakes {
-    private Keepsakes() {}
+public final class BodyPieces {
+    private BodyPieces() {}
 
-    /** How you came by a piece. Warlike buyers want Taken, friendly ones Given, builders Found. */
+    /** How you came by a piece. */
     public enum Stamp {
         TAKEN("Taken"), GIVEN("Given"), FOUND("Found");
 
@@ -63,18 +62,6 @@ public final class Keepsakes {
         if (maker) return clean || rank != Rank.ORDINARY ? Optional.of(Stamp.TAKEN) : Optional.empty();
         return rank != Rank.ORDINARY ? Optional.of(Stamp.FOUND) : Optional.empty();
     }
-
-    /**
-     * Whether a new piece is handed over as an item. Playtest: Keepsakes filled the inventory too fast, so an
-     * ordinary creature's piece you already hold in your journal is not given again; pieces from alphas and bigger
-     * always are, as spares for tips, racks and trade.
-     */
-    public static boolean givesItem(boolean alreadyHeld, Rank rank) {
-        return !alreadyHeld || rank != Rank.ORDINARY;
-    }
-
-    /** Keepsakes of the same piece, species, stamp and rank stack this high (they no longer carry a day). */
-    public static final int STACK = 16;
 
     /** The vanilla items that come with a Given piece of this part: {@link #GIVEN_ITEM_ROLLS} takes' worth, merged by item. */
     public static List<RemainsRules.Drop> givenDrops(dev.primordia.core.part.PartDefinition def, RandomGenerator rng) {
@@ -130,7 +117,7 @@ public final class Keepsakes {
         return lastGiftDay < 0 || today - lastGiftDay >= GIFT_DAYS;
     }
 
-    /** The name a Keepsake shows: "Tail club of a Thornback". */
+    /** The name of a piece: "Tail club of a Thornback". */
     public static String title(String partName, String speciesName) {
         return speciesName == null || speciesName.isEmpty() ? partName : partName + " of a " + speciesName;
     }
