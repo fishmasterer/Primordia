@@ -15,10 +15,9 @@ import java.util.Map;
  *                   temperament's file to use the default's
  * @param floor      a choice is only made if it scores above this (Spore: 1)
  * @param jitter     the most a day's chance adds to any score, so two empires alike don't act alike
- * @param costs      credits from the treasury for settling, developing and raiding, by act; missing means free
  * @param acts       for each act, its rows for the small, middle and large tier
  */
-public record MindWeights(double turnChance, double floor, double jitter, Map<EmpireMind.Act, Integer> costs, Map<EmpireMind.Act, List<Row>> acts) {
+public record MindWeights(double turnChance, double floor, double jitter, Map<EmpireMind.Act, List<Row>> acts) {
     public static final ContentRegistry<MindWeights> REGISTRY = new ContentRegistry<>("empire_minds");
     /** The file every temperament falls back on. */
     public static final String DEFAULT_ID = "primordia:default";
@@ -40,12 +39,11 @@ public record MindWeights(double turnChance, double floor, double jitter, Map<Em
     }
 
     public MindWeights {
-        costs = costs.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(costs));
         acts = acts.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(acts));
     }
 
     /** Weights that never choose anything: no file was loaded. */
-    public static final MindWeights NONE = new MindWeights(0, 1, 0, Map.of(), Map.of());
+    public static final MindWeights NONE = new MindWeights(0, 1, 0, Map.of());
 
     /** The tier of an empire holding this many stars: 0, 1 or 2. */
     public static int tier(int stars) {
@@ -57,10 +55,6 @@ public record MindWeights(double turnChance, double floor, double jitter, Map<Em
         List<Row> rows = acts.get(act);
         if (rows == null || rows.isEmpty()) return Row.NEVER;
         return rows.get(Math.min(tier, rows.size() - 1));
-    }
-
-    public int cost(EmpireMind.Act act) {
-        return costs.getOrDefault(act, 0);
     }
 
     private record Merged(Map<String, MindWeights> from, Map<String, MindWeights> by) {}
@@ -82,16 +76,13 @@ public record MindWeights(double turnChance, double floor, double jitter, Map<Em
         return own == null || own == base ? base : base.under(own);
     }
 
-    /** This file with another's acts, costs and chance on top. */
+    /** This file with another's acts and chance on top. */
     MindWeights under(MindWeights top) {
         Map<EmpireMind.Act, List<Row>> a = new EnumMap<>(EmpireMind.Act.class);
         a.putAll(acts);
         a.putAll(top.acts);
-        Map<EmpireMind.Act, Integer> c = new EnumMap<>(EmpireMind.Act.class);
-        c.putAll(costs);
-        c.putAll(top.costs);
         return new MindWeights(top.turnChance >= 0 ? top.turnChance : turnChance, top.floor > 0 ? top.floor : floor,
-                top.jitter >= 0 ? top.jitter : jitter, c, a);
+                top.jitter >= 0 ? top.jitter : jitter, a);
     }
 
     /** Problems with a file, for the loader. */

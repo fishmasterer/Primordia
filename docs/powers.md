@@ -1,8 +1,8 @@
 # Powers from your past
 
 Spore's captain carries their history. So does ours: the paths of the four stages before Voyage settle two things once,
-on entering it, and neither changes after. Both are worked out from the four paths a player's deeds record keeps, so
-a world already in Voyage has them without anything new being saved. Names are placeholders.
+on entering it. Only a strong ally's lesson changes the first after, and nothing changes the second. Both are worked
+out from the four paths a player's deeds record keeps, so a world already in Voyage has them. Names are placeholders.
 
 ## Philosophy and its ship power
 
@@ -13,16 +13,28 @@ follow how Spore plays.
 
 | Paths | Philosophy | Spore's archetype | Power |
 | --- | --- | --- | --- |
-| Peaceful in all four | Shepherd | Ecologist | Safari Vacuum: two of every species within 96 blocks come up into the bay at once, as far as there is room. Ours beside it: the hostile creatures left near are calmed |
-| Mostly peaceful | Warden | Shaman | Return Ticket: home from anywhere |
-| Middle in all four | Merchant | Trader | For now our own: credits for every Trade Post sold at. Spore's Cash Infusion fills a pact's buy-out bar, which comes with deals and demands (brief H) |
-| Mostly middle | Scholar | Scientist | Spore's Gravitation Wave: every empire post within 96 blocks is levelled (only the blocks it built, its Trade Post and its envoy; back the next day), and every empire that knows the town hears of a broken code. With no post near, ours: charts the stars around |
-| Aggressive in all four | Conqueror | Warrior | Raider Rally: raiders drop in below the ship and fight for a minute |
-| Mostly aggressive | Zealot | Zealot | Spore's Fanatical Frenzy: the empire star the ship is at turns to the town (never an empire's home, the Gloam's, a star where another town has a colony, or one where another town has a pact bar or an open job with that empire), and the code is broken. Then the town plays five days before it turns another. At no empire star, ours: the nearest war party fights for you |
-| Peaceful two, middle two | Bard | Bard | Spore's Soothing Song: every empire the town knows with a star within 40 of here hears a `song`, which fades in days. Ours beside it: calms every hostile creature near |
-| Peaceful two, aggressive two | Knight | Knight | Summon Mini-U: a ship like yours joins you for three minutes, even when your fleet is full. The decomp's archetype list has no Knight; the power's code (`kToolCallForBackup`) is there |
-| Middle two, aggressive two | Diplomat | Diplomat | Static Cling: holds every war party and Corsair within 64 blocks still and harmless for 20 seconds |
-| Anything else | Wanderer | none (ours) | Home from anywhere |
+| Peaceful in three or four | Warden | Shaman | Return Ticket: home from anywhere |
+| Middle in three or four | Merchant | Trader | Cash Infusion: at an empire's star, the bar of the town's trade pact with that empire fills at once, and it calls to sell a star. The star must still be paid for |
+| Aggressive in three or four | Conqueror | Warrior | Raider Rally: raiders drop in below the ship and fight for a minute |
+| Peaceful two, one of each other | Shepherd | Ecologist | Safari Vacuum: two of every species within 96 blocks come up into the bay at once, as far as there is room. Ours beside it: the hostile creatures left near are calmed |
+| Middle two, one of each other | Bard | Bard | Soothing Song: every empire the town knows with a star within 40 of here hears a `song`, which fades in days. Ours beside it: calms every hostile creature near for two minutes |
+| Aggressive two, one of each other | Knight | Knight | Summon Mini-U: a ship like yours joins you for three minutes, even when your fleet is full. The decomp's archetype list has no Knight; the power's code (`kToolCallForBackup`) is there |
+| Peaceful two, aggressive two | Zealot | Zealot | Fanatical Frenzy: the empire star the ship is at turns to the town (never an empire's home, the Gloam's, a star where another town has a colony, or one where another town has a pact bar or an open job with that empire), and the code is broken. Then the town plays five days before it turns another. At no empire star, ours: the nearest war party fights for you |
+| Peaceful two, middle two | Diplomat | Diplomat | Static Cling: holds every war party and Corsair within 64 blocks still and harmless for two minutes, as long as Spore's |
+| Middle two, aggressive two | Scholar | Scientist | Gravitation Wave: every empire post within 96 blocks is levelled (only the blocks it built, its Trade Post and its envoy; back the next day), and every empire that knows the town hears of a broken code. With no post near, ours: charts the stars around |
+| None at all | Wanderer | Wanderer | None. In Spore this is a captain who began in Space |
+
+A missing stage (nothing won in Civilization, say) is a card less, and the rest still settle it: only one path left
+gives its plain philosophy, two against one goes by the two, one each of two paths gives the pair's. One each of all
+three goes by the latest, which is ours: Spore doesn't say.
+
+**Learning another's ways.** As in Spore, a strong allied empire (tier 3, four stars or more: our number) may offer to
+teach its ways through a job, one draw in four, and not again for ten days after one is done or failed. Its temperament
+says which (`Philosophy.taughtBy`); nobody teaches the Knight's or the Wanderer's. For many players: the job is the
+town's, but only the one who hands it in changes, and the job says so before. The stage powers don't change.
+
+**Saves.** A player's record keeps the four paths, and a world from before this table has its philosophies worked out
+from them again, once (step 1 of `SaveFormats.DEEDS`). A taught one is saved like any other.
 
 Powers that act on a planet's own things (Raider Rally, Static Cling, the war-party turn) are refused on a planet where
 another town has a colony or a claim: nothing here is bought PvP.

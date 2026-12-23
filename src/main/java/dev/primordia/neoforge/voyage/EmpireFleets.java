@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
+import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
@@ -96,7 +97,7 @@ public final class EmpireFleets {
     }
 
     /** What a place is called here: a star's space, or a planet. */
-    private static String place(net.minecraft.world.level.Level level, Vec3 at) {
+    static String place(net.minecraft.world.level.Level level, Vec3 at) {
         return Deep.is(level) ? "#" + Deep.systemOf(level, at).map(Star::address).orElse(-1) : Planets.dim(level);
     }
 
@@ -215,9 +216,10 @@ public final class EmpireFleets {
     }
 
     @Nullable
-    private static CorsairEntity make(ServerLevel level, String empireId, Empire e, ShipKind kind, CorsairEntity.Duty duty, Vec3 at) {
+    private static CorsairEntity make(ServerPlayer met, ServerLevel level, String empireId, Empire e, ShipKind kind, CorsairEntity.Duty duty, Vec3 at) {
         CorsairEntity c = Voids.EMPIRE_SHIP.get().create(level);
         if (c == null) return null;
+        c.step = RankScale.step(Deeds.rankAround(met));
         c.flyFor(empireId, e, kind, duty, Voids.random(level));
         double top = Deep.is(level) ? at.y : Math.min(at.y, VoyageRules.ceiling(level.getMaxBuildHeight()) - 2);
         c.moveTo(at.x, top, at.z, 0, 0);
@@ -240,7 +242,7 @@ public final class EmpireFleets {
         int n = FleetRules.room(FleetRules.INTERCEPTORS, about(level, p.position()));
         for (int i = 0; i < n; i++) {
             double a = level.getRandom().nextDouble() * Math.PI * 2;
-            CorsairEntity c = make(level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
+            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
             if (c == null) continue;
             c.against = town;
             c.prey = p.getUUID();
@@ -265,10 +267,10 @@ public final class EmpireFleets {
         }
         if (g.ships.isEmpty()) g.middle = middle(p, level);
         if (p.position().distanceTo(g.middle.add(0, p.getY() - g.middle.y, 0)) > NEAR) return;
-        int want = FleetRules.ownShips(EmpireMinds.means(p.server, empireId).arms()) - g.lost - g.ships.size();
+        int want = RankScale.ownShips(Deeds.rankAround(p)) - g.lost - g.ships.size();
         want = FleetRules.room(want, about(level, g.middle));
         for (int i = 0; i < want; i++) {
-            CorsairEntity c = make(level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.GUARD, round(g.middle, i * 7, 0));
+            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.GUARD, round(g.middle, i * 7, 0));
             if (c != null) g.ships.add(c);
         }
     }
@@ -341,7 +343,7 @@ public final class EmpireFleets {
         String key = place(level, p.position());
         CorsairEntity had = merchants.get().get(key);
         if (had != null && had.isAlive() && !had.isRemoved() || FleetRules.room(1, about(level, at)) == 0 || lost.get().getOrDefault(key, -1L) == leg(p.server)) return;
-        CorsairEntity c = make(level, empireId, e, ShipKind.MERCHANT, CorsairEntity.Duty.TRADE, at);
+        CorsairEntity c = make(p, level, empireId, e, ShipKind.MERCHANT, CorsairEntity.Duty.TRADE, at);
         if (c != null) merchants.get().put(key, c);
     }
 

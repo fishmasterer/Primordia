@@ -438,7 +438,7 @@ public final class Empires {
         d.setDirty();
     }
 
-    /** Tests: a demand for tribute made now, whatever their temperament; a dawn for demands and gifts of money; a treasury set. */
+    /** Tests: a demand for tribute made now, whatever their temperament; a dawn for demands and gifts of money. */
     public static void forTestsDemand(MinecraftServer server, UUID town, String empireId) {
         EmpireDeals.demand(server, town, empireId, get(empireId).orElseThrow(), true);
     }
@@ -457,15 +457,16 @@ public final class Empires {
         EmpireDeals.forTestsPurse(server, town, empireId, sum);
     }
 
-    public static long forTestsTreasury(MinecraftServer server, String empireId, long n) {
-        EmpireRealms.Data d = EmpireRealms.Data.get(server);
-        Long was = d.treasury.put(empireId, n);
-        d.setDirty();
-        return was == null ? 0 : was;
+    public static int forTestsPurseOpen(MinecraftServer server, UUID town, String empireId) {
+        return EmpireDeals.purseOpen(server, town, empireId);
     }
 
     public static void forTestsSue(MinecraftServer server, UUID town, String empireId, String planet) {
         EmpireDeals.offerToSue(server, town, empireId, get(empireId).orElseThrow(), planet);
+    }
+
+    public static int forTestsPactBar(MinecraftServer server, UUID town, String empireId) {
+        return EmpireDeals.bar(server, town, empireId);
     }
 
     public static void forTestsPactBar(MinecraftServer server, UUID town, String empireId, int percent) {
@@ -499,16 +500,14 @@ public final class Empires {
         return pays(server, town, empireId, planetId, s, glut(server, planetId, s), allied);
     }
 
-    /** The spices a place's post buys, as {@link SpiceRules#wants} draws them. */
+    /** The spices a place's post buys today, as {@link SpiceRules#wants} draws them. */
     public static java.util.Set<Spice> wants(MinecraftServer server, String place) {
-        Optional<Spice> craved = postEmpire(server, place).flatMap(Empires::get).flatMap(Empire::craved);
-        return SpiceRules.wants(seed(server), place, nativeSpice(server, place), craved).keySet();
+        return SpiceRules.wants(seed(server), place, nativeSpice(server, place), WorldClock.day(server)).keySet();
     }
 
     /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. */
     private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, int glut, boolean allied) {
-        Optional<Spice> craved = get(empireId).flatMap(Empire::craved);
-        int base = SpiceRules.pays(s, place, nativeSpice(server, place), craved, seed(server), WorldClock.day(server), glut, allied);
+        int base = SpiceRules.pays(s, place, nativeSpice(server, place), seed(server), WorldClock.day(server), glut, allied);
         if (base == 0) return 0;
         double p = base;
         if (EmpireHails.pact(server, town, empireId)) p *= EmpireRules.PACT_PAYS;
@@ -519,7 +518,7 @@ public final class Empires {
     public static Optional<Integer> asks(MinecraftServer server, UUID town, String planetId) {
         String empireId = postEmpire(server, planetId).orElse("");
         boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
-        return nativeSpice(server, planetId).map(s -> SpiceRules.asks(s, planetId, seed(server), WorldClock.day(server), allied));
+        return nativeSpice(server, planetId).map(s -> SpiceRules.asks(s, allied));
     }
 
     public static int stockLeft(MinecraftServer server, UUID town, String planetId) {
@@ -1088,7 +1087,7 @@ public final class Empires {
     static void plunder(MinecraftServer server, Party party) {
         Data d = Data.get(server);
         int had = stored(server, party.town, party.planet);
-        int took = dev.primordia.core.voyage.Threats.loss(had, 0, false); // never more than a quarter, as at any colony
+        int took = dev.primordia.core.voyage.Threats.loss(had, 0, false, Deeds.topRank(server, party.town, p -> true)); // never more than a quarter, as at any colony
         d.stores.put(key(party.town, party.planet), new long[]{had - took, WorldClock.day(server)});
         d.setDirty();
         tell(server, party.town, Notify.Tone.DANGER, "voyage.empire.plundered", get(party.empire).map(Empire::name).orElse("?"), took);

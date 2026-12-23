@@ -8,7 +8,7 @@ import dev.primordia.core.social.Reputation;
  * circle each of its planets and defend it, and the merchants between its planets. Pure.
  *
  * <p>Three numbers are the fallbacks Spore's own code holds: {@link #INTERCEPTORS}, {@link #HELP_SECONDS} and
- * {@link #REBUILD_SECONDS}. The rest are ours. Nothing here reads who the players are, how many, or what they fly.
+ * {@link #REBUILD_SECONDS}. The rest are ours. What grows with the players' rank is in {@link RankScale}.
  */
 public final class FleetRules {
     private FleetRules() {}
@@ -31,16 +31,6 @@ public final class FleetRules {
         return stance == Stance.WAR || stance != Stance.ALLIED && band == Reputation.Band.HOSTILE;
     }
 
-    /** How many ships of its own circle a planet, by its empire's arms (1 to 5): two to four. */
-    public static int ownShips(int arms) {
-        return 2 + Math.max(0, Math.min(4, arms - 1)) / 2;
-    }
-
-    /** The strength step of an empire's ships, by its arms: what their hull, shield and strongbox are read at. */
-    public static int step(int arms) {
-        return DropRules.step(arms - 1);
-    }
-
     /** How many of the ships wanted there is room for, with this many about. */
     public static int room(int wanted, int about) {
         return Math.max(0, Math.min(wanted, MOST_SHIPS - about));
@@ -49,6 +39,21 @@ public final class FleetRules {
     /** How many lost ships a planet has built again, this many seconds after it lost the first of them. */
     public static int rebuilt(long seconds, int lost) {
         return (int) Math.max(0, Math.min(lost, seconds / REBUILD_SECONDS));
+    }
+
+    // ---- allies' ships ----------------------------------------------------------------------------------------
+
+    /** The most allied ships about one place, shared by the pilots there: Spore has one pilot. */
+    public static final int MOST_FRIENDS = 8;
+
+    /** How many of a pilot's allied ships may fly where this many pilots have some: an even share, and one at least. */
+    public static int friends(int pilots) {
+        return Math.max(1, MOST_FRIENDS / Math.max(1, pilots));
+    }
+
+    /** How strong an ally's ship is, in hull and in guns, by the size of its empire ({@code Deals.tier}, 1 to 4). As in Spore, the larger the better; the numbers are ours. */
+    public static double allyStrength(int tier) {
+        return 0.5 + 0.25 * Math.max(1, Math.min(4, tier));
     }
 
     // ---- merchants --------------------------------------------------------------------------------------------

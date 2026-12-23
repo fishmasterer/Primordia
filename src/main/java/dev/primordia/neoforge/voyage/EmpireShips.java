@@ -1,13 +1,17 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.VoyageRules;
+import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -37,7 +41,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** The ship an ally lends a pilot: it follows them on every planet they land on and fights whatever fights them. */
+/**
+ * The allied fleet, as Spore's: an ally sends each pilot of the town a ship by itself once they ally, stronger the larger
+ * the empire is. It follows them on every planet and through every star's space, and fights whatever fights them. A
+ * pilot has room for as many as {@link dev.primordia.core.voyage.Ranks#fleet} says; a new one takes the place of the
+ * one with the weakest guns. One shot down is gone, and costs a little standing; its empire can be asked for another.
+ *
+ * <p>For many players: the pilots about one place share {@link FleetRules#MOST_FRIENDS} such ships, one each at least.
+ */
 public final class EmpireShips {
     private EmpireShips() {}
 
@@ -51,15 +62,62 @@ public final class EmpireShips {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ALLY_SHIP.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build()));
     }
 
-    /** Once a second for each player: their ally's ship joins them on a planet, and leaves when the alliance is over. */
+    /** Once a second for each player: a new ally sends its ship, those they have join them, and they leave when the alliance is over. */
     static void second(ServerPlayer p) {
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        Town town = Voyage.town(p).orElse(null);
         String mine = p.getUUID() + "|";
-        for (String key : List.copyOf(d.lent)) if (key.startsWith(mine)) second(p, d, key, key.substring(mine.length()));
+        java.util.Set<String> allies = new java.util.TreeSet<>();
+        if (town != null) {
+            var ours = Relations.ledger(p.server).relationsOf(Side.town(town.id()));
+            if (ours.entrySet().stream().anyMatch(x -> x.getKey().is(Empire.SIDE) && x.getValue().stance() == Stance.ALLIED))
+                for (String id : EmpireRealms.everyone(p.server).keySet()) {
+                    var r = ours.get(Empire.side(id));
+                    if (r != null && r.stance() == Stance.ALLIED) allies.add(id);
+                }
+        }
+        if (d.sent.removeIf(k -> k.startsWith(mine) && !allies.contains(k.substring(mine.length())))) d.setDirty();
+        for (String id : allies) {
+            Empire e = Empires.get(id).orElse(null);
+            if (e == null || !d.sent.add(mine + id)) continue;
+            d.setDirty();
+            if (!d.lent.contains(mine + id)) lend(p, id, e);
+        }
+        int place = 0, share = -1;
+        for (String key : List.copyOf(d.lent)) {
+            if (!key.startsWith(mine)) continue;
+            if (share < 0) share = FleetRules.friends(pilots(p, d));
+            String id = key.substring(mine.length());
+            if (place++ < share) second(p, d, town, key, id);
+            else sendHome(p, id); // more pilots came: it waits its turn
+        }
     }
 
-    private static void second(ServerPlayer p, EmpireRealms.Data d, String key, String empireId) {
-        Town town = Voyage.town(p).orElse(null);
+    /** How many pilots with allied ships are about the same place as this one, themselves among them. */
+    private static int pilots(ServerPlayer p, EmpireRealms.Data d) {
+        String here = EmpireFleets.place(p.level(), p.position());
+        return (int) p.serverLevel().players().stream().filter(o -> !o.isSpectator() && d.lent.stream().anyMatch(k -> k.startsWith(o.getUUID() + "|"))
+                && EmpireFleets.place(o.level(), o.position()).equals(here)).count();
+    }
+
+    /** An ally's ship joins a pilot's fleet. In a full one it takes the place of the ship with the weakest guns. */
+    static void lend(ServerPlayer p, String empireId, Empire e) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        String mine = p.getUUID() + "|";
+        List<String> had = new java.util.ArrayList<>(d.lent.stream().filter(k -> k.startsWith(mine) && !k.equals(mine + empireId)).map(k -> k.substring(mine.length())).toList());
+        had.sort(java.util.Comparator.comparingInt(id -> Empires.get(id).map(o -> EmpireDeals.tier(p.server, id, o)).orElse(0)));
+        while (had.size() >= Deeds.fleet(p)) {
+            String weakest = had.remove(0);
+            d.lent.remove(mine + weakest);
+            sendHome(p, weakest);
+            Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_room", Empires.get(weakest).map(Empire::name).orElse(weakest));
+        }
+        d.lent.add(mine + empireId);
+        d.setDirty();
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.ship", e.name());
+    }
+
+    private static void second(ServerPlayer p, EmpireRealms.Data d, @Nullable Town town, String key, String empireId) {
         Empire e = Empires.get(empireId).orElse(null);
         if (town == null || e == null || Empires.relation(p.server, town.id(), empireId).stance() != Stance.ALLIED) {
             d.lent.remove(key);
@@ -70,12 +128,14 @@ public final class EmpireShips {
         }
         AllyShip s = flying(p).get(empireId);
         if (s != null && s.isAlive() && !s.isRemoved() && s.level() == p.level() && s.distanceTo(p) < 96) return;
-        if (Planets.entryAt(p.level()).isEmpty() || p.isSpectator() || !p.isAlive() || d.shipLost.getOrDefault(key, -1L) == WorldClock.day(p.server)) return;
+        if (Planets.entryAt(p.level()).isEmpty() && !Deep.is(p.level()) || p.isSpectator() || !p.isAlive()) return;
         join(p, empireId, e);
     }
 
     /** The ship comes down out of the sky beside its pilot, in place of the one it had. */
     static Optional<AllyShip> join(ServerPlayer p, String empireId, Empire e) {
+        AllyShip old = flying(p).get(empireId);
+        float well = old == null ? 1 : old.getHealth() / old.getMaxHealth(); // one that caught up is as hurt as it was
         sendHome(p, empireId);
         ServerLevel level = p.serverLevel();
         AllyShip s = ALLY_SHIP.get().create(level);
@@ -83,9 +143,12 @@ public final class EmpireShips {
         s.pilot = p.getUUID();
         s.lender = empireId;
         s.dress(EmpireYards.offers(level.getServer(), empireId, e).get(0));
+        s.strength = FleetRules.allyStrength(EmpireDeals.tier(level.getServer(), empireId, e));
+        java.util.Objects.requireNonNull(s.getAttribute(Attributes.MAX_HEALTH)).setBaseValue(s.getMaxHealth() * s.strength);
+        s.setHealth(Math.max(1, s.getMaxHealth() * well));
         s.setCustomName(Notify.text("voyage.hail.ship_name", e.name()));
         s.colour = new DustParticleOptions(new Vector3f((e.colour() >> 16 & 255) / 255f, (e.colour() >> 8 & 255) / 255f, (e.colour() & 255) / 255f), 1.2f);
-        s.moveTo(p.getX() + 10, Math.min(p.getY() + 14, level.getMaxBuildHeight() - 12), p.getZ() + 10, 0, 0);
+        s.moveTo(p.getX() + 10, Deep.is(level) ? p.getY() + 6 : Math.min(p.getY() + 14, level.getMaxBuildHeight() - 12), p.getZ() + 10, 0, 0);
         level.addFreshEntity(s);
         flying(p).put(empireId, s);
         return Optional.of(s);
@@ -142,7 +205,7 @@ public final class EmpireShips {
 
     /**
      * An ally's ship. It circles its pilot, and what it fights at a distance: Corsairs, war parties and monsters near
-     * them. Nobody boards it and no player's blow lands on it. Never saved; shot down, it is back the next day.
+     * them. Nobody boards it and no player's blow lands on it. Never saved.
      */
     public static class AllyShip extends ShipEntity {
         @Nullable UUID pilot;
@@ -151,6 +214,8 @@ public final class EmpireShips {
         int lifeTicks = -1;
         /** A ship being escorted ({@link Escorts}), not one lent to fight. */
         boolean convoy;
+        /** Its hull and guns against an ordinary ship's. */
+        double strength = 1;
         private DustParticleOptions colour = new DustParticleOptions(new Vector3f(0.5f, 0.9f, 0.8f), 1.2f);
         @Nullable private LivingEntity foe;
         private double orbit;
@@ -215,7 +280,7 @@ public final class EmpireShips {
                 if (face.horizontalDistanceSqr() > 1e-4) setYRot((float) Math.toDegrees(Math.atan2(-face.x, face.z)));
                 yBodyRot = getYRot();
             }
-            if (getY() >= VoyageRules.ceiling(level().getMaxBuildHeight()) && want.y > 0) want = new Vec3(want.x, 0, want.z);
+            if (!Deep.is(level()) && getY() >= VoyageRules.ceiling(level().getMaxBuildHeight()) && want.y > 0) want = new Vec3(want.x, 0, want.z);
             setDeltaMovement(getDeltaMovement().lerp(want, 0.1));
             move(MoverType.SELF, getDeltaMovement());
         }
@@ -231,7 +296,7 @@ public final class EmpireShips {
             if (foe != null && (!hostile(foe) || foe.level() != sl || distanceTo(foe) > VoidRules.CORSAIR_LEASH)) foe = null;
             if (foe != null && --cooldown <= 0 && distanceTo(foe) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(foe)) {
                 cooldown = VoidRules.CORSAIR_FIRE_TICKS;
-                Voids.pulse(sl, this, foe, colour, sl.damageSources().mobAttack(this), VoidRules.CORSAIR_DAMAGE);
+                Voids.pulse(sl, this, foe, colour, sl.damageSources().mobAttack(this), (float) (VoidRules.CORSAIR_DAMAGE * strength));
             }
         }
 
@@ -259,6 +324,8 @@ public final class EmpireShips {
             else if (!level().isClientSide && !isRemoved() && !dead && pilot() != null && !lender.isEmpty()) { // the Knight's escort has no lender to tell
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
                 d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
+                d.lent.remove(pilot + "|" + lender);
+                flying(pilot()).remove(lender);
                 d.setDirty();
                 // A lent ship lost is a deal broken: the lender remembers it.
                 ServerPlayer by = pilot();
@@ -279,6 +346,16 @@ public final class EmpireShips {
 
     public static Optional<AllyShip> forTestsJoin(ServerPlayer p, String empireId) {
         return join(p, empireId, Empires.get(empireId).orElseThrow());
+    }
+
+    public static void forTestsSecond(ServerPlayer p) {
+        second(p);
+    }
+
+    /** The empires whose ships are in a pilot's fleet, in order. */
+    public static List<String> forTestsFleet(ServerPlayer p) {
+        String mine = p.getUUID() + "|";
+        return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(mine)).map(k -> k.substring(mine.length())).toList();
     }
 
     public static Optional<AllyShip> forTestsFlying(ServerPlayer p, String empireId) {

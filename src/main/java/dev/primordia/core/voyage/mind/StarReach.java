@@ -23,6 +23,20 @@ public final class StarReach {
         return star >= 0 && star < n.length ? n[star] : new int[0];
     }
 
+    /** These stars and every one within so many jumps of them, nearest first; a jump is an empire's reach. */
+    public static int[] within(Galaxy g, java.util.Collection<Integer> from, int jumps) {
+        int[][] near = of(g);
+        boolean[] seen = new boolean[near.length];
+        int[] out = new int[near.length];
+        int n = 0;
+        for (int a : from) if (a >= 0 && a < seen.length && !seen[a]) { seen[a] = true; out[n++] = a; }
+        for (int jump = 0, start = 0; jump < jumps; jump++) {
+            int end = n;
+            for (; start < end; start++) for (int x : near[out[start]]) if (!seen[x]) { seen[x] = true; out[n++] = x; }
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
     /** Whether an empire may settle a star: one it may hold, with a planet to live on. */
     public static boolean settleable(Galaxy g, int star) {
         of(g);

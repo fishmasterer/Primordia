@@ -62,6 +62,26 @@ public final class MindGameTests {
         return town;
     }
 
+    /** A world an empire has raised is found raised by whoever lands first, and stays so when a town gets the star. */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 200)
+    public static void anEmpiresWorldIsRaised(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        var realm = EmpireRealms.realms(server).values().stream().filter(r -> r.people() > 0 && EmpireRealms.forTestsRaised(server, r.home()).isPresent()).findFirst().orElseThrow();
+        String planet = EmpireRealms.forTestsRaised(server, realm.home()).orElseThrow();
+        var id = dev.primordia.core.galaxy.PlanetId.ofDimension(planet).orElseThrow();
+        var opened = dev.primordia.neoforge.voyage.Landings.open(p, realm.home(), id.index());
+        try {
+            helper.assertTrue(opened.level() != null, "It opens: " + opened);
+            var c = dev.primordia.neoforge.voyage.Climates.climate(server, planet);
+            helper.assertTrue(c.air() == 50 && c.heat() == 65, "Raised to Spore's air and heat: " + c);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Climates.stage(server, planet) == dev.primordia.core.voyage.TerraRules.Stage.SETTLED, "Which is Settled");
+        } finally {
+            dev.primordia.neoforge.worldgen.RuntimePlanets.drop(server, id);
+        }
+        helper.succeed();
+    }
+
     /**
      * A dawn wakes only the empires near where a player is and queues the turns of those whose day it is; each turn is
      * one act, its news is told, and what the turns move outlives a restart.
@@ -89,7 +109,7 @@ public final class MindGameTests {
             }
         }
         EmpireTurns.World w = EmpireMinds.forTestsWorld(server);
-        helper.assertTrue(awake.stream().allMatch(id -> w.treasury.containsKey(id) && w.means.containsKey(id)), "The awake empires have treasuries and means");
+        helper.assertTrue(awake.stream().allMatch(id -> w.means.containsKey(id)), "The awake empires have their means");
         boolean farStill = true;
         for (var e : before.entrySet()) if (!ever.contains(e.getValue()) && !e.getValue().equals(EmpireRealms.forTestsLand(server).get(e.getKey()))) farStill = false;
         helper.assertTrue(farStill, "Nothing far from the player changes hands");
@@ -151,8 +171,8 @@ public final class MindGameTests {
             String place = EmpireLand.STAR + EmpireRealms.realms(server).get(id).home();
             helper.assertTrue(Empires.act(p, place, "ask", "self", false), "Asked about themselves");
             CompoundTag mind = Empires.screen(p, place).getCompound("Talk").getCompound("Told").getCompound("Mind");
-            helper.assertTrue(mind.getString("Quirk").equals("generous") && mind.getInt("Arms") == was.arms() && mind.getInt("Strength") > 0 && !mind.getString("Wealth").isEmpty(),
-                    "They tell their quirk, arms, strength and wealth: " + mind);
+            helper.assertTrue(mind.getString("Quirk").equals("generous") && mind.getInt("Arms") == was.arms() && mind.getInt("Strength") > 0,
+                    "They tell their quirk, arms and strength: " + mind);
             CompoundTag card = Empires.chart(p).getCompound("Empires").getCompound(id);
             helper.assertTrue(card.getString("Quirk").equals("generous"), "And the map's card shows the quirk once met: " + card);
         } finally {

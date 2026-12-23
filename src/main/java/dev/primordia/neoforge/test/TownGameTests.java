@@ -3874,7 +3874,7 @@ public final class TownGameTests {
             helper.assertTrue(owners.size() == 6 && !owners.containsKey("primordia:fallow") && !owners.containsKey("primordia:kiln"), "Each living planet has a post: " + owners);
             String empireId = owners.get(hush);
             var empire = dev.primordia.neoforge.voyage.Empires.get(empireId).orElseThrow();
-            var craved = empire.craved().filter(c -> c != dev.primordia.core.voyage.Spice.MOONSALT).orElseGet(() -> dev.primordia.neoforge.voyage.Empires.wants(server, hush).iterator().next());
+            var craved = dev.primordia.neoforge.voyage.Empires.wants(server, hush).iterator().next(); // one of the three its post buys today
             var townSide = dev.primordia.core.faction.Side.town(town.id());
             var empireSide = dev.primordia.core.voyage.Empire.side(empireId);
 

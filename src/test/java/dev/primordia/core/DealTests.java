@@ -100,20 +100,22 @@ public final class DealTests {
     }
 
     static void peace() {
-        check("rank 1 pays the base", Deals.rankFactor(1) == 1 && Deals.warWorth(1, 1) == 40);
-        boolean rising = true;
-        for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.warWorth(3, r + 1) >= Deals.warWorth(3, r);
+        int base = Deals.peacePrice(0, 1, 4, -60, 1);
+        check("rank 1 pays the base", Deals.rankFactor(1) == 1 && base == 4 + 32 + 36);
+        boolean rising = true, offers = true;
+        for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.peacePrice(0, 1, 4, -60, r + 1) > Deals.peacePrice(0, 1, 4, -60, r);
+        for (int r = 1; r <= Ranks.MAX; r++) for (int i = 1; i < Deals.PEACE_OFFERS.length; i++) offers &= Deals.peaceOffer(i, r) > Deals.peaceOffer(i - 1, r);
         check("the war costs more with rank", rising);
+        check("five offers, each more than the last at every rank", offers && Deals.PEACE_OFFERS.length == 5 && Deals.peaceOffer(0, 1) > 0);
+        check("a long war costs less to end, more stars on either side cost more, and so does ill will", Deals.peacePrice(9, 1, 4, -60, 1) < base
+                && Deals.peacePrice(0, 2, 4, -60, 1) > base && Deals.peacePrice(0, 1, 5, -60, 1) > base && Deals.peacePrice(0, 1, 4, -90, 1) > base);
+        check("peace is never free", Deals.peacePrice(1000, 0, 0, 0, 1) == Deals.PEACE_LEAST);
         int price = 100;
-        check("150% is honoured", Deals.peaceAnswer(150, price, false, -50) == Deals.PeaceAnswer.HONOURED);
-        check("100% is accepted", Deals.peaceAnswer(100, price, false, -50) == Deals.PeaceAnswer.ACCEPTED);
-        check("under 100% leaves them unmoved", Deals.peaceAnswer(60, price, false, -50) == Deals.PeaceAnswer.UNMOVED);
-        check("under 50% insults them", Deals.peaceAnswer(30, price, false, -50) == Deals.PeaceAnswer.INSULTED);
-        check("the top offer is always taken", Deals.peaceAnswer(1, price, true, -50).peace);
-        check("just stop works out of the cold", Deals.peaceAnswer(0, price, false, RelationRules.PEACE_MIN) == Deals.PeaceAnswer.ACCEPTED);
-        check("but not in it", !Deals.peaceAnswer(0, price, false, RelationRules.PEACE_MIN - 1).peace);
-        check("beaten parties lower the price", Deals.warPrice(100, 3, 5) < Deals.warPrice(100, 0, 5));
-        check("to half at most", Deals.warPrice(100, 30, 5) * 2 >= Deals.warPrice(100, 0, 5) - 1);
+        check("well over is honoured", Deals.peaceAnswer(131, price, false, 1) == Deals.PeaceAnswer.HONOURED);
+        check("at the price is accepted", Deals.peaceAnswer(100, price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
+        check("a little under leaves them unmoved", Deals.peaceAnswer(80, price, false, 1) == Deals.PeaceAnswer.UNMOVED);
+        check("far under insults them", Deals.peaceAnswer(60, price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(60, price, false, 10) == Deals.PeaceAnswer.UNMOVED);
+        check("the top offer is always taken", Deals.peaceAnswer(1, price, true, 1).peace);
         Deals.Sue a = Deals.sue(2, true, 9), b = Deals.sue(2, false, 9);
         check("a fighter sues less often", a.chance() < b.chance());
         check("each empire's sum is its own", Deals.sue(2, false, 9).equals(b) && a.sum() > 0);
@@ -142,10 +144,10 @@ public final class DealTests {
 
     static void strikes() {
         check("four targets at most", Deals.STRIKE_TARGETS == 4);
-        check("a bare post costs the peace base", Deals.strikePrice(1, 0, 0) == 40);
-        check("turrets and buildings add", Deals.strikePrice(1, 2, 0) == 60 && Deals.strikePrice(1, 0, 4) == 50 && Deals.strikePrice(4, 5, 2) == 280);
+        check("a bare post costs the flat sum", Deals.strikePrice(0, 0) == Deals.STRIKE_FLAT);
+        check("turrets and buildings add", Deals.strikePrice(2, 0) == 60 && Deals.strikePrice(0, 4) == 48);
         boolean rising = true;
-        for (int t = 0; t < 5; t++) rising &= Deals.strikePrice(2, t + 1, 1) > Deals.strikePrice(2, t, 1);
+        for (int t = 0; t < 5; t++) rising &= Deals.strikePrice(t + 1, 1) > Deals.strikePrice(t, 1);
         check("each turret level costs more", rising);
     }
 

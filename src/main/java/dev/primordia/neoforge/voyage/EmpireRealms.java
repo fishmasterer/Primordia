@@ -269,8 +269,26 @@ public final class EmpireRealms {
         return Optional.ofNullable(land(server).get(address)).filter(h -> !h.startsWith(EmpireLand.TOWN));
     }
 
-    /** Gives a star to a town, out of whoever's hands it was in. */
+    /**
+     * The planet an empire has raised at a star, by id: Spore's empires turn the world they live on fit to live on. The
+     * star is one an empire has developed, or a town got from one that had.
+     */
+    static Optional<String> raisedPlanet(MinecraftServer server, int address) {
+        String holder = land(server).get(address);
+        Data d = Data.get(server);
+        boolean developed = holder != null && !holder.startsWith(EmpireLand.TOWN) && !d.raw.contains(address);
+        if (!developed && !d.raised.contains(address)) return Optional.empty();
+        return Galaxies.galaxy(server).star(address).map(EmpireLand::raisedPlanet).filter(i -> i >= 0)
+                .map(i -> dev.primordia.core.galaxy.StarPlanets.id(address, i).dimension());
+    }
+
+    public static Optional<String> forTestsRaised(MinecraftServer server, int address) {
+        return raisedPlanet(server, address);
+    }
+
+    /** Gives a star to a town, out of whoever's hands it was in. A world raised there stays raised. */
     static void give(MinecraftServer server, int address, UUID town) {
+        if (raisedPlanet(server, address).isPresent()) Data.get(server).raised.add(address);
         land(server).put(address, EmpireLand.TOWN + town);
         Data.get(server).setDirty();
     }
@@ -363,6 +381,8 @@ public final class EmpireRealms {
         final Map<String, Integer> wins = new TreeMap<>();
         /** player|empire for each ally whose ship flies with a player; the day they last lost that ship, by the same key; and the day the Gloam last raided a player. */
         final Set<String> lent = new java.util.TreeSet<>();
+        /** Allies that have sent a pilot a ship since they allied, as player|empire: one comes by itself once, and is asked for after. */
+        final Set<String> sent = new java.util.TreeSet<>();
         final Map<String, Long> shipLost = new TreeMap<>(), raided = new TreeMap<>();
         final Map<String, Board> boards = new TreeMap<>();
         /** town|empire to what that empire remembers of the town ({@link Standing}). */
@@ -374,10 +394,11 @@ public final class EmpireRealms {
         /** Town id to the stars empires have told it of. */
         final Map<String, Set<Integer>> told = new TreeMap<>();
         /** Empires with minds ({@link EmpireMinds}): stars settled and not yet developed, what one empire remembers of another
-         *  (keyed {@link dev.primordia.core.voyage.mind.EmpireTurns#mind}), treasuries, means and raids under way. */
+         *  (keyed {@link dev.primordia.core.voyage.mind.EmpireTurns#mind}), means and raids under way. */
         final Set<Integer> raw = new java.util.TreeSet<>();
+        /** Stars a town got from an empire that had raised a world there: the world stays raised for whoever lands first. */
+        final Set<Integer> raised = new java.util.TreeSet<>();
         final Map<String, dev.primordia.core.faction.Memories.Bond> minds = new TreeMap<>();
-        final Map<String, Long> treasury = new TreeMap<>();
         final Map<String, dev.primordia.core.voyage.mind.Means> means = new TreeMap<>();
         final List<dev.primordia.core.voyage.mind.EmpireTurns.Raid> raids = new ArrayList<>();
 
@@ -461,6 +482,7 @@ public final class EmpireRealms {
             tag.put("Offers", longs(offers));
             tag.put("Wins", ints(wins));
             tag.put("Lent", strings(lent));
+            if (!sent.isEmpty()) tag.put("ShipsSent", strings(sent));
             tag.put("ShipLost", longs(shipLost));
             tag.put("Raided", longs(raided));
             tag.put("Boards", b);
@@ -486,6 +508,7 @@ public final class EmpireRealms {
             if (!marks.isEmpty()) tag.put("Marks", longs(marks));
             if (!tl.isEmpty()) tag.put("Told", tl);
             // Empires with minds (v4), each only when there is something.
+            if (!raised.isEmpty()) tag.putIntArray("Raised", raised.stream().mapToInt(Integer::intValue).toArray());
             if (!raw.isEmpty()) tag.putIntArray("Raw", raw.stream().mapToInt(Integer::intValue).toArray());
             CompoundTag mi = new CompoundTag(), me = new CompoundTag();
             minds.forEach((k, bond) -> mi.put(k, writeBond(bond)));
@@ -512,7 +535,6 @@ public final class EmpireRealms {
                 ra.add(e);
             }
             if (!mi.isEmpty()) tag.put("Minds", mi);
-            if (!treasury.isEmpty()) tag.put("Treasury", longs(treasury));
             if (!me.isEmpty()) tag.put("Means", me);
             if (!ra.isEmpty()) tag.put("Raids", ra);
             ListTag yo = new ListTag();
@@ -579,6 +601,7 @@ public final class EmpireRealms {
             for (String k : l.getAllKeys()) d.land.put(Integer.parseInt(k), l.getString(k));
             for (String k : c.getAllKeys()) d.contacts.put(k, new Contact(c.getCompound(k).getString("Player"), c.getCompound(k).getLong("Day")));
             for (Tag t : tag.getList("Lent", Tag.TAG_STRING)) d.lent.add(t.getAsString());
+            for (Tag t : tag.getList("ShipsSent", Tag.TAG_STRING)) d.sent.add(t.getAsString());
             for (String k : b.getAllKeys()) {
                 Board board = new Board();
                 board.serial = b.getCompound(k).getInt("Serial");
@@ -613,9 +636,9 @@ public final class EmpireRealms {
             }
             longs(tag.getCompound("Marks"), d.marks);
             for (int a : tag.getIntArray("Raw")) d.raw.add(a);
+            for (int a : tag.getIntArray("Raised")) d.raised.add(a);
             CompoundTag mi = tag.getCompound("Minds"), me = tag.getCompound("Means");
             for (String k : mi.getAllKeys()) d.minds.put(k, readBond(mi.getCompound(k)));
-            longs(tag.getCompound("Treasury"), d.treasury);
             for (String k : me.getAllKeys()) {
                 CompoundTag e = me.getCompound(k);
                 d.means.put(k, new dev.primordia.core.voyage.mind.Means(dev.primordia.core.voyage.mind.Quirk.byId(e.getString("Quirk")).orElse(dev.primordia.core.voyage.mind.Quirk.NONE),
@@ -657,7 +680,7 @@ public final class EmpireRealms {
         public String forTestsMinds() {
             Map<String, Object> kept = new TreeMap<>();
             minds.forEach((k, b) -> kept.put(k, b.memories));
-            return raw + " " + kept + " " + treasury + " " + means + " " + raids;
+            return raw + " " + kept + " " + means + " " + raids;
         }
 
         /** Written out and read back, as a server restart would. */
@@ -705,6 +728,7 @@ public final class EmpireRealms {
         d.embassies.removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));
         d.lent.removeIf(k -> k.startsWith(player.toString()));
+        d.sent.removeIf(k -> k.startsWith(player.toString()));
         d.shipLost.keySet().removeIf(k -> k.startsWith(player.toString()));
         d.raided.remove(player.toString());
         d.bonds.keySet().removeIf(k -> k.startsWith(t));

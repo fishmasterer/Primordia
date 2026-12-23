@@ -153,6 +153,18 @@ public final class Deeds {
         });
     }
 
+    /** An ally taught them its ways (Spore's change of archetype): they are this now, and keep the stage powers they have. */
+    static void teach(ServerPlayer p, Philosophy f) {
+        Data d = Data.get(p.server);
+        Row r = d.of(p.getUUID());
+        if (r.philosophy.equals(f.id())) return;
+        r.philosophy = f.id();
+        d.setDirty();
+        send(p);
+        Notify.event(p, "voyage", "voyage.philosophy.taught", name(f));
+        Net.send(p, new RecapPayload(RecapPayload.PHILOSOPHY + f.id(), ""));
+    }
+
     static Component name(Philosophy f) {
         return Component.translatable("primordia.ui.philosophy." + f.id());
     }
@@ -213,9 +225,26 @@ public final class Deeds {
         return Ranks.rank(Data.get(server).peek(who).map(Row::points).orElse(0));
     }
 
-    /** How many allied ships may follow this player: 1 to 4, by rank. */
+    /**
+     * The highest rank among a town's members who are {@code there}, or 1 with nobody there: what Spore reads a
+     * player's level for (how hard raids are, how tough ships are, what is dropped, what a peace costs).
+     */
+    static int topRank(MinecraftServer server, UUID town, java.util.function.Predicate<ServerPlayer> there) {
+        int best = 1;
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (there.test(p) && Voyage.town(p).filter(t -> t.id().equals(town)).isPresent()) best = Math.max(best, rank(p));
+        return best;
+    }
+
+    /** The rank a fight a player is in is set at: the highest of their town's members in the same world, themselves among them. */
+    static int rankAround(ServerPlayer p) {
+        UUID town = Voyage.town(p).map(Town::id).orElse(null);
+        return town == null ? rank(p) : Math.max(rank(p), topRank(p.server, town, q -> q.level() == p.level() && !q.isSpectator()));
+    }
+
+    /** How many allied ships may follow this player: 1 to 5, by their master badges. */
     public static int fleet(ServerPlayer p) {
-        return Ranks.fleet(rank(p));
+        return Ranks.fleet(Data.get(p.server).peek(p.getUUID()).map(Row::masters).orElse(0));
     }
 
     /** Every few seconds: the philosophy of a pilot from before it existed, and the deeds the world keeps. */
@@ -263,11 +292,6 @@ public final class Deeds {
         for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.CORSAIR_BEATEN, ""));
     }
 
-    /** How many Trade Posts a player has sold at. */
-    static int posts(ServerPlayer p) {
-        return Data.get(p.server).peek(p.getUUID()).map(r -> r.subjects.getOrDefault(DeedEvent.TRADE_POST, Set.of()).size()).orElse(0);
-    }
-
     // ---- the Deeds tab -----------------------------------------------------------------------------------------
 
     public static DeedPage page(ServerPlayer p) {
@@ -282,6 +306,20 @@ public final class Deeds {
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------
+
+    public static void forTestsTeach(ServerPlayer p, Philosophy f) {
+        teach(p, f);
+    }
+
+    /** What a player is after the deeds are saved and read back, or as a world from before Spore's table with this philosophy. Changes nothing. */
+    public static Philosophy forTestsReload(ServerPlayer p, @javax.annotation.Nullable String before) {
+        CompoundTag saved = Data.get(p.server).save(new CompoundTag(), p.server.registryAccess());
+        if (before != null) {
+            saved.putInt(Versioned.TAG, 1);
+            saved.getCompound("Players").getCompound(p.getStringUUID()).putString("Philosophy", before);
+        }
+        return Philosophy.byId(Data.load(saved, p.server.registryAccess()).of(p.getUUID()).philosophy).orElseThrow();
+    }
 
     public static void forTestsSettle(ServerPlayer p, List<Path> paths) {
         settle(p, paths);
@@ -340,6 +378,11 @@ public final class Deeds {
                 return n;
             }
             return b.distinct() ? subjects.getOrDefault(b.id(), Set.of()).size() : sums.getOrDefault(b.id(), 0);
+        }
+
+        /** How many badges are at their top tier. */
+        int masters() {
+            return (int) Badges.ALL.stream().filter(b -> b.tier(count(b)) == Badges.TIERS).count();
         }
 
         /** Points come from the tiers paid, so rank, DNA and toasts always move together. */

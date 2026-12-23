@@ -104,7 +104,7 @@ public final class EmpireTests {
         Map<String, String> posts = new TreeMap<>();
         realms.forEach((id, r) -> r.empire().posts().forEach(p -> posts.put(p, id)));
         Map<Integer, String> land = EmpireLand.start(realms);
-        var w = new dev.primordia.core.voyage.mind.EmpireTurns.World(g, realms, land, new java.util.TreeSet<>(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(),
+        var w = new dev.primordia.core.voyage.mind.EmpireTurns.World(g, realms, land, new java.util.TreeSet<>(), new TreeMap<>(), new TreeMap<>(),
                 new ArrayList<>(), ledger, seed);
         w.closed = closed;
         List<EmpirePolitics.Event> events = new ArrayList<>();
@@ -127,7 +127,7 @@ public final class EmpireTests {
             String at = " (seed " + seed + ")";
             check("every empire still has its home" + at, realms.values().stream().allMatch(r -> r.id().equals(p.land.get(r.home()))));
             int most = realms.keySet().stream().mapToInt(id -> EmpireLand.of(p.land, id).size()).max().orElse(0);
-            check("no runaway winner: the largest holds " + most + at, most <= EmpireLand.HELD_MAX);
+            check("no runaway winner: the largest holds " + most + at, most <= 18);
             check("free stars are left to find" + at, p.land.size() < g.size() * 2 / 3);
             check("the Gloam's seventh and the Home Cluster are never settled" + at, p.land.keySet().stream().allMatch(a -> EmpireGen.holdable(g, g.star(a).orElseThrow())));
             check("nor a star a town holds" + at, p.land.keySet().stream().noneMatch(closed::contains));

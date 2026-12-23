@@ -14,6 +14,7 @@ import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.money.Money;
@@ -257,7 +258,7 @@ public final class Voids {
         for (ServerPlayer o : p.serverLevel().players())
             if (o.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && !s.crippled() && o.distanceTo(p) <= VoidRules.GROUP_RANGE) ships.add(s);
         int n = Math.max(1, ships.size());
-        corsairs(p, VoidRules.corsairPack(planet.get().ring(), n, r), false, null, RaidRules.budget(n));
+        corsairs(p, VoidRules.corsairPack(Deeds.rankAround(p), n, r), false, null, RaidRules.budget(n));
     }
 
     /** Corsairs come out of the sky behind a player. */
@@ -290,6 +291,7 @@ public final class Voids {
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
             if (quarry != null) c.quarry = quarry.getUUID();
+            c.step = RankScale.step(Deeds.rankAround(p));
             c.fly(gloam, kinds.get(i), r);
             level.addFreshEntity(c);
             out.add(c);
@@ -526,8 +528,8 @@ public final class Voids {
         private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
         /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
         @Nullable Vec3 goal;
-        /** The ring its owners' strength is read from, for its hull and the money drop; -1 for the planet it is over. */
-        int ring = -1;
+        /** Its strength step, for its hull, its shield and the money drop: by the highest rank there when it came ({@link RankScale}). */
+        int step = 1;
         /** Ticks its heavy gun has charged for the next shot. */
         int charging;
         /** What its mind chose last (boarding design 4.3), and how far its spool has come while it runs, in seconds. */
@@ -612,14 +614,13 @@ public final class Voids {
             }
         }
 
-        /** An empire's ship, of a kind, in one of its own yard's designs, as strong as its empire's arms. */
+        /** An empire's ship, of a kind, in one of its own yard's designs. Its strength step is set before this. */
         void flyFor(String empireId, dev.primordia.core.voyage.Empire e, ShipKind kind, Duty duty, Random r) {
             MinecraftServer server = java.util.Objects.requireNonNull(level().getServer());
             this.empire = empireId;
             this.duty = duty;
             this.kind = kind;
             this.spec = NpcShips.of(kind);
-            this.ring = dev.primordia.core.voyage.fight.FleetRules.step(EmpireMinds.means(server, empireId).arms());
             var yard = e.core() ? List.<dev.primordia.core.voyage.ship.ShipLayout>of() : EmpireYards.offers(server, empireId, e);
             dress(yard.isEmpty() ? dev.primordia.core.voyage.ship.Yards.gloam(r) : yard.get(kind == ShipKind.MERCHANT ? yard.size() - 1 : 0));
             setCustomName(Notify.text("voyage.fleet." + (duty == Duty.GUARD ? "guard" : kind.id), e.name()));
@@ -653,10 +654,10 @@ public final class Voids {
             if (!level().isClientSide) setShieldPool(shieldMax());
         }
 
-        /** Its owners' strength step: the Gloam's top step, else the ring it was met on. */
+        /** Its owners' strength step: the Gloam's top step, else what the rank there set. */
         public int step() {
             if (gloam) return DropRules.MAX_STEP;
-            return ring >= 0 ? ring : Planets.at(level()).map(Planet::ring).orElse(1);
+            return step;
         }
 
         /** Its Ward shield's pool: its kind's, by strength, not the module's share of its hull. */
@@ -957,7 +958,7 @@ public final class Voids {
                 if (by != null) {
                     if (corsair()) downed(by);
                     else EmpireFleets.downed(this, by);
-                    dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : ring >= 0 ? ring : Planets.at(sl).map(Planet::ring).orElse(1), by);
+                    dropMoney(sl, this, kind, step(), by);
                     if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
                 }
