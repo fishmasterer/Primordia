@@ -230,7 +230,7 @@ public final class VehicleGameTests {
             var data = RivalCityData.get(level.getServer());
             java.util.Set<String> done = new java.util.HashSet<>();
             int added = Vehicles.bannerMast(level, mast, done);
-            int now = data.existing(c.id(), t.id()).map(s -> s.loyalty()).orElse(0);
+            int now = data.existing(c.id(), t.id()).map(s -> s.bar(dev.primordia.core.civ.rival.Bar.SWAY)).orElse(0);
             helper.assertTrue(added == Vehicles.BANNER_LOYALTY && now == added, "Parked within 64 blocks of its edge: +3 loyalty (" + added + ", " + now + ")");
             helper.assertTrue(Vehicles.bannerMast(level, mast, done) == 0, "Once a day per city");
             mast.moveTo(c.x() + 0.5, c.y(), c.z() - RivalCityLayout.footprint(CitySize.TOWN) - 70, 0, 0);

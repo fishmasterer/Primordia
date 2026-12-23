@@ -389,6 +389,9 @@ public final class RivalCityData extends SavedData {
         t.putUUID("Town", s.town());
         t.putBoolean("Met", s.met());
         t.putInt("Loyalty", s.loyalty());
+        t.putInt("TradeBar", s.bars().trade());
+        t.putInt("SwayBar", s.bars().sway());
+        t.putInt("ForceBar", s.bars().force());
         s.held().ifPresent(h -> {
             CompoundTag x = new CompoundTag();
             x.putString("Kind", h.kind().name());
@@ -446,7 +449,8 @@ public final class RivalCityData extends SavedData {
             for (String k : x.getAllKeys()) m.put(k, x.getInt(k));
             pr.put(route, m);
         }
-        return new CityStanding(t.getUUID("City"), t.getUUID("Town"), t.getBoolean("Met"), t.getInt("Loyalty"), held,
+        return new CityStanding(t.getUUID("City"), t.getUUID("Town"), t.getBoolean("Met"), t.getInt("Loyalty"),
+                new dev.primordia.core.civ.rival.Bars(t.getInt("TradeBar"), t.getInt("SwayBar"), t.getInt("ForceBar")), held,
                 t.getLong("LastGain"), t.getLong("LastVisit"), t.getLong("LastDecay"), t.getLong("NoVisitorsUntil"),
                 t.getBoolean("Attacked"), t.getBoolean("Treaty"), t.getLong("CutSince"), ev, pr);
     }

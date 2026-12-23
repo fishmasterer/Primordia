@@ -366,9 +366,9 @@ public final class InfluenceRules {
 
     public static final int GRAND_LOYALTY = 75, GRAND_HONOURED = 2, GRAND_STARS = 2;
 
-    /** A city that has been guest of honour twice and stands at 75 or more sends an envoy. */
-    public static boolean envoy(int loyalty, int honoured) {
-        return loyalty >= GRAND_LOYALTY && honoured >= GRAND_HONOURED;
+    /** A city that has been guest of honour twice and whose Influence bar is at 75 or more sends an envoy. */
+    public static boolean envoy(int influence, int honoured) {
+        return influence >= GRAND_LOYALTY && honoured >= GRAND_HONOURED;
     }
 
     /** It joins that night if it was the only guest of honour and the festival scored two stars or more. */
