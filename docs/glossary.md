@@ -106,6 +106,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
+| Harbour | The water outside one gate of a walled city, with a chain across it in a siege | port, dock |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
 | Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |
@@ -251,7 +252,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | The Visitors | A ship from the stars that comes to lift a grown wild creature away; strike it and they let go | aliens, UFO, abductors |
 | Hungry hunters | A creature attack: two to four of the area's meat-eaters that come for one player from two sides. Never "pack", which is yours | raid (that is a Nest's), ambush, pack |
 | Summoned help | An Allied herd coming, unasked, to a player losing a fight, once a day | reinforcements, backup |
-| Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
+| Waymark | The structure on each planet you take a mark from, for DNA, a badge and a relic. It opens nothing (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
@@ -287,6 +288,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Belt, asteroid | A ring of rocks round some stars, and one rock of it: real blocks to mine | debris, meteor |
 | In orbit | Only with `spaceFlight` off: where a hop leaves you until you jump down or fly back below the clouds | docked, parked |
 | Drive level | 1 to 5: how far a drive hops. It was called a ring before 0.27.0, and still is in saved ids | ring, tier |
+| Rift drive; Heart drive | The level 4 and level 5 drives. A badge puts their licences on sale at the empires' yards, and allies give them | hyperdrive |
+| Heart (of the galaxy) | The inner half of the Gloam's space, round the Kiln. Only a level 4 drive or better goes further in | core |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
