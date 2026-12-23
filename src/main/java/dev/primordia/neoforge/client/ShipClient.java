@@ -307,7 +307,6 @@ public final class ShipClient {
                 WalkClient.drawPlan(s, pose, buffers);
             }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
-            if (s.work() == null && !HelmClient.inside(s)) ShipFeel.cone(s, now, pose, buffers);
             now = ShipAnim.Moment.STILL;
             pose.popPose();
             // One of the two draws the gangway between them.

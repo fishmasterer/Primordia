@@ -492,7 +492,6 @@ glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves w
 - Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
-- The small jets puff on the side away from a slide, a climb, a brake or a hard turn (`ShipMesh.jets`).
 - The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
 
 ## Speed you can feel
@@ -503,8 +502,8 @@ and `shipSound`.
 
 - **Wind, in air.** From 40% of top speed streaks run past the glass, thicker and longer with speed, bluer in rain.
   Vapour comes off the wing tips in a hard turn or a steep climb, and a wake through cloud height. Within 6 blocks of the
-  ground the ship blows up dust from the block below, snow, spray off water or leaves. At top speed and on a boost a pale
-  cone flickers at the nose. The view widens up to 8 degrees, scaled by the game's FOV effects.
+  ground the ship blows up dust from the block below, snow, spray off water or leaves. The view widens up to 8
+  degrees, scaled by the game's FOV effects.
 - **Bent light, in the Deep.** From 60% of top speed the stars ahead bunch toward the nose and turn blue and those behind
   spread and redden, the way light really does it (`SpeedFeel.seen`, `shift`). On a boost each draws out into a short line.
   As a jump charges, lines run in from the edges of the picture toward its middle. Off with another mod's shaders.
