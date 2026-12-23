@@ -178,7 +178,7 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | Alliance | standing 70 | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
 | Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
-| Far drive parts | at Hush's and Selke's posts, not at war | the module's 4 Ender Pearls and 2 Diamonds for 60 credits, in the Shipyard tab |
+| Far drive parts | at Hush's and Selke's posts, not at war | the module's 4 Ender Pearls and 2 Diamonds for 60 credits, in the Shipyard tab. Once for each pilot, ever, and not to one with a maker's Far drive or the drive after it (`HomeStar.sellsParts`) |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
 

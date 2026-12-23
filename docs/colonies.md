@@ -91,11 +91,13 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   counted by town too. Every other star is first come, first served. The planets are `Planets` of the star "home".
 - Colonies of different towns stand 96 blocks apart there, so no plant or herd is within reach of both. One town's own
   keep the usual distance. If the charted land has no such spot left, the Outpost Kit says so and names the other two.
+- A planet two or more towns have colonies on never slips back, whatever rows empty (`HomeStar.shared`): anybody may hunt
+  a wild herd or cut a plant. It still rises. The Outpost block says so. With one town left it slips like any other.
 - One town can't take the planet's level from another. While another town has a colony there, its climate devices can't
   be broken (`Climates.keepsDevice`; in a war they can while one of them is online, as with a ship's climate tools), and a
   Lift Beam finds nothing to take in a herd or plants the present level needs (`Climates.holdsLevel`). A town alone on a
   planet does as it likes.
-- Nothing is saved for this. A colony that slept because an older town filled the planet is awake at its next look.
+- Nothing is saved for colony room. A colony that slept because an older town filled the planet is awake at its next look.
 - The way out is the home town's jobs: `docs/empires-and-spice.md`, "Jobs".
 
 ## Debug commands (operators)

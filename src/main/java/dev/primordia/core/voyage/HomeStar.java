@@ -61,6 +61,28 @@ public final class HomeStar {
         return false;
     }
 
+    /**
+     * Whether a home-star planet is shared by two towns or more, asleep or not. Then its climate never slips, however
+     * its rows empty: wild herds are anybody's to hunt, so no town may lose its level by what another does. It can rise.
+     */
+    public static boolean shared(Collection<Outpost> there) {
+        return there.stream().map(Outpost::town).distinct().count() > 1;
+    }
+
+    // ---- the way out ------------------------------------------------------------------------------------------
+
+    /** The mark a pilot keeps, among their finds, of having bought the parts. */
+    public static final String PARTS_FIND = "far_drive_parts";
+
+    /**
+     * Whether a pilot may still buy a Far drive's parts: once ever, and not when they have had a drive some other way, by
+     * a maker's licence, a bought ship, or the drive after it.
+     */
+    public static boolean sellsParts(Set<String> finds) {
+        return !finds.contains(PARTS_FIND) && !finds.contains(ShipPart.DEEP_DRIVE.unlock)
+                && finds.stream().noneMatch(f -> f.startsWith(dev.primordia.core.voyage.ship.Makers.LICENCE) && f.endsWith(":" + ShipPart.FAR_DRIVE.id));
+    }
+
     // ---- jobs -------------------------------------------------------------------------------------------------
 
     /**

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.Climate;
@@ -19,6 +20,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyDesk;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.Outposts;
@@ -129,9 +131,22 @@ public final class HomeStarGameTests {
             helper.assertTrue(Specimens.mayLift(r.p, r.ship, cow) && Specimens.forTestsUnder(r.p, r.ship) == null, "So the beam finds nothing to take");
             Climates.forTestsCensus(server, ours, oneRow(FoodWeb.HERD + 1));
             helper.assertTrue(Specimens.forTestsUnder(r.p, r.ship) == cow, "With a cow to spare it may go");
+
+            // Hunting it by hand empties the row, and the shared planet holds all the same.
+            Climates.forTestsCensus(server, ours, oneRow(0));
+            for (int i = 0; i < 20; i++) Climates.forTestsDawn(server, END, true);
+            helper.assertTrue(Climates.stage(server, END) == Stage.SHELTERED && Climates.climate(server, END).air() == 50 && Climates.climate(server, END).unfilled() == 0,
+                    "A planet towns share never slips: " + Climates.climate(server, END));
+            helper.assertTrue(ColonyDesk.screen(server, ours).getBoolean("Steady") && !ColonyDesk.screen(server, ours).getBoolean("Slipping"), "And the Outpost block says so");
+
             Climates.forTestsCensus(server, ours, oneRow(FoodWeb.HERD));
             Outposts.forTestsForget(server, first.id());
             helper.assertTrue(Specimens.forTestsUnder(r.p, r.ship) == cow, "Alone on a planet, a town does as it likes with it");
+            Climates.forTestsCensus(server, ours, oneRow(0));
+            for (int i = 0; i < 3; i++) Climates.forTestsDawn(server, END, true);
+            helper.assertTrue(Climates.climate(server, END).air() == 50, "Three dawns' grace, counted from when it was left alone");
+            for (int i = 0; i < 17; i++) Climates.forTestsDawn(server, END, true);
+            helper.assertTrue(Climates.stage(server, END) == Stage.BARREN, "And it slips like any other: " + Climates.climate(server, END));
             helper.succeed();
         } finally {
             end.setBlockAndUpdate(theirDevice, air);
@@ -176,15 +191,28 @@ public final class HomeStarGameTests {
             }
             helper.assertTrue(delivered == 5, "Spice is always wanted: " + delivered);
 
+            // With all the home star's life surveyed, spice is still there to bring.
+            helper.assertTrue(Jobs.forTestsSurveyHome(r.p) > 0, "There was life to survey");
+            for (int i = 0; i < 12; i++) {
+                Jobs.forTestsPut(server, town, Jobs.TOWN, List.of());
+                open = Jobs.forTestsOpen(server, town, Jobs.TOWN);
+                helper.assertTrue(near(open) >= 0 && open.get(near(open)).kind() == EmpireJob.Kind.DELIVER, "Always a delivery: " + open);
+            }
+
             r.p.getInventory().clearContent();
             int had = Money.balance(r.p);
             helper.assertTrue(!Empires.act(r.p, SCALD, "drive_parts", "", false) && Money.balance(r.p) == had, "Only the home star's posts sell them");
             helper.assertTrue(Empires.screen(r.p, HUSH).getCompound("Yard").contains("DriveParts") && !Empires.screen(r.p, SCALD).getCompound("Yard").contains("DriveParts"), "And show them");
+            Side post = Empire.side(Empires.postEmpire(server, HUSH).orElseThrow());
+            var before = Relations.get(server, Side.town(town), post);
+            Relations.restore(server, Side.town(town), post, new Relation(before.meter(), Stance.WAR, 0, 0, 0));
+            helper.assertTrue(!Empires.act(r.p, HUSH, "drive_parts", "", false) && Money.balance(r.p) == had, "Not to an enemy");
+            Relations.restore(server, Side.town(town), post, before);
             helper.assertTrue(Empires.act(r.p, HUSH, "drive_parts", "", false) && Money.balance(r.p) == had - HomeStar.FAR_DRIVE_PARTS, "Five jobs are enough");
             helper.assertTrue(r.p.getInventory().countItem(Items.ENDER_PEARL) == 4 && r.p.getInventory().countItem(Items.DIAMOND) == 2, "The drive's own cost, item by item");
             Money.earn(r.p, HomeStar.FAR_DRIVE_PARTS, "test");
-            Relations.setStance(server, Side.town(town), Empire.side(Empires.postEmpire(server, HUSH).orElseThrow()), Stance.WAR);
-            helper.assertTrue(!Empires.act(r.p, HUSH, "drive_parts", "", false), "Not to an enemy");
+            helper.assertTrue(!Empires.act(r.p, HUSH, "drive_parts", "", false) && r.p.getInventory().countItem(Items.DIAMOND) == 2
+                    && !Empires.screen(r.p, HUSH).getCompound("Yard").contains("DriveParts"), "Once for each pilot, ever");
             helper.succeed();
         } finally {
             r.p.getInventory().clearContent();

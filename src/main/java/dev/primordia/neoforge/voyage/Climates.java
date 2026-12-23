@@ -233,6 +233,11 @@ public final class Climates {
         return out;
     }
 
+    /** Whether a planet never slips: one of the home star's that towns share ({@link HomeStar#shared}). */
+    static boolean steady(MinecraftServer server, String planetId) {
+        return homeStar(planetId) && HomeStar.shared(colonies(server, planetId));
+    }
+
     /** Whether another team lives on a planet whose work this one may not undo. */
     static boolean neighbours(MinecraftServer server, String planet, UUID team) {
         return colonies(server, planet).stream().anyMatch(o -> spared(server, o.town(), team));
@@ -307,8 +312,10 @@ public final class Climates {
 
     static void dawn(MinecraftServer server, World w, long days, boolean attended) {
         int rows = w.rows();
+        boolean steady = steady(server, w.planet);
+        if (steady) w.climate = w.climate.steady();
         boolean before = w.climate.slipping(rows);
-        w.climate = w.climate.dawn(w.kinds(), rows, days, attended);
+        w.climate = w.climate.dawn(w.kinds(), rows, days, attended && !steady);
         if (!before && w.climate.slipping(rows)) tell(server, w.planet, Notify.Tone.DANGER, "voyage.climate.slipping", name(w.planet), rows + 1);
         settle(server, w);
     }

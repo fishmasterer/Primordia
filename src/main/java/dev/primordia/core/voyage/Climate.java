@@ -267,6 +267,11 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         return new Climate(air, heat, airStart, heatStart, unfilled, rooted, rows);
     }
 
+    /** With no days counted against it: a climate that is held whatever lives there, and doesn't slip. */
+    public Climate steady() {
+        return unfilled == 0 ? this : counted(0);
+    }
+
     private Climate counted(int n) {
         return new Climate(air, heat, airStart, heatStart, n, rooted, resting);
     }

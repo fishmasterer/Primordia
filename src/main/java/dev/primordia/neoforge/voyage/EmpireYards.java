@@ -140,11 +140,12 @@ public final class EmpireYards {
         return Modules.get(ShipPart.FAR_DRIVE.id).orElseThrow().cost();
     }
 
-    /** Sells the items a Far drive is built from, at a Trade Post of the home star: a pilot's way to the next stars with no colony. */
+    /** Sells the items a Far drive is built from, at a Trade Post of the home star: a pilot's way to the next stars with no colony, once each. */
     static boolean driveParts(ServerPlayer p, UUID town, String place, Empire e) {
-        if (!Climates.homeStar(place)) return false;
+        if (!Climates.homeStar(place) || !HomeStar.sellsParts(Voyage.found(p))) return false;
         if (refused(p, e, !Empires.trades(p.server, town, place) ? Optional.of("not_now") : Money.balance(p) < HomeStar.FAR_DRIVE_PARTS ? Optional.of("no_money") : Optional.empty())
                 || !Money.pay(p, HomeStar.FAR_DRIVE_PARTS, MoneyRules.SHIP)) return false;
+        Voyage.Data.get(p.server).addDrive(p.getUUID(), HomeStar.PARTS_FIND);
         farDrive().forEach((id, n) -> Empires.give(p, BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), n));
         Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.drive_parts");
         return true;
@@ -196,7 +197,7 @@ public final class EmpireYards {
             m.putString("No", money < price(s) ? "no_money" : "");
             t.put("Mend", m);
         });
-        if (Climates.homeStar(place)) {
+        if (Climates.homeStar(place) && HomeStar.sellsParts(found)) {
             CompoundTag m = new CompoundTag();
             m.putInt("Price", HomeStar.FAR_DRIVE_PARTS);
             m.putString("No", !Empires.trades(p.server, town, place) ? "not_now" : money < HomeStar.FAR_DRIVE_PARTS ? "no_money" : "");

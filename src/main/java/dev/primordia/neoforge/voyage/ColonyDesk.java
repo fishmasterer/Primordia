@@ -100,7 +100,9 @@ public final class ColonyDesk {
         t.putInt("Resting", w.climate.resting());
         var rows = FoodWeb.rows(w.lands.values());
         t.putInt("Filled", w.rows());
-        t.putBoolean("Slipping", w.climate.slipping(w.rows()));
+        boolean steady = Climates.steady(server, o.planet());
+        t.putBoolean("Slipping", !steady && w.climate.slipping(w.rows()));
+        t.putBoolean("Steady", steady);
         ListTag rl = new ListTag();
         for (FoodWeb.Row r : rows) {
             CompoundTag e = new CompoundTag();

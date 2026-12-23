@@ -326,6 +326,15 @@ public final class Jobs {
         return List.copyOf(open(server, town, giver));
     }
 
+    /** Every species of the home star's planets surveyed by this player. Returns how many. */
+    public static int forTestsSurveyHome(ServerPlayer p) {
+        int n = 0;
+        for (String planet : Climates.homePlanets())
+            for (String id : PlanetLife.speciesIds(p.server.overworld(), Planets.get(planet).orElseThrow()))
+                if (Voyage.Data.get(p.server).addFirst(p.getUUID(), planet, SurveyRules.SPECIES + id)) n++;
+        return n;
+    }
+
     /** The written favours done, and these jobs open in place of any. */
     public static void forTestsPut(MinecraftServer server, UUID town, String giver, List<EmpireJob> jobs) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);

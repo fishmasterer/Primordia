@@ -664,6 +664,13 @@ public final class VoyageTests {
             dearest = Math.max(dearest, dev.primordia.core.voyage.SpiceRules.asks(s, "primordia:" + s.planet, seed, day, true));
         check("five near jobs, their spice bought at its dearest, pay for a Far drive's parts", 5 * (HomeStar.JOB_PAY - 2 * dearest) >= HomeStar.FAR_DRIVE_PARTS);
 
+        check("a planet two towns share is steady, one town's two colonies aren't", HomeStar.shared(all) && !HomeStar.shared(List.of(a, a2)) && !HomeStar.shared(List.of()));
+        Climate high = Climate.begin(hush, List.of()).withGauges(50, 50), steady = high;
+        for (int i = 0; i < 9; i++) steady = steady.steady().dawn(List.of(), 0, 1, false);
+        check("so nine dawns with no life leave it", steady.equals(high));
+        check("the parts are sold once", HomeStar.sellsParts(Set.of("ring2")) && !HomeStar.sellsParts(Set.of("ring2", HomeStar.PARTS_FIND)));
+        check("and not to who has such a drive", !HomeStar.sellsParts(Set.of("maker:choir:far_drive")) && !HomeStar.sellsParts(Set.of("ring3")) && HomeStar.sellsParts(Set.of("maker:choir:tank")));
+
         FoodWeb.Census herd = land(1, List.of(count("cow", 4), count("sheep", 5)), List.of(count("wolf", 4)), 0, 1);
         check("a lift from the smallest herd empties the row, from a bigger one not", FoodWeb.filled(FoodWeb.rows(List.of(herd.without("cow", "")))) == 0
                 && FoodWeb.filled(FoodWeb.rows(List.of(herd.without("sheep", "")))) == 1 && herd.without("", "hunter").stalkers() == 0);
