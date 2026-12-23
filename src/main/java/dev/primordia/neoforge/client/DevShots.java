@@ -153,6 +153,11 @@ public final class DevShots {
                 case 7 -> { if (ReleaseShots.fights(mc, c, tick)) releaseNext(mc); }
                 case 9 -> { if (CatalogueShots.run(mc, tick)) releaseNext(mc); }
                 case 10 -> { if (ReleaseShots.panels(mc, c, tick)) releaseNext(mc); }
+                case 11 -> {
+                    if (!ReleaseShots.shooting(mc, c, tick)) break;
+                    if (System.getenv("SHOT_NEW") != null) mc.stop(); // SHOT_NEW=1: what is new, and nothing else
+                    else releaseNext(mc);
+                }
                 default -> rooms(mc, c);
             }
             return;
@@ -337,7 +342,7 @@ public final class DevShots {
     }
 
     /** A plain body in one part family: its mouth, its body cover and its legs. */
-    private static dev.primordia.core.genome.Genome wearing(String mouth, String cover, String leg) {
+    static dev.primordia.core.genome.Genome wearing(String mouth, String cover, String leg) {
         var zero = dev.primordia.core.anim.Vec3.ZERO;
         return new dev.primordia.core.genome.Genome(dev.primordia.core.genome.Genome.CURRENT_FORMAT, java.util.UUID.nameUUIDFromBytes(cover.getBytes()), "Sample",
                 java.util.UUID.nameUUIDFromBytes("shots".getBytes()), java.util.List.of(new dev.primordia.core.genome.SpineSegment(0, 0.15, 0),
@@ -556,8 +561,8 @@ public final class DevShots {
     }
 
     private static int releasePart;
-    /** The release scene's parts in the order they run: the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {10, 7, 0, 1, 2, 3, 4, 5, 6, 9, 8};
+    /** The release scene's parts in the order they run: what is new, the working rooms, the boss fights and the chief raid first, as the most wanted. */
+    private static final int[] RELEASE_ORDER = {11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 9, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
