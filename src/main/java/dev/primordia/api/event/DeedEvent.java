@@ -72,6 +72,10 @@ public final class DeedEvent extends PlayerEvent {
     public static final String HIDDEN_HOME = "hidden_home";
     /** Every camp of a tribe world came to be Friendly with the player's team; subject: the planet. */
     public static final String PEOPLE_WON = "people_won";
+    /** Every city of a city world came to be Friendly with the player's team; subject: the planet. */
+    public static final String CITIES_WON = "cities_won";
+    /** Carried terms of peace between two nations of a planet to the end; subject: the planet. */
+    public static final String CITY_PEACE = "city_peace";
 
     private final String deed, subject;
     private final int amount;

@@ -77,6 +77,8 @@ public final class PlanetPeoples {
     /** Camps not built because claimed land lies under them, so each is logged once: planet#camp. */
     private static final ServerScoped<Set<String>> skipped = ServerScoped.of(HashSet::new); // memory-only: a log line each
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+    /** The tag on a city's citizen lifted away: which city it came from, so setting it down there takes it home. */
+    static final String LIFTED_FROM = "PrimordiaLiftedFromCity";
 
     public static void register() {
         // Weather lays no snow and strikes no real lightning on a camp's ground.
@@ -98,6 +100,7 @@ public final class PlanetPeoples {
         PlanetCities.register();
         PlanetCitizens.register();
         PlanetRoads.register();
+        CityVisits.register();
         PeopleDeals.register();
     }
 
@@ -163,13 +166,23 @@ public final class PlanetPeoples {
         long day = WorldClock.day(server);
         PlanetPeople out = p.get().withUplift(new PlanetPeople.Uplift(team, day));
         for (int i = 0; i < out.camps().size(); i++) out = PeopleMood.remember(out, i, team, PeopleMemory.UPLIFTED, 1, day).people();
+        // On a city world it starts the space program at once, and every city remembers.
+        if (out.cities().isPresent()) {
+            var all = out.cities().get();
+            if (all.program().stage() == dev.primordia.core.galaxy.people.Cities.Stage.NONE)
+                all = all.withProgram(new dev.primordia.core.galaxy.people.Cities.Program(dev.primordia.core.galaxy.people.Cities.Stage.BUILDING, 0));
+            for (var c : all.cities()) all = all.city(c.index(), x -> x.remember(team, PeopleMemory.UPLIFTED, day));
+            out = out.withCities(all);
+        }
         put(server, out);
     }
 
     /** Camps of a planet at Friendly with a town: each is one free House's worth of hands to its colony there. */
     public static int friends(MinecraftServer server, String planet, UUID town) {
         String team = Side.town(town).key();
-        return of(server, planet).map(p -> (int) p.camps().stream().filter(c -> PeopleMood.band(c, team).atLeast(PeopleMood.Band.FRIENDLY)).count()).orElse(0);
+        return of(server, planet).map(p -> (int) p.camps().stream().filter(c -> PeopleMood.band(c, team).atLeast(PeopleMood.Band.FRIENDLY)).count()
+                + p.cities().map(all -> (int) all.cities().stream().filter(c -> dev.primordia.core.galaxy.people.CityDeals.band(c, team)
+                        .atLeast(PeopleMood.Band.FRIENDLY)).count()).orElse(0)).orElse(0);
     }
 
     // ---- once a second ----------------------------------------------------------------------------------------
@@ -202,6 +215,8 @@ public final class PlanetPeoples {
             }
             for (Camp c : p.camps()) camp(level, p, c, events);
         }
+        // Tribute is paid each day a member of the team is on, wherever the city's planet is.
+        for (PlanetPeople p : List.copyOf(PlanetPeoplesData.get(server).get().values())) CityVisits.tribute(server, p, online, today);
     }
 
     private static void camp(PlanetLevel level, PlanetPeople p, Camp c, List<PeopleSim.Event> events) {
@@ -314,7 +329,14 @@ public final class PlanetPeoples {
 
     /** Fluid never flows into held ground from outside it: lava or water poured by the ring stays out. */
     public static boolean fluidRefused(Level level, BlockPos from, BlockPos to) {
-        return held(level, to) && !held(level, from);
+        if (!held(level, to) || held(level, from)) return false;
+        // Stopped at a city's ring, it still counts as a flood, of whoever let it loose (Spore's "city flooded").
+        if (level instanceof ServerLevel sl) {
+            PlanetPeople p = PlanetPeoplesData.get(sl.getServer()).get().get(level.dimension().location().toString());
+            dev.primordia.core.galaxy.people.City c = p == null ? null : PlanetCities.at(p, to.getX() + 0.5, to.getZ() + 0.5);
+            if (c != null) CityVisits.floodReached(sl, c);
+        }
+        return true;
     }
 
     /** An explosion (TNT, a creeper, a ship's cannon) leaves held ground standing. */
@@ -452,6 +474,7 @@ public final class PlanetPeoples {
      * a camp's last young one by a team while another team, not at war with it, is Liked there (the floor between teams).
      */
     public static boolean liftable(CreatureEntity c, ServerPlayer by) {
+        if (PlanetCitizens.isCitizen(c)) return citizenLiftable(c, by);
         Optional<PeopleMembers.Tag> t = PeopleMembers.tagOf(c);
         if (t.isEmpty() || t.get().chief() || t.get().raider() || c.getServer() == null) return false;
         MinecraftServer server = c.getServer();
@@ -462,9 +485,34 @@ public final class PlanetPeoples {
         return true;
     }
 
-    /** One of a camp is lifted away: the camp is one fewer and remembers who did it. */
+    /**
+     * Whether the Lift beam may take one of a city's people: never its chief, keeper or guards, and never from a city the
+     * floor between teams shields from this team (Liked by another team not at war with it).
+     */
+    static boolean citizenLiftable(CreatureEntity c, ServerPlayer by) {
+        if (!CityVisits.roleOf(c).isEmpty() || c.getServer() == null) return false;
+        MinecraftServer server = c.getServer();
+        Optional<dev.primordia.core.galaxy.people.City> city = PlanetCitizens.cityOf(c);
+        return city.isPresent() && !dev.primordia.core.galaxy.people.CityDeals.shielded(city.get(), team(server, by.getUUID()), (a, b) -> PeopleDeals.atWar(server, a, b));
+    }
+
+    /** One of a camp is lifted away: the camp is one fewer and remembers who did it. A city's citizen lifted is Spore's "citizen abducted". */
     static void lifted(SpecimenEvent.Lifted e) {
         if (!(e.getCreature() instanceof CreatureEntity c) || c.getServer() == null) return;
+        if (PlanetCitizens.isCitizen(c)) {
+            Optional<dev.primordia.core.galaxy.people.City> city = PlanetCitizens.cityOf(c);
+            String planet = c.getPersistentData().getCompound(PlanetCitizens.TAG).getString(PlanetCitizens.T_PLANET);
+            net.minecraft.nbt.CompoundTag was = c.getPersistentData().getCompound(PlanetCitizens.TAG).copy();
+            c.getPersistentData().remove(PlanetCitizens.TAG);
+            c.getPersistentData().put(LIFTED_FROM, was);
+            PlanetCitizens.discardTracking(c);
+            if (city.isPresent() && e.getPlayer().isPresent()) {
+                String tm = team(c.getServer(), e.getPlayer().get().getUUID());
+                CityVisits.remember(c.getServer(), planet, city.get().index(), tm, PeopleMemory.ABDUCTED, 1);
+                if (c.level() instanceof ServerLevel l) of(c.getServer(), planet).ifPresent(p -> PlanetCities.alarm(l, p, city.get(), tm));
+            }
+            return;
+        }
         Optional<PeopleMembers.Tag> t = PeopleMembers.tagOf(c);
         if (t.isEmpty()) return;
         PeopleMembers.forget(c);
@@ -486,6 +534,24 @@ public final class PlanetPeoples {
      */
     static void released(SpecimenEvent.Released e) {
         if (!(e.getCreature() instanceof CreatureEntity c) || c.getServer() == null) return;
+        if (c.getPersistentData().contains(LIFTED_FROM)) {
+            // A citizen set down by its own city goes back in, and the city takes it kindly.
+            net.minecraft.nbt.CompoundTag was = c.getPersistentData().getCompound(LIFTED_FROM);
+            String planet = was.getString(PlanetCitizens.T_PLANET);
+            int ci = was.getInt(PlanetCitizens.T_CITY);
+            c.getPersistentData().remove(LIFTED_FROM);
+            Optional<dev.primordia.core.galaxy.people.City> home = of(c.getServer(), planet).flatMap(PlanetPeople::cities)
+                    .filter(all -> ci < all.cities().size()).map(all -> all.cities().get(ci));
+            if (home.isPresent() && c.level().dimension().location().toString().equals(planet)
+                    && PlanetCities.out(home.get(), c.getX(), c.getZ()) <= dev.primordia.core.galaxy.people.CityRules.RING) {
+                e.getPlayer().ifPresent(pl -> {
+                    CityVisits.remember(c.getServer(), planet, ci, team(c.getServer(), pl.getUUID()), PeopleMemory.RETURNED, 1);
+                    Notify.bar(pl, Notify.Tone.NEWS, "voyage.people.returned", home.get().name());
+                });
+                c.discard();
+            }
+            return;
+        }
         Optional<PeopleMembers.Tag> t = PeopleMembers.tagOf(c);
         if (t.isEmpty()) return;
         MinecraftServer server = c.getServer();

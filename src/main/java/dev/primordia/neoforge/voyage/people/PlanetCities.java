@@ -93,6 +93,9 @@ public final class PlanetCities {
     private static final ServerScoped<Map<String, List<UUID>>> engines = ServerScoped.of(HashMap::new); // memory-only: engines shown now, never saved
     private static final ServerScoped<Map<String, Integer>> towers = ServerScoped.of(HashMap::new); // memory-only: how much of a tower was last seen to stand
     private static final ServerScoped<Set<String>> skipped = ServerScoped.of(HashSet::new); // memory-only: a log line each
+    private static final ServerScoped<Map<String, Integer>> alarms = ServerScoped.of(HashMap::new); // memory-only: a day's count, by city|team|day
+    /** Times a day one team's frights send a city indoors. */
+    static final int ALARMS = 3;
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     static void register() {
@@ -103,6 +106,7 @@ public final class PlanetCities {
             engines.get().clear();
             towers.get().clear();
             skipped.get().clear();
+            alarms.get().clear();
         });
     }
 
@@ -165,6 +169,7 @@ public final class PlanetCities {
         }
         ships(level, p, c);
         PlanetCitizens.tick(level, p, now(level.getServer(), p, c.index()), near, moods.get().get(key(p, c)));
+        CityVisits.tick(level, p, now(level.getServer(), p, c.index()), near);
     }
 
     static double nearestPlayer(ServerLevel level, City c) {
@@ -175,6 +180,7 @@ public final class PlanetCities {
 
     private static void hide(PlanetLevel level, PlanetPeople p, City c) {
         PlanetCitizens.hide(level, key(p, c));
+        CityVisits.hide(level, key(p, c));
         lower(level, key(p, c));
         moods.get().remove(key(p, c));
         visits.get().keySet().removeIf(k -> k.startsWith(key(p, c) + "|"));
@@ -411,8 +417,19 @@ public final class PlanetCities {
         String team = PlanetPeoples.team(level.getServer(), ship.owner());
         long day = WorldClock.day(level.getServer());
         edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.PANICKED, day));
-        alarm(level, p, c);
+        alarm(level, p, c, team);
         crew(ship, Notify.Tone.DANGER, "voyage.people.city_panic", c);
+    }
+
+    /**
+     * The bells ring and everyone goes in for a while, for a fright a team gave. One team sends a city indoors at most
+     * {@link #ALARMS} times a day, so it can't keep the city hidden from another team: after that it is only remembered.
+     */
+    static void alarm(ServerLevel level, PlanetPeople p, City c, String team) {
+        String k = key(p, c) + "|" + team + "|" + WorldClock.day(level.getServer());
+        int n = alarms.get().merge(k, 1, Integer::sum);
+        if (n > ALARMS) return;
+        alarm(level, p, c);
     }
 
     /** The bells ring and everyone goes in for a while. */
@@ -424,11 +441,12 @@ public final class PlanetCities {
         moods.get().put(key(p, c), new Mood(CityRules.Welcome.INDOORS, null, now + HIDES));
     }
 
-    /** A ship's tool was used: a city it is near takes fright. */
+    /** A ship's tool was used: a city it is near takes fright, and water or lava it lets loose is laid at its team's door. */
     public static void toolUsed(ShipEntity ship) {
         if (!(ship.level() instanceof PlanetLevel level) || ship.owner() == null) return;
         PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
         if (p == null || p.cities().isEmpty()) return;
+        CityVisits.pouredNear(level, PlanetPeoples.team(level.getServer(), ship.owner()), ship.getX(), ship.getZ());
         for (City c : p.cities().get().cities()) if (c.built() && CityRules.held(c, ship.getX(), ship.getZ())) panic(level, p, c, ship);
     }
 
@@ -437,7 +455,9 @@ public final class PlanetCities {
         if (!(in instanceof PlanetLevel level)) return;
         PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
         City c = p == null ? null : at(p, x, z);
-        if (c != null && c.built()) harmed(level, p, c, by);
+        if (c == null || !c.built() || by.gameMode.isCreative()) return;
+        CityVisits.bombed(level, p, c, by);
+        harmed(level, p, c, by);
     }
 
     static void harmed(ServerLevel level, PlanetPeople p, City c, ServerPlayer by) {
@@ -448,7 +468,7 @@ public final class PlanetCities {
         boolean first = last == null || last.day() != day;
         edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.CITY_HARMED, day));
         if (first) Notify.bar(by, Notify.Tone.DANGER, "voyage.people.city_harmed", c.name());
-        alarm(level, p, c);
+        alarm(level, p, c, team);
     }
 
     // ---- the wall engines -------------------------------------------------------------------------------------

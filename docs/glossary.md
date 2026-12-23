@@ -234,6 +234,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | City (of a planet's people), nation | A walled city on a generated planet, and the people who hold one or more of them there under one colour. Not a rival city of the home world (names are placeholders) | faction, NPC town |
 | Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
 | Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Request (of a city) | One errand a planet city's chief gives a team: carry goods, bring something, clear a hunter pack, or side with it in a war | quest, mission |
+| Tribute | What a planet city taken by a town's assault pays that town's fund each day a member is on, for ten days | loot, taxes |
 | Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |
 | Scavenger | A wild meat eater of a rich planet that follows hunters' kills and never hunts | vulture, carrion eater |
 | Swarm, garden, night and sea worlds | Generated planets where life is arranged an odd way: one tiny species in crowds, plants and no animals, creatures that come out at dusk, or life in the sea only. Code calls them ecologies | biome type |

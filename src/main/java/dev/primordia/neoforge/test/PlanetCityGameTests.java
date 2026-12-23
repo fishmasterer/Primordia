@@ -288,4 +288,113 @@ public final class PlanetCityGameTests {
             PlanetPeoples.forTestsForget(server, dim);
         }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
+
+    private static boolean gateShut(ServerLevel level, City c, dev.primordia.core.civ.war.SiegeRules.Gate g) {
+        int[] f = g.face(dev.primordia.core.civ.CityGrid.WALL, 0);
+        for (int dy = -3; dy <= 4; dy++)
+            if (level.getBlockState(new BlockPos(c.x() + f[0], c.y() + dy, c.z() + f[1])).is(dev.primordia.neoforge.civ.war.Sieges.CITY_GATE.get())) return true;
+        return false;
+    }
+
+    private static City liked(City c, String team, long day) {
+        for (int i = 0; i < 2; i++) c = c.remember(team, PeopleMemory.FOUGHT_FOR, day);
+        return c;
+    }
+
+    /**
+     * On foot at a planet's city (brief P6-b): its chief, keeper and guards are there; the gate shuts on a team the city
+     * hates and opens to a stranger who comes unarmed; the market sells to a team it likes; a request is done at the
+     * chief's desk; and in an assault every gate is shut, the market closed and the chief on the wall.
+     */
+    @GameTest(template = "floor", batch = "planet_cities", timeoutTicks = PATIENCE)
+    public static void dealingWithAPlanetCityOnFoot(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = cityWorld("city-foot");
+        PlanetId id = recipe.id();
+        String dim = id.dimension();
+        PlanetLevel level = make(helper, recipe);
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        City a = CityRules.found(recipe).orElseThrow().cities().get(0);
+        long was = server.overworld().getDayTime(), dawn = was - Math.floorMod(was, 24_000L);
+        server.overworld().setDayTime(dawn + 6_000);
+        force(level, a.x(), a.z(), 120, true);
+        p.teleportTo(level, a.x() - 60, 200, a.z(), 0, 0);
+        PlanetPeoples.forTestsTick(server);
+        PlanetCities.forTestsBuild(level, 0);
+        long day = WorldClock.day(server);
+        String team = PlanetPeoples.team(server, p.getUUID());
+        City c = cities(server, id).cities().get(0);
+        var south = dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH;
+        int[] out = south.face(dev.primordia.core.civ.CityGrid.WALL + 6, 0);
+        p.teleportTo(level, c.x() + out[0] + 0.5, c.y() + 1, c.z() + out[1] + 0.5, 0, 0);
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
+            CreatureEntity chief = dev.primordia.neoforge.voyage.people.CityVisits.forTestsStaff(level, dim, 0, "chief");
+            CreatureEntity keeper = dev.primordia.neoforge.voyage.people.CityVisits.forTestsStaff(level, dim, 0, "keeper");
+            helper.assertTrue(chief != null && keeper != null && dev.primordia.neoforge.voyage.people.CityVisits.forTestsStaff(level, dim, 0, "guard0") != null, "Its chief, keeper and guards are there");
+            helper.assertTrue(!gateShut(level, c, south), "The gate is open to a stranger who comes unarmed");
+            // Hated: the gate shuts in their face.
+            City hated = c;
+            for (int i = 0; i < 3; i++) hated = hated.remember(team, PeopleMemory.CITY_HARMED, day - i);
+            City h = hated;
+            put(server, id, cities(server, id).city(0, x -> h));
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
+            helper.assertTrue(gateShut(level, c, south), "The gate shuts on a team the city hates");
+            put(server, id, cities(server, id).city(0, x -> c));
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
+            helper.assertTrue(!gateShut(level, c, south), "And opens again to a stranger");
+
+            // The market: not to a stranger; to a team it likes, a lot of the good only it sells.
+            dev.primordia.neoforge.money.Money.earn(p, 100, dev.primordia.core.money.MoneyRules.DEBUG);
+            int purse = dev.primordia.neoforge.money.Money.balance(p);
+            dev.primordia.neoforge.voyage.people.CityVisits.act(p, keeper, dev.primordia.neoforge.voyage.people.CityVisits.BUY_GOOD);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == purse, "The market won't sell to a stranger");
+            put(server, id, cities(server, id).city(0, x -> liked(x, team, day)));
+            Cities all = cities(server, id);
+            var good = dev.primordia.core.galaxy.people.CityDeals.good(all, all.cities().get(0), PlanetPeoples.of(server, dim).orElseThrow().seed());
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(good.item()));
+            int had = p.getInventory().countItem(item);
+            dev.primordia.neoforge.voyage.people.CityVisits.act(p, keeper, dev.primordia.neoforge.voyage.people.CityVisits.BUY_GOOD);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == purse - good.price() && p.getInventory().countItem(item) == had + dev.primordia.core.galaxy.people.CityDeals.LOT,
+                    "Liked, it sells its own good: " + dev.primordia.neoforge.money.Money.balance(p) + " of " + purse);
+            City traded = cities(server, id).cities().get(0);
+            helper.assertTrue(traded.remembers(team, PeopleMemory.TRADE_DONE) && dev.primordia.core.galaxy.people.CityDeals.left(traded, team, day) == dev.primordia.core.galaxy.people.CityDeals.LOTS - 1, "Trade is remembered and counted");
+
+            // A request: bring what the planet lacks, handed in at the chief's desk.
+            put(server, id, cities(server, id).city(0, x -> dev.primordia.core.galaxy.people.CityDeals.take(x,
+                    new dev.primordia.core.galaxy.people.CityDeals.Request(dev.primordia.core.galaxy.people.CityDeals.Ask.BRING, 0, -1, "", 1), team, day)));
+            Cities now = cities(server, id);
+            var q = dev.primordia.core.galaxy.people.CityDeals.offer(now, now.cities().get(0), team, day, false, java.util.Set.of()).orElseThrow();
+            helper.assertTrue(q.ask() == dev.primordia.core.galaxy.people.CityDeals.Ask.BRING, "The request taken stands: " + q);
+            var want = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(q.item()));
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(want, q.count()));
+            double before = now.cities().get(0).mood(team);
+            dev.primordia.neoforge.voyage.people.CityVisits.act(p, chief, dev.primordia.neoforge.voyage.people.CityVisits.HAND);
+            City done = cities(server, id).cities().get(0);
+            helper.assertTrue(done.remembers(team, PeopleMemory.REQUEST_DONE) && done.mood(team) > before && done.book().deal(team).done() == day
+                    && p.getInventory().countItem(want) == 0, "The request is done and remembered");
+
+            // An assault: every gate shut, the market closed, the chief on the wall over the gate.
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsAssault(level, 0, "town:00000000-0000-0000-0000-0000000000aa", south);
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
+            for (var g : dev.primordia.core.civ.war.SiegeRules.Gate.values()) helper.assertTrue(gateShut(level, c, g), "In an assault the " + g + " gate is shut to everyone");
+            int lots = dev.primordia.core.galaxy.people.CityDeals.left(cities(server, id).cities().get(0), team, day), purse2 = dev.primordia.neoforge.money.Money.balance(p);
+            dev.primordia.neoforge.voyage.people.CityVisits.act(p, keeper, dev.primordia.neoforge.voyage.people.CityVisits.BUY_GOOD);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == purse2 && dev.primordia.core.galaxy.people.CityDeals.left(cities(server, id).cities().get(0), team, day) == lots,
+                    "The keeper doesn't trade during an assault");
+            helper.assertTrue(chief.getY() > c.y() + 3, "The chief is on the wall: " + chief.getY() + " over " + c.y());
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsGate(dim, 0, 1);
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
+            helper.assertTrue(!gateShut(level, c, south) && gateShut(level, c, dev.primordia.core.civ.war.SiegeRules.Gate.NORTH), "The gate given way is open, the rest shut");
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsEnd(dim, 0);
+            dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
+            helper.assertTrue(!gateShut(level, c, dev.primordia.core.civ.war.SiegeRules.Gate.NORTH), "The assault over, the gates open");
+            server.overworld().setDayTime(was);
+            force(level, a.x(), a.z(), 120, false);
+            home(helper, p);
+            RuntimePlanets.drop(server, id);
+            PlanetPeoples.forTestsForget(server, dim);
+        }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
 }

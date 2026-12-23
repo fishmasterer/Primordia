@@ -228,7 +228,8 @@ explosions, pistons, fluids, claims, colonies and the Shaper.
 
 **Daily life** (`PlanetCitizens`, `PlanetRoads`), seen within 96 blocks and numbers otherwise:
 
-- Up to 16 citizens work by day, meet at the square and go home at night. They can't be lifted yet (P6-b).
+- Up to 16 citizens work by day, meet at the square and go home at night. Four of the 16 are its chief, market keeper and two
+  guards at the gate ("Dealing with a city").
 - A city earns 2 wealth a dawn, 2 more from a spice vent within 200 blocks (the nearest, one city to a vent) and 3 from
   each cart. Wealth mends its garrison, engines and wall.
 - Nations at trade send a cart each way by day. It keeps to the straight line between the two gates and is hidden while
@@ -271,3 +272,96 @@ caught up. No number depends on how many players are there. `planetPeoples` off 
 - Dawns and the road's hours are the world clock's, as for camps.
 - War is unseen as often as not, so a siege is shown only at its gate: the fight inside the walls is numbers.
 - The founder's look stays when a city falls. Only the colour changes.
+
+## Dealing with a city
+
+Brief P6-b, `CityDeals` and `CityBook` in core, `CityVisits` in the game. Spore's pilot never lands in a city; everything
+on foot here is ours, beside Spore's memories of harm. A city's mood toward a team is its memories added up, as a camp's
+is (`PeopleMemory`, the Brief G engine), and fades the same way: a team with nobody online keeps its good memories.
+
+| Memory | Spore's? | Worth | When |
+|---|---|---|---|
+| came from the sky | yes | +10 once | A team's ship first comes near |
+| panicked | yes | -10, once a day | Low and slow over it, or a ship's tool used over it |
+| harmed | ours | -20, once a day | One of its people struck |
+| destroyed | yes | -15 | A Ground bomb falls in it: one building burns (smoke over a house), rebuilt one a dawn |
+| flooded | yes | -20, once a day | Water or lava poured within 64 blocks of its ring, by bucket or a ship's tool, reaches the ring in the next five minutes. The ring stops it |
+| abducted | yes | -20 | The Lift beam takes a citizen (never the chief, keeper or guards). Set down again in its ring: returned, +10 |
+| spice stolen | yes | -10, once a day | A lot taken by hand from the vent the city works |
+| good tool, bad tool | yes | +5, -8 | A climate tool used within 150 blocks pushes the planet toward its best level, or away |
+| uplifted | yes | +30 once | A Monolith (E2's `PlanetPeoples.uplift`), which also starts the space program at once |
+| gift | ours | +1 a stack's quarter | Whatever is in hand, given to the chief |
+| trade done | ours | +3 | A lot bought or sold at the market |
+| request done | ours | +15 | One of the chief's requests |
+| fought for | ours | +20 | A "side with us" request done; every city of the enemy nation remembers it as a side taken, half as large |
+| fought against | ours | -30 | An assault begun |
+| peace made | ours | +20 | Terms carried to the end, in every city of both nations |
+| taken | ours | -40 | The city's tribute is over |
+
+The harm kinds (harmed, destroyed, abducted, spice stolen, fought against) turn its wall engines on the team's ship for
+three dawns. A flood and a bad tool frighten it but bring no guns.
+
+**The gate.** Each gateway has a portcullis (the siege's `city_gate` block). It is up, and drops in front of anyone the city
+won't let in: from Neutral, anyone who comes without a weapon in hand is let in; one with a weapon drawn, or of a team it
+dislikes, is warned by the guards; one of a team it hates has spears thrown at them, outside the wall or in. In an assault
+every gate is shut to everyone.
+
+**The staff.** The chief is at its desk in the hall by day and night, and on the wall over the gate in an assault. The
+market keeper stands at the stall. Two guards stand inside the gate nearest a player. Use one to talk: the screen is the
+home world's city talk screen, with the speaker drawn.
+
+**The market** (from Liked; not during an assault): four lots a day for each team, of the one good only this city sells on
+its planet (eight items) and of the planet's own spice at its source price (what a Trade Post asks for its own spice,
+undrifted). At Friendly the keeper also buys the planet's spice at its whole worth.
+
+**Requests** (from Neutral, one done a day): carry a crate of goods to a city of a nation it trades with; bring something
+the planet lacks; clear a pack of three of the planet's hunters from its fields; or, on a nations world, side with it, which
+is done when its side wins a war fight that someone of the team is within 160 blocks of (riding with its war party, or
+breaking a siege of it). Each team's request is seeded by city, team and day, so two teams never race for one errand; a
+request taken stays the same kind for three days. "Side with us" is never offered against a nation another online team, not
+at war with this one, is Friendly with.
+
+**Peace.** Friendly with every city of two nations at war, a team takes terms from one hall to the other, back, and there
+again: three trips, and the two are at peace. Terms the team can no longer carry (the war is over, or a city cooled) are
+dropped. A badge the first time (`city_peace`).
+
+**Rewards.** Liked: the market, and the city marks the planet's finds (`Finds.light`) and its camps on the team's map.
+Friendly: one citizen of each city joins the team and follows the player who asked; the city counts as a Friendly camp does
+toward a colony's hands (`PlanetPeoples.friends`); the market buys the planet's spice; its wall engines shoot Corsairs near
+the team's ships within 56 blocks of it. Every city Friendly: the people are the team's allies (`PlanetPeople.allies`, so
+they begin as its ally when they reach space), each player there gets 150 DNA, and a badge (`cities_won`).
+
+**Force.** A member of a town who may plant a War Banner plants one within 64 blocks of a gate to begin an assault. The
+attackers work that gate (four minutes on foot for a City, two for a Town, as a siege's gate) while the ballistae and the
+guards answer; through it, they hold the square with no guard in it (`SiegeRules.meterTick`). Taken, the city is never the
+town's: it pays the town's fund 5 credits and a fifth of its wealth a day that a member is online, for ten days, then is free
+and remembers it was taken. The assault ends if its banner falls or no attacker is near for a minute, and does not outlast
+a restart. Refused, with the reason said: a city not yet built, a city already paying tribute, a city another team is Liked
+at (unless the two teams are at war), and any city of a planet where another town has a colony (unless the two towns are at
+war and the server allows PvP).
+
+**Multiplayer.** Moods, requests, terms, lots and tribute are a team's. One team's frights send a city indoors at most three
+times a day, so it can't keep the city hidden from another team. The floor between teams: a city at Liked or better with
+any team can't be taken, have a building burnt or be emptied of citizens by the Lift beam by another team unless the two
+are at war; an assault on it is called off when the walls are at their last quarter. Flooding is refused everywhere in held
+ground. Tribute needs no role to receive; beginning an assault needs the War Banner's role (`TownRoles`). A team's standing
+doesn't fall while it is offline.
+
+Tests: `CityDealsTests` (`./gradlew cityDealsTests`), `PlanetCityGameTests.dealingWithAPlanetCityOnFoot`.
+
+### Spore, ours, differences (P6-b)
+
+| Spore | Ours | Difference, and why |
+|---|---|---|
+| Cities remember panic, a building destroyed, a flood, an abduction, stolen spice, good and bad tool use, being uplifted | The same kinds, by team | Ours beside them: gifts, trade, requests, fighting for or against them, peace, being taken |
+| A pilot can't hail or land in a city | Gate, market, chief, requests, peace and assault on foot | All ours: first person and multiplayer |
+| A city's turrets answer harm | Its ballistae, for three dawns | none |
+| Cities pass between civilisations by attack | A team's assault takes tribute, never the city | No colony by conquest (brief) |
+
+### Departures from brief P6-b
+
+- "Destroyed a building" burns a house that smokes until it is rebuilt, rather than a burnt shell of blocks: the city's
+  blocks are laid once from its plan and never changed by play.
+- An assault lives in memory only and ends with a restart, where the home world's sieges are saved.
+- The Friendly city buys the planet's spice from a team's pockets, not from a colony's route.
+- The engines guard a team's ships from Corsairs; raids on Outposts on foot are not answered yet.

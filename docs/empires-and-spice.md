@@ -28,6 +28,9 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
 - A colony's route can only be set to a post that buys its spice.
 - A city of a planet's people works the vent nearest it, within 200 blocks (`docs/planet-peoples.md`, "Cities").
+  A team may buy its spice at the city's market at the source price once the city likes the team, or take a lot by hand
+  from the vent once a day, which the city remembers as stolen. A Friendly city buys the planet's spice at its whole worth
+  (`docs/planet-peoples.md`, "Dealing with a city").
 - **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
   cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
   (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend

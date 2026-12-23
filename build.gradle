@@ -362,6 +362,13 @@ tasks.register('peopleCityTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.people.PlanetCityTests'
 }
 tasks.named('check') { dependsOn 'peopleCityTests' }
+tasks.register('cityDealsTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of dealing with a planet city on foot: memories, the gate, requests, peace, tribute and the floors.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.people.CityDealsTests'
+}
+tasks.named('check') { dependsOn 'cityDealsTests' }
 tasks.register('peopleTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet people tests: the camp record, dawns, raids, the floor, first meetings and catch-up.'

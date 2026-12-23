@@ -195,11 +195,13 @@ public final class PeopleMood {
         if (p.cities().isPresent()) {
             Cities all = p.cities().get();
             for (City c : all.cities()) {
-                if (!c.memories().containsKey(from) && !c.seen().contains(from)) continue;
+                boolean dealt = c.book().deals().containsKey(from) || c.book().tribute().containsKey(from);
+                if (!c.memories().containsKey(from) && !c.seen().contains(from) && !dealt) continue;
                 changed = true;
                 Map<String, Memory> into = new java.util.LinkedHashMap<>(c.of(to));
                 c.of(from).forEach((k, m) -> into.merge(k, m, (a, b) -> Math.abs(a.value()) >= Math.abs(b.value()) ? a : b));
-                all = all.city(c.index(), x -> (x.seen().contains(from) ? x.seenBy(to) : x).withMemories(to, into).withMemories(from, Map.of()));
+                all = all.city(c.index(), x -> (x.seen().contains(from) ? x.seenBy(to) : x).withMemories(to, into).withMemories(from, Map.of())
+                        .withBook(x.book().rekey(from, to)));
             }
             out = out.withCities(all);
         }

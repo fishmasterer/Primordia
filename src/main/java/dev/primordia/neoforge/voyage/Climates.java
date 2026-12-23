@@ -282,7 +282,7 @@ public final class Climates {
     }
 
     /** Every team's colonies on a planet, the oldest first. */
-    static List<Outpost> colonies(MinecraftServer server, String planetId) {
+    public static List<Outpost> colonies(MinecraftServer server, String planetId) {
         return TerraRules.inOrder(Voyage.Data.get(server).allOutposts().stream().filter(o -> o.planet().equals(planetId)).toList());
     }
 

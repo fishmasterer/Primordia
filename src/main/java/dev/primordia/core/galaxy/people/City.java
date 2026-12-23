@@ -27,15 +27,17 @@ import java.util.Map;
  * @param rows     how many rows of its plan are down while it is being built, or {@link #DONE}
  * @param seen     teams that have seen it
  * @param memories what it remembers of each team, by team and then by kind ({@link PeopleMemory}), as a camp does
+ * @param book     its dealings with each team, and tribute owed ({@link CityBook})
  */
 public record City(int index, int x, int z, int founder, int nation, String name, CitySize size, int wealth, int garrison, int engines,
-                   int wall, int y, int rows, List<String> seen, Map<String, Map<String, Memory>> memories) {
+                   int wall, int y, int rows, List<String> seen, Map<String, Map<String, Memory>> memories, CityBook book) {
     /** {@link #y} of a city with no blocks yet, and {@link #rows} of one that is all there. */
     public static final int UNBUILT = Integer.MIN_VALUE, DONE = -1;
 
     public City {
         seen = List.copyOf(seen);
         memories = Map.copyOf(memories);
+        if (book == null) book = CityBook.EMPTY;
     }
 
     public boolean started() {
@@ -47,36 +49,50 @@ public record City(int index, int x, int z, int founder, int nation, String name
     }
 
     public City builtTo(int groundY, int rowsDown) {
-        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, groundY, rowsDown, seen, memories);
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, groundY, rowsDown, seen, memories, book);
     }
 
     /** The same city in another nation's hands: it is painted over in that nation's colour, so its rows are laid again. */
     public City withNation(int n) {
-        return new City(index, x, z, founder, n, name, size, wealth, garrison, engines, wall, y, started() ? 0 : rows, seen, memories);
+        return new City(index, x, z, founder, n, name, size, wealth, garrison, engines, wall, y, started() ? 0 : rows, seen, memories, book);
     }
 
     /** The same city under another number, of nations numbered afresh. */
     City numbered(int i, int founder, int nation) {
-        return new City(i, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, memories);
+        return new City(i, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, memories, book);
     }
 
     /** The same city with these numbers, each kept within what a city can have. */
     public City with(int wealth, int garrison, int engines, int wall) {
         return new City(index, x, z, founder, nation, name, size, clamp(wealth, CityRules.MOST_WEALTH), clamp(garrison, CityRules.garrison(size)),
-                clamp(engines, CityRules.ENGINES), clamp(wall, CityRules.WHOLE), y, rows, seen, memories);
+                clamp(engines, CityRules.ENGINES), clamp(wall, CityRules.WHOLE), y, rows, seen, memories, book);
+    }
+
+    public City withBook(CityBook b) {
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, memories, b);
+    }
+
+    /** The same city with one team's dealings changed. */
+    public City deal(String team, java.util.function.UnaryOperator<CityBook.Deal> change) {
+        return withBook(book.deal(team, change));
     }
 
     public City seenBy(String team) {
         if (seen.contains(team)) return this;
         List<String> s = new ArrayList<>(seen);
         s.add(team);
-        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, s, memories);
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, s, memories, book);
     }
 
     /** Remembers something a team did, as far as the kind's row lets it; a kind that counts once a day does so. */
     public City remember(String team, String kind, long day) {
+        return remember(team, kind, 1, day);
+    }
+
+    /** {@link #remember(String, String, long)} of an event of this size: a gift's worth, or a side taken's half of the good it answers. */
+    public City remember(String team, String kind, double size, long day) {
         Map<String, Memory> m = new LinkedHashMap<>(of(team));
-        Memories.add(m, kind, PeopleMemory.row(kind), 1, day, "");
+        Memories.add(m, kind, PeopleMemory.row(kind), size, day, "");
         return withMemories(team, m);
     }
 
@@ -85,7 +101,7 @@ public record City(int index, int x, int z, int founder, int nation, String name
         Map<String, Map<String, Memory>> all = new HashMap<>(memories);
         if (m.isEmpty()) all.remove(team);
         else all.put(team, Map.copyOf(m));
-        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, all);
+        return new City(index, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, all, book);
     }
 
     /** What it remembers of a team, by kind. */
