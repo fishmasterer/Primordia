@@ -528,6 +528,7 @@ public final class FoundationTests {
             Map.entry("WorldClock.handlers", "registry: handlers registered at start-up"),
             Map.entry("TrophyRackBlockEntity.BONUS", "constant table"),
             Map.entry("SaveFiles.WORLD", "registry: the list of save files"),
+            Map.entry("PlanetWeathers.HELD_GROUND", "registry: held-ground checks added at mod setup"),
             Map.entry("SaveFiles.PLAYER", "registry: the list of save files"),
             Map.entry("SaveFiles.ENTITY", "registry: the list of save files"),
             Map.entry("TribeHuts.TOOLS", "constant table"),
