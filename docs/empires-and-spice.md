@@ -9,13 +9,13 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 
 | Spice | Grows on | Ring | Base, credits a lot |
 | --- | --- | --- | --- |
-| Moonsalt | Hush | 1 | 4 |
-| Brinepearl | Selke | 1 | 4 |
-| Emberpepper | Scald | 2 | 6 |
-| Frostclove | Brumal | 2 | 6 |
-| Glowmace | Verdance | 3 | 8 |
-| Skyanise | Loft | 3 | 8 |
-| Dustroot | Fallow, once its land is Living | 3 | 14 |
+| Moonsalt | Hush | 1 | 200 |
+| Brinepearl | Selke | 1 | 200 |
+| Emberpepper | Scald | 2 | 300 |
+| Frostclove | Brumal | 2 | 300 |
+| Glowmace | Verdance | 3 | 400 |
+| Skyanise | Loft | 3 | 400 |
+| Dustroot | Fallow, once its land is Living | 3 | 700 |
 
 - A lot is 4 items. A colony gathers 2 a dawn (more on better land), and more with a Works by a spice vent, into a
   store of 16 (see `docs/colonies.md`). Use the Outpost block to collect it or to set its route to a post.
@@ -50,6 +50,10 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 Every price and payout in Civilization and Voyage is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
 lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way.
 
+- **The scale.** A credit is one of the Civilization stage's sporebucks: a house at Spore's 1,600 costs 1,600 here. Until then
+  Spore's 1,000 had been 20 credits, so every price, payout and saved sum was raised by 50 at once, which changed no balance.
+  Older saves are raised as they load (`SaveFormats`: `money` v2, `realms` v9). Space's own sums are far bigger in Spore, so
+  they go through `EmpireRules.fromSpore`: its Embassy cost 500,000 and ours costs 1,600.
 - **Purse.** Each player has one, from 0 to 1,000,000,000, saved by player in `primordia_money`, so death and a new stage
   don't touch it. It shows on the HUD for a moment when it changes, and on the galaxy map, the hail screen and the
   Shipyard. The purse screen opens from an envoy, the Town Hall or the Journal's You page.
@@ -61,12 +65,12 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
 - **In Civilization** a market keeper sells its goods for credits, and the Fair's buyers pay
   the town fund.
-- **Emeralds** change into credits at a Trade Post or a rival city's market keeper, one for one and never back, up to
+- **Emeralds** change into credits at a Trade Post or a rival city's market keeper, for 50 each (`MoneyRules.EMERALD`) and never back, up to
   `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
   bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
   Emeralds a route had already sent to a pad before this still unload there.
 - **Downed ships** sometimes drop a little, Spore's rule: by the ship's kind and its owners' strength, paid to whoever
-  brought it down with the reason `ship_drop`. A Corsair pays 2 to 5 one time in four. See `docs/shipyard.md`, Hulks.
+  brought it down with the reason `ship_drop`. A Corsair pays one time in four. See `docs/shipyard.md`, Hulks.
 - **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
   with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 
@@ -197,21 +201,25 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
 | Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills each day the route runs |
-| Embassy | the badge Common cause or Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 32 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
+| Embassy | the badge Common cause or Stargazer at tier 3 (Spore: Diplomat 5 or Traveler 5), and 1,600 credits, from the town fund or your purse | a building: set down within 64 blocks of one of their Trade Posts or cities, standing +1 a day while it stands. One for each empire. Embassies opened before it was a building go on without one |
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
 | Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
 | Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |
-| Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
+| Shipyard | at a star they hold, not at war | licences for their maker's modules (1,600 credits a class) and three ships (4,800 or 9,600), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
 
 ### Deals and demands (brief H)
 
+The numbers that are Spore's own are in `data/primordia/space_tuning.json`, read by `core/voyage/SpaceTuning`, at Spore's
+size, and so are the sums below. Two scales in the file turn them into credits: `price_scale` for stars and gifts (that of an embassy), `small_scale` for
+peace, strikes and what downed ships drop, because a star costs over a hundred times what peace does.
+
 Spore's comm screen, button for button (`core/voyage/Deals`, `voyage/EmpireDeals`). Every price comes from one table by
 the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6, 7 and up; core empires are 4):
 `Deals.PRICES`.
 
-- **Gifts of credits** in three sizes (small, fair, generous; 10/25/60 credits at tier 1 up to 30/75/180 at tier 4),
+- **Gifts of credits** in three sizes (small, fair, generous; 150,000/375,000/900,000 credits at tier 1 up to three times that at tier 4),
   from your purse. Each is one `gift` memory of size 1, 2.5 or 6, so G's cap makes gifts stop working; the button
   says how many more of that size would still be taken to heart. Spice gifts stay on the trade board.
 - **Alliance** is asked for and can be refused. The chance is 0 below 40, 60% at 70 and 95% at 90 and up, shown as a
@@ -223,16 +231,18 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   of 100 (jumps between your home and theirs, first-drive hops), clamped to between 100/60 and 100/10, so a near route
   fills it in 10 days and a far one in up to 60. Each day's trade is also a `trade_done` memory. When the bar fills,
   the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
-- **Buying a star** is an offer: five sums, 50% to 150% of its worth (the tier's base, plus a sum per planet). The
-  empire weighs it against its own price, within a fifth of the worth and the same every time for that star: 20%
+- **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 500,000, 1, 3, 5 and 10 million credits. The
+  screen says about what it is worth (the tier's base, plus a sum per planet), and the
+  empire weighs the offer against its own price, within a fifth of the worth and the same every time for that star: 20%
   over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
   refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
   money is only taken on a sale. One offer a day for each star.
 - **Peace has a price.** At war, Diplomacy offers peace for one of five fixed sums, more for each rank. **The sum is
   paid whether or not it is taken.** The empire's own price is Spore's sum (`Deals.peacePrice`): less the longer the war
   has gone on, more for each star on either side and for ill will, times 1 + 0.2 a rank. Spore's code has the sum but
-  not its numbers, so those are ours. Well over the price is honoured (`good_offer`), at the price is accepted, under it
-  is refused; the last two leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
+  not its numbers, so those are ours. The offers are Spore's, 40,000 to 80,000 credits in even steps at rank 1, and so is how one is judged, by its distance
+  from the price: 10,000 over is honoured (`good_offer`), less than 5,000 under is accepted, 5,000 under is refused, and 11,000 under is an
+  insult. These distances grow with rank as the offers do. All but the first leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
   highest of the town's members who are on, where Spore reads the one player's level. Stars taken in the war count in
   Spore too: that comes with taking a star by war.
 - **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
@@ -247,8 +257,8 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   Other temperaments keep the plain warning.
 - **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
   to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
-  has its home or a colony. The price is Spore's: 10 for each of its turrets (its arms level), 2 for each of its
-  posts at that star, and a flat 40 (`Deals.strikePrice`; the numbers are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
+  has its home or a colony. The price is Spore's: 10,000 for each of its turrets (its arms level), 2,000 for each of its
+  posts at that star, and a flat 2,000 (`Deals.strikePrice`; the flat sum is Spore's, the other two are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
   paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
   dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
   land, no ships fly it.
@@ -305,11 +315,11 @@ Empires (not your town) also ask for four more:
 
 | Job | Offered when | Done when | Pays |
 | --- | --- | --- | --- |
-| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 40, +8 |
-| Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 24, +7 |
-| Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
-| Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
-| Passenger | always, to the nearest of the stars an escort could go to | one of their envoys takes a free seat when a pilot flies at their home star (never on a full ship; a pilot is told once). The seat is kept for them, so no player can sit there, until the ship reaches the star and the job is done. Leaving the ship, a logout or a restart sends the envoy home and the job waits (`Ferries`, memory only) | 16, +5 |
+| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 2,000, +8 |
+| Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 1,200, +7 |
+| Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 1,000 + 200 a ring, +6; plant 900, +5; spice 3 x base + 400, +5 |
+| Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 1,200, +6 |
+| Passenger | always, to the nearest of the stars an escort could go to | one of their envoys takes a free seat when a pilot flies at their home star (never on a full ship; a pilot is told once). The seat is kept for them, so no player can sit there, until the ship reaches the star and the job is done. Leaving the ship, a logout or a restart sends the envoy home and the job waits (`Ferries`, memory only) | 800, +5 |
 
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
@@ -330,8 +340,8 @@ the town who have ships are online. Two ships count, whoever else is in the town
 
 | Job | Done when | Pays |
 | --- | --- | --- |
-| Armada (`ARMADA`, a star) | two ships of the town are at that star within 128 blocks of each other, and beat two waves of Corsairs: 2 for each ship, then 3 (one fewer each from four ships). They fight to the end. With nobody of the town left to fight for 20 seconds, or after 7 minutes, the wave draws back and comes again whole after 2 minutes | 36, +8 |
-| Sweep (`SWEEP`, `star\|star\|star`; `base` holds which are done) | at each of the three stars, in any order, two ships stay within 64 blocks of each other for 10 seconds | 28, +7 |
+| Armada (`ARMADA`, a star) | two ships of the town are at that star within 128 blocks of each other, and beat two waves of Corsairs: 2 for each ship, then 3 (one fewer each from four ships). They fight to the end. With nobody of the town left to fight for 20 seconds, or after 7 minutes, the wave draws back and comes again whole after 2 minutes | 1,800, +8 |
+| Sweep (`SWEEP`, `star\|star\|star`; `base` holds which are done) | at each of the three stars, in any order, two ships stay within 64 blocks of each other for 10 seconds | 1,400, +7 |
 
 Each wave and each star pays its part (`CrewRules.part`) at once to everyone of the town aboard those ships, and the rest
 comes with handing it in, to all who flew together in the last ten minutes. They have no deadline. Dropping one costs nothing
@@ -348,12 +358,12 @@ town hears of it, and the speaker answers a drop with a `job_failed` line in its
 
 | Job | Offered when | Done when | Pays |
 | --- | --- | --- | --- |
-| Defend (`DEFEND`, `planet\|raider`) | the empire runs a Trade Post, and has an enemy at war with it, else the Gloam | on its last day, someone of the town on that planet meets the raider's war party (`Empires.raise`), and beats it | 12 + 6 a raider, +7 |
-| Strike (`STRIKE`, `planet\|victim`) | another empire's Trade Post, of an empire at war with the giver that the town isn't allied with | on that planet, the victim's garrison turns out once a day; beat it. The giver remembers a `shared_enemy`, the victim a `building_broken` | 30, +7 |
-| Balance (`BALANCE`, planet; `base` holds the parts) | one of their worlds with life | a grazer and a hunter set down there by Lift beam (a creature's diet, or a Minecraft animal's kind) and a plant of the food web dropped there | 30, +6 |
-| Cull (`CULL`, `planet\|species`) | one of their worlds with life | 8 of that species brought down there by the town. Bring down more than 2 past that before handing it in and the species counts as ended there: a `species_ended`, and a Warden fails the job (`base` counts the extra) | 26, +6 |
-| Cheer (`CHEER`, `planet\|ask`) | the empire runs a Trade Post | what the post asks, drawn by seed: a lot of the spice it craves dropped there, 8 small flowers planted there (each spot counts once), or a record played on a jukebox there | 22, +7 |
-| Round (`ROUND`, `spice\|a\|b\|c`) | three Trade Posts exist (theirs first) | a lot of the spice dropped at each in turn; each stop but the last pays a quarter at once, and handing in pays the rest | 48 in all, +6 |
+| Defend (`DEFEND`, `planet\|raider`) | the empire runs a Trade Post, and has an enemy at war with it, else the Gloam | on its last day, someone of the town on that planet meets the raider's war party (`Empires.raise`), and beats it | 600 + 300 a raider, +7 |
+| Strike (`STRIKE`, `planet\|victim`) | another empire's Trade Post, of an empire at war with the giver that the town isn't allied with | on that planet, the victim's garrison turns out once a day; beat it. The giver remembers a `shared_enemy`, the victim a `building_broken` | 1,500, +7 |
+| Balance (`BALANCE`, planet; `base` holds the parts) | one of their worlds with life | a grazer and a hunter set down there by Lift beam (a creature's diet, or a Minecraft animal's kind) and a plant of the food web dropped there | 1,500, +6 |
+| Cull (`CULL`, `planet\|species`) | one of their worlds with life | 8 of that species brought down there by the town. Bring down more than 2 past that before handing it in and the species counts as ended there: a `species_ended`, and a Warden fails the job (`base` counts the extra) | 1,300, +6 |
+| Cheer (`CHEER`, `planet\|ask`) | the empire runs a Trade Post | what the post asks, drawn by seed: a lot of the spice it craves dropped there, 8 small flowers planted there (each spot counts once), or a record played on a jukebox there | 1,100, +7 |
+| Round (`ROUND`, `spice\|a\|b\|c`) | three Trade Posts exist (theirs first) | a lot of the spice dropped at each in turn; each stop but the last pays a quarter at once, and handing in pays the rest | 2,400 in all, +6 |
 
 Fair to neighbours: Defend, Strike, Balance and Cull are never offered on a planet where another town has a colony,
 nothing counts for them there if one is founded after the job was taken, and no raid is raised there. A job's raiders
@@ -394,7 +404,7 @@ one 96 blocks from everyone, or saved with its chunk, goes, and more come out, a
 (`Case.mustered`). Killed, one drops nothing and pays no DNA or experience; the galaxy map marks the star.
 
 Destroy 6 with the ship's weapons (a kill credited to a player, or to the pilot of the ship that fired). One taken up in
-the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys it 40 DNA and 24 credits; the empire that holds
+the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys it 40 DNA and 1,200 credits; the empire that holds
 the star remembers a `job_done` of size 6, and does the town's Cure jobs there. The town has 4 days, and a day counts only if
 someone of the town was online for it. If its people kill more than 4 healthy wild creatures on that planet meanwhile,
 or the days run out, it fails: the species is gone from that planet (`Data.gone`: it leaves `PlanetLife.species` and
@@ -536,7 +546,7 @@ planet's own people's (`docs/planet-peoples.md`), laid when someone first comes 
 | An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it or in a pact with it, unless (for an alliance) the two towns are at war |
 | An empire's home can be taken, and an empire wiped out | the same | the home star not while another town is allied with it, unless the two towns are at war. An allied town is called (`Calls.Kind.SIEGE`) when a white flag goes up at any star of its ally |
 | A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
-| Star captures in a war change the price of peace | 10 off for each star you took (our number) | |
+| Star captures in a war change the price of peace | 10,000 off for each star you took (our number) | |
 
 Cities by star: one town on a raw colony, a walled city and a town on a grown one, and a third at the home star (our
 numbers). No bomb or flag changes a block there: with `shipWeaponsBreakBlocks` on, an empire's city is still left whole. An
@@ -620,8 +630,8 @@ star, to a town it isn't at war with, whatever the standing. The licence is the 
 
 | Drive | On sale at | Price | Free with |
 | --- | --- | --- | --- |
-| Rift (level 4, `ring4`) | Stargazer 2: 25 stars | 160 | an alliance, or Stargazer 3 (100 stars), so nobody at war with everyone is shut out |
-| Heart (level 5, `ring5`) | Stargazer 3: 100 stars | 480 | Common cause 2: three alliances |
+| Rift (level 4, `ring4`) | Stargazer 2: 25 stars | 8,000 | an alliance, or Stargazer 3 (100 stars), so nobody at war with everyone is shut out |
+| Heart (level 5, `ring5`) | Stargazer 3: 100 stars | 24,000 | Common cause 2: three alliances |
 
 Each carries energy of its own (1 and 2), so a ship that flew with a level 3 drive needs no bigger tank. An alliance is the
 town's, so it gives every member the licence. A galaxy of under 200 stars in all asks for half its stars where this says 100. In worlds from before voyage data v13, a team that held five marks or had lit the

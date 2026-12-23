@@ -345,7 +345,7 @@ public final class PlanetCityGameTests {
             helper.assertTrue(!gateShut(level, c, south), "And opens again to a stranger");
 
             // The market: not to a stranger; to a team it likes, a lot of the good only it sells.
-            dev.primordia.neoforge.money.Money.earn(p, 100, dev.primordia.core.money.MoneyRules.DEBUG);
+            dev.primordia.neoforge.money.Money.earn(p, 5_000, dev.primordia.core.money.MoneyRules.DEBUG);
             int purse = dev.primordia.neoforge.money.Money.balance(p);
             dev.primordia.neoforge.voyage.people.CityVisits.act(p, keeper, dev.primordia.neoforge.voyage.people.CityVisits.BUY_GOOD);
             helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == purse, "The market won't sell to a stranger");

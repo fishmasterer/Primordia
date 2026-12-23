@@ -65,6 +65,7 @@ public final class ColonyThreats {
     /** How close a teammate must come for the fight to begin, and how far one may go before it ends. */
     static final double NEAR = 80, FAR = 128;
     static final double TURRET_REACH = 40;
+    /** What a turret's shot takes from a first level raider; it grows with theirs ({@link Voids#toughness}). */
     static final float TURRET_HURT = 4;
 
     /** One threat being answered. */
@@ -317,7 +318,7 @@ public final class ColonyThreats {
             for (LivingEntity c : raiders)
                 if (c.isAlive() && c.distanceToSqr(x, y, z) <= TURRET_REACH * TURRET_REACH && (at == null || c.distanceToSqr(x, y, z) < at.distanceToSqr(x, y, z))) at = c;
             if (at == null) continue;
-            at.hurt(level.damageSources().generic(), TURRET_HURT);
+            at.hurt(level.damageSources().generic(), TURRET_HURT * Voids.toughness(at));
             for (int k = 0; k <= 12; k++)
                 level.sendParticles(ParticleTypes.END_ROD, x + (at.getX() - x) * k / 12, y + (at.getY() + 0.5 - y) * k / 12, z + (at.getZ() - z) * k / 12, 1, 0, 0, 0, 0);
         }

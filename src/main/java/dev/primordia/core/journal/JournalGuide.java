@@ -231,7 +231,9 @@ public final class JournalGuide {
             new Page("travel", "Roads and travel", List.of(
                     "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
                     "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
-                    "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.")),
+                    "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.",
+                    "Your first ride to a city with an open route draws the line of your road. Hang a shovel on a job board and an Earthworks citizen paves it each dawn from your town's materials. A finished road counts as a Road.",
+                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge or cutting, build it by hand, or walk a new line with a Survey Flag.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
@@ -370,7 +372,7 @@ public final class JournalGuide {
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
-                    "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
+                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
@@ -423,7 +425,7 @@ public final class JournalGuide {
                     "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
-                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 32 [money]: stand it by their post for 1 a day, up to 50.",
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
                     "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
@@ -444,7 +446,7 @@ public final class JournalGuide {
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
-                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
+                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",

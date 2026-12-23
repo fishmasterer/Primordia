@@ -3,6 +3,7 @@ package dev.primordia.core.voyage.fight;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.primordia.core.voyage.SpaceTuning;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,12 +11,12 @@ import java.util.Locale;
 
 /**
  * One kind of ship that isn't a player's, as its data file sets it ({@code data/<ns>/ships/npc/<kind>.json}, brief W).
- * Hull and shield pool are the boarding design's (section 4.7) at strength step 1, tuned by {@link FightModel} so fights
+ * Hull and shield pool are the boarding design's (section 4.7) at strength step 0, tuned by {@link FightModel} so fights
  * last as long as section 4.6 asks; they grow with the owners' strength ({@link #hullAt}), never with the players.
  *
  * @param kind     which kind, for the money drop and the rules that read it
- * @param hull     its hull at strength step 1
- * @param shield   its Ward shield's pool at strength step 1, raised from the start
+ * @param hull     its hull at strength step 0
+ * @param shield   its Ward shield's pool at strength step 0, raised from the start
  * @param speed    how fast it flies, as a share of a Corsair's
  * @param damage   what its pulse does (a ballistic hit, as a Corsair's)
  * @param fireTicks how often it fires, in ticks
@@ -59,10 +60,9 @@ public record NpcShip(ShipKind kind, double hull, double shield, double speed, f
         targets = List.copyOf(targets);
     }
 
-    /** What its hull and pool are times at a strength step: 1 up to step 1, rising to 1.5 at the top. */
+    /** What its hull and pool are times at a strength step: 1 at step 0, eight times at the top, as in Spore ({@link SpaceTuning#curve}). */
     public static double strength(int step) {
-        int s = DropRules.step(step);
-        return s <= 1 ? 1 : 1 + 0.5 * (s - 1) / (DropRules.MAX_STEP - 1);
+        return SpaceTuning.curve(step);
     }
 
     /** Its hull at a strength step. */

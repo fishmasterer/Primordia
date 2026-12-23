@@ -169,6 +169,7 @@ public final class JobBoards {
         if (s.is(Items.NOTE_BLOCK)) return Optional.of(JobBoardRules.Tool.NOTE_BLOCK);
         if (s.is(Items.CHEST)) return Optional.of(JobBoardRules.Tool.CHEST);
         if (s.is(Items.SPYGLASS)) return Optional.of(JobBoardRules.Tool.SPYGLASS);
+        if (s.is(ItemTags.SHOVELS)) return Optional.of(JobBoardRules.Tool.SHOVEL);
         return Optional.empty();
     }
 

@@ -41,7 +41,7 @@ speech lines. The relic item records which relic it is; its name and its words a
   relic to put it in, empty-handed to take it out. It works in a town or a ship's room.
 - **Give it** to an empire as a rare gift: hold it and press Give relic on the hail screen's trade board. Scholars value
   it most (12 standing), Minstrels and Envoys 8, the Warlike 3, others 6. Empires that hear of rare gifts hear of it.
-- **Sell it** at a Trade Post: 40 credits, 60 to a Scholar empire.
+- **Sell it** at a Trade Post: 2,000 credits, 3,000 to a Scholar empire.
 
 The Journal's **Relics** tab (from your first relic) lists the sets, each relic found with where and what it tells,
 and what the whole set gives. Everything is saved in `primordia_voyage` (v10, `Relics`).

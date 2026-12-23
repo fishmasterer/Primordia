@@ -91,6 +91,7 @@ public final class SaveFiles {
         world("primordia_wellsprings", SaveFormats.WELLSPRINGS, dev.primordia.neoforge.civ.rival.WellspringWorld.Data.FACTORY);
         world("primordia_signal_posts", SaveFormats.SIGNAL_POSTS, dev.primordia.neoforge.civ.travel.SignalPosts.Data.FACTORY);
         world("primordia_waystations", SaveFormats.WAYSTATIONS, dev.primordia.neoforge.civ.travel.Waystations.Data.FACTORY);
+        world("primordia_roads", SaveFormats.ROADS, dev.primordia.neoforge.civ.road.Roads.Data.FACTORY);
         world(dev.primordia.neoforge.civ.vehicle.VehicleSavedData.NAME, SaveFormats.VEHICLES, dev.primordia.neoforge.civ.vehicle.VehicleSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.Roles.Data.NAME, SaveFormats.TOWN_ROLES, dev.primordia.neoforge.civ.Roles.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);

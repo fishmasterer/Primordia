@@ -71,14 +71,14 @@ public final class Threats {
     }
 
     /**
-     * Spice lost when nobody answered. A turret halves it and two stop it.
+     * Spice lost when nobody answered: one at least from a store that holds any. A turret halves it and two stop it.
      *
      * @param rank the town's highest rank among those on, which sets the share, as in Spore: up to a quarter
      * @param full the server plays for full stakes: the whole store is at risk
      */
     public static int loss(int stored, int turrets, boolean full, int rank) {
         if (turrets >= 2) return 0;
-        int most = full ? stored : (int) (stored * dev.primordia.core.voyage.fight.RankScale.taken(rank));
+        int most = full ? stored : Math.min(stored, Math.max(1, (int) (stored * dev.primordia.core.voyage.fight.RankScale.taken(rank))));
         return turrets == 1 ? most / 2 : most;
     }
 

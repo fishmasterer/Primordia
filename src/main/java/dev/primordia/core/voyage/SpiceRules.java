@@ -19,6 +19,8 @@ import java.util.Random;
 public final class SpiceRules {
     private SpiceRules() {}
 
+    /** What a post asks on top for its own spice, so buying and selling at one counter never pays. */
+    public static final int MARKUP = 50;
     /** Spice items in one lot. Prices are money a lot. */
     public static final int LOT = 4;
     /** Spices each post buys. */
@@ -80,7 +82,7 @@ public final class SpiceRules {
 
     /** What a post asks for one lot of its own planet's spice. It never buys that spice back, so the ask is all. */
     public static int asks(Spice s, boolean allied) {
-        return Math.max(1, (int) Math.round(s.base * NATIVE * (allied ? ALLIED : 1))) + 1;
+        return Math.max(1, (int) Math.round(s.base * NATIVE * (allied ? ALLIED : 1))) + MARKUP;
     }
 
     public static int glutAfterSale(int glut, int lots) {

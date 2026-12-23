@@ -909,7 +909,7 @@ public final class VoyageTests {
         boolean old = true;
         for (long day = 10; day < 300; day++) old &= Threats.today(5, "a", day, Map.of("new", day - 1, "old", 0L), Long.MIN_VALUE / 2, 1).map(c -> c.colony().equals("old")).orElse(true);
         check("a raid never falls on the new one in place of an old one", old);
-        check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 2);
+        check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 1 && Threats.loss(0, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 1 && Threats.loss(64, 0, false, 1) == 2);
         check("a turret halves it and two stop it", Threats.loss(16, 1, false, 10) == 2 && Threats.loss(16, 2, false, 10) == 0 && Threats.loss(16, 2, true, 10) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
         check("full stakes risk the store", Threats.loss(16, 0, true, 1) == 16);
@@ -924,7 +924,17 @@ public final class VoyageTests {
         check("a datapack planet sends something", !ColonyRules.products("mypack:far").isEmpty());
 
         var plot = dev.primordia.core.civ.CityPlan.plots(ColonyRules.RINGS);
-        check("an outpost has a village's ten plots", plot.size() == 10);
+        check("a colony has thirty plots, a village's ten first among them", plot.size() == 30 && plot.containsAll(dev.primordia.core.civ.CityPlan.plots(2)));
+        check("Spore's 6, 12 and 20 buildings, and 4 on Barren land", java.util.Arrays.stream(TerraRules.Stage.values()).map(s -> s.buildings).toList().equals(List.of(4, 6, 12, 20)));
+        Outpost full = o;
+        for (int i = 0; i < 20; i++) {
+            check("there is room for building " + (i + 1), ColonyRules.room(full, TerraRules.Stage.LIVING));
+            full = full.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(i), UUID.randomUUID(), true));
+        }
+        check("and none for a 21st", !ColonyRules.room(full, TerraRules.Stage.LIVING));
+        check("a planet that fell takes no plans", !ColonyRules.room(full, TerraRules.Stage.SETTLED));
+        check("only the first ten Houses bring kin", ColonyRules.colonists(full) == 22 && ColonyRules.colonists(full, 1) == 24
+                && ColonyRules.made(full, TerraRules.Stage.LIVING) == 23);
         Outpost unbuilt = o.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(0), UUID.randomUUID(), false));
         check("a house still being built adds nothing", ColonyRules.made(unbuilt, TerraRules.Stage.BARREN) == 1);
         Outpost grown = o.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(0), UUID.randomUUID(), true))
@@ -933,6 +943,9 @@ public final class VoyageTests {
         Outpost traded = grown.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot.get(2), UUID.randomUUID(), true))
                 .add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, plot.get(3), UUID.randomUUID(), true));
         check("a market widens the route", ColonyRules.carries(traded, 0) == ColonyRules.carries(grown, 0) + ColonyRules.MARKET_LOTS);
+        Outpost markets = o;
+        for (int i = 0; i < 5; i++) markets = markets.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot.get(i), UUID.randomUUID(), true));
+        check("each Market widens the route, up to three", ColonyRules.carries(markets, 0) == ColonyRules.ROUTE_LOTS + 3 * ColonyRules.MARKET_LOTS);
         check("a parked ship widens it more", ColonyRules.carries(grown, 2) == ColonyRules.ROUTE_LOTS + 2);
         check("a granary stores more", ColonyRules.store(traded) == ColonyRules.GRANARY_STORE);
         check("a barracks has no use out there", ColonyRules.effect(dev.primordia.core.civ.TownBuilding.BARRACKS).isEmpty()
@@ -1380,7 +1393,7 @@ public final class VoyageTests {
         }
         check("and forty-eight in all", Sanctuary.full(many, "new").orElse(null) == Sanctuary.Full.PLANET);
         check("the next milestone", Sanctuary.next(0) == 5 && Sanctuary.next(5) == 10 && Sanctuary.next(19) == 20 && Sanctuary.next(20) == 20);
-        check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 2 && Sanctuary.takings(20, 2) == 12
+        check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 100 && Sanctuary.takings(20, 2) == 600
                 && Sanctuary.takings(20, 100) == 3 * Sanctuary.VISIT_PAYS * Sanctuary.VISITORS && Sanctuary.takings(20, 0) == 0);
         check("the badge's tiers are the milestones", Badges.get("sanctuary_species").orElseThrow().tiers().equals(Sanctuary.MILESTONES));
         loadTemperaments();

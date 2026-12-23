@@ -40,7 +40,7 @@ public final class StarTravel {
     // ---- paying for a refill ----------------------------------------------------------------------------------
 
     /** Credits a whole empty tank costs at a post that sells energy, for each ship class (A is 1). */
-    public static final int REFILL = 12;
+    public static final int REFILL = 600;
 
     /**
      * What filling the tank costs where it isn't free: the base for the ship's class times the share that is missing,

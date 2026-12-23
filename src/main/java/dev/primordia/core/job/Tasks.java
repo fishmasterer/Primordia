@@ -34,4 +34,6 @@ public final class Tasks {
     public static final String MINE = "mine";
     /** The Crier plays in the town square, raising Cheer while members are near. */
     public static final String CRY = "cry";
+    /** The Earthworks crew: it paves the town's roads each dawn, and its members show at the road head by day. */
+    public static final String PAVE = "pave";
 }

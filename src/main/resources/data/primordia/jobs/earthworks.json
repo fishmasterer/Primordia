@@ -1,0 +1,16 @@
+{
+  "scope": "tribe",
+  "icon": "minecraft:iron_shovel",
+  "unlock": "town",
+  "sim_role": "idle",
+  "order": 10,
+  "bias": 0.1,
+  "weights": {
+    "size": 0.35,
+    "attack": 0.2,
+    "arms": 0.25
+  },
+  "tasks": [
+    "pave"
+  ]
+}

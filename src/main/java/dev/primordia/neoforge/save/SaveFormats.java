@@ -219,6 +219,7 @@ public final class SaveFormats {
             // v8 (empires in the Reach): Land leaves out the Reach's stars that are still their first holder's, and optional
             // Freed lists those nobody holds. An older world has no Reach, so the step changes nothing.
             .step(7, tag -> tag)
+            .step(8, SaveFormats::realmsFiftyfold)
             .build();
 
     /**
@@ -287,7 +288,65 @@ public final class SaveFormats {
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::moneyFiftyfold)
             .build();
+
+    /**
+     * What money was multiplied by when it took Spore's own numbers (Spore's 1,000 had been 20 here). Part of two old steps,
+     * so it never changes, whatever prices do.
+     */
+    private static final int FIFTYFOLD = 50;
+
+    /** An amount of money from before that, as it is now: no more than a purse holds, either way. */
+    private static int fiftyfold(long was) {
+        long most = dev.primordia.core.money.Purse.MAX, held = Math.max(-most, Math.min(most, was));
+        return (int) Math.max(-most, Math.min(most, held * FIFTYFOLD));
+    }
+
+    /** v2 (Spore's numbers): every purse, every town fund and every move in its log is 50 times as much. Emeralds changed are still emeralds. */
+    static CompoundTag moneyFiftyfold(CompoundTag in) {
+        CompoundTag purses = in.getCompound("Purses"), funds = in.getCompound("Funds");
+        for (String k : purses.getAllKeys()) purses.putInt(k, fiftyfold(purses.getInt(k)));
+        for (String k : funds.getAllKeys()) {
+            CompoundTag f = funds.getCompound(k);
+            f.putInt("Balance", fiftyfold(f.getInt("Balance")));
+            for (net.minecraft.nbt.Tag t : f.getList("Log", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag move = (CompoundTag) t;
+                move.putInt("Amount", fiftyfold(move.getInt("Amount")));
+            }
+        }
+        return in;
+    }
+
+    /**
+     * v9 (Spore's numbers): the money empires had already named is 50 times as much, as every purse is ({@link #moneyFiftyfold}):
+     * what an open job pays, a tribute demanded, a gift offered, the sum in a waiting call about any of those, and what an
+     * empire sues for peace with.
+     */
+    static CompoundTag realmsFiftyfold(CompoundTag in) {
+        CompoundTag boards = in.getCompound("Boards"), marks = in.getCompound("Marks"), calls = in.getCompound("Calls"), means = in.getCompound("Means");
+        for (String k : boards.getAllKeys())
+            for (net.minecraft.nbt.Tag t : boards.getCompound(k).getList("Open", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag job = (CompoundTag) t;
+                job.putInt("Pay", fiftyfold(job.getInt("Pay")));
+            }
+        for (String k : marks.getAllKeys())
+            if (k.startsWith("tribute_sum|") || k.startsWith("purse_sum|")) marks.putLong(k, fiftyfold(marks.getLong(k)));
+        for (String k : calls.getAllKeys())
+            for (net.minecraft.nbt.Tag t : calls.getList(k, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag call = (CompoundTag) t;
+                // A sum alone, or sum|planet when they sue. Any other call's words are about something else.
+                if (!java.util.Set.of("sue", "demand", "purse").contains(call.getString("Kind"))) continue;
+                String[] arg = call.getString("Arg").split("\\|", 2);
+                if (!arg[0].matches("\\d{1,10}")) continue;
+                call.putString("Arg", fiftyfold(Long.parseLong(arg[0])) + (arg.length > 1 ? "|" + arg[1] : ""));
+            }
+        for (String k : means.getAllKeys()) {
+            CompoundTag m = means.getCompound(k);
+            m.putInt("SueSum", fiftyfold(m.getInt("SueSum")));
+        }
+        return in;
+    }
 
     /** World data {@code primordia_deeds} (Deeds): each player's philosophy, badge counts and tiers paid. */
     public static final Migrations<CompoundTag> DEEDS = Versioned.nbt("deeds")
@@ -810,6 +869,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_waystations} (Waystations). */
     public static final Migrations<CompoundTag> WAYSTATIONS = Versioned.nbt("waystations")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_roads} (Roads): each road's line, surveyed ground and how far it is paved. */
+    public static final Migrations<CompoundTag> ROADS = Versioned.nbt("roads")
             .step(0, Versioned.introduced())
             .build();
 

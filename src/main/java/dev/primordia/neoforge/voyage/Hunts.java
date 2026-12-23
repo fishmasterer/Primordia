@@ -163,12 +163,12 @@ public final class Hunts {
         List<EmpireJob> out = new ArrayList<>();
         hunt(server, g, seed, targets.stream().filter(s -> !s.planets().isEmpty()).toList(), from, pool, true)
                 .ifPresent(h -> out.add(new EmpireJob(EmpireJob.Kind.FETCH, StarPlanets.id(h.star.address(), h.planet).dimension(), 1,
-                        24 + (int) Math.round(from.distance(h.star) / 2), 8).withClues(h.clues)));
+                        1_200 + (int) Math.round(from.distance(h.star) * 25), 8).withClues(h.clues)));
         boolean far = e.trait().equals("scholar") || e.trait().equals("trader");
         if (far && Deep.on())
             hunt(server, g, seed ^ 0x5DEECE66DL, targets.stream().filter(s -> s.kind() != Star.Kind.BLACK_HOLE).toList(), from, pool, false)
                     .ifPresent(h -> out.add(new EmpireJob(EmpireJob.Kind.SEEK, String.valueOf(h.star.address()), 1,
-                            30 + (int) Math.round(from.distance(h.star) / 2), 6).withClues(h.clues)));
+                            1_500 + (int) Math.round(from.distance(h.star) * 25), 6).withClues(h.clues)));
         return out;
     }
 
