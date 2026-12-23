@@ -23,7 +23,7 @@ public final class WorkshopPayloads {
      * the design of the town vehicle parked nearest the Workshop that could be refitted, or empty. {@code air} is whether
      * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}.
      */
-    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit, int air)
+    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit, Fleet fleet, int air)
             implements CustomPacketPayload {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
@@ -37,12 +37,42 @@ public final class WorkshopPayloads {
             ByteBufCodecs.VAR_INT.encode(buf, m.ticksLeft());
             LINE.encode(buf, m.status());
             LINE.encode(buf, m.refit());
+            Fleet.STREAM_CODEC.encode(buf, m.fleet());
             ByteBufCodecs.VAR_INT.encode(buf, m.air());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINES.decode(buf), LINE.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), LINE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), LINE.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * What the town has: vehicles and those that harvest, each with the most it may have (-1 for no limit), and what its
+     * cities are best at, as {@code Purpose} ordinals.
+     */
+    public record Fleet(int vehicles, int most, int harvesters, int mostHarvesters, List<Integer> best) {
+        public static final Fleet NONE = new Fleet(0, -1, 0, -1, List.of());
+        public static final StreamCodec<ByteBuf, Fleet> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Fleet::vehicles, ByteBufCodecs.VAR_INT, Fleet::most,
+                ByteBufCodecs.VAR_INT, Fleet::harvesters, ByteBufCodecs.VAR_INT, Fleet::mostHarvesters, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Fleet::best, Fleet::new);
+
+        public int have(boolean harvester) {
+            return harvester ? harvesters : vehicles;
+        }
+
+        public int most(boolean harvester) {
+            return harvester ? mostHarvesters : most;
+        }
+
+        public boolean room(boolean harvester) {
+            return most(harvester) < 0 || have(harvester) < most(harvester);
+        }
+
+        public java.util.Set<dev.primordia.core.civ.vehicle.FrameStats.Purpose> purposes() {
+            var all = dev.primordia.core.civ.vehicle.FrameStats.Purpose.values();
+            var out = java.util.EnumSet.noneOf(dev.primordia.core.civ.vehicle.FrameStats.Purpose.class);
+            for (int i : best) if (i >= 0 && i < all.length) out.add(all[i]);
+            return out;
+        }
     }
 
     /**

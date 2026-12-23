@@ -157,6 +157,12 @@ public final class TownMood {
                 new Row(Source.CLIMATE, (Math.max(0, Math.min(3, climate)) - 1) * 5, climate, 0));
     }
 
+    /** A rival city's list: food, homes, what entertains it, and whether it was beaten lately. {@code beds} are all it has. */
+    public static List<Row> forCity(double foodDays, int citizens, int beds, boolean beaten, int leisure) {
+        return List.of(food(foodDays, citizens), homes(citizens, beds - HOMES_CAMP.whole()), leisure(leisure, citizens),
+                new Row(Source.SAFETY, beaten ? RAID_LOST.whole() : 0, 0, 0));
+    }
+
     private static Row food(double days, int citizens) {
         double v = citizens == 0 ? 0 : days <= 0 ? FOOD_NONE.get() : days < FOOD_LOW_DAYS.get() ? FOOD_LOW.get() : days >= FOOD_GOOD_DAYS.get() ? FOOD_GOOD.get() : 0;
         return new Row(Source.FOOD, (int) Math.round(v), (int) Math.min(999, Math.max(0, days)), FOOD_GOOD_DAYS.whole());

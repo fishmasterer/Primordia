@@ -2,6 +2,13 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.neoforge.civ.vehicle.Preaching;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.core.civ.vehicle.FleetTuning;
+import dev.primordia.core.civ.vehicle.PreachRules;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
@@ -585,28 +592,186 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "vehicle_parts_voice")
-    public static void aHornBringsMoreThanTheMastAndAWeaponSilencesIt(GameTestHelper helper) {
+    /** A cart with a speaking horn, parked just outside the south side of a city. */
+    private static VehicleEntity preacher(ServerLevel level, RivalCity c, UUID town, int dx) {
+        int z = c.z() - RivalCityLayout.footprint(c.size()) - 10;
+        level.getChunk((c.x() + dx) >> 4, z >> 4);
+        VehicleDesign d = parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_horn", 2, 1, 1));
+        VehicleEntity v = Vehicles.spawn(level, new BlockPos(c.x() + dx, c.y(), z), d, town, 0);
+        v.moveTo(c.x() + dx + 0.5, c.y(), z + 0.5, 0, 0);
+        return v;
+    }
+
+    private static CityStanding standing(ServerLevel level, RivalCity c, Town t) {
+        return RivalCityData.get(level.getServer()).standing(c.id(), t.id(), TownSavedData.get(level.getServer()).onlineDays(t.id()));
+    }
+
+    /** As if the vehicle had preached for so many ticks of preaching. */
+    private static void preach(ServerLevel level, int ticks, VehicleEntity... all) {
+        for (int i = 0; i < ticks; i++) {
+            for (VehicleEntity v : all) Preaching.forTestsHear(level, v);
+            Preaching.count(level.getServer());
+        }
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_preach")
+    public static void aPreachingVehicleWinsACitysPeople(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
         RivalCity c = townCity(helper, 8000);
+        // Fed and housed, so that its crowd isn't angry.
+        List<TownBuilding> homes = new ArrayList<>(c.buildings());
+        for (int i = 0; i < 6; i++) homes.add(TownBuilding.HOUSE);
+        c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP));
+        RivalCityData.get(level.getServer()).put(c);
+        RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
         try {
-            level.getChunk(c.x() >> 4, (c.z() - 60) >> 4);
-            VehicleDesign mast = design(VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.BANNER_MAST);
-            int[] want = {4, 3, 1};
-            VehicleDesign[] all = {parts(mast, at("v_horn", 2, 1, 1)), parts(design(VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.BANNER_MAST, VehiclePart.RAM), at("v_horn", 2, 1, 1)),
-                    parts(design(VehiclePart.WAGON, VehiclePart.WHEELS), at("v_horn", 2, 1, 1))};
-            for (int i = 0; i < all.length; i++) {
-                helper.assertTrue(VehicleRules.valid(all[i]), "It builds: " + VehicleRules.problems(all[i]));
-                VehicleEntity v = Vehicles.spawn(level, new BlockPos(c.x(), c.y(), c.z() - 60), all[i], t.id(), 0);
-                v.moveTo(c.x() + 0.5, c.y(), c.z() - 60, 0, 0);
-                int added = Vehicles.bannerMast(level, v, new java.util.HashSet<>());
-                helper.assertTrue(added == want[i], "Brings " + want[i] + " a day, not " + added);
-                v.discard();
-            }
+            VehicleEntity v = preacher(level, c, t.id(), 0);
+            helper.assertTrue(Vehicles.bannerMast(level, v, new java.util.HashSet<>()) == 0, "A horn brings nothing by the day any more");
+            preach(level, 20, v);
+            helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) == 0, "With nobody aboard, nobody listens");
+            p.startRiding(v, true);
+            preach(level, 20, v);
+            int one = standing(level, c, t).bar(Bar.SWAY);
+            helper.assertTrue(one > 0 && standing(level, c, t).bar(Bar.TRADE) == 0 && standing(level, c, t).bar(Bar.FORCE) == 0, "It fills Influence and no other bar: " + one);
+            helper.assertTrue(standing(level, c, t).events().size() == 1, "In one line of the card's log");
+            helper.assertTrue(v.blockPosition().equals(Preaching.called(level, c.id(), 0, 10)) && Preaching.called(level, c.id(), 9, 10) == null, "Some of the citizens come out to it, not all at once");
+            p.stopRiding();
+            helper.assertTrue(Preaching.called(level, c.id(), 0, 10) == null, "And go back when it stops");
+            preach(level, 100, v);
+            helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) < one, "They drift back when it stops");
+
+            RivalCities.setBar(level.getServer(), c.id(), t.id(), Bar.SWAY, 99, "test");
+            p.startRiding(v, true);
+            preach(level, 100, v);
+            helper.assertTrue(standing(level, c, t).held().map(h -> h.kind() == HeldKind.KINDRED).orElse(false), "The last citizen joins the city to the town as Kindred");
+            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0, "And nobody is left to drift back");
+            int loyalty = standing(level, c, t).loyalty();
+            preach(level, 20, v);
+            helper.assertTrue(standing(level, c, t).loyalty() == loyalty, "A city the town holds isn't preached at");
+            p.stopRiding();
+            v.discard();
         } finally {
             RivalCityWorld.forget(level.getServer(), c.id());
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_preach_no")
+    public static void aHostileOrAngryCityEndsThePreaching(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, 9000);
+        RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
+        try {
+            VehicleEntity v = preacher(level, c, t.id(), 0);
+            p.startRiding(v, true);
+            RivalCities.addRelation(server, c.id(), t.id(), -90, "test");
+            preach(level, 20, v);
+            helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) == 0, "A hostile city doesn't listen");
+            RivalCities.addRelation(server, c.id(), t.id(), 90, "test");
+
+            // Starved, crowded and beaten: angry. On the first day its crowd acts, that ends the preaching there.
+            RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(server)));
+            boolean today = PreachRules.drivesOff(t.id(), c.id(), TownSavedData.get(server).onlineDays(t.id()));
+            preach(level, 5, v);
+            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) == 0, "It listens for a minute first");
+            preach(level, 5, v);
+            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) > 0 == today, "Then drives them off if this is such a day: " + today);
+            int then = standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED);
+            preach(level, 5, v);
+            int after = standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED);
+            helper.assertTrue(today ? after <= then : after > then, "And nobody listens for the rest of it: " + then + ", " + after);
+            helper.assertTrue(v.isAlive() && v.getHealth() == v.getMaxHealth() && p.getVehicle() == v, "Nothing is harmed, and a player drives home themselves");
+            p.stopRiding();
+            v.discard();
+        } finally {
+            RivalCityWorld.forget(server, c.id());
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_preach_crew")
+    public static void aCrewPreachesAndTakesItsVehicleHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, 11000);
+        RivalCityData.get(server).addToAtlas(t.id(), c.id());
+        RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(server)));
+        var usual = FleetTuning.now();
+        try {
+            VehicleEntity v = preacher(level, c, t.id(), 0);
+            p.moveTo(v.getX() + 3, v.getY(), v.getZ(), 0, 0);
+            var guard = Primordia.CREATURE.get().create(level);
+            guard.moveTo(v.getX() + 2, v.getY(), v.getZ(), 0, 0);
+            level.addFreshEntity(guard);
+            guard.tame(p);
+            guard.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+            dev.primordia.neoforge.work.Work.setJob(guard, dev.primordia.core.work.Job.GUARD);
+            helper.assertTrue(Vehicles.boardGuards(p, v) == 1 || guard.startRiding(v, true), "A guard boards");
+            preach(level, 3, v);
+            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0, "A crew with no order to work it is silent");
+            Vehicles.whistleCrew(p, v);
+            Vehicles.whistleCrew(p, v);
+            helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "Told to work it: " + v.crewMode());
+            FleetTuning.use(FleetTuning.read(java.util.Map.of("drive_off_chance", 1.0), new ArrayList<>()));
+            preach(level, 5, v);
+            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0, "At work it preaches");
+            preach(level, 1, v);
+            BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+            helper.assertTrue(v.isAlive() && v.blockPosition().closerThan(hall, 8) && !v.knockedOut(), "Driven off, the crew takes it home unharmed: " + v.blockPosition());
+            helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.getPassengers().isEmpty() && guard.blockPosition().closerThan(hall, 12), "And climbs down there: " + guard.blockPosition());
+            guard.discard();
+            v.discard();
+        } finally {
+            FleetTuning.use(usual);
+            RivalCityWorld.forget(server, c.id());
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_limit")
+    public static void aTownHasSoManyVehiclesForEachCity(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, 10000);
+        RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
+        BlockPos at = new BlockPos(4, 1, 4);
+        try {
+            helper.setBlock(at, Vehicles.WORKSHOP.get());
+            var be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(at);
+            var data = VehicleSavedData.get(server);
+            VehicleDesign crate = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
+            for (int i = 0; i < 3; i++) data.addVehicle(t.id(), UUID.randomUUID(), "Parked");
+            UUID rig = UUID.randomUUID();
+            data.addVehicle(t.id(), rig, "Rig");
+            data.setHarvester(t.id(), rig, true);
+            VehicleRules.cost(crate).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
+            var no = Vehicles.startBuild(p, be, t.id(), crate);
+            helper.assertTrue(no.isEmpty(), "A harvester is counted apart, so a fourth vehicle fits: " + no);
+            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == 4 && Vehicles.full(server, t.id(), crate).isPresent(), "One being built counts, so a fifth doesn't");
+            helper.assertTrue(Vehicles.full(server, t.id(), parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_tap_rig", 2, 1, 3))).isEmpty(), "A second harvester does");
+            var saved = VehicleSavedData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
+            helper.assertTrue(saved.count(t.id(), false) == 4 && saved.count(t.id(), true) == 1, "The counts are saved");
+
+            helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
+            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == 3, "A Workshop that is broken builds nothing");
+            RivalCities.join(server, c.id(), t.id(), HeldKind.PARTNER, 100);
+            var f = Vehicles.fleet(server, t.id());
+            helper.assertTrue(f.most() == 8 && f.mostHarvesters() == 4, "A held city makes room for 4 more and 2 harvesters");
+            helper.assertTrue(f.purposes().equals(java.util.Set.of(dev.primordia.core.civ.vehicle.FrameStats.Purpose.TRADER)), "And a Merchant one is best at traders");
+        } finally {
+            RivalCityWorld.forget(server, c.id());
             cleanUp(helper, t);
         }
         helper.succeed();

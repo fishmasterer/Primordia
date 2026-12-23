@@ -215,10 +215,10 @@ tower += [b(2, y, 0, 14, y + 1.5, 14, 'wood') for y in (14, 30)] + [b(5, y, -0.6
 tower += [b(1, 32, 14.5, 15, 47, 15.8, 'wood', swing('spool', 'x', [8, 32, 15], 90)), b(0, 47, 0, 16, 49, 2, 'trim')]
 part('siege_tower', 'Siege tower', 'fight', 3, 'Needs a heavy vehicle. Parked against a city wall at night, use it to climb over with your party to that side\'s gate winch.', tower,
      {LOGS: 12, 'iron_ingot': 4, 'ladder': 8}, join=['down', 'back'], size=[1, 3, 1], kin='siege_tower', limit=1, hull=10, power=6, ways='ahead', soft=True, on=['land'], **{'is': 'siege_tower'})
-part('horn', 'Speaking horn', 'sway', 3, 'Parked within 64 blocks of a city, +1 loyalty a day there, on top of a mast\'s. Nobody listens to it on an armed vehicle.', [
+part('horn', 'Speaking horn', 'sway', 3, 'Parked within 24 blocks of a rival city with someone aboard, it wins over the people there. Nobody listens to it on an armed vehicle.', [
     b(6, 0, 5, 10, 5, 9, 'wood'), b(6.5, 5, 0, 9.5, 8, 7, 'engine'), b(5.5, 4, 7, 10.5, 9, 11, 'engine'), b(4, 2.5, 11, 12, 10.5, 14, 'engine'), b(2.5, 1, 14, 13.5, 12, 16, 'trim')],
     {'copper_ingot': 6, 'goat_horn': 1}, join=['down'], kin='voice', limit=1, power=3, voice=1, skin=COPPER, **{'is': 'speaking_horn'})
-part('stage', 'Song stage', 'sway', 8, 'Parked within 64 blocks of a city, +2 loyalty a day there, on top of a mast\'s. Nobody listens to it on an armed vehicle.', [
+part('stage', 'Song stage', 'sway', 8, 'Parked within 24 blocks of a rival city with someone aboard, it wins over the people there, half as fast again as a horn. Nobody listens to it on an armed vehicle.', [
     b(0, 0, 0, 32, 3, 32, 'wood'), b(-0.5, 3, -0.5, 32.5, 4.5, 32.5, 'trim'), b(1, 4.5, 1, 3, 24, 3, 'wood'), b(29, 4.5, 1, 31, 24, 3, 'wood'), b(1, 4.5, 29, 3, 24, 31, 'wood'),
     b(29, 4.5, 29, 31, 24, 31, 'wood'), b(-1, 24, -1, 33, 26, 33, 'cloth'), b(4, 26, 4, 28, 28, 28, 'cloth'), b(3, 5, 1.6, 29, 24, 2.4, 'cloth'), b(8, 4.5, 6, 14, 11, 12, 'engine'),
     b(19, 4.5, 6, 24, 14, 11, 'hull')], {PLANKS: 12, WOOL: 4, 'note_block': 2}, join=['down'], size=[2, 1, 2], kin='voice', limit=1, power=6, voice=2, on=['land', 'sea'], skin=DARK, **{'is': 'song_stage'})

@@ -436,7 +436,7 @@ def add(m):
     ]
     for id, name, boxes, n, cost, skin in voices:
         voice, mass = (0, 1, 1, 2, 2)[n], (0, 3, 4, 8, 9)[n]
-        part(id, name, 'sway', mass, f"Parked within 64 blocks of a city, +{voice} loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.", boxes, cost, join=['down'], kin='voice', limit=1,
+        part(id, name, 'sway', mass, f"Parked within 24 blocks of a rival city with someone aboard, it wins over the people there{', half as fast again as a small one' if voice > 1 else ''}. Nobody listens to it on an armed vehicle.", boxes, cost, join=['down'], kin='voice', limit=1,
              power=2 + n, voice=voice, skin=skin)
 
     # ---- lights: looks only, each on a side (its back joins) or on top ----------------------------------------------

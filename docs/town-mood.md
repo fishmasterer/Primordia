@@ -74,5 +74,5 @@ From Spore: neutral 50, the doubling and halving, a party's +5, the equal 20 tha
 civic objects may give, 10 citizens to an entertainment building, 5 to a civic object and 5 jobs in a Works, a fifth
 of citizens protesting. That the three new links give 1 each is ours. The rest are ours.
 
-`TownMood.sway` (how easily a city's people are swayed, by its mood) and `TownMood.forColony` are ready for later
-steps and used nowhere yet.
+`TownMood.sway` (how easily a city's people are swayed, by its mood) is what preaching asks (`docs/preaching.md`), with
+`TownMood.forCity` for a rival city's mood. `TownMood.forColony` is ready for a later step and used nowhere yet.

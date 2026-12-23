@@ -198,6 +198,13 @@ public final class Sieges {
         }
     }
 
+    /** Vehicles a town's siege camps are assembling now. */
+    public static int assembling(MinecraftServer server, UUID town) {
+        int n = 0;
+        for (Siege s : Data.get(server).sieges.values()) if (town.equals(s.town)) n += s.builds.size();
+        return n;
+    }
+
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Siege> sieges = new LinkedHashMap<>();

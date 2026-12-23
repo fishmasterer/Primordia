@@ -399,8 +399,8 @@ public final class VehicleFrameTests {
         check("a rough landing costs a tenth, a smooth or slow one nothing", AirRules.landed(40, 40, 6, false) == 36 && AirRules.landed(40, 40, 6, true) == 40 && AirRules.landed(40, 40, 4, false) == 40);
         check("and never the last tenth", AirRules.landed(5, 40, 12, false) == 4 && AirRules.landed(3, 40, 12, false) == 3);
 
-        List<AirRules.Shut> sky = List.of(AirRules.over(0, 0, 40, false));
-        check("a city's sky is shut to 24 blocks outside its wall, and to the wall for who besieges it", AirRules.shut(sky, 63, 0) && !AirRules.shut(sky, 64, 0) && !AirRules.shut(List.of(AirRules.over(0, 0, 40, true)), 41, 0));
+        List<AirRules.Shut> sky = List.of(AirRules.over(0, 0, 44, false));
+        check("a city's sky is shut to 20 blocks outside its wall, and to the wall for who besieges it", AirRules.shut(sky, 63, 0) && !AirRules.shut(sky, 64, 0) && !AirRules.shut(List.of(AirRules.over(0, 0, 40, true)), 41, 0));
         double[] by = AirRules.slide(sky, 64.2, 10, -0.6, 0.3);
         check("it slides along the edge", Math.abs(64.2 + by[0] - 64) < 1e-9 && by[1] == 0.3);
         by = AirRules.slide(sky, -10, -64.1, 0.2, 0.5);

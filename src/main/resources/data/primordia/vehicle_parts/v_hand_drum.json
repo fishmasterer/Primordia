@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Drum",
-  "description": "Parked within 64 blocks of a city, +1 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "description": "Parked within 24 blocks of a rival city with someone aboard, it wins over the people there. Nobody listens to it on an armed vehicle.",
   "mass": 3,
   "cost": {"#minecraft:planks": 3, "minecraft:leather": 1},
   "join": ["down"],

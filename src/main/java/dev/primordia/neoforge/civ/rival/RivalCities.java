@@ -25,6 +25,7 @@ import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.core.civ.vehicle.PreachRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -474,6 +475,37 @@ public final class RivalCities {
         if (a.joined()) joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
         if (a.forSale()) Notify.eventAll(server, members(server, t.get()), "town", "civ.trade_deals.for_sale", c.get().name());
         return a.delta();
+    }
+
+    /** How far the Influence bar of a town that doesn't hold a city can go now. */
+    public static int influenceCap(MinecraftServer server, RivalCity c, Town t) {
+        int cap = relation(server, c, t) <= RivalCityRules.HOSTILE ? RivalCityRules.HOSTILE_LOYALTY_CAP : RivalCityRules.JOIN;
+        return Contest.courtingHeld(server, c.id(), t.id()) ? Math.min(cap, dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) : cap;
+    }
+
+    /**
+     * A tick of preaching, or of drifting back: the town has {@code swayed} hundredths of a citizen there now, and its Influence
+     * bar moves by the points between. A full bar wins the city as any other gain of Influence does. Returns whether it did.
+     */
+    public static boolean preached(MinecraftServer server, UUID city, UUID town, int swayed) {
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.get(city).orElse(null);
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        if (c == null || t == null) return false;
+        long online = TownSavedData.get(server).onlineDays(town);
+        CityStanding s = data.standing(city, town, online);
+        int was = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
+        if (s.holds() || was == swayed) return false;
+        int bar = s.bar(Bar.SWAY), now = Math.max(0, Math.min(RivalCityRules.JOIN, bar + PreachRules.points(swayed, c.citizens()) - PreachRules.points(was, c.citizens())));
+        CityStanding next = s.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, swayed);
+        if (now != bar) next = next.withBar(Bar.SWAY, now).tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back");
+        boolean joins = now >= RivalCityRules.JOIN && !closed(server, city, town);
+        if (joins) next = next.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, 0)
+                .won(new CityStanding.Held(HeldKind.KINDRED, online, seatFree(server, city), true), RivalCityRules.JOIN);
+        data.put(next);
+        if (now != bar) NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, now - bar, joins ? next.loyalty() : now, LoyaltySource.PREACHING.name(), joins ? "" : Bar.SWAY.name()));
+        if (joins) joined(server, c, t, HeldKind.KINDRED);
+        return joins;
     }
 
     /** An event change to the relation meter, logged for the card. */

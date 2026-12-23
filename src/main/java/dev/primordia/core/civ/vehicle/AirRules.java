@@ -34,8 +34,8 @@ public final class AirRules {
     public static final double GLIDE = 4;
     /** Landing faster than this away from a road or water costs this share of a whole hull, and never the last of it. */
     public static final double SOFT = 4.5, BUMP = 0.1;
-    /** Outside the wall of a city that isn't its town's, so far is only for its own town's siege. */
-    public static final int BY_WALL = 24;
+    /** Outside the wall of a city that isn't its town's, so far is only for its own town's siege. Nearer than a vehicle preaches from, so that a balloon can. */
+    public static final int BY_WALL = 20;
     /** How far off a shut sky is told to the pilot's game: over 5 seconds of flight at full speed. */
     public static final int LOOK = 72;
     /** A pilot's messages may take it this much further than it flies, and save up this many ticks of it. */
