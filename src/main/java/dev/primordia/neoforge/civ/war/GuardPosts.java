@@ -203,7 +203,7 @@ public final class GuardPosts {
         else if (!postLand(p.server, t.get(), Claims.ownerAt(p.server, p.level().dimension(), pos)))
             no = "A guard post must stand on your town's land, or in a city it holds by force.";
         else if (Data.get(p.server).of(t.get().id()).size() >= cap(p.server, t.get()))
-            no = "Your town has " + cap(p.server, t.get()) + " guard posts, its most. Each Barracks gives " + TownEffects.GUARDS_PER_BARRACKS + ".";
+            no = "Your town has " + cap(p.server, t.get()) + " guard posts, its most. Each Barracks gives " + TownEffects.GUARDS_PER_BARRACKS + ", more once raised.";
         if (no != null) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.guard_posts.this_post_holds_no", no);
             return;

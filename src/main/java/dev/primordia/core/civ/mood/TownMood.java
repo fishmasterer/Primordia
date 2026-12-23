@@ -105,10 +105,10 @@ public final class TownMood {
      * @param beds      places to sleep in its finished Dens and Houses
      * @param idle      citizens with no job
      * @param noBuilder something is planned and nobody builds
-     * @param leisure   finished buildings, and one crier, that entertain
+     * @param leisure   finished buildings, and one crier, that entertain; a raised building counts for more than one
      * @param civic     lamps, banners, flowers and monuments, and the town's Fountains, Statues and Gardens, counted by {@link #civicCount}
      */
-    public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, int leisure, Civic civic, boolean walls) {}
+    public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls) {}
 
     /** Decorations in a town: {@code all} of them, and how many {@code count} with no more than a few of a kind. */
     public record Civic(int all, int count) {
@@ -169,10 +169,10 @@ public final class TownMood {
     }
 
     /** Below one for every ten citizens it can't be positive; at or past that, each adds. */
-    private static Row leisure(int have, int citizens) {
+    private static Row leisure(double have, int citizens) {
         int need = (int) (citizens / LEISURE_CITIZENS.get());
         double v = have < need ? (have - need) * LEISURE_EACH.get() : have * LEISURE_EACH.get();
-        return new Row(Source.LEISURE, clamp(v, LEISURE_LEAST.whole(), LEISURE_MOST.whole()), have, need);
+        return new Row(Source.LEISURE, clamp(v, LEISURE_LEAST.whole(), LEISURE_MOST.whole()), (int) have, need);
     }
 
     private static int clamp(double v, int least, int most) {

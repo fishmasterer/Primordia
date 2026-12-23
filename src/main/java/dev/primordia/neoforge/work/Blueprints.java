@@ -66,7 +66,22 @@ public final class Blueprints {
     /** Town forms beyond the plain ones (a colour of its own, a kind of House, a third storey), made the first time one is asked for. */
     private static final Map<String, Optional<Blueprint>> FORMS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** A raised building's blueprint and the level 1 one it was made from: made again when a reload brings another. */
+    private record Raised(Blueprint base, Blueprint made) {}
+
+    private static final Map<String, Raised> RAISED = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static Optional<Blueprint> get(String id) {
+        int level = dev.primordia.core.civ.BuildingLevels.levelOf(id);
+        if (level == 1) return plain(id);
+        Optional<Blueprint> base = plain(dev.primordia.core.civ.BuildingLevels.baseOf(id));
+        if (base.isEmpty()) return base;
+        Raised r = RAISED.get(id);
+        if (r == null || r.base() != base.get()) RAISED.put(id, r = new Raised(base.get(), dev.primordia.core.civ.BuildingLevels.dress(base.get(), level)));
+        return Optional.of(r.made());
+    }
+
+    private static Optional<Blueprint> plain(String id) {
         Optional<Blueprint> known = REGISTRY.get(id);
         if (known.isPresent() || id == null || !id.startsWith(dev.primordia.core.civ.TownForms.PREFIX)) return known;
         Optional<Blueprint> made = FORMS.get(id);

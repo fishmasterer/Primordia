@@ -121,7 +121,9 @@ public final class HutStakePreview {
         var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
         var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), plan::isTaken, ground.getY(),
                 dev.primordia.neoforge.civ.TownBuildings.turnOf(held));
-        Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint());
+        Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(kind.id.equals(held.get(dev.primordia.neoforge.civ.TownBuildings.PACKED.get()))
+                ? dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), dev.primordia.neoforge.civ.TownBuildings.packedLevel(held)) : site.blueprint());
+        var built = plan.on(plot.get());
         boolean ok = plot.get().ex() < plan.rings() && plot.get().ez() < plan.rings() && !plan.isTaken(plot.get());
         PoseStack pose = e.getPoseStack();
         Vec3 cam = e.getCamera().getPosition();
@@ -144,7 +146,7 @@ public final class HutStakePreview {
         if (ok && bp.isPresent()) GhostBlocks.render(pose, cam, ghosts(bp.get(), origin, turns, mc, false), GhostBlocks.ALPHA);
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, (bp.map(Blueprint::sizeY).orElse(3)) + 0.8, 0),
                 ok ? kind.displayName + ": " + kind.materials + " materials" + (kind.wealth > 0 ? ", " + kind.wealth + " wealth" : "")
-                        : plan.isTaken(plot.get()) ? "This plot is built on" : "Past your town's edge", ok ? 0xFFFFE7A3 : 0xFFFF8060);
+                        : built.isPresent() ? stands(built.get(), kind) : "Past your town's edge", ok ? 0xFFFFE7A3 : 0xFFFF8060);
         if (!ok) return;
         var placed = plan.placed();
         double y = (bp.map(Blueprint::sizeY).orElse(3)) + 0.5;
@@ -162,8 +164,14 @@ public final class HutStakePreview {
         }
     }
 
-    private static String signed(int n) {
-        return (n > 0 ? "+" : "") + n;
+    /** What a built plot says: what stands there, and that the same blueprint raises it. */
+    private static String stands(dev.primordia.core.civ.TownBuilding.Placed b, dev.primordia.core.civ.TownBuilding held) {
+        String is = b.kind().displayName + (b.level() > 1 ? ", level " + b.level() : "");
+        return b.kind() == held && dev.primordia.core.civ.BuildingLevels.next(held, b.level()).isPresent() ? is + ": use it here to raise it" : is + " stands here";
+    }
+
+    private static String signed(double n) {
+        return (n > 0 ? "+" : "") + (n == Math.rint(n) ? String.valueOf((int) n) : String.valueOf(n));
     }
 
     /**

@@ -3,7 +3,7 @@ package dev.primordia.core.civ;
 import java.util.Optional;
 
 /**
- * The town's buildings at level 1 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
+ * The town's buildings, with their price and effect at level 1; {@link BuildingLevels} has levels 2 and 3 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
  * districts). Each fills one 7x7 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
  * in {@code data/primordia/blueprints/town_<id>.json}. Playhouse, Works, House and Watchtower keep Spore's order of cost
  * in materials (2 to 3 to 4 to 5 for entertainment, factory, house and turret), as the Temple and Workshop do; wealth is
@@ -76,11 +76,16 @@ public enum TownBuilding {
      * a wrecked building is not {@code done} until repaired).
      *
      * @param from the blueprint it is being rebuilt from, or "" when nothing is changing: while its citizens turn a
-     *             finished building into another look, or raise a House, it keeps counting
+     *             finished building into another look, or raise it, it keeps counting
+     * @param level 1 to 3 ({@link BuildingLevels}): what it does now. While it is raised it stays at the level it had
      */
-    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing, String from) {
+    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing, String from, int level) {
+        public Placed {
+            level = BuildingLevels.clamp(kind, level);
+        }
+
         public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing) {
-            this(kind, plot, order, done, ward, repairing, "");
+            this(kind, plot, order, done, ward, repairing, "", 1);
         }
 
         public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done) {
@@ -92,12 +97,21 @@ public enum TownBuilding {
         }
 
         public Placed finished() {
-            return new Placed(kind, plot, order, true, ward, false);
+            return finished(level);
+        }
+
+        /** Finished, and standing at {@code level}. */
+        public Placed finished(int level) {
+            return new Placed(kind, plot, order, true, ward, false, "", level);
+        }
+
+        public Placed atLevel(int level) {
+            return new Placed(kind, plot, order, done, ward, repairing, from, level);
         }
 
         /** Being rebuilt by the work order {@code to} from the blueprint it stands in now. */
         public Placed refit(java.util.UUID to, String standing) {
-            return new Placed(kind, plot, to, true, ward, false, standing);
+            return new Placed(kind, plot, to, true, ward, false, standing, level);
         }
 
         public boolean refitting() {
@@ -109,7 +123,7 @@ public enum TownBuilding {
          * plot, and {@code repairing} marks it as a repair, not a new building.
          */
         public Placed damaged() {
-            return new Placed(kind, plot, order, false, ward, true);
+            return new Placed(kind, plot, order, false, ward, true, "", level);
         }
 
         /** The plots it stands on: its ward's four when it fills one, else its own. */
