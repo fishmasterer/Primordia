@@ -95,10 +95,13 @@ public final class Catalogues {
     /** How often a player's surroundings are looked over, in ticks, and how far. */
     static final int EVERY = 40;
     static final double SHIP_RANGE = 64, OUTFIT_RANGE = 16;
-    static final int BUILDING_RANGE = 24;
+    static final int BUILDING_RANGE = 24, BUILDINGS_AGAIN = 8;
 
     private static final ServerScoped<Map<UUID, Long>> lastShare = ServerScoped.of(HashMap::new); // memory-only: a minute long
     private static final ServerScoped<Map<UUID, Long>> lastAsked = ServerScoped.perPlayer(HashMap::new); // memory-only: a second long
+
+    private static final ServerScoped<Map<UUID, Long>> lastLook = ServerScoped.perPlayer(HashMap::new); // memory-only: a moment long
+    private static final ServerScoped<Map<UUID, net.minecraft.core.GlobalPos>> lastBuildings = ServerScoped.perPlayer(HashMap::new); // memory-only: where buildings were last looked for
 
     // ---- saved -------------------------------------------------------------------------------------------------
 
@@ -176,7 +179,7 @@ public final class Catalogues {
 
     /** Client to server: what a player does on the Catalogue tab, to the card with this id. */
     public record Act(String what, String id) implements CustomPacketPayload {
-        public static final String OPEN = "open", FAVOURITE = "favourite", SHARE = "share", REMOVE = "remove", PLAN = "plan";
+        public static final String OPEN = "open", FAVOURITE = "favourite", SHARE = "share", REMOVE = "remove", PLAN = "plan", LOOK = "look";
         public static final Type<Act> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "catalogue_act"));
         public static final StreamCodec<ByteBuf, Act> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(16), Act::what, ByteBufCodecs.stringUtf8(256), Act::id, Act::new);
@@ -185,7 +188,17 @@ public final class Catalogues {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Server to client: the whole tab, when it is opened and after a change. */
+    /** Server to client: the design code of one card, asked for when it is looked at. */
+    public record Look(String id, String code) implements CustomPacketPayload {
+        public static final Type<Look> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "catalogue_look"));
+        public static final StreamCodec<ByteBuf, Look> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(256), Look::id, ByteBufCodecs.STRING_UTF8, Look::code, Look::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server to client: the whole tab, when it is opened and after a change. Design codes are left out: see {@link Look}. */
     public record Pages(CompoundTag pages) implements CustomPacketPayload {
         public static final Type<Pages> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "catalogue"));
         public static final StreamCodec<ByteBuf, Pages> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Pages::new, Pages::pages);
@@ -198,17 +211,30 @@ public final class Catalogues {
         modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> {
             var r = e.registrar("1");
             r.playToClient(Pages.TYPE, Pages.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.JournalCatalogue.receive(msg.pages())));
+            r.playToClient(Look.TYPE, Look.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.JournalCatalogue.receive(msg)));
             r.playToServer(Act.TYPE, Act.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p && inTime(p, msg)) act(p, msg); }));
         });
         WorldClock.everyPlayer(EVERY, Catalogues::look);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> e.getDispatcher().register(
+                net.minecraft.commands.Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(net.minecraft.commands.Commands.literal("shelf")
+                        .then(net.minecraft.commands.Commands.literal("clear").then(net.minecraft.commands.Commands.argument("player", net.minecraft.commands.arguments.GameProfileArgument.gameProfile())
+                                .executes(c -> {
+                                    int n = 0;
+                                    for (var who : net.minecraft.commands.arguments.GameProfileArgument.getGameProfiles(c, "player")) n += clear(c.getSource().getServer(), who.getId());
+                                    int took = n;
+                                    c.getSource().sendSuccess(() -> Notify.text("catalogue.cleared", took), true);
+                                    return n;
+                                }))))));
     }
 
-    /** Every act sends the whole tab back, so a client may not ask faster than a person clicks. */
+    /** An act may send the whole tab back, so a client may not ask faster than a person clicks. */
     private static boolean inTime(ServerPlayer p, Act a) {
+        boolean look = a.what().equals(Act.LOOK);
+        var asked = (look ? lastLook : lastAsked).get();
         long now = p.server.getTickCount();
-        Long last = lastAsked.get().get(p.getUUID());
-        if (last != null && now - last < (a.what().equals(Act.OPEN) ? 20 : 4)) return false;
-        lastAsked.get().put(p.getUUID(), now);
+        Long last = asked.get(p.getUUID());
+        if (last != null && now - last < (look ? 3 : a.what().equals(Act.OPEN) ? 20 : 4)) return false;
+        asked.put(p.getUUID(), now);
         return true;
     }
 
@@ -219,6 +245,7 @@ public final class Catalogues {
             case Act.SHARE -> share(p, a.id());
             case Act.REMOVE -> remove(p, a.id());
             case Act.PLAN -> plan(p, a.id());
+            case Act.LOOK -> find(p, a.id()).ifPresent(c -> Net.send(p, new Look(c.id(), c.look())));
             default -> { }
         }
     }
@@ -250,6 +277,10 @@ public final class Catalogues {
                 note(p, vehicle(v.design(), v.town() == null ? "" : townName(p.server, v.town()), ours(p, v.town()), where, day));
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(OUTFIT_RANGE)))
             if (e.isAlive() && (e == p || p.hasLineOfSight(e))) outfit(e, e == p, where, day).ifPresent(c -> note(p, c));
+        // The buildings only again once they have walked on: it goes through every one the world has.
+        net.minecraft.core.GlobalPos last = lastBuildings.get().get(p.getUUID());
+        if (last != null && last.dimension() == level.dimension() && last.pos().closerThan(p.blockPosition(), BUILDINGS_AGAIN)) return;
+        lastBuildings.get().put(p.getUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), p.blockPosition()));
         buildings(p, where, day);
     }
 
@@ -340,7 +371,7 @@ public final class Catalogues {
         String look = String.join(";", worn);
         List<Fact> facts = new ArrayList<>(List.of(new Fact("pieces", String.valueOf(worn.size()))));
         points.forEach((stat, n) -> facts.add(new Fact(stat.id, String.valueOf(n))));
-        return Optional.of(new Card(Kind.OUTFIT, Catalogue.idOf(Kind.OUTFIT, look), "", e.getName().getString(), where, day, look, mine, facts));
+        return Optional.of(new Card(Kind.OUTFIT, "outfit:" + e.getUUID(), "", e.getName().getString(), where, day, look, mine, facts));
     }
 
     private static Card creature(String id, String name, Genome body, String maker, String where, long day, boolean mine, List<Fact> facts) {
@@ -413,10 +444,11 @@ public final class Catalogues {
         send(p);
     }
 
-    /** A card this player may see: one of theirs, else one on the shelf. */
+    /** A card this player may see: one they made, else one on the shelf (under its clean name), else one they have met. */
     private static Optional<Card> find(ServerPlayer p, String id) {
-        return cards(p).stream().filter(c -> c.id().equals(id)).findFirst().or(() -> !shelfOn() ? Optional.empty()
-                : Data.get(p.server).get().shelf().stream().map(Shared::card).filter(c -> c.id().equals(id)).findFirst());
+        Optional<Card> own = cards(p).stream().filter(c -> c.id().equals(id)).findFirst();
+        return own.filter(Card::made).or(() -> !shelfOn() ? Optional.empty()
+                : Data.get(p.server).get().shelf().stream().map(Shared::card).filter(c -> c.id().equals(id)).findFirst()).or(() -> own);
     }
 
     static boolean shelfOn() {
@@ -441,7 +473,7 @@ public final class Catalogues {
             // Looked at again: the filter may take a while, and the shelf may have changed.
             Data d = Data.get(p.server);
             if (Catalogue.refusal(shelfOn(), mine, me, d.get().shelf(), Long.MAX_VALUE).isPresent()) return;
-            d.update(b -> b.with(WorldCodecs.plus(b.shelf(), new Shared(out, me))));
+            d.update(b -> b.with(Catalogue.shelve(b.shelf(), new Shared(out, me))));
             Notify.bar(p, Notify.Tone.NEWS, "catalogue.shared", out.name());
             send(p);
         }, p.server);
@@ -457,6 +489,14 @@ public final class Catalogues {
             default -> c.look();
         };
         return new Card(c.kind(), c.id(), name, author, "", c.day(), look, false, c.facts());
+    }
+
+    /** Takes everything a player shared off the shelf. Returns how many. */
+    static int clear(MinecraftServer server, UUID owner) {
+        Data d = Data.get(server);
+        int before = d.get().shelf().size();
+        d.update(b -> b.with(b.shelf().stream().filter(s -> !s.owner().equals(owner.toString())).toList()));
+        return before - d.get().shelf().size();
     }
 
     static boolean remove(ServerPlayer p, String id) {
@@ -496,9 +536,15 @@ public final class Catalogues {
         return t;
     }
 
+    /** Whether a kind is drawn from a design's code. */
+    public static boolean coded(Kind k) {
+        return k.design || k == Kind.EMPIRE;
+    }
+
     private static ListTag list(List<Card> cards) {
         ListTag out = new ListTag();
-        for (Card c : cards) Data.CARD.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, c).result().ifPresent(out::add);
+        // Codes run to thousands of letters each, and one message may only be so long: a card's comes when it is opened.
+        for (Card c : cards) Data.CARD.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, coded(c.kind()) ? c.withLook("") : c).result().ifPresent(out::add);
         return out;
     }
 
@@ -524,6 +570,21 @@ public final class Catalogues {
 
     public static void forTestsLook(ServerPlayer p) {
         look(p);
+    }
+
+    /** Fills the shelf with this design, over and over, as other players' (or puts back what was there). */
+    public static List<Shared> forTestsShelf(MinecraftServer server, List<Shared> next) {
+        List<Shared> was = Data.get(server).get().shelf();
+        Data.get(server).update(b -> b.with(next));
+        return was;
+    }
+
+    public static int forTestsClear(MinecraftServer server, UUID owner) {
+        return clear(server, owner);
+    }
+
+    public static Optional<String> forTestsCode(ServerPlayer p, String id) {
+        return find(p, id).map(Card::look);
     }
 
     public static void forTestsRested(ServerPlayer p) {

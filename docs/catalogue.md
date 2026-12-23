@@ -17,9 +17,10 @@ A client is only ever sent cards for what its player has met or made, so nothing
 | Empire | Your town has dealt with it | relations |
 | Relic | Found by your team | relics |
 
-Players are looked over every 2 seconds. World data `primordia_catalogue` (save format `catalogue` v1) holds each player's
+Players are looked over every 2 seconds, and buildings only once they have walked 8 blocks on. The tab is sent without
+design codes; a card's code comes when it is opened, so a full shelf stays far under the message limit. World data `primordia_catalogue` (save format `catalogue` v1) holds each player's
 cards and favourites, and the shelf. It keeps 60 cards of a kind; past that the oldest goes that is neither yours nor a
-favourite. A design met twice is one card: its id is a hash of its share code. Rival tribes' camps get no hut cards, as
+favourite. An outfit's card is its wearer's, and changes with what they wear. A design met twice is one card: its id is a hash of its share code. Rival tribes' camps get no hut cards, as
 their huts aren't built from the blueprints ours are.
 
 ## What a card does
@@ -39,8 +40,9 @@ a crafting table.
 A list of designs for the whole server. Nothing is on it until its maker presses Share. Rules:
 
 - Only a creature, vehicle or ship you made; the client names a card and the server uses its own copy.
-- 20 a player, and one a minute. Names pass the server's text filter, as chat does. Where it was seen is left off.
+- 20 a player, one a minute, and 200 for the whole server. A full shelf drops the oldest design of whoever has the most. Names pass the server's text filter, as chat does. Where it was seen is left off.
 - Its maker or an operator can take it down (an operator's is logged).
+  `/primordia shelf clear <player>` takes down everything a player shared.
 - The server option `sharedShelf` turns it off: nothing can be shared and nothing is sent. What was on it is kept.
 
 `-Pshots=catalogue` takes a picture of one card of each kind from the title screen; the release scene has it too.

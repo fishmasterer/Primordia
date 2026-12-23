@@ -2867,7 +2867,7 @@ public class JournalScreen extends Screen {
             drawWrapped(g, Tidepool.tr(JournalCatalogue.onShelf() ? "journal.catalogue.how_shelf" : "journal.catalogue.how"), pageX(), y, pageW(), T.muted());
             return;
         }
-        var c = cards.get(Math.min(selected, cards.size() - 1));
+        var c = JournalCatalogue.coded(cards.get(Math.min(selected, cards.size() - 1)));
         int x = pageX(), w = pageW(), y = pageTitle(g, JournalCatalogue.name(c), Tidepool.tr("journal.catalogue.kind." + c.kind().id));
         int pw = 96, ph = 80;
         T.card(g, x, y, pw, ph);

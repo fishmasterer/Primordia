@@ -1,7 +1,9 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.journal.Catalogue;
 import dev.primordia.core.journal.Catalogue.Card;
 import dev.primordia.core.journal.Catalogue.Kind;
+import dev.primordia.core.journal.Catalogue.Shared;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
@@ -20,6 +22,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.UUID;
 
 /** The journal's Catalogue: what gets a card, and who may put what on the shared shelf. */
 @GameTestHolder(Primordia.MODID)
@@ -85,6 +88,28 @@ public final class CatalogueGameTests {
                     Catalogues.forTestsAct(a, Catalogues.Act.REMOVE, on.id());
                     helper.assertTrue(shelf(b).stream().noneMatch(c -> c.id().equals(mine.id())), "Its owner does");
                 }).thenSucceed();
+    }
+
+    /** The longest codes there may be, on a full shelf, still go in one message with plenty to spare. */
+    @GameTest(template = "floor", batch = "catalogue_full_shelf", timeoutTicks = 60)
+    public static void catalogueFullShelfFitsInOneMessage(GameTestHelper helper) {
+        ServerPlayer a = player(helper, 1);
+        UUID other = UUID.randomUUID();
+        List<Shared> full = new java.util.ArrayList<>();
+        for (int i = 0; i < Catalogue.SHELF; i++)
+            full.add(new Shared(new Card(Kind.SHIP, "ship:test" + i, "A ship with a long name", "Somebody", "", 1, "x".repeat(ShipLayout.MAX_CODE), false,
+                    List.of(new Catalogue.Fact("class", "C"), new Catalogue.Fact("hull", "1000"), new Catalogue.Fact("speed", "10"))), other.toString()));
+        List<Shared> was = Catalogues.forTestsShelf(helper.getLevel().getServer(), full);
+        try {
+            var buf = io.netty.buffer.Unpooled.buffer();
+            Catalogues.Pages.STREAM_CODEC.encode(buf, new Catalogues.Pages(Catalogues.forTestsPage(a)));
+            helper.assertTrue(shelf(a).size() == Catalogue.SHELF && buf.readableBytes() < 256 * 1024, "The whole tab is " + buf.readableBytes() + " bytes");
+            helper.assertTrue(shelf(a).getFirst().look().isEmpty() && Catalogues.forTestsCode(a, "ship:test0").orElse("").length() == ShipLayout.MAX_CODE, "A code comes with its own card only");
+            helper.assertTrue(Catalogues.forTestsClear(helper.getLevel().getServer(), other) == Catalogue.SHELF && shelf(a).isEmpty(), "An operator clears a player's shelf");
+        } finally {
+            Catalogues.forTestsShelf(helper.getLevel().getServer(), was);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "floor", timeoutTicks = 60)

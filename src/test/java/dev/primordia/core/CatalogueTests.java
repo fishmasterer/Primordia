@@ -57,6 +57,9 @@ public final class CatalogueTests {
         check("the ones they made and like stay, the oldest others go", known.containsKey(mine.id()) && known.containsKey(liked.id())
                 && !known.containsKey(Catalogue.idOf(Kind.SHIP, "s0")) && known.containsKey(Catalogue.idOf(Kind.SHIP, "s" + (Catalogue.KEEP + 19))));
         check("another kind has its own room", Catalogue.remember(known, card(Kind.VEHICLE, "v", "V", "", false), favourites).size() == Catalogue.KEEP + 1);
+        Card worn = new Card(Kind.OUTFIT, "outfit:ash", "", "Ash", "", 1, "red", false), changed = new Card(Kind.OUTFIT, "outfit:ash", "", "Ash", "", 2, "blue", false);
+        Map<String, Card> outfits = Catalogue.remember(Catalogue.remember(Map.of(), worn, Set.of()), changed, Set.of());
+        check("one outfit for each wearer, as last seen", outfits.size() == 1 && outfits.get("outfit:ash").equals(changed));
         Set<String> f = Set.of();
         for (int i = 0; i < Catalogue.FAVOURITES + 5; i++) f = Catalogue.toggle(f, "x" + i);
         check("favourites have a limit, and one can always be taken off", f.size() == Catalogue.FAVOURITES && Catalogue.toggle(f, "x0").size() == Catalogue.FAVOURITES - 1);
@@ -95,6 +98,12 @@ public final class CatalogueTests {
         for (int i = 0; i < Catalogue.SHARED_EACH; i++) full.add(new Shared(card(Kind.SHIP, "f" + i, "F", "Me", true), "me"));
         check("not past their share", Catalogue.refusal(true, mine, "me", full, Long.MAX_VALUE).equals(Optional.of(Refusal.FULL)));
         check("which is nobody else's", Catalogue.refusal(true, mine, "you", full, Long.MAX_VALUE).isEmpty());
+        List<Shared> crowd = new ArrayList<>();
+        crowd.add(new Shared(card(Kind.SHIP, "few", "Few", "Few", true), "few"));
+        for (int i = 1; i < Catalogue.SHELF; i++) crowd.add(new Shared(card(Kind.SHIP, "c" + i, "C", "", true), "p" + i % 11));
+        List<Shared> next = Catalogue.shelve(crowd, new Shared(mine, "me"));
+        check("a full shelf drops the oldest of whoever has the most", next.size() == Catalogue.SHELF && next.getFirst().owner().equals("few")
+                && next.getLast().card().equals(mine) && !next.contains(crowd.get(1)));
         Shared s = new Shared(mine, "me");
         check("the owner or an operator takes it down, nobody else", Catalogue.mayRemove(s, "me", false) && Catalogue.mayRemove(s, "you", true) && !Catalogue.mayRemove(s, "you", false));
     }

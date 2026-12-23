@@ -5853,6 +5853,7 @@
  "primordia.msg.catalogue.refused.full": "You have %s designs on the shared shelf. Take one down first.",
  "primordia.msg.catalogue.refused.too_soon": "Wait a minute before you share another design.",
  "primordia.msg.catalogue.shared": "%s is on the shared shelf.",
+ "primordia.msg.catalogue.cleared": "Took %s designs off the shared shelf.",
  "primordia.msg.catalogue.unshared": "%s is off the shared shelf.",
  "primordia.ui.journal.relics.tab": "Relics",
  "primordia.ui.journal.relics.list": "Sets",

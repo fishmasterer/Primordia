@@ -64,6 +64,10 @@ public final class Catalogue {
             this(kind, id, name, maker, where, day, look, made, List.of());
         }
 
+        public Card withLook(String l) {
+            return new Card(kind, id, name, maker, where, day, l, made, facts);
+        }
+
         public Card withFacts(List<Fact> f) {
             return new Card(kind, id, name, maker, where, day, look, made, f);
         }
@@ -84,12 +88,13 @@ public final class Catalogue {
 
     /**
      * The remembered cards with one more. A card already there stays as it was first met, unless the player has since
-     * turned out to be its maker. Past {@link #KEEP} of a kind the oldest that is neither made by them nor a favourite goes; when all are,
+     * turned out to be its maker, or it is an outfit and its wearer has changed. Past {@link #KEEP} of a kind the oldest that is neither made by them nor a favourite goes; when all are,
      * the new one is not kept, unless they made it.
      */
     public static Map<String, Card> remember(Map<String, Card> known, Card card, Set<String> favourites) {
         Card old = known.get(card.id());
-        if (old != null && (old.made() || !card.made())) return known;
+        // An outfit's card is its wearer's: it changes with what they wear.
+        if (old != null && (card.kind() == Kind.OUTFIT ? old.look().equals(card.look()) : old.made() || !card.made())) return known;
         Map<String, Card> out = new LinkedHashMap<>(known);
         out.put(card.id(), card);
         if (old != null || out.values().stream().filter(c -> c.kind() == card.kind()).count() <= KEEP) return out;
@@ -137,6 +142,8 @@ public final class Catalogue {
 
     /** Designs one player may have on the shelf at once, and the ticks between two sharings. */
     public static final int SHARED_EACH = 20, SHARE_EVERY = 20 * 60;
+    /** Designs on the whole server's shelf. */
+    public static final int SHELF = 200;
 
     /** A design a player chose to share: its card as others see it, and whose it is. */
     public record Shared(Card card, String owner) {}
@@ -156,6 +163,25 @@ public final class Catalogue {
         if (shelf.stream().anyMatch(s -> s.card().id().equals(card.id()))) return Optional.of(Refusal.ALREADY);
         if (shelf.stream().filter(s -> s.owner().equals(player)).count() >= SHARED_EACH) return Optional.of(Refusal.FULL);
         return since < SHARE_EVERY ? Optional.of(Refusal.TOO_SOON) : Optional.empty();
+    }
+
+    /**
+     * The shelf with one more on it. A full one makes room by dropping the oldest design of whoever has the most there, so
+     * nobody's few are pushed out by somebody's many.
+     */
+    public static List<Shared> shelve(List<Shared> shelf, Shared s) {
+        List<Shared> out = new ArrayList<>(shelf);
+        out.add(s);
+        while (out.size() > SHELF) {
+            Map<String, Integer> each = new LinkedHashMap<>();
+            for (Shared x : out) each.merge(x.owner(), 1, Integer::sum);
+            int most = java.util.Collections.max(each.values());
+            for (int i = 0; i < out.size(); i++) if (each.get(out.get(i).owner()) == most) {
+                out.remove(i);
+                break;
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** Whether a player may take a design off the shelf: their own, or anyone's for an operator. */

@@ -92,11 +92,32 @@ public final class JournalCatalogue {
         if (filter >= filters()) filter = 0;
     }
 
+    /** Codes the server has sent, by card. */
+    private static final Map<String, String> CODES = new java.util.HashMap<>();
+    private static long codeAskedAt;
+
+    public static void receive(Catalogues.Look l) {
+        CODES.put(l.id(), l.code());
+    }
+
+    /** A card with its design's code, which is asked for the first time the card is looked at; "" until it comes. */
+    static Card coded(Card c) {
+        if (!Catalogues.coded(c.kind()) || !c.look().isEmpty()) return c;
+        String code = CODES.get(c.id());
+        if (code != null) return c.withLook(code);
+        if (Util.getMillis() - codeAskedAt > 250 && Minecraft.getInstance().getConnection() != null) {
+            codeAskedAt = Util.getMillis();
+            send(Catalogues.Act.LOOK, c.id());
+        }
+        return c;
+    }
+
     /** Leaving a world: the next one's cards are its own. */
     static void forget() {
         cards = shelf = List.of();
         favourites = Set.of();
         shelfOn = operator = asked = false;
+        CODES.clear();
         shown = null;
     }
 
@@ -181,11 +202,10 @@ public final class JournalCatalogue {
         Optional<Card> shared = shelf.stream().filter(s -> s.id().equals(c.id())).findFirst();
         // A design of someone else's can be copied only once they have shared it.
         if (c.kind().design && (c.made() || shared.isPresent())) {
-            String look = shared.filter(s -> !c.made()).map(Card::look).orElse(c.look());
             if (c.kind() == Kind.SHIP) out.add(new Action("plan", () -> send(Catalogues.Act.PLAN, c.id())));
-            if (c.kind() == Kind.CREATURE) out.add(new Action("keep", () -> genome(c).ifPresent(g -> say(DesignLibrary.keep(dev.primordia.core.genome.GenomeEdits.withName(g, c.name())) ? "kept" : "not_kept"))));
-            out.add(new Action("copy", () -> {
-                Minecraft.getInstance().keyboardHandler.setClipboard(look);
+            if (c.kind() == Kind.CREATURE && !c.look().isEmpty()) out.add(new Action("keep", () -> genome(c).ifPresent(g -> say(DesignLibrary.keep(dev.primordia.core.genome.GenomeEdits.withName(g, c.name())) ? "kept" : "not_kept"))));
+            if (!c.look().isEmpty()) out.add(new Action("copy", () -> {
+                Minecraft.getInstance().keyboardHandler.setClipboard(c.look());
                 say("copied." + c.kind().id);
             }));
             if (shared.isPresent() && (shared.get().made() || operator)) out.add(new Action("remove", () -> send(Catalogues.Act.REMOVE, c.id())));
@@ -228,6 +248,7 @@ public final class JournalCatalogue {
     /** The thing on a card, turning slowly, plus however far it has been dragged. */
     static void model(GuiGraphics g, Card c, int x0, int y0, int x1, int y1, float dragged) {
         float yaw = BlueprintPreview.yaw(dragged);
+        if (c.look().isEmpty() && c.kind() != Kind.PLANET) return;
         switch (c.kind()) {
             case CREATURE, EMPIRE -> genome(c).ifPresent(b -> CreaturePortrait.draw(g, b, x0, y0, x1, y1, yaw, 12, true,
                     new dev.primordia.core.look.FaceInput(0, 0, c.id().hashCode(), false, false)));
