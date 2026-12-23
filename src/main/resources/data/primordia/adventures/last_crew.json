@@ -1,0 +1,26 @@
+{
+  "name": "The Last of the Crew",
+  "text": "One of a wreck's crew is still alive in it. Whatever brought the ship down is still about.",
+  "site": "wreck",
+  "dna": 110,
+  "pay": 32,
+  "gear": "pack_caller",
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "defend",
+      "who": "the survivor's shelter",
+      "seconds": 60,
+      "foes": 2,
+      "strength": 40
+    },
+    {
+      "act": "escort",
+      "who": "the survivor",
+      "distance": 60,
+      "foes": 2
+    }
+  ]
+}

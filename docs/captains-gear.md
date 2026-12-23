@@ -19,6 +19,7 @@ weapon parts: beam organ, stun gland and the rest), so gear has no weapon slot.
 
 - **Badges**: each tier of a badge gives that tier of its piece, once. It improves the one you wear or carry, or comes as an
   item. Badges earned before this was built count.
+- **Adventures** (`docs/adventures.md`): the first time a captain finishes some of them, the next tier of a piece, up to tier II.
 - **Empires**: the Shipyard topic sells one kind for each temperament, tier I at a standing of 20 and tier II at 40, for 1
   and 2 licences' money. Tier III is only earned: the item names its earner and fits nobody else.
 

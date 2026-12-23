@@ -152,7 +152,9 @@ public final class RelicHunt {
 
     /** A player reached one of a generated planet's sites. */
     static void site(ServerPlayer p, String planetId, int index) {
-        on(p.server, planetId).stream().filter(x -> x.where() == Relics.Where.SITE && x.index() == index).findFirst().ifPresent(x -> find(p, planetId, x));
+        on(p.server, planetId).stream().filter(x -> x.where() == Relics.Where.SITE && x.index() == index).findFirst().ifPresent(x -> {
+            if (find(p, planetId, x)) Adventures.atRelic(p, planetId, index);
+        });
     }
 
     /** A player took a planet's Waymark mark. */
@@ -184,12 +186,12 @@ public final class RelicHunt {
         return false;
     }
 
-    /** Gives a team its relic from a spot, once, and never twice to one player, whichever team they are in. */
-    static void find(ServerPlayer p, String planetId, Relics.Placed x) {
+    /** Gives a team its relic from a spot, once, and never twice to one player, whichever team they are in. Returns whether it did. */
+    static boolean find(ServerPlayer p, String planetId, Relics.Placed x) {
         Record r = Voyage.Data.get(p.server).relics;
         UUID team = team(p.server, p.getUUID()), me = p.getUUID();
         String spot = planetId + "|" + x.key();
-        if (Record.had(r.spots, team, me, spot)) return;
+        if (Record.had(r.spots, team, me, spot)) return false;
         Record.mark(r.spots, team, me, spot);
         String where = Planets.get(planetId).map(Planet::name).orElse(planetId);
         boolean fresh = r.found.computeIfAbsent(team, k -> new LinkedHashMap<>()).putIfAbsent(x.relic(), where) == null;
@@ -201,6 +203,7 @@ public final class RelicHunt {
                 .detail(Component.translatable("primordia.relic." + x.relic() + ".text")).icon(item).send(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         if (fresh) settle(p, team);
+        return true;
     }
 
     /** Pays any set the team and the player have finished between them, once: not again to the team, nor to the player. */

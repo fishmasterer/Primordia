@@ -212,7 +212,7 @@ public final class Jobs {
         });
     }
 
-    private static void change(MinecraftServer server, UUID town, String giver, java.util.function.Predicate<EmpireJob> which, java.util.function.UnaryOperator<EmpireJob> how) {
+    static void change(MinecraftServer server, UUID town, String giver, java.util.function.Predicate<EmpireJob> which, java.util.function.UnaryOperator<EmpireJob> how) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireRealms.Board b = d.boards.get(Empires.key(town, giver));
         if (b == null) return;
@@ -323,6 +323,7 @@ public final class Jobs {
         EmpireGen.Realm realm = EmpireRealms.realms(server).get(giver);
         Star from = realm == null ? g.home() : g.star(realm.home()).orElseThrow();
         out.addAll(Hunts.choices(server, town, giver, here == null ? from : here, serial));
+        out.addAll(Adventures.choices(server, town, giver, from, serial));
         for (Spice s : Spice.values()) {
             if (s == Spice.DUSTROOT) continue; // only a living Fallow grows it: too much to ask
             out.add(new EmpireJob(EmpireJob.Kind.DELIVER, s.id, 2 * SpiceRules.LOT, 4 * s.base, 5));
@@ -499,12 +500,14 @@ public final class Jobs {
                         ? Planets.get(fetchFrom(j)).flatMap(planet -> PlanetLife.species(p.serverLevel(), planet).stream().filter(g -> g.id().toString().equals(fetchWhat(j))).findFirst())
                                 .map(dev.primordia.core.genome.Genome::name).orElse("?")
                         : fetchWhat(j); // the screen names the plant or spice in the player's language
+                case ADVENTURE -> Adventures.name(j);
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
             CompoundTag row = row(j, name, progress(p, town, giver, j));
             if (j.kind().hunt()) row.put("Marks", Hunts.marks(p.server, town, j));
             // Where it starts or ends, for the line that tells it.
             if (j.kind() == EmpireJob.Kind.BRING) row.putString("Where", planetName(fetchTo(j)));
+            if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));
             if (j.kind() == EmpireJob.Kind.ESCORT) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
                     .flatMap(r -> Galaxies.galaxy(p.server).star(r.home())).map(Star::name).orElse(""));
             out.add(row);

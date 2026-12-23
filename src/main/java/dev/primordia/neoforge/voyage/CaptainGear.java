@@ -332,7 +332,7 @@ public final class CaptainGear {
     }
 
     /** The tier this empire would sell the player next, or 0. */
-    private static int next(ServerPlayer p, Kind k) {
+    static int next(ServerPlayer p, Kind k) {
         int t = best(p, k) + 1;
         return t > GearRules.SOLD ? 0 : t;
     }

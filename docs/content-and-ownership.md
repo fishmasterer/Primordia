@@ -45,6 +45,8 @@ one of the coded effects (`primordia:lunge`, `primordia:roar`, `primordia:dash`;
 `ActiveAbilities.effect`), and a free key 0 to 3 (3 is taken by the built-in Spit). A file named like a built-in (`data/primordia/abilities/roar.json`)
 retunes it. Part files naming an unknown ability still load, with a warning.
 
+Adventures are content too: `data/<ns>/adventures/*.json` (`docs/adventures.md`).
+
 ## Designs players share
 
 The Catalogue's shared shelf (`docs/catalogue.md`) holds share codes of creatures, vehicles and ships. A shared design is
