@@ -404,6 +404,12 @@ public class ShipEntity extends LivingEntity {
         if (list.size() >= Combat.MOST_KNOCKED || power().of(sys) - list.size() <= 0) return false;
         list.add(tickCount + Combat.KNOCK_TICKS);
         syncKnocks();
+        if (level() instanceof ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.8, 0.5, 0.8, 0.2);
+            for (Entity e : getPassengers())
+                if (e instanceof net.minecraft.server.level.ServerPlayer sp) dev.primordia.neoforge.util.Notify.bar(sp, dev.primordia.neoforge.util.Notify.Tone.DANGER,
+                        "voyage.ship.knocked." + sys.id());
+        }
         return true;
     }
 
@@ -1276,7 +1282,10 @@ public class ShipEntity extends LivingEntity {
         // In twentieths: the panels ease between them, and every step is a message.
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
-        if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
+        if ((tickCount + getId()) % 20 == 0) {
+            if (owner == null) mendKnocks(false); // a player's ship mends with the rest of its second (ShipTools.second)
+            onSecond((ServerLevel) level());
+        }
     }
 
     // ---- landing gear and ramp (client, looks only) -----------------------------------------------------------
@@ -1386,6 +1395,16 @@ public class ShipEntity extends LivingEntity {
         setHealth(Math.max(1, Math.min(was.getHealth(), getMaxHealth())));
         entityData.set(DATA_CRIPPLED, was.crippled());
         paid = was.paid;
+        // The fight goes with it: the shield as low as it was, the knocked-out pips and the time since the last hit.
+        if (was.entityData.get(DATA_SHIELD) >= 0) setShieldPool(was.shieldPool());
+        lastHit = tickCount - (was.tickCount - was.lastHit);
+        knocks.clear();
+        was.knocks.forEach((sys, list) -> {
+            var mine = new java.util.ArrayList<Integer>();
+            for (int t : list) mine.add(tickCount + (t - was.tickCount));
+            knocks.put(sys, mine);
+        });
+        syncKnocks();
     }
 
     /** Whether an empire that only trades with its owner was paid to mend it. It holds until the hull is whole. */
@@ -1425,26 +1444,40 @@ public class ShipEntity extends LivingEntity {
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity()) || crippled()) return false;
         if (level() instanceof ServerLevel sl && ShipTools.spared(sl.getServer(), this, source.getEntity())) return false;
+        if (isInvulnerableTo(source) || isDeadOrDying()) return false; // warping, in the dry dock: nothing touches it
+        Combat.Kind kind = source instanceof ShipShot shot ? Combat.kind(shot.weapon) : Combat.Kind.PLAIN;
+        // EM harms no hull and no shield and doesn't count as a hit for mending: it knocks a pip out, the engines' first.
+        if (kind == Combat.Kind.EM) {
+            if (!(level() instanceof ServerLevel sl)) return false;
+            if (!knock(PowerSystem.ENGINES)) nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(this::knock);
+            ShipTools.lanced(sl, this, source);
+            return true;
+        }
         // A raised Ward shield's pool takes the hit first, at the weapon's rate against shields; what it can't hold
         // reaches the hull at the rate against hulls. The pool and the hull only mend once the fight has been quiet a while.
-        Combat.Kind kind = source instanceof ShipShot shot ? Combat.kind(shot.weapon) : Combat.Kind.PLAIN;
         Combat.Hit hit = Combat.hit(amount, kind, wardUp() ? shieldPool() : 0);
+        if (hit.hull() <= 0) {
+            // All on the pool: it is rate-limited as the hull is, so a swarm can't strip it faster than one shooter.
+            if (hit.shield() <= 0 || invulnerableTime > 10 || !(level() instanceof ServerLevel)) return false;
+            invulnerableTime = 20;
+            lastHit = tickCount;
+            setShieldPool(shieldPool() - hit.shield());
+            return true;
+        }
+        if (!super.hurt(source, hit.hull())) return false;
         lastHit = tickCount;
         if (hit.shield() > 0 && level() instanceof ServerLevel) {
             setShieldPool(shieldPool() - hit.shield());
             if (hit.broke()) ShipTools.shieldBroke(this);
         }
         amount = hit.hull();
-        if (level() instanceof ServerLevel sl && random.nextDouble() < Combat.knockChance(kind, amount, getMaxHealth())) {
-            Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition() : position();
-            // EM is made to stop a ship: it goes for the engines first. Anything else knocks out the system nearest the shot.
-            if (kind != Combat.Kind.EM || !knock(PowerSystem.ENGINES)) nearestSystem(from).ifPresent(this::knock);
-            if (kind == Combat.Kind.EM) ShipTools.lanced(sl, this, source);
-        }
-        if (amount <= 0) return hit.shield() > 0 || kind == Combat.Kind.EM;
-        if (!super.hurt(source, amount)) return false;
         Rides.hit(this, amount / getMaxHealth());
-        if (amount > 0 && level() instanceof ServerLevel sl) dev.primordia.neoforge.voyage.space.Warps.knocked(sl.getServer(), getUUID());
+        if (level() instanceof ServerLevel sl) {
+            dev.primordia.neoforge.voyage.space.Warps.knocked(sl.getServer(), getUUID());
+            // A hit that reached the hull may knock a pip out of the system nearest the shot.
+            if (!isDeadOrDying() && random.nextDouble() < Combat.knockChance(kind, amount, getMaxHealth()))
+                nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(this::knock);
+        }
         return true;
     }
 

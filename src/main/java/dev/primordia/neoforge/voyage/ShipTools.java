@@ -555,9 +555,10 @@ public final class ShipTools {
             }
             if (level.getGameTime() - e.getValue().since() < Combat.LOCK_TICKS) continue;
             it.remove();
-            Optional<BeltRules.Refusal> no = refusal(p, ship, ShipPart.SEEKER).filter(r -> r != BeltRules.Refusal.COOLING);
+            Optional<BeltRules.Refusal> no = refusal(p, ship, ShipPart.SEEKER);
             if (no.isPresent()) {
-                refuse(p, no.get(), ShipPart.SEEKER);
+                // Another crew member's Seeker went first: this lock waits for the next one, quietly.
+                if (no.get() != BeltRules.Refusal.COOLING) refuse(p, no.get(), ShipPart.SEEKER);
                 continue;
             }
             Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.locked_on", now.getDisplayName());

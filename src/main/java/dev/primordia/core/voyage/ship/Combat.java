@@ -21,9 +21,9 @@ public final class Combat {
      */
     public enum Kind {
         /** Light: strong on shields. */
-        LASER(1.5, 0.7),
+        LASER(1.5, 0.85),
         /** Slugs and pulses: strong on hulls. */
-        BALLISTIC(0.6, 1.3),
+        BALLISTIC(0.6, 1.15),
         /** Locks on, then chases. */
         MISSILE(1.0, 1.1),
         /** Hurts no hull and no shield: it knocks pips out of a system, to stop a ship. */
@@ -122,8 +122,8 @@ public final class Combat {
         return Math.max(0, pips - Math.max(0, knocked));
     }
 
-    /** Whether a ship whose ENGINES lost this many pips is stopped dead: all it wants, and at least one. */
+    /** Whether a ship whose ENGINES lost this many pips is stopped dead: all it wants (at most {@link #MOST_KNOCKED}), and at least one. */
     public static boolean stopped(int enginesWanted, int knocked) {
-        return knocked >= Math.max(1, enginesWanted);
+        return knocked >= Math.min(MOST_KNOCKED, Math.max(1, enginesWanted)); // a ship that wants more than can be knocked out stops at the most
     }
 }
