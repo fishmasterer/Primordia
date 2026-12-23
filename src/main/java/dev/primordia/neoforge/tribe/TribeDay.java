@@ -51,6 +51,10 @@ public final class TribeDay {
         String job = TribeRoles.roleOf(t, c.getUUID());
         Optional<RivalRaids.Raid> raid = RivalRaids.raidOn(t.id());
         boolean alarm = raid.isPresent() && raid.get().spawned();
+        if (!alarm) {
+            var square = dev.primordia.neoforge.civ.Moods.square(t.id(), c.getUUID());
+            if (square.isPresent()) return square.get();
+        }
         double days = AutoCounts.foodDays(t.food(), t.population(), TribeRules.UPKEEP_PER_MEMBER);
         boolean urgent = alarm || (!c.isBaby() && Needs.onFood(job, days));
         int i = TribeLife.indexOf(t, c.getUUID());

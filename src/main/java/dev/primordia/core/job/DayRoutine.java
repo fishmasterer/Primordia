@@ -34,7 +34,9 @@ public final class DayRoutine {
 
     /** What the routine asks of a member now. {@code WORK} hands it to its job (or free time, with no job). */
     public enum Doing {
-        WORK(""), MEAL("meal"), BREAK("break"), FIRE("fire"), SLEEP("sleep");
+        WORK(""), MEAL("meal"), BREAK("break"), FIRE("fire"), SLEEP("sleep"),
+        /** Standing in the town's square, unhappy, or at a street party there. The town's mood asks for these, not the hour. */
+        PROTEST("protest"), PARTY("party");
 
         /** The task code shown on screen ({@code primordia.ui.jobs.task.<task>}). */
         public final String task;

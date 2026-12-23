@@ -82,6 +82,23 @@ public final class TownWallLayer {
         return done;
     }
 
+    /** Whether the town's wall stands: most of the columns it may build here are up. Its chunks have to be loaded, or what was {@code before} holds. */
+    static boolean stands(MinecraftServer server, Town town, boolean before) {
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(town.hall().dim())));
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        if (level == null || !level.hasChunkAt(hall)) return before;
+        Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
+        int ground = hall.getY() - 1, may = 0, up = 0;
+        for (TownWall.Column c : work(TownBuildings.palette(server, town, level, hall), List.of(), Towns.size(server, town)).columns()) {
+            BlockPos base = new BlockPos(hall.getX() + c.x(), ground, hall.getZ() + c.z());
+            if (!level.hasChunkAt(base)) return before;
+            if (!ours(server, level, base, land) || !TownWall.buildsOn(groundAt(level, base.getX(), base.getZ(), ground))) continue;
+            may++;
+            if (c.spots().stream().allMatch(s -> TownWall.isAir(s.block()) || Building.matches(level, base.above(s.y()), s.block()))) up++;
+        }
+        return may > 0 && up >= may * 0.8;
+    }
+
     /** Whether a spot is the town's to build on: its own land or no one's. */
     static boolean ours(MinecraftServer server, ServerLevel level, BlockPos at, Claimant land) {
         Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), at);

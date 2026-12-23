@@ -211,7 +211,10 @@ public final class ClaimPosts {
         TownSavedData data = TownSavedData.get(server);
         for (Town t : data.all()) {
             boolean online = members(server, t).stream().anyMatch(id -> server.getPlayerList().getPlayer(id) != null);
-            if (online) data.tickOnlineDay(t.id());
+            if (online) {
+                data.tickOnlineDay(t.id());
+                Moods.dawn(server, t);
+            }
             pay(server, t);
         }
     }

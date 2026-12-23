@@ -263,7 +263,7 @@ public final class Towns {
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
                     town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
                     dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
-                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()));
+                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town));
         }
         Net.send(p, msg);
     }
@@ -285,7 +285,7 @@ public final class Towns {
         int players = TownChests.players(server, town);
         for (dev.primordia.core.sim.Resource r : List.of(dev.primordia.core.sim.Resource.MATERIALS, dev.primordia.core.sim.Resource.WEALTH))
             out.add(new OpenTownHallPayload.Good(r.id(), ledger.amount(r), ledger.takenToday(r, today),
-                    dev.primordia.core.civ.TownGoods.dailyCap(r, TownChests.capCitizens(server, town), players)));
+                    dev.primordia.core.civ.TownGoods.dailyCap(r, TownChests.capCitizens(server, town), players, Moods.pay(server, town))));
         return out;
     }
 
@@ -325,7 +325,7 @@ public final class Towns {
             var s = data.existing(b.city(), town);
             int dx = c.get().x() - t.hall().x(), dz = c.get().z() - t.hall().z();
             int cap = dev.primordia.core.civ.rival.AtlasView.loyaltyCap(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c.get(), t),
-                    dev.primordia.neoforge.civ.rival.RivalCities.heldByAnotherNotAtWar(server, b.city(), town)).value();
+                    dev.primordia.neoforge.civ.rival.RivalCities.heldByAnother(server, b.city(), town)).value();
             cities.add(new dev.primordia.core.civ.CivGuide.City(c.get().name(), c.get().trait(), s.map(x -> x.met()).orElse(false),
                     b.hook() != dev.primordia.core.civ.SpireRules.Hook.OUT, s.map(x -> x.loyalty()).orElse(0), cap,
                     dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, b.city(), town), guests.contains(b.city()),
@@ -478,6 +478,14 @@ public final class Towns {
             case TownHallActionPayload.RING -> {
                 if (hall.town().isPresent() && Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(hall.town().get())).isPresent()) ring(p, hall);
             }
+            case TownHallActionPayload.PARTY, TownHallActionPayload.PROMISE -> {
+                Optional<Town> town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID())
+                        .filter(t -> hall.town().filter(t.id()::equals).isPresent());
+                if (town.isEmpty()) return;
+                if (action == TownHallActionPayload.PARTY) Moods.party(p, town.get());
+                else Moods.promise(p, town.get());
+                openScreen(p, hall);
+            }
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
             case TownHallActionPayload.OFFERS -> dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);
@@ -554,11 +562,13 @@ public final class Towns {
         if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY))
             parts.add(stat("food", "Food x2", "Granary|The Granary doubles the food store."));
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
-        if (cheer != 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " mood",
-                "Mood|How well your buildings sit with each other.|Each point adds 2 Renown."));
+        int earns = dev.primordia.core.civ.TownEffects.wealth(placed, rings);
+        if (cheer != 0 || earns > 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " links",
+                "Building links|How well your buildings sit with each other.|Each point adds 2 Renown and lifts the town's mood."
+                        + (earns > 0 ? "|Buildings that trade with each other earn " + earns + " wealth a day." : "")));
         parts.add(stat("role_crier", Cheer.banked(server, town.id()) + " cheer", "@cheer"));
         parts.add(stat("senses", "Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()),
-                "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of mood 2|+ The Renown of each Kindred city you hold"
+                "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of building links 2|+ A joyful town 2; a riot takes 5|+ The Renown of each Kindred city you hold"
                         + "|A rival with more Renown near a city halves your pull there."));
         int postCap = dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
         parts.add(stat("lock", "Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/" + postCap,

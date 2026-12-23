@@ -61,6 +61,7 @@ public final class TribeLife {
         goals.addGoal(GATHER_PRIORITY, new GatherGoal(c));
         goals.addGoal(GATHER_PRIORITY, new SleepGoal(c)); // the routine (ladder rung 5) comes before the job
         goals.addGoal(GATHER_PRIORITY, new MealGoal(c));
+        goals.addGoal(GATHER_PRIORITY, new SquareGoal(c));
         goals.addGoal(GATHER_PRIORITY, new MendGoal(c));
         goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
         goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
@@ -223,6 +224,68 @@ public final class TribeLife {
             int note = (int) Math.floorMod(bar * 31 + now * 7 + t.id().getLeastSignificantBits(), (long) PENTATONIC.length);
             float pitch = (float) Math.pow(2, (PENTATONIC[note] - 6) / 12.0);
             level.playSound(null, hearth, PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.RECORDS, 0.4f, pitch);
+        }
+    }
+
+    // ---- the town's square --------------------------------------------------------------------------------------
+
+    /** A protest or a street party ({@link dev.primordia.neoforge.civ.Moods}): a ring round the Town Hall, with signs or with dancing. */
+    static final class SquareGoal extends Slow {
+        private String carried = "";
+
+        SquareGoal(CreatureEntity c) { super(c); }
+
+        private boolean called() {
+            DayRoutine.Doing d = routine(c);
+            return d == DayRoutine.Doing.PROTEST || d == DayRoutine.Doing.PARTY;
+        }
+
+        @Override
+        public boolean canUse() { return !slow() && called(); }
+
+        @Override
+        public boolean canContinueToUse() { return called(); }
+
+        @Override
+        public void start() { carried = c.tribeTool(); }
+
+        @Override
+        public void stop() {
+            super.stop();
+            if (c.tribeTool().equals(dev.primordia.neoforge.civ.Moods.SIGN)) c.setTribeTool(carried.equals(dev.primordia.neoforge.civ.Moods.SIGN) ? "" : carried);
+            c.clearStatus(dev.primordia.core.companion.StatusBoard.Reason.MOOD);
+        }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> ot = free(c);
+            if (ot.isEmpty()) return;
+            Tribe t = ot.get();
+            DayRoutine.Doing d = routine(c);
+            report(c, t, d);
+            boolean party = d == DayRoutine.Doing.PARTY;
+            ServerLevel level = (ServerLevel) c.level();
+            Optional<BlockPos> hall = dev.primordia.neoforge.civ.Moods.hall(level, t.id());
+            if (hall.isEmpty()) return;
+            if (!party) {
+                if (!c.tribeTool().equals(dev.primordia.neoforge.civ.Moods.SIGN)) c.setTribeTool(dev.primordia.neoforge.civ.Moods.SIGN);
+                c.setStatus(dev.primordia.core.companion.StatusBoard.Reason.MOOD, dev.primordia.neoforge.civ.Moods.cause(level.getServer(), t.id()).id());
+            }
+            int n = t.members().size(), i = indexOf(t, c.getUUID());
+            Vec3 slot = around(hall.get(), i, n, Math.max(3.5, TribeLifeRules.ringRadius(n)));
+            if (flat(c, slot) > 1.5) {
+                moveTo(c, slot, 1.0);
+                c.setActivity(Activity.NONE);
+                return;
+            }
+            c.getNavigation().stop();
+            c.getLookControl().setLookAt(hall.get().getX() + 0.5, hall.get().getY() + 0.8, hall.get().getZ() + 0.5);
+            long now = level.getGameTime();
+            // Protesters wave their signs in turn and call out; at a party everyone dances to the drum.
+            boolean wave = (now / 40 + i) % 3 == 0;
+            c.setActivity(party ? Activity.CELEBRATE : wave ? Activity.WORK : Activity.NONE);
+            if (!party && wave && now % 40 == i % 40) Voices.say(c, Voice.Utterance.IDLE);
+            if (party) music(level, t, hall.get(), now);
         }
     }
 

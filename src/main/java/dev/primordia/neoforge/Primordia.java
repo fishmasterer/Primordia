@@ -348,6 +348,7 @@ public final class Primordia {
         dev.primordia.neoforge.voyage.Voyage.register(modBus);
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
         dev.primordia.neoforge.civ.Cheer.register(modBus);
+        dev.primordia.neoforge.civ.Moods.register();
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.road.RoadBlocks.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();
@@ -379,7 +380,11 @@ public final class Primordia {
     /** Sends all data-driven content (slots, abilities, parts, ...) to joining players, and to everyone after /reload. */
     private static void datapackSync(OnDatapackSyncEvent e) {
         var payload = dev.primordia.neoforge.content.ContentPipeline.INSTANCE.syncPayload();
-        e.getRelevantPlayers().forEach(p -> dev.primordia.neoforge.network.Net.send(p, payload));
+        var tuning = dev.primordia.neoforge.civ.CivTuningFile.payload();
+        e.getRelevantPlayers().forEach(p -> {
+            dev.primordia.neoforge.network.Net.send(p, payload);
+            dev.primordia.neoforge.network.Net.send(p, tuning);
+        });
     }
 
     private static void loggedIn(PlayerEvent.PlayerLoggedInEvent e) {
@@ -508,6 +513,8 @@ public final class Primordia {
         r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.genomeDef(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
+        r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncContent(msg, ctx));
         r.playToClient(SyncEvolutionPayload.TYPE, SyncEvolutionPayload.STREAM_CODEC,
@@ -598,6 +605,7 @@ public final class Primordia {
 
     private static void reloadListeners(AddReloadListenerEvent e) {
         e.addListener(dev.primordia.neoforge.content.ContentPipeline.INSTANCE);
+        e.addListener(new dev.primordia.neoforge.civ.CivTuningFile());
     }
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
