@@ -160,7 +160,7 @@ def kit_home_grazer():
     k.box(g, (-2.5, -3.5, -3.5), (5, 7, 7))
     g = k.group("head", (0, 14, -16))
     bean(k, g, (-3.5, -3, -3), (7, 6, 6))
-    k.eye((0, -2, -3), name="at_mouth")
+    k.eye((0, -3, -3), name="at_mouth")
     k.eye((4.55, 1, -0.5), rot=(0, -90, 0))
     c0 = k.bone("crest", g, pivot=(0, 3.5, 0), rot=(-38, 0, 0))          # the crest: a hollow tube swept back
     k.box(c0, (-1, 3.5, -1.5), (2, 7, 3), "mark")
@@ -200,7 +200,7 @@ def kit_home_tank():
     k.box(g, (-4.5, 0.5, -2.5), (9, 4, 4), "mark")
     g = k.group("head", (0, 7, -15))
     bean(k, g, (-3.5, -3, -3), (7, 6, 6))                                # a skull: the snout is the mouth part it wears
-    k.eye((0, -2, -3), name="at_mouth")
+    k.eye((0, -3, -3), name="at_mouth")
     k.box(g, (-4, 2, -3.5), (8, 2, 6), "mark")                           # a plated skull
     mirror(k, g, (4, 2, 0.5), (2, 2, 2), "horn")                         # horns at its corners
     k.eye((4.55, 0, -1), rot=(0, -90, 0))
@@ -229,7 +229,7 @@ def kit_home_stalker():
     g = k.group("head", (0, 7.5, -15.5))
     bean(k, g, (-3.5, -3, -3), (7, 6, 6))                                # a skull: the snout is the mouth part it wears
     k.box(g, (-4, 2, -3.5), (8, 2, 3), "mark")                           # a brow
-    k.eye((0, -2, -3), name="at_mouth")
+    k.eye((0, -3, -3), name="at_mouth")
     k.eye((4.55, 0.5, -1), rot=(0, -90, 0))
     k.finish(glow=True)
 
@@ -254,7 +254,7 @@ def kit_home_crawler():
     g = k.group("head", (0, 5, -18))
     bean(k, g, (-3.5, -3, -3), (7, 6, 6))
     k.box(g, (-4, 2, -3.5), (8, 2, 3), "mark")
-    k.eye((0, -2, -3), name="at_mouth")
+    k.eye((0, -3, -3), name="at_mouth")
     k.eye((4.55, 0.5, -1), rot=(0, -90, 0))
     k.finish(glow=True)
 
@@ -280,7 +280,7 @@ def kit_home_runner():
     k.plane(g, (0, -4, 2), (0, 8, 2), ["m.", "mm", "m.", "mm", "m.", "mm", "m.", "mm"], PL)
     g = k.group("head", (0, 17, -7))
     bean(k, g, (-3.5, -3, -3), (7, 6, 6))                                # a skull: the snout is the mouth part it wears
-    k.eye((0, -2, -3), name="at_mouth")
+    k.eye((0, -3, -3), name="at_mouth")
     k.eye((4.55, 0.5, -0.5), rot=(0, -90, 0))
     k.plane(g, (0, 3, -2), (0, 5, 7), ["...m.md", "..mmdmm", ".mmmmm.", "mmdmm..", "mmmm..."], PL)   # a crest of plumes
     k.finish(glow=True)
@@ -331,7 +331,7 @@ def kit_home_hopper():
     k.box(g, (-4, -5.5, -2), (8, 2, 4), "belly")                         # the throat
     g = k.group("head", (0, 9, -8))
     bean(k, g, (-5, -3, -3), (10, 6, 6))                                 # a wide flat skull
-    k.eye((0, -2, -3), name="at_mouth")
+    k.eye((0, -3, -3), name="at_mouth")
     mirror(k, g, (2, 4, -3), (3, 2, 4))                                  # eye turrets
     mirror(k, g, (2.5, 6, -2), (2, 1, 2), "horn")                        # horned brows
     k.eye((5.05, 4.5, -1), rot=(0, -90, 0))
@@ -497,7 +497,7 @@ def skull(k, at, size=(7, 6, 6), eye=None, top=False):
     g = k.group("head", at)
     w, h, d = size
     bean(k, g, (-w / 2, -h / 2, -d / 2), size)
-    k.eye((0, -h / 2 + 1, -d / 2), name="at_mouth")
+    k.eye((0, -h / 2, -d / 2), name="at_mouth")
     if top:
         k.eye((w / 2 - 1.5, h / 2 + 1.05, -1), rot=(-90, 0, 0))
     else:
