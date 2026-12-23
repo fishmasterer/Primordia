@@ -3,7 +3,8 @@ package dev.primordia.core.galaxy;
 /**
  * How far a drive hops, and what a hop costs. A drive's level is the number the old chart called its ring, so the
  * three drives there are reach what they always did: the home star's planets, then the first neighbour, then the
- * second. Levels four and five have ranges but no part yet.
+ * second. Levels four and five are earned among the empires
+ * ({@code DriveLicences}), and only they reach the heart of the Gloam's space ({@link CoreSpace}).
  *
  * <p>A hop costs as many units as the level of the weakest drive that could make it. A ship's tank always holds at
  * least its drive's level ({@code FlightCheck}), so a full tank makes any hop its drive can.

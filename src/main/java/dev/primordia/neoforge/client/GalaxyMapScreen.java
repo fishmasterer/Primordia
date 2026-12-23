@@ -120,8 +120,7 @@ public class GalaxyMapScreen extends Screen {
     private CompoundTag scan = new CompoundTag();
     /** Planets whose water has moved, as {now, then}. */
     private CompoundTag waters = new CompoundTag();
-    /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
-    private int waymarks, waymarksNeeded;
+    /** Whether anyone has rekindled the Kiln. */
     private boolean kilnLit;
     /** Who first lit the Kiln and the day, as "name|day"; empty until someone has. */
     private String kilnLitBy = "";
@@ -203,8 +202,6 @@ public class GalaxyMapScreen extends Screen {
         lacks = chart.getCompound("Lacks");
         readScan(chart.getCompound("Scan"));
         waters = chart.getCompound("Waters");
-        waymarks = chart.getInt("Waymarks");
-        waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
         kilnLitBy = chart.getString("KilnLitBy");
         empires = chart.getCompound("Empires");
@@ -516,7 +513,7 @@ public class GalaxyMapScreen extends Screen {
         if (PlanetRules.HOME.equals(w.id)) return null;
         Planet p = w.planet;
         if (!p.reachable()) return "closed";
-        if (p.ring() == 0 && waymarks < waymarksNeeded) return "kiln_shut";
+        if (p.ring() == 0 && at != star && drive < CoreSpace.HEART_DRIVE) return "kiln_shut";
         if (p.ring() > drive) return "ring_locked";
         if (p.ring() == 0 && at != star && !inReach(stars.get(at), stars.get(star))) return !flies() ? "kiln_far" : route().isPresent() ? null : "kiln_route";
         if (w.read() && at != star && !inReach(stars.get(at), stars.get(star))) return "star_far";
@@ -529,7 +526,8 @@ public class GalaxyMapScreen extends Screen {
     private String hopRefusal() {
         Dot from = stars.get(at), to = stars.get(star);
         Star a = plain(from), b = plain(to);
-        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, core.reach(a, b, reach), fuel);
+        if (at != star && core.bars(a, b, drive)) return "heart";
+        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, core.reach(a, b, reach, drive), fuel);
         // In space a star past reach is a route of hops, and a hop the tank can't pay the hull may: the server says which.
         if (flies() && no.filter(Charting.Refusal.OUT_OF_RANGE::equals).isPresent()) return route().isPresent() ? null : "no_route";
         if (flies() && no.filter(Charting.Refusal.NO_FUEL::equals).isPresent()) return null;
@@ -542,7 +540,7 @@ public class GalaxyMapScreen extends Screen {
 
     /** Whether the ship hops from one star to another at once. */
     private boolean inReach(Dot from, Dot to) {
-        return from.distance(to) <= core.reach(plain(from), plain(to), reach);
+        return from.distance(to) <= core.reach(plain(from), plain(to), reach, drive);
     }
 
     private long routeFor = Long.MIN_VALUE;
@@ -563,7 +561,7 @@ public class GalaxyMapScreen extends Screen {
             known.put(d.address, d.charted() ? Charting.State.CHARTED : Charting.State.SEEN);
         }
         route = Routes.plot(all, new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of()),
-                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach, core);
+                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach, drive, core);
         return route;
     }
 
@@ -1390,7 +1388,7 @@ public class GalaxyMapScreen extends Screen {
         if (d.charted() || n > 0) y = wrap(g, n == 0 ? Tidepool.tr("voyage.chart.no_planets") : Tidepool.tr("voyage.chart.planet_count", n), x, y, w, T.muted());
         if (d.giants.length > 0) y = wrap(g, Tidepool.tr("voyage.chart.giant_count", d.giants.length), x, y, w, T.muted());
         if (owner(d).isPresent()) y = wrap(g, Tidepool.tr("voyage.chart.held_by", owner(d).get().name()), x, y, w, T.text());
-        if (d.role.equals(Star.Role.CENTRE.id)) y = marks(g, x, y);
+        if (d.role.equals(Star.Role.CENTRE.id)) y = kiln(g, x, y);
         if (!d.sick.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.sick", d.sick), x, y, w, SICK | 0xFF000000);
         if (!d.by.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.charted_by", d.by, d.day), x, y, w, T.muted());
         List<String> who = who(d.address, null);
@@ -1407,8 +1405,8 @@ public class GalaxyMapScreen extends Screen {
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why_hop." + why), x, y + 3, w, why.equals("already_there") ? 0xFF7FE3D4 : WARN);
     }
 
-    private int marks(GuiGraphics g, int x, int y) {
-        g.drawString(font, Tidepool.tr("voyage.chart.waymarks", Math.min(waymarks, waymarksNeeded), waymarksNeeded), x, y, waymarks >= waymarksNeeded ? GOOD : GOLD, false);
+    private int kiln(GuiGraphics g, int x, int y) {
+        g.drawString(font, Tidepool.tr("voyage.chart.kiln_drive", CoreSpace.HEART_DRIVE, drive), x, y, drive >= CoreSpace.HEART_DRIVE ? GOOD : GOLD, false);
         y += 10;
         int bar = kilnLitBy.lastIndexOf('|');
         if (bar > 0) {
@@ -1438,7 +1436,7 @@ public class GalaxyMapScreen extends Screen {
         y = wrap(g, about, x, y, w, T.text()) + 2;
         if (world.read()) for (Tag line : scan.getCompound(world.id).getList("Traits", Tag.TAG_STRING))
             y = wrap(g, traitLine(line.getAsString()), x, y, w, T.muted());
-        if (p != null && p.ring() == 0) y = marks(g, x, y);
+        if (p != null && p.ring() == 0) y = kiln(g, x, y);
         if (p != null && (p.ring() > 0 || p.reachable())) {
             y = wrap(g, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, w, T.muted());
             // The hazards share a line or two, so all four of the Kiln's fit.
