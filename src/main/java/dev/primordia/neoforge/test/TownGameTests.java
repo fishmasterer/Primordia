@@ -4112,7 +4112,7 @@ public final class TownGameTests {
 
             // A new team knows its own star, and sees the neighbours and the centre as the old chart showed them.
             var fresh = stars(p);
-            helper.assertTrue(fresh.size() == 4 && fresh.get(1).contains("Name") && !fresh.get(near).contains("Name"), "Home charted, the neighbours seen: " + fresh.keySet());
+            helper.assertTrue(fresh.size() == 4 && fresh.get(1).charted() && !fresh.get(near).charted(), "Home charted, the neighbours seen: " + fresh.keySet());
             helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "The first drive stays at home");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#9999") && !dev.primordia.neoforge.voyage.Jumps.jump(p, "#x"), "No such star");
 
@@ -4122,13 +4122,13 @@ public final class TownGameTests {
             V.putShip(deep.withFuel(3));
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "The hop to the first neighbour");
             helper.assertTrue(V.ship(p.getUUID()).orElseThrow().fuel() == 1, "It costs two");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Galaxies.forTestsAt(p).address() == near && stars(p).get(near).contains("Name"), "In orbit, and charted");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Galaxies.forTestsAt(p).address() == near && stars(p).get(near).charted(), "In orbit, and charted");
 
             // On to a star with no world on it: charted, credited and paid, with the ship still in its own sky.
             var empty = dev.primordia.neoforge.voyage.Galaxies.forTestsEmptyStar(p);
             credited = empty.address();
-            helper.assertTrue(stars(p).containsKey(credited) && !stars(p).get(credited).contains("Name"), "Seen from here, with no name");
-            helper.assertTrue(!stars(p).get(credited).contains("Orbits"), "Nor its planets");
+            helper.assertTrue(stars(p).containsKey(credited) && !stars(p).get(credited).charted(), "Seen from here, with no name");
+            helper.assertTrue(stars(p).get(credited).orbits().length == 0, "Nor its planets");
             V.putShip(deep.withFuel(3));
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "The hop to " + empty);
@@ -4136,8 +4136,8 @@ public final class TownGameTests {
             helper.assertTrue(p.level() == level && p.getVehicle() == ship && ship.isAlive(), "The ship hasn't gone anywhere yet");
             var tag = stars(p).get(credited);
             String name = p.getGameProfile().getName();
-            helper.assertTrue(tag.getString("Name").equals(empty.name()) && tag.getString("By").equals(name)
-                    && tag.getIntArray("Orbits").length == empty.planets().size(), "On the map, with who was first: " + tag);
+            helper.assertTrue(tag.name().equals(empty.name()) && tag.by().equals(name)
+                    && tag.orbits().length == empty.planets().size(), "On the map, with who was first: " + tag);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "Already there");
 
             // Back and forth pays nothing more.
@@ -4156,7 +4156,7 @@ public final class TownGameTests {
             // Another team doesn't have the star until it finds it, and then sees who was first.
             helper.assertTrue(!stars(other).containsKey(credited), "Another team's map is its own");
             dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(other, credited);
-            helper.assertTrue(stars(other).get(credited).getString("By").equals(name), "The first charter, on every map");
+            helper.assertTrue(stars(other).get(credited).by().equals(name), "The first charter, on every map");
 
             // Saved, and read back the same. A world from before the galaxy starts its pilots with the Home Cluster.
             var back = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsReload(server);
@@ -4183,12 +4183,7 @@ public final class TownGameTests {
     }
 
     /** The stars on a player's map, by address. */
-    private static Map<Integer, net.minecraft.nbt.CompoundTag> stars(ServerPlayer p) {
-        Map<Integer, net.minecraft.nbt.CompoundTag> out = new java.util.TreeMap<>();
-        for (var t : dev.primordia.neoforge.voyage.Galaxies.forTestsChart(p).getList("Stars", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-            var e = (net.minecraft.nbt.CompoundTag) t;
-            out.put(e.getInt("Address"), e);
-        }
-        return out;
+    private static Map<Integer, dev.primordia.core.galaxy.StarChart.Row> stars(ServerPlayer p) {
+        return dev.primordia.neoforge.voyage.Galaxies.forTestsStars(p);
     }
 }

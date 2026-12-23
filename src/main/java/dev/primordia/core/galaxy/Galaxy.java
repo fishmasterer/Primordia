@@ -24,6 +24,8 @@ import java.util.TreeMap;
  */
 public final class Galaxy {
     public static final int MIN_SIZE = 100, DEFAULT_SIZE = 300, MAX_SIZE = 1000;
+    /** How many stars a galaxy has with its Reach, unless a server says otherwise: as many as Spore's. */
+    public static final int SPORE = 42_010;
     /** The most stars one can be given, with its Reach. */
     public static final int MOST = Reach.MOST;
     /** More shells than {@link #MOST} stars ever take (about 167). */
