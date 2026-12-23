@@ -165,9 +165,20 @@ public final class MonolithGameTests {
         helper.assertTrue(people(server, id).camps().get(0).built(), "The camp is there");
         helper.assertTrue(Monoliths.forTestsRefusal(p, level, at.east(60)).equals(Optional.of("nobody")), "Not 90 blocks from the fire");
         at = top(level, at.getX(), at.getZ());
+        var map = dev.primordia.neoforge.claim.Claims.map(server);
+        var far = new dev.primordia.core.claim.ChunkRef(id.dimension(), 60, 60);
+        map.claim(far, dev.primordia.core.claim.Claimant.player(q.getUUID()), 0);
+        helper.assertTrue(Monoliths.forTestsRefusal(p, level, at).equals(Optional.of("shared")), "Not on a planet somebody else has land on");
+        map.forceUnclaim(far);
         helper.assertTrue(Monoliths.forTestsSetDown(p, level, at) && stands(level, at), "Set down by the camp: " + Monoliths.forTestsRefusal(p, level, at));
         helper.assertTrue(!Monoliths.forTestsSetDown(p, level, at.north(3)), "One at a time");
         helper.assertTrue(!q.gameMode.destroyBlock(at) && !q.gameMode.destroyBlock(at.above(2)) && stands(level, at), "Nobody else can break it");
+        var member = PeopleMembers.forTestsShown(level, id.dimension(), 0).get(0);
+        float health = member.getHealth();
+        member.hurt(level.damageSources().playerAttack(q), 2f);
+        helper.assertTrue(member.getHealth() == health && !PlanetPeoples.liftable(member, q), "Nor hurt its people, nor lift them");
+        member.hurt(level.damageSources().playerAttack(p), 2f);
+        helper.assertTrue(member.getHealth() < health, "Its own town's harm is its own affair");
 
         for (int i = 0; i < UpliftRules.STEP; i++) dawn(server, id);
         PlanetPeople now = people(server, id);

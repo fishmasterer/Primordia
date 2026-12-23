@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
-import dev.primordia.core.civ.Town;
+import dev.primordia.core.claim.ClaimAction;
+import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
@@ -20,12 +21,15 @@ import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
 import dev.primordia.core.voyage.mind.Means;
 import dev.primordia.core.voyage.mind.Quirk;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 
 import java.util.HashSet;
@@ -33,6 +37,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -42,9 +47,18 @@ import java.util.stream.Collectors;
 public final class YoungEmpires {
     private YoungEmpires() {}
 
-    /** Whether another town has a colony on a planet. */
-    public static boolean othersLive(MinecraftServer server, String planet, UUID town) {
-        return Climates.colonies(server, planet).stream().anyMatch(o -> !o.town().equals(town));
+    /**
+     * Whether somebody else has a colony or claimed land on a planet, whom a player's town may not do this to: a town
+     * at war with theirs doesn't count while the server's PvP is on.
+     */
+    public static boolean othersLive(ServerPlayer p, UUID town, String planet) {
+        MinecraftServer server = p.server;
+        boolean fights = PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && server.isPvpAllowed();
+        Predicate<UUID> other = t -> !t.equals(town) && !(fights && Relations.atWar(server, Side.town(town), Side.town(t)));
+        if (Climates.colonies(server, planet).stream().anyMatch(o -> other.test(o.town()))) return true;
+        var map = Claims.map(server);
+        return map.owners().stream().filter(o -> !o.kind().equals(Claimant.SETTLEMENT) || other.test(o.id())).flatMap(o -> map.chunksOf(o).stream())
+                .anyMatch(c -> c.dim().equals(planet) && !Claims.may(server, p.getUUID(), c, ClaimAction.PLACE));
     }
 
     /**

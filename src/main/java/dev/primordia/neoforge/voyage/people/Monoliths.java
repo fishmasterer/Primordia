@@ -69,7 +69,7 @@ public final class Monoliths {
         Optional<UpliftRules.No> no = UpliftRules.refusal(people.get(), at.getX(), at.getZ(), elsewhere);
         if (no.isPresent()) return Optional.of(no.get().name().toLowerCase(java.util.Locale.ROOT));
         // Another town lives here: this would change its planet for good.
-        if (YoungEmpires.othersLive(server, people.get().planet(), town.get().id())) return Optional.of("shared");
+        if (YoungEmpires.othersLive(p, town.get().id(), people.get().planet())) return Optional.of("shared");
         var owner = Claims.map(server).ownerAt(new ChunkRef(people.get().planet(), at.getX() >> 4, at.getZ() >> 4));
         if (owner.isPresent() && !Claims.may(p, level.dimension(), at, dev.primordia.core.claim.ClaimAction.PLACE)) return Optional.of("claimed");
         return Optional.empty();
@@ -150,9 +150,26 @@ public final class Monoliths {
         Uplift u = at(level, foot).orElse(null);
         if (u == null) return false;
         if (u.done()) return true;
+        return !may(p, u);
+    }
+
+    /** Whether a player is of the town a Monolith is, or of one that may fight it now. */
+    private static boolean may(ServerPlayer p, Uplift u) {
         String team = PlanetPeoples.team(p.server, p.getUUID());
-        if (u.team().equals(team)) return false;
-        return !(PeopleDeals.atWar(p.server, team, u.team()) && PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && p.server.isPvpAllowed() && !members(p.server, u.team()).isEmpty());
+        if (u.team().equals(team)) return true;
+        return PeopleDeals.atWar(p.server, team, u.team()) && PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && p.server.isPvpAllowed() && !members(p.server, u.team()).isEmpty();
+    }
+
+    /**
+     * Whether the people a Monolith is raising are safe from a player, as the Monolith is: nobody hurts or lifts them
+     * but its own town and one that may fight it. Give the camp or the city they are of, and -1 for the other.
+     */
+    static boolean guarded(ServerPlayer p, String planet, int camp, int city) {
+        if (p.gameMode.isCreative()) return false;
+        Uplift u = PlanetPeoples.of(p.server, planet).map(PlanetPeople::uplift).orElse(Uplift.NONE);
+        if (!u.rising() || !(camp >= 0 && camp == u.camp() || city >= 0 && city == u.city()) || may(p, u)) return false;
+        Notify.bar(p, Notify.Tone.DANGER, "voyage.monolith.guarded");
+        return true;
     }
 
     /** The work of the Monolith whose foot is here. */

@@ -17,7 +17,7 @@ a planet's people belong to the planet and are met by every team.
 
 | Piece | What it is |
 |---|---|
-| `PlanetPeople` | A planet's camps, how each two of them get on (`FRIENDS`, `WARY`, `FEUD`), its seed, the last day it lived, the teams it is allied to, and who is uplifting it |
+| `PlanetPeople` | A planet's camps, how each two of them get on (`FRIENDS`, `WARY`, `FEUD`), its seed, the last day it lived, the teams it is allied to, and the Monolith at work on it (`Uplift`) |
 | `Camp` | Its place (from P1), a name, a temper (`RivalPersonality.Trait`), its room (6 to 14), population and young, food, huts and tool racks standing and harm done to them, when its chief is back on its feet, whether it is built, its need, who has seen it, how it met each team's ship, members a beam took, what it remembers of each team, the teams it fears, the teams one of its members joined, and the bands each team has been rewarded for |
 | `PeopleMemory` | The kinds a camp remembers and each kind's row (base, repeat, caps, fade) for brief G's memory engine |
 | `PeopleMood` | Mood from memories, side-taking, fading, the floor between teams, rewards owed, folding a player's memories into their new team |
@@ -128,7 +128,7 @@ dawn. A team with nobody online keeps its good memories; its grudges still fade.
 | need_met | meets the camp's need | 25 (60) |
 | took_sides | good done to a camp it feuds with: half that good, as a grudge | (-40) |
 | from_sky, spears, stole_one, returned | a ship's (above) | 10, -5, -20, 10 |
-| uplifted | brief E2's hook, `PlanetPeoples.uplift` | 30 |
+| uplifted | The team set down a Monolith (`UpliftRules.start`) | 30 |
 
 Gifts alone stop at Liked; needs take a camp the rest of the way. Good done to one camp is half as bad a memory with
 each camp it feuds with, so winning both sides of a feud means making peace (a need, below).
@@ -196,7 +196,6 @@ dawn.
 - **Trade goods** are fixed (the camp's plant, leather, rabbit hide, berries for bread, beef, iron and string); no spice
   lot yet.
 - **The chief's sign** is particles over its head by the fire, not at the totem.
-- **Uplift** only records the team and day and the memory; P6 and brief E2 turn the world.
 
 ## Cities
 
@@ -237,7 +236,7 @@ explosions, pistons, fluids, claims, colonies and the Shaper.
   dusk out of the wall engines' range, and assault the gate at night with the siege's gate rules. With nobody there to see it the fight
   is worked out from garrison, engines, wall and party. A city that falls changes nation and colour.
 - When one nation holds every city the wars end. 20 dawns later a launch tower begins to rise beside its largest city,
-  and 20 dawns after that its people have reached space. The young empire that follows comes with brief E2. The server
+  and 20 dawns after that its people have reached space. Then they found an empire ("Reaching space"). The server
   option `peoplesReachSpace` turns the program off.
 
 **When a ship comes near** (150 blocks, with somebody aboard), by what the city remembers of that ship's team:
@@ -262,7 +261,7 @@ caught up. No number depends on how many players are there. `planetPeoples` off 
 |---|---|---|
 | A planet's civilisations hold cities in their colour, with wealth, vehicles and turrets | Nations of three to five cities, wealth, carts and war parties, a ballista on each corner | none to speak of |
 | Cities change hands and one civilisation wins the planet | The same, by war parties | Two nations at peace fall out after 12 quiet dawns, or some planets would never end |
-| A civilised planet reaches space | A launch tower, then a young empire (E2) | A lone city doesn't start by itself; it needs a Monolith, so a player sees a cause |
+| A civilised planet reaches space | A launch tower, then a young empire | A lone city doesn't start by itself; it needs a Monolith, so a player sees a cause |
 | Citizens panic at a ship and turrets answer harm | The same, by team | A crowd that cheers is ours |
 | Seen from above | Walls, streets, carts and sieges at a player's own height | First person |
 
@@ -271,3 +270,60 @@ caught up. No number depends on how many players are there. `planetPeoples` off 
 - Dawns and the road's hours are the world clock's, as for camps.
 - War is unseen as often as not, so a siege is shown only at its gate: the fight inside the walls is numbers.
 - The founder's look stays when a city falls. Only the colour changes.
+
+## Monoliths
+
+A Monolith (`Monoliths`, `MonolithBlock`, rules in `UpliftRules`) carries a planet's people to space, and makes them the
+allies of the town that set it down. Scholar and Builder empires sell one at their yard for 240 credits, from the town's
+fund or the buyer's purse.
+
+**Setting one down.** On foot, use it on the ground within 48 blocks of a camp's fire or a city's wall. In a ship's seat,
+use it while hovering at most 48 blocks up: a beam runs from the ship to the ground below and it settles there. While a pilot holds
+one, a ring marks the spot and a line names the camp or city, or says why not. Both do the same thing.
+
+It is refused where there are no people near, on a planet with a Monolith at work or whose people are in space, to a player
+with no town, to a town with one at work elsewhere, and on a planet where somebody else has a colony or claimed land,
+unless that is a town at war with this one and the server's PvP is on.
+
+**Its days.** Each dawn counts only if one of the town is in that star system.
+
+| Dawn | From a camp | From a city |
+|---|---|---|
+| 0 | Everyone there remembers it (+30) | The same; the planet's wars stop and the launch tower begins |
+| 2 | A village where the camp was, laid a few rows at a time | |
+| 4 | A town | |
+| 6 | A walled city, and the launch tower begins | |
+| 7 | | In space |
+| 13 | In space | |
+
+The tower does three dawns' work in one. The village keeps the camp's name and memories. It grows over its own ground, and
+leaves alone the Monolith and any chunk somebody has claimed.
+
+**Whose it is.** Only its own town can take it up again, and gets it back; its people stay as they are, and another
+Monolith goes on from there. A town at war with it can destroy it, with PvP on and somebody of the owners online. The people it raises can't be hurt or
+lifted by other towns on the same terms. Explosions and pistons don't move it. Once its people are in space it stays for good.
+
+## Reaching space
+
+A people that finishes its launch tower, by itself or by a Monolith, founds a young empire (`YoungEmpires`,
+`core/galaxy/YoungEmpire`), once for each planet:
+
+- It is called after the city the tower stands by, in its nation's colour, with its people's own body, and the nation's
+  trait gives its temperament (Martial: Warlike, Merchant: Trader, Devout: Devout, Builder: Builder, Hermit: Scholar).
+- Its home is its planet's star, if an empire may hold that star and nobody holds it or has a colony there. Otherwise the
+  nearest free one with planets. With none free they stay on their planet.
+- It begins with one star and the lowest arms, and from then on is an empire like the others: its own turns, trade, jobs
+  and yard.
+- The town whose Monolith it was is its ally at once, with a memory that never fades (`raised_us`), and every empire that town has met
+  hears of it (`uplifted`). It is neutral to every other town.
+- Saved as `Young` in `primordia_realms`.
+
+### Spore, ours, differences
+
+| Spore | Ours | Difference, and why |
+|---|---|---|
+| The Monolith is a tool of the ship, used from above | A block, set down by hand or let down from the ship | A player can stand beside it |
+| A tribe or civilisation reaches space within minutes | 13 dawns from a camp, 7 from a city, built in front of you | There is something to come back and see |
+| The new empire is your ally | The ally of the town, neutral to the others | More than one town plays |
+| It always works | The same, once it stands | It can be taken up or, in a war, destroyed |
+| Sold by some empires | Scholars and Builders, 240 credits | none to speak of |

@@ -476,7 +476,7 @@ public final class PlanetPeoples {
         if (t.isEmpty() || t.get().chief() || t.get().raider() || c.getServer() == null) return false;
         MinecraftServer server = c.getServer();
         Optional<Camp> camp = of(server, t.get().planet()).filter(p -> t.get().camp() < p.camps().size()).map(p -> p.camps().get(t.get().camp()));
-        if (camp.isEmpty() || camp.get().population() <= PeopleRules.FLOOR) return false;
+        if (camp.isEmpty() || camp.get().population() <= PeopleRules.FLOOR || Monoliths.guarded(by, t.get().planet(), t.get().camp(), -1)) return false;
         if ((t.get().young() || t.get().lost()) && camp.get().young() <= 1
                 && PeopleMood.shielded(camp.get(), team(server, by.getUUID()), (a, b) -> PeopleDeals.atWar(server, a, b))) return false;
         return true;
