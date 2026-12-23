@@ -1,5 +1,5 @@
 {
-  "money_scale": 0.02,
+  "money_scale": 1,
   "bars": {
     "price_per_level": 3000,
     "merchant_price": 1.25,

@@ -124,7 +124,7 @@ public final class CityTalk {
             String hint = TradeDeals.offerRefusal(p, c, t, n).map(r -> TradeDeals.words(r, c, t, n).getString())
                     .orElse(n < usual ? "Less than a city like this usually goes for." : n == usual ? "What a city like this usually goes for."
                             : "More than a city like this usually goes for.");
-            acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + n + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
+            acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + Money.number(n) + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
         }
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"),
