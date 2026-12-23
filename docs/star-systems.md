@@ -17,8 +17,11 @@ Rules in `core/galaxy/StarSystem`, places in the Deep in `SystemLayout`, the map
 
 - **Nobody lands on a gas giant.** A ship slides along its clouds and is told to try its moons.
 - **Names.** Planets are numbered (Vega II), giants have a letter (Vega A), and a moon is its giant's (Vega A1).
-- **A moon is a planet** in every rule: it is rolled, landed on, claimed, scanned and kept the same way. Its giant fills its sky,
+- **A moon is a planet** in every rule: it is landed on, claimed, scanned and kept the same way. Its giant fills its sky,
   in the colours it has in space.
+- **Most moons are bare**, as in Spore, where most are T0. Four in five have no air and no life: a black sky, low gravity
+  (0.15 to 0.5) and craters, or black ice far from the sun. One in five has air, life and a gravity of 0.5 to 0.85.
+  (`PlanetLives.moonLives`, `PlanetRoller.moon`)
 - **No two alike, nearly.** The first planets of each star still differ from their neighbours by the measure of `PlanetVarietyTest`.
   With the added worlds, fewer than one near pair in 100 falls short of it.
 - **A comet** is only a light in the sky of the Deep.
