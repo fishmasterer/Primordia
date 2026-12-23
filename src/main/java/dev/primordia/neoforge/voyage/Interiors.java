@@ -300,7 +300,7 @@ public final class Interiors {
         return PIECES.get().containsValue(s.getBlock());
     }
 
-    /** The last few insides worked out, by design. The same design always has the same one. */
+    /** The last few insides worked out, by the modules loaded and the design. The same design always has the same one while the modules are. */
     private static final ServerScoped<Map<String, Rooms.Shell>> shells = ServerScoped.of(() -> new java.util.LinkedHashMap<>(64, 0.75f, true) { // memory-only: worked out again
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Rooms.Shell> e) {
@@ -309,7 +309,7 @@ public final class Interiors {
     });
 
     static Rooms.Shell shellOf(String design) {
-        return shells.get().computeIfAbsent(design, k -> Rooms.of(ShipLayout.decode(k).orElseGet(() -> ShipLayout.empty("?"))));
+        return shells.get().computeIfAbsent(dev.primordia.core.voyage.ship.Modules.version() + " " + design, k -> Rooms.of(ShipLayout.decode(design).orElseGet(() -> ShipLayout.empty("?"))));
     }
 
     /** The rooms of a plot as they stand. */

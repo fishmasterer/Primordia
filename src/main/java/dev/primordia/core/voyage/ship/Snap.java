@@ -14,33 +14,48 @@ public final class Snap {
 
     /** Whether a module placed like this touches the ship face to face, both faces ones that join. */
     public static boolean joins(ShipLayout l, Placed p) {
-        for (Side s : Side.values())
-            if (l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).filter(q -> FlightCheck.joined(p, s, q)).isPresent()) return true;
-        return false;
+        return l.touching(p).stream().anyMatch(t -> t.joined(p));
+    }
+
+    /** Whether all of a module is inside the build box, on cells nothing fills. */
+    public static boolean fits(ShipLayout l, Placed p) {
+        ShipClass c = l.shipClass();
+        return p.cells().stream().allMatch(q -> c.holds(q.x(), q.y(), q.z())) && l.free(p, null);
     }
 
     /**
      * A module in this cell, turned and flipped as asked if it joins that way, else the first way round that does. Empty when
-     * the cell is taken, outside the build box, or joins nothing. An empty ship takes its first module anywhere.
+     * the cell is taken, outside the build box, or joins nothing. An empty ship takes its first module anywhere. A module of
+     * several cells has its first one here where that goes, and else another of them.
      */
     public static Optional<Placed> at(ShipLayout l, String id, int x, int y, int z, int turn, boolean flip) {
         Placed wanted = new Placed(id, x, y, z, turn, flip);
         if (!l.shipClass().holds(x, y, z) || l.at(x, y, z).isPresent() || wanted.variant().isEmpty()) return Optional.empty();
-        if (l.modules().isEmpty() || joins(l, wanted)) return Optional.of(wanted);
+        Optional<Placed> as = over(l, wanted);
+        if (as.isPresent()) return as;
         // Flipped before turned: a wing carried to the other side should still point forward.
         for (int i = 0; i < 4; i++) for (boolean f : new boolean[]{flip, !flip}) {
-            Placed p = new Placed(id, x, y, z, turn + i, f);
-            if (joins(l, p)) return Optional.of(p);
+            as = over(l, new Placed(id, x, y, z, turn + i, f));
+            if (as.isPresent()) return as;
         }
         return Optional.empty();
     }
 
-    /** Every place this module can snap to, one for each cell. */
+    /** A module turned like this with one of its cells where its first one is, in the first way that fits and joins. */
+    private static Optional<Placed> over(ShipLayout l, Placed p) {
+        for (ShipLayout.Cell c : p.cells()) {
+            Placed q = p.to(2 * p.x() - c.x(), 2 * p.y() - c.y(), 2 * p.z() - c.z(), p.turn(), p.flip());
+            if (fits(l, q) && (l.modules().isEmpty() || joins(l, q))) return Optional.of(q);
+        }
+        return Optional.empty();
+    }
+
+    /** Every place this module can snap to: at least one over each cell where it can. */
     public static List<Placed> points(ShipLayout l, String id, int turn, boolean flip) {
         List<Placed> out = new ArrayList<>();
         ShipClass c = l.shipClass();
         for (int y = 0; y < c.high; y++) for (int z = c.z0; z < c.z0 + c.length; z++) for (int x = c.x0; x < c.x0 + c.wide; x++)
-            at(l, id, x, y, z, turn, flip).ifPresent(out::add);
+            at(l, id, x, y, z, turn, flip).filter(p -> p.size().cells() == 1 || !out.contains(p)).ifPresent(out::add);
         return out;
     }
 
@@ -54,7 +69,7 @@ public final class Snap {
         next.removeAll(some);
         List<Placed> from = List.copyOf(some);
         List<Placed> to = from.stream().map(p -> p.to(p.x() + dx, p.y() + dy, p.z() + dz, p.turn(), p.flip())).toList();
-        for (Placed p : to) if (!l.shipClass().holds(p.x(), p.y(), p.z()) || next.stream().anyMatch(q -> q.at(p.x(), p.y(), p.z()))) return Optional.empty();
+        for (Placed p : to) if (!p.cells().stream().allMatch(c -> l.shipClass().holds(c.x(), c.y(), c.z())) || next.stream().anyMatch(q -> q.over(p))) return Optional.empty();
         ShipLayout out = l.moved(from, to);
         return FlightCheck.loose(out).size() > FlightCheck.loose(l).size() ? Optional.empty() : Optional.of(out);
     }
@@ -94,8 +109,11 @@ public final class Snap {
     /** Where modules put in these places would join the ship, each face once. */
     public static List<Face> faces(ShipLayout l, List<Placed> places) {
         List<Face> out = new ArrayList<>();
-        for (Placed p : places) for (Side s : Side.values())
-            if (l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).filter(q -> FlightCheck.joined(p, s, q)).isPresent()) out.add(new Face(p.x(), p.y(), p.z(), s));
+        java.util.Set<Face> had = new java.util.HashSet<>();
+        for (Placed p : places) for (ShipLayout.Touch t : l.touching(p)) {
+            Face f = new Face(t.cell().x(), t.cell().y(), t.cell().z(), t.side());
+            if (t.joined(p) && had.add(f)) out.add(f);
+        }
         return out;
     }
 
@@ -107,7 +125,7 @@ public final class Snap {
         double least = Double.MAX_VALUE;
         for (Placed p : points(l, id, 0, false)) {
             long blocked = FlightCheck.of(l.place(p), Set.of()).stream().filter(i -> i.code() == FlightCheck.Code.BLOCKED).count();
-            double score = blocked * 100 + (p.turn() == 0 ? 0 : 20) + Math.abs(p.x() - ShipLayout.MIDDLE) + Math.abs(p.z() - cz) + Math.abs(p.y() - 1) * 0.5;
+            double score = blocked * 100 + (p.turn() == 0 ? 0 : 20) + Math.abs(p.centre()[0] - 0.5 - ShipLayout.MIDDLE) + Math.abs(p.centre()[2] - 0.5 - cz) + Math.abs(p.y() - 1) * 0.5;
             if (score < least) {
                 least = score;
                 best = p;
@@ -118,13 +136,13 @@ public final class Snap {
 
     /**
      * What one placing puts on the ship: the module, and with the mirror on its twin across the middle where that joins too.
-     * A module on the centre line is its own twin.
+     * A module on the centre line, or over it, is its own twin.
      */
     public static List<Placed> placed(ShipLayout l, Placed p, boolean mirror) {
-        if (!mirror || p.x() == ShipLayout.MIDDLE) return List.of(p);
         Placed twin = p.mirrored();
+        if (!mirror || p.over(twin)) return List.of(p);
         ShipLayout with = l.place(p);
-        boolean room = with.at(twin.x(), twin.y(), twin.z()).isEmpty() && joins(with, twin)
+        boolean room = with.free(twin, null) && joins(with, twin)
                 && twin.variant().map(v -> !v.kind().single && (v.limit() == 0 || with.count(twin.id()) < v.limit())).orElse(false);
         return room ? List.of(p, twin) : Collections.singletonList(p);
     }

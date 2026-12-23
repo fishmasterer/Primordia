@@ -564,9 +564,9 @@ public final class ShipyardGameTests {
     // ---- bigger ships -----------------------------------------------------------------------------------------
 
     private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;"
-            + "truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+            + "truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
     private static final ShipLayout HAVEN = ShipLayout.decode("m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
-            + "great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234").orElseThrow();
+            + "great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234;docking_collar=0144").orElseThrow();
 
     private static void unlockFinds(ServerPlayer p) {
         for (String find : List.of("ring2", "outpost", dev.primordia.core.voyage.VoidRules.CORSAIR_FIND)) Voyage.Data.get(p.server).addDrive(p.getUUID(), find);
@@ -834,6 +834,25 @@ public final class ShipyardGameTests {
             helper.assertTrue(y.ship.beside() == null && y.ship.distanceToSqr(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5) < 1, "Back on the pad");
         } finally {
             for (BlockPos q : BlockPos.betweenClosed(pad.offset(-7, 0, -7), pad.offset(7, 6, 7))) y.level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A ship from before every ship needed a docking collar: it is flown as ever, and its next refit has to bring one. */
+    @GameTest(template = "floor", batch = "shipyard_collar", timeoutTicks = 100, skyAccess = true)
+    public static void aShipWithNoCollarFliesOnUntilItIsRefitted(GameTestHelper helper) {
+        ShipLayout was = ShipLayout.from(dev.primordia.core.voyage.ShipDesign.starter(Hull.DART));
+        Yard y = new Yard(helper, was);
+        try {
+            helper.assertTrue(was.of(dev.primordia.core.voyage.ship.ModuleKind.COLLAR).isEmpty() && y.ship.design().equals(was), "It has none");
+            helper.assertTrue(y.p.startRiding(y.ship, true) && y.ship.getControllingPassenger() == y.p, "Its pilot flies it");
+            y.p.stopRiding();
+            ShipLayout named = was.withName("Same as ever"), docks = named.place(new Placed("docking_collar", 3, 1, 4));
+            y.pay(docks);
+            helper.assertTrue(!y.refit(named) && y.ship.design().equals(was), "No refit without one");
+            helper.assertTrue(y.refit(docks) && y.ship.design().equals(docks), "With one it is built");
+        } finally {
             y.cleanUp();
         }
         helper.succeed();

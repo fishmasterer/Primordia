@@ -52,16 +52,20 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Power | made by the reactor against wanted by everything. Being short is a warning: some system then runs slower |
 
 More mass never makes anything better, and a test checks it. The scale is set so that a Dart, Hauler or Ark, with any
-of the old parts, has exactly the hull, speed, cargo, seats and energy it had before modules.
+of the old parts, has exactly the hull, speed, cargo, seats and energy it had before modules. The docking collar is light and
+adds nothing, so having to have one changes none of them.
 
 ## The flight check
 
 `FlightCheck.of(layout, found, now, aboard)` runs live in the screen and again on the server.
 
-- **Errors stop a build**: no cockpit, reactor, drive, cell, engine, bay door or gear; two of something a ship has one
-  of; a loose module; a module outside the class's box, or of a higher class than the reactor; gear that can't carry the mass; too little energy for the drive's
+- **Errors stop a build**: no cockpit, reactor, drive, cell, engine, bay door, docking collar or gear; two of something a ship has one
+  of; a loose module; a module outside the class's box, or of a higher class than the reactor; two modules in one cell; gear that can't carry the mass; too little energy for the drive's
   longest hop; a module or tool you haven't found; more tools than belt slots.
 - **Warnings don't**: short of power, too few seats, a blocked engine, hardpoint or door, no shield, cargo that won't fit.
+- A ship from before every ship needed a docking collar still flies, lands, hops and can be flown out of the hangar: the check
+  only runs for a new ship or a refit. Its next refit has to add one. The plain collar needs nothing found, and every new
+  Dart, Hauler and Ark has one.
 - What a ship already has is never locked, so nobody is stuck with a ship they can't change.
 - Each line offers what helps (`ShipFixes`): **Fix** shows the ship with the one clear change made, and a click on the ship
   takes it; **Add** puts what is missing in the hand; **Go** turns the view to the module at fault. Only ever with modules
@@ -402,6 +406,12 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
  "boxes": [[2, 2, 0, 14, 14, 16, "ENGINE"]]}
 ```
 
+`"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 4 each, with `boxes` over all of them (32 wide
+and 48 long here). It joins and is open on whole sides. The work is done in one cell, the middle of its open side
+(`ModuleVariant.heart`): that is where a wide cockpit's helm or a long door's way out is, so a big cockpit needs `"open": "front"`.
+A ship saves only the first cell, the left, bottom, back one before it is turned, so never change the size of a module that is out:
+ships that have it would have it over something else. The flight check lets those fly and be refitted, and refuses new ones.
+
 A maker's variant also has `"maker": "choir", "base": "tank"` and `"unlock": "maker:choir:tank"`.
 
 A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the order of their ids. `"skin": {"hull": "E8DCC0",
@@ -425,7 +435,8 @@ alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments
 
 `gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield turret` (`turret`: a hardpoint that fires by itself, see Fighting), and four that change how a part works
 against the plain one: a reactor's `mend` (how fast knocked-out pips come back), a drive's `throw` (the mass it carries its
-whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. All but `throw` are in hundredths of the
+whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. A cockpit's `stations` is how many of the crew can work a system, with none for no limit (nothing reads
+it yet). All but `throw` are in hundredths of the
 plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
 needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear`, `ramp` or `gun` for one that moves (`gun`: a barrel, which turns after the pilot's eye and jumps back as it fires). A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
