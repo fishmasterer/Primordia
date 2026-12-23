@@ -12,6 +12,7 @@ import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.core.civ.war.HarbourRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
@@ -26,6 +27,7 @@ import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.CityEngines;
 import dev.primordia.neoforge.civ.war.GuardPostBlock;
 import dev.primordia.neoforge.civ.war.GuardPosts;
+import dev.primordia.neoforge.civ.war.Harbours;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownEngines;
@@ -564,6 +566,115 @@ public final class SiegeGameTests {
             ram.discard();
             f.done();
             helper.succeed();
+        });
+    }
+
+    /** How far outside the east gate the test's water begins. */
+    private static final int QUAY = 10;
+
+    /** Water outside the east gate, or the ground back again. */
+    private static void flood(Field f, boolean wet) {
+        for (int out = QUAY; out < QUAY + 26; out++) for (int a = -16; a <= 16; a++)
+            f.level.setBlock(f.centre.offset(RING + out, -2, a), (wet ? net.minecraft.world.level.block.Blocks.WATER : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+    }
+
+    @GameTest(template = "floor", batch = "siege_harbour", timeoutTicks = 200)
+    public static void aRamBoatBreaksTheHarbourChain(GameTestHelper helper) {
+        Field f = Field.of(helper, 11000);
+        flood(f, true); // at once: the siege looks at the water only once, and may do so within these few ticks
+        helper.runAfterDelay(5, () -> {
+            BlockPos chain = f.centre.offset(RING + QUAY + HarbourRules.CHAIN_OUT, 0, 0);
+            at(f, f.centre.offset(RING + 2, 0, 0));
+            Sieges.forTestsStep(f.server, f.city, false);
+            var harbour = Harbours.forTestsHarbour(f.level, f.city).orElseThrow();
+            helper.assertTrue(harbour.equals(new HarbourRules.Harbour(SiegeRules.Gate.EAST, QUAY - 1, QUAY)), "By the east gate: " + harbour);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Harbours.forTestsHarbour(f.level, f.city).equals(java.util.Optional.of(harbour)), "Saved with the siege");
+            f.night();
+            f.night();
+            var places = CityEngines.forTestsPlaces(f.server, f.city);
+            var docks = places.stream().filter(EngineRules.Place::onDocks).toList();
+            helper.assertTrue(docks.size() == 2 && CityEngines.forTestsShown(f.level, f.city) == places.size(), "Two ballistae on the docks: " + places);
+            helper.assertTrue(docks.stream().allMatch(x -> CityEngines.forTestsCrew(f.level, f.city, x).isPresent()), "With crews");
+            helper.assertTrue(Harbours.forTestsChain(f.level, f.city) == 2 * HarbourRules.CHAIN_HALF + 1, "The chain is up: " + Harbours.forTestsChain(f.level, f.city));
+            List<BlockState> water = blocks(f.level, chain);
+
+            VehicleEntity boat = f.vehicle(chain.offset(5, 0, 0), VehiclePart.SKIFF, VehiclePart.OARS, VehiclePart.RAM);
+            f.p.startRiding(boat, true);
+            helper.assertTrue(!Vehicles.ram(f.level, boat), "Not from 5 blocks off");
+            boat.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(-12, 0, 0));
+            helper.assertTrue(boat.getX() > chain.getX(), "The chain stops it: " + (boat.getX() - chain.getX()));
+            for (int i = 0; i < 29; i++) {
+                helper.assertTrue(Vehicles.ram(f.level, boat), "It works the chain");
+                boat.setHealth(boat.getMaxHealth());
+                f.p.setHealth(f.p.getMaxHealth());
+                f.night();
+            }
+            helper.assertTrue(!Sieges.forTestsOpen(f.server, f.city, SiegeRules.Gate.EAST), "Not yet after 29 seconds");
+            for (int i = 0; i < 2; i++) {
+                Vehicles.ram(f.level, boat);
+                f.night();
+            }
+            helper.assertTrue(Sieges.forTestsOpen(f.server, f.city, SiegeRules.Gate.EAST), "As long as at a gate, and the gate is open");
+            f.night();
+            helper.assertTrue(Harbours.forTestsChain(f.level, f.city) == 0, "The chain is gone");
+            helper.assertTrue(blocks(f.level, chain).equals(water), "No block changed");
+            helper.assertTrue(!Vehicles.ram(f.level, boat), "Nothing left to ram");
+            f.p.stopRiding();
+            boat.discard();
+            f.done();
+            flood(f, false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_patrol", timeoutTicks = 200)
+    public static void patrolSkiffsMeetBoatsAndABargeLandsItsParty(GameTestHelper helper) {
+        Field f = Field.of(helper, 11400);
+        flood(f, true); // at once: the siege looks at the water only once, and may do so within these few ticks
+        helper.runAfterDelay(5, () -> {
+            BlockPos quay = f.centre.offset(RING + QUAY, 0, 0);
+            at(f, quay.offset(-6, 0, 0));
+            f.night();
+            f.night();
+            int people = Sieges.forTestsDefenders(f.level, f.city).size();
+            helper.assertTrue(Harbours.forTestsPatrol(f.level, f.city).isEmpty(), "No boat, no patrol");
+            VehicleEntity barge = f.vehicle(quay.offset(12, 0, 0), VehiclePart.BARGE, VehiclePart.OARS, VehiclePart.SPRING_ENGINE);
+            f.night();
+            var patrol = Harbours.forTestsPatrol(f.level, f.city);
+            var defenders = Sieges.forTestsDefenders(f.level, f.city);
+            helper.assertTrue(patrol.size() == 2 && patrol.stream().allMatch(v -> v.getPassengers().size() == 1 && defenders.containsAll(v.getPassengers())) && defenders.size() == people,
+                    "Two skiffs, each with one of the garrison, nobody new: " + patrol.size());
+            VehicleEntity skiff = patrol.get(0);
+            skiff.moveTo(barge.position());
+            barge.invulnerableTime = 0;
+            float hull = barge.getHealth();
+            f.night();
+            helper.assertTrue(barge.getHealth() < hull, "It runs into the barge");
+            skiff.invulnerableTime = 0;
+            skiff.hurt(f.level.damageSources().generic(), 1000);
+            helper.assertTrue(skiff.isAlive() && skiff.knockedOut(), "Knocked out, not lost");
+
+            // The landing: at the quay everyone aboard steps onto the docks; out on the water nobody does.
+            CreatureEntity mate = creature(f, quay.offset(12, 0, 0));
+            mate.tame(f.p);
+            f.p.startRiding(barge, true);
+            mate.startRiding(barge, true);
+            helper.assertTrue(Harbours.landing(f.level, barge, f.p).isEmpty(), "Too far out");
+            barge.moveTo(Vec3.atBottomCenterOf(quay.offset(3, 0, 0)));
+            helper.assertTrue(Sieges.inParty(f.level, barge), "It has a place in the war party");
+            f.p.stopRiding();
+            helper.assertTrue(f.p.getX() < quay.getX() && f.level.getFluidState(f.p.blockPosition().below()).isEmpty(), "Onto the docks: " + f.p.position());
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(mate.getVehicle() == null && mate.getX() < quay.getX(), "The companion follows: " + mate.position());
+                Sieges.forTestsStep(f.server, f.city, false);
+                helper.assertTrue(patrol.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The skiffs go in at dawn");
+                mate.discard();
+                barge.discard();
+                f.done();
+                flood(f, false);
+                helper.succeed();
+            });
         });
     }
 }

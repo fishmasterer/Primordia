@@ -14,6 +14,7 @@ import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.EngineMesh;
 import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.core.civ.war.HarbourRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SortieRules;
 
@@ -35,6 +36,7 @@ public final class VehicleTests {
         siege();
         warParty();
         sortie();
+        harbour();
         engines();
         mesh();
         crew();
@@ -56,7 +58,7 @@ public final class VehicleTests {
         check("a boat needs a sail or oars", !VehicleRules.valid(d(SKIFF, CARGO_CRATE)) && VehicleRules.valid(d(SKIFF, SAIL)));
         check("a boat may have a sail and oars", VehicleRules.valid(d(BARGE, SAIL, OARS, CARGO_CRATE)));
         check("no wheels on a boat, no sail on a cart", !VehicleRules.valid(d(SKIFF, WHEELS)) && !VehicleRules.valid(d(CART, WHEELS, SAIL)));
-        check("rams and catapults are land parts", !VehicleRules.valid(d(BARGE, OARS, RAM)) && !VehicleRules.valid(d(BARGE, OARS, CATAPULT)));
+        check("a ram goes on a boat, a catapult doesn't", VehicleRules.valid(d(BARGE, OARS, RAM)) && VehicleRules.valid(d(SKIFF, OARS, RAM)) && !VehicleRules.valid(d(BARGE, OARS, CATAPULT)));
         check("a ram or a catapult, not both", !VehicleRules.valid(d(WAGON, WHEELS, RAM, CATAPULT, SPRING_ENGINE)));
         check("one ram per vehicle", !VehicleRules.valid(d(WAGON, WHEELS, RAM, RAM)));
         check("a light chassis needs no engine", !VehicleRules.valid(d(CART, WHEELS, SPRING_ENGINE)));
@@ -271,6 +273,25 @@ public final class VehicleTests {
         }
         check("it drives round the city to any side", arrives);
         check("and never through the wall", outside);
+    }
+
+    /** Where a city's harbour is, by the water round it, and what lies against its chain. */
+    static void harbour() {
+        var sea = HarbourRules.find((g, out, along) -> g == SiegeRules.Gate.EAST && out >= 10).orElseThrow();
+        check("water outside a gate makes a harbour there", sea.gate() == SiegeRules.Gate.EAST && sea.quay() == 10 && sea.docks() == 9);
+        check("no water, a pond or water too far off makes none", HarbourRules.find((g, out, along) -> false).isEmpty()
+                && HarbourRules.find((g, out, along) -> out >= 10 && out < 14).isEmpty() && HarbourRules.find((g, out, along) -> out > HarbourRules.REACH).isEmpty());
+        check("nor water up to the wall: a harbour has docks", HarbourRules.find((g, out, along) -> true).isEmpty());
+        check("the nearer water wins", HarbourRules.find((g, out, along) -> g == SiegeRules.Gate.WEST ? out >= 6 : out >= 12).orElseThrow().gate() == SiegeRules.Gate.WEST);
+        int r = RivalCityLayout.wallRing(CitySize.TOWN), chain = r + 10 + HarbourRules.CHAIN_OUT;
+        check("a boat against the chain touches it, from either side", sea.atChain(chain + 1.5, -1, chain + 3.5, 1, r, 1) && sea.atChain(chain - 3, -1, chain - 0.5, 1, r, 1));
+        check("one farther off, or past its end, does not", !sea.atChain(chain + 3, -1, chain + 5, 1, r, 1) && !sea.atChain(chain, 9, chain + 2, 11, r, 1));
+        var west = new HarbourRules.Harbour(SiegeRules.Gate.WEST, 5, 6);
+        check("the same on the other side of the city", west.atChain(-r - 13, -1, -r - 11.5, 1, r, 1) && !west.atChain(r + 11, -1, r + 12, 1, r, 1));
+        check("a barge lands at the quay, not out at the chain's far side", sea.lands(r + 12, 0, r) && !sea.lands(r + 17, 0, r) && !sea.lands(r + 12, 12, r));
+        var docks = EngineRules.docks(sea);
+        check("two ballistae stand on the docks", docks.size() == 2 && docks.stream().allMatch(p -> p.onDocks() && !p.onGatehouse() && p.dx() == r + 9));
+        check("no other engine does", EngineRules.places(CitySize.CITY, RivalTrait.MARTIAL, true, 0, -90).stream().noneMatch(EngineRules.Place::onDocks));
     }
 
     static void mesh() {
