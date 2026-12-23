@@ -108,11 +108,13 @@ public final class PowerRules {
                 half(now, wants, PowerSystem.TOOLS) * (1 + 0.1 * boost(now, wants, PowerSystem.TOOLS)));
     }
 
-    private static double share(Sharing now, Sharing wants, PowerSystem s) {
+    /** How much of what a system wants it has, 0 to 1; a system that wants nothing has all of it. */
+    public static double share(Sharing now, Sharing wants, PowerSystem s) {
         return wants.of(s) == 0 ? 1 : Math.min(1, now.of(s) / (double) wants.of(s));
     }
 
-    private static int boost(Sharing now, Sharing wants, PowerSystem s) {
+    /** Pips a system has past what it wants. */
+    public static int boost(Sharing now, Sharing wants, PowerSystem s) {
         return Math.max(0, now.of(s) - wants.of(s));
     }
 

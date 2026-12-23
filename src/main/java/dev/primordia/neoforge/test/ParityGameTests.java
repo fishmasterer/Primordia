@@ -266,6 +266,47 @@ public final class ParityGameTests {
         }
     }
 
+    /** The hidden home is built with its camp, jukebox and sign, and finding the camp gives a badge and a Journal line, once. */
+    @GameTest(template = "floor", batch = "parity_home", timeoutTicks = 1200)
+    public static void theHiddenHomeHasACampAndABadge(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = dev.primordia.core.galaxy.HiddenHome.planet(TestPlanets.moon(new PlanetId("gametest-home", 0), 11));
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        try {
+            int cx = dev.primordia.core.galaxy.HiddenHome.CAMP_X, cz = dev.primordia.core.galaxy.HiddenHome.CAMP_Z;
+            List<BlockPos> jukebox = new java.util.ArrayList<>(), sign = new java.util.ArrayList<>();
+            for (int x = cx - 8; x <= cx + 8; x++) for (int z = cz - 8; z <= cz + 8; z++) for (int y = 50; y < 110; y++) {
+                var pos = new BlockPos(x, y, z);
+                var state = level.getBlockState(pos);
+                if (state.is(Blocks.JUKEBOX)) jukebox.add(pos);
+                if (state.is(Blocks.OAK_SIGN)) sign.add(pos);
+            }
+            helper.assertTrue(jukebox.size() == 1 && sign.size() == 1, "A jukebox and a sign: " + jukebox + " " + sign);
+            helper.assertTrue(level.getBlockEntity(sign.get(0)) instanceof net.minecraft.world.level.block.entity.SignBlockEntity s
+                    && s.getFrontText().getMessage(0, false).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("primordia.ui.home.sign.1"), "The sign says something");
+            helper.assertTrue(level.getBlockState(sign.get(0).below()).isSolid(), "It stands on the ground");
+            PlanetLife.forTestsForget(server, p.getUUID(), id);
+            p.teleportTo(level, 0.5, 120, 0.5, 0, 0);
+            PlanetLife.forTestsSecond(p);
+            helper.assertTrue(!PlanetLife.firsts(p, id).contains(dev.primordia.core.galaxy.HiddenHome.FIRST), "Not from the pad");
+            int dna = dev.primordia.neoforge.data.Evolution.get(p).dna();
+            p.teleportTo(level, cx + 0.5, 120, cz + 2.5, 0, 0);
+            for (int again = 0; again < 2; again++) PlanetLife.forTestsSecond(p);
+            helper.assertTrue(PlanetLife.firsts(p, id).contains(dev.primordia.core.galaxy.HiddenHome.FIRST), "Found at the camp");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Deeds.count(p, "hidden_home") == 1, "A badge, once: " + dev.primordia.neoforge.voyage.Deeds.count(p, "hidden_home"));
+            helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).dna() == dna + dev.primordia.core.voyage.Badges.dna(1), "And nothing but the badge's own DNA");
+            helper.assertTrue(PlanetLife.page(p).planets().stream().filter(e -> e.id().equals(id)).flatMap(e -> e.lines().stream()).anyMatch(l -> l.key().equals("home")), "A line in the Journal");
+            helper.succeed();
+        } finally {
+            p.teleportTo(helper.getLevel(), helper.absolutePos(BlockPos.ZERO).getX(), helper.absolutePos(BlockPos.ZERO).getY() + 2, helper.absolutePos(BlockPos.ZERO).getZ(), 0, 0);
+            PlanetLife.forTestsForget(server, p.getUUID(), id);
+            RuntimePlanets.drop(server, recipe.id());
+        }
+    }
+
     private static int relics(ServerPlayer p) {
         return p.getInventory().countItem(Voyage.RELIC.get());
     }

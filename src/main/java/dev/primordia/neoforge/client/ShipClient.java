@@ -37,6 +37,7 @@ public final class ShipClient {
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hulks.HULK.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Hunts.DRIFTER.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.VisitorShips.VISITOR_SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.ShipTools.SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
