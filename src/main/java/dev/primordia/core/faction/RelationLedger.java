@@ -1,7 +1,6 @@
 package dev.primordia.core.faction;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +43,7 @@ public final class RelationLedger {
         return c != 0 ? c : p.b().compareTo(q.b());
     });
     /** team side → member key → loyalty */
-    private final Map<Side, Map<String, Integer>> loyalty = new HashMap<>();
+    private final Map<Side, Map<String, Integer>> loyalty = new LinkedHashMap<>(); // in order, so a save read back saves the same
 
     // ---- reading -------------------------------------------------------------------------------------------
 
