@@ -343,12 +343,24 @@ public final class Standing {
         }
     }
 
-    /** The empire whose Trade Post stands within this many blocks of a place in this level, if any. */
+    /** An empire forgets these kinds of what a town did to it (a Mind wipe). Whether it remembered any. */
+    public static boolean forget(MinecraftServer server, UUID town, String empireId, Set<String> kinds) {
+        Memories.Bond b = bond(server, town, empireId);
+        if (!b.memories.keySet().removeAll(kinds)) return false;
+        sync(server, town, empireId, b);
+        return true;
+    }
+
     static Optional<String> postNear(ServerLevel level, BlockPos at, int reach) {
+        return postNear(level, at, reach, false);
+    }
+
+    /** The empire whose Trade Post stands within this many blocks of a place in this level, if any: straight, or over the ground whatever the height. */
+    public static Optional<String> postNear(ServerLevel level, BlockPos at, int reach, boolean flat) {
         MinecraftServer server = level.getServer();
         for (var x : Empires.Data.get(server).sites.entrySet()) {
             Voyage.Site site = x.getValue();
-            if (!site.dim().equals(level.dimension().location().toString()) || site.pos().distSqr(at) > (double) reach * reach) continue;
+            if (!site.dim().equals(level.dimension().location().toString()) || (flat ? site.pos().distSqr(at.atY(site.pos().getY())) : site.pos().distSqr(at)) > (double) reach * reach) continue;
             Optional<String> holder = Empires.postEmpire(server, x.getKey());
             if (holder.isPresent()) return holder;
         }

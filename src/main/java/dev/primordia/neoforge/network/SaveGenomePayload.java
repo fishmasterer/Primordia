@@ -41,6 +41,10 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
     public static void handle(SaveGenomePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (player.level().getEntity(msg.entityId()) instanceof dev.primordia.neoforge.voyage.ShipEntity ship) { // a species made aboard
+                dev.primordia.neoforge.voyage.CreatureTools.make(player, ship, msg.genome());
+                return;
+            }
             Result r;
             if (msg.entityId() == player.getId()) { r = applySelfEdit(player, msg.genome()); dev.primordia.neoforge.form.EditorSafety.closed(player); }
             else if (player.level().getEntity(msg.entityId()) instanceof CreatureEntity creature) r = applyEdit(player, creature, msg.genome());

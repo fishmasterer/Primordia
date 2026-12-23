@@ -214,8 +214,9 @@ public final class EmpireTests {
         Empire minstrel = new Empire("m", "minstrel", 0, "", "", List.of(), 0, "");
         check("a pact needs a warm meter and no war", EmpireRules.pactRefusal(trader, Stance.NEUTRAL, 19, false).isPresent() && EmpireRules.pactRefusal(trader, Stance.NEUTRAL, 20, false).isEmpty()
                 && EmpireRules.pactRefusal(trader, Stance.WAR, 50, false).isPresent() && EmpireRules.pactRefusal(gloam, Stance.NEUTRAL, 50, false).isPresent());
-        check("an embassy is paid for, once", EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, false, 31).isPresent() && EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, false, 32).isEmpty()
-                && EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, true, 99).isPresent());
+        check("an embassy takes a badge", EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, false, false, 99).equals(java.util.Optional.of("no_badge")));
+        check("an embassy is paid for, once", EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, false, true, 31).isPresent() && EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, false, true, 32).isEmpty()
+                && EmpireRules.embassyRefusal(trader, Stance.NEUTRAL, true, true, 99).isPresent());
         check("one demand a week", EmpireRules.demandRefusal(trader, Stance.NEUTRAL, -1).isEmpty() && EmpireRules.demandRefusal(trader, Stance.NEUTRAL, 6).isPresent()
                 && EmpireRules.demandRefusal(trader, Stance.NEUTRAL, 7).isEmpty() && EmpireRules.demandRefusal(trader, Stance.ALLIED, -1).isPresent());
         check("only a stronger town is given in to, and fighters hold out longer", !EmpireRules.givesIn(trader, 3, 0, 0, 3) && EmpireRules.givesIn(trader, 3, 0, 1, 2) && !EmpireRules.givesIn(warlike, 3, 0, 1, 2));

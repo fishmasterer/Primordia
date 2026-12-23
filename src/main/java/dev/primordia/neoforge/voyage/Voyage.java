@@ -150,6 +150,7 @@ public final class Voyage {
         Decks.register();
         DockPanel.register();
         UberTurrets.register();
+        Embassies.register();
         Voids.register(modBus);
         Hulks.register(modBus);
         Hunts.register(modBus);
@@ -186,6 +187,7 @@ public final class Voyage {
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
         PlanetGiants.register();
+        CreatureTools.register();
         Finds.register();
         Deeds.register(modBus);
         Catalogues.register(modBus);
@@ -203,6 +205,7 @@ public final class Voyage {
                 e.accept(Decks.PLATE_ITEM.get());
                 e.accept(DockPanel.ITEM.get());
                 e.accept(UberTurrets.ITEM.get());
+                e.accept(Embassies.ITEM.get());
                 e.accept(Outposts.KIT.get());
                 for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM,
                         Terraform.WATER_PUMP_ITEM, Terraform.DRAIN_ITEM)) e.accept(d.get());
@@ -554,6 +557,9 @@ public final class Voyage {
         for (int r = rank; r > 0; r--) out.add("rank" + r);
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith("rank") && dev.primordia.core.voyage.Ranks.allowsTool(rank, t.id)) out.add(t.unlock);
+        java.util.function.ToIntFunction<String> tier = badge -> dev.primordia.neoforge.voyage.Deeds.tier(server, who, badge);
+        for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
+            if (t.unlock.startsWith(dev.primordia.core.voyage.ToolBadges.UNLOCK) && dev.primordia.core.voyage.ToolBadges.open(t.id, tier)) out.add(t.unlock);
         return out;
     }
 
@@ -1165,6 +1171,8 @@ public final class Voyage {
         final Map<UUID, Map<String, dev.primordia.core.voyage.Outpost>> outposts = new LinkedHashMap<>();
         /** Where each colony's Uber Turret stands, by the colony's key in {@link Climates#landKey}. */
         final Map<String, BlockPos> turrets = new java.util.TreeMap<>();
+        /** The giant an Enlarger last made on each world, by dimension. */
+        final Map<String, CreatureTools.Enlarged> enlarged = new java.util.TreeMap<>();
         /** Deck plates each town has had for nothing ({@link Decks}). */
         final Map<UUID, Integer> plates = new HashMap<>();
         /** What the colony routes have brought each town and its pad hasn't yet put in a chest, by item id. */
@@ -1449,6 +1457,17 @@ public final class Voyage {
             CompoundTag ut = new CompoundTag();
             turrets.forEach((k, at) -> ut.putLong(k, at.asLong()));
             tag.put("UberTurrets", ut);
+            if (!enlarged.isEmpty()) {
+                CompoundTag en = new CompoundTag();
+                enlarged.forEach((k, e) -> {
+                    CompoundTag x = new CompoundTag();
+                    x.putUUID("Id", e.giant());
+                    x.putLong("Day", e.day());
+                    x.putBoolean("Dead", e.dead());
+                    en.put(k, x);
+                });
+                tag.put("Enlarged", en);
+            }
             tag.put("Climates", Climates.write(climates));
             CompoundTag dp = new CompoundTag();
             depots.forEach((town, m) -> {
@@ -1520,6 +1539,9 @@ public final class Voyage {
                     d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.key(), o));
             CompoundTag ut = tag.getCompound("UberTurrets");
             for (String k : ut.getAllKeys()) d.turrets.put(k, BlockPos.of(ut.getLong(k)));
+            CompoundTag en = tag.getCompound("Enlarged");
+            for (String k : en.getAllKeys())
+                if (en.getCompound(k).hasUUID("Id")) d.enlarged.put(k, new CreatureTools.Enlarged(en.getCompound(k).getUUID("Id"), en.getCompound(k).getLong("Day"), en.getCompound(k).getBoolean("Dead")));
             Climates.read(tag.getList("Climates", Tag.TAG_COMPOUND), d.climates);
             CompoundTag dp = tag.getCompound("Depots");
             for (String k : dp.getAllKeys()) {

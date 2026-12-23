@@ -392,6 +392,8 @@ public final class EmpireRealms {
         /** The day of a town's last ask of a kind, by town|empire|kind (ally, star|address, sale): one a day. */
         final Map<String, Long> offers = new TreeMap<>();
         final Set<String> embassies = new java.util.TreeSet<>();
+        /** Where each embassy that is a building stands, by town|empire: the level, | and the block. */
+        final Map<String, String> embassyAt = new TreeMap<>();
         /** The allies whose gift of a star has been given. */
         final Set<String> starGifts = new java.util.TreeSet<>();
         /** The day of the last demand, and of the last dealing. */
@@ -502,6 +504,11 @@ public final class EmpireRealms {
             tag.put("Contacts", c);
             tag.put("Pacts", ints(pacts));
             tag.put("Embassies", strings(embassies));
+            if (!embassyAt.isEmpty()) {
+                CompoundTag at = new CompoundTag();
+                embassyAt.forEach(at::putString);
+                tag.put("EmbassyAt", at);
+            }
             tag.put("StarGifts", strings(starGifts));
             tag.put("Demands", longs(demands));
             tag.put("Dealt", longs(dealt));
@@ -653,6 +660,7 @@ public final class EmpireRealms {
             }
             ints(tag.getCompound("Pacts"), d.pacts);
             for (Tag t : tag.getList("Embassies", Tag.TAG_STRING)) d.embassies.add(t.getAsString());
+            for (String k : tag.getCompound("EmbassyAt").getAllKeys()) d.embassyAt.put(k, tag.getCompound("EmbassyAt").getString(k));
             for (Tag t : tag.getList("StarGifts", Tag.TAG_STRING)) d.starGifts.add(t.getAsString());
             longs(tag.getCompound("Demands"), d.demands);
             longs(tag.getCompound("Dealt"), d.dealt);
@@ -769,6 +777,7 @@ public final class EmpireRealms {
         maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
         d.paidStrikes.values().removeIf(k -> k.startsWith(t));
         d.embassies.removeIf(k -> k.startsWith(t));
+        d.embassyAt.keySet().removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));
         d.lent.removeIf(k -> k.startsWith(player.toString()));
         d.sent.removeIf(k -> k.startsWith(player.toString()));

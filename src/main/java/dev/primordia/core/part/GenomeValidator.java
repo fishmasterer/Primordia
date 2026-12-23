@@ -78,7 +78,7 @@ public final class GenomeValidator {
         }
 
         if (after.placedCount() > MAX_PLACED_PARTS) {
-            out.add(new Violation("too_many_parts", "Too many parts (" + after.placedCount() + "/" + MAX_PLACED_PARTS + ")"));
+            out.add(new Violation(TOO_MANY, "Too many parts (" + after.placedCount() + "/" + MAX_PLACED_PARTS + ")"));
         }
 
         // Slots from data can cap how many of their parts one body carries.
@@ -94,7 +94,7 @@ public final class GenomeValidator {
         }
         perSlot.forEach((slot, n) -> {
             if (slot.maxPerCreature() > 0 && n > slot.maxPerCreature())
-                out.add(new Violation("slot_full", "Too many " + slot.displayName() + " parts (" + n + "/" + slot.maxPerCreature() + ")",
+                out.add(new Violation(SLOT_FULL, "Too many " + slot.displayName() + " parts (" + n + "/" + slot.maxPerCreature() + ")",
                         lastInSlot.get(slot)));
         });
 
@@ -164,6 +164,18 @@ public final class GenomeValidator {
      * side parts for width, body plus the longest leg for height, spine plus head/tail parts for length.
      */
     static void checkSize(Genome g, PartLookup parts, List<Violation> out) {
+        double[] s = size(g, parts);
+        if (s[0] > MAX_WIDTH || s[1] > MAX_HEIGHT || s[2] > MAX_LENGTH) {
+            out.add(new Violation(TOO_BIG, String.format(
+                    "Too big: %.1f x %.1f x %.1f blocks (max %.0f x %.0f x %.0f)",
+                    s[0], s[1], s[2], MAX_WIDTH, MAX_HEIGHT, MAX_LENGTH)));
+        }
+    }
+
+    public static final String TOO_BIG = "too_big", TOO_MANY = "too_many_parts", SLOT_FULL = "slot_full";
+
+    /** That estimate: width, height and length. */
+    public static double[] size(Genome g, PartLookup parts) {
         double radius = g.maxRadius();
         double side = 0, below = 0, ends = 0;
         for (PartPlacement p : g.parts()) {
@@ -186,10 +198,6 @@ public final class GenomeValidator {
         double[] rise = dev.primordia.core.anim.CreatureRig.spineRise(g);
         double height = 2 * radius + below + (rise[1] - rise[0]);
         double length = g.spineLength() + 2 * ends;
-        if (width > MAX_WIDTH || height > MAX_HEIGHT || length > MAX_LENGTH) {
-            out.add(new Violation("too_big", String.format(
-                    "Too big: %.1f x %.1f x %.1f blocks (max %.0f x %.0f x %.0f)",
-                    width, height, length, MAX_WIDTH, MAX_HEIGHT, MAX_LENGTH)));
-        }
+        return new double[]{width, height, length};
     }
 }

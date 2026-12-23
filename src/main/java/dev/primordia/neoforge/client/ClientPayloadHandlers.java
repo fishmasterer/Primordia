@@ -113,6 +113,10 @@ public final class ClientPayloadHandlers {
                 ClientForms.self().ifPresent(f -> mc.setScreen(new EditorScreen(mc.player, f.genome, msg.draft().orElse(f.genome))));
                 return;
             }
+            if (mc.level != null && msg.draft().isPresent() && mc.level.getEntity(msg.entityId()) instanceof dev.primordia.neoforge.voyage.ShipEntity ship) {
+                mc.setScreen(new EditorScreen(ship, msg.draft().get()));
+                return;
+            }
             if (mc.level != null && mc.level.getEntity(msg.entityId()) instanceof CreatureEntity creature
                     && creature.genome().isPresent()) {
                 mc.setScreen(new EditorScreen(creature));

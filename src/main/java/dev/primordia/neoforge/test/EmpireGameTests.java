@@ -131,7 +131,11 @@ public final class EmpireGameTests {
             // An embassy is paid for and warms them each dawn.
             helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "No embassy for nothing");
             Money.earn(p, EmpireRules.EMBASSY_PRICE, "test");
+            helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "Nor without a badge for it");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 3);
             helper.assertTrue(Empires.act(p, place, "embassy", "", false) && Money.balance(p) == 0, "An embassy is paid for");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Embassies.ITEM.get()) == 1 && !dev.primordia.neoforge.voyage.Embassies.forTestsOpen(server, town.id(), id), "It is a building to stand by them");
+            dev.primordia.neoforge.voyage.Embassies.forTestsOld(server, town.id(), id);
             int m = meter(p, town, id);
             Empires.dawn(server, WorldClock.day(server) + 1);
             // The embassy's day, and the pact's day of trade, which they remember too.

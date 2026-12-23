@@ -151,7 +151,8 @@ public class EditorScreen extends Screen {
     public EditorScreen(net.minecraft.world.entity.Entity target, Genome genome, Genome startDraft) {
         super(Component.translatable(target instanceof net.minecraft.world.entity.player.Player pl && dev.primordia.neoforge.stage.Stages.isSpawnling(pl)
                 ? "primordia.ui.editor.title_swim"
-                : target instanceof net.minecraft.world.entity.player.Player ? "primordia.ui.editor.title_self" : "primordia.ui.editor.title"));
+                : target instanceof net.minecraft.world.entity.player.Player ? "primordia.ui.editor.title_self"
+                : target instanceof dev.primordia.neoforge.voyage.ShipEntity ? "primordia.ui.editor.title_species" : "primordia.ui.editor.title"));
         this.target = target;
         this.original = genome;
         // The editor was knocked shut (a hit, another screen) with work in it: bring that draft back, if the body
@@ -702,6 +703,15 @@ public class EditorScreen extends Screen {
         if (g != draft) { draft = g; ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f); rebuildWidgets(); }
     }
 
+    /** True aboard a ship, where a new species is made: it costs no DNA, and keeps the parts of the one it is made from. */
+    private boolean making() {
+        return target instanceof dev.primordia.neoforge.voyage.ShipEntity;
+    }
+
+    private GenomeValidator.PlayerContext context() {
+        return making() ? dev.primordia.core.voyage.SpeciesMaking.context(ClientState.unlocked(), original, ClientState.complexityCap()) : ClientState.context();
+    }
+
     /** True when a Spawnling edits its own body: the Swim Editor, with swim parts only. */
     private boolean swimEditor() {
         return target instanceof net.minecraft.world.entity.player.Player p && dev.primordia.neoforge.stage.Stages.isSpawnling(p);
@@ -709,7 +719,7 @@ public class EditorScreen extends Screen {
 
     /** Whether the player may place this part now: unlocked, and in the Swim Editor also reached by growth. */
     private boolean usable(PartDefinition def) {
-        if (!ClientState.unlocked().contains(def.id()) && !dev.primordia.core.part.HomeBodies.isHome(def.id())) return false;
+        if (!context().unlockedParts().contains(def.id()) && !dev.primordia.core.part.HomeBodies.isHome(def.id())) return false;
         return !swimEditor() || dev.primordia.core.tidepool.SwimParts.usable(def.id(),
                 dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth()), ClientState.unlocked());
     }
@@ -1372,9 +1382,10 @@ public class EditorScreen extends Screen {
     private void refresh() {
         if (cachedFor == draft) return;
         cachedFor = draft;
-        cachedProblems = GenomeValidator.validate(original, draft, PartDataLoader.INSTANCE, ClientState.context());
+        cachedProblems = making() ? dev.primordia.core.voyage.SpeciesMaking.problems(original, draft, PartDataLoader.INSTANCE, context())
+                : GenomeValidator.validate(original, draft, PartDataLoader.INSTANCE, context());
         cachedProfile = StatCalculator.profile(draft, PartDataLoader.INSTANCE);
-        cachedCost = StatCalculator.editCost(original, draft, PartDataLoader.INSTANCE);
+        cachedCost = making() ? 0 : StatCalculator.editCost(original, draft, PartDataLoader.INSTANCE);
         if (originalProfile == null) originalProfile = StatCalculator.profile(original, PartDataLoader.INSTANCE);
     }
 
@@ -1627,7 +1638,7 @@ public class EditorScreen extends Screen {
         g.drawString(font, ct, x + 12 + barW + 4, y + 1, now > cap ? Tidepool.BAD : T.text(), false);
         int cy = y + 11;
         Tidepool.icon(g, "dna", x, cy - 1);
-        String cost = draft.equals(original) ? Tidepool.tr("editor.no_change")
+        String cost = making() ? Tidepool.tr("editor.species_free", dev.primordia.core.voyage.SpeciesMaking.MADE) : draft.equals(original) ? Tidepool.tr("editor.no_change")
                 : Tidepool.tr(cachedCost < 0 ? "editor.refund" : "editor.cost", Math.abs(cachedCost), ClientState.dna());
         g.drawString(font, Tidepool.fit(font, cost, prevX1 - x - 12), x + 12, cy, cachedCost > ClientState.dna() ? Tidepool.BAD : T.dna(), false);
     }

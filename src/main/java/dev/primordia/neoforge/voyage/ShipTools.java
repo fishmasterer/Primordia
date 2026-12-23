@@ -246,16 +246,19 @@ public final class ShipTools {
         int e = ship.design().tool(part).energy();
         if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return e;
         var server = level.getServer();
-        return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
+        return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0 || dev.primordia.core.voyage.FriendlyTools.cheer(part) > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
     }
 
     /** One use is paid for and the tool cools down; the whole crew's belts show it. */
-    private static void spend(ShipEntity ship, ShipPart part) {
+    static void spend(ShipEntity ship, ShipPart part) {
         var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - cost(ship, part));
-        dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
+        switch (part) { // a tool for a city's people is no fright to it
+            case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY, FIREWORKS, CROP_CIRCLER, MIND_WIPE, WORLD_WIPE -> { }
+            default -> dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
+        }
         long now = ship.level().getGameTime(), ready = now + cooldown;
         for (ShipPart p : ship.design().belt()) {
             // Guns share a trigger: the others wait this shot out too, unless they wait longer already.
@@ -456,6 +459,12 @@ public final class ShipTools {
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case RIVER_LINE -> Sculpting.point(p, ship);
             case REPAIR_PACK -> patch(p, ship);
+            case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY, FIREWORKS -> dev.primordia.neoforge.voyage.people.PeopleTools.cheer(p, ship, part);
+            case CROP_CIRCLER -> dev.primordia.neoforge.voyage.people.PeopleTools.circle(p, ship);
+            case MIND_WIPE, WORLD_WIPE -> dev.primordia.neoforge.voyage.people.PeopleTools.wipe(p, ship, part == ShipPart.WORLD_WIPE);
+            case ENLARGER -> CreatureTools.enlarge(p, ship);
+            case SPECIES_ENDER -> CreatureTools.end(p, ship);
+            case SPECIES_SHAPER, SPECIES_MAKER -> CreatureTools.design(p, ship, part); // paid for once a species is made
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
             default -> false;
         };

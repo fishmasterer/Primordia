@@ -41,6 +41,11 @@ public final class BeltRules {
             case LIFT_BEAM -> new Tool(false, true, 3, 10, SpecimenRules.REACH, 0);
             case SURVEY_SCANNER -> new Tool(false, false, 5, 20, VoidRules.SCANNER_RANGE, 0);
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> new Tool(false, false, 80, 100, 0, 0);
+            // Spore's rays take the most energy of any tool.
+            case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY -> new Tool(false, false, 99, 100, 0, 0);
+            case FIREWORKS, MIND_WIPE -> new Tool(false, false, 60, 100, 0, 0);
+            case CROP_CIRCLER -> new Tool(false, false, 30, 200, 0, 0);
+            case WORLD_WIPE, ENLARGER, SPECIES_ENDER, SPECIES_SHAPER, SPECIES_MAKER -> new Tool(false, false, 90, 200, 48, 0);
             case KINDLING -> new Tool(false, false, 90, 200, 0, 0);
             // These are paid for by the column ({@link Sculpt#energy}); this is the least a tank needs to start.
             case SHAPER, TINTER -> new Tool(false, true, 1, 1, 0, 0);

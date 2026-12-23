@@ -75,6 +75,10 @@ public final class Specimens {
 
     @Nullable public static Boolean forTestsVillagers;
 
+    public static void forTestsForget(ShipEntity ship, UUID creature) {
+        Voyage.Data.get(((ServerLevel) ship.level()).getServer()).takeSpecimen(ship.owner(), creature);
+    }
+
     public static List<Specimen> aboard(ShipEntity ship) {
         return ship.level() instanceof ServerLevel level && ShipTools.record(ship).isPresent()
                 ? Voyage.Data.get(level.getServer()).specimens(ship.owner()) : List.of();
@@ -204,18 +208,26 @@ public final class Specimens {
             c.nameIfKept();
         }
         e.setDeltaMovement(Vec3.ZERO);
-        CompoundTag tag = new CompoundTag();
-        if (!e.save(tag)) return false;
-        Specimen s = new Specimen(e.getUUID(), e.getName().getString(), slots, Objects.requireNonNullElse(planet(level), ""), tag);
-        ship.packBay(slots);
-        Voyage.Data.get(level.getServer()).addSpecimen(ship.owner(), s);
+        Specimen s = stow(ship, e, slots, Objects.requireNonNullElse(planet(level), ""));
+        if (s == null) return false;
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Lifted(e, p, planet(level)));
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.CREATURE_LIFTED, species(e)));
         e.discard();
-        ship.syncLoad(used(ship));
         level.playSound(null, ship.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 1f, 0.7f);
         Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.lift.aboard", s.name(), used(ship), ship.stats().room());
         return true;
+    }
+
+    /** Puts a creature on the ship's record, where there is room for it; null if it can't be saved. */
+    @Nullable
+    static Specimen stow(ShipEntity ship, Entity e, int slots, String from) {
+        CompoundTag tag = new CompoundTag();
+        if (!e.save(tag)) return null;
+        Specimen s = new Specimen(e.getUUID(), e.getName().getString(), slots, from, tag);
+        ship.packBay(slots);
+        Voyage.Data.get(((ServerLevel) ship.level()).getServer()).addSpecimen(ship.owner(), s);
+        ship.syncLoad(used(ship));
+        return s;
     }
 
     // ---- setting down -----------------------------------------------------------------------------------------

@@ -921,6 +921,45 @@ public final class ShipMesh {
                 raw(b, -0.5f, 1.5f, 1, 0.5f, 2.5f, 3, Mat.GLOW);
                 rawPair(b, 1, 1.5f, -6, 2, 2.5f, -4, Mat.CORE);
             }
+            case SMALL_CHEER_RAY, CHEER_RAY, GRAND_CHEER_RAY -> { // a horn, wider the more it does
+                float w = p == ShipPart.SMALL_CHEER_RAY ? 1.5f : p == ShipPart.CHEER_RAY ? 2.25f : 3;
+                raw(b, -1, 1, -1, 1, 3, 3, Mat.HULL);
+                raw(b, -w, 0.5f, -3, w, 3.5f, -1, Mat.TRIM);
+                raw(b, -w + 0.5f, 1, -3.4f, w - 0.5f, 3, -3, Mat.GLOW);
+            }
+            case FIREWORKS -> {
+                raw(b, -2.5f, 1, -2, 2.5f, 2, 2, Mat.HULL);
+                rawPair(b, 0.25f, 2, -1.5f, 2, 4, 0, Mat.TRIM);
+                rawPair(b, 0.25f, 2, 0.25f, 2, 4, 1.75f, Mat.TRIM);
+            }
+            case CROP_CIRCLER -> {
+                raw(b, -0.75f, 1, -0.75f, 0.75f, 3, 0.75f, Mat.HULL);
+                raw(b, -3, 0.5f, -3, 3, 1, 3, Mat.TRIM);
+                raw(b, -1.5f, 0, -1.5f, 1.5f, 0.5f, 1.5f, Mat.GLOW);
+            }
+            case MIND_WIPE, WORLD_WIPE -> {
+                float w = p == ShipPart.MIND_WIPE ? 1.5f : 2.5f;
+                raw(b, -w, 1, -2, w, 3, 2, Mat.HULL);
+                raw(b, -w + 0.5f, 0, -1.5f, w - 0.5f, 1, 1.5f, Mat.GLASS);
+                raw(b, -0.5f, 3, -0.5f, 0.5f, 4, 0.5f, Mat.CORE);
+            }
+            case ENLARGER -> {
+                raw(b, -1.5f, 1, -2, 1.5f, 3, 3, Mat.HULL);
+                raw(b, -1, 1.25f, -4, 1, 2.75f, -2, Mat.GLASS);
+                raw(b, -2, 1.5f, 0, 2, 2.5f, 1, Mat.GLOW);
+            }
+            case SPECIES_ENDER -> {
+                raw(b, -2, 1, -2, 2, 3.5f, 3, Mat.ENGINE);
+                raw(b, -0.75f, 1.5f, -5, 0.75f, 2.75f, -2, Mat.TRIM);
+                raw(b, -0.5f, 1.75f, -5.4f, 0.5f, 2.5f, -5, Mat.CORE);
+            }
+            case SPECIES_SHAPER, SPECIES_MAKER -> {
+                raw(b, -2, 0.5f, -2, 2, 1.5f, 2, Mat.HULL);
+                raw(b, -1.5f, 1.5f, -1.5f, 1.5f, 4, 1.5f, Mat.GLASS);
+                raw(b, -2, 4, -2, 2, 4.5f, 2, Mat.TRIM);
+                if (p == ShipPart.SPECIES_MAKER) raw(b, -0.5f, 4.5f, -0.5f, 0.5f, 5.5f, 0.5f, Mat.CORE);
+                else raw(b, -0.5f, 2, -3.5f, 0.5f, 3, -1.5f, Mat.GLOW);
+            }
             case REPAIR_PACK -> {
                 raw(b, -2, 0, -2.5f, 2, 3, 2.5f, Mat.HULL);
                 raw(b, -2.2f, 1.2f, -0.5f, 2.2f, 1.9f, 0.5f, Mat.TRIM);

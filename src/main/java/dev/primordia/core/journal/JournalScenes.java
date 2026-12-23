@@ -296,6 +296,11 @@ public final class JournalScenes {
                     step("Push air, heat or water.", "Once a day for each.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Shape the ground below.", "Scroll for raise, lower, level, smooth.", you(Spot.LEFT), item("minecraft:piston", Spot.ABOVE_MID), item("minecraft:dirt", Spot.RIGHT)),
                     step("Dig a river line.", "Use it at each end.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.MID), item("minecraft:sand", Spot.RIGHT)))),
+            new Scene("friendly_tools", List.of(
+                    step("Badges open these tools.", "The Shipyard names which.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:amethyst_shard", Spot.MID), item("minecraft:firework_rocket", Spot.RIGHT)),
+                    step("Cheer a people from the sky.", "They like your town more.", you(Spot.LEFT), item("minecraft:firework_rocket", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Work on a wild creature.", "Look at it, then use the tool.", you(Spot.LEFT), item("minecraft:golden_carrot", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Make a species of your own.", "Up to five go in the hold.", you(Spot.LEFT), item("minecraft:egg", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("hailing", List.of(
                     step("Press Hail at an empire's star.", "Or talk to its envoy.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Greet them your way.", "Friendly, proud or plain.", you(Spot.LEFT), glyph("display_dance", Spot.ABOVE_MID), kin(Spot.RIGHT)),

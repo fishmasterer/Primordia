@@ -148,7 +148,7 @@ public final class EmpireHails {
         return Map.of(
                 "pact", EmpireRules.pactRefusal(e, r.stance(), r.meter(), d.pacts.containsKey(key))
                         .or(() -> dev.primordia.core.voyage.Deals.pactRoom(EmpireDeals.pactsHeld(server, town), Deeds.rank(p))).orElse(""),
-                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
+                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), Embassies.open(p), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
                 "ship", r.stance() != Stance.ALLIED ? "no_ally" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
@@ -187,8 +187,8 @@ public final class EmpireHails {
             }
             case "embassy" -> {
                 if (!Money.payForTown(p, town, EmpireRules.EMBASSY_PRICE, MoneyRules.EMBASSY)) return false;
-                d.embassies.add(key);
-                Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.embassy", e.name());
+                Empires.give(p, Embassies.ITEM.get(), 1);
+                Notify.chat(p, Notify.Tone.NEWS, "voyage.embassy.bought", dev.primordia.core.voyage.FriendlyTools.REACH, e.name());
             }
             case "demand" -> {
                 d.demands.put(key, WorldClock.day(server));
@@ -270,6 +270,7 @@ public final class EmpireHails {
         String key = Empires.key(town, empireId);
         d.pacts.remove(key);
         d.embassies.remove(key);
+        d.embassyAt.remove(key);
         d.setDirty();
         StarWars.afresh(server, town, empireId);
     }
