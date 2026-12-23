@@ -67,8 +67,14 @@ public final class StoryFlights {
     /** Seconds before drones that were left behind come again. */
     private static final int AGAIN = 20;
 
-    /** When each pilot's drones last came, by game time. */
-    private static final ServerScoped<Map<UUID, Long>> drones = ServerScoped.perPlayer(HashMap::new); // memory-only: Corsairs aren't saved either
+    /** One pilot's fight with their drones: when they last came, the seconds it has gone on, and whether they broke off. */
+    private static final class Fight {
+        long came = Long.MIN_VALUE / 2;
+        int lasted;
+        boolean off;
+    }
+
+    private static final ServerScoped<Map<UUID, Fight>> fights = ServerScoped.perPlayer(HashMap::new); // memory-only: Corsairs aren't saved either
 
     static void register() {
         WorldClock.everyPlayer(20, StoryFlights::second);
@@ -199,7 +205,7 @@ public final class StoryFlights {
         switch (at) {
             case SCAN, SICK -> { if (home(p, NEAR)) herd(p, s, at); }
             case WRECK, RUINS -> { if (right(p, at, s)) site(p, s, at); }
-            case DRONES -> { if (right(p, at, s) && Jumps.piloting(p).isPresent()) drones(p, s); }
+            case DRONES -> { if (right(p, at, s)) Jumps.piloting(p).ifPresent(ship -> drones(p, s, ship)); }
             case HOME, BACK -> { if (home(p, FirstFlights.HOME)) count(p, at, 1); }
             case COLONY, EMPIRE, SELL -> { if (Deeds.count(p, deed(at)) > 0) count(p, at, 1); }
             default -> { }
@@ -295,6 +301,7 @@ public final class StoryFlights {
 
     /** A step is done: what is left of what it put out goes. The animal that was scanned lives on, as any other. */
     private static void clear(ServerPlayer p, Step s) {
+        if (s == Step.DRONES) fights.get().remove(p.getUUID());
         for (Entity e : out(p, s, 2 * NEAR)) {
             if (s == Step.SCAN) {
                 e.removeTag(tag(p.getUUID(), s));
@@ -395,17 +402,42 @@ public final class StoryFlights {
     /** A sick animal is destroyed: it counts for every pilot near who has that to do. A drone, for the pilot it came for. */
     private static void died(Entity e) {
         if (!(e.level() instanceof ServerLevel level)) return;
+        if (e instanceof ServerPlayer p) fights.get().remove(p.getUUID());
         if (tagged(e, Step.SICK)) {
             for (ServerPlayer p : List.copyOf(level.players())) if (Math.hypot(p.getX() - e.getX(), p.getZ() - e.getZ()) <= NEAR) count(p, Step.SICK, 1);
         } else if (e instanceof Voids.CorsairEntity) for (ServerPlayer p : List.copyOf(level.players())) if (e.getTags().contains(tag(p.getUUID(), Step.DRONES))) count(p, Step.DRONES, 1);
     }
 
-    /** The drones come for this pilot and nobody else, as many as are left, and again if they were outrun. */
-    private static void drones(ServerPlayer p, State s) {
-        long now = p.level().getGameTime(), was = drones.get().getOrDefault(p.getUUID(), Long.MIN_VALUE / 2);
-        if (now - was < AGAIN * 20L || !out(p, Step.DRONES, 2 * NEAR).isEmpty()) return;
-        drones.get().put(p.getUUID(), now);
-        for (Voids.CorsairEntity c : Voids.corsairs(p, Step.DRONES.need - s.done(), false, null)) c.addTag(tag(p.getUUID(), Step.DRONES));
+    /**
+     * The drones come for this pilot and nobody else, as many as are left, and again if they were outrun. They break off
+     * from a ship that is nearly beaten; a pilot who lasts long enough is through, however many are left.
+     */
+    private static void drones(ServerPlayer p, State s, ShipEntity ship) {
+        if (ship.crippled()) { // beaten: it begins again when the ship flies
+            fights.get().remove(p.getUUID());
+            return;
+        }
+        Fight f = fights.get().computeIfAbsent(p.getUUID(), k -> new Fight());
+        List<Entity> here = out(p, Step.DRONES, 2 * NEAR);
+        if ((!here.isEmpty() || f.lasted > 0) && ++f.lasted >= FirstFlights.LAST) {
+            count(p, Step.DRONES, Step.DRONES.need - s.done());
+            return;
+        }
+        if (!here.isEmpty() && !f.off && ship.getHealth() <= FirstFlights.BREAK_OFF * ship.getMaxHealth()) {
+            f.off = true;
+            for (Entity e : here) {
+                p.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 1, e.getZ(), 40, 1, 0.6, 1, 0.2);
+                e.discard();
+            }
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.flight.drones_off");
+        }
+        long now = p.level().getGameTime();
+        if (f.off || !here.isEmpty() || now - f.came < AGAIN * 20L) return;
+        f.came = now;
+        for (Voids.CorsairEntity c : Voids.corsairs(p, Step.DRONES.need - s.done(), false, null)) {
+            c.only = true;
+            c.addTag(tag(p.getUUID(), Step.DRONES));
+        }
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
@@ -446,6 +478,6 @@ public final class StoryFlights {
     public static void forTestsForget(ServerPlayer p) {
         for (Step s : Step.values()) out(p, s, 2 * NEAR).forEach(Entity::discard);
         Voyage.Data.get(p.server).flights.remove(p.getUUID());
-        drones.get().remove(p.getUUID());
+        fights.get().remove(p.getUUID());
     }
 }

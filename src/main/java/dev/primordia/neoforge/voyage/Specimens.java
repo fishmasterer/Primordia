@@ -296,6 +296,7 @@ public final class Specimens {
         Sicknesses.restock(level, species(e)); // a species lost to sickness lives there again once one is set down
         var full = Sanctuaries.mark(level, e, s.from(), nativeHere(level, e));
         if (!level.addFreshEntity(e)) return null;
+        if (by != null && nativeHere(level, e)) Voyage.town(by).ifPresent(t -> Voyage.Data.get(level.getServer()).setDown(planet(level), species(e), t.id()));
         if (by != null) full.ifPresent(why -> Notify.chat(by, Notify.Tone.NOTE, "voyage.sanctuary.full." + why.name().toLowerCase(java.util.Locale.ROOT), s.name(),
                 dev.primordia.core.voyage.Sanctuary.ROOM, dev.primordia.core.voyage.Sanctuary.ROOM_FOR_ONE));
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), false));

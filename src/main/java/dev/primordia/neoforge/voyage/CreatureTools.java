@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.SpeciesMaking;
 import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.TerraRules;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -76,6 +78,19 @@ public final class CreatureTools {
         return null;
     }
 
+    /** Whether something stands in the land of another town's colony, or close to it. */
+    private static boolean held(ServerLevel level, @Nullable UUID town, Entity at) {
+        String dim = Voyage.dim(level);
+        return Voyage.Data.get(level.getServer()).allOutposts().stream()
+                .anyMatch(o -> o.dim().equals(dim) && !o.town().equals(town) && o.distanceSq((int) at.getX(), (int) at.getZ()) <= 4 * TerraRules.REACH * TerraRules.REACH);
+    }
+
+    /** A planet keeps no more than {@link Sanctuary#ROOM} brought creatures, and a giant would crowd them. */
+    private static boolean full(ServerPlayer p) {
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.creature_tool.full", Sanctuary.ROOM, Sanctuary.ROOM_FOR_ONE);
+        return false;
+    }
+
     /** The Enlarger: this creature is a giant from now on. */
     static boolean enlarge(ServerPlayer p, ShipEntity ship) {
         CreatureEntity c = wild(p, ship, ShipPart.ENLARGER);
@@ -84,8 +99,8 @@ public final class CreatureTools {
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         String dim = Voyage.dim(level);
         Voyage.Data d = Voyage.Data.get(level.getServer());
-        if (d.allOutposts().stream().anyMatch(o -> o.dim().equals(dim) && !o.town().equals(town) && o.distanceSq((int) c.getX(), (int) c.getZ()) <= 4 * TerraRules.REACH * TerraRules.REACH))
-            return no(p, "voyage.creature_tool.held") != null;
+        if (held(level, town, c)) return no(p, "voyage.creature_tool.held") != null;
+        if (Sanctuaries.full(level, c)) return full(p);
         Enlarged last = d.enlarged.get(dim);
         long today = WorldClock.day(level.getServer());
         if (last != null && (!last.dead() || last.day() == today)) {
@@ -111,6 +126,10 @@ public final class CreatureTools {
         if (at == null || !PlanetLife.speciesIds(level, at.getValue()).contains(species)) return no(p, "voyage.creature_tool.not_native") != null;
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         if (Climates.colonies(level.getServer(), at.getKey()).stream().anyMatch(o -> !o.town().equals(town))) return no(p, "voyage.creature_tool.colony") != null;
+        if (Sanctuaries.is(level.getServer(), at.getKey())) return no(p, "voyage.creature_tool.sanctuary") != null;
+        if (Sicknesses.star(level.getServer(), at.getKey()).filter(s -> s.role() == dev.primordia.core.galaxy.Star.Role.HOME).isPresent()) return no(p, "voyage.creature_tool.home") != null;
+        if (Voyage.Data.get(level.getServer()).setDown.getOrDefault(at.getKey() + "|" + species, java.util.Set.of()).stream().anyMatch(t -> !t.equals(town)))
+            return no(p, "voyage.creature_tool.set_down") != null;
         String name = c.getName().getString();
         level.playSound(null, c.blockPosition(), SoundEvents.WITHER_DEATH, SoundSource.PLAYERS, 1, 1.4f);
         Sicknesses.end(level.getServer(), at.getKey(), species, town, p);
@@ -128,6 +147,7 @@ public final class CreatureTools {
 
     /** The Species shaper and maker: the editor opens on what there is to work on. Nothing is used up until it is saved. */
     static boolean design(ServerPlayer p, ShipEntity ship, ShipPart part) {
+        if (held((ServerLevel) ship.level(), Voyage.town(p).map(Town::id).orElse(null), ship)) return no(p, "voyage.creature_tool.held") != null;
         Genome from = part == ShipPart.SPECIES_MAKER ? Presets.ALL.get("starter").apply(p.getUUID()) : model(p, ship);
         if (from == null) return false;
         if (SpeciesMaking.fit(SpecimenRules.SMALL, n -> Specimens.fits(ship, n)) == 0) return no(p, "voyage.creature_tool.no_bay") != null;
@@ -159,6 +179,7 @@ public final class CreatureTools {
         Bench b = benches.get().get(p.getUUID());
         if (b == null || p.getVehicle() != ship || !b.ship().equals(ship.getUUID()) || !ship.design().belt().contains(b.part()) || ShipTools.record(ship).isEmpty()) return false;
         if (ShipTools.refusal(p, ship, b.part()).isPresent()) return no(p, "voyage.creature_tool.not_ready") != null;
+        if (held((ServerLevel) ship.level(), Voyage.town(p).map(Town::id).orElse(null), ship)) return no(p, "voyage.creature_tool.held") != null;
         EvolutionData data = Evolution.get(p);
         var problems = SpeciesMaking.problems(b.from(), wanted, PartDataLoader.INSTANCE, SpeciesMaking.context(data.unlockedParts(), b.from(), data.complexityCap()));
         if (!problems.isEmpty()) {
@@ -191,6 +212,12 @@ public final class CreatureTools {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** As if a town had set a species of this planet down there again; none forgets them all. */
+    public static void forTestsSetDown(net.minecraft.server.MinecraftServer server, String planet, String species, @Nullable UUID town) {
+        if (town == null) Voyage.Data.get(server).setDown.remove(planet + "|" + species);
+        else Voyage.Data.get(server).setDown(planet, species, town);
+    }
 
     public static boolean forTestsForget(net.minecraft.server.MinecraftServer server, String dim) {
         return Voyage.Data.get(server).enlarged.remove(dim) != null;

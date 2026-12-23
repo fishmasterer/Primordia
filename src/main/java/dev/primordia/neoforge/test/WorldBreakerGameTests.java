@@ -58,6 +58,7 @@ public final class WorldBreakerGameTests {
             WorldBreaker.forTestsMend(server, star, planet);
             r.cleanUp();
         };
+        var shared = r.ship.power();
         Runnable set = () -> {
             r.flyTo(deep, from);
             helper.assertTrue(WorldBreaker.forTestsRefusal(r.p, star, planet).isEmpty(), "An empty world may be: " + WorldBreaker.forTestsRefusal(r.p, star, planet));
@@ -78,11 +79,13 @@ public final class WorldBreakerGameTests {
                 .thenIdle(40)
                 .thenExecute(guarded(end, () -> {
                     helper.assertTrue(ShipTools.forTestsHolding(r.ship), "Two seconds on it still does");
+                    helper.assertTrue(r.ship.power().weapons() > 0 && r.ship.power().sum() == r.ship.power().weapons() && !ShipTools.shiftPower(r.p, 0, true), "With all the power: " + r.ship.power());
                     r.ship.setHealth(r.ship.getHealth() - 1);
                 }))
                 .thenIdle(5)
                 .thenExecute(guarded(end, () -> {
                     helper.assertTrue(!ShipTools.forTestsHolding(r.ship) && !WorldBreaker.broken(server, planet) && r.ship.bay().getItem(0).getCount() == 2, "A hit stops it, and the charge is kept");
+                    helper.assertTrue(r.ship.power().equals(shared), "And the power is shared as it was: " + r.ship.power());
                     press(r, ball);
                 }))
                 .thenIdle(dev.primordia.core.voyage.fight.WorldBreaking.CHARGE - 10)

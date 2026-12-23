@@ -163,7 +163,7 @@ Where each kind is fired today:
 | `gift`, `rare_gift`, `trade_done` | a gift of spice (sized by its worth), a rare one, a lot bought or sold |
 | `job_done` | a job handed in, sized by its standing |
 | `embassy` | each dawn while the embassy stands and you are not at war (max 50, as in Spore) |
-| `cheered` | a cheer ray or Fireworks over their post, city or camp: 3, 6 or 12, and 3 (max 50 for all of them together, 30 for the Gloam) |
+| `cheered` | a cheer ray or Fireworks over their post, city or camp: 3, 6 or 12, and 3 (max 50 for all of them together, 30 for the Gloam; two uses of each a day) |
 | `demanded`, `pushed_too_far` | a demand for tribute (more if they gave in), and a third in 30 days |
 | `allied`, `alliance_broken`, `declared_war`, `was_at_war` | stance changes, and the grudge after peace |
 | `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
@@ -177,8 +177,9 @@ Where each kind is fired today:
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
 | `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one) |
+| `species_ended` | a species of theirs lost or ended by the town, by sickness, a Cull or the Species ender; Wardens never forget |
 | `used_great_weapon` | a planet broken (`docs/planet-tools.md`, "The World breaker"): every empire the town has met with a star within 44 of it, never decays; the Gloam are glad |
-| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended` | tuned and named; fired by the later briefs that add the act |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked` | tuned and named; fired by the later briefs that add the act |
 
 The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
 meeting are gone: repeats, fading and fit do their work.

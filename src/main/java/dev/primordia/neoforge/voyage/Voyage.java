@@ -1186,6 +1186,30 @@ public final class Voyage {
         final Map<String, BlockPos> turrets = new java.util.TreeMap<>();
         /** The giant an Enlarger last made on each world, by dimension. */
         final Map<String, CreatureTools.Enlarged> enlarged = new java.util.TreeMap<>();
+        /** Which towns have set a planet's own species down there again, by planet|species: no other town ends it. */
+        final Map<String, java.util.Set<UUID>> setDown = new java.util.TreeMap<>();
+        /** Cheers and fireworks each people has had of each town today, by town|people|tool, and that day. */
+        final Map<String, Integer> cheers = new java.util.TreeMap<>();
+        long cheersDay;
+
+        public void forTestsNewDay() {
+            cheers.clear();
+        }
+
+        void setDown(@Nullable String planet, String species, UUID town) {
+            if (planet != null && !planet.isEmpty() && setDown.computeIfAbsent(planet + "|" + species, k -> new java.util.LinkedHashSet<>()).add(town)) setDirty();
+        }
+
+        /** Counts one more cheer today, unless there have been that many. */
+        public boolean cheer(String who, long day, int most) {
+            if (day != cheersDay) cheers.clear();
+            cheersDay = day;
+            if (cheers.getOrDefault(who, 0) >= most) return false;
+            cheers.merge(who, 1, Integer::sum);
+            setDirty();
+            return true;
+        }
+
         /** Deck plates each town has had for nothing ({@link Decks}). */
         final Map<UUID, Integer> plates = new HashMap<>();
         /** What the colony routes have brought each town and its pad hasn't yet put in a chest, by item id. */
@@ -1494,6 +1518,21 @@ public final class Voyage {
                 });
                 tag.put("Enlarged", en);
             }
+            if (!setDown.isEmpty()) {
+                CompoundTag sd = new CompoundTag();
+                setDown.forEach((k, towns) -> {
+                    ListTag l = new ListTag();
+                    towns.forEach(t -> l.add(net.minecraft.nbt.NbtUtils.createUUID(t)));
+                    sd.put(k, l);
+                });
+                tag.put("SetDown", sd);
+            }
+            if (!cheers.isEmpty()) {
+                CompoundTag ch = new CompoundTag();
+                cheers.forEach(ch::putInt);
+                tag.put("Cheers", ch);
+                tag.putLong("CheersDay", cheersDay);
+            }
             tag.put("Climates", Climates.write(climates));
             CompoundTag dp = new CompoundTag();
             depots.forEach((town, m) -> {
@@ -1574,6 +1613,12 @@ public final class Voyage {
             CompoundTag en = tag.getCompound("Enlarged");
             for (String k : en.getAllKeys())
                 if (en.getCompound(k).hasUUID("Id")) d.enlarged.put(k, new CreatureTools.Enlarged(en.getCompound(k).getUUID("Id"), en.getCompound(k).getLong("Day"), en.getCompound(k).getBoolean("Dead")));
+            CompoundTag sd = tag.getCompound("SetDown");
+            for (String k : sd.getAllKeys())
+                for (Tag t : sd.getList(k, Tag.TAG_INT_ARRAY)) d.setDown.computeIfAbsent(k, x -> new java.util.LinkedHashSet<>()).add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+            CompoundTag ch = tag.getCompound("Cheers");
+            for (String k : ch.getAllKeys()) d.cheers.put(k, ch.getInt(k));
+            d.cheersDay = tag.getLong("CheersDay");
             Climates.read(tag.getList("Climates", Tag.TAG_COMPOUND), d.climates);
             CompoundTag dp = tag.getCompound("Depots");
             for (String k : dp.getAllKeys()) {

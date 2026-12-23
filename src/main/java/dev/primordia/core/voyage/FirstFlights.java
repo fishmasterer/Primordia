@@ -19,6 +19,9 @@ public final class FirstFlights {
     public static final double LENS = 24, SCANNER = 64;
     /** How near the pad counts as home, and how near the town's hall as in it. */
     public static final double HOME = 96, TOWN = 64;
+    /** Seconds a pilot who isn't shot down must last against the drones, and how much of the hull is left when they break off. */
+    public static final int LAST = 90;
+    public static final double BREAK_OFF = 0.3;
     /** How far the wreck and the ruins lie from where a pilot first comes down. */
     public static final double AWAY = 90;
 

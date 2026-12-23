@@ -172,6 +172,11 @@ public final class Adventures {
         }
     }
 
+    /** Whether any town's adventure has its site up on this planet. */
+    static boolean up(MinecraftServer server, String planet) {
+        return Data.get(server).get().runs().values().stream().anyMatch(r -> r.raised() && r.planet().equals(planet));
+    }
+
     /** World data {@code primordia_adventures}. */
     public static final class Data extends WorldStore<Book> {
         public static final String NAME = "primordia_adventures";

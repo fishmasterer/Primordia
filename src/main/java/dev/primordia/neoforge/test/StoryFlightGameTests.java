@@ -135,6 +135,14 @@ public final class StoryFlightGameTests {
                 helper.assertTrue(drones.size() == 3 && drones.stream().allMatch(d -> d instanceof Voids.CorsairEntity), "Three drones come: " + drones.size());
                 for (Entity d : drones) ((LivingEntity) d).hurt(level.damageSources().playerAttack(r.p), 100000);
                 helper.assertTrue(at(r) == Step.HOME, "Beaten: " + at(r) + " " + StoryFlights.forTestsState(r.p));
+                StoryFlights.forTestsAt(r.p, Step.DRONES, star.address());
+                StoryFlights.forTestsTick(r.p);
+                helper.assertTrue(StoryFlights.forTestsOut(r.p, Step.DRONES).size() == 3, "They come");
+                r.ship.setHealth(r.ship.getMaxHealth() * 0.3f);
+                StoryFlights.forTestsTick(r.p);
+                helper.assertTrue(StoryFlights.forTestsOut(r.p, Step.DRONES).isEmpty() && at(r) == Step.DRONES, "And break off from a ship nearly beaten");
+                for (int i = 0; i < 90; i++) StoryFlights.forTestsTick(r.p);
+                helper.assertTrue(at(r) == Step.HOME, "Whoever lasts is through: " + at(r));
                 StoryFlights.forTestsAt(r.p, Step.COLONY, star.address());
                 NeoForge.EVENT_BUS.post(new DeedEvent(r.p, DeedEvent.COLONY_FOUNDED, id.dimension()));
                 helper.assertTrue(at(r) == Step.EMPIRE, "A colony by its deed: " + at(r));

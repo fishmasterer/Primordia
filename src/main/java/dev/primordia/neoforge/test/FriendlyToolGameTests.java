@@ -46,7 +46,13 @@ public final class FriendlyToolGameTests {
             helper.assertTrue(r.energy() < 300 && cheered(v) == FriendlyTools.cheer(ShipPart.GRAND_CHEER_RAY), "The empire likes the town more: " + cheered(v));
             r.press(r.p, ShipPart.FIREWORKS, false);
             helper.assertTrue(cheered(v) == 15, "Fireworks add to the same: " + cheered(v));
-            for (int i = 0; i < 6; i++) {
+            r.energy(300);
+            r.press(r.p, ShipPart.GRAND_CHEER_RAY, false);
+            r.energy(300);
+            r.press(r.p, ShipPart.GRAND_CHEER_RAY, false);
+            helper.assertTrue(cheered(v) == 27 && r.energy() == 300, "Twice a day each, and a third spends nothing: " + cheered(v) + " " + r.energy());
+            for (int i = 0; i < 3; i++) {
+                PeopleTools.forTestsNewDay(v.server);
                 r.energy(300);
                 r.press(r.p, ShipPart.GRAND_CHEER_RAY, false);
             }
@@ -110,7 +116,13 @@ public final class FriendlyToolGameTests {
             use(r, b, ShipPart.ENLARGER);
             helper.assertTrue(!b.isGiant(), "And one a day");
             String species = b.genome().orElseThrow().id().toString();
+            CreatureTools.forTestsSetDown(level.getServer(), planet, species, java.util.UUID.randomUUID());
             use(r, b, ShipPart.SPECIES_ENDER);
+            helper.assertTrue(!b.isRemoved() && r.energy() == 300, "Not a species another town set down there");
+            CreatureTools.forTestsSetDown(level.getServer(), planet, species, null);
+            CreatureTools.forTestsSetDown(level.getServer(), planet, species, r.town.id());
+            use(r, b, ShipPart.SPECIES_ENDER);
+            CreatureTools.forTestsSetDown(level.getServer(), planet, species, null);
             helper.assertTrue(b.isRemoved() && c.isRemoved(), "Every one of them there is gone");
             helper.assertTrue(Sicknesses.gone(level.getServer(), planet, species), "For good");
             CreatureTools.forTestsForget(level.getServer(), planet);

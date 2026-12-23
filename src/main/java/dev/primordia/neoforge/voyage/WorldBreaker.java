@@ -251,6 +251,7 @@ public final class WorldBreaker {
         boolean anothers = holder != null && holder.startsWith(EmpireLand.TOWN) && !holder.equals(EmpireLand.TOWN + town.id());
         Optional<String> barred = empire == null ? Optional.empty() : StarWars.barred(server, planet, town.id(), empire).map(k -> k.substring("voyage.star_war.".length()));
         if (barred.isEmpty() && StarWars.anothersColony(server, planet, town.id())) barred = Optional.of("star_colony");
+        if (barred.isEmpty() && Adventures.up(server, planet)) barred = Optional.of("adventure");
         if (barred.isEmpty() && Jobs.wanted(server, town.id(), planet)) barred = Optional.of("job");
         return WorldBreaking.refusal(new WorldBreaking.Target(PrimordiaConfig.get(PrimordiaConfig.WORLD_BREAKER), true, !Climates.colonies(server, planet).isEmpty(),
                 !RuntimePlanets.claimed(server, id).isEmpty() || Sanctuaries.is(server, planet), r.built.contains(planet) || kept && !r.watched.contains(planet), someone, anothers,
@@ -272,6 +273,7 @@ public final class WorldBreaker {
     @Nullable
     static Charge start(ServerPlayer p, ShipEntity ship) {
         if (ship.getControllingPassenger() != p) return no(p, "pilot");
+        if (!dev.primordia.core.voyage.ShipMesh.onHardpoint(ship.design(), ShipPart.WORLD_BREAKER)) return no(p, "hardpoint");
         Star star = Deep.is(ship.level()) ? Deep.systemOf(ship.level(), ship.position()).orElse(null) : null;
         if (star == null) return no(p, "orbit");
         SystemLayout.Body b = aimed(p, star).orElse(null);

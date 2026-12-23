@@ -159,6 +159,8 @@ public final class ShipTools {
         @Nullable Sculpting.Stroke stroke;
         @Nullable Tinting.Stroke tint;
         @Nullable WorldBreaker.Charge charge;
+        /** How the power was shared out before a World breaker took it all. */
+        @Nullable PowerRules.Sharing before;
 
         Held(ShipPart part) {
             this.part = part;
@@ -202,6 +204,7 @@ public final class ShipTools {
     public static boolean shiftPower(ServerPlayer p, int system, boolean up) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || !p.isAlive() || !ship.isAlive() || !ship.engineer(p)
                 || system < 0 || system >= PowerSystem.values().length) return false;
+        if (charging(ship)) return false; // the World breaker has it all
         PowerRules.Sharing now = ship.power(), next = PowerRules.move(now, ship.powerWanted(), ship.stats().powerMade(), PowerSystem.values()[system], up);
         if (next.equals(now)) return false;
         ship.sharePower(next);
@@ -386,19 +389,31 @@ public final class ShipTools {
             Held h = e.getValue();
             if (!(level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !p.isAlive() || p.getVehicle() != ship
                     || !ship.design().belt().contains(h.part) || !work(level, ship, p, h)) {
-                letGo(level, h);
+                letGo(level, ship, h);
                 it.remove();
             }
         }
     }
 
+    /** How the ship's power is shared out, or was before a World breaker took it all: what is saved. */
+    static PowerRules.Sharing sharing(ShipEntity ship) {
+        return ship.belt.held.values().stream().filter(h -> h.before != null).findFirst().map(h -> h.before).orElseGet(ship::power);
+    }
+
+    /** Whether a World breaker has the ship's power. */
+    private static boolean charging(ShipEntity ship) {
+        return ship.belt.held.values().stream().anyMatch(h -> h.before != null);
+    }
+
     /** Every hand comes off the ship's tools. */
     static void letGoAll(ShipEntity ship) {
-        if (ship.level() instanceof ServerLevel level) ship.belt.held.values().forEach(h -> letGo(level, h));
+        if (ship.level() instanceof ServerLevel level) ship.belt.held.values().forEach(h -> letGo(level, ship, h));
         ship.belt.held.clear();
     }
 
-    private static void letGo(ServerLevel level, Held h) {
+    private static void letGo(ServerLevel level, ShipEntity ship, Held h) {
+        if (h.before != null) ship.sharePower(h.before);
+        h.before = null;
         if (h.tint != null) Tinting.show(level, h.tint); // what was painted before a pass was through
         if (h.target != null) Specimens.drop(h.target);
         h.target = null;
@@ -443,8 +458,12 @@ public final class ShipTools {
             if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, dev.primordia.core.voyage.Sculpt.Mode.of(mode));
             if (part == ShipPart.TINTER && (h.tint = Tinting.stroke(p, (ServerLevel) ship.level(), mode)) == null) return;
             if (part == ShipPart.WORLD_BREAKER && (h.charge = WorldBreaker.start(p, ship)) == null) return;
+            if (part == ShipPart.WORLD_BREAKER) {
+                h.before = ship.power();
+                ship.sharePower(PowerRules.all(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS, ship.powerWanted(), ship.stats().powerMade()));
+            }
             if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
-            else letGo((ServerLevel) ship.level(), h);
+            else letGo((ServerLevel) ship.level(), ship, h);
             return;
         }
         boolean used = switch (part) {
@@ -489,7 +508,7 @@ public final class ShipTools {
     public static void release(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship)) return;
         Held h = ship.belt.held.remove(p.getUUID());
-        if (h != null) letGo((ServerLevel) ship.level(), h);
+        if (h != null) letGo((ServerLevel) ship.level(), ship, h);
     }
 
     static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {

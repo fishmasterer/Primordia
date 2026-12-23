@@ -17,6 +17,7 @@ import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
+import dev.primordia.neoforge.clock.WorldClock;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -124,6 +125,11 @@ public final class PeopleTools {
             return false;
         }
         String team = PlanetPeoples.team(server, p.getUUID());
+        String who = f.empire() != null ? f.empire() : f.people().planet() + (f.camp() != null ? "#camp" + f.camp().index() : "#" + f.city().index());
+        if (!Voyage.Data.get(server).cheer(team + "|" + who + "|" + part.id, WorldClock.day(server), FriendlyTools.A_DAY)) {
+            Notify.bar(p, Notify.Tone.NOTE, f.camp() != null ? "voyage.friendly.camp_today" : "voyage.friendly.today", f.name());
+            return false;
+        }
         int by = FriendlyTools.cheer(part);
         double felt;
         if (f.empire() != null) felt = Standing.feel(server, town, f.empire(), EmpireDeeds.CHEERED, by, p).added().added();
@@ -285,6 +291,11 @@ public final class PeopleTools {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** Another day: every people enjoys every tool again. */
+    public static void forTestsNewDay(MinecraftServer server) {
+        Voyage.Data.get(server).forTestsNewDay();
+    }
 
     public static int forTestsRings() {
         return rings.get().size();

@@ -76,6 +76,11 @@ public final class PowerRules {
         return out;
     }
 
+    /** Everything to one system: as many pips as it takes, and none to any other. */
+    public static Sharing all(PowerSystem s, Sharing wants, int made) {
+        return new Sharing(0, 0, 0, 0, 0).with(s, Math.min(Math.max(0, made), wants.of(s) + BOOST));
+    }
+
     /** Whether a sharing is one this ship could have. */
     public static boolean allowed(Sharing now, Sharing wants, int made) {
         for (PowerSystem s : PowerSystem.values()) if (now.of(s) < 0 || now.of(s) > wants.of(s) + BOOST) return false;

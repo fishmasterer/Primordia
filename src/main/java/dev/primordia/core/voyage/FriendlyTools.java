@@ -20,6 +20,8 @@ public final class FriendlyTools {
     public static final int REACH = 64;
     /** Ticks a city watches a cheer, and looks at rings in its fields before it runs. */
     public static final int CHEERS = 30 * 20, WORSHIPS = 30 * 20, RINGS = 60 * 20;
+    /** Uses of each ray, and of fireworks, that one people enjoys of one town in a day. */
+    public static final int A_DAY = 2;
     /** How wide the rings are drawn, in blocks. */
     public static final int RADIUS = 9;
 

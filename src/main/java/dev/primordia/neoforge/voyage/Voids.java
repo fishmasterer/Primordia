@@ -337,6 +337,8 @@ public final class Voids {
         @Nullable java.util.UUID prey;
         /** What it goes for before its prey while that is in reach: a ship under escort. */
         @Nullable java.util.UUID quarry;
+        /** It hunts its prey and nobody else, whoever shoots at it. */
+        boolean only;
         private int bored;
         /** It flies by the belt's rules too: its own tank, and a Pulse cannon that cools down ({@link BeltRules}). */
         private int energy = 2 * BeltRules.UNIT;
@@ -742,7 +744,7 @@ public final class Voids {
             Entity p = prey == null ? null : sl.getEntity(prey);
             if (p == null || !p.isAlive() || p.level() != level() || distanceTo(p) > VoidRules.CORSAIR_LEASH) {
                 p = null;
-                for (ServerPlayer pl : sl.players())
+                if (!only) for (ServerPlayer pl : sl.players())
                     if (pl.getVehicle() instanceof ShipEntity s && !s.crippled() && !(s instanceof CorsairEntity) && distanceTo(pl) < VoidRules.CORSAIR_LEASH && !pl.isCreative()) {
                         p = pl;
                         prey = pl.getUUID();

@@ -536,6 +536,8 @@ public final class ShipMesh {
             left.remove(t);
         });
         List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT).stream().filter(p -> !ShipMesh.turret(p) && !built(p)).toList()), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
+        // The World breaker takes a hardpoint before any gun does: it fires from nothing else.
+        if (!guns.isEmpty() && left.remove(ShipPart.WORLD_BREAKER)) out.put(guns.remove(0), List.of(ShipPart.WORLD_BREAKER));
         for (boolean weapon : new boolean[]{true, false}) {
             List<Placed> free = weapon ? guns : mounts;
             for (ShipPart t : List.copyOf(left)) if (BeltRules.tool(t).weapon() == weapon && !free.isEmpty() && left.remove(t)) out.put(free.remove(0), List.of(t));
@@ -554,6 +556,11 @@ public final class ShipMesh {
     /** Whether a module is a turret: it fires by itself and carries no belt tool. */
     public static boolean turret(Placed p) {
         return p.variant().map(v -> v.gives().turret() > 0).orElse(false);
+    }
+
+    /** Whether a belt tool sits on a hardpoint. */
+    public static boolean onHardpoint(ShipLayout l, ShipPart tool) {
+        return mounted(l).entrySet().stream().anyMatch(e -> e.getValue().contains(tool) && e.getKey().variant().filter(v -> v.kind() == ModuleKind.HARDPOINT).isPresent());
     }
 
     /** Where a tool works from, in blocks of rig space: the front of its hardpoint, or under its mount. */

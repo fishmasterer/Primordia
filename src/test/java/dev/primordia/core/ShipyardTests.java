@@ -556,6 +556,14 @@ public final class ShipyardTests {
         check("a sharing packs into one number and back", packs && PowerRules.Sharing.unpack(0).isEmpty());
         var wants = new PowerRules.Sharing(4, 2, 2, 0, 1);
         check("short of power, the engines and the drive come first", PowerRules.standard(wants, 6).equals(new PowerRules.Sharing(4, 1, 0, 0, 1)));
+        for (PowerSystem s : PowerSystem.values()) {
+            var all = PowerRules.all(s, wants, 6);
+            check("everything to " + s + ", as much as it holds", all.sum() == all.of(s) && all.of(s) == Math.min(6, wants.of(s) + PowerRules.BOOST) && PowerRules.allowed(all, wants, 6));
+        }
+        ShipLayout breaker = ShipLayout.starter(Hull.DART).with(ShipPart.PULSE_CANNON).with(ShipPart.WORLD_BREAKER);
+        check("the World breaker takes the hardpoint before a gun does", ShipMesh.onHardpoint(breaker, ShipPart.WORLD_BREAKER) && breaker.of(ModuleKind.HARDPOINT).size() == 1 && !ShipMesh.onHardpoint(breaker, ShipPart.PULSE_CANNON));
+        Placed only = breaker.of(ModuleKind.HARDPOINT).get(0);
+        check("and without one it isn't on any", !ShipMesh.onHardpoint(breaker.remove(only), ShipPart.WORLD_BREAKER));
         var none = PowerRules.effect(new PowerRules.Sharing(0, 0, 0, 0, 0), wants);
         check("with nothing given: half speed, twice the waits", none.speed() == 0.5 && none.warp() == 2 && none.mending() == 0.5 && none.cooldown() == 2);
         check("two pips past full make a warp six seconds", Math.round(dev.primordia.core.galaxy.DeepRules.WARP * PowerRules.effect(new PowerRules.Sharing(4, 2, 2, 0, 3), wants).warp()) == 120);
