@@ -81,6 +81,11 @@ public final class ShipPlans {
 
     /** Writes a layout from the Shipyard on a sheet of paper from the player's inventory. */
     public static boolean write(ServerPlayer p, String code) {
+        return write(p, code, p.getGameProfile().getName());
+    }
+
+    /** As {@link #write(ServerPlayer, String)}, under the name of whoever designed the ship. */
+    static boolean write(ServerPlayer p, String code, String author) {
         Optional<ShipLayout> l = ShipLayout.decode(code).filter(x -> !x.modules().isEmpty() && x.encode().length() <= ShipLayout.MAX_CODE);
         if (l.isEmpty()) return false;
         if (!p.getAbilities().instabuild) {
@@ -91,7 +96,7 @@ public final class ShipPlans {
             }
             paper.shrink(1);
         }
-        p.getInventory().placeItemBackInInventory(of(l.get(), p.getGameProfile().getName()));
+        p.getInventory().placeItemBackInInventory(of(l.get(), author));
         Notify.bar(p, Notify.Tone.NEWS, "voyage.plan.written", l.get().name());
         return true;
     }

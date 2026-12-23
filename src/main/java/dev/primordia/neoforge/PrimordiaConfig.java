@@ -48,6 +48,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
+    public static final ModConfigSpec.BooleanValue SHARED_SHELF;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
@@ -159,6 +160,8 @@ public final class PrimordiaConfig {
                 "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
         CLUE_HELP = b.comment("The galaxy map dims the stars a hunt's clues rule out, from what your team has charted.",
                 "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
+        SHARED_SHELF = b.comment("The journal's Catalogue has a shared shelf: creature, vehicle and ship designs players chose to share, for others to copy.",
+                "Off: nothing can be shared and the shelf is not shown. What is on it is kept.").define("sharedShelf", true);
         SPEC = b.build();
     }
 

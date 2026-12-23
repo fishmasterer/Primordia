@@ -39,7 +39,7 @@ public class JournalScreen extends Screen {
 
     public enum Tab {
         YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), RELICS("relics", "rapport"), DEEDS("deeds", "order_defend"), NEWS("news", "nest_call"), SEARCH("search", "search");
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), RELICS("relics", "rapport"), CATALOGUE("catalogue", "order_work"), DEEDS("deeds", "order_defend"), NEWS("news", "nest_call"), SEARCH("search", "search");
 
         final String key, glyph;
 
@@ -174,7 +174,7 @@ public class JournalScreen extends Screen {
     /** Left page: the list. The Parts grid sits under its slot filter. */
     private int listX() { return frame().x() + 12; }
 
-    private int listY() { return frame().y() + 28 + (tab == Tab.PARTS || tab == Tab.SEARCH || tab == Tab.SPECIES ? 15 : 0); }
+    private int listY() { return frame().y() + 28 + (tab == Tab.PARTS || tab == Tab.SEARCH || tab == Tab.SPECIES ? 15 : tab == Tab.CATALOGUE ? 30 : 0); }
 
     private int listW() { return frame().w() * 2 / 5 - 18; }
 
@@ -451,6 +451,9 @@ public class JournalScreen extends Screen {
             case PACK -> {
                 for (PackItem i : packItems()) out.add(new Row(i.heading(), "", T.muted(), false));
             }
+            case CATALOGUE -> {
+                for (var c : JournalCatalogue.shown()) out.add(new Row(JournalCatalogue.name(c), JournalCatalogue.sub(c), T.muted(), false));
+            }
             case SEARCH -> {
                 for (Found f : found())
                     out.add(new Row(f.hit().item().title(), Tidepool.tr("journal.search.kind." + f.hit().item().kind().id), T.muted(), false));
@@ -512,6 +515,7 @@ public class JournalScreen extends Screen {
         tab = t;
         lastTab = t;
         if (t == Tab.NEWS) ClientNews.markRead();
+        if (t == Tab.CATALOGUE) JournalCatalogue.ask();
         selected = row;
         scroll = 0;
         pageScroll = 0;
@@ -561,6 +565,10 @@ public class JournalScreen extends Screen {
                 }
                 return super.mouseClicked(mx, my, button);
             }
+            if (tab == Tab.CATALOGUE && portraitBox != null && portraitBox.contains(mx, my)) {
+                draggingPortrait = true;
+                return true;
+            }
             if (tab == Tab.GUIDE) {
                 if (tryButton != null && tryButton.contains(mx, my)) { onClose(); return true; }
                 var sc = dev.primordia.core.journal.JournalScenes.forPage(scenePage);
@@ -578,6 +586,12 @@ public class JournalScreen extends Screen {
                 scroll = 0;
                 page = 0;
                 lastRow[tab.ordinal()] = 0;
+                Tidepool.click();
+                return true;
+            }
+            if (tab == Tab.CATALOGUE && filterBox != null && filterBox.contains(mx, my)) {
+                JournalCatalogue.turnFilter(mx < filterBox.x() + filterBox.w() / 2.0 ? -1 : 1);
+                moveTo(0);
                 Tidepool.click();
                 return true;
             }
@@ -681,6 +695,11 @@ public class JournalScreen extends Screen {
             if (query.length() < QUERY_MAX) setQuery(query + c);
             return true;
         }
+        if (tab == Tab.CATALOGUE && c >= ' ' && c != 127) {
+            if (JournalCatalogue.query.length() < QUERY_MAX) JournalCatalogue.query += c;
+            moveTo(0);
+            return true;
+        }
         return super.charTyped(c, mods);
     }
 
@@ -706,6 +725,12 @@ public class JournalScreen extends Screen {
                 if (selected < f.size()) { Tidepool.click(); f.get(selected).go().run(); }
                 return true;
             }
+        }
+        if (tab == Tab.CATALOGUE && key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
+            String q = JournalCatalogue.query;
+            if (!q.isEmpty()) JournalCatalogue.query = hasControlDown() ? "" : q.substring(0, q.length() - 1);
+            moveTo(0);
+            return true;
         }
         int n = rows().size();
         int across = cols();
@@ -736,8 +761,8 @@ public class JournalScreen extends Screen {
             turn(down ? 1 : -1);
             return true;
         }
-        // On the Search tab every letter is typed, the journal key too; Esc still closes.
-        if (tab != Tab.SEARCH && PlayerFormClient.JOURNAL.matches(key, scan)) { onClose(); return true; }
+        // On the Search and Catalogue tabs every letter is typed, the journal key too; Esc still closes.
+        if (tab != Tab.SEARCH && tab != Tab.CATALOGUE && PlayerFormClient.JOURNAL.matches(key, scan)) { onClose(); return true; }
         return super.keyPressed(key, scan, mods);
     }
 
@@ -803,12 +828,17 @@ public class JournalScreen extends Screen {
             case PLANETS -> String.valueOf(ShipClient.planets().planets().size());
             case RELICS -> Tidepool.tr("journal.count", ShipClient.relics().size(), dev.primordia.core.voyage.Relics.all().size());
             case DEEDS -> Tidepool.tr("journal.count", badgesHeld(), Badges.ALL.size());
+            case CATALOGUE -> String.valueOf(rows.size());
             case YOU -> "";
         };
         T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
         Tidepool.right(g, font, count, listX() + listW(), f.y() + 14, T.muted(), false);
         if (tab == Tab.PARTS || tab == Tab.SPECIES) drawFilter(g);
-        if (tab == Tab.SEARCH) drawSearchBox(g);
+        if (tab == Tab.SEARCH) drawSearchBox(g, query, "journal.search.hint", f.y() + 27);
+        if (tab == Tab.CATALOGUE) {
+            drawFilter(g);
+            drawSearchBox(g, JournalCatalogue.query, "journal.catalogue.hint", f.y() + 42);
+        }
         drawList(g, rows);
         String footer = switch (tab) {
             case GUIDE -> Tidepool.tr("journal.guide.footer", ClientJournal.keyName("journal"));
@@ -823,6 +853,7 @@ public class JournalScreen extends Screen {
             case PLANETS -> Tidepool.tr("journal.planets.footer", ShipClient.planets().waymarks(), ShipClient.planets().waymarksNeeded());
             case RELICS -> Tidepool.tr("journal.relics.footer", dev.primordia.core.voyage.Relics.finished(ShipClient.relics().keySet()).size());
             case DEEDS -> Tidepool.tr("journal.deeds.footer", ShipClient.deeds().points());
+            case CATALOGUE -> Tidepool.tr("journal.catalogue.footer");
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -843,6 +874,7 @@ public class JournalScreen extends Screen {
             case PLANETS -> drawPlanet(g);
             case RELICS -> drawRelics(g);
             case DEEDS -> drawDeeds(g);
+            case CATALOGUE -> drawCatalogue(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -861,6 +893,7 @@ public class JournalScreen extends Screen {
         }
         if (rows.isEmpty()) {
             drawWrapped(g, tab == Tab.SPECIES && speciesFilter != JournalPages.SpeciesFilter.ALL ? Tidepool.tr("journal.species.filter.none")
+                    : tab == Tab.CATALOGUE && !JournalCatalogue.asked() ? Tidepool.tr("journal.catalogue.wait")
                     : tab == Tab.SEARCH && !query.isBlank() ? Tidepool.tr("journal.search.none", query.trim())
                     : Tidepool.tr("journal." + tab.key + ".empty"), listX(), listY() + 2, listW(), T.muted());
             return;
@@ -1738,7 +1771,7 @@ public class JournalScreen extends Screen {
     /** The slot filter above the Parts grid: "< All slots >", clicked on either half to step through the slots. */
     private void drawFilter(GuiGraphics g) {
         int y = frame().y() + 27;
-        String label = tab == Tab.SPECIES ? Tidepool.tr("journal.species.filter." + speciesFilter.id)
+        String label = tab == Tab.CATALOGUE ? JournalCatalogue.filterName() : tab == Tab.SPECIES ? Tidepool.tr("journal.species.filter." + speciesFilter.id)
                 : slotFilter.isEmpty() ? Tidepool.tr("journal.parts.filter.all") : slotName(slotFilter);
         int w = listW();
         filterBox = new Tidepool.Rect(listX(), y, w, 13);
@@ -2694,12 +2727,12 @@ public class JournalScreen extends Screen {
     }
 
     /** The box above the hits: what is typed, with a blinking caret. */
-    private void drawSearchBox(GuiGraphics g) {
-        int y = frame().y() + 27, w = listW();
+    private void drawSearchBox(GuiGraphics g, String query, String hint, int y) {
+        int w = listW();
         T.card(g, listX(), y, w, 13);
         boolean caret = net.minecraft.Util.getMillis() / 500 % 2 == 0;
         if (query.isEmpty()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.search.hint"), w - 10), listX() + 5, y + 3, T.cardMuted(), false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr(hint), w - 10), listX() + 5, y + 3, T.cardMuted(), false);
             if (caret) g.fill(listX() + 4, y + 2, listX() + 5, y + 11, T.cardText());
             return;
         }
@@ -2821,6 +2854,46 @@ public class JournalScreen extends Screen {
             y += 10;
             y = drawWrapped(g, Tidepool.tr("journal.relics.where", where) + " " + net.minecraft.client.resources.language.I18n.get("primordia.relic." + id + ".text"), pageX() + 11, y, pageW() - 11, T.muted()) + 3;
         }
+    }
+
+    // ---- the Catalogue ---------------------------------------------------------------------------------------------
+
+    /** A card: the thing itself, turning (drag it to turn it by hand), its numbers, and what can be done with it. */
+    private void drawCatalogue(GuiGraphics g) {
+        portraitBox = null;
+        var cards = JournalCatalogue.shown();
+        if (cards.isEmpty()) {
+            int y = pageTitle(g, Tidepool.tr("journal.catalogue.title"), "");
+            drawWrapped(g, Tidepool.tr(JournalCatalogue.onShelf() ? "journal.catalogue.how_shelf" : "journal.catalogue.how"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        var c = cards.get(Math.min(selected, cards.size() - 1));
+        int x = pageX(), w = pageW(), y = pageTitle(g, JournalCatalogue.name(c), Tidepool.tr("journal.catalogue.kind." + c.kind().id));
+        int pw = 96, ph = 80;
+        T.card(g, x, y, pw, ph);
+        portraitBox = new Tidepool.Rect(x, y, pw, ph);
+        JournalCatalogue.model(g, c, x + 3, y + 3, x + pw - 3, y + ph - 3, portraitDrag);
+        int ix = x + pw + 6, iw = x + w - ix, iy = y;
+        for (var f : c.facts()) {
+            String value = JournalCatalogue.value(f);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.catalogue.fact." + f.key()), iw - font.width(value) - 4), ix, iy, T.muted(), false);
+            Tidepool.right(g, font, value, x + w, iy, T.text(), false);
+            iy += 11;
+        }
+        y = Math.max(y + ph, iy) + 6;
+        for (String line : JournalCatalogue.lines(c, JournalScreen::dimensionName)) y = drawWrapped(g, line, x, y, w, T.text());
+        y += 4;
+        for (var a : JournalCatalogue.actions(c)) {
+            if (y + 10 > pageBottom() + 8) break;
+            link(g, Tidepool.fit(font, Tidepool.tr("journal.catalogue.do." + a.key()) + " >", w), x, y, false, a.go());
+            y += 12;
+        }
+        if (!JournalCatalogue.said().isEmpty()) drawClipped(g, JournalCatalogue.said(), x, y, w, GOOD_INK, frame().bottom() - 8);
+    }
+
+    /** For {@link DevShots}: the Catalogue on this row. */
+    void devCatalogue(int row) {
+        select(Tab.CATALOGUE, row);
     }
 
     /** For {@link DevShots}: the Deeds tab on this row. */

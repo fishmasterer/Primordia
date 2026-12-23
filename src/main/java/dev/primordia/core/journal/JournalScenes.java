@@ -304,6 +304,10 @@ public final class JournalScenes {
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
                     step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("catalogue", List.of(
+                    step("Go near what you want to keep.", "It gets a card by itself.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Open the Catalogue tab.", "Type to find a card.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("Share a design you made.", "Others can copy it.", you(Spot.LEFT), item("primordia:ship_plan", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("ranks", List.of(
                     step("Every badge tier adds points.", "Points make your rank.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), item("primordia:survey_lens", Spot.RIGHT)),
                     step("Rank 3 opens planet tools.", "And the Beam and Seeker.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), item("minecraft:piston", Spot.RIGHT)),
