@@ -171,7 +171,7 @@ final class EmpireDeals {
     /** It sues: every pilot of the town on is called with its sum, and the town answers on the call. */
     static void offerToSue(MinecraftServer server, UUID town, String empireId, Empire e, String planet) {
         int sum = sue(server, empireId, e).sum();
-        Talks.callTown(server, town, empireId, Calls.Kind.OFFER, sum + "|" + planet, 0);
+        Talks.callTown(server, town, empireId, Calls.Kind.SUE, sum + "|" + planet, 0);
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.deal.sues", e.name(), Money.text(sum));
     }
 

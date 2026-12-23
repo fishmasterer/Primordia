@@ -37,6 +37,16 @@ public final class EmpireLand {
     /** What comes before a star's address where a planet's id could stand. */
     public static final String STAR = "#";
 
+    /** The star's address in a place written {@code STAR + address}, or -1 for any other place. */
+    public static int star(String place) {
+        if (place == null || !place.startsWith(STAR)) return -1;
+        try {
+            return Integer.parseInt(place.substring(STAR.length()));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     /** From a star to the nearest of these, or a very long way if there are none. */
     static double gap(Galaxy g, Star s, Collection<Integer> stars) {
         double best = 1e9;

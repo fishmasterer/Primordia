@@ -173,12 +173,12 @@ public final class DealGameTests {
             // They sue: a call with their sum, answered once.
             stand(p, town, id, -60, Stance.WAR);
             Empires.forTestsSue(p.server, town.id(), id, home);
-            var call = Talks.forTestsCalls(p).stream().filter(c -> c.kind() == Calls.Kind.OFFER).findFirst();
+            var call = Talks.forTestsCalls(p).stream().filter(c -> c.kind() == Calls.Kind.SUE).findFirst();
             helper.assertTrue(call.isPresent(), "They call to sue for peace");
             int sum = Integer.parseInt(call.get().arg().split("\\|")[0]);
-            helper.assertTrue(Empires.screen(p, Talks.CALL + id).getCompound("Talk").getInt("Offer") == sum, "The screen shows their sum");
-            helper.assertTrue(Empires.act(p, Talks.CALL + id, "offer_yes", "", true) && stance(p, town, id) == Stance.NEUTRAL && Money.balance(p) == sum, "Taken, the war ends and they pay " + sum);
-            helper.assertTrue(!Empires.act(p, Talks.CALL + id, "offer_yes", "", true), "Once");
+            helper.assertTrue(Empires.screen(p, Talks.CALL + id).getCompound("Talk").getInt("Sue") == sum, "The screen shows their sum");
+            helper.assertTrue(Empires.act(p, Talks.CALL + id, "sue_yes", "", true) && stance(p, town, id) == Stance.NEUTRAL && Money.balance(p) == sum, "Taken, the war ends and they pay " + sum);
+            helper.assertTrue(!Empires.act(p, Talks.CALL + id, "sue_yes", "", true), "Once");
         } finally {
             forget(p, town, id);
         }

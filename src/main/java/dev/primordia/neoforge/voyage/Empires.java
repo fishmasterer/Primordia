@@ -351,7 +351,7 @@ public final class Empires {
 
     /**
      * As above; {@code agreed} means the empire has already said yes (its alliance roll came up, or it took a price
-     * for peace), so the meter's bands are not asked again.
+     * for peace, or it offered the alliance itself on a call), so the meter's bands are not asked again.
      */
     static Optional<String> ask(MinecraftServer server, UUID town, String empireId, EmpireRules.Ask ask, @javax.annotation.Nullable ServerPlayer by, boolean agreed) {
         Empire e = get(empireId).orElse(null);
@@ -892,19 +892,23 @@ public final class Empires {
         if (e == null) return;
         Relation r = relation(server, town.id(), here);
         // No war without a warning: it calls first, and declares no sooner than the day after (Talks.declares).
-        if (Talks.declares(server, town.id(), here, e, r) && !changedToday(server, r)
-                && Standing.setStance(server, town.id(), here, Stance.WAR) == RelationLedger.StanceResult.CHANGED) {
-            d.beaten.remove(key(town.id(), here));
-            tell(server, town.id(), Notify.Tone.DANGER, "voyage.empire.they_declared", e.name());
-            EmpireHails.war(server, town.id(), here);
-            Talks.callTown(server, town.id(), here, dev.primordia.core.voyage.talk.Calls.Kind.WAR, "", -1);
-            r = relation(server, town.id(), here);
-        }
+        if (Talks.declares(server, town.id(), here, e, r) && theyDeclare(server, town.id(), here, e)) r = relation(server, town.id(), here);
         if (r.stance() == Stance.WAR && d.partyDay.getOrDefault(key(p.getUUID(), key(planetId, here)), -1L) != today && !standing(town.id(), here, planetId)) {
             d.partyDay.put(key(p.getUUID(), key(planetId, here)), today);
             d.setDirty();
             muster(p, level, town, here, e, planetId, ring, false, p.blockPosition());
         }
+    }
+
+    /** An empire declares war on a town, if their stance did not change today: the town hears of it and is called. */
+    static boolean theyDeclare(MinecraftServer server, UUID town, String empireId, Empire e) {
+        if (changedToday(server, relation(server, town, empireId)) || Standing.setStance(server, town, empireId, Stance.WAR) != RelationLedger.StanceResult.CHANGED) return false;
+        Data.get(server).beaten.remove(key(town, empireId));
+        Data.get(server).setDirty();
+        tell(server, town, Notify.Tone.DANGER, "voyage.empire.they_declared", e.name());
+        EmpireHails.war(server, town, empireId);
+        Talks.callTown(server, town, empireId, dev.primordia.core.voyage.talk.Calls.Kind.WAR, "", -1);
+        return true;
     }
 
     /** Whether a player stands on a planet their town has a colony on and that is Living. The Gloam cannot live there. */
@@ -1187,6 +1191,20 @@ public final class Empires {
                     // Your ally's enemy cools toward you, unless nobody of your town is on (nothing hurts a town that is offline).
                     for (UUID town : alliesOf(server, ev.a())) { if (EmpireHails.online(server, town).isEmpty()) continue; Standing.feel(server, town, ev.b(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", a, b); }
                     for (UUID town : alliesOf(server, ev.b())) { if (EmpireHails.online(server, town).isEmpty()) continue; Standing.feel(server, town, ev.a(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", b, a); }
+                }
+                case RAID, RAID_WON -> {
+                    // Allies take your side: an ally that strikes at your enemy is news, and if one of you saw it won, they are glad of you.
+                    int star = EmpireLand.star(ev.planet());
+                    String where = Galaxies.galaxy(server).star(star).map(Star::name).orElse("");
+                    for (UUID town : alliesOf(server, ev.a())) {
+                        List<ServerPlayer> on = EmpireHails.online(server, town);
+                        if (on.isEmpty() || relation(server, town, ev.b()).stance() != Stance.WAR) continue;
+                        if (ev.kind() == EmpirePolitics.Kind.RAID) tell(server, town, Notify.Tone.NEWS, "voyage.empire.news.ally_strikes", a, b, where);
+                        else if (on.stream().anyMatch(p -> !p.isSpectator() && Galaxies.at(p).address() == star)) {
+                            Standing.feel(server, town, ev.a(), EmpireDeeds.SHARED_ENEMY);
+                            tell(server, town, Notify.Tone.NEWS, "voyage.empire.news.ally_won_seen", a, b, where);
+                        }
+                    }
                 }
                 case POST_TAKEN -> {
                     // The post changes hands: its envoy goes, and the new one steps out when someone next comes by.

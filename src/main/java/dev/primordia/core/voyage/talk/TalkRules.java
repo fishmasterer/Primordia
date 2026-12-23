@@ -95,8 +95,8 @@ public final class TalkRules {
             case "tone_plain" -> Say.OPENING_PLAIN;
             case "plea_yes" -> Say.PLEA_YES;
             case "plea_no" -> Say.PLEA_NO;
-            case "offer_yes" -> Say.OFFER_YES;
-            case "offer_no" -> Say.OFFER_NO;
+            case "sue_yes" -> Say.SUE_YES;
+            case "sue_no" -> Say.SUE_NO;
             case "giftmoney" -> Say.GIFT;
             case "ally_no" -> Say.ALLY_NO;
             case "star_refused" -> Say.STAR_REFUSED;

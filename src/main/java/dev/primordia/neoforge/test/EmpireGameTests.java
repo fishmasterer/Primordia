@@ -225,14 +225,14 @@ public final class EmpireGameTests {
             helper.assertTrue(Empires.act(p, EmpireLand.STAR + star, "war", "", false), "War is declared");
             // From the third beaten party they may sue; by the fifth they do. Taking their peace cedes the star.
             for (int i = 0; i < EmpireRules.PARTIES_TO_PEACE + 2 && dev.primordia.neoforge.voyage.Talks.forTestsCalls(p).stream()
-                    .noneMatch(c -> c.kind() == dev.primordia.core.voyage.talk.Calls.Kind.OFFER); i++) {
+                    .noneMatch(c -> c.kind() == dev.primordia.core.voyage.talk.Calls.Kind.SUE); i++) {
                 helper.assertTrue(id.equals(EmpireRealms.forTestsLand(server).get(star)), "They hold it still");
                 var party = Empires.forTestsMuster(p, helper.getLevel(), id, EmpireLand.STAR + star, false, anchor).orElseThrow();
                 List.copyOf(Empires.forTestsMembers(party)).forEach(Entity::discard);
                 Empires.forTestsStep(server);
             }
             helper.assertTrue(id.equals(EmpireRealms.forTestsLand(server).get(star)), "Nothing is ceded until the town takes their peace");
-            helper.assertTrue(Empires.act(p, dev.primordia.neoforge.voyage.Talks.CALL + id, "offer_yes", "", true), "The town takes it");
+            helper.assertTrue(Empires.act(p, dev.primordia.neoforge.voyage.Talks.CALL + id, "sue_yes", "", true), "The town takes it");
             helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)), "The star is the town's");
             helper.assertTrue(Empires.relation(server, town.id(), id).stance() == Stance.NEUTRAL, "And the war is over");
             helper.succeed();
