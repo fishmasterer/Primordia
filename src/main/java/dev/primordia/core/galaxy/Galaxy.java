@@ -17,9 +17,15 @@ import java.util.TreeMap;
  * change here moves it, every world's charted stars would point somewhere else.
  *
  * <p>The disc grows with the number of stars, so stars are as far apart, and a drive reaches as many, at every size.
+ *
+ * <p>A galaxy may go on past that disc, its {@link #core}, into the {@link Reach}: far more stars, at the addresses after
+ * the core's. Everything the story and the first empires stand on is worked out from the core alone, so a world can be
+ * given a Reach, or a bigger one, and nothing in it moves (docs/big-galaxy.md).
  */
 public final class Galaxy {
     public static final int MIN_SIZE = 100, DEFAULT_SIZE = 300, MAX_SIZE = 1000;
+    /** The most stars one can be given, with its Reach. */
+    public static final int MOST = Reach.MOST;
     /** No two stars are closer than this. */
     public static final double SPACING = 7;
     /** The part of the disc round the centre that the Gloam hold: its inner seventh. */
@@ -29,23 +35,52 @@ public final class Galaxy {
 
     public static final int ARMS = 4;
     /** How far round an arm winds from the centre to the edge. */
-    private static final double TWIST = Math.PI * 1.25;
+    static final double TWIST = Math.PI * 1.25;
     /** The home star's place, as a share of the way out along the first arm. */
     private static final double HOME_OUT = 2 / 3.0;
 
     private final int size;
     private final double radius;
     private final List<Star> stars;
+    private final StarGrid grid;
+    private final Galaxy core;
+    private final int shells;
+    private final double extent;
 
     private Galaxy(int size, double radius, List<Star> stars) {
-        this.size = size;
-        this.radius = radius;
-        this.stars = List.copyOf(stars);
+        this(size, radius, List.copyOf(stars), null, 0);
     }
 
+    private Galaxy(int size, double radius, List<Star> stars, Galaxy core, int shells) {
+        this.size = size;
+        this.radius = radius;
+        this.stars = stars;
+        this.core = core == null ? this : core;
+        this.shells = shells;
+        grid = new StarGrid(stars);
+        extent = core == null ? radius : Math.max(radius, stars.stream().mapToDouble(s -> Math.hypot(s.x(), s.y())).max().orElse(radius));
+    }
+
+    /** How many stars there are, the Reach's among them. */
     public int size() { return size; }
 
+    /** How far out the core goes. What the Gloam hold and where home is go by this, however far the Reach goes. */
     public double radius() { return radius; }
+
+    /** How far out the furthest star is, the Reach's among them. */
+    public double extent() { return extent; }
+
+    /** The galaxy without its Reach: the same stars at the same addresses, as a world without one has them. */
+    public Galaxy core() { return core; }
+
+    /** How many shells of the {@link Reach} there are; 0 for a galaxy that is only its core. */
+    public int shells() { return shells; }
+
+    /** The stars within this far of a place, in order of address. */
+    public List<Star> near(double x, double y, double far) { return grid.near(x, y, far); }
+
+    /** The stars within this far of a star, itself among them, in order of address. */
+    public List<Star> near(Star s, double far) { return grid.near(s.x(), s.y(), far); }
 
     /** Every star, in order of address. */
     public List<Star> stars() { return stars; }
@@ -68,6 +103,23 @@ public final class Galaxy {
         return s.distance(centre()) <= radius * GLOAM;
     }
 
+    /** A galaxy with this many shells of Reach round its core. */
+    public static Galaxy generate(long seed, int core, int shells) {
+        Galaxy g = generate(seed, core);
+        return shells <= 0 ? g : new Galaxy(g, Reach.of(seed, g, shells, 0));
+    }
+
+    /** A galaxy with at least this many shells, and as many more as it takes to have {@code stars} stars in all. */
+    public static Galaxy reaching(long seed, int core, int shells, int stars) {
+        Galaxy g = generate(seed, core);
+        return shells <= 0 && stars <= g.size() ? g : new Galaxy(g, Reach.of(seed, g, shells, stars));
+    }
+
+    private Galaxy(Galaxy core, Reach.Made reach) {
+        this(reach.stars().size(), core.radius, List.copyOf(reach.stars()), core, reach.shells());
+    }
+
+    /** The core alone. */
     public static Galaxy generate(long seed, int wanted) {
         int size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, wanted));
         double radius = 200 * Math.sqrt(size / 300.0);
@@ -106,8 +158,7 @@ public final class Galaxy {
         }
         for (int i = 4; i < size; i++) {
             if (kind[i] != null) continue;
-            double k = r.nextDouble();
-            kind[i] = k < 0.36 ? Star.Kind.RED : k < 0.68 ? Star.Kind.YELLOW : k < 0.86 ? Star.Kind.BLUE : k < 0.94 ? Star.Kind.BINARY : Star.Kind.YOUNG;
+            kind[i] = kind(r);
         }
 
         Set<String> names = new HashSet<>();
@@ -118,14 +169,7 @@ public final class Galaxy {
             Star.Role role = Star.Role.NONE;
             for (Star.Role x : Star.Role.values()) if (x.ring == i) role = x;
             List<Star.Stub> planets = new ArrayList<>();
-            if (role == Star.Role.NONE && kind[i] != Star.Kind.BLACK_HOLE && kind[i] != Star.Kind.YOUNG) {
-                double k = r.nextDouble();
-                int n = k < 0.08 ? 0 : k < 0.28 ? 1 : k < 0.58 ? 2 : k < 0.85 ? 3 : 4;
-                for (int p = 0, orbit = 0; p < n; p++) {
-                    orbit += 1 + r.nextInt(2);
-                    planets.add(new Star.Stub(p, orbit, r.nextLong()));
-                }
-            }
+            if (role == Star.Role.NONE && kind[i] != Star.Kind.BLACK_HOLE && kind[i] != Star.Kind.YOUNG) planets = planets(r);
             stars.add(new Star(i, at.get(i)[0], at.get(i)[1], name, kind[i], role, link[i], planets));
         }
         // Each star with planets gets its place counting out from home, the order a pilot meets them in.
@@ -153,12 +197,30 @@ public final class Galaxy {
         Map<Integer, String> out = new HashMap<>();
         for (var e : new TreeMap<>(bearings).entrySet()) {
             double[] p = plus(new double[]{home().x(), home().y()}, polar(EMPIRES, Math.toRadians(e.getValue() - 90)));
-            stars.stream().filter(s -> s.role() == Star.Role.NONE && s.kind() != Star.Kind.BLACK_HOLE && s.kind() != Star.Kind.YOUNG
+            core.stars.stream().filter(s -> s.role() == Star.Role.NONE && s.kind() != Star.Kind.BLACK_HOLE && s.kind() != Star.Kind.YOUNG
                             && !gloam(s) && !out.containsKey(s.address()))
                     .min(Comparator.comparingDouble(s -> dist(p, new double[]{s.x(), s.y()})))
                     .ifPresent(s -> out.put(s.address(), e.getKey()));
         }
         return out;
+    }
+
+    /** What a star with no part to play is. */
+    static Star.Kind kind(SplittableRandom r) {
+        double k = r.nextDouble();
+        return k < 0.36 ? Star.Kind.RED : k < 0.68 ? Star.Kind.YELLOW : k < 0.86 ? Star.Kind.BLUE : k < 0.94 ? Star.Kind.BINARY : Star.Kind.YOUNG;
+    }
+
+    /** What goes round it. */
+    static List<Star.Stub> planets(SplittableRandom r) {
+        List<Star.Stub> planets = new ArrayList<>();
+        double k = r.nextDouble();
+        int n = k < 0.08 ? 0 : k < 0.28 ? 1 : k < 0.58 ? 2 : k < 0.85 ? 3 : 4;
+        for (int p = 0, orbit = 0; p < n; p++) {
+            orbit += 1 + r.nextInt(2);
+            planets.add(new Star.Stub(p, orbit, r.nextLong()));
+        }
+        return planets;
     }
 
     /** A star to make a black hole of: a free one, and the far end of a pair well away from the near one. */

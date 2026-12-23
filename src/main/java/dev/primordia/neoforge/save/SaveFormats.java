@@ -254,9 +254,15 @@ public final class SaveFormats {
         return in;
     }
 
+    /** v2 (the Reach): optional {@code Reach}, how many shells of stars lie past the core. An older world has none, so the step changes nothing. */
+    static CompoundTag galaxyReach(CompoundTag in) {
+        return in;
+    }
+
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::galaxyReach)
             .build();
 
     /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
