@@ -203,6 +203,12 @@ public final class JournalGuide {
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
                     "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.")),
+            new Page("wild_events", "Things that happen", List.of(
+                    "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
+                    "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
+                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA.",
+                    "On a clear night, stars may fall. Rings on the ground show where they land. Each leaves a Starfall Shard to break for DNA, gone in ten minutes.",
+                    "And sometimes a ship with nobody at the helm comes for one creature of a herd. Hit it and it lets go.")),
             new Page("style", "Play style", List.of(
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
@@ -426,7 +432,7 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
-                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
@@ -438,7 +444,7 @@ public final class JournalGuide {
      * show in their chapter as a greyed "?" line, so the player knows more exists. Every other page is open from
      * the start.
      */
-    public static final Set<String> FIELD_NOTES = Set.of("tidepool_dangers", "fighting", "stealth", "giants", "style", "downed", "orders");
+    public static final Set<String> FIELD_NOTES = Set.of("tidepool_dangers", "fighting", "stealth", "giants", "wild_events", "style", "downed", "orders");
 
     /** Whether a page can be read yet: an ordinary page always, a field note once it is met (in {@code done}). */
     public static boolean open(String pageId, Set<String> done) {

@@ -136,6 +136,11 @@ public final class Raids {
         return active.get().values().stream().anyMatch(r -> r.outcome == null && r.nest.equals(nest.pos()) && r.dim.equals(nest.dimension()));
     }
 
+    /** Whether a raid is coming to, or at, a Nest within {@code range} blocks of {@code pos}. */
+    public static boolean near(ResourceKey<Level> dim, BlockPos pos, double range) {
+        return active.get().values().stream().anyMatch(r -> r.outcome == null && r.dim.equals(dim) && r.nest.distSqr(pos) <= range * range);
+    }
+
     /** Once a night, near their Nest, a player may be raided. */
     static void nightlyRoll(ServerPlayer p) {
         if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.NEST_RAIDS) || active.get().containsKey(p.getUUID())) return;

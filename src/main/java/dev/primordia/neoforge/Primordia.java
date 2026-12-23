@@ -338,6 +338,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.Charters.register(modBus);
         dev.primordia.neoforge.civ.Spire.register(modBus);
         dev.primordia.neoforge.civ.Skyfall.register(modBus);
+        dev.primordia.neoforge.wild.events.WildEventDirector.register(modBus);
         dev.primordia.neoforge.voyage.Voyage.register(modBus);
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
         dev.primordia.neoforge.civ.Cheer.register(modBus);

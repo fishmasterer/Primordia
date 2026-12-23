@@ -27,6 +27,8 @@ public final class ParityTests {
         relicPlacement();
         relicSets();
         relicLang();
+        hiddenHome();
+        hiddenHomeCamp();
         System.out.println("Parity tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -170,6 +172,47 @@ public final class ParityTests {
             if (s.reward == Relics.Reward.KILN_LINE && !lang.contains("\"primordia.kiln.voice." + s.gives + "\"")) missing.add(s.gives);
         }
         check("every relic, set and line is in the lang file: " + missing, missing.isEmpty());
+    }
+
+    // ---- C3 ----------------------------------------------------------------------------------------------------
+
+    static void hiddenHome() {
+        for (long seed : new long[]{42, 7, 1234567}) {
+            var g = dev.primordia.core.galaxy.Galaxy.generate(seed, 100);
+            int at = dev.primordia.core.galaxy.HiddenHome.star(g);
+            var star = g.star(at).orElseThrow();
+            check("one quiet yellow star with planets, seed " + seed, star.kind() == dev.primordia.core.galaxy.Star.Kind.YELLOW
+                    && star.role() == dev.primordia.core.galaxy.Star.Role.NONE && !star.planets().isEmpty());
+            double r = Math.hypot(star.x(), star.y());
+            check("far out: no quiet yellow star is farther, seed " + seed, g.stars().stream().filter(s -> s.kind() == star.kind() && s.role() == star.role() && !s.planets().isEmpty())
+                    .allMatch(s -> Math.hypot(s.x(), s.y()) <= r));
+            check("the same star for the same seed", dev.primordia.core.galaxy.HiddenHome.star(dev.primordia.core.galaxy.Galaxy.generate(seed, 100)) == at);
+            if (seed != 42) continue;
+            var plain = dev.primordia.core.galaxy.StarPlanets.roll(star);
+            var hidden = dev.primordia.core.galaxy.StarPlanets.roll(g, star);
+            var home = hidden.get(0);
+            check("its first planet is the home", dev.primordia.core.galaxy.HiddenHome.is(home) && !dev.primordia.core.galaxy.HiddenHome.is(plain.get(0)));
+            check("with its id, name and seed", home.id().equals(plain.get(0).id()) && home.name().equals(plain.get(0).name()) && home.seed() == plain.get(0).seed());
+            check("the others are as they were", hidden.subList(1, hidden.size()).equals(plain.subList(1, plain.size())));
+            check("blue, wet, overworld ground, nothing alive, nothing to loot", home.sea() && !home.airless() && home.hazards().isEmpty() && home.gravity() == 1.0
+                    && home.palette().surface().equals("minecraft:grass_block") && home.life().isNone() && home.sites().isEmpty());
+            var other = g.stars().stream().filter(s -> s.address() != at && !s.planets().isEmpty()).findFirst().orElseThrow();
+            check("no other star has it", dev.primordia.core.galaxy.StarPlanets.roll(g, other).stream().noneMatch(dev.primordia.core.galaxy.HiddenHome::is));
+            var ground = new dev.primordia.core.terrain.Ground(home.script());
+            check("the camp stands on dry land", ground.height(dev.primordia.core.galaxy.HiddenHome.CAMP_X, dev.primordia.core.galaxy.HiddenHome.CAMP_Z) > dev.primordia.core.galaxy.HiddenHome.SEA);
+        }
+    }
+
+    static void hiddenHomeCamp() {
+        java.util.Map<dev.primordia.core.galaxy.HiddenHome.Part, Integer> parts = new java.util.EnumMap<>(dev.primordia.core.galaxy.HiddenHome.Part.class);
+        dev.primordia.core.galaxy.HiddenHome.camp((x, y, z, p) -> parts.merge(p, 1, Integer::sum));
+        check("a campfire, a jukebox and a sign", parts.get(dev.primordia.core.galaxy.HiddenHome.Part.FIRE) == 1 && parts.get(dev.primordia.core.galaxy.HiddenHome.Part.JUKEBOX) == 1
+                && parts.get(dev.primordia.core.galaxy.HiddenHome.Part.SIGN) == 1 && parts.containsKey(dev.primordia.core.galaxy.HiddenHome.Part.CANVAS));
+        check("found at the camp, not from the pad", dev.primordia.core.galaxy.HiddenHome.atCamp(dev.primordia.core.galaxy.HiddenHome.CAMP_X + 3, dev.primordia.core.galaxy.HiddenHome.CAMP_Z)
+                && !dev.primordia.core.galaxy.HiddenHome.atCamp(0, 0));
+        var planet = new dev.primordia.core.voyage.Planet("P", 3, 0, "primordia:p", true, 1, java.util.List.of(), java.util.List.of(java.util.List.of(0, 0)), 1000, "", dev.primordia.core.voyage.Planet.Life.NONE, "", 0);
+        java.util.function.Function<java.util.Set<String>, Boolean> line = f -> dev.primordia.core.voyage.SurveyRules.page("p", planet, java.util.List.of(), f, 0).lines().stream().anyMatch(l -> l.key().equals("home"));
+        check("a Journal line once found, and no hint before", line.apply(java.util.Set.of(dev.primordia.core.galaxy.HiddenHome.FIRST)) && !line.apply(java.util.Set.of()));
     }
 
     static void check(String what, boolean ok) {

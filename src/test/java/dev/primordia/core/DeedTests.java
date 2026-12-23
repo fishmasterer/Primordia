@@ -83,7 +83,7 @@ public final class DeedTests {
     }
 
     static void badges() throws Exception {
-        check("28 badges", Badges.ALL.size() == 28);
+        check("29 badges", Badges.ALL.size() == 29);
         Set<String> ids = new HashSet<>();
         for (Badge b : Badges.ALL) {
             check(b.id() + " is there once", ids.add(b.id()) && Badges.get(b.id()).orElse(null) == b);

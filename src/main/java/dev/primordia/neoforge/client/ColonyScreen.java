@@ -190,7 +190,7 @@ public class ColonyScreen extends Screen {
         boolean all = Sanctuary.tier(n) == Sanctuary.MILESTONES.size();
         g.drawString(font, Tidepool.tr(all ? "voyage.sanctuary.count_all" : "voyage.sanctuary.count", n, Sanctuary.next(n)), x, y, T.head(), false);
         int pays = s.getInt("Pays");
-        g.drawString(font, Tidepool.tr(pays > 0 ? "voyage.sanctuary.pays" : "voyage.sanctuary.pays_none", pays), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
+        g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", pays, Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
         y += 27;
         T.card(g, x, y, w, KIND_ROWS * KIND_H + 6);
         if (n == 0) {
