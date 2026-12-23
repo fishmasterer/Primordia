@@ -232,7 +232,7 @@ public final class SiegeCamp {
         open(p, msg.banner());
     }
 
-    private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(256);
+    private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
     private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(64));
     private static final StreamCodec<ByteBuf, List<Integer>> NUMBERS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64));
 

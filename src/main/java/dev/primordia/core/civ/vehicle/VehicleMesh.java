@@ -817,22 +817,6 @@ public final class VehicleMesh {
         }
     }
 
-    /** Where to mark place {@code index} of a mount on this design, in vehicle space: x, y, z. */
-    public static double[] mountPoint(VehicleDesign d, Mount m, int index) {
-        return new Build(d, 0, false, 0).mountAt(m, index);
-    }
-
-    /** Where to mark a trim anchor on this design, in vehicle space: x, y, z. */
-    public static double[] anchorPoint(VehicleDesign d, VehicleLooks.Anchor a) {
-        Build b = new Build(d, 0, false, 0);
-        double[] at = b.anchorAt(a);
-        return switch (a) {
-            case LEFT, RIGHT -> new double[]{at[0] * ((b.sea ? b.width(0) : b.hw) + 0.1), at[1] + 0.2, 0};
-            case TOP -> new double[]{0, at[1] + 1.1, 0};
-            default -> new double[]{at[0], at[1] + 0.2, at[2]};
-        };
-    }
-
     /**
      * The boxes for a design. {@code t} is the animation clock in ticks (legs step, oars and wheels turn while
      * {@code moving}); {@code arm} is the catapult arm's swing, 0 cocked to 1 thrown, or the ram's strike, 0 at rest

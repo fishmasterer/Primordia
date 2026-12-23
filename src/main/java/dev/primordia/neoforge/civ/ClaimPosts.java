@@ -224,7 +224,7 @@ public final class ClaimPosts {
         TownSavedData data = TownSavedData.get(server);
         var posts = data.posts(t.id());
         if (posts.isEmpty()) return true;
-        ClaimNodes.Day d = ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z());
+        ClaimNodes.Day d = ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z(), dev.primordia.neoforge.civ.vehicle.Vehicles.tapped(server, t.id(), posts));
         var ledger = data.ledger(t.id());
         if (d.upkeep() > 0) {
             var paid = ledger.spend(Map.of(Resource.WEALTH, (long) d.upkeep()));

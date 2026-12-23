@@ -1,0 +1,18 @@
+{
+    DataVersion: 2,
+    Towns: [
+        {
+            Book: [
+                "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                "v2|Old cart|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|lantern@front"
+            ],
+            Fleet: [
+                {
+                    Id: [I; 1166364915, -14072300, -1759840982, 600484971],
+                    Name: "Hauler"
+                }
+            ],
+            Town: [I; -531458542, -1354938488, -1114342375, -1205640406]
+        }
+    ]
+}

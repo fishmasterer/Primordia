@@ -54,9 +54,22 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         if (v.sinceThrow > 20) arm = Math.max(0, 1 - (v.sinceThrow - 20 + partial) / 40.0);
         if (v.design().has(dev.primordia.core.civ.vehicle.VehiclePart.RAM)) arm = v.sinceRam < 20 ? (v.sinceRam + partial) / 20.0 : 0;
         int overlay = OverlayTexture.pack(0, OverlayTexture.v(v.hurtTime > 0));
-        drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm), pose, buffers, light, overlay, t);
+        if (v.design().frame() != null) {
+            ShipClient.ShipRenderer.now = v.rig.at(partial);
+            drawFrame(v.design().frame().layout(), pose, buffers, light, overlay);
+            ShipClient.ShipRenderer.now = dev.primordia.core.voyage.ship.ShipAnim.Moment.STILL;
+        } else drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm), pose, buffers, light, overlay, t);
         pose.popPose();
         super.render(v, yaw, partial, pose, buffers, light);
+    }
+
+    /** Draws a vehicle built from parts, whose cells are a block a side where a ship's are more. */
+    static void drawFrame(dev.primordia.core.voyage.ship.ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        float block = 16f / dev.primordia.core.voyage.ship.ShipLayout.PIXELS;
+        pose.pushPose();
+        pose.scale(block, block, block);
+        ShipClient.ShipRenderer.draw(l, pose, buffers, light, overlay, dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT.accent());
+        pose.popPose();
     }
 
     /** Draws a design's boxes; the Workshop's preview uses this too. */

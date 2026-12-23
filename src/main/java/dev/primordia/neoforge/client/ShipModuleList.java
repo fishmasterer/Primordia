@@ -68,6 +68,8 @@ final class ShipModuleList extends AbstractWidget {
         /** Draws the small line under the name. */
         void line(GuiGraphics g, Entry e, int x, int y, int w);
         String tip(Entry e);
+        /** What stands small at the end of its row, or "". */
+        String badge(Entry e);
         /** Whether it was opened to the player since they last looked. */
         boolean isNew(Entry e);
         /** Where a row's mark stands in its line and how many the line has, from 1; or null for a module on its own. */
@@ -171,7 +173,7 @@ final class ShipModuleList extends AbstractWidget {
                 Tidepool.icon(g, "lock", x + w - 12, y + 1);
                 room -= 12;
             } else if (e.variant() != null) {
-                String n = (have > 0 ? "x" + have + " " : "") + e.variant().shipClass();
+                String n = ((have > 0 ? "x" + have + " " : "") + host.badge(e)).strip();
                 g.drawString(font, n, x + w - 4 - font.width(n), y + 3, theme.head(), false);
                 room -= font.width(n) + 3;
             }
