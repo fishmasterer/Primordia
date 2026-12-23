@@ -209,10 +209,10 @@ public final class ShipClient {
         static ResourceLocation modules() {
             ModuleSkin skin = ModuleSkin.current();
             if (painted != skin.version) {
-                var image = new com.mojang.blaze3d.platform.NativeImage(ShipMesh.ATLAS_W, skin.height, false);
+                var image = new com.mojang.blaze3d.platform.NativeImage(ModuleSkin.WIDTH, skin.height, false);
                 int[] argb = skin.paint();
-                for (int y = 0; y < skin.height; y++) for (int x = 0; x < ShipMesh.ATLAS_W; x++)
-                    image.setPixelRGBA(x, y, net.minecraft.util.FastColor.ABGR32.fromArgb32(argb[y * ShipMesh.ATLAS_W + x]));
+                for (int y = 0; y < skin.height; y++) for (int x = 0; x < ModuleSkin.WIDTH; x++)
+                    image.setPixelRGBA(x, y, net.minecraft.util.FastColor.ABGR32.fromArgb32(argb[y * ModuleSkin.WIDTH + x]));
                 Minecraft.getInstance().getTextureManager().register(MODULES, new net.minecraft.client.renderer.texture.DynamicTexture(image));
                 painted = skin.version;
             }
@@ -317,7 +317,7 @@ public final class ShipClient {
         /** As above, with the landing gear and the ramp part of the way up, 0 to 1. */
         /** As {@link #draw}, to be drawn see-through. */
         static void faint(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int paint) {
-            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, ShipMesh.model(l).faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, ShipMesh.model(l).faces(), ModuleSkin.current().sheet(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     Coats.of(l, paint), 0, 0, 0xFF);
         }
 
@@ -326,7 +326,7 @@ public final class ShipClient {
 
         /** As {@link #draw}, see-through and in one colour: Walk mode's planned modules, blue for what is added and red for what comes off. */
         static void ghost(ShipMesh.Model m, PoseStack pose, MultiBufferSource buffers, int rgb, int alpha) {
-            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, m.faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, m.faces(), ModuleSkin.current().sheet(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     Coats.flat(rgb), 0, 0, alpha);
         }
 
@@ -380,20 +380,20 @@ public final class ShipClient {
         /** As above, with a model that isn't all of the ship. */
         static void draw(ShipMesh.Model m, ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
             Coats coats = Coats.of(l, paint);
-            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, coats, gear, ramp, 0xFF);
-            if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, coats, 0, 0, 0xFF);
+            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().sheet(), light, overlay, coats, gear, ramp, 0xFF);
+            if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsSheet(), light, overlay, coats, 0, 0, 0xFF);
         }
 
-        static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates) {
-            quads(vc, pose, faces, ah, light, overlay, new Coats(plates, paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
+        static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, ShipMesh.Sheet sheet, int light, int overlay, int paint, int plates) {
+            quads(vc, pose, faces, sheet, light, overlay, new Coats(plates, paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
         }
 
         /** What the ship being drawn is doing: its flames, vanes and lamps follow it. Still for anything not flying. Render thread only. */
         static ShipAnim.Moment now = ShipAnim.Moment.STILL;
 
-        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, Coats coats, float gear, float ramp, int alpha) {
+        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, ShipMesh.Sheet sheet, int light, int overlay, Coats coats, float gear, float ramp, int alpha) {
             var last = pose.last();
-            float aw = ShipMesh.ATLAS_W;
+            float aw = sheet.w(), ah = sheet.h();
             ShipAnim.Moment at = now;
             java.util.List<ShipMesh.Face> flames = null;
             float[] c = new float[3], n = new float[3];

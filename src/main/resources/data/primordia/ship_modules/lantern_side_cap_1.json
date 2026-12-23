@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Lantern side cap 1",
+  "description": "A lid that closes a flank, one cell long or two.",
+  "class": "A",
+  "mass": 3,
+  "line": "lantern_side_cap",
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["left"],
+  "skin": {"hull": "CED4E2", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},
+  "boxes": [
+    [0.0, 0.5, 0.5, 1.87, 15.5, 15.5, "hull"],
+    [0.5, 6.4, 0.2, 1.37, 9.6, 15.8, "trim"],
+    [1.87, 3.06, 2.29, 3.73, 12.94, 13.71, "hull"],
+    [3.73, 5.62, 4.08, 5.6, 10.38, 11.92, "hull"],
+    [5.6, 6.72, 4.8, 6.0, 8.64, 11.2, "glow"]
+  ]
+}

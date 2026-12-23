@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Dome high cowl",
+  "description": "A tall slope, two cells from top to foot.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 2, 1],
+  "join": ["back", "down"],
+  "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [0.6, 0.0, 0.0, 15.4, 31.5, 2.67, "hull"],
+    [2.5, 31.5, 0.4, 13.5, 31.85, 2.27, "trim"],
+    [0.6, 0.0, 2.67, 15.4, 26.14, 5.33, "hull"],
+    [0.6, 0.0, 5.33, 15.4, 20.79, 8.0, "hull"],
+    [0.6, 0.0, 8.0, 15.4, 15.44, 10.67, "hull"],
+    [2.5, 15.44, 8.4, 13.5, 15.79, 10.27, "trim"],
+    [0.6, 0.0, 10.67, 15.4, 10.08, 13.33, "hull"],
+    [0.6, 0.0, 13.33, 15.4, 4.73, 16.0, "hull"]
+  ]
+}

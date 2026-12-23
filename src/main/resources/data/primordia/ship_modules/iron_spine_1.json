@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Iron spine 1",
+  "description": "A ridge for a ship's back. Seven makes that join end to end.",
+  "class": "A",
+  "mass": 5,
+  "line": "iron_spine",
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 1, 2],
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [2.5, 0.0, 0.0, 13.5, 2.5, 32.0, "engine"],
+    [5.0, 2.5, 0.0, 11.0, 8.0, 32.0, "hull"],
+    [4.6, 3.5, 0.0, 11.4, 4.75, 32.0, "trim"],
+    [6.5, 8.0, 1.5, 9.5, 8.5, 30.5, "trim"]
+  ]
+}

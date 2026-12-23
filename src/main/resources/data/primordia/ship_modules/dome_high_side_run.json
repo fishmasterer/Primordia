@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Dome high side run",
+  "description": "A straight flank plate, two cells high.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 2, 1],
+  "join": ["left", "front", "back"],
+  "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [0.0, 0.75, 0.0, 15.0, 31.25, 16.0, "hull"],
+    [15.0, 6.4, 0.5, 15.5, 7.6, 15.5, "trim"],
+    [15.0, 23.68, 0.5, 15.5, 24.88, 15.5, "trim"],
+    [15.0, 12.8, 2.0, 15.6, 19.2, 4.5, "engine"],
+    [15.0, 12.8, 6.5, 15.6, 19.2, 9.0, "engine"],
+    [15.0, 12.8, 11.0, 15.6, 19.2, 13.5, "engine"],
+    [15.0, 15.04, 0.0, 15.8, 16.54, 16.0, "trim"]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Iron slab",
+  "description": "A solid block of hull, two cells long.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 1, 2],
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [0.4, 0.5, 0.0, 15.6, 15.5, 32.0, "hull"],
+    [0.0, 4.25, 0.75, 16.0, 11.0, 31.25, "trim"],
+    [2.5, 15.5, 2.0, 13.5, 15.9, 4.0, "engine"],
+    [2.5, 15.5, 6.0, 13.5, 15.9, 8.0, "engine"],
+    [2.5, 15.5, 10.0, 13.5, 15.9, 12.0, "engine"],
+    [2.5, 15.5, 14.0, 13.5, 15.9, 16.0, "engine"],
+    [2.5, 15.5, 18.0, 13.5, 15.9, 20.0, "engine"],
+    [2.5, 15.5, 22.0, 13.5, 15.9, 24.0, "engine"],
+    [2.5, 15.5, 26.0, 13.5, 15.9, 28.0, "engine"]
+  ]
+}

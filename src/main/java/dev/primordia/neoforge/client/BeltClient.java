@@ -349,11 +349,11 @@ public final class BeltClient {
 
     /** A small 3D picture of a part, centred on (cx, cy). */
     static void thumb(GuiGraphics g, ShipPart p, int cx, int cy, int size, int trim, int plates) {
-        thumb(g, ShipMesh.partFaces(p), ShipClient.ShipRenderer.PARTS, ShipMesh.partsHeight(), cx, cy, size, trim, plates);
+        thumb(g, ShipMesh.partFaces(p), ShipClient.ShipRenderer.PARTS, ShipMesh.partsSheet(), cx, cy, size, trim, plates);
     }
 
     /** A small 3D picture of a model, centred on (cx, cy). */
-    static void thumb(GuiGraphics g, List<ShipMesh.Face> faces, ResourceLocation texture, float atlasHeight, int cx, int cy, int size, int trim, int plates) {
+    static void thumb(GuiGraphics g, List<ShipMesh.Face> faces, ResourceLocation texture, ShipMesh.Sheet sheet, int cx, int cy, int size, int trim, int plates) {
         float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
         for (ShipMesh.Face f : faces) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
             lo[k] = Math.min(lo[k], c[k]);
@@ -371,7 +371,7 @@ public final class BeltClient {
         ps.scale(-1, 1, 1);
         ps.translate(-(lo[0] + hi[0]) / 32f, -(lo[1] + hi[1]) / 32f, -(lo[2] + hi[2]) / 32f);
         Lighting.setupForEntityInInventory();
-        ShipClient.ShipRenderer.quads(g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)), ps, faces, atlasHeight,
+        ShipClient.ShipRenderer.quads(g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)), ps, faces, sheet,
                 LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates);
         g.flush();
         Lighting.setupFor3DItems();

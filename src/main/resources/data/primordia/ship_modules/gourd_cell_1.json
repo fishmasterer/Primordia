@@ -1,0 +1,24 @@
+{
+  "kind": "cell",
+  "name": "Gourd cell 1",
+  "description": "A ripe, round cell. Plain work, and light for what it holds.",
+  "class": "A",
+  "mass": 13,
+  "line": "gourd_cell",
+  "gives": {"hull": 2, "energy": 1},
+  "cost": {"minecraft:copper_ingot": 2},
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "E8DCC0", "trim": "C98A4B", "engine": "7A5636", "glow": "FFC46A"},
+  "boxes": [
+    [4.6, 1.5, 2, 11.4, 7.28, 8.5, "engine"],
+    [5.62, 2, 8.5, 10.38, 5.75, 14, "engine"],
+    [4.2, 1.2, 4.5, 11.8, 7.68, 6, "trim"],
+    [7, 2.5, 14, 9, 4.5, 15.5, "trim"],
+    [6.8, 7.28, 2.5, 9.2, 7.78, 8, "glow", {"do": "stretch", "on": "energy", "axis": "z", "from": 0.04, "to": 1}],
+    [4, 0, 4, 12, 1.5, 12, "trim"]
+  ],
+  "joints": [
+    {"side": ["front"], "with": "joined", "hide": [3]},
+    {"side": ["up"], "with": "joined", "hide": [4]}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Works riser 1",
+  "description": "A solid step between two decks. No one walks in it.",
+  "class": "A",
+  "mass": 3,
+  "line": "works_riser",
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["up", "down"],
+  "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},
+  "boxes": [
+    [0.5, 0.0, 0.5, 15.5, 2.5, 15.5, "trim"],
+    [0.5, 13.5, 0.5, 15.5, 16.0, 15.5, "trim"],
+    [2.5, 2.5, 2.5, 13.5, 13.5, 13.5, "hull"],
+    [2.0, 4.5, 4.0, 14.0, 5.75, 12.0, "engine"],
+    [2.0, 7.5, 4.0, 14.0, 8.75, 12.0, "engine"],
+    [2.0, 10.5, 4.0, 14.0, 11.75, 12.0, "engine"]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Iron skid",
+  "description": "A long runner under the hull. It looks like gear and carries nothing.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 1, 2],
+  "join": ["up"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [4.5, 14.0, 0.0, 11.5, 16.0, 32.0, "engine"],
+    [6.0, 6.0, 6.0, 10.0, 14.0, 11.0, "hull"],
+    [5.5, 9.0, 7.0, 10.5, 11.0, 10.0, "trim"],
+    [6.0, 6.0, 21.0, 10.0, 14.0, 26.0, "hull"],
+    [5.5, 9.0, 22.0, 10.5, 11.0, 25.0, "trim"],
+    [5.0, 3.0, 2.0, 11.0, 6.0, 29.0, "hull"],
+    [5.5, 4.0, 29.0, 10.5, 7.5, 31.0, "hull"],
+    [4.7, 4.0, 5.0, 11.3, 5.0, 26.0, "trim"]
+  ]
+}

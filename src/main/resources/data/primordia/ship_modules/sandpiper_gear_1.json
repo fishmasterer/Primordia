@@ -1,0 +1,19 @@
+{
+  "kind": "gear",
+  "name": "Sandpiper gear 1",
+  "description": "Two thin legs on long feet.",
+  "class": "A",
+  "mass": 10,
+  "line": "sandpiper_gear",
+  "gives": {"hull": 2, "carry": 160},
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["up", "left"],
+  "skin": {"hull": "ECE8DA", "trim": "8A9A6A", "engine": "6A6A5A", "glow": "E0FF9A"},
+  "boxes": [
+    [4.7, 6, 7.2, 6.1, 15, 8.8, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [4.2, 5.2, 5.0, 6.6, 6, 11.0, "trim", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [9.9, 6, 7.2, 11.3, 15, 8.8, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [9.4, 5.2, 5.0, 11.8, 6, 11.0, "trim", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [4.2, 14, 5, 11.8, 16, 11, "hull"]
+  ]
+}

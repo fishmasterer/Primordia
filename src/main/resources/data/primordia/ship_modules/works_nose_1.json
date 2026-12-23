@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Works nose 1",
+  "description": "A blunt working nose, one cell wide or two.",
+  "class": "A",
+  "mass": 3,
+  "line": "works_nose",
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["back"],
+  "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},
+  "boxes": [
+    [0.5, 0.5, 0.0, 15.5, 15.5, 3.5, "hull"],
+    [1.06, 0.88, 3.5, 14.94, 14.0, 7.0, "hull"],
+    [1.62, 1.25, 7.0, 14.38, 12.5, 10.5, "hull"],
+    [2.19, 1.62, 10.5, 13.81, 11.0, 14.0, "hull"],
+    [-0.2, 6.4, 0.0, 16.2, 8.48, 5.6, "trim"],
+    [3.2, 1.0, 0.0, 12.8, 4.8, 11.2, "engine"],
+    [5.12, 5.31, 14.0, 10.88, 6.81, 14.5, "glow"]
+  ]
+}

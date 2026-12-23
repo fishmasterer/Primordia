@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Lantern spine 1",
+  "description": "A lit ridge for a ship's back.",
+  "class": "A",
+  "mass": 3,
+  "line": "lantern_spine",
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "CED4E2", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},
+  "boxes": [
+    [2.5, 0.0, 0.0, 13.5, 2.5, 16.0, "engine"],
+    [2.0, 2.5, 0.0, 14.0, 4.5, 16.0, "hull"],
+    [1.6, 3.5, 0.0, 14.4, 4.75, 16.0, "trim"],
+    [3.5, 4.5, 2.0, 12.5, 5.5, 14.0, "hull"],
+    [6.0, 5.5, 3.0, 10.0, 6.0, 13.0, "engine"]
+  ]
+}

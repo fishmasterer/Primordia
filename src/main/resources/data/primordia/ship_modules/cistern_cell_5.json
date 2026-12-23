@@ -1,6 +1,6 @@
 {
   "kind": "cell",
-  "name": "Cistern cell",
+  "name": "Cistern cell 5",
   "description": "A banded tank in a thick wall: it holds the most and adds hull, and it is heavy.",
   "class": "A",
   "mass": 66,

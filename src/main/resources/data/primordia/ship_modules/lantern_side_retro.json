@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Lantern side retro",
+  "description": "Nozzles on a flank that point ahead. For looks: it doesn't brake the ship.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["left"],
+  "skin": {"hull": "CED4E2", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},
+  "boxes": [
+    [0.3, 3.0, 1.0, 7.2, 13.0, 11.0, "hull"],
+    [0.0, 4.0, 2.0, 7.5, 5.0, 10.0, "glow"],
+    [1.5, 13.0, 2.5, 2.5, 13.35, 9.5, "trim"],
+    [5.0, 13.0, 2.5, 6.0, 13.35, 9.5, "trim"],
+    [0.0, 2.0, 0.0, 2.0, 14.0, 12.0, "engine"],
+    [2.68, 4.18, 11.0, 5.32, 6.82, 13.0, "engine"],
+    [1.8, 3.3, 13.0, 6.2, 7.7, 15.0, "trim"],
+    [2.46, 3.96, 15.0, 5.54, 7.04, 15.4, "glow"],
+    [2.68, 9.18, 11.0, 5.32, 11.82, 13.0, "engine"],
+    [1.8, 8.3, 13.0, 6.2, 12.7, 15.0, "trim"],
+    [2.46, 8.96, 15.0, 5.54, 12.04, 15.4, "glow"]
+  ]
+}

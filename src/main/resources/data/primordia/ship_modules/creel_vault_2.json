@@ -1,11 +1,11 @@
 {
   "kind": "hold",
-  "name": "Creel vault",
+  "name": "Creel vault 2",
   "description": "A ribbed hold under a lid no scanner sees through. Corsairs find you less.",
   "class": "A",
   "mass": 40,
   "line": "creel_vault",
-  "gives": {"cargo": 18, "hull": 4, "found": 80},
+  "gives": {"cargo": 18, "hull": 5, "found": 80},
   "cost": {"minecraft:iron_ingot": 4, "minecraft:chest": 1, "minecraft:stick": 8},
   "unlock": "rank6",
   "size": [1, 1, 2],

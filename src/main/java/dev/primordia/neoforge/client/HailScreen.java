@@ -1233,11 +1233,11 @@ public class HailScreen extends Screen {
                 g.drawString(font, Tidepool.fit(font, q.tool().title, w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.ship == null) {
                 var v = dev.primordia.core.voyage.ship.Modules.get(q.id).orElse(null);
-                BeltClient.thumb(g, skin.faces(q.id), ShipClient.ShipRenderer.modules(), skin.height, x + 7, y + 6, 12, trim, 0xFFFFFF);
+                BeltClient.thumb(g, skin.faces(q.id), ShipClient.ShipRenderer.modules(), skin.sheet(), x + 7, y + 6, 12, trim, 0xFFFFFF);
                 g.drawString(font, Tidepool.fit(font, v == null ? q.id : v.name(), w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);
             } else {
                 T.card(g, x, y, w - PRICE_W - 4, SHIP_H - 1);
-                BeltClient.thumb(g, dev.primordia.core.voyage.ShipMesh.model(q.ship).faces(), ShipClient.ShipRenderer.modules(), skin.height, x + 14, y + 10, 18, trim, 0xFFFFFF);
+                BeltClient.thumb(g, dev.primordia.core.voyage.ShipMesh.model(q.ship).faces(), ShipClient.ShipRenderer.modules(), skin.sheet(), x + 14, y + 10, 18, trim, 0xFFFFFF);
                 var st = dev.primordia.core.voyage.ship.ShipStats.of(q.ship);
                 g.drawString(font, Tidepool.fit(font, q.ship.name(), w - PRICE_W - 36), x + 28, y + 2, T.head(), false);
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard.ship_line", q.ship.shipClass(), st.seats(), st.cargo()), w - PRICE_W - 36), x + 28, y + 11, T.muted(), false);

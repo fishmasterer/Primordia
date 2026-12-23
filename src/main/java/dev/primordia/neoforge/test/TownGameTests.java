@@ -3676,7 +3676,8 @@ public final class TownGameTests {
             helper.assertTrue(outpost.colonists().size() == 2, "Two kin step out of the kit: " + outpost.colonists().size());
             helper.assertTrue(outpost.colonists().get(0).equals(settler.getUUID()) && nest.hasResident(settler.getUUID()) && p.getUUID().equals(settler.getOwnerUUID()),
                     "The Nest's Builder is the first colonist, still a resident and still theirs");
-            helper.assertTrue(dev.primordia.neoforge.nest.NestJobs.builds(settler, site.offset(13, 0, 7)) || end.getDayTime() % 24000 > 11000, "It builds on the colony's plots");
+            helper.assertTrue(dev.primordia.neoforge.nest.NestJobs.builds(settler, site.offset(13, 0, 7))
+                    || dev.primordia.neoforge.nest.NestJobs.doing(settler, nest) != dev.primordia.core.job.DayRoutine.Doing.WORK, "It builds on the colony's plots, but for its break, its meal and the night");
             for (UUID c : outpost.colonists().subList(1, 2)) {
                 var kin = (dev.primordia.neoforge.entity.CreatureEntity) end.getEntity(c);
                 helper.assertTrue(kin != null, "The colonist is in the world");

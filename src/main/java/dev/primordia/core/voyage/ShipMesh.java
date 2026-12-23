@@ -1012,6 +1012,14 @@ public final class ShipMesh {
         span.forEach((p, s) -> PART_FACES.put(p, List.copyOf(faces.subList(s[0], s[1]))));
     }
 
+    /** How big a texture that faces lie on is, in texels. */
+    public record Sheet(int w, int h) {}
+
+    /** The parts texture's size. */
+    public static Sheet partsSheet() {
+        return new Sheet(ATLAS_W, partsHeight());
+    }
+
     /** The parts texture's height; its width is {@link #ATLAS_W}. */
     public static int partsHeight() {
         return PARTS_H;

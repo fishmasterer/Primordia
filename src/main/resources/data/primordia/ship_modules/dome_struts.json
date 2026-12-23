@@ -1,0 +1,26 @@
+{
+  "kind": "structure",
+  "name": "Dome struts",
+  "description": "An open frame two cells long, to hang engines from.",
+  "class": "A",
+  "mass": 5,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 2},
+  "size": [1, 1, 2],
+  "join": ["front", "back", "left", "right"],
+  "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [1.0, 2.0, 0.0, 15.0, 14.0, 3.0, "hull"],
+    [0.0, 6.5, 0.5, 16.0, 9.5, 2.5, "trim"],
+    [1.0, 2.0, 29.0, 15.0, 14.0, 32.0, "hull"],
+    [0.0, 6.5, 29.5, 16.0, 9.5, 31.5, "trim"],
+    [2.0, 3.0, 3.0, 4.0, 5.0, 29.0, "engine"],
+    [2.0, 11.0, 3.0, 4.0, 13.0, 29.0, "engine"],
+    [12.0, 3.0, 3.0, 14.0, 5.0, 29.0, "engine"],
+    [12.0, 11.0, 3.0, 14.0, 13.0, 29.0, "engine"],
+    [1.5, 2.5, 14.0, 14.5, 13.5, 18.0, "hull"],
+    [0.0, 6.0, 14.5, 16.0, 10.0, 17.5, "trim"],
+    [6.5, 6.5, 3.0, 9.5, 9.5, 14.0, "glow"],
+    [6.5, 6.5, 18.0, 9.5, 9.5, 29.0, "glow"]
+  ]
+}
