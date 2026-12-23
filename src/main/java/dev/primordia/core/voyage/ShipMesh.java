@@ -243,13 +243,15 @@ public final class ShipMesh {
         if (v == null) return List.of();
         Map<Side, Optional<ModuleKind>> beside = new java.util.EnumMap<>(Side.class);
         boolean alone = true;
+        List<ShipLayout.Touch> touching = l.touching(p);
         for (Side s : Side.values()) {
             Side way = s.placed(p.turn(), p.flip());
-            Placed q = l.at(p.x() + way.x, p.y() + way.y, p.z() + way.z).orElse(null);
-            if (q == null) beside.put(s, Optional.empty());
-            else if (p.joins(way) && q.joins(way.opposite())) {
+            List<ShipLayout.Touch> on = touching.stream().filter(t -> t.side() == way).toList();
+            if (on.isEmpty()) beside.put(s, Optional.empty());
+            // Of several against one side of a big module, one that joins is enough.
+            else for (ShipLayout.Touch t : on) if (t.joined(p) && !beside.containsKey(s)) {
                 alone = false;
-                q.variant().ifPresent(o -> beside.put(s, Optional.of(o.kind())));
+                t.other().variant().ifPresent(o -> beside.put(s, Optional.of(o.kind())));
             }
         }
         java.util.Set<Integer> hidden = new java.util.HashSet<>();
@@ -334,9 +336,11 @@ public final class ShipMesh {
 
     private static List<Box> necks(ShipLayout l, List<Placed> not) {
         List<Box> out = new ArrayList<>();
-        for (Placed p : l.modules()) for (Side s : new Side[]{Side.RIGHT, Side.UP, Side.FRONT}) {
-            Placed q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
-            if (q == null || not.contains(p) || not.contains(q) || !p.joins(s) || !q.joins(s.opposite())) continue;
+        record Pair(Side side, Placed other) {}
+        for (Placed p : l.modules()) for (Pair n : l.touching(p).stream().filter(t -> t.joined(p)).map(t -> new Pair(t.side(), t.other())).distinct().toList()) {
+            Side s = n.side();
+            Placed q = n.other();
+            if (s != Side.RIGHT && s != Side.UP && s != Side.FRONT || not.contains(p) || not.contains(q)) continue;
             int along = s.x != 0 ? 0 : s.y != 0 ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
             Box plates = plates(l, p, q, along, a, b);
             if (plates != null) {
@@ -565,9 +569,9 @@ public final class ShipMesh {
         return new double[]{0, 0.6, 0};
     }
 
-    /** The middle of a module's cell on a ship, in blocks from its foot, whether the ship has the module or not. */
+    /** The middle of a module's cell on a ship (of the one its work is done in, {@link Placed#heart}), in blocks from its foot, whether the ship has the module or not. */
     public static double[] middle(ShipLayout l, Placed p) {
-        float[] o = model(l).origin(), s = spot(p, 8 * ShipLayout.SCALE, 8 * ShipLayout.SCALE, 8 * ShipLayout.SCALE);
+        float[] o = model(l).origin(), s = spot(p.heart(), 8 * ShipLayout.SCALE, 8 * ShipLayout.SCALE, 8 * ShipLayout.SCALE);
         return new double[]{(s[0] + o[0]) / 16.0, (s[1] + o[1]) / 16.0, (s[2] + o[2]) / 16.0};
     }
 
@@ -634,9 +638,9 @@ public final class ShipMesh {
     public static List<Placed> oneRoom(ShipLayout l, Placed of) {
         List<Placed> out = new ArrayList<>(List.of(of));
         ModuleKind kind = of.variant().map(ModuleVariant::kind).orElse(null);
-        for (int i = 0; i < out.size(); i++) for (Side s : Side.values()) {
-            Placed p = out.get(i), q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
-            if (q != null && !out.contains(q) && p.joins(s) && q.joins(s.opposite()) && q.variant().map(ModuleVariant::kind).orElse(null) == kind) out.add(q);
+        for (int i = 0; i < out.size(); i++) for (ShipLayout.Touch t : l.touching(out.get(i))) {
+            Placed q = t.other();
+            if (!out.contains(q) && t.joined(out.get(i)) && q.variant().map(ModuleVariant::kind).orElse(null) == kind) out.add(q);
         }
         return out;
     }
@@ -662,7 +666,7 @@ public final class ShipMesh {
         Rooms.Shell shell = Rooms.of(l);
         Land.Frame frame = Land.Frame.of(room.get(0), middle(l, room.get(0)));
         List<Face> out = new ArrayList<>();
-        for (Placed p : room) for (Side s : new Side[]{Side.LEFT, Side.RIGHT, Side.FRONT, Side.BACK}) {
+        for (Placed of : room) for (ShipLayout.Cell p : of.cells()) for (Side s : new Side[]{Side.LEFT, Side.RIGHT, Side.FRONT, Side.BACK}) {
             // The wall on that side of the cell, a block thick, and how far along it the glass goes.
             int x = (p.x() - ShipClass.C.x0) * Rooms.ACROSS, y = p.y() * Rooms.UP, z = (p.z() - ShipClass.C.z0) * Rooms.ACROSS;
             int wx = s.x > 0 ? x + Rooms.ACROSS : x, wz = s.z > 0 ? z + Rooms.ACROSS : z, first = 9, last = -1;
@@ -711,7 +715,7 @@ public final class ShipMesh {
                 int k = i - first, row = k < 0 ? 0 : k / 2;
                 boolean alone = k < 0 || k % 2 == 0 && i == n - 1;
                 float c = ShipLayout.SCALE;
-                float[] s = spot(p, (alone ? 8 : k % 2 == 0 ? 4 : 12) * c, 5 * c, (k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6) * c);
+                float[] s = spot(p.heart(), (alone ? 8 : k % 2 == 0 ? 4 : 12) * c, 5 * c, (k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6) * c);
                 out.add(new Seat(p, new double[]{(s[0] + origin[0]) / 16.0, (s[1] + origin[1]) / 16.0, (s[2] + origin[2]) / 16.0}));
             }
         }

@@ -35,7 +35,7 @@ public final class Yards {
     private static final int CORSAIR_HULL = 0x4A3A3A, CORSAIR_TRIM = 0xB02A22, GLOAM_TRIM = 0x9A3A4A;
 
     private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;"
-            + "twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+            + "twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
 
     public static int licencePrice(ModuleVariant v) {
         return LICENCE * (v.shipClass().ordinal() + 1);

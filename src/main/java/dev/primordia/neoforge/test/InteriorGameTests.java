@@ -339,7 +339,7 @@ public class InteriorGameTests {
     }
 
     private static ShipLayout collared() {
-        return ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).place(new ShipLayout.Placed("docking_collar", 3, 2, 3));
+        return ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
     }
 
     /** Two pilots, side by side on the ground, each in a ship with a collar. */

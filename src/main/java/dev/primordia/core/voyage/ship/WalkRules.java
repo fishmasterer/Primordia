@@ -103,8 +103,8 @@ public final class WalkRules {
         Optional<Placed> p = plan.at(x, y, z);
         if (p.isEmpty()) return Optional.empty();
         ShipLayout out = plan.remove(p.get());
-        if (mirror && p.get().x() != ShipLayout.MIDDLE) {
-            Placed twin = p.get().mirrored();
+        Placed twin = p.get().mirrored();
+        if (mirror && !p.get().over(twin)) {
             Optional<Placed> there = out.at(twin.x(), twin.y(), twin.z()).filter(q -> q.id().equals(twin.id()));
             if (there.isPresent()) out = out.remove(there.get());
         }

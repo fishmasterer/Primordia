@@ -45,8 +45,9 @@ final class ShipCockpit {
     private static ShipLayout.Placed without;
     private static ShipMesh.Model rest;
 
-    /** The low corner of a module, in blocks, as the ship's model has it. */
-    private static float[] corner(ShipMesh.Model m, ShipLayout.Placed p) {
+    /** The low corner of a module's cell with the seat in, in blocks, as the ship's model has it. */
+    private static float[] corner(ShipMesh.Model m, ShipLayout.Placed of) {
+        ShipLayout.Placed p = of.heart();
         return new float[]{p.x() * CELL + m.origin()[0] / 16, p.y() * CELL + m.origin()[1] / 16, p.z() * CELL + m.origin()[2] / 16};
     }
 

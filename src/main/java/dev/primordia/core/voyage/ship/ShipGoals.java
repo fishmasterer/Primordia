@@ -70,10 +70,12 @@ public final class ShipGoals {
         if (v.room() != null) {
             // A room works only where it can be walked to: beside one that can, and never past its cap.
             if (l.modules().stream().filter(p -> p.variant().map(o -> o.room() == v.room()).orElse(false)).count() >= v.room().cap) return null;
-            for (Placed p : Rooms.walked(l, true)) for (Side s : Side.values()) {
-                int x = p.x() + s.x, y = p.y() + s.y, z = p.z() + s.z;
+            for (Placed p : Rooms.walked(l, true)) for (ShipLayout.Cell of : p.cells()) for (Side s : Side.values()) {
+                int x = of.x() + s.x, y = of.y() + s.y, z = of.z() + s.z;
                 if (!p.joins(s) || !ShipClass.C.holds(x, y, z) || l.at(x, y, z).isPresent()) continue;
-                ShipLayout with = l.place(new Placed(id, x, y, z));
+                Placed at = new Placed(id, x, y, z);
+                if (!l.free(at, null)) continue;
+                ShipLayout with = l.place(at);
                 if (ShipStats.of(with).has(v.room())) return with;
             }
             return null;
@@ -81,7 +83,7 @@ public final class ShipGoals {
         // Its place changes none of the numbers, so any free cell does.
         ShipClass c = ShipClass.C;
         for (int y = 0; y < c.high; y++) for (int x = c.x0; x < c.x0 + c.wide; x++) for (int z = c.z0; z < c.z0 + c.length; z++)
-            if (l.at(x, y, z).isEmpty()) return l.place(new Placed(id, x, y, z));
+            if (l.free(new Placed(id, x, y, z), null)) return l.place(new Placed(id, x, y, z));
         return null;
     }
 
@@ -90,7 +92,7 @@ public final class ShipGoals {
         ModuleVariant v = Modules.get(id).orElseThrow();
         if (!v.kind().single || l.of(v.kind()).isEmpty()) return java.util.Optional.empty();
         Placed old = l.of(v.kind()).get(0);
-        return old.id().equals(id) ? java.util.Optional.empty() : java.util.Optional.of(l.place(new Placed(id, old.x(), old.y(), old.z(), old.turn(), old.flip())));
+        return old.id().equals(id) ? java.util.Optional.empty() : l.swap(old, id);
     }
 
     private static double gain(Goal goal, ModuleVariant v, ShipStats now, ShipStats then) {
