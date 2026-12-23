@@ -1,6 +1,6 @@
 # A galaxy of Spore's size
 
-Steps 1 to 3 are built (December 2026). Target: 42,010 stars, the count a data-mining project found in Spore's own files
+Steps 1 to 4 are built (December 2026). Target: 42,010 stars, the count a data-mining project found in Spore's own files
 ([starmap](https://github.com/TheOnlyZac/starmap/blob/main/README.md)); no figure from Maxis was found. It was 300, at most 1,000.
 
 ## How No Man's Sky does it, and what we take
@@ -11,7 +11,7 @@ Steps 1 to 3 are built (December 2026). Target: 42,010 stars, the count a data-m
 | Ground is made near players only | Already so: a planet's level opens at a landing, closes 30 s after it empties, and only changed chunks stay |
 | Only players' changes are saved | Already so, with no cap on edits. Addresses, recipes of landed planets, marked chunks |
 | Distant life isn't simulated (not confirmed by a source) | Only empires near players take turns. Far ones must stop costing anything at all |
-| Coarse ground far away | Doesn't fit block chunks. Our lever is a planet's own view distance |
+| Coarse ground far away | Doesn't fit block chunks. Our lever is the server's view distance |
 
 ## What broke past 1,000 stars
 
@@ -76,8 +76,9 @@ the core and every star known; the wheel goes on out to the rim.
 - **How far it is:** the rim is about 25 of the best drive's hops from home, a route has 12 at most, and going home is free from anywhere.
 
 **Open planets (step 4).** The limit is chunks and the one server thread, not the number of stars: 0.4 MB for an empty
-planet, about 109 MB with a player at view distance 10. Measure tick time with 16 occupied, then give planets their own view
-distance and set the cap from the server's memory. Six players on six planets already fit.
+planet, about 100 MB with a player at view distance 10. Sixteen in use took 14.5 ms of a tick's 50, before wildlife, and
+1.6 GB ([measured](runtime-planets.md#measured)). So memory gives out first: a server left at the usual six opens up to 16 when it has the memory
+(`PlanetRoom`). Planets keep the server's own view distance: a smaller one saves a third of the memory, but players would see less far.
 
 ## Order
 
@@ -85,5 +86,5 @@ distance and set the cap from the server's memory. Six players on six planets al
 2. **Built:** empires in the Reach, and no more loops over every pair of them. The arrays as long as the galaxy in `EmpireMind`
    stay: one empire decides at a time, for about 420 KB each.
 3. **Built:** the map, and the big galaxy on by default, for old worlds too.
-4. Recipes looked up by id, planets' own view distance, the open-planet cap.
+4. **Built:** recipes looked up by id, and up to 16 planets open where there is memory. No view distance of their own.
 5. One real-client check before the release.

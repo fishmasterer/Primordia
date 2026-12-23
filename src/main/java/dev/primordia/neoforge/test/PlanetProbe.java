@@ -33,6 +33,8 @@ import java.util.UUID;
  * {@code ./gradlew runGameTestServer -PplanetProbe} measures the memory a planet takes and whether closing one gives
  * it back and how much of a visited planet a prune keeps, builds something on another and stops the server with that planet open. Run it a second time and it checks
  * that the planet came through the restart, then drops it. Game tests may start meanwhile; their results don't count.
+ * {@code -PplanetProbe=crowd} instead puts players on more and more living planets, one each, and measures the server's
+ * ticks and memory ({@link #crowd}).
  */
 public final class PlanetProbe {
     private PlanetProbe() {}
@@ -45,8 +47,16 @@ public final class PlanetProbe {
 
     public static void registerIfAsked() {
         if (System.getProperty(PROPERTY) == null) return;
+        // No test runs beside a crowd: one that never ends stands in for them all, or the server would stop.
+        if (System.getProperty(PROPERTY).equals("crowd")) NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.AddReloadListenerEvent e) -> {
+            var tests = net.minecraft.gametest.framework.GameTestRegistry.getAllTestFunctions();
+            String floor = tests.iterator().next().structureName();
+            tests.clear();
+            tests.add(new net.minecraft.gametest.framework.TestFunction("crowd", "crowd", floor, Integer.MAX_VALUE, 0, true, helper -> {}));
+        });
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
-            if (RuntimePlanets.recipe(e.getServer(), KEPT.id().dimension()).isPresent()) afterRestart(e.getServer());
+            if (System.getProperty(PROPERTY).equals("crowd")) crowd(e.getServer());
+            else if (RuntimePlanets.recipe(e.getServer(), KEPT.id().dimension()).isPresent()) afterRestart(e.getServer());
             else measure(e.getServer());
         });
     }
@@ -99,6 +109,86 @@ public final class PlanetProbe {
         });
     }
 
+    private static final int[] CROWDS = {1, 6, 16};
+    private static final int[] VIEWS = {10, 6};
+    /** Ticks to let a crowd settle, then to measure. */
+    private static final int SETTLE = 400, MEASURE = 400;
+
+    /**
+     * 1, 6 and 16 living planets of the galaxy, a player on each, at view distance 10 and then 6: how long a tick takes,
+     * and the memory in use. Every tick is timed from its start to its end, however fast they follow each other.
+     */
+    private static void crowd(MinecraftServer server) {
+        List<PlanetRecipe> living = new ArrayList<>();
+        for (var s : dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars()) {
+            if (living.size() >= CROWDS[CROWDS.length - 1]) break;
+            for (PlanetRecipe r : dev.primordia.neoforge.voyage.Landings.prepare(server, s.address()).join())
+                if (!r.planet().life().isNone() && living.size() < CROWDS[CROWDS.length - 1]) living.add(r);
+        }
+        double before = usedMb();
+        List<ServerPlayer> players = new ArrayList<>();
+        List<ServerLevel> levels = new ArrayList<>();
+        int[] step = {0}, ticks = {0};
+        long[] began = {0};
+        List<Double> took = new ArrayList<>();
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> began[0] = System.nanoTime());
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (step[0] < 0) return;
+            double ms = (System.nanoTime() - began[0]) / 1e6;
+            int view = VIEWS[step[0] / CROWDS.length], want = CROWDS[step[0] % CROWDS.length];
+            if (ticks[0] == 0) {
+                server.getPlayerList().setViewDistance(view);
+                server.getPlayerList().setSimulationDistance(view);
+                while (players.size() > want) server.getPlayerList().remove(players.remove(players.size() - 1));
+                while (players.size() < want) {
+                    PlanetRecipe r = living.get(players.size());
+                    ServerLevel level = RuntimePlanets.make(server, r);
+                    if (levels.size() <= players.size()) levels.add(level);
+                    else levels.set(players.size(), level);
+                    ServerPlayer p = join(server);
+                    p.teleportTo(level, 8, level.getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8) + 2, 8, 0, 0);
+                    players.add(p);
+                }
+            }
+            for (int i = 0; i < want; i++) {
+                var at = players.get(i).chunkPosition();
+                for (int x = -view; x <= view; x++) for (int z = -view; z <= view; z++)
+                    if (ticks[0] <= 1 && levels.get(i).getChunkSource().getChunkNow(at.x + x, at.z + z) == null) {
+                        ticks[0] = 1;
+                        return;
+                    }
+            }
+            if (++ticks[0] <= SETTLE) return;
+            took.add(ms);
+            if (took.size() < MEASURE) return;
+            int mobs = 0, loaded = 0;
+            for (int i = 0; i < want; i++) {
+                loaded += levels.get(i).getChunkSource().getLoadedChunksCount();
+                for (var x : levels.get(i).getAllEntities()) mobs++;
+            }
+            took.sort(null);
+            LOG.info("PlanetProbe crowd: view {}, {} planets with a player each: tick {} ms mean, {} ms at 95%, {} ms most; {} MB more in use; {} chunks, {} entities", view, want,
+                    round(took.stream().mapToDouble(x -> x).average().orElse(0)), round(took.get(took.size() * 95 / 100)), round(took.get(took.size() - 1)), round(usedMb() - before), loaded, mobs);
+            took.clear();
+            ticks[0] = 0;
+            if (++step[0] == VIEWS.length * CROWDS.length) {
+                step[0] = -1;
+                server.halt(false);
+            }
+        });
+    }
+
+    private static ServerPlayer join(MinecraftServer server) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "probe-player"), false);
+        ServerPlayer player = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.CREATIVE);
+        player.setNoGravity(true);
+        return player;
+    }
+
     /**
      * Lands a player on a new planet, flies them {@code flight} chunks east, waits a while, sends them away and prunes:
      * how much is kept of a planet where nobody touched anything? Then runs {@code next}.
@@ -108,13 +198,7 @@ public final class PlanetProbe {
         server.getPlayerList().setSimulationDistance(RADIUS);
         PlanetId id = new PlanetId("probe-visit", flight);
         ServerLevel level = RuntimePlanets.make(server, TestPlanets.moon(id, 200 + flight));
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "probe-player"), false);
-        ServerPlayer player = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        player.setGameMode(GameType.CREATIVE);
-        player.setNoGravity(true);
+        ServerPlayer player = join(server);
         int[] at = {-1}, stayed = {0}, stage = {0};
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (stage[0] == 0) {
