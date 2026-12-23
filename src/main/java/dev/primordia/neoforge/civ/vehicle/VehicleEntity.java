@@ -6,7 +6,9 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.core.voyage.ship.ShipAnim.On;
+import dev.primordia.neoforge.voyage.Decked;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -58,7 +60,7 @@ import java.util.UUID;
  * <p>It reports what it does through {@link dev.primordia.api.event.VehicleEvent}: arriving on a rival city's land
  * (Trade), a crewed ram against a gate, and a crewed catapult's hits on wall posts (Force). It never breaks a block.
  */
-public class VehicleEntity extends LivingEntity {
+public class VehicleEntity extends LivingEntity implements Decked {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** Entity event: the catapult threw. */
@@ -85,6 +87,9 @@ public class VehicleEntity extends LivingEntity {
     public final dev.primordia.core.voyage.ship.ShipAnim.Running rig = new dev.primordia.core.voyage.ship.ShipAnim.Running();
     /** Where each rider sits on one built from parts, or empty. */
     private List<double[]> seats = List.of();
+    /** What those on foot walk on and into, or empty; and how far that reaches from its middle, and up. */
+    private List<double[]> hull = List.of();
+    private double reach, top;
     /** Server: the design a refit turns it into, and the game time it's done. */
     @Nullable private VehicleDesign refitTo;
     private long refitDone;
@@ -205,6 +210,12 @@ public class VehicleEntity extends LivingEntity {
     private void applyStats(boolean fresh) {
         stats = VehicleRules.stats(design);
         seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
+        hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
+        reach = top = 0;
+        for (double[] b : hull) {
+            reach = Math.max(reach, Math.max(Math.hypot(b[0], b[2]), Math.max(Math.hypot(b[3], b[5]), Math.max(Math.hypot(b[0], b[5]), Math.hypot(b[3], b[2])))));
+            top = Math.max(top, b[4]);
+        }
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(stats.hull());
         var step = getAttribute(Attributes.STEP_HEIGHT);
@@ -430,6 +441,46 @@ public class VehicleEntity extends LivingEntity {
         return new Vec3(x, y, z).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
+    // ---- walking on it ----------------------------------------------------------------------------------------
+
+    @Override
+    public List<double[]> hull() {
+        return hull;
+    }
+
+    /** One that lies knocked out on its side holds nobody. */
+    @Override
+    public boolean firm() {
+        return isAlive() && !knockedOut();
+    }
+
+    @Override
+    public double distanceToHull(Vec3 from) {
+        Vec3 at = from.subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD);
+        return HullWalk.apart(hull, new double[]{at.x, at.y, at.z});
+    }
+
+    /** Whoever walks on its decks isn't flying, whatever the server makes of the air under them. */
+    private void holdWalkers() {
+        if (hull.isEmpty() || !firm()) return;
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && sp.getVehicle() == null && onDecks(sp.position())) {
+            sp.connection.aboveGroundTickCount = 0;
+            if (sp.fallDistance < 4) sp.resetFallDistance();
+        }
+    }
+
+    /** Whether a place is on it or just over it, with room for what a walker's own game hears late. */
+    boolean onDecks(Vec3 at) {
+        double up = at.y - getY();
+        return up > -1 && up < top + HullWalk.AIR && Math.hypot(at.x - getX(), at.z - getZ()) < reach + 1.5;
+    }
+
+    /** One with decks shoves nobody aside: it is solid to those on foot. */
+    @Override
+    protected void pushEntities() {
+        if (hull.isEmpty()) super.pushEntities();
+    }
+
     private float lastYaw;
 
     @Override
@@ -544,6 +595,7 @@ public class VehicleEntity extends LivingEntity {
             if (design.frame() != null) moveParts();
             return;
         }
+        holdWalkers();
         if (refitTo != null) {
             if (level().getGameTime() >= refitDone) finishRefit();
             else if (dev.primordia.neoforge.util.Ticks.every(this, 40)) {

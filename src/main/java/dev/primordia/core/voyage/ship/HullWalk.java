@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.ShipMesh;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Walking on a ship: its modules are solid, and whoever stands on them goes where the ship goes. All of it is worked out on the
@@ -30,20 +31,44 @@ public final class HullWalk {
 
     /** The solid boxes of a ship, low and high corners. */
     public static List<double[]> boxes(ShipLayout l) {
+        return boxes(l, ShipLayout.PIXELS / 16.0, p -> true);
+    }
+
+    /**
+     * The solid boxes of what is built from modules.
+     *
+     * @param cell how many blocks long a cell of it is
+     * @param firm which modules are solid at all
+     */
+    public static List<double[]> boxes(ShipLayout l, double cell, Predicate<ShipLayout.Placed> firm) {
         float[] o = ShipMesh.model(l).origin();
-        double cell = ShipLayout.PIXELS / 16.0;
         List<double[]> out = new ArrayList<>();
         for (ShipLayout.Placed p : l.modules()) {
+            if (!firm.test(p)) continue;
             List<float[]> all = ShipMesh.cells(p);
             List<ShipMesh.Box> of = p.variant().map(ModuleVariant::boxes).orElse(List.of());
             for (int i = 0; i < all.size(); i++) {
                 if (of.get(i).moves() != ShipMesh.Moves.STILL) continue; // gear and ramps fold away
                 double[] b = new double[6];
-                for (int k = 0; k < 6; k++) b[k] = all.get(i)[k] * cell + o[k % 3] / 16.0;
+                for (int k = 0; k < 6; k++) b[k] = (all.get(i)[k] + o[k % 3] / ShipLayout.PIXELS) * cell;
                 out.add(b);
             }
         }
         return List.copyOf(out);
+    }
+
+    /** How far a place is from the nearest of the boxes, squared; 0 in one. */
+    public static double apart(List<double[]> hull, double[] at) {
+        double least = Double.MAX_VALUE;
+        for (double[] b : hull) {
+            double sum = 0;
+            for (int k = 0; k < 3; k++) {
+                double d = Math.max(0, Math.max(b[k] - at[k], at[k] - b[k + 3]));
+                sum += d * d;
+            }
+            least = Math.min(least, sum);
+        }
+        return least;
     }
 
     /** Whether a place is on a ship, or in the air just over it. */
