@@ -215,6 +215,9 @@ public final class DeedGameTests {
             var escorts = t.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.EmpireShips.AllyShip.class, t.ship().getBoundingBox().inflate(24));
             helper.assertTrue(escorts.size() == 1, "One ship joins: " + escorts.size());
             escorts.forEach(t::add);
+            helper.assertTrue(!escorts.get(0).shouldBeSaved(), "Never saved, so a restart can't leave it for good");
+            ShipPowers.forTestsRested(t.p);
+            t.keeps("One escort at a time");
         }, P, A, P, A);
     }
 
@@ -340,6 +343,16 @@ public final class DeedGameTests {
             float before = ship.getHealth();
             ShipTools.forTestsSecond(ship);
             helper.assertTrue(ship.getHealth() > before, "It mends while still: " + before + " to " + ship.getHealth());
+            ship.forTestsHit();
+            before = ship.getHealth();
+            ShipTools.forTestsSecond(ship);
+            helper.assertTrue(ship.getHealth() == before, "Not just after a hit");
+            ship.kill(); // crippled, never destroyed
+            helper.assertTrue(ship.crippled(), "Crippled");
+            ship.forTestsQuiet();
+            before = ship.getHealth();
+            ShipTools.forTestsSecond(ship);
+            helper.assertTrue(ship.getHealth() == before && ship.crippled(), "Never a crippled ship: only a dock mends that");
         }, P, M, M, M);
     }
 

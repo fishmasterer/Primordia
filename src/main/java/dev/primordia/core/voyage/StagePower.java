@@ -38,6 +38,8 @@ public enum StagePower {
     // ---- their numbers ----
     /** Mend: hull a still ship gets back each second, in hundredths of its whole. */
     public static final int MEND_PER_SECOND = 1;
+    /** Mend waits this long after the last hit. */
+    public static final int MEND_QUIET_SECONDS = 10;
     /** Charge: a sunlit tank fills this many times as fast. */
     public static final int CHARGE_TIMES = 2;
     /** First strike: the first hit on something that isn't fighting yet does this much more. */

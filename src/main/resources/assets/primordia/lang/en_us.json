@@ -5000,6 +5000,7 @@
   "primordia.msg.voyage.power.escort_name": "%s's escort",
   "primordia.msg.voyage.power.bay_full": "There is no room in the bay.",
   "primordia.msg.voyage.power.not_here": "That only works over a planet.",
+  "primordia.msg.voyage.power.escort_out": "Your escort is still flying.",
   "primordia.msg.voyage.power.another_town": "Another town has a colony or a claim here. Your power won't touch it.",
   "primordia.msg.voyage.stage_power.kindred": "Kindred: the wild creatures here take to you.",
   "primordia.msg.voyage.power.merchant": "Your Trade Posts pay you %s.",

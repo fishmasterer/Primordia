@@ -251,6 +251,7 @@ public final class ShipPowers {
      * fleet's limit if need be, for a few minutes.
      */
     private static boolean escort(ServerPlayer p, ShipEntity ship) {
+        if (EmpireShips.escorted(p)) return refuse(p, "voyage.power.escort_out");
         if (EmpireShips.escort(p, ship, Philosophy.ESCORT_SECONDS * 20).isEmpty()) return refuse(p, "voyage.power.not_here");
         return did(p, "voyage.power.knight", Philosophy.ESCORT_SECONDS / 60);
     }

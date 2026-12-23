@@ -1468,6 +1468,14 @@ public class ShipEntity extends LivingEntity {
     /** The tick of the last hit taken (the Ward shield mends only after a quiet spell). */
     int lastHit = -1000;
 
+    public void forTestsHit() {
+        lastHit = tickCount;
+    }
+
+    public void forTestsQuiet() {
+        lastHit = tickCount - 100000;
+    }
+
     // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
 
     /** Whether its hull was shot away and no dock has mended enough of it yet: it limps, can't fight and can't be hurt. */
