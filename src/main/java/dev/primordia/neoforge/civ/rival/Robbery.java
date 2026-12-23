@@ -202,7 +202,7 @@ public final class Robbery {
         List<Dest> routes = new ArrayList<>();
         for (UUID id : cities.atlas(town.id())) {
             Optional<RivalCity> c = cities.get(id);
-            if (c.isEmpty() || id.equals(robber.get().id()) || !c.get().placed() || !TradeRoutes.isOpen(server, id, town.id())) continue;
+            if (c.isEmpty() || id.equals(robber.get().id()) || !c.get().placed() || !TradeRoutes.isOpen(server, id, town.id()) || Dealings.paused(server, id, town.id())) continue;
             if (Waystations.gap(server, town, c.get()).isEmpty()) continue;
             routes.add(Dest.of(c.get()));
         }

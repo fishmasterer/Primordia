@@ -144,6 +144,7 @@ public final class RivalActs {
     /** Every placed city's outward act for the day. Runs after the cities' own days. */
     public static void newDay(MinecraftServer server) {
         long today = WorldClock.day(server);
+        Dealings.hiredRaids(server);
         for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today);
     }
 
@@ -154,7 +155,8 @@ public final class RivalActs {
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
         if (c.trait() == RivalTrait.MERCHANT) trade(server, c); // a route runs every day
         if (!RivalActRules.due(data.lastAct(c.id()), today)) return false;
-        boolean acted = switch (c.trait()) {
+        // A city at war through a pact fights that war first; otherwise it acts by its trait.
+        boolean acted = Dealings.war(server, c) || switch (c.trait()) {
             case MARTIAL -> raid(server, c);
             case DEVOUT -> festival(server, c);
             case MERCHANT -> data.partner(c.id()).isPresent();
@@ -209,7 +211,7 @@ public final class RivalActs {
         for (Town t : TownSavedData.get(server).all()) {
             if (!t.hall().dim().equals(c.dim())) continue;
             near.add(new RivalActRules.Target<>(new Victim(t, null), townStrength(server, t), RivalCities.relation(server, c, t),
-                    distance(c, t), !RivalCityData.get(server).atlas(t.id()).contains(c.id())));
+                    distance(c, t), !RivalCityData.get(server).atlas(t.id()).contains(c.id()) || Dealings.truce(server, c.id(), t.id())));
         }
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
@@ -219,7 +221,8 @@ public final class RivalActs {
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
             int relation = h.map(t -> RivalCities.relation(server, c, t)).orElse(o.trait() == RivalTrait.MARTIAL ? 0 : -1);
-            near.add(new RivalActRules.Target<>(new Victim(null, o), o.strength(), relation, distance(c, o), Sieges.on(server, o.id()).isPresent()));
+            near.add(new RivalActRules.Target<>(new Victim(null, o), o.strength(), relation, distance(c, o),
+                    Sieges.on(server, o.id()).isPresent() || h.map(t -> Dealings.truce(server, c.id(), t.id())).orElse(false)));
         }
         Optional<Victim> v = RivalActRules.martialTarget(c.strength(), near);
         if (v.isEmpty()) return false;
