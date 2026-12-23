@@ -1,0 +1,21 @@
+{
+  "name": "The Glass Heart",
+  "text": "In the old hall lies a heart of glass, still warm. Carry it to where our people can fetch it. Every blow you take, it takes too.",
+  "site": "hall",
+  "relic": true,
+  "dna": 80,
+  "pay": 26,
+  "gear": "glider",
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "carry",
+      "who": "the glass heart",
+      "distance": 80,
+      "strength": 4,
+      "foes": 2
+    }
+  ]
+}

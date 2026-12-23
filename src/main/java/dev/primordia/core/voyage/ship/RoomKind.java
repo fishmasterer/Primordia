@@ -20,7 +20,13 @@ public enum RoomKind {
     QUARTERS("Quarters", 1, ShipClass.A, 2, List.of(Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.BUNK), "the ship's home, with 2 bunks"),
     BUNKS("Bunk room", 2, ShipClass.A, 2, List.of(Rooms.Piece.BUNK, Rooms.Piece.BUNK), "2 bunks for crew"),
     GALLEY("Galley", 1, ShipClass.A, 0, List.of(Rooms.Piece.LARDER, Rooms.Piece.STOVE), "food eaten aboard fills 20% more"),
-    WORKSHOP("Workshop", 1, ShipClass.A, 0, List.of(Rooms.Piece.BENCH), "a crafting bench, and mends the hull from iron in the hold");
+    WORKSHOP("Workshop", 1, ShipClass.A, 0, List.of(Rooms.Piece.BENCH), "a crafting bench, and mends the hull from iron in the hold"),
+    /** The Gunner station (parts-and-flight.md, habs): a seat at the guns, reached from inside. */
+    GUNNERY("Gunnery", 1, ShipClass.A, 0, List.of(Rooms.Piece.GUN_DESK), "the gunner's seat: fires the weapons and points the turrets"),
+    /** Healing aboard, out of a fight ({@link SickBay}). Never mends the hull. */
+    SICK_BAY("Sick bay", 1, ShipClass.A, 0, List.of(Rooms.Piece.MEDIC), "everyone aboard mends 1 health every 2 seconds out of a fight"),
+    /** Knocked-out systems mend faster, and the drive's spool and the energy are read here. Never makes energy or reach. */
+    ENGINE_ROOM("Engine room", 1, ShipClass.A, 0, List.of(Rooms.Piece.ENGINE_BOARD), "knocked-out systems mend twice as fast");
 
     public final String title;
     public final int cap;
@@ -40,6 +46,8 @@ public enum RoomKind {
 
     /** Food eaten aboard a ship with a working Galley fills this share more. */
     public static final double GALLEY_FILLS = 0.20;
+    /** Knocked-out pips come back this many times as fast with a working Engine room; with crew at the engine station too, the two add. */
+    public static final int ENGINE_ROOM_MENDS = 2;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

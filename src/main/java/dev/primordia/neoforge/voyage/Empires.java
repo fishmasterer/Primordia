@@ -435,6 +435,32 @@ public final class Empires {
         d.setDirty();
     }
 
+    /** Tests: a demand for tribute made now, whatever their temperament; a dawn for demands and gifts of money; a treasury set. */
+    public static void forTestsDemand(MinecraftServer server, UUID town, String empireId) {
+        EmpireDeals.demand(server, town, empireId, get(empireId).orElseThrow(), true);
+    }
+
+    public static void forTestsDemandsDawn(MinecraftServer server, Boolean purseRoll) {
+        EmpireDeals.forTestsPurseRoll(server, purseRoll);
+        try {
+            EmpireDeals.demands(server);
+            EmpireDeals.purses(server);
+        } finally {
+            EmpireDeals.forTestsPurseRoll(server, null);
+        }
+    }
+
+    public static void forTestsPurse(MinecraftServer server, UUID town, String empireId, int sum) {
+        EmpireDeals.forTestsPurse(server, town, empireId, sum);
+    }
+
+    public static long forTestsTreasury(MinecraftServer server, String empireId, long n) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Long was = d.treasury.put(empireId, n);
+        d.setDirty();
+        return was == null ? 0 : was;
+    }
+
     public static void forTestsSue(MinecraftServer server, UUID town, String empireId, String planet) {
         EmpireDeals.offerToSue(server, town, empireId, get(empireId).orElseThrow(), planet);
     }
@@ -565,7 +591,7 @@ public final class Empires {
         // What speaks for the whole town needs the right: a stance its leader's, an offer for a star a steward's.
         // Refused here, before anything is marked, rolled, paid or remembered.
         TownRoles.Act needs = switch (act) {
-            case "ally", "end", "war", "peace" -> TownRoles.Act.LEAD;
+            case "ally", "end", "war", "peace", "strike" -> TownRoles.Act.LEAD;
             case "star" -> TownRoles.Act.FUND;
             default -> null;
         };
@@ -637,6 +663,11 @@ public final class Empires {
                 done = true;
             }
             case "relic_sell", "relic_gift" -> done = RelicHunt.trade(p, town.id(), empireId, e, act.equals("relic_gift"));
+            case "strike" -> {
+                Optional<String> said = EmpireDeals.strike(p, town.id(), empireId, e, EmpireHails.index(arg));
+                said.ifPresent(a -> Talks.said(p, a));
+                done = said.isPresent();
+            }
             case "giftmoney" -> done = EmpireDeals.gift(p, town.id(), empireId, e, EmpireHails.index(arg));
             case "peace" -> {
                 Optional<String> said = EmpireDeals.peace(p, town.id(), empireId, e, arg.isEmpty() ? 0 : EmpireHails.index(arg));

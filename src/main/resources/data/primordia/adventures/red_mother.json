@@ -1,0 +1,25 @@
+{
+  "name": "Red Mother",
+  "text": "Everything here runs from one shadow. Go to the stones at the middle of its ground and call it out.",
+  "site": "stones",
+  "dna": 120,
+  "pay": 36,
+  "gear": "jump_pack",
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "defend",
+      "who": "the calling stone",
+      "seconds": 40,
+      "foes": 2,
+      "strength": 40
+    },
+    {
+      "act": "defeat",
+      "who": "Red Mother",
+      "foes": 2
+    }
+  ]
+}

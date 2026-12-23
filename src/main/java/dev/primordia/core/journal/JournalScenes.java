@@ -309,6 +309,14 @@ public final class JournalScenes {
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
                     step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("adventures", List.of(
+                    step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Finish it together.", "Everyone there is paid.", you(Spot.LEFT), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("gear", List.of(
+                    step("Earn a badge on foot.", "It gives a piece of gear.", you(Spot.LEFT), item("primordia:gear_jump_pack", Spot.ABOVE_MID), glyph("gem_dna", Spot.RIGHT)),
+                    step("Use it to put it on.", "It sits beside your armour.", you(Spot.LEFT), item("primordia:gear_shield_band", Spot.ABOVE_MID), item("minecraft:iron_chestplate", Spot.RIGHT)),
+                    step("Press [key:power] on foot.", "Your helper gets to work.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), item("primordia:gear_mender", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("catalogue", List.of(
                     step("Go near what you want to keep.", "It gets a card by itself.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Open the Catalogue tab.", "Type to find a card.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
@@ -355,6 +363,11 @@ public final class JournalScenes {
                     step("Pick a tool and use it.", "Attack fires, use works tools.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)),
                     step("Hold the Lift beam over a creature.", "Attack sets it down again.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Charge at your pad.", "Or slowly, in daylight.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("minecraft:daylight_detector", Spot.RIGHT)))),
+            new Scene("space_weapons", List.of(
+                    step("Shoot down ships, or strip hulks.", "They teach weapon parts for your body.", item("primordia:launch_pad", Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Hold [key:ability4], then let go.", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
+                    step("At 1 health it is knocked out.", "It lies there for a minute.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.05, Spot.ABOVE_RIGHT)),
+                    step("Greet it and win it over.", "Displays and food, as usual.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_MID), glyph("rapport", Spot.ABOVE_RIGHT)))),
             new Scene("colonies", List.of(
                     step("Use an Outpost Kit on a planet.", "Better planets hold more colonies.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),

@@ -8,6 +8,7 @@
   "declares_at": -60,
   "fights": false,
   "brokers": false,
+  "demands": true,
   "bored_after": 0,
   "cools": [],
   "titles": [],

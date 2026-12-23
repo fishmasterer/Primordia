@@ -38,8 +38,6 @@ When one of these merges, add its guidance in the same PR, or tell the thread th
 
 | Feature (PR) | Where its guidance goes |
 | --- | --- |
-| Sick planets and four more empire jobs (#508) | A `sick_planets` page in the Space chapter after `raiders`; a sentence on `empire_jobs` for heal, raise, fetch and escort; a `VoyageGuide` step when a team's planet falls sick. |
-| Wild events: Night Lurker, Tidemaw, Starfall, Visitors (#520) | A `wild_events` page in the Creature chapter after `giants`, as a field note, written when a player first meets one. |
 | Harbours, ram boats and landing barges (#523) | A paragraph on `siege_vehicles`. |
 | Nether outposts (#238), Roads (#269) | Pages in the Town chapter. |
 
@@ -47,6 +45,9 @@ Done in the 23 Dec batch: standing that fades (#516, on `hailing` and `diplomacy
 building caps (#517, on `empires` and `colonies`; teammates' answers adding up on `social`), the new swimmers and the
 Old One (#519, `tidepool_dangers` and a new `tidepool_boss` page), smooth flight (#521, `flight` still holds). The
 Tinter (#522), crippled ships and relics (#511) brought their own guidance.
+
+Sick planets and empire jobs (#508) and wild events (#520) brought their own pages; a sick planet the town may cure
+now goes first in the Space tracker (`VoyageGuide.sickStep`, `Sicknesses.forTown`).
 
 ## Last full pass
 

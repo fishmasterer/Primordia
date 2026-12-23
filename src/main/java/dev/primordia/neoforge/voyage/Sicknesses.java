@@ -163,6 +163,17 @@ public final class Sicknesses {
         return out;
     }
 
+    /** The sick planet a player's town may cure, soonest lost first, for the Voyage guide. */
+    static Optional<dev.primordia.core.voyage.VoyageGuide.Sick> forTown(ServerPlayer p) {
+        Optional<String> town = Voyage.town(p).map(t -> t.id().toString());
+        if (town.isEmpty()) return Optional.empty();
+        return Data.get(p.server).cases.values().stream()
+                .filter(c -> towns(p.server, c).contains(town.get()))
+                .min(java.util.Comparator.comparingInt(Sickness.Case::daysLeft))
+                .map(c -> new dev.primordia.core.voyage.VoyageGuide.Sick(Planets.get(c.planet()).map(Planet::name).orElse(c.planet()),
+                        c.destroyed(), Sickness.KILLS, c.daysLeft()));
+    }
+
     private static Set<String> colonyTowns(MinecraftServer server, String planet) {
         Set<String> out = new java.util.TreeSet<>();
         for (var o : Climates.colonies(server, planet)) out.add(o.town().toString());

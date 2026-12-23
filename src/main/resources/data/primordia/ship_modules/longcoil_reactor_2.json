@@ -1,0 +1,24 @@
+{
+  "kind": "reactor",
+  "name": "Longcoil reactor",
+  "description": "One coil from end to end, the lightest of its class.",
+  "class": "B",
+  "mass": 43,
+  "line": "longcoil_reactor",
+  "gives": {"hull": 12, "energy": 1, "make": 17, "mend": 120},
+  "cost": {"minecraft:iron_ingot": 8, "minecraft:copper_ingot": 8, "minecraft:diamond": 2},
+  "unlock": "rank6",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "E8E8EC", "trim": "3E8AA8", "engine": "3C4A56", "glow": "6AE8FF"},
+  "boxes": [
+    [5.5, 5.5, 0.5, 10.5, 10.5, 15.5, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [3, 3, 1.2, 13, 13, 2.6, "trim"],
+    [3, 3, 4.0, 13, 13, 5.4, "engine"],
+    [3, 3, 6.8, 13, 13, 8.2, "trim"],
+    [3, 3, 9.6, 13, 13, 11.0, "engine"],
+    [3, 3, 12.4, 13, 13, 13.8, "trim"],
+    [4, 0.5, 1, 12, 3, 15, "hull"],
+    [6, 13, 2, 10, 14, 14, "hull"]
+  ]
+}

@@ -87,6 +87,12 @@ public final class ActiveAbilities {
         var run = EFFECTS.get(ability.effect);
         if (run == null) return false; // the registry only accepts known effects, so this is a client/server mismatch
         if (ability.effect.equals(ActiveAbility.DASH.effect)) return Evade.dash(p); // stamina, not a recharge
+        if (ability.effect.equals(ActiveAbility.SPIT.effect) && PlayerShots.runsHot(p)) { // it heats up instead of recharging
+            if (!PlayerShots.cool(p, now)) return false;
+            Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
+            run.accept(p, now);
+            return true;
+        }
         Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
         if (left > 0) {

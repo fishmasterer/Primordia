@@ -52,16 +52,20 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Power | made by the reactor against wanted by everything. Being short is a warning: some system then runs slower |
 
 More mass never makes anything better, and a test checks it. The scale is set so that a Dart, Hauler or Ark, with any
-of the old parts, has exactly the hull, speed, cargo, seats and energy it had before modules.
+of the old parts, has exactly the hull, speed, cargo, seats and energy it had before modules. The docking collar is light and
+adds nothing, so having to have one changes none of them.
 
 ## The flight check
 
 `FlightCheck.of(layout, found, now, aboard)` runs live in the screen and again on the server.
 
-- **Errors stop a build**: no cockpit, reactor, drive, cell, engine, bay door or gear; two of something a ship has one
-  of; a loose module; a module outside the class's box, or of a higher class than the reactor; gear that can't carry the mass; too little energy for the drive's
+- **Errors stop a build**: no cockpit, reactor, drive, cell, engine, bay door, docking collar or gear; two of something a ship has one
+  of; a loose module; a module outside the class's box, or of a higher class than the reactor; two modules in one cell; gear that can't carry the mass; too little energy for the drive's
   longest hop; a module or tool you haven't found; more tools than belt slots.
 - **Warnings don't**: short of power, too few seats, a blocked engine, hardpoint or door, no shield, cargo that won't fit.
+- A ship from before every ship needed a docking collar still flies, lands, hops and can be flown out of the hangar: the check
+  only runs for a new ship or a refit. Its next refit has to add one. The plain collar needs nothing found, and every new
+  Dart, Hauler and Ark has one.
 - What a ship already has is never locked, so nobody is stuck with a ship they can't change.
 - Each line offers what helps (`ShipFixes`): **Fix** shows the ship with the one clear change made, and a click on the ship
   takes it; **Add** puts what is missing in the hand; **Go** turns the view to the module at fault. Only ever with modules
@@ -345,8 +349,8 @@ An AI ship whose engines are out limps while its shield holds. Once its shield p
 (`core/voyage/fight/AdriftRules`): it stops, stops firing, throws sparks, and settles to the ground over a planet (in
 the Deep it hangs where it is). Its knocked pips don't mend while it is adrift. After 3 minutes it mends and jumps
 away. Hull hits still count, so it can still be shot down for its loot and the money drop. Ships that can't be
-disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns (never), and the
-Gloam's (not yet: B2 turns them on, for Gloam prizes).
+disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns. The Gloam's can be
+disabled and boarded too (design 4.9), for Gloam prizes.
 A player's ship is never adrift.
 
 The claim: the team (the player's town, or the player with no town) that did the most system damage to it in the last
@@ -402,6 +406,12 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
  "boxes": [[2, 2, 0, 14, 14, 16, "ENGINE"]]}
 ```
 
+`"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 4 each, with `boxes` over all of them (32 wide
+and 48 long here). It joins and is open on whole sides. The work is done in one cell, the middle of its open side
+(`ModuleVariant.heart`): that is where a wide cockpit's helm or a long door's way out is, so a big cockpit needs `"open": "front"`.
+A ship saves only the first cell, the left, bottom, back one before it is turned, so never change the size of a module that is out:
+ships that have it would have it over something else. The flight check lets those fly and be refitted, and refuses new ones.
+
 A maker's variant also has `"maker": "choir", "base": "tank"` and `"unlock": "maker:choir:tank"`.
 
 A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the order of their ids. `"skin": {"hull": "E8DCC0",
@@ -412,6 +422,9 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 `phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
 `primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
 
+No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
+opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
+
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
 grows with the number of different looks, not of modules. A joining client is sent only the modules a datapack changed or
 added (`ContentPipeline.syncPayload`), because it has the mod's own.
@@ -420,8 +433,14 @@ A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (wha
 alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments nobody lists), `skin` (four tints) and
 `ships` (names for the ones on offer).
 
-`gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`. `unlock` is a find, such as
-`ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
+`gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield turret` (`turret`: a hardpoint that fires by itself, see Fighting), and four that change how a part works
+against the plain one: a reactor's `mend` (how fast knocked-out pips come back), a drive's `throw` (the mass it carries its
+whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. A cockpit's `stations` is how many of the crew, the pilot among them, can work a system, with none for no limit:
+the crew stations are, in order, the gunner's seat, the operator's and the engine station's, and the first `stations - 1`
+of them work (`ShipStats.works`). A seat past that still carries someone, but its belt and the engine station's power do nothing.
+All but `throw` are in hundredths of the
+plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
+needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear`, `ramp` or `gun` for one that moves (`gun`: a barrel, which turns after the pilot's eye and jumps back as it fires). A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
 
 `joints` say how it looks beside others (`ShipMesh.shown`), so that a ship reads as one hull and not as a pile of boxes:
@@ -621,9 +640,13 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 | Missiles | the proton missile homes | the Seeker locks first: keep the target near the crosshair for 2 seconds and it launches, paid only then. Losing the target loses the lock. `ShipTools.shakeLocks` breaks every lock on a ship (for the boost) | ours |
 | System damage | none | a hit that reaches the hull may knock a pip out of the system nearest the shooter (10%, more for big hits, never over half) for 20 seconds; crew at the engine station mend them four times as fast. Up to 3 pips a system. Knocked pips are taken off the power the system runs on, so the ship is slower, its spool longer, its shield refill slower | ours |
 | EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield but always knocks a pip, out of the engines first. A Corsair whose engines lose all they want (at most 3) gives up its cargo and limps away, and has nothing more to drop | ours |
+| Particle beam | none | the late weapon (rank 6): hold attack to strike within 56 blocks, 1 on shields and 1 on hulls. Less a second than the Beam up close, and the thirstiest weapon there is | ours (Starfield's particle beams) |
+| Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while the mark has just been hit, so it never adds to the crew's own shot. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
+| Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One of each tool a ship. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects | Starfield's 155 ship weapons by maker, class and style |
+| Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
 | Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
 
-Later in this track: turrets on hardpoints, three weapon groups on three keys, a long-range particle weapon and a Gunner station.
+The Gunner station is the **Gunnery** room (`docs/ship-interiors.md`): it adds a seat, and its desk takes a player from inside to the gunner's seat.
 
 ## Power in flight
 

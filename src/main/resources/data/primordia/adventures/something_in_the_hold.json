@@ -1,0 +1,25 @@
+{
+  "name": "Something in the Hold",
+  "text": "This one drifted in with its lights on and nobody answering. Wake its engine core, keep it running, and mind what wakes with it.",
+  "site": "derelict",
+  "dna": 110,
+  "pay": 34,
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "defend",
+      "who": "the engine core",
+      "seconds": 60,
+      "foes": 2,
+      "strength": 40
+    },
+    {
+      "act": "carry",
+      "who": "the core's heart",
+      "distance": 30,
+      "strength": 4
+    }
+  ]
+}

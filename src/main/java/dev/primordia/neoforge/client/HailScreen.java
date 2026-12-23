@@ -149,12 +149,22 @@ public class HailScreen extends Screen {
     }
 
     private boolean plea() {
-        return !first() && (talk().contains("Plea") || sue());
+        return !first() && (talk().contains("Plea") || sue() || tribute() || purse());
     }
 
     /** Whether they sue for peace on this call, with a sum of their own: answered like a plea. */
     private boolean sue() {
         return !first() && talk().contains("Sue");
+    }
+
+    /** Whether they demand tribute: paid or withheld, like a plea. */
+    private boolean tribute() {
+        return !first() && talk().contains("Tribute");
+    }
+
+    /** Whether they offer the town money: taken or declined, like a plea. */
+    private boolean purse() {
+        return !first() && !tribute() && talk().contains("Purse");
     }
 
     /** Whether they are offering an alliance, to be answered yes or no before anything else. */
@@ -283,7 +293,9 @@ public class HailScreen extends Screen {
                 data.getBoolean("StarAsked") ? Tidepool.tr("voyage.deal.why_asked") : whyNo(no.getString("star")))
                 : new Option("", Tidepool.tr("voyage.hail.star_none"), Tidepool.tr("voyage.hail.star_none_line"), ""));
         out.add(new Option("demand", Tidepool.tr("voyage.hail.demand"), Tidepool.tr("voyage.hail.demand_line"), whyNo(no.getString("demand"))));
-        out.add(war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), Tidepool.tr("voyage.deal.peace_line"), data.contains("PeaceOffers") ? "" : whyNo("not_now"))
+        out.add(allied ? new Option("strike", Tidepool.tr("voyage.deal.strike.option"), Tidepool.tr("voyage.deal.strike.line"),
+                        talk().getBoolean("StrikeAsked") ? Tidepool.tr("voyage.deal.why_asked") : talk().getList("Strikes", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() ? Tidepool.tr("voyage.deal.strike.none") : "")
+                : war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), Tidepool.tr("voyage.deal.peace_line"), data.contains("PeaceOffers") ? "" : whyNo("not_now"))
                 : new Option("war", Tidepool.tr("voyage.envoy.war"), Tidepool.tr("voyage.hail.war_line"), whyNo(asks.getString("WAR"))));
         return out;
     }
@@ -291,15 +303,23 @@ public class HailScreen extends Screen {
     /** Something their Shipyard sells: a module by its id or a ship by its code, the price, and why it can't be bought. */
     private record Good(String id, @Nullable dev.primordia.core.voyage.ship.ShipLayout ship, int price, String no) {
         /** A line of its own between two kinds of goods, with nothing to buy. */
-        static final Good TOOLS = new Good("", null, 0, "");
+        static final Good TOOLS = new Good("", null, 0, ""), GEAR = new Good("gear", null, 0, "");
+
+        /** The captain's gear this is, or nothing. */
+        net.minecraft.world.item.ItemStack gear() {
+            return id.startsWith("gear:") ? GearClient.good(id) : net.minecraft.world.item.ItemStack.EMPTY;
+        }
         /** Mending the hurt ship that stands at the post. */
         static final String MEND = "mend";
         /** Filling the tank of the ship that stands at the post, paid for by how empty it is. */
         static final String REFILL = "refill";
 
-        /** Mending or a refill: something done for the ship at the post, which the yard sells even when it is shut. */
-        boolean mends() {
-            return MEND.equals(id) || REFILL.equals(id);
+        /** A Monolith ({@link EmpireRules#sellsMonoliths}). */
+        static final String MONOLITH = "monolith";
+
+        /** Mending, a refill or a Monolith: something with a name and a rule of its own, which is sold even when the yard is shut. */
+        boolean apart() {
+            return MEND.equals(id) || REFILL.equals(id) || MONOLITH.equals(id);
         }
 
         /** The tool this is a licence for, or null. */
@@ -311,7 +331,7 @@ public class HailScreen extends Screen {
 
     /** Whether something may be bought now. Tools have rules of their own, so a yard shut for its modules still sells them. */
     private boolean open(Good q) {
-        return q.no.isEmpty() && (q.mends() || q.tool() != null || yard().getString("Shut").isEmpty());
+        return q.no.isEmpty() && (q.apart() || q.tool() != null || !q.gear().isEmpty() || yard().getString("Shut").isEmpty());
     }
 
     private CompoundTag yard() {
@@ -322,11 +342,14 @@ public class HailScreen extends Screen {
         List<Good> out = new ArrayList<>();
         if (yard().contains("Mend")) out.add(new Good(Good.MEND, null, yard().getCompound("Mend").getInt("Price"), yard().getCompound("Mend").getString("No")));
         if (yard().contains("Refill")) out.add(new Good(Good.REFILL, null, yard().getCompound("Refill").getInt("Price"), yard().getCompound("Refill").getString("No")));
+        if (yard().contains("Monolith")) out.add(new Good(Good.MONOLITH, null, yard().getCompound("Monolith").getInt("Price"), yard().getCompound("Monolith").getString("No")));
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
         if (!yard().getList("Tools", Tag.TAG_COMPOUND).isEmpty()) out.add(Good.TOOLS);
         for (Tag t : yard().getList("Tools", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
+        if (!yard().getList("Gear", Tag.TAG_COMPOUND).isEmpty()) out.add(Good.GEAR);
+        for (Tag t : yard().getList("Gear", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         return out;
     }
 
@@ -392,9 +415,13 @@ public class HailScreen extends Screen {
             return;
         }
         if (plea()) {
-            String yes = sue() ? "sue_yes" : "plea_yes", no = sue() ? "sue_no" : "plea_no";
-            button(sue() ? Tidepool.tr("voyage.deal.sue_yes", Tidepool.money(talk().getInt("Sue"))) : Tidepool.tr("voyage.talk.plea_yes", name()), x, top + 14, w, true, true, () -> send(yes, ""));
-            button(Tidepool.tr(sue() ? "voyage.deal.sue_no" : "voyage.talk.plea_no"), x, top + 58, w, true, false, () -> send(no, ""));
+            String yes, no, yesLabel, noLabel;
+            if (sue()) { yes = "sue_yes"; no = "sue_no"; yesLabel = Tidepool.tr("voyage.deal.sue_yes", Tidepool.money(talk().getInt("Sue"))); noLabel = Tidepool.tr("voyage.deal.sue_no"); }
+            else if (tribute()) { yes = "tribute_pay"; no = "tribute_no"; yesLabel = Tidepool.tr("voyage.deal.tribute.pay", Tidepool.money(talk().getInt("Tribute"))); noLabel = Tidepool.tr("voyage.deal.tribute.no"); }
+            else if (purse()) { yes = "purse_yes"; no = "purse_no"; yesLabel = Tidepool.tr("voyage.deal.purse.yes", Tidepool.money(talk().getInt("Purse"))); noLabel = Tidepool.tr("voyage.deal.purse.no"); }
+            else { yes = "plea_yes"; no = "plea_no"; yesLabel = Tidepool.tr("voyage.talk.plea_yes", name()); noLabel = Tidepool.tr("voyage.talk.plea_no"); }
+            button(yesLabel, x, top + 14, w, true, true, () -> send(yes, ""));
+            button(noLabel, x, top + 58, w, true, false, () -> send(no, ""));
             return;
         }
         if (offer()) {
@@ -463,9 +490,9 @@ public class HailScreen extends Screen {
                     Good q = goods.get(i);
                     String arg = q.ship == null ? q.id : String.valueOf(ships++);
                     int y = goodY(goods, i);
-                    if (y < 0 || q == Good.TOOLS) continue;
+                    if (y < 0 || q == Good.TOOLS || q == Good.GEAR) continue;
                     var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.money(q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
-                            open(q), false, () -> send(q.mends() ? q.id : q.ship == null ? "licence" : "buyship", arg));
+                            open(q), false, () -> send(q.apart() ? q.id : q.ship == null ? "licence" : "buyship", arg));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q))));
                 }
             }
@@ -482,7 +509,7 @@ public class HailScreen extends Screen {
     /** An option pressed: a deal with offers opens them, breaking an alliance asks again, anything else is asked. */
     private void pick(String act) {
         switch (act) {
-            case "gift", "star", "peace" -> {
+            case "gift", "star", "peace", "strike" -> {
                 choosing = act;
                 rebuildWidgets();
             }
@@ -499,8 +526,10 @@ public class HailScreen extends Screen {
 
     /** The offers of the deal being chosen, in the options' grid, and a way back. */
     private void choices(int x, int half, int top) {
+        net.minecraft.nbt.ListTag strikes = talk().getList("Strikes", net.minecraft.nbt.Tag.TAG_COMPOUND);
         int[] sums = switch (choosing) {
             case "gift" -> data.getIntArray("GiftMoney");
+            case "strike" -> strikes.stream().mapToInt(t -> ((CompoundTag) t).getInt("Price")).toArray();
             case "star" -> data.getIntArray("StarOffers");
             default -> data.getIntArray("PeaceOffers");
         };
@@ -511,16 +540,19 @@ public class HailScreen extends Screen {
             String label = switch (choosing) {
                 case "gift" -> Tidepool.tr("voyage.deal.gift." + dev.primordia.core.voyage.Deals.GIFTS[i], Tidepool.money(sum));
                 case "peace" -> sum == 0 ? Tidepool.tr("voyage.deal.just_stop") : Tidepool.money(sum);
+                case "strike" -> Tidepool.tr("voyage.deal.strike.target", strikes.getCompound(i).getString("Star"), Tidepool.money(sum));
                 default -> Tidepool.money(sum);
             };
             boolean can = switch (choosing) {
                 case "gift" -> data.getBoolean("Gifts") && balance >= sum;
                 case "star" -> data.getCompound("No").getString("star").isEmpty() && !data.getBoolean("StarAsked") && data.getInt("Spend") >= sum;
+                case "strike" -> !talk().getBoolean("StrikeAsked") && data.getInt("Spend") >= sum;
                 default -> balance >= sum;
             };
             String tip = switch (choosing) {
                 case "gift" -> i < left.length && left[i] > 0 ? Tidepool.tr("voyage.deal.gift_left", left[i]) : Tidepool.tr("voyage.deal.gift_none");
                 case "star" -> Tidepool.tr("voyage.deal.star_tip");
+                case "strike" -> Tidepool.tr(strikes.getCompound(i).getBoolean("Busy") ? "voyage.deal.strike.tip_busy" : "voyage.deal.strike.tip", strikes.getCompound(i).getString("Empire"));
                 default -> Tidepool.tr("voyage.deal.peace_tip");
             };
             String act = choosing.equals("gift") ? "giftmoney" : choosing;
@@ -742,6 +774,14 @@ public class HailScreen extends Screen {
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.deal.sue", name()), w), x, top(), T.head(), false);
                 wrap(g, Tidepool.tr("voyage.deal.sue_yes_line"), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
                 wrap(g, Tidepool.tr("voyage.deal.sue_no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+            } else if (tribute()) {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.deal.tribute.title", name(), talk().getInt("TributeDays")), w), x, top(), T.head(), false);
+                wrap(g, Tidepool.tr("voyage.deal.tribute.pay_line"), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+                wrap(g, Tidepool.tr("voyage.deal.tribute.no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+            } else if (purse()) {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.deal.purse.title", name()), w), x, top(), T.head(), false);
+                wrap(g, Tidepool.tr("voyage.deal.purse.yes_line"), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+                wrap(g, Tidepool.tr("voyage.deal.purse.no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
             } else {
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.plea", talk().getString("Plea")), w), x, top(), T.head(), false);
                 wrap(g, Tidepool.tr("voyage.talk.plea_yes_line", talk().getString("Plea")), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
@@ -1144,7 +1184,7 @@ public class HailScreen extends Screen {
 
     /** What a thing for sale is, and why it can't be bought now. */
     private String tip(Good q) {
-        String about = q.mends() ? Tidepool.tr("voyage.yard." + q.id + "_tip") : q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        String about = q.apart() ? Tidepool.tr("voyage.yard." + q.id + "_tip") : q.tool() != null ? q.tool().description : !q.gear().isEmpty() ? GearClient.about(q.gear()) : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
         return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, name());
     }
 
@@ -1164,10 +1204,15 @@ public class HailScreen extends Screen {
             Good q = goods.get(i);
             int y = goodY(goods, i);
             if (y < 0) continue;
-            boolean ok = open(q) || q.no.equals("yard_had") && (q.tool() != null || shut.isEmpty());
+            boolean ok = open(q) || q.no.equals("yard_had") && (q.tool() != null || !q.gear().isEmpty() || shut.isEmpty());
             if (q == Good.TOOLS) {
                 g.drawString(font, Tidepool.tr("voyage.yard.tools"), x, y + 3, T.head(), false);
-            } else if (q.mends()) {
+            } else if (q == Good.GEAR) {
+                g.drawString(font, Tidepool.tr("voyage.yard.gear"), x, y + 3, T.head(), false);
+            } else if (!q.gear().isEmpty()) {
+                g.renderItem(q.gear(), x - 1, y - 2);
+                g.drawString(font, Tidepool.fit(font, q.gear().getHoverName().getString(), w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);
+            } else if (q.apart()) {
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard." + q.id), w - PRICE_W - 6), x + 1, y + 3, ok ? T.text() : T.muted(), false);
             } else if (q.tool() != null) {
                 BeltClient.thumb(g, q.tool(), x + 7, y + 6, 12, trim, 0xFFFFFF);

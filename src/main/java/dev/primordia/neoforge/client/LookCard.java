@@ -93,6 +93,7 @@ public final class LookCard {
             BlockState state = mc.level.getBlockState(block);
             if (state.isAir()) return;
             title = state.getBlock().getName();
+            PieceLook.line(mc, block, state).ifPresent(lines::add); // a ship's piece says what Use does there
         } else if (mc.level.getEntity((int) shown) instanceof CreatureEntity c) {
             creature = c;
             title = c.getName();

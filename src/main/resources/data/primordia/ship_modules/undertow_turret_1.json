@@ -1,0 +1,25 @@
+{
+  "kind": "hardpoint",
+  "name": "Undertow turret",
+  "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. Reaches the edge of sight.",
+  "class": "B",
+  "mass": 16,
+  "line": "undertow_turret",
+  "power": 3,
+  "gives": {"hull": 3, "turret": 1},
+  "gun": {"tool": "particle_beam", "energy": 4, "cooldown": 30, "range": 52, "damage": 2.0},
+  "cost": {"minecraft:iron_ingot": 18, "minecraft:diamond": 4, "minecraft:amethyst_shard": 12, "minecraft:redstone": 18, "minecraft:observer": 1},
+  "unlock": "rank6",
+  "join": ["down", "back", "left", "right", "front"],
+  "open": "up",
+  "skin": {"hull": "DCE6EC", "trim": "2E6A8A", "engine": "32424E", "glow": "5AD8FF"},
+  "boxes": [
+    [1.5, 0, 1.5, 14.5, 3, 14.5, "hull"],
+    [3.4, 3, 3.4, 12.6, 4, 12.6, "trim"],
+    [4, 4, 4, 12, 9, 12, "hull"],
+    [5, 9, 5, 11, 10.4, 10, "trim"],
+    [7.2, 6, 11.5, 8.8, 7.6, 17, "glow"],
+    [5.8, 4.8, 13, 10.2, 8.8, 14.2, "trim"],
+    [5.8, 4.8, 15.4, 10.2, 8.8, 16.4, "trim"]
+  ]
+}

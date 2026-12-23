@@ -68,10 +68,14 @@ public final class DeedEvent extends PlayerEvent {
 
     /** A set of relics finished. Subject: the set's id. Each once. */
     public static final String RELIC_SET = "relic_set";
+    /** An adventure finished. Subject: its id. Each once. */
+    public static final String ADVENTURE_DONE = "adventure_done";
     /** Found the quiet world every galaxy hides. */
     public static final String HIDDEN_HOME = "hidden_home";
     /** Every camp of a tribe world came to be Friendly with the player's team; subject: the planet. */
     public static final String PEOPLE_WON = "people_won";
+    /** A people your Monolith raised reached space; the subject is their planet. */
+    public static final String PEOPLE_RAISED = "people_raised";
 
     private final String deed, subject;
     private final int amount;

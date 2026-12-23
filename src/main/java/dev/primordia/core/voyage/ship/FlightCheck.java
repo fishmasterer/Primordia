@@ -22,7 +22,7 @@ public final class FlightCheck {
 
     /** What an issue is about. Errors come first, in the order the Shipyard shows them. DECK is about the pad, not the ship ({@link DeckRules}). */
     public enum Code {
-        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true), DECK(true),
+        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), OVERLAP(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true), DECK(true),
         POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false),
         /** A room that can't be walked to from a bay door, so does nothing ({@link RoomKind}). */
         ROOM(false);
@@ -92,6 +92,12 @@ public final class FlightCheck {
             if (v != null && v.limit() > 0 && !v.kind().single && l.countAll(Modules.base(p.id())) > v.limit() && seen.add(Modules.base(p.id())))
                 out.add(new Issue(Code.TOO_MANY, (v.limit() == 1 ? "One " : v.limit() + " of the ") + v.name() + " a ship.", v.kind(), p));
         }
+        List<Placed> turrets = l.of(ModuleKind.HARDPOINT).stream().filter(p -> p.variant().orElseThrow().gives().turret() > 0).toList();
+        if (turrets.size() > Combat.MOST_TURRETS && out.stream().noneMatch(i -> i.code() == Code.TOO_MANY && i.kind() == ModuleKind.HARDPOINT))
+            out.add(new Issue(Code.TOO_MANY, Combat.MOST_TURRETS + " turrets a ship.", ModuleKind.HARDPOINT, turrets.get(Combat.MOST_TURRETS)));
+        Set<ShipPart> guns = new HashSet<>();
+        for (Placed p : l.modules()) p.variant().filter(v -> v.fired() && !guns.add(v.gun().tool())).ifPresent(v ->
+                out.add(new Issue(Code.TOO_MANY, "One " + v.gun().tool().title + " or its like a ship.", v.kind(), p)));
         if (!l.of(ModuleKind.REACTOR).isEmpty()) {
             seen.clear();
             for (Placed p : l.modules()) {
@@ -103,10 +109,14 @@ public final class FlightCheck {
         }
         List<Placed> loose = loose(l);
         if (!loose.isEmpty()) out.add(new Issue(Code.LOOSE, loose.size() == 1 ? "1 module isn't joined." : loose.size() + " modules aren't joined.", null, loose.get(0)));
+        // Only by hand, or when a file makes a module bigger than it was.
+        List<Placed> had = now == null ? List.of() : now.modules();
+        l.modules().stream().filter(p -> p.size().cells() > 1).filter(p -> l.modules().stream().anyMatch(q -> !q.equals(p) && q.over(p) && !(had.contains(p) && had.contains(q)))).findFirst().ifPresent(p ->
+                out.add(new Issue(Code.OVERLAP, "The " + p.variant().orElseThrow().name() + " is in the way of another module.", null, p)));
         ShipClass c = l.shipClass();
         // What the ship had in this class already is let be, as with locks.
         boolean same = now != null && now.shipClass() == c;
-        l.modules().stream().filter(p -> !c.holds(p.x(), p.y(), p.z()) && !(same && now.modules().contains(p))).findFirst().ifPresent(p ->
+        l.modules().stream().filter(p -> !p.cells().stream().allMatch(q -> c.holds(q.x(), q.y(), q.z())) && !(same && now.modules().contains(p))).findFirst().ifPresent(p ->
                 out.add(new Issue(Code.OUTSIDE, "Bigger than class " + c + " allows: " + c.wide + " wide, " + c.high + " high, " + c.length + " long.", null, p)));
         if (s.carry() < s.mass()) out.add(new Issue(Code.GEAR, "Gear carries " + s.carry() + " of " + s.mass() + " mass.", ModuleKind.GEAR,
                 l.of(ModuleKind.GEAR).stream().findFirst().orElse(null)));
@@ -119,10 +129,10 @@ public final class FlightCheck {
             Optional<ModuleVariant> v = p.variant();
             if (now != null && l.count(p.id()) <= now.count(p.id()) || !seen.add(p.id())) continue;
             if (v.isEmpty()) out.add(new Issue(Code.UNKNOWN, "Nobody here can build \"" + p.id() + "\".", null, p));
-            else if (!available(v.get(), found)) out.add(new Issue(Code.LOCKED, "The " + v.get().name() + " isn't yours yet. " + ShipRules.howFound(v.get().unlock()), v.get().kind(), p));
+            else if (!available(v.get(), found)) out.add(new Issue(Code.LOCKED, "The " + v.get().name() + " isn't yours yet. " + ShipRules.howFound(v.get().missing(found)), v.get().kind(), p));
         }
-        for (ShipPart t : l.belt())
-            if (t != ShipPart.WARD_SHIELD && !ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
+        for (ShipPart t : l.carried())
+            if (!ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
                 out.add(new Issue(Code.LOCKED, "The " + t.title + " isn't yours yet. " + ShipRules.howFound(t), null, null));
         if (l.belt().size() > s.belt()) out.add(new Issue(Code.BELT, "The belt has " + s.belt() + " slots for " + l.belt().size() + " tools. Add a hardpoint or a tool mount.",
                 ModuleKind.HARDPOINT, null));
@@ -133,7 +143,7 @@ public final class FlightCheck {
         if (aboard.crew() > s.seats()) out.add(new Issue(Code.SEATS, s.seats() + " seats for a crew of " + aboard.crew() + ".", ModuleKind.CABIN, null));
         for (Placed p : l.modules()) {
             ModuleKind k = p.variant().map(ModuleVariant::kind).orElse(null);
-            if (k != null) p.open().flatMap(o -> l.at(p.x() + o.x, p.y() + o.y, p.z() + o.z)).ifPresent(q ->
+            if (k != null) p.open().flatMap(o -> l.touching(p).stream().filter(t -> t.side() == o).findFirst()).ifPresent(q ->
                     out.add(new Issue(Code.BLOCKED, (k == ModuleKind.ENGINE ? "An " : "A ") + k.title.toLowerCase() + " is blocked.", k, p)));
         }
         if (s.shield() == 0) out.add(new Issue(Code.SHIELD, "No shield.", ModuleKind.SHIELD, null));
@@ -143,6 +153,8 @@ public final class FlightCheck {
             for (Placed p : l.modules()) {
                 RoomKind r = p.variant().map(ModuleVariant::room).orElse(null);
                 if (r != null && !walked.contains(p)) out.add(new Issue(Code.ROOM, "The " + r.title + " does nothing until it is joined.", ModuleKind.CABIN, p));
+                else if (p.variant().filter(v -> v.kind() == ModuleKind.COLLAR).isPresent() && !walked.contains(p))
+                    out.add(new Issue(Code.ROOM, "The docking collar does nothing until it is joined.", ModuleKind.COLLAR, p));
             }
         }
         return out;
@@ -158,7 +170,7 @@ public final class FlightCheck {
     }
 
     public static boolean available(ModuleVariant v, Set<String> found) {
-        return v.unlock().isEmpty() || found.contains(v.unlock());
+        return v.missing(found).isEmpty();
     }
 
     /** The modules no chain of joined faces leads to from the cockpit (or, with no cockpit, from the first module). */
@@ -171,14 +183,8 @@ public final class FlightCheck {
         next.add(start);
         while (!next.isEmpty()) {
             Placed p = next.remove();
-            for (Side s : Side.values())
-                l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).filter(q -> joined(p, s, q) && reached.add(q)).ifPresent(next::add);
+            for (ShipLayout.Touch t : l.touching(p)) if (t.joined(p) && reached.add(t.other())) next.add(t.other());
         }
         return l.modules().stream().filter(p -> !reached.contains(p)).toList();
-    }
-
-    /** Whether {@code q}, on side {@code s} of {@code p}, is joined to it. */
-    static boolean joined(Placed p, Side s, Placed q) {
-        return p.joins(s) && q.joins(s.opposite());
     }
 }

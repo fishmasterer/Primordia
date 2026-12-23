@@ -133,6 +133,10 @@ def textures():
     for x in (2, 5, 8, 11):
         t.box(x, 5, x, 10, CHAR).box(x - 1, 4, x + 1, 4, 0x8F949C)
     t.save("ship_bench")
+    # The Gunner's desk: a sight over a dark screen with a ring on it, two grips below.
+    t = Tile(CHAR, 2, 24).box(0, 0, 15, 0, ORANGE).box(0, 15, 15, 15, ORANGE_DARK).box(0, 0, 0, 15, ORANGE_DARK).box(15, 0, 15, 15, ORANGE_DARK)
+    t.box(3, 2, 12, 9, INK).box(5, 4, 10, 7, 0x3A1414).box(7, 3, 8, 8, 0xC4483A).box(4, 5, 11, 6, 0xC4483A)
+    t.box(3, 11, 5, 13, CHAR_DARK).box(10, 11, 12, 13, CHAR_DARK).save("ship_gun_desk")
     # The Locker: a player's own shelf aboard, two tall doors with vents and a handle each.
     t = Tile(0x8F949C, 3, 23).box(0, 0, 15, 0, CHAR_LIGHT).box(0, 15, 15, 15, CHAR_DARK).box(0, 0, 0, 15, CHAR_DARK).box(15, 0, 15, 15, CHAR_DARK).box(7, 1, 8, 14, CHAR)
     for y in (2, 4):
@@ -183,7 +187,10 @@ def models():
     textures_ = {"side": tex("ship_dash_side"), "top": tex("ship_dash_top"), "screen": tex("ship_dash_screen"), "dark": tex("ship_deck_cockpit"), "particle": tex("ship_dash_side")}
     yoke = [element([7.25, 11, 10], [8.75, 13.5, 11.5], "#dark"), element([4, 12.5, 10], [12, 13.5, 11.5], "#dark"), element([3.5, 12.5, 10], [5, 15, 11.5], "#dark"), element([11, 12.5, 10], [12.5, 15, 11.5], "#dark")]
     levers = [element([x, 11, 10], [x + 1, 13.5, 11], "#dark") for x in (11, 13)]
-    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers)):
+    grips = [element([x, 11, 10], [x + 1.5, 14, 11.5], "#dark") for x in (4.5, 10)]
+    tray = [element([3, 11, 9.5], [13, 12, 12.5], "#dark"), element([7.5, 12, 10.5], [8.5, 13.5, 11.5], "#dark")]  # the medic's: a tray and a lamp stem
+    throttles = [element([x, 11, 10], [x + 1, 14.5, 11], "#dark") for x in (3, 5, 7, 9, 11, 13)]  # the engine board's: a row of throttles
+    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips), ("ship_medic", tray), ("ship_engine_board", throttles)):
         write("models/block", n, {"parent": "minecraft:block/block", "textures": textures_, "elements": base + more})
         facing(n)
     # A cradle that any body can lie or stand in: low, open before and at the sides.

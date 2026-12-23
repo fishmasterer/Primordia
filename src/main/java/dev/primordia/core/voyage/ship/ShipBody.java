@@ -31,12 +31,14 @@ public record ShipBody(float width, float high, List<Part> parts) {
         double cell = ShipLayout.PIXELS / 16.0;
         int loX = 99, hiX = -99, loZ = 99, hiZ = -99, top = 0, floor = 99;
         for (Placed p : l.modules()) {
-            loX = Math.min(loX, p.x());
-            hiX = Math.max(hiX, p.x());
-            loZ = Math.min(loZ, p.z());
-            hiZ = Math.max(hiZ, p.z());
+            for (ShipLayout.Cell c : p.cells()) {
+                loX = Math.min(loX, c.x());
+                hiX = Math.max(hiX, c.x());
+                loZ = Math.min(loZ, c.z());
+                hiZ = Math.max(hiZ, c.z());
+            }
             if (p.variant().map(v -> v.kind() == ModuleKind.GEAR).orElse(false)) continue;
-            top = Math.max(top, p.y());
+            top = Math.max(top, p.y() + p.size().high() - 1);
             floor = Math.min(floor, p.y());
         }
         if (l.modules().isEmpty() || floor == 99) return new ShipBody(3, 1.2f, List.of());
@@ -62,7 +64,7 @@ public record ShipBody(float width, float high, List<Part> parts) {
     private static List<Part> parts(ShipLayout l, float[] origin, double cell) {
         for (int group = GROUP; ; group++) {
             Map<List<Integer>, double[]> boxes = new LinkedHashMap<>();
-            for (Placed p : l.modules()) {
+            for (Placed m : l.modules()) for (ShipLayout.Cell p : m.cells()) {
                 List<Integer> k = List.of(Math.floorDiv(p.x() + 1, group), Math.floorDiv(p.y(), group), Math.floorDiv(p.z() + 1, group));
                 double[] at = {origin[0] / 16.0 + p.x() * cell, origin[1] / 16.0 + p.y() * cell, origin[2] / 16.0 + p.z() * cell};
                 double[] b = boxes.computeIfAbsent(k, x -> new double[]{1e9, 1e9, 1e9, -1e9, -1e9, -1e9});

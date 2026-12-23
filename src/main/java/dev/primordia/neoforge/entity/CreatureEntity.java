@@ -138,6 +138,14 @@ public class CreatureEntity extends TamableAnimal {
         }
     };
     private int downedTicks;
+    /** Knocked out by a stunning hit ({@link Stuns}); synced. {@link #isDowned} is true then too. */
+    private static final EntityDataAccessor<Boolean> KNOCKED_OUT = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final String TAG_OUT = "PrimordiaOut", TAG_TRIED = "PrimordiaOutTried";
+    /** Ticks until it comes round, and until anyone but {@link #outBy}'s side may befriend it. */
+    private int outTicks, outClaim;
+    @Nullable private java.util.UUID outBy;
+    /** Come round, it keeps away from people for this long. */
+    private int shyTicks;
     /** Downed near a fight with an alpha, giant or apex: it gets up when the clock runs out instead of dying (not saved). */
     private boolean bossDown;
     /** Its part in the wild food chain: what it hunts or runs from ({@link dev.primordia.neoforge.wild.FoodChains}). */
@@ -231,6 +239,7 @@ public class CreatureEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(GENOME_KEY, 0L);
         builder.define(DOWNED, false);
+        builder.define(KNOCKED_OUT, false);
         builder.define(SETTLED, false);
         builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
@@ -439,6 +448,7 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.civ.CityFolk.refuseBefriend(player, this);
             return;
         }
+        if (isKnockedOut()) comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
         if (isApex()) {
             // An apex can't be led, but a calmed one accepts you and its species with it.
             setTarget(null);
@@ -1966,6 +1976,15 @@ public class CreatureEntity extends TamableAnimal {
     private static final ResourceLocation STRIKE_ID = ResourceLocation.fromNamespaceAndPath("primordia", "strike");
 
     private void serverAbilityTick() {
+        if (outTicks == 0 && !isKnockedOut() && getPersistentData().contains(TAG_OUT)) { // saved while it lay there
+            outTicks = getPersistentData().getInt(TAG_OUT);
+            entityData.set(KNOCKED_OUT, true);
+        }
+        if (isKnockedOut()) {
+            outTick();
+            return;
+        }
+        if (shyTicks > 0 && shyTicks-- % 20 == 0) runFrom(level().getNearestPlayer(this, 16));
         if (isDowned()) {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
@@ -2074,6 +2093,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && level().getGameTime() < runsUntil) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
+        if (target instanceof CreatureEntity out && out.isKnockedOut()) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP) && isTame()) {
             if (target instanceof Player) return false;
@@ -2220,14 +2240,98 @@ public class CreatureEntity extends TamableAnimal {
     /** A creature living at its Nest doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return order != Order.NEST && super.shouldTryTeleportToOwner();
+        return order != Order.NEST && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
+    }
+
+    /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */
+    private boolean ownerInAnotherPrize() {
+        if (!(getOwner() instanceof net.minecraft.world.entity.Entity o) || o.level() != level()) return false;
+        int theirs = dev.primordia.neoforge.voyage.Interiors.plotOf(o);
+        return dev.primordia.core.voyage.fight.BoardRules.hostilePlot(theirs) && theirs != dev.primordia.neoforge.voyage.Interiors.plotOf(this);
     }
 
     // ---- downed and revive (M4 co-op) --------------------------------------------------------------------
 
+    /** Down and helpless: a companion or guard waiting to be got up, or anything knocked out. */
     public boolean isDowned() {
-        return entityData.get(DOWNED);
+        return entityData.get(DOWNED) || isKnockedOut();
     }
+
+    // ---- knocked out (core.companion.WeaponRules) ---------------------------------------------------------
+
+    /** Out cold from a stunning hit, at 1 health: it can be befriended as it lies there. */
+    public boolean isKnockedOut() { return entityData.get(KNOCKED_OUT); }
+
+    /** A stunning hit would have killed it: it lies unconscious instead, and everything lets go of it. */
+    void knockOut(@Nullable ServerPlayer by) {
+        if (isDowned()) return;
+        entityData.set(KNOCKED_OUT, true);
+        outTicks = dev.primordia.core.companion.WeaponRules.OUT_TICKS;
+        getPersistentData().putInt(TAG_OUT, outTicks);
+        outClaim = by == null ? 0 : dev.primordia.core.companion.WeaponRules.CLAIM_TICKS;
+        outBy = by == null ? null : by.getUUID();
+        combat.cancel();
+        impress.end(this);
+        setTarget(null);
+        getNavigation().stop();
+        ejectPassengers();
+        stopRiding();
+        clearFire();
+        removeEffect(MobEffects.POISON);
+        removeEffect(MobEffects.WITHER);
+        for (Mob m : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(32), m -> m.getTarget() == this)) m.setTarget(null);
+        if (by != null) Notify.bar(by, Notify.Tone.NEWS, groupOwner == null ? "entity.stuns.out" : "entity.stuns.out_group", getName().getString());
+    }
+
+    private void outTick() {
+        if (outClaim > 0) outClaim--;
+        if (dev.primordia.neoforge.util.Ticks.every(this, 20) && level() instanceof ServerLevel sl) {
+            getPersistentData().putInt(TAG_OUT, outTicks);
+            sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + getBbHeight() + 0.2, getZ(), 3, 0.25, 0.05, 0.25, 0);
+        }
+        if (impress.active()) return; // someone is winning it over
+        if (--outTicks <= 0) {
+            comeRound(dev.primordia.core.companion.WeaponRules.WAKES_AT);
+            shyTicks = 160;
+        }
+    }
+
+    /** Awake again, with at least this share of its health. */
+    public void comeRound(float share) {
+        clearOut();
+        setLastHurtByMob(null);
+        setTarget(null);
+        setHealth(Math.max(getHealth(), getMaxHealth() * share));
+    }
+
+    /** Someone failed to win it over: it wakes and makes off. */
+    public void wakeShy() {
+        comeRound(dev.primordia.core.companion.WeaponRules.WAKES_AT);
+        shyTicks = 160;
+    }
+
+    private void clearOut() {
+        entityData.set(KNOCKED_OUT, false);
+        outTicks = 0;
+        outBy = null;
+        getPersistentData().remove(TAG_OUT);
+    }
+
+    /** Whether it is still for whoever knocked it out, and {@code p} isn't on their side. */
+    public boolean outForOthers(ServerPlayer p) {
+        return outClaim > 0 && outBy != null && !outBy.equals(p.getUUID()) && !dev.primordia.neoforge.team.Teams.allied(p.server, outBy, p.getUUID());
+    }
+
+    /** A knocked-out alpha gives one try a game day: takes today's, or says it is gone. */
+    public boolean takeAlphaTry(ServerPlayer p) {
+        long day = dev.primordia.neoforge.clock.WorldClock.day(p.server) + 1;
+        if (getPersistentData().getLong(TAG_TRIED) == day) return false;
+        getPersistentData().putLong(TAG_TRIED, day);
+        return true;
+    }
+
+    /** Test hook. */
+    public void setOutTicksForTest(int ticks) { outTicks = ticks; }
 
     /** Seconds left to revive a downed companion (server side; 0 when not downed). */
     public int downedSecondsLeft() {
@@ -2313,7 +2417,9 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Out cold, only a player's own hit that means to kill does anything to it.
+        boolean finished = isKnockedOut() && source.getEntity() instanceof Player && !Stuns.stuns(source);
+        if (isDowned() && !finished && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
         // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
         if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
@@ -2339,6 +2445,9 @@ public class CreatureEntity extends TamableAnimal {
         boolean toughHide = !level().isClientSide && weakness.applies();
         if (toughHide && hit == null && BossWeakness.isShot(source) && source.getSourcePosition() != null) hit = HitSides.of(this, source.getSourcePosition());
         toughHide &= hit != null;
+        // No opening bonus for a Space weapon's bolt from far off, nor after the first of a burst.
+        if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source instanceof Stuns.Weapon && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt
+                && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
         double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
             weakness.bounce(source);
@@ -2438,6 +2547,16 @@ public class CreatureEntity extends TamableAnimal {
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
 
+    /** Moves to solid ground near a point, in any world, as it is: a downed creature stays downed. */
+    public void carryTo(ServerLevel level, net.minecraft.world.phys.Vec3 near) {
+        setTarget(null);
+        getNavigation().stop();
+        fallDistance = 0;
+        BlockPos at = Unstick.landing(level, this, BlockPos.containing(near), 0, false, Integer.MAX_VALUE);
+        if (at == null) teleportTo(level, near.x, near.y, near.z, java.util.Set.of(), getYRot(), getXRot());
+        else teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
+    }
+
     /** Ticks to wait before looking for room again after a teleport found none (the follow goal asks every tick). */
     private int noRoomFor;
 
@@ -2495,6 +2614,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Before it is saved to recover: no longer down, burning or poisoned, and at the health it wakes with. */
     public void wakeForRecord() {
+        clearOut();
         entityData.set(DOWNED, false);
         downedTicks = 0;
         ejectPassengers();
@@ -2506,6 +2626,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
     public void getUp(float healthShare) {
+        clearOut();
         entityData.set(DOWNED, false);
         downedTicks = 0;
         setHealth(Math.max(1, getMaxHealth() * healthShare));
@@ -2541,7 +2662,8 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Keeps a downed creature down for at least this many ticks more (a guard waiting to get up). */
     public void holdDown(int ticks) {
-        if (isDowned()) downedTicks = Math.max(downedTicks, ticks);
+        if (isKnockedOut()) outTicks = Math.max(outTicks, ticks);
+        else if (isDowned()) downedTicks = Math.max(downedTicks, ticks);
     }
 
     private void revive(Player by) {
@@ -2724,12 +2846,12 @@ public class CreatureEntity extends TamableAnimal {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && !isTame() && !isDowned() && genome != null
+        if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && !isTame() && (!isDowned() || isKnockedOut()) && genome != null
                 && !dev.primordia.neoforge.stage.Stages.isSpawnling(player)) {
             // Right-click greets (onboarding step 2): stance and the Impress open together. Sneaking, it is a hand held
             // out to pet it instead.
             if (!level().isClientSide && player instanceof ServerPlayer sp) {
-                if (player.isShiftKeyDown()) dev.primordia.neoforge.social.Memories.pet(sp, this);
+                if (player.isShiftKeyDown() && !isKnockedOut()) dev.primordia.neoforge.social.Memories.pet(sp, this);
                 else dev.primordia.neoforge.social.Social.greet(sp, this);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
@@ -2748,6 +2870,9 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(client);
         }
 
+        if (isKnockedOut()) { // food counts only as part of winning it over
+            return !client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack) ? InteractionResult.SUCCESS : InteractionResult.sidedSuccess(client);
+        }
         if (isDowned()) {
             if (!canBeRevivedBy(player)) return InteractionResult.PASS;
             if (!client && dev.primordia.neoforge.form.Shaken.stops(player)) return InteractionResult.FAIL;

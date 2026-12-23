@@ -91,12 +91,24 @@ public final class BuiltinContent {
         throw new UnsupportedOperationException("Ship makers are not written");
     });
 
+    /** An adventure, read by the core. */
+    public static final Codec<dev.primordia.core.voyage.adventure.Adventure> ADVENTURE = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
+        try {
+            return DataResult.success(dev.primordia.core.voyage.adventure.Adventure.read(json));
+        } catch (RuntimeException e) { // a field of the wrong shape is the file's fault, not the game's
+            return DataResult.error(() -> String.valueOf(e.getMessage()));
+        }
+    }, a -> {
+        throw new UnsupportedOperationException("Adventures are not written");
+    });
+
     public static void register() {
         ContentPipeline.register(new ContentType<>("slots", SLOT, BuiltinContent::acceptSlots));
         ContentPipeline.register(new ContentType<>("abilities", ABILITY, BuiltinContent::acceptAbilities));
         ContentPipeline.register(new ContentType<>("parts", GenomeCodecs.PART_JSON, PartDataLoader.INSTANCE::accept));
         ContentPipeline.register(ContentType.of("ship_makers", MAKER, dev.primordia.core.voyage.ship.Makers.REGISTRY));
         ContentPipeline.register(ContentType.of("ship_modules", MODULE, dev.primordia.core.voyage.ship.Modules.REGISTRY));
+        ContentPipeline.register(ContentType.of("adventures", ADVENTURE, dev.primordia.core.voyage.adventure.Adventure.REGISTRY));
         ContentPipeline.register(ContentType.of("ships/npc", NPC_SHIP, dev.primordia.core.voyage.fight.NpcShips.REGISTRY));
     }
 

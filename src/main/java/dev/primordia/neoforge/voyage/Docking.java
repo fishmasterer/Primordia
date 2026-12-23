@@ -124,6 +124,7 @@ public final class Docking {
     /** What keeps a ship from docking just now, as a message key. */
     private static Optional<String> notReady(ShipEntity s) {
         if (s.work() != null) return Optional.of("voyage.ship.being_built");
+        if (Boarding.collared(s)) return Optional.of("voyage.dock.collared"); // its collar is joined to a prize
         if (s.design().of(ModuleKind.COLLAR).isEmpty() || !Interiors.hasHatch(s.design())) return Optional.of("voyage.dock.no_collar");
         if (!Deep.is(s.level()) && !s.onGround()) return Optional.of("voyage.dock.where");
         return s.getDeltaMovement().length() > STILL ? Optional.of("voyage.dock.moving") : Optional.empty();

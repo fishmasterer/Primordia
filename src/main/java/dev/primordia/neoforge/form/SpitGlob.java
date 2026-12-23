@@ -49,7 +49,16 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         super(type, level);
     }
 
-    public Shot shot() { return getType() == Primordia.QUILL.get() ? Shot.QUILLS : getType() == Primordia.ACID.get() ? Shot.ACID : Shot.SPIT; }
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> WEAPON =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(SpitGlob.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(WEAPON, (byte) Shot.BEAM.ordinal());
+    }
+
+    public Shot shot() { return getType() == Primordia.BOLT.get() ? Shot.values()[entityData.get(WEAPON)] : getType() == Primordia.QUILL.get() ? Shot.QUILLS : getType() == Primordia.ACID.get() ? Shot.ACID : Shot.SPIT; }
 
     /** Looses {@code shot} from {@code by}'s mouth or back at a point: a glob or quills straight at it, acid in an arc onto it. */
     public static void launch(LivingEntity by, Shot shot, Vec3 at, double attack) {
@@ -60,8 +69,10 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         Vec3 start = eye.add(0, -0.1, 0).add(dir.scale(ahead));
         Set<UUID> volley = shot.count > 1 ? new HashSet<>() : null;
         for (int i = 0; i < shot.count; i++) {
-            SpitGlob g = new SpitGlob(switch (shot) { case SPIT -> Primordia.SPIT.get(); case QUILLS -> Primordia.QUILL.get(); case ACID -> Primordia.ACID.get(); }, by.level());
+            SpitGlob g = new SpitGlob(switch (shot) { case SPIT -> Primordia.SPIT.get(); case QUILLS -> Primordia.QUILL.get(); case ACID -> Primordia.ACID.get(); case BEAM, RAIL, STUN, SPARKS -> Primordia.BOLT.get(); }, by.level());
             g.setOwner(by);
+            if (shot.fromSpace()) g.entityData.set(WEAPON, (byte) shot.ordinal());
+            g.follows = by instanceof net.minecraft.server.level.ServerPlayer p && PlayerShots.strain(p).heat() > 0;
             g.damage = (float) shot.hit(attack);
             g.pool = (float) Math.max(Shot.MIN_DAMAGE / 2, attack * Shot.POOL_DAMAGE);
             g.volley = volley;
@@ -69,6 +80,10 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
             g.from = start;
             switch (shot) {
                 case SPIT -> g.shoot(dir.x, dir.y, dir.z, (float) CombatRules.spitSpeed(by.getScale()), CombatRules.SPIT_INACCURACY);
+                case BEAM, RAIL, STUN, SPARKS -> {
+                    Vec3 v = dir.yRot((float) Math.toRadians((i - (shot.count - 1) / 2.0) * Shot.FAN_DEG));
+                    g.shoot(v.x, v.y, v.z, (float) shot.speed, 0);
+                }
                 case QUILLS -> {
                     Vec3 v = dir.yRot((float) Math.toRadians((i - (shot.count - 1) / 2.0) * Shot.FAN_DEG));
                     g.shoot(v.x, v.y, v.z, (float) Shot.QUILL_SPEED, 0);
@@ -103,23 +118,56 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
 
     public float damage() { return damage; }
 
+    private boolean follows;
+
+    /** Not the first of a burst: its shooter's part was already warm. */
+    public boolean follows() { return follows; }
+
+    /** How far it has flown, blocks. */
+    public double flown() { return from == null ? 0 : from.distanceTo(position()); }
+
     @Override
-    protected double getDefaultGravity() { return getType() == Primordia.QUILL.get() ? 0.02 : Shot.GRAVITY; }
+    protected double getDefaultGravity() { return getType() == Primordia.BOLT.get() ? 0 : getType() == Primordia.QUILL.get() ? 0.02 : Shot.GRAVITY; }
 
     @Override
     public ItemStack getItem() { return new ItemStack(Items.SLIME_BALL); }
 
     @Override
     public void tick() {
+        if (level().isClientSide && from == null) from = position(); // for the flash and the streak
         super.tick();
         if (level().isClientSide || isRemoved()) return;
         if (from == null) from = position();
-        if (tickCount >= Shot.LIFE_TICKS || shot() == Shot.QUILLS && from.distanceTo(position()) > Shot.QUILLS.range + 2) discard();
+        if (tickCount >= Shot.LIFE_TICKS || (shot() == Shot.QUILLS || shot().fromSpace()) && from.distanceTo(position()) > shot().range + 2) discard();
     }
 
     @Override
     protected boolean canHitEntity(Entity e) {
         return super.canHitEntity(e) && mayHit(getOwner(), e);
+    }
+
+    /** The sound of a Space part winding up. */
+    public static net.minecraft.sounds.SoundEvent charge(Shot s) {
+        return switch (s) {
+            case RAIL -> PrimordiaSounds.CHARGE_RAIL.get();
+            case STUN -> PrimordiaSounds.CHARGE_STUN.get();
+            case SPARKS -> PrimordiaSounds.CHARGE_SPARKS.get();
+            default -> PrimordiaSounds.CHARGE_BEAM.get();
+        };
+    }
+
+    /** Where it left from, as this side saw it. */
+    public Vec3 startedAt() { return from == null ? position() : from; }
+
+    /** The sound it leaves with. */
+    public static net.minecraft.sounds.SoundEvent sound(Shot s) {
+        return switch (s) {
+            case BEAM -> PrimordiaSounds.SHOT_BEAM.get();
+            case RAIL -> PrimordiaSounds.SHOT_RAIL.get();
+            case STUN -> PrimordiaSounds.SHOT_STUN.get();
+            case SPARKS -> PrimordiaSounds.SHOT_SPARKS.get();
+            default -> PrimordiaSounds.SPIT.get();
+        };
     }
 
     /** {@link #mayHit} for other thrown things (a tribe's spears). */
@@ -156,7 +204,8 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         // Not super: vanilla spit always does 1 damage.
         if (!(level() instanceof ServerLevel level) || !(getOwner() instanceof LivingEntity owner)) return;
         Entity target = hit.getEntity();
-        var source = damageSources().spit(this, owner);
+        net.minecraft.world.damagesource.DamageSource source = damageSources().spit(this, owner);
+        if (shot().fromSpace()) source = new dev.primordia.neoforge.entity.Stuns.Weapon(source, shot().stuns);
         float share = share(target, shot(), from == null ? owner.position() : from);
         if (share <= 0) { // turned away: no harm, no poison and no pool
             level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.SPIT_HIT.get(), SoundSource.PLAYERS, 0.4f, 0.7f);
@@ -164,7 +213,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
             return;
         }
         pool *= share;
-        float power = share * damage * (float) Shot.falloff(from == null ? 0 : from.distanceTo(position()));
+        float power = share * damage * (float) shot().left(flown());
         // The first quill of a fan leaves its target unhurtable for a moment; the rest of that fan still count.
         int spared = target.invulnerableTime;
         if (volley != null && !volley.add(target.getUUID())) target.invulnerableTime = 0;
@@ -195,6 +244,10 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
 
     private void splash(ServerLevel level) {
         Shot s = shot();
+        if (s.fromSpace()) {
+            level.sendParticles(s == Shot.RAIL ? ParticleTypes.CRIT : ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.1, 0.1, 0.1, 0.1);
+            return;
+        }
         if (s == Shot.QUILLS) {
             level.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 4, 0.1, 0.1, 0.1, 0.05);
             return;
@@ -209,6 +262,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         super.addAdditionalSaveData(tag);
         tag.putFloat("damage", damage);
         tag.putFloat("pool", pool);
+        if (shot().fromSpace()) tag.putString("weapon", shot().name());
     }
 
     @Override
@@ -216,5 +270,6 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         super.readAdditionalSaveData(tag);
         if (tag.contains("damage")) damage = tag.getFloat("damage");
         pool = tag.getFloat("pool");
+        for (Shot s : Shot.values()) if (s.fromSpace() && s.name().equals(tag.getString("weapon"))) entityData.set(WEAPON, (byte) s.ordinal());
     }
 }

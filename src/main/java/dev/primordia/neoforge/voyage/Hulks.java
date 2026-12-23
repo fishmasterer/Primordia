@@ -121,6 +121,7 @@ public final class Hulks {
                 VoidRules.corsairLoot(Voids.random(level)).forEach((item, n) -> p.getInventory().placeItemBackInInventory(Voids.stack(item, n)));
                 Notify.chat(p, Notify.Tone.NOTE, "voyage.hulk.scrap");
             }
+            dev.primordia.neoforge.progress.SpaceParts.teach(p);
             level.sendParticles(ParticleTypes.EXPLOSION, h.getX(), h.getY() + 0.5, h.getZ(), 3, 0.8, 0.4, 0.8, 0);
             level.playSound(null, h.blockPosition(), SoundEvents.ANVIL_DESTROY, SoundSource.BLOCKS, 0.8f, 0.8f);
         }

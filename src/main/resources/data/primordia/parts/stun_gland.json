@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/stun_gland",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 11,
+ "cost": 99,
+ "tiers": 3,
+ "reach": 0.45,
+ "stats": {
+  "attack": 1,
+  "perception": 2
+ },
+ "abilities": [
+  "primordia:stun_gland",
+  "primordia:stun_touch"
+ ],
+ "unlock": {
+  "type": "space"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 2
+ }
+}

@@ -35,7 +35,7 @@ public final class Yards {
     private static final int CORSAIR_HULL = 0x4A3A3A, CORSAIR_TRIM = 0xB02A22, GLOAM_TRIM = 0x9A3A4A;
 
     private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;"
-            + "twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+            + "twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
 
     public static int licencePrice(ModuleVariant v) {
         return LICENCE * (v.shipClass().ordinal() + 1);
@@ -102,15 +102,15 @@ public final class Yards {
         for (String id : line) {
             if (best != plain && r.nextInt(3) == 0) continue;
             ShipLayout next = best;
-            for (Placed p : of(best, id)) next = next.place(new Placed(id, p.x(), p.y(), p.z(), p.turn(), p.flip()));
+            for (Placed p : of(best, id)) next = next.swap(p, id).orElse(next);
             if (!next.equals(best) && sound(next)) best = next;
         }
         // A ship with no power to spare gets one module all the same: a little short of power, it still flies.
         for (String id : line) {
             if (best != plain) break;
             for (Placed p : of(plain, id)) {
-                ShipLayout next = plain.place(new Placed(id, p.x(), p.y(), p.z(), p.turn(), p.flip()));
-                if (FlightCheck.flies(next, everything())) return next;
+                ShipLayout next = plain.swap(p, id).orElse(plain);
+                if (next != plain && FlightCheck.flies(next, everything())) return next;
             }
         }
         return best;
@@ -130,7 +130,7 @@ public final class Yards {
     /** Every find a module or a tool asks for. */
     public static Set<String> everything() {
         Set<String> all = new HashSet<>();
-        Modules.all().values().forEach(v -> all.add(v.unlock()));
+        Modules.all().values().forEach(v -> all.addAll(v.needs()));
         for (ShipPart p : ShipPart.values()) all.add(p.unlock);
         return all;
     }
@@ -149,8 +149,7 @@ public final class Yards {
 
     /** The rank a module or a ship of this class needs before a yard sells it, as a find, or "": no licence goes round a rank. */
     public static String rank(String module) {
-        String u = Modules.get(Modules.base(module)).map(ModuleVariant::unlock).orElse("");
-        return u.startsWith("rank") ? u : "";
+        return Modules.get(Modules.base(module)).stream().flatMap(v -> v.needs().stream()).filter(u -> u.startsWith("rank")).findFirst().orElse("");
     }
 
     /** As above for a whole ship: the ranks of everything in it that has one. */

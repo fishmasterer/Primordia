@@ -24,6 +24,7 @@ import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Escorts;
+import dev.primordia.neoforge.voyage.Ferries;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.Sicknesses;
@@ -393,6 +394,59 @@ public final class SpaceJobGameTests {
             helper.assertTrue(Money.balance(r.p) == money + pay, "Paid");
             helper.succeed();
         } finally {
+            forget(r);
+        }
+    }
+
+    /**
+     * A passenger job: their envoy takes a free seat at their home star (never on a full ship), keeps it so nobody else can
+     * sit there, goes home if the pilot leaves the ship, and is done when the ship reaches the job's star.
+     */
+    @GameTest(template = "floor", batch = "space_job_ferry", timeoutTicks = 100, skyAccess = true)
+    public static void anEnvoyRidesInAFreeSeatToItsStar(GameTestHelper helper) {
+        dev.primordia.core.voyage.ship.ShipLayout roomy = java.util.Arrays.stream(dev.primordia.core.voyage.Hull.values()).map(dev.primordia.core.voyage.ship.ShipLayout::starter)
+                .filter(l -> dev.primordia.core.voyage.ship.ShipStats.of(l).seats() >= 2).findFirst().orElseThrow();
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, roomy);
+        MinecraftServer server = r.p.server;
+        int home = EmpireRealms.realms(server).get(EMPIRE).home(), to = Galaxies.galaxy(server).role(Star.Role.NEAR).address();
+        var others = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+        try {
+            friends(r);
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to), 1, 16, 5));
+            Ferries.forTestsSecond(r.p);
+            helper.assertTrue(!Ferries.forTestsCarrying(r.p), "Nobody boards away from their home star");
+            Galaxies.forTestsOrbit(r.p, home);
+            int free = r.ship.stats().seats() - r.ship.getPassengers().size();
+            for (int i = 0; i < free; i++) {
+                var o = TestPlayers.mock(helper);
+                others.add(o);
+                helper.assertTrue(o.startRiding(r.ship, false), "A friend takes a seat");
+            }
+            Ferries.forTestsSecond(r.p);
+            helper.assertTrue(!Ferries.forTestsCarrying(r.p), "A full ship has no seat for the envoy");
+            others.forEach(net.minecraft.world.entity.Entity::stopRiding);
+            Ferries.forTestsSecond(r.p);
+            helper.assertTrue(Ferries.forTestsCarrying(r.p) && r.ship.guests() == 1, "With a seat free, the envoy boards");
+            if (free == 1) helper.assertTrue(!others.get(0).startRiding(r.ship, false), "And nobody else can take that seat");
+
+            r.p.stopRiding();
+            Ferries.forTestsSecond(r.p);
+            helper.assertTrue(!Ferries.forTestsCarrying(r.p) && r.ship.guests() == 0, "The pilot leaves the ship, and the envoy goes home");
+            helper.assertTrue(r.p.startRiding(r.ship, true), "Back at the helm");
+            Ferries.forTestsSecond(r.p);
+            helper.assertTrue(Ferries.forTestsCarrying(r.p), "And it boards again");
+
+            Galaxies.forTestsOrbit(r.p, to);
+            Ferries.forTestsSecond(r.p);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && r.ship.guests() == 0 && !Ferries.forTestsCarrying(r.p), "At its star the envoy steps off and the job is done");
+            int money = Money.balance(r.p);
+            int pay = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).pay();
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
+            helper.assertTrue(Money.balance(r.p) == money + pay, "Paid");
+            helper.succeed();
+        } finally {
+            Ferries.forTestsForget(r.p);
+            others.forEach(net.minecraft.world.entity.Entity::discard);
             forget(r);
         }
     }

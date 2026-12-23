@@ -248,4 +248,66 @@ public final class Deals {
         for (char c : (a + "|" + b).toCharArray()) h = 31 * h + c;
         return h * 1000003L + n;
     }
+
+    // ---- tribute (they demand) ---------------------------------------------------------------------------------
+
+    /** Days a town has to answer a demand, counting only days someone of it was on. */
+    public static final int TRIBUTE_DAYS = 3;
+
+    /** What an empire demands of a town: twice its tier's peace base. */
+    public static int tribute(int tier) {
+        return 2 * prices(tier).peaceBase();
+    }
+
+    /**
+     * Whether an empire makes its demand now, instead of the plain warning: its temperament demands, the town is under
+     * its warning line (the caller has checked that), and it has not demanded of this town since their last peace.
+     */
+    public static boolean demands(Temperament t, boolean demandedSincePeace) {
+        return t.demands() && !demandedSincePeace;
+    }
+
+    /** Days left on a demand after a dawn: one fewer only if someone of the town was on that day. */
+    public static int tributeLeft(int left, boolean someoneOn) {
+        return someoneOn ? Math.max(0, left - 1) : left;
+    }
+
+    // ---- an ally's strike (paid for) ---------------------------------------------------------------------------
+
+    /** The most targets an ally offers, and the share of the price that each turret level and each post adds. */
+    public static final int STRIKE_TARGETS = 4;
+    public static final double STRIKE_PER_TURRET = 0.25, STRIKE_PER_BUILDING = 0.05;
+    /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
+    public static final double STRIKE_PAID_GRUDGE = 0.5;
+
+    /**
+     * What an ally asks to strike a post: the victim's tier's peace base, times one plus a quarter for each level of
+     * its turrets and a twentieth for each building there, rounded to tens.
+     */
+    public static int strikePrice(int victimTier, int turrets, int buildings) {
+        double p = prices(victimTier).peaceBase() * (1 + STRIKE_PER_TURRET * Math.max(0, turrets) + STRIKE_PER_BUILDING * Math.max(0, buildings));
+        return (int) Math.round(p / 10) * 10;
+    }
+
+    // ---- an empire's gift of money (they give) -----------------------------------------------------------------
+
+    /** The meter from which an empire may send a town money, and the days between two such gifts. */
+    public static final int PURSE_FLOOR = 50, PURSE_DAYS = 10;
+    /** Days played an offer of money waits before it goes back to their treasury. */
+    public static final int PURSE_WAITS = 7;
+
+    /**
+     * The chance at a dawn that an empire sends a town money: a generous empire one in four, any other one in ten once
+     * the town is well liked (70 and up); none under {@link #PURSE_FLOOR} or at war.
+     */
+    public static double purseChance(boolean generous, int meter, boolean atWar) {
+        if (atWar || meter < PURSE_FLOOR) return 0;
+        if (generous) return 0.25;
+        return meter >= 70 ? 0.1 : 0;
+    }
+
+    /** What they send: their tier's fair gift, times how much their quirk gives, rounded to fives. */
+    public static int purse(int tier, double quirkGifts) {
+        return Math.max(5, (int) Math.round(prices(tier).giftFair() * quirkGifts / 5) * 5);
+    }
 }

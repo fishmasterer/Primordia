@@ -1,0 +1,23 @@
+{
+  "kind": "hardpoint",
+  "name": "Longthorn turret",
+  "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. Reaches the farthest of its kind, and hits a little softer for it.",
+  "class": "B",
+  "mass": 18,
+  "power": 3,
+  "gives": {"hull": 3, "turret": 1},
+  "gun": {"tool": "pulse_cannon", "energy": 2, "cooldown": 30, "range": 40, "damage": 2.5},
+  "cost": {"minecraft:iron_ingot": 16, "minecraft:diamond": 1, "minecraft:blaze_rod": 6, "minecraft:redstone": 6, "minecraft:observer": 1},
+  "unlock": "rank4",
+  "join": ["down", "back", "left", "right", "front"],
+  "open": "up",
+  "skin": {"hull": "E9E4D6", "trim": "7C8A52", "engine": "4C5044", "glow": "FFD27A"},
+  "boxes": [
+    [1.5, 0, 1.5, 14.5, 3, 14.5, "hull"],
+    [3.4, 3, 3.4, 12.6, 4, 12.6, "trim"],
+    [4, 4, 4, 12, 9, 12, "hull"],
+    [5, 9, 5, 11, 10.4, 10, "trim"],
+    [5.1, 5.8, 11.5, 6.9, 7.6, 17, "engine"],
+    [9.1, 5.8, 11.5, 10.9, 7.6, 17, "engine"]
+  ]
+}

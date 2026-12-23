@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "part=0": {
+   "model": "primordia:block/monolith_foot"
+  },
+  "part=1": {
+   "model": "primordia:block/monolith_side"
+  },
+  "part=2": {
+   "model": "primordia:block/monolith_head"
+  }
+ }
+}

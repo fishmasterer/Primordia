@@ -1,0 +1,26 @@
+{
+  "kind": "reactor",
+  "name": "Knot reactor",
+  "description": "Light, and its ship shakes off knocked-out systems sooner, for a little less power.",
+  "class": "A",
+  "mass": 29,
+  "line": "knot_reactor",
+  "gives": {"hull": 10, "energy": 1, "make": 12, "mend": 161},
+  "cost": {"minecraft:iron_ingot": 4, "minecraft:copper_ingot": 6, "minecraft:amethyst_shard": 4},
+  "unlock": "rank4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "EDE6D0", "trim": "6E8E54", "engine": "4A5240", "glow": "C8FF8A"},
+  "boxes": [
+    [5, 5, 5, 11, 11, 11, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [6.4, 1, 1.5, 9.6, 4.6, 14.5, "engine"],
+    [1.5, 6.4, 6.4, 5, 9.6, 14.6, "trim"],
+    [11, 6.4, 1.4, 14.5, 9.6, 9.6, "trim"],
+    [1.4, 11.4, 6.4, 14.6, 14.5, 9.6, "engine"],
+    [1.5, 1, 6, 6.4, 6.4, 10, "engine"],
+    [9.6, 1, 6, 14.5, 6.4, 10, "engine"],
+    [5.5, 4.5, 1, 10.5, 11.5, 4.5, "trim"],
+    [5.5, 4.5, 11.5, 10.5, 11.5, 15, "trim"],
+    [3, 0, 3, 13, 1, 13, "hull"]
+  ]
+}

@@ -38,7 +38,7 @@ public final class BossMoves {
     /** What it answers a crowd with, best first. */
     private static final List<Kind> AREA = List.of(Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
-    private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.LUNGE);
+    private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -117,9 +117,8 @@ public final class BossMoves {
         return switch (k) {
             case CHARGE -> d >= dev.primordia.core.progress.StageGoals.CHARGE_MIN && d <= dev.primordia.core.progress.StageGoals.CHARGE_MAX;
             case POUNCE -> d >= CompanionRules.POUNCE_MIN && d <= CompanionRules.POUNCE_MAX;
-            case SPIT -> d >= CreatureTactics.SPIT_MIN && d <= Shot.SPIT.range;
-            case QUILL_FAN -> d >= CreatureTactics.SPIT_MIN && d <= Shot.QUILLS.range;
-            case ACID_LOB -> d >= CreatureTactics.SPIT_MIN && d <= Shot.ACID.range;
+            case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN ->
+                    d >= CreatureTactics.SPIT_MIN && d <= Shot.byKind(k).orElseThrow().range;
             case LUNGE -> d >= CreatureTactics.LUNGE_MIN && d <= CreatureTactics.LUNGE_MAX;
             default -> false;
         };

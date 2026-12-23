@@ -1,0 +1,30 @@
+{
+  "kind": "reactor",
+  "name": "Pinlock reactor",
+  "description": "A drum held by pins. Knocked-out systems come back fast.",
+  "class": "B",
+  "mass": 36,
+  "line": "pinlock_reactor",
+  "gives": {"hull": 10, "energy": 1, "make": 15, "mend": 130},
+  "cost": {"minecraft:iron_ingot": 7, "minecraft:copper_ingot": 7, "minecraft:diamond": 1, "minecraft:amethyst_shard": 4},
+  "unlock": "rank4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "DDE4E8", "trim": "8A78C8", "engine": "4A4C66", "glow": "C0A8FF"},
+  "boxes": [
+    [2.5, 2.5, 1.5, 13.5, 13.5, 14.5, "engine"],
+    [1.5, 5, 3, 14.5, 11, 4.6, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [1.5, 5, 7.2, 14.5, 11, 8.8, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [1.5, 5, 11.4, 14.5, 11, 13.0, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [4, 13.5, 4, 5.6, 15.8, 5.6, "trim"],
+    [4, 13.5, 10.4, 5.6, 15.8, 12, "trim"],
+    [10.4, 13.5, 4, 12.0, 15.8, 5.6, "trim"],
+    [10.4, 13.5, 10.4, 12.0, 15.8, 12, "trim"],
+    [2, 2, 0.2, 14, 14, 1.5, "trim"],
+    [2, 2, 14.5, 14, 14, 15.8, "trim"],
+    [4, 0, 3, 12, 2.5, 13, "hull"]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [4, 5, 6, 7]}
+  ]
+}

@@ -82,6 +82,7 @@ public final class ShipTools {
                     .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave().build("ship_shot"));
 
     static final DustParticleOptions BEAM_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.55f, 0.2f), 0.9f);
+    static final DustParticleOptions PARTICLE_TRAIL = new DustParticleOptions(new Vector3f(0.7f, 0.45f, 1f), 1.2f);
     static final DustParticleOptions LIFT_TRAIL = new DustParticleOptions(new Vector3f(0.55f, 0.95f, 1f), 1.1f);
 
     /** Tests turn the PvP option on without touching the server's config. */
@@ -118,6 +119,8 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.ride(msg)));
         r.playToClient(VoyagePayloads.Charted.TYPE, VoyagePayloads.Charted.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.charted(msg)));
+        r.playToClient(VoyagePayloads.Larder.TYPE, VoyagePayloads.Larder.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.larder(msg.shelf())));
         r.playToClient(VoyagePayloads.Crew.TYPE, VoyagePayloads.Crew.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideCrew.seen(msg)));
         r.playToServer(VoyagePayloads.SeeOut.TYPE, VoyagePayloads.SeeOut.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
@@ -177,10 +180,10 @@ public final class ShipTools {
         return p instanceof ServerPlayer sp ? Voyage.mayPilot(sp) : p.getVehicle() instanceof ShipEntity s && s.able(p);
     }
 
-    /** The seat the belt's rules go by. The engineer has the power to look after and no tools. */
+    /** The seat the belt's rules go by. The engineer has the power to look after and no tools; a seat past the cockpit's stations works nothing. */
     private static int crewSeat(ShipEntity ship, Player p) {
         int seat = ship.seatOf(p);
-        return seat == ship.stationSeat() ? -1 : seat;
+        return seat == ship.stationSeat() || !ship.works(seat) ? -1 : seat;
     }
 
     /** Whether this passenger may use this tool from where they sit. */
@@ -240,7 +243,7 @@ public final class ShipTools {
 
     /** What one use costs this ship, in hundredths: less with Power Monger, and for a friendly tool with Social Suave. */
     static int cost(ShipEntity ship, ShipPart part) {
-        int e = BeltRules.tool(part).energy();
+        int e = ship.design().tool(part).energy();
         if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return e;
         var server = level.getServer();
         return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
@@ -248,14 +251,19 @@ public final class ShipTools {
 
     /** One use is paid for and the tool cools down; the whole crew's belts show it. */
     private static void spend(ShipEntity ship, ShipPart part) {
-        var t = BeltRules.tool(part);
+        var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - cost(ship, part));
-        ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
         dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
-        for (Entity e : ship.getPassengers())
-            if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(part.id, cooldown));
+        long now = ship.level().getGameTime(), ready = now + cooldown;
+        for (ShipPart p : ship.design().belt()) {
+            // Guns share a trigger: the others wait this shot out too, unless they wait longer already.
+            if (p != part && (!ship.design().waits(part, p) || ship.belt.readyAt.getOrDefault(p, 0L) >= ready)) continue;
+            ship.belt.readyAt.put(p, ready);
+            for (Entity e : ship.getPassengers())
+                if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(p.id, cooldown));
+        }
     }
 
     /**
@@ -342,10 +350,10 @@ public final class ShipTools {
         if (ship.wardUp() && ship.shieldPool() < ship.shieldMax() && ship.tickCount - ship.lastHit > Combat.SHIELD_CALM_SECONDS * 20) {
             var run = ship.running();
             ship.setShieldPool(ship.shieldPool() + Combat.refill(ship.shieldMax(), dev.primordia.core.voyage.ship.PowerRules.share(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD),
-                    dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD)));
+                    dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
         }
-        // Knocked-out pips come back, four times as fast with crew at the engine station.
-        ship.mendKnocks(ship.stationSeat() >= 0 && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
+        // Knocked-out pips come back, four times as fast with crew at the engine station, and faster again with an Engine room.
+        ship.mendKnocks(ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
         if (ship.wardUp()) {
             double mending = ship.powered().mending();
             int cost = (int) Math.ceil(BeltRules.tool(ShipPart.WARD_SHIELD).energy() / mending);
@@ -367,6 +375,7 @@ public final class ShipTools {
     static void tick(ServerLevel level, ShipEntity ship) {
         Sculpting.tick(level, ship);
         locks(level, ship);
+        Turrets.tick(level, ship);
         if (ship.belt.held.isEmpty()) return;
         for (Iterator<Map.Entry<UUID, Held>> it = ship.belt.held.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
@@ -475,15 +484,15 @@ public final class ShipTools {
     static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {
         // The Ward shield can always be lowered, on an empty tank or a cooling switch.
         boolean lowering = part == ShipPart.WARD_SHIELD && ship.wardUp();
-        return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship), cost(ship, part),
-                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L));
+        return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship),
+                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L), part == null ? 0 : cost(ship, part));
     }
 
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
         switch (why) {
             case WRONG_SEAT -> Notify.bar(p, Notify.Tone.NOTE, BeltRules.tool(part).weapon() ? "voyage.tool.seat.weapon" : "voyage.tool.seat.tool");
             case CRIPPLED -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.crippled");
-            case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", part.title);
+            case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", p.getVehicle() instanceof ShipEntity s ? s.design().called(part) : part.title);
             default -> { } // the belt shows the cooldown
         }
     }
@@ -503,6 +512,7 @@ public final class ShipTools {
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
+            case PARTICLE_BEAM -> fire(p, ship, h.part, PARTICLE_TRAIL, SoundEvents.BEACON_ACTIVATE, 1.4f);
             default -> { }
         }
         if (h.part.standing() < 0) Standing.toolUsed(p, h.part, ship.blockPosition(), false);
@@ -536,7 +546,7 @@ public final class ShipTools {
 
     /** A pulse or a tick of the Beam: a line of light from the ship to where it is aimed, and the hit. */
     private static void fire(ServerPlayer p, ShipEntity ship, ShipPart part, ParticleOptions trail, SoundEvent sound, float pitch) {
-        var t = BeltRules.tool(part);
+        var t = ship.design().tool(part);
         Aim a = aim(p, ship, t.range());
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(part), a.end(), trail);
         sound(ship, sound, pitch);
@@ -547,6 +557,7 @@ public final class ShipTools {
         }
         if (mayHurt(p, ship, a.target())) {
             ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), SideEffect.Hit.COMBATANT);
+            Turrets.mark(ship, a.target());
             a.target().hurt(new ShipShot(p.damageSources().playerAttack(p), part), t.damage());
         } else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
     }
@@ -598,14 +609,14 @@ public final class ShipTools {
     /** Breaks every Seeker lock on this ship: a boost shakes them off (parts-and-flight.md, section 4). */
     public static void shakeLocks(ShipEntity target) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        for (ShipEntity s : level.getEntitiesOfClass(ShipEntity.class, target.getBoundingBox().inflate(BeltRules.tool(ShipPart.SEEKER).range() + 8)))
+        for (ShipEntity s : level.getEntitiesOfClass(ShipEntity.class, target.getBoundingBox().inflate(Combat.FARTHEST + 8)))
             s.belt.locks.values().removeIf(l -> l.target().equals(target.getUUID()));
     }
 
     /** What a crew member's crosshair is on, near enough its middle to lock: the nearest to the middle, in range and in sight. */
     @Nullable
     private static LivingEntity lockable(ServerPlayer p, ShipEntity ship) {
-        double range = BeltRules.tool(ShipPart.SEEKER).range();
+        double range = ship.design().tool(ShipPart.SEEKER).range();
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f);
         LivingEntity best = null;
         double bestDot = 0.94; // about 20 degrees off the crosshair
@@ -623,12 +634,15 @@ public final class ShipTools {
 
     /** The Static lance: a bolt of static where the crew member aims, harmless to hull and shield, that knocks a pip out. */
     private static boolean lance(ServerPlayer p, ShipEntity ship) {
-        var t = BeltRules.tool(ShipPart.STATIC_LANCE);
+        var t = ship.design().tool(ShipPart.STATIC_LANCE);
         Aim a = aim(p, ship, t.range());
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(ShipPart.STATIC_LANCE), a.end(), ParticleTypes.ELECTRIC_SPARK);
         sound(ship, SoundEvents.TRIDENT_THUNDER.value(), 1.8f);
         if (!(a.target() instanceof ShipEntity hit)) return true; // it only troubles ships; a miss still spends the bolt
-        if (mayHurt(p, ship, hit)) hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+        if (mayHurt(p, ship, hit)) {
+            Turrets.mark(ship, hit);
+            hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+        }
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
         return true;
     }
@@ -641,7 +655,7 @@ public final class ShipTools {
 
     /**
      * A Static lance struck a ship: sparks. A Corsair with its engines stopped limps while its shield holds and is adrift
-     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's, the Gloam's) gives
+     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's) gives
      * up its cargo as before.
      */
     static void lanced(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {
@@ -660,6 +674,7 @@ public final class ShipTools {
         ShotEntity s = SHOT.get().create(ship.level());
         if (s == null) return false;
         s.arm(part, p, ship, target);
+        if (target != null) Turrets.mark(ship, target);
         Vec3 from = ship.muzzle(part);
         s.moveTo(from.x, Math.min(from.y, ship.getY() + 1) - 0.4, from.z);
         s.setDeltaMovement(speed);
@@ -674,6 +689,8 @@ public final class ShipTools {
         @Nullable private ShipEntity ship;
         @Nullable private LivingEntity target;
         private int life = 200;
+        /** What it does where it hits, by the launcher it left. */
+        private float damage;
 
         public ShotEntity(EntityType<?> type, Level level) {
             super(type, level);
@@ -685,6 +702,7 @@ public final class ShipTools {
             this.shooter = shooter;
             this.ship = ship;
             this.target = target;
+            damage = ship.design().tool(part).damage();
         }
 
         @Override
@@ -705,7 +723,7 @@ public final class ShipTools {
                 v = v.lerp(to.normalize().scale(1.3), 0.35);
                 if (to.length() <= Math.max(1.4, target.getBbWidth())) {
                     ClimateTools.mark(shooter, ship, level, part.sideEffect(), SideEffect.Hit.COMBATANT);
-                    if (mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), BeltRules.tool(part).damage());
+                    if (mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), damage);
                     burst(level);
                     return;
                 }

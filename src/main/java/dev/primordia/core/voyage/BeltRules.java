@@ -46,6 +46,7 @@ public final class BeltRules {
             case SHAPER, TINTER -> new Tool(false, true, 1, 1, 0, 0);
             case REPAIR_PACK -> new Tool(false, false, 90, 2400, 0, 0);
             case STATIC_LANCE -> new Tool(true, false, 30, 80, 32, 0);
+            case PARTICLE_BEAM -> new Tool(true, true, 9, 16, 56, 6f);
             case RIVER_LINE -> new Tool(false, false, 1, 10, Sculpt.RIVER_MAX, 0);
             default -> throw new IllegalArgumentException(p.id + " is not a belt tool");
         };
@@ -100,11 +101,11 @@ public final class BeltRules {
      * @param readyAt the tick the tool may be used again
      */
     public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, long now, long readyAt) {
-        return refusal(p, seated, energy, p == null ? 0 : tool(p).energy(), now, readyAt);
+        return refusal(p, seated, energy, now, readyAt, p == null || p.slot != ShipPart.Slot.BELT ? 0 : tool(p).energy());
     }
 
-    /** As above, for a use that costs this many hundredths (the captain's stage powers can make it less). */
-    public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, int cost, long now, long readyAt) {
+    /** As above for a tool that costs this much energy on its ship. */
+    public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, long now, long readyAt, int cost) {
         if (p == null || p.slot != ShipPart.Slot.BELT) return Optional.of(Refusal.NO_TOOL);
         if (!seated) return Optional.of(Refusal.WRONG_SEAT);
         if (energy < cost) return Optional.of(Refusal.NO_ENERGY);
