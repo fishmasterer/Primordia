@@ -1,0 +1,12 @@
+{
+  "name": "Statue",
+  "palette": {".": "minecraft:air", "s": "minecraft:stone_bricks", "l": "minecraft:stone_brick_stairs[facing=south,half=bottom]", "r": "minecraft:stone_brick_stairs[facing=north,half=bottom]", "e": "minecraft:stone_brick_stairs[facing=west,half=bottom]", "w": "minecraft:stone_brick_stairs[facing=east,half=bottom]", "P": "minecraft:polished_andesite", "c": "minecraft:chiseled_stone_bricks", "W": "minecraft:andesite_wall", "h": "minecraft:polished_diorite", "b": "minecraft:polished_andesite_stairs[facing=south,half=bottom]", "t": "minecraft:polished_andesite_slab[type=bottom]"},
+  "layers": [
+    ["sllls", "wPPPe", "wPPPe", "wPPPe", "srrrs"],
+    [".....", ".....", "..c..", ".....", "....."],
+    [".....", "..b..", "..P..", "..b..", "....."],
+    [".....", ".....", ".WPW.", ".....", "....."],
+    [".....", "..t..", "..h..", ".....", "....."],
+    [".....", ".....", "..t..", ".....", "....."]
+  ]
+}

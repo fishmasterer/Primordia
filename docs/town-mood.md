@@ -16,15 +16,30 @@ on, the mood moves a fifth of the way to it.
 | Building links | 3 for each point, -20 to +20 |
 | Food | none -15, under a day -8, 3 days or more +8 |
 | Homes | -3 for each citizen without a bed, +2 for each spare one, -20 to +20. Six sleep at the camp without minding |
-| Work | -2 for each idle citizen, -3 while something is planned and nobody builds, -10 at most |
-| Entertainment | One needed for every 10 citizens. Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
-| Lamps and decorations | Block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
+| Work | -2 for each idle citizen (a finished Works takes on 5 of them), -3 while something is planned and nobody builds, -10 at most |
+| Entertainment | One needed for every 10 citizens. Playhouses, Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
+| Lamps and decorations | Each finished Fountain, Statue or Garden, and block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
 | Safety | A town wall +3, a raid beaten +5 for 2 days, a raid lost -10 for 3 days |
 | Festivals | +2 a star for 3 days |
 | Street party | +5 for 2 days |
 
 Links carry wealth too: a Market by a House, and a Workshop by a Market, earn 1 wealth a day each; a Temple by a
-Workshop is one unhappy point. The building ghost shows both before you place it.
+Workshop is one unhappy point. Spore's own three are the Works by a House (1 wealth a day), the Playhouse by a House
+(one happy point) and the Works by a Playhouse (one unhappy point). A building that fills its ward links from all four
+plots. The building ghost shows both before you place it.
+
+## Playhouse, Works and civic objects
+
+| Building | Materials | Does |
+| --- | --- | --- |
+| Playhouse | 16 | Entertains 10 citizens |
+| Works | 24 | Jobs for 5 citizens |
+| Fountain, Statue, Garden (civic objects) | 1 each | Keeps 5 citizens content |
+
+Playhouse, Works, House (30) and Watchtower (40) keep Spore's order of 2, 3, 4 and 5. A civic object's real price is its
+plot. It names no district, adds no Renown and drops no Cheer, so decorations alone never make a city, and the lamps and
+flowers standing on its plot aren't counted a second time. The Works names a Market district: a Works district would make
+the Houses beside it unhappy. Rival cities and colonies don't build any of these; a colony's "Works" is still its Workshop.
 
 ## What it does
 
@@ -56,8 +71,8 @@ parties and make promises. The server setting `townMoods` turns all of it off.
 
 All in `data/primordia/civ_tuning.json`, section `mood`, read through `MoodValue`. A data pack may replace the file.
 From Spore: neutral 50, the doubling and halving, a party's +5, the equal 20 that links, homes, entertainment and
-civic objects may give, 10 citizens to an entertainment building and 5 to a civic object, a fifth of citizens
-protesting. The rest are ours.
+civic objects may give, 10 citizens to an entertainment building, 5 to a civic object and 5 jobs in a Works, a fifth
+of citizens protesting. That the three new links give 1 each is ours. The rest are ours.
 
 `TownMood.sway` (how easily a city's people are swayed, by its mood) is what preaching asks (`docs/preaching.md`), with
 `TownMood.forCity` for a rival city's mood. `TownMood.forColony` is ready for a later step and used nowhere yet.
