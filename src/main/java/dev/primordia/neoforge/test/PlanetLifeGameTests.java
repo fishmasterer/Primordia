@@ -182,13 +182,17 @@ public final class PlanetLifeGameTests {
     public static void burrowersDigInAndScavengersFollowKills(GameTestHelper helper) {
         PlanetRecipe dark = recipe("Glow woods", "night", Grade.FAIR, false, Ecology.NIGHT), rich = recipe("Glow woods", "kills", Grade.RICH, false, Ecology.PLAIN);
         PlanetLevel night = make(helper, dark), day = make(helper, rich);
-        ServerPlayer a = at(helper, night, 8, 8), b = at(helper, day, 8, 8);
+        ServerPlayer a = at(helper, night, 8, 8), b = at(helper, day, -24, -24); // well off: a scavenger stops to sniff whoever is near, while the smell of the kill fades
         b.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // by night a meat eater goes for whoever stands beside it, and lets the kill be
         hold(night, 8, 8, 2, true);
         hold(day, 8, 8, 2, true);
         CreatureEntity[] who = new CreatureEntity[3];
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(night.isPositionEntityTicking(a.blockPosition()) && day.isPositionEntityTicking(b.blockPosition()), "Waiting for the ground"))
+                .thenWaitUntil(() -> {
+                    // The kill lies a chunk away, and its smell lasts 600 ticks: that ground has to be there before it, not only the ground underfoot.
+                    helper.assertTrue(night.isPositionEntityTicking(a.blockPosition()), "Waiting for the ground");
+                    for (int x = -8; x <= 40; x += 16) for (int z = -8; z <= 24; z += 16) helper.assertTrue(day.isPositionEntityTicking(new BlockPos(x, 64, z)), "Waiting for the ground round the kill");
+                })
                 .thenExecute(() -> {
                     long dayHerd = 70001, nightHerd = 70002;
                     HerdRhythmGoal.TEST_DAY_TIME.get().put(dayHerd, 6000L);
