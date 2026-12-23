@@ -1,0 +1,78 @@
+package dev.primordia.core.voyage;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.ToIntFunction;
+
+/**
+ * How the two furthest drives are earned: as in Spore, a badge for charting stars puts one on sale at the empires'
+ * yards, and then it is bought. An ally gives it for nothing, so a town of diplomats needs neither the stars nor the
+ * money, and the Rift drive also comes by itself to whoever has charted a hundred stars, so nobody at odds with every
+ * empire is shut out of the heart of the galaxy. Pure.
+ */
+public final class DriveLicences {
+    private DriveLicences() {}
+
+    static final String STARS = "star_charted", ALLIES = "alliance";
+
+    /**
+     * @param sale     the Stargazer tier that puts it on sale
+     * @param price    what a yard asks, in money
+     * @param allies   the Common cause tier that gives it for nothing
+     * @param outright the Stargazer tier that gives it for nothing, or 0 for none
+     */
+    public record Licence(ShipPart drive, int sale, int price, int allies, int outright) {
+        /** Whether someone whose badges stand at these tiers has it without paying. */
+        public boolean given(ToIntFunction<String> tier) {
+            return tier.applyAsInt(ALLIES) >= allies || outright > 0 && tier.applyAsInt(STARS) >= outright;
+        }
+
+        public boolean onSale(ToIntFunction<String> tier) {
+            return tier.applyAsInt(STARS) >= sale;
+        }
+
+        /** The stars someone must chart for it to go on sale. */
+        public int stars() {
+            return Badges.get(STARS).orElseThrow().tiers().get(sale - 1);
+        }
+
+        private String how() {
+            int allied = Badges.get(ALLIES).orElseThrow().tiers().get(allies - 1);
+            return "Chart " + stars() + " stars, then buy its licence at an empire's Shipyard. "
+                    + (allied == 1 ? "An ally gives it for nothing." : allied + " alliances give it for nothing.");
+        }
+    }
+
+    public static final Licence RIFT = new Licence(ShipPart.RIFT_DRIVE, 2, 160, 1, 3), HEART = new Licence(ShipPart.HEART_DRIVE, 3, 480, 2, 0);
+    public static final List<Licence> ALL = List.of(RIFT, HEART);
+
+    public static Optional<Licence> of(ShipPart p) {
+        return ALL.stream().filter(l -> l.drive() == p).findFirst();
+    }
+
+    /** The finds these badge tiers give. */
+    public static Set<String> given(ToIntFunction<String> tier) {
+        Set<String> out = new LinkedHashSet<>();
+        for (Licence l : ALL) if (l.given(tier)) out.add(l.drive().unlock);
+        return out;
+    }
+
+    /** One line on how a find of these is earned, or empty for another. */
+    public static Optional<String> how(String unlock) {
+        return ALL.stream().filter(l -> l.drive().unlock.equals(unlock)).findFirst().map(Licence::how);
+    }
+
+    // ---- worlds from when the Waymarks opened the Kiln -----------------------------------------------------------
+
+    /** What a pilot's marks from then are kept as among their finds, with the planet's id after it. */
+    public static final String OLD_MARK = "oldmark:";
+    /** The marks that opened the Kiln. */
+    public static final int OLD_NEED = 5;
+
+    /** Whether a team that had these finds between them had opened the Kiln, or lit it: they have the Rift drive's licence. */
+    public static boolean hadOpened(Set<String> teamFinds, String kiln) {
+        return teamFinds.contains(OLD_MARK + kiln) || teamFinds.stream().filter(f -> f.startsWith(OLD_MARK)).count() >= OLD_NEED;
+    }
+}

@@ -76,6 +76,7 @@ public final class Deeds {
             if (e.getEntity() instanceof ServerPlayer p) {
                 send(p);
                 changed(p);
+                oldMarks(p);
             }
         });
         WorldClock.everyPlayer(EVERY, Deeds::catchUp);
@@ -172,6 +173,31 @@ public final class Deeds {
         if (was.isPresent() && is.isPresent()) Notify.chat(p, Notify.Tone.NEWS, "voyage.philosophy.changed", name(was.get()), name(is.get()));
     }
 
+    /**
+     * A pilot of a team that had opened the Kiln with marks, or lit it, before it asked for a drive: they have the Rift
+     * drive's licence, told once.
+     */
+    static void oldMarks(ServerPlayer p) {
+        Voyage.Data v = Voyage.Data.get(p.server);
+        String rift = dev.primordia.core.voyage.DriveLicences.RIFT.drive().unlock;
+        if (v.drives(p.getUUID()).contains(rift)) return;
+        Set<String> team = new LinkedHashSet<>(v.drives(p.getUUID()));
+        Voyage.town(p).ifPresent(t -> dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t).forEach(m -> team.addAll(v.drives(m))));
+        if (!dev.primordia.core.voyage.DriveLicences.hadOpened(team, "primordia:kiln")) return;
+        v.addDrive(p.getUUID(), rift);
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.old_marks");
+    }
+
+    /** Tells a pilot whose badges just put a drive on sale, or gave it to them. */
+    private static void drives(ServerPlayer p, java.util.function.ToIntFunction<String> was, java.util.function.ToIntFunction<String> now) {
+        Set<String> had = Voyage.Data.get(p.server).drives(p.getUUID());
+        for (var l : dev.primordia.core.voyage.DriveLicences.ALL) {
+            if (had.contains(l.drive().unlock) || l.given(was)) continue;
+            if (l.given(now)) Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.given", l.drive().title);
+            else if (l.onSale(now) && !l.onSale(was)) Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.on_sale", l.drive().title, dev.primordia.neoforge.money.Money.text(l.price()));
+        }
+    }
+
     /** An ally taught them its ways (Spore's change of archetype): they are this now, and keep the stage powers they have. */
     static void teach(ServerPlayer p, Philosophy f) {
         Data d = Data.get(p.server);
@@ -220,6 +246,7 @@ public final class Deeds {
         Data d = Data.get(p.server);
         Row r = d.of(p.getUUID());
         int before = Ranks.rank(r.points());
+        Map<String, Integer> was = Map.copyOf(r.paid);
         for (Badge b : Badges.ALL) { // the all-round badge is last, so it sees the others' new tiers
             int tier = b.tier(r.count(b));
             for (int t = r.paid.getOrDefault(b.id(), 0) + 1; t <= tier; t++) {
@@ -230,6 +257,7 @@ public final class Deeds {
                 Progression.giveDna(p, Badges.dna(t), "badge");
             }
         }
+        if (!was.equals(r.paid)) drives(p, b -> was.getOrDefault(b, 0), b -> r.paid.getOrDefault(b, 0));
         int rank = Ranks.rank(r.points());
         if (rank > before) Notify.Toast.of("rank").title("voyage.toast.rank").icon(Voyage.SURVEY_LENS.get())
                 .detail(Notify.text("voyage.rank.reached", rank, Component.translatable("primordia.ui.rank." + rank))).send(p);
@@ -359,6 +387,10 @@ public final class Deeds {
 
     public static void forTestsSettle(ServerPlayer p, List<Path> paths) {
         settle(p, paths);
+    }
+
+    public static void forTestsOldMarks(ServerPlayer p) {
+        oldMarks(p);
     }
 
     public static void forTestsCatchUp(ServerPlayer p) {

@@ -87,7 +87,7 @@ final class TestMenu {
                 new Section("Stores", List.of(stay("Food", "stock food 500", "Tribe or town food"), stay("Materials", "stock materials 500", "Town materials"), stay("Wealth", "stock wealth 500", "Town wealth"),
                         stay("Fuel", "stock fuel 500", "Town fuel"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"))),
                 new Section("Ship", List.of(stay("Full tank", "space energy 99", "Fills your ship"), stay("All drives", "space unlock", "The Far and Deep drives, the Ark and the Ward shield"),
-                        stay("Waymarks", "space waymarks", "Every planet's mark, which opens the Kiln"), stay("Chart stars", "space galaxy reveal 60", "Every star within 60"),
+                        stay("Waymarks", "space waymarks", "Every planet's mark"), stay("Chart stars", "space galaxy reveal 60", "Every star within 60"),
                         type("Spice...", "space spice give", "Type the spice and how many"))),
                 new Section("Voyage ranks", ranks), new Section("Voyage badges", badges),
                 new Section("Any item", List.of(new Button("Item...", "give @s primordia:", "Type the item", Kind.TYPE, false)))));

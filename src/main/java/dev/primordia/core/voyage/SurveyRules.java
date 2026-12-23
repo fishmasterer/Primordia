@@ -36,8 +36,6 @@ public final class SurveyRules {
     public static final double LENS_RANGE = 24;
     /** A planet's apex wakes when a player who still has to deal with it comes this close to the Waymark. */
     public static final int WAKE_RANGE = 48;
-    /** Waymarks that open the last jump (anti-grind rule 9: 5 of 7). */
-    public static final int WAYMARKS_FOR_KILN = 5;
 
     /** What a first pays, once. */
     public static int dna(String first) {
@@ -117,25 +115,6 @@ public final class SurveyRules {
         if (hasApex && !firsts.contains(APEX)) return Optional.of(WaymarkRefusal.APEX_GUARDS);
         if (!hasApex && !firsts.contains(LIVING)) return Optional.of(WaymarkRefusal.LAND_DEAD);
         return Optional.empty();
-    }
-
-    /** Whether a team may make the last jump. */
-    public static boolean kilnOpen(int waymarks) {
-        return waymarks >= WAYMARKS_FOR_KILN;
-    }
-
-    /**
-     * The Waymarks the last jump asks for: five, or every one there is while fewer than five planets have one (no
-     * planet is a wall, and neither is a planet that isn't built yet).
-     *
-     * @param waymarkPlanets reachable planets that have a Waymark, the Kiln aside
-     */
-    public static int kilnNeeds(int waymarkPlanets) {
-        return Math.max(1, Math.min(WAYMARKS_FOR_KILN, waymarkPlanets));
-    }
-
-    public static boolean kilnOpen(int waymarks, int waymarkPlanets) {
-        return waymarks >= kilnNeeds(waymarkPlanets);
     }
 
     /**

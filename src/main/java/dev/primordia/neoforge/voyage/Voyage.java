@@ -417,7 +417,7 @@ public final class Voyage {
         p.server.getPlayerList().broadcastSystemMessage(Notify.text("voyage.moment.broadcast", p.getName().getString(), town)
                 .withStyle(net.minecraft.ChatFormatting.GOLD), false);
         p.serverLevel().sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2, p.getZ(), 60, 1.5, 2, 1.5, 0.1);
-        Notify.chat(p, Notify.Tone.HINT, "voyage.moment.goal", PlanetLife.kilnNeeds());
+        Notify.chat(p, Notify.Tone.HINT, "voyage.moment.goal");
         dev.primordia.neoforge.stage.Transitions.award(p, LAUNCHED);
         Deeds.settle(p);
     }
@@ -452,10 +452,18 @@ public final class Voyage {
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPICE_SOLD),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.JOB_DONE),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED),
-                PlanetLife.waymarks(p), PlanetLife.kilnNeeds(), done);
+                Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED), rift(p), Kiln.left(p), Deeds.rank(p), done);
     }
 
-    /** The Voyage stage's pinned line: the Waymarks' marks, then the Kiln. */
+    /** How far a pilot is toward the drive the heart of the galaxy opens to. */
+    private static dev.primordia.core.voyage.VoyageGuide.Rift rift(ServerPlayer p) {
+        var rift = dev.primordia.core.voyage.DriveLicences.RIFT;
+        return Jumps.drive(p) >= rift.drive().ring ? dev.primordia.core.voyage.VoyageGuide.Rift.FITTED
+                : ShipRules.available(rift.drive(), found(p)) ? dev.primordia.core.voyage.VoyageGuide.Rift.LICENSED
+                : rift.onSale(b -> Deeds.tier(p.server, p.getUUID(), b)) ? dev.primordia.core.voyage.VoyageGuide.Rift.ON_SALE : dev.primordia.core.voyage.VoyageGuide.Rift.FAR;
+    }
+
+    /** The Voyage stage's pinned line: the Kiln. */
     public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> stageGoal(ServerPlayer p) {
         return dev.primordia.core.voyage.VoyageGuide.stageGoal(guideState(p));
     }
@@ -588,6 +596,7 @@ public final class Voyage {
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith("rank") && dev.primordia.core.voyage.Ranks.allowsTool(rank, t.id)) out.add(t.unlock);
         java.util.function.ToIntFunction<String> tier = badge -> dev.primordia.neoforge.voyage.Deeds.tier(server, who, badge);
+        out.addAll(dev.primordia.core.voyage.DriveLicences.given(tier));
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith(dev.primordia.core.voyage.ToolBadges.UNLOCK) && dev.primordia.core.voyage.ToolBadges.open(t.id, tier)) out.add(t.unlock);
         return out;
@@ -1202,7 +1211,7 @@ public final class Voyage {
             setDirty();
         }
 
-        /** The drive parts a player has found ("ring2", "ring3"). */
+        /** The drive parts a player has found ("ring2" to "ring5"). */
         final Map<UUID, java.util.Set<String>> drives = new HashMap<>();
         /** Every planet's climate, by planet id. */
         final Map<String, Climates.World> climates = new LinkedHashMap<>();

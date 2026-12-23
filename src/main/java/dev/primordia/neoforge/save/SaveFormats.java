@@ -322,6 +322,7 @@ public final class SaveFormats {
             .step(9, SaveFormats::voyageRelics)
             .step(10, SaveFormats::voyageWater)
             .step(11, SaveFormats::voyageRooms)
+            .step(12, SaveFormats::voyageOldMarks)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -475,6 +476,25 @@ public final class SaveFormats {
                 ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
                 ((CompoundTag) t).putLong("TintDay", -1);
             }
+        return in;
+    }
+
+    /**
+     * v13 (the Kiln opens to a drive, not to marks): the marks each player holds are kept among their finds too, so a team
+     * that had opened the Kiln, or lit it, is given the drive it asks for now ({@code Deeds.oldMarks}). Marks taken after
+     * this count for nothing there.
+     */
+    static CompoundTag voyageOldMarks(CompoundTag in) {
+        CompoundTag drives = in.getCompound("Drives");
+        for (net.minecraft.nbt.Tag t : in.getList("Firsts", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            if (!e.hasUUID("Player") || e.getList("Firsts", net.minecraft.nbt.Tag.TAG_STRING).stream().noneMatch(x -> x.getAsString().equals(dev.primordia.core.voyage.SurveyRules.WAYMARK))) continue;
+            String who = e.getUUID("Player").toString();
+            net.minecraft.nbt.ListTag l = drives.getList(who, net.minecraft.nbt.Tag.TAG_STRING);
+            l.add(net.minecraft.nbt.StringTag.valueOf(dev.primordia.core.voyage.DriveLicences.OLD_MARK + e.getString("Planet")));
+            drives.put(who, l);
+        }
+        in.put("Drives", drives);
         return in;
     }
 
