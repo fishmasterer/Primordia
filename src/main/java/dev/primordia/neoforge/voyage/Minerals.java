@@ -44,10 +44,12 @@ public final class Minerals {
     /** One mineral's things. {@code building} holds the four plain blocks: the block, bricks, their stairs and slab, and the lamp. */
     public record Set(DeferredItem<PieceItem> piece, DeferredBlock<SeamBlock> seam, List<DeferredBlock<? extends Block>> building, List<DeferredItem<BlockItem>> items) {}
 
-    private static final Map<Mineral, Set> SETS = new EnumMap<>(Mineral.class);
+    private static final Map<Mineral, Set> SETS;
 
     static {
-        for (Mineral m : Mineral.values()) SETS.put(m, make(m));
+        Map<Mineral, Set> sets = new EnumMap<>(Mineral.class);
+        for (Mineral m : Mineral.values()) sets.put(m, make(m));
+        SETS = java.util.Collections.unmodifiableMap(sets); // in the minerals' own order
     }
 
     public static Set set(Mineral m) {
