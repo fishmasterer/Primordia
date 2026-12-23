@@ -84,12 +84,12 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      * @param shield the share of a hit it takes off while up, in hundredths
      */
     public record Gives(int thrust, int turn, int seats, int cargo, int pens, int hull, int energy, int make, int ring, int belt,
-                        int carry, int shield) {
-        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield");
+                        int carry, int shield, int turret) {
+        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret");
 
         /** The numbers in {@link #KEYS} order. */
         public int[] values() {
-            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield};
+            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret};
         }
     }
 
@@ -127,7 +127,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                 if (shipClass.compareTo(room.least) < 0) throw bad("a " + room.title + " goes in class " + room.least + " ships or bigger");
             }
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
-                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
+                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room);
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {

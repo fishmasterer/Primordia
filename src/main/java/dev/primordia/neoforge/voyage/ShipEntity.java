@@ -1583,6 +1583,9 @@ public class ShipEntity extends LivingEntity {
     int lastHit = -1000;
     /** The tick the Workshop last mended it. */
     int benchAt = -1000;
+    /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
+    java.util.UUID markOn;
+    long markUntil, turretsReady;
 
     /** As if it had not been hit for a long while, and the Workshop had not mended it lately. */
     public void forTestsUnhit() {

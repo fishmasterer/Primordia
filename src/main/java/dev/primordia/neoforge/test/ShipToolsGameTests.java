@@ -222,6 +222,66 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
+    /** A ship with a turret on its top, where nothing stands over it. */
+    static ShipLayout withTurret(ShipLayout d) {
+        java.util.List<ShipLayout.Placed> at = new java.util.ArrayList<>(dev.primordia.core.voyage.ship.Snap.points(d, "turret", 0, false));
+        at.sort(java.util.Comparator.comparingInt(ShipLayout.Placed::y).reversed());
+        for (ShipLayout.Placed q : at) {
+            ShipLayout more = d.place(q);
+            if (d.at(q.x(), q.y() + 1, q.z()).isEmpty() && dev.primordia.core.voyage.ship.FlightCheck.of(more, java.util.Set.of("rank3"), null, dev.primordia.core.voyage.ship.FlightCheck.Aboard.NOTHING)
+                    .stream().noneMatch(i -> i.code() == dev.primordia.core.voyage.ship.FlightCheck.Code.BLOCKED)) return more;
+        }
+        throw new IllegalStateException("Nowhere for a turret");
+    }
+
+    /**
+     * Turrets fire by themselves at the crew's mark, as one volley, while someone is at the helm; never at what nobody
+     * marked, and never once the mark is old. The Particle beam reaches far past the Beam.
+     */
+    @GameTest(template = "floor", batch = "ship_tools_turret", timeoutTicks = 200, skyAccess = true)
+    public static void turretsFireAtTheMarkAndTheParticleBeamReachesFar(GameTestHelper helper) {
+        Rig r = new Rig(helper, withTurret(dart(ShipPart.PULSE_CANNON, ShipPart.PARTICLE_BEAM)));
+        Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(80, 1, 0))); // away from the pad, which fills the tank
+        try {
+            helper.assertTrue(r.ship.design().modules().stream().anyMatch(dev.primordia.core.voyage.ShipMesh::turret), "The ship has a turret");
+            Mob husk = r.spawn(EntityType.HUSK, 3, 8, 16);
+            husk.setNoGravity(true);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Turrets.forTestsVolley(r.ship) && husk.getHealth() == husk.getMaxHealth(), "Nothing marked, nothing fired at");
+
+            r.look(r.p, husk);
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The cannon hits it, and so marks it");
+            husk.setHealth(husk.getMaxHealth());
+            husk.invulnerableTime = 0;
+            int before = r.energy();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Turrets.forTestsVolley(r.ship), "The turret fires at the mark");
+            float took = husk.getMaxHealth() - husk.getHealth();
+            helper.assertTrue(took > 0.8f * dev.primordia.core.voyage.ship.Combat.volley(1) && took <= dev.primordia.core.voyage.ship.Combat.volley(1) + 0.01f, "For a turret's share, less the husk's hide: " + (husk.getMaxHealth() - husk.getHealth()));
+            helper.assertTrue(r.energy() == before - dev.primordia.core.voyage.ship.Combat.TURRET_ENERGY, "And it is paid for");
+
+            husk.setHealth(husk.getMaxHealth());
+            husk.invulnerableTime = 0;
+            r.p.stopRiding();
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Turrets.forTestsVolley(r.ship) && husk.getHealth() == husk.getMaxHealth(), "With nobody at the helm the turrets are still");
+            helper.assertTrue(r.p.startRiding(r.ship, true), "Back at the helm");
+            r.ship.positionRider(r.p);
+            dev.primordia.neoforge.voyage.Turrets.forTestsForget(r.ship);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Turrets.forTestsVolley(r.ship), "An old mark is let go");
+
+            husk.discard(); // out of the line
+            Mob far = r.spawn(EntityType.HUSK, 3, 8, 3 + 40);
+            far.setNoGravity(true);
+            r.look(r.p, far);
+            before = r.energy();
+            r.tap(r.p, ShipPart.PARTICLE_BEAM, true);
+            helper.assertTrue(far.getHealth() < far.getMaxHealth(), "The particle beam strikes 40 blocks off, past the Beam's 14");
+            helper.assertTrue(r.energy() == before - BeltRules.tool(ShipPart.PARTICLE_BEAM).energy(), "For its energy");
+        } finally {
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "ship_tools_seeker", timeoutTicks = 200, skyAccess = true)
     public static void aSeekerFliesToWhatItLockedAndABombFalls(GameTestHelper helper) {
         Rig r = new Rig(helper, dart(ShipPart.SEEKER, ShipPart.GROUND_BOMB));
