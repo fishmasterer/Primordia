@@ -1132,6 +1132,14 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 32 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 30, "And its screen sells a lot");
+        // Under siege nobody there trades, not even on a screen that was already open (playtest 23 Dec).
+        int purse = dev.primordia.neoforge.money.Money.balance(p);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, cityId, town.id(), helper.getLevel().dimension().location().toString(), centre.offset(0, 0, -60));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == purse, "A besieged city's keeper sells nothing");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, cityId);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) < purse, "And sells again once the siege is over");
         keeper.discard();
 
         // By day the Martial city's barracks, drill yards and workshop are worked.

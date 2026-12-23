@@ -2320,6 +2320,8 @@
   "primordia.msg.civ.rival_cities.no_longer_answers": "%s no longer answers to %s: %s.",
   "primordia.msg.civ.rival_city_world.x_of_y": "%s of %s",
   "primordia.msg.civ.rival_city_world.chief": "Chief of %s",
+  "primordia.msg.civ.rival_city_world.market_shut": "%s is under siege: nobody there trades until the siege ends.",
+  "primordia.msg.civ.rival_city_world.chief_silent": "%s is under siege: its chief won't talk. Take the square at night, and the chief comes out to fight.",
   "primordia.msg.civ.rival_city_world.hall_barred": "%s is under siege: its Hall's doors are barred until the siege ends.",
   "primordia.msg.civ.rival_city_world.market_keeper": "%s market keeper",
   "primordia.msg.civ.rival_city_world.level": "%s, a %s %s of %s (level %s)",

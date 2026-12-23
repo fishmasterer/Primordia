@@ -188,7 +188,7 @@ public final class Sieges {
             return nights;
         }
 
-        boolean fighting() {
+        public boolean fighting() {
             return phase != SiegeRules.Phase.DECLARED;
         }
     }

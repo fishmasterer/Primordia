@@ -44,12 +44,16 @@ public final class SiegeRules {
 
     // ---- the square -------------------------------------------------------------------------------------------------
 
-    /** Ticks of clean holding a siege needs: 3 minutes for a village, 4 for a town, 5 for a city (4.4). */
+    /**
+     * Ticks of clean holding a siege needs: 90 s for a village, 2 minutes for a town, 2 and a half for a city. Half of
+     * spec 4.4's times: with a gate to break, the garrison to beat and the chief after it, a night was too short
+     * (playtest 23 Dec).
+     */
     public static int hold(CitySize size) {
         return switch (size) {
-            case VILLAGE -> 3 * MINUTE;
-            case TOWN -> 4 * MINUTE;
-            case CITY -> 5 * MINUTE;
+            case VILLAGE -> 90 * SECOND;
+            case TOWN -> 120 * SECOND;
+            case CITY -> 150 * SECOND;
         };
     }
 
@@ -58,7 +62,7 @@ public final class SiegeRules {
 
     /**
      * One tick of the siege meter: fills while an attacker stands in the square and no defender does; pauses while a
-     * defender is there; drains at twice the fill rate when no attacker is, unless a crewed catapult sees the square.
+     * defender is there; drains at the fill rate when no attacker is, unless a crewed catapult sees the square.
      */
     public static double meterTick(double meter, CitySize size, boolean attackerInSquare, boolean defenderInSquare,
                                    boolean largeBody, boolean catapultWatching) {
@@ -72,7 +76,7 @@ public final class SiegeRules {
         if (attackerInSquare && !defenderInSquare) return Math.min(1, meter + rate * (largeBody ? LARGE_BODY : 1));
         if (attackerInSquare) return meter;
         if (catapultWatching) return meter;
-        return Math.max(0, meter - 2 * rate);
+        return Math.max(0, meter - rate);
     }
 
     /** What the defence does as the meter passes its marks (4.5 steps 5 and 6). */
