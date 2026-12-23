@@ -15,6 +15,14 @@
       "max": 0,
       "decay": 0,
       "size": 1
+    },
+    "hoarder": {
+      "base": 50,
+      "repeat": 1,
+      "min": 0,
+      "max": 50,
+      "decay": 0,
+      "size": 1
     }
   }
 }

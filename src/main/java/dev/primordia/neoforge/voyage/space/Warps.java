@@ -20,6 +20,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.PlanetLife;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
@@ -146,7 +147,7 @@ public final class Warps {
         }
         routes.get().remove(p.getUUID());
         Optional<String> no = refusal(p, target, ship.get(), from, to.get(), rec.get().fuel());
-        if (no.filter("voyage.hop.out_of_range"::equals).isPresent() && toStar) {
+        if (no.filter("voyage.hop.out_of_range"::equals).isPresent() && (toStar || to.get().role() == Star.Role.CENTRE)) {
             // Past reach: a chain of hops through stars in reach, each spooled in turn.
             Optional<Routes.Route> route = plot(p, from, to.get());
             if (route.isEmpty()) return refuse(p, "voyage.route.none");
@@ -201,11 +202,14 @@ public final class Warps {
     private static Optional<String> refusal(ServerPlayer p, String target, ShipEntity ship, Star from, Star to, int fuel) {
         if (!Deep.is(ship.level()) && ship.getY() < PlanetRules.CHART_ALTITUDE - 16) return Optional.of("voyage.hop.too_low");
         if (PlanetRules.HOME.equals(target)) return Optional.empty();
+        if (to.role() != Star.Role.HOME && dev.primordia.neoforge.voyage.StoryFlights.grounded(p)) return Optional.of("voyage.flight.no_drive");
         Planet file = Planets.all().get(target);
+        double reach = Galaxies.galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p));
         Optional<String> no = file != null ? Jumps.tripRefusal(p, target, file, Integer.MAX_VALUE).map(r -> "voyage.jump." + r.name().toLowerCase(Locale.ROOT))
-                : Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), Jumps.reach(p), Integer.MAX_VALUE)
+                : Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), reach, Integer.MAX_VALUE)
                 .map(r -> "voyage.hop." + r.name().toLowerCase(Locale.ROOT));
         if (no.isPresent()) return no;
+        if (file != null && file.ring() == 0 && from.distance(to) > reach) return Optional.of("voyage.hop.out_of_range"); // the Kiln: hop by hop
         return hullAfter(p, target, ship, from, to, fuel).isPresent() ? Optional.empty() : Optional.of("voyage.warp.hull_low");
     }
 
@@ -334,8 +338,14 @@ public final class Warps {
             List<Integer> rest = new ArrayList<>(e.getValue());
             rest.remove(0);
             routes.get().put(e.getKey(), rest);
-            start(p, ship.get(), next.get(), "");
+            // The last hop of a route to the centre goes on to the Kiln, if it is open to them.
+            start(p, ship.get(), next.get(), rest.isEmpty() && next.get().role() == Star.Role.CENTRE && PlanetLife.kilnOpen(p) ? kiln() : "");
         }
+    }
+
+    /** The Kiln's id. */
+    private static String kiln() {
+        return Planets.all().entrySet().stream().filter(e -> e.getValue().ring() == 0).map(Map.Entry::getKey).findFirst().orElse("");
     }
 
     /** Brings a ship to a place in another system and puts its star on the map. The riders, or empty if it couldn't. */

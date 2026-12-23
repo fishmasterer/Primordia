@@ -197,13 +197,32 @@ public final class Jobs {
         return EmpireRealms.starOf(server, j.target()).map(s -> s.address() == star).orElse(false);
     }
 
+    /** Whether a job is about this planet. */
+    private static boolean about(EmpireJob j, String planet) {
+        return j.target().equals(planet) || j.target().endsWith("|" + planet);
+    }
+
+    /** Whether another town has a job open on this planet, whoever gave it. */
+    static boolean wanted(MinecraftServer server, UUID town, String planet) {
+        return EmpireRealms.Data.get(server).boards.entrySet().stream().anyMatch(x -> !x.getKey().startsWith(town.toString()) && x.getValue().open.stream().anyMatch(j -> about(j, planet)));
+    }
+
+    /** A planet is gone: every job on it is taken back. */
+    static void withdraw(MinecraftServer server, String planet) {
+        withdraw(server, (k, giver) -> true, j -> about(j, planet));
+    }
+
     /** A star changed hands: the jobs empires gave other towns there are taken back, with word of it and no hard feelings. */
     static void withdraw(MinecraftServer server, UUID town, int star) {
+        withdraw(server, (k, giver) -> !k.startsWith(town.toString()) && !giver.equals(TOWN), j -> names(server, j, star));
+    }
+
+    private static void withdraw(MinecraftServer server, java.util.function.BiPredicate<String, String> board, java.util.function.Predicate<EmpireJob> which) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         d.boards.forEach((k, b) -> {
             String giver = k.substring(k.indexOf('|') + 1);
-            if (k.startsWith(town.toString()) || giver.equals(TOWN)) return;
-            List<EmpireJob> gone = b.open.stream().filter(j -> names(server, j, star)).toList();
+            if (!board.test(k, giver)) return;
+            List<EmpireJob> gone = b.open.stream().filter(which).toList();
             if (gone.isEmpty()) return;
             b.open.removeAll(gone);
             d.setDirty();
@@ -472,7 +491,7 @@ public final class Jobs {
     private static List<String> allPlanets(MinecraftServer server) {
         List<String> out = new ArrayList<>();
         Planets.all().forEach((id, p) -> { if (p.reachable()) out.add(id); });
-        for (var r : dev.primordia.neoforge.worldgen.RuntimePlanets.all(server)) if (!out.contains(r.id().dimension())) out.add(r.id().dimension());
+        for (var r : dev.primordia.neoforge.worldgen.RuntimePlanets.all(server)) if (!WorldBreaker.broken(server, r.id().dimension()) && !out.contains(r.id().dimension())) out.add(r.id().dimension());
         return out;
     }
 

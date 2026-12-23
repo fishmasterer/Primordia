@@ -105,6 +105,7 @@ public final class EmpireMinds {
                 d.means, d.raids, Relations.ledger(server), Empires.seed(server));
         Set<Integer> closed = new TreeSet<>(EmpireRealms.townStars(server).keySet());
         EmpireRealms.colonies(server, (star, town) -> closed.add(star));
+        closed.addAll(WorldBreaker.bare(server));
         w.closed = closed;
         w.playerAt = playerStars(server);
         Map<String, Map<String, Integer>> meters = new TreeMap<>();
@@ -241,7 +242,7 @@ public final class EmpireMinds {
                 yield true;
             }
             case DECLARE -> Empires.theyDeclare(server, town, id, e);
-            case RAID -> raidColony(server, id, town, c.star());
+            case RAID -> !Threats.warCalm(today, ColonyThreats.lastTrouble(server, town)) && raidColony(server, id, town, c.star());
         };
         if (done) d.setDirty();
         return done ? step : TowardTown.Step.NOTHING;

@@ -76,6 +76,12 @@ public final class EmpireCities {
         return StarWars.holder(server, p.planet());
     }
 
+    /** The empire that lives in a city feels a deed of a team's there, if one does and the team is a town. */
+    static void felt(MinecraftServer server, PlanetPeople p, City c, String team, String deed) {
+        UUID town = town(team);
+        if (town != null) holder(server, p, c).ifPresent(e -> dev.primordia.neoforge.voyage.Standing.feel(server, town, e, deed));
+    }
+
     /** How a city that is an empire's, or a town's for good, takes a team's ship; empty for any other. */
     static Optional<CityRules.Welcome> welcome(MinecraftServer server, PlanetPeople p, City c, String team) {
         if (c.book().owner().isPresent()) return Optional.of(CityRules.Welcome.CROWD);

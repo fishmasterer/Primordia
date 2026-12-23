@@ -142,6 +142,7 @@ public final class Landings {
 
     /** A generated planet by its id, kept or not. Waits for its star's planets if they aren't rolled. Empty for any other id. */
     static Optional<PlanetRecipe> recipe(MinecraftServer server, String planet) {
+        if (WorldBreaker.broken(server, planet)) return Optional.empty();
         Optional<PlanetRecipe> kept = RuntimePlanets.recipe(server, planet);
         if (kept.isPresent()) return kept;
         Optional<PlanetId> id = PlanetId.ofDimension(planet);
@@ -154,7 +155,7 @@ public final class Landings {
     public static Optional<PlanetRecipe> rolled(MinecraftServer server, String planet) {
         OptionalInt star = PlanetId.ofDimension(planet).map(StarPlanets::star).orElse(OptionalInt.empty());
         boolean waiting = star.isPresent() && !prepare(server, star.getAsInt()).isDone();
-        return waiting ? RuntimePlanets.recipe(server, planet) : recipe(server, planet);
+        return waiting && !WorldBreaker.broken(server, planet) ? RuntimePlanets.recipe(server, planet) : recipe(server, planet);
     }
 
     static Optional<Planet> planet(MinecraftServer server, String planet) {
@@ -179,11 +180,13 @@ public final class Landings {
     }
 
     static Opened open(MinecraftServer server, PlanetId id) {
+        if (WorldBreaker.broken(server, id.dimension())) return new Opened(null, "voyage.jump.broken");
         Optional<PlanetRecipe> recipe = recipe(server, id.dimension());
         if (recipe.isEmpty()) return new Opened(null, "voyage.jump.unknown");
         if (!RuntimePlanets.hasRoom(server, id)) return new Opened(null, "voyage.jump.planets_full");
         boolean first = RuntimePlanets.recipe(server, id.dimension()).isEmpty();
         ServerLevel level = RuntimePlanets.make(server, recipe.get());
+        if (level != null && first) WorldBreaker.watch(server, id.dimension());
         // The first to land on a world an empire has raised finds it raised.
         if (level != null && first) star(server, id.dimension()).flatMap(s -> EmpireRealms.raisedPlanet(server, s.address()))
                 .filter(id.dimension()::equals).ifPresent(p -> Climates.raise(server, p));
@@ -196,7 +199,7 @@ public final class Landings {
         if (star.isEmpty()) return Optional.empty();
         if (Galaxies.at(p).address() == star.get().address()) return Optional.empty();
         if (!Galaxies.Data.get(p.server).charted(Galaxies.team(p)).contains(star.get().address())) return Optional.of("voyage.jump.unknown");
-        return Galaxies.at(p).distance(star.get()) <= Jumps.reach(p) ? Optional.empty() : Optional.of("voyage.jump.star_far");
+        return Galaxies.at(p).distance(star.get()) <= Galaxies.galaxy(p.server).coreSpace().reach(Galaxies.at(p), star.get(), Jumps.reach(p)) ? Optional.empty() : Optional.of("voyage.jump.star_far");
     }
 
     // ---- reading a planet from orbit --------------------------------------------------------------------------
@@ -209,6 +212,7 @@ public final class Landings {
         CompoundTag out = new CompoundTag();
         int at = Galaxies.at(p).address();
         for (PlanetRecipe r : prepare(p.server, at).getNow(List.of())) {
+            if (WorldBreaker.broken(p.server, r.id().dimension())) continue;
             PlanetRecipe shown = RuntimePlanets.recipe(p.server, r.id().dimension()).orElse(r);
             read(p, shown, out);
             // Read from orbit, a people's camp fires or city lights are seen: the star is marked on everyone's map.
@@ -218,12 +222,18 @@ public final class Landings {
         return out;
     }
 
+    public static Opened forTestsOpen(MinecraftServer server, PlanetId id) {
+        return open(server, id);
+    }
+
     public static CompoundTag forTestsScan(ServerPlayer p) {
         return scan(p);
     }
 
     private static void read(ServerPlayer p, PlanetRecipe r, CompoundTag into) {
-        into.put(r.id().dimension(), read(r, Planets.cover(p, r.planet())));
+        CompoundTag t = read(r, Planets.cover(p, r.planet()));
+        t.putString("Lacks", Planets.lacks(p, r.planet()).map(h -> h.id).orElse(""));
+        into.put(r.id().dimension(), t);
     }
 
     static CompoundTag read(PlanetRecipe r, double cover) {

@@ -91,7 +91,9 @@ public final class EmpireDeeds {
             /** Toys and sea level landing on their city (fired by the toys and the water gauge). */
             CITY_FLOODED = "city_flooded", CITY_PANICKED = "city_panicked",
             /** A friendly or a harmful planet tool used within {@link #TOOL_REACH} blocks of their post. */
-            TOOL_GOOD = "tool_good", TOOL_BAD = "tool_bad";
+            TOOL_GOOD = "tool_good", TOOL_BAD = "tool_bad",
+            /** A cheer ray or fireworks by one of their posts or cities: Spore's friendly tools, which share one cap. */
+            CHEERED = "cheered";
 
     // ---- the town's whole standing from before memories, and the debug command's ----
     public static final String OLD_STANDING = "old_standing", OLD_GRUDGE = "old_grudge", DECREE = "decree";
@@ -103,7 +105,7 @@ public final class EmpireDeeds {
             UPLIFTED, SANCTUARY, USED_GREAT_WEAPON, GALACTIC_BAD, CODE_BROKEN, SONG, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, BE_NICE, BE_NASTY, RAIDED, SPOKE, VISIT, IGNORED_HAIL, GIFT,
             GIFT_ACCEPTED, RARE_GIFT, TRADE_DONE, TRADE_DECLINED, JOB_TAKEN, JOB_DONE, JOB_FAILED, EMBASSY, DEAL_BROKEN, DEMANDED, PUSHED_TOO_FAR,
             DEMAND_REFUSED, TRIBUTE_WITHHELD, TRIBUTE_PAID, GOOD_OFFER, BAD_OFFER, ALLIED, JOINED_ALLIANCE, ALLIANCE_BROKEN, DECLARED_WAR, WAS_AT_WAR, BEAT_THEM, SHARED_ENEMY, ALLY_OF_ENEMY, GLOAM_ALLY, SIDED, SIDED_AGAINST, TOOK_STAR, SHIP_DOWNED, ALLY_SHIP_DOWNED, CITY_RAZED,
-            BUILDING_BROKEN, CITIZEN_TAKEN, GOODS_STOLEN, CITY_FLOODED, CITY_PANICKED, TOOL_GOOD, TOOL_BAD, OLD_STANDING, OLD_GRUDGE, DECREE, RAISED_US);
+            BUILDING_BROKEN, CITIZEN_TAKEN, GOODS_STOLEN, CITY_FLOODED, CITY_PANICKED, TOOL_GOOD, TOOL_BAD, CHEERED, OLD_STANDING, OLD_GRUDGE, DECREE, RAISED_US);
     public static final Set<String> ALL = Set.copyOf(LIST);
     /** Deeds an empire never calls a town about: they happen in the middle of a talk with it, or every day. */
     public static final Set<String> QUIET = Set.of(SONG, VISIT, SPOKE, GIFT, RARE_GIFT, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, TRADE_DONE, EMBASSY,

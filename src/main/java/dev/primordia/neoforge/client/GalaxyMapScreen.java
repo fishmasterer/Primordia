@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.Clues;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
+import dev.primordia.core.galaxy.CoreSpace;
 import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.EmpireLand;
@@ -67,7 +68,7 @@ public class GalaxyMapScreen extends Screen {
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
-    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] worlds, int[] giants, String by, long day, boolean people, String sick) {
+    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] worlds, int[] giants, String by, long day, boolean people, String sick, int[] gone) {
         boolean charted() {
             return !name.isEmpty();
         }
@@ -109,8 +110,12 @@ public class GalaxyMapScreen extends Screen {
     private record Thing(double depth, Runnable draw) {}
 
     private int fuel, tank, drive, reach;
+    /** The Gloam's space, where the drive reaches less far. */
+    private CoreSpace core = new CoreSpace(0, 0);
     private String here;
     private CompoundTag cover;
+    /** The hazard of each planet the pilot is worst covered for, by its id. */
+    private CompoundTag lacks;
     /** What the generated planets show from orbit, by id ({@link dev.primordia.neoforge.voyage.Landings#scan}). */
     private CompoundTag scan = new CompoundTag();
     /** Planets whose water has moved, as {now, then}. */
@@ -195,6 +200,7 @@ public class GalaxyMapScreen extends Screen {
         reach = chart.getInt("Reach");
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
+        lacks = chart.getCompound("Lacks");
         readScan(chart.getCompound("Scan"));
         waters = chart.getCompound("Waters");
         waymarks = chart.getInt("Waymarks");
@@ -205,12 +211,13 @@ public class GalaxyMapScreen extends Screen {
         design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
         radius = galaxy.getDouble("Radius");
+        core = new CoreSpace(radius * dev.primordia.core.galaxy.Galaxy.GLOAM, galaxy.getDouble("CoreReach"));
         extent = Math.max(radius, galaxy.getDouble("Extent"));
         at = galaxy.getInt("At");
         orbit = galaxy.getBoolean("Orbit");
         stars.clear();
         for (var r : dev.primordia.core.galaxy.StarChart.read(galaxy.getByteArray("Stars")))
-            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.worlds(), r.giants(), r.by(), r.day(), r.people(), r.sick()));
+            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.worlds(), r.giants(), r.by(), r.day(), r.people(), r.sick(), r.gone()));
         furthest = stars.values().stream().mapToDouble(d -> Math.hypot(d.x, d.y)).max().orElse(0);
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
@@ -235,7 +242,7 @@ public class GalaxyMapScreen extends Screen {
         if (hunt >= hunts.size()) hunt = -1;
         dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
-        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], new int[0], "", 0, false, ""));
+        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], new int[0], "", 0, false, "", new int[0]));
     }
 
     /**
@@ -254,7 +261,10 @@ public class GalaxyMapScreen extends Screen {
 
     private void readScan(CompoundTag planets) {
         scan = planets;
-        for (String id : planets.getAllKeys()) cover.putDouble(id, planets.getCompound(id).getDouble("Cover"));
+        for (String id : planets.getAllKeys()) {
+            cover.putDouble(id, planets.getCompound(id).getDouble("Cover"));
+            lacks.putString(id, planets.getCompound(id).getString("Lacks"));
+        }
     }
 
     /** The planets here have been read from orbit. The one picked stays picked. */
@@ -362,7 +372,7 @@ public class GalaxyMapScreen extends Screen {
         if (d.role.equals(Star.Role.HOME.id)) out.add(new World(PlanetRules.HOME, null, 1, HOME_ANGLE));
         if (!d.role.isEmpty()) for (var e : new TreeMap<>(Planets.all()).entrySet())
             if (e.getValue().starRole().id.equals(d.role)) out.add(new World(e.getKey(), e.getValue(), e.getValue().orbit() > 0 ? e.getValue().orbit() : 9, e.getValue().angle()));
-        for (int i = 0; i < d.worlds.length; i++) out.add(stub(d, i));
+        for (int i = 0; i < d.worlds.length; i++) if (!org.apache.commons.lang3.ArrayUtils.contains(d.gone, i)) out.add(stub(d, i));
         out.sort(Comparator.comparingInt(World::orbit));
         return out;
     }
@@ -490,6 +500,7 @@ public class GalaxyMapScreen extends Screen {
     private int cost(World w) {
         if (w.planet == null || flies() && star == at) return 0;
         if (w.read()) return orbit && at == star ? 0 : DriveRange.cost(stars.get(at).distance(stars.get(star)));
+        if (w.planet.ring() == 0) return orbit && at == star ? 0 : DriveRange.cost(stars.get(at).distance(stars.get(star)));
         return DriveRange.planetCost(PlanetRules.fuel(w.id, w.planet), stars.get(at).distance(stars.get(star)), orbit && at == star);
     }
 
@@ -507,7 +518,8 @@ public class GalaxyMapScreen extends Screen {
         if (!p.reachable()) return "closed";
         if (p.ring() == 0 && waymarks < waymarksNeeded) return "kiln_shut";
         if (p.ring() > drive) return "ring_locked";
-        if (w.read() && at != star && stars.get(at).distance(stars.get(star)) > reach) return "star_far";
+        if (p.ring() == 0 && at != star && !inReach(stars.get(at), stars.get(star))) return !flies() ? "kiln_far" : route().isPresent() ? null : "kiln_route";
+        if (w.read() && at != star && !inReach(stars.get(at), stars.get(star))) return "star_far";
         if (PlanetRules.tooHeavy(p, reach, cost(w))) return "too_heavy";
         if (fuel < cost(w)) return "no_fuel";
         return null;
@@ -516,13 +528,21 @@ public class GalaxyMapScreen extends Screen {
     /** Why a hop to the picked star can't happen, by the same rules the server uses; null if it can. */
     private String hopRefusal() {
         Dot from = stars.get(at), to = stars.get(star);
-        Star a = new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of());
-        Star b = new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of());
-        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, reach, fuel);
+        Star a = plain(from), b = plain(to);
+        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, core.reach(a, b, reach), fuel);
         // In space a star past reach is a route of hops, and a hop the tank can't pay the hull may: the server says which.
         if (flies() && no.filter(Charting.Refusal.OUT_OF_RANGE::equals).isPresent()) return route().isPresent() ? null : "no_route";
         if (flies() && no.filter(Charting.Refusal.NO_FUEL::equals).isPresent()) return null;
         return no.map(r -> r.name().toLowerCase(Locale.ROOT)).orElse(null);
+    }
+
+    private static Star plain(Dot d) {
+        return new Star(d.address, d.x, d.y, "", d.kind, Star.Role.NONE, -1, List.of());
+    }
+
+    /** Whether the ship hops from one star to another at once. */
+    private boolean inReach(Dot from, Dot to) {
+        return from.distance(to) <= core.reach(plain(from), plain(to), reach);
     }
 
     private long routeFor = Long.MIN_VALUE;
@@ -535,7 +555,7 @@ public class GalaxyMapScreen extends Screen {
         routeFor = key;
         route = Optional.empty();
         Dot from = stars.get(at), to = stars.get(star);
-        if (!flies() || from == null || to == null || at == star || from.distance(to) <= reach) return route;
+        if (!flies() || from == null || to == null || at == star || inReach(from, to)) return route;
         List<Star> all = new ArrayList<>();
         java.util.Map<Integer, Charting.State> known = new java.util.HashMap<>();
         for (Dot d : stars.values()) {
@@ -543,7 +563,7 @@ public class GalaxyMapScreen extends Screen {
             known.put(d.address, d.charted() ? Charting.State.CHARTED : Charting.State.SEEN);
         }
         route = Routes.plot(all, new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of()),
-                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach);
+                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach, core);
         return route;
     }
 
@@ -999,7 +1019,7 @@ public class GalaxyMapScreen extends Screen {
             double close = near(d), x = space.x(s), y = space.y(s), real = sun(d) * camera.scale(s.depth());
             // A dot when far; its true size once the camera is beside it.
             double r = Math.max(d.charted() ? 1.25 : 0.85, Math.min(real, 2.6 + (real - 2.6) * close));
-            boolean inReach = from.distance(d) <= reach;
+            boolean inReach = inReach(from, d);
             double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6) * (dimmed.contains(d.address) ? 0.2 : 1);
             var pair = d.kind == Star.Kind.BINARY ? dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y) : null;
             int c = colour(pair == null ? d.kind : pair.primary()) & 0xFFFFFF;
@@ -1379,7 +1399,7 @@ public class GalaxyMapScreen extends Screen {
         if (star != at) {
             double far = stars.get(at).distance(d);
             y = wrap(g, Tidepool.tr("voyage.chart.away", Math.round(far)), x, y, w, T.muted());
-            if (far <= reach) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
+            if (inReach(stars.get(at), d)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
             else if (route().isPresent())
                 y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
         }
@@ -1427,9 +1447,13 @@ public class GalaxyMapScreen extends Screen {
                 if (cover.contains(world.id)) {
                     int pct = (int) Math.round(cover.getDouble(world.id) * 100);
                     y = wrap(g, Tidepool.tr("voyage.chart.cover", pct), x, y, w, pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);
+                    String lack = lacks.getString(world.id);
+                    if (!lack.isEmpty()) y = wrap(g, Tidepool.tr("voyage.hazard.how." + lack), x, y, w, T.muted());
                 }
             }
-            if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
+            if (p.ring() == 0 && !locked && at != star && route().isPresent())
+                y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
+            else if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
         }
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why." + why, p == null ? 0 : p.ring()), x, y + 3, w, WARN);
     }

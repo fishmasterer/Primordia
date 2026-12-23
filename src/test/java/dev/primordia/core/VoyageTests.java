@@ -6,6 +6,10 @@ import dev.primordia.core.voyage.CrewRules;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.FriendlyTools;
+import dev.primordia.core.voyage.SpeciesMaking;
+import dev.primordia.core.voyage.ToolBadges;
 import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.Temperament;
@@ -38,6 +42,7 @@ import dev.primordia.core.voyage.VoidRules;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -46,7 +51,36 @@ import java.util.UUID;
 public final class VoyageTests {
     private static int passed, failed;
 
+    /** Spore's opening story jobs: their order, what a step takes, and when a ship may warp. */
+    static void firstFlights() {
+        var first = dev.primordia.core.voyage.FirstFlights.State.FIRST;
+        var steps = dev.primordia.core.voyage.FirstFlights.Step.values();
+        check("flight school begins with its seven marks", first.on(steps[0]) && steps[0].need == 7 && dev.primordia.core.voyage.FirstFlights.goal(first, "", 1).orElseThrow().need() == 7);
+        check("a step ends with the last of it, and not before", first.counted(6).on(steps[0]) && first.counted(6).done() == 6 && first.counted(6).counted(1).on(steps[1]) && first.counted(9).done() == 0);
+        var s = first.withStar(12);
+        int n = 0, drive = -1;
+        boolean lines = true;
+        while (s.at().isPresent() && n < 50) {
+            if (!s.grounded() && drive < 0) drive = n;
+            var g = dev.primordia.core.voyage.FirstFlights.goal(s, "Vela", 2).orElseThrow();
+            lines &= !g.text().isBlank() && g.need() == s.at().get().need;
+            s = s.withPlace("a|1|2").counted(s.at().get().need);
+            lines &= s.place().isEmpty() && s.star() == 12;
+            n++;
+        }
+        check("every step has its line, and its place is its own", lines && n == steps.length);
+        check("the drive comes with the wreck", drive == dev.primordia.core.voyage.FirstFlights.Step.RUINS.ordinal());
+        check("after the last there is nothing more", s.counted(1).equals(s) && dev.primordia.core.voyage.FirstFlights.goal(s, "", 1).isEmpty() && !s.grounded());
+        boolean apart = true;
+        for (int i = 0; i < 7; i++) {
+            double[] a = dev.primordia.core.voyage.FirstFlights.mark(i), b = dev.primordia.core.voyage.FirstFlights.mark((i + 1) % 7);
+            apart &= Math.hypot(a[0] - b[0], a[2] - b[2]) > 4 * dev.primordia.core.voyage.FirstFlights.MARK_REACH && a[1] >= 30;
+        }
+        check("the marks are apart and over the roofs", apart);
+    }
+
     public static void main(String[] args) {
+        firstFlights();
         voyageIsAnActStage();
         pilotAndToolsNeedYourOwnCivilization();
         padRules();
@@ -846,15 +880,34 @@ public final class VoyageTests {
     }
 
     static void threats() {
-        int came = 0;
-        boolean same = true;
-        for (long day = 0; day < 4000; day++) {
-            var t = Threats.today(5, "town|hush", day, 0);
-            same &= t.equals(Threats.today(5, "town|hush", day, 0));
-            if (t.isPresent()) came++;
+        java.util.Set<String> bare = java.util.Set.of();
+        java.util.Set<Hazard> nothing = java.util.Set.of();
+        check("Hush's lack is air", PlanetRules.lacks(List.of(Hazard.NO_AIR), bare, nothing).equals(java.util.Optional.of(Hazard.NO_AIR)));
+        check("a shell on the head is enough there", PlanetRules.lacks(List.of(Hazard.NO_AIR), bare, java.util.Set.of(Hazard.NO_AIR)).isEmpty());
+        check("the worst covered first", PlanetRules.lacks(List.of(Hazard.NO_AIR, Hazard.HEAT), java.util.Set.of("primordia:swim"), nothing).equals(java.util.Optional.of(Hazard.HEAT)));
+        int[] came = new int[13];
+        boolean same = true, calm = true;
+        for (int n : new int[]{1, 2, 3, 6, 12}) {
+            Map<String, Long> founded = new java.util.HashMap<>();
+            for (int i = 0; i < n; i++) founded.put("hush#" + i, 0L);
+            long last = Long.MIN_VALUE / 2;
+            for (long day = 3; day < 8000; day++) {
+                var t = Threats.today(5, "town", day, founded, last, 1);
+                same &= t.equals(Threats.today(5, "town", day, founded, last, 1));
+                if (t.isEmpty()) continue;
+                calm &= day - last > Threats.CALM;
+                last = day;
+                came[n]++;
+            }
         }
-        check("a threat comes about one dawn in eight, and the day decides it", same && came > 350 && came < 650);
-        check("a new colony is left alone", Threats.today(5, "a", 12, 10).isEmpty() && Threats.today(5, "a", 10, 10).isEmpty());
+        check("a threat comes about one dawn in nine to a town with one colony, and the day decides it: " + came[1], same && came[1] > 780 && came[1] < 1000);
+        check("two colonies draw more, three more still: " + came[2] + ", " + came[3], came[2] > came[1] * 1.5 && came[3] > came[2] * 1.2);
+        check("six or twelve draw no more than three: a threat every three or four dawns at most: " + came[6], came[6] == came[3] && came[12] == came[3] && came[3] < 8000 / 3);
+        check("there is a calm day after each", calm);
+        check("a new colony is left alone", java.util.stream.LongStream.range(10, 13).allMatch(d -> Threats.today(5, "a", d, Map.of("x", 10L), Long.MIN_VALUE / 2, 1).isEmpty()));
+        boolean old = true;
+        for (long day = 10; day < 300; day++) old &= Threats.today(5, "a", day, Map.of("new", day - 1, "old", 0L), Long.MIN_VALUE / 2, 1).map(c -> c.colony().equals("old")).orElse(true);
+        check("a raid never falls on the new one in place of an old one", old);
         check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 2);
         check("a turret halves it and two stop it", Threats.loss(16, 1, false, 10) == 2 && Threats.loss(16, 2, false, 10) == 0 && Threats.loss(16, 2, true, 10) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
@@ -1192,6 +1245,20 @@ public final class VoyageTests {
             int rank = dev.primordia.core.voyage.Ranks.toolRank(p.id);
             check(p.id + " is locked in the editor by the rank that opens it", rank == 1 ? !p.unlock.startsWith("rank") : p.unlock.equals("rank" + rank));
         }
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT))
+            check(p.id + " asks for its badges, if badges open it", p.unlock.startsWith(ToolBadges.UNLOCK) == ToolBadges.NEEDS.containsKey(p.id)
+                    && (!ToolBadges.NEEDS.containsKey(p.id) || p.unlock.equals(ToolBadges.UNLOCK + p.id)));
+        check("five of a new species, or as many as fit", SpeciesMaking.fit(6, n -> n <= 45) == 5 && SpeciesMaking.fit(9, n -> n <= 20) == 2 && SpeciesMaking.fit(3, n -> false) == 0);
+        check("every badge a tool names is one, at a tier it has", ToolBadges.NEEDS.values().stream().flatMap(List::stream).allMatch(n -> Badges.get(n.badge()).isPresent() && n.tier() >= 1 && n.tier() <= Badges.TIERS));
+        check("either badge is enough, and none is not", ToolBadges.open("fireworks", b -> b.equals("job_done") ? 1 : 0) && ToolBadges.open("fireworks", b -> b.equals("star_charted") ? 1 : 0)
+                && !ToolBadges.open("fireworks", b -> 0) && !ToolBadges.open("world_wipe", b -> 1) && !ToolBadges.open("beam", b -> 3));
+        check("the editor says which", ShipRules.howFound(ShipPart.FIREWORKS).equals("Opens with the badge Hired hand, tier 1 or Stargazer, tier 1."));
+        check("each cheer ray does more than the last, and no tool takes more energy", FriendlyTools.cheer(ShipPart.SMALL_CHEER_RAY) < FriendlyTools.cheer(ShipPart.CHEER_RAY)
+                && FriendlyTools.cheer(ShipPart.CHEER_RAY) < FriendlyTools.cheer(ShipPart.GRAND_CHEER_RAY)
+                && ShipPart.of(ShipPart.Slot.BELT).stream().allMatch(p -> BeltRules.tool(p).energy() <= BeltRules.tool(ShipPart.CHEER_RAY).energy()));
+        check("the rings lie within their radius", FriendlyTools.rings().stream().allMatch(o -> Math.hypot(o[0], o[1]) <= FriendlyTools.RADIUS + 1.6));
+        check("a wipe takes thefts and frights, never a war or a kill", !FriendlyTools.EMPIRE_FORGETS.contains(EmpireDeeds.WAS_AT_WAR) && !FriendlyTools.CAMP_FORGETS.contains("kill")
+                && !FriendlyTools.CITY_FORGETS.contains("destroyed"));
         check("a belt slot can be emptied", four.withBelt(1, null).belt().equals(List.of(ShipPart.PULSE_CANNON, ShipPart.SEEKER, ShipPart.GROUND_BOMB)));
 
         check("the pilot does everything", BeltRules.mayUse(ShipPart.BEAM, true, 0, false) && BeltRules.mayUse(ShipPart.LIFT_BEAM, true, 0, false));

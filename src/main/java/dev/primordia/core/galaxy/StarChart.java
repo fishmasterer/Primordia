@@ -30,9 +30,10 @@ public final class StarChart {
      * @param by     who charted it first, and {@code day} when; "" if nobody is written down
      * @param people some team has seen a people there
      * @param sick   the sickness a planet there has, or ""
+     * @param gone   the planets there that were broken for good, by index
      */
     public record Row(int address, double x, double y, Star.Kind kind, String role, String name, String holder, int link, int[] worlds, int[] giants, String by, long day,
-                      boolean people, String sick) {
+                      boolean people, String sick, int[] gone) {
         public boolean charted() {
             return !name.isEmpty();
         }
@@ -67,6 +68,8 @@ public final class StarChart {
                 out.writeLong(r.day);
                 out.writeBoolean(r.people);
                 out.writeInt(words.get(r.sick));
+                out.writeByte(r.gone.length);
+                for (int g : r.gone) out.writeByte(g);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -87,7 +90,7 @@ public final class StarChart {
                 String role = words[in.readUnsignedByte()], holder = words[in.readUnsignedShort()];
                 Star.Kind k = Star.Kind.values()[kind & 0x7F];
                 if (kind >= 0) {
-                    out.add(new Row(address, x, y, k, role, "", holder, -1, new int[0], new int[0], "", 0, false, ""));
+                    out.add(new Row(address, x, y, k, role, "", holder, -1, new int[0], new int[0], "", 0, false, "", new int[0]));
                     continue;
                 }
                 String name = in.readUTF();
@@ -97,7 +100,13 @@ public final class StarChart {
                     some[which] = new int[in.readUnsignedByte()];
                     for (int j = 0; j < some[which].length; j++) some[which][j] = in.readInt();
                 }
-                out.add(new Row(address, x, y, k, role, name, holder, link, some[0], some[1], words[in.readInt()], in.readLong(), in.readBoolean(), words[in.readInt()]));
+                String by = words[in.readInt()];
+                long day = in.readLong();
+                boolean people = in.readBoolean();
+                String sick = words[in.readInt()];
+                int[] gone = new int[in.readUnsignedByte()];
+                for (int j = 0; j < gone.length; j++) gone[j] = in.readUnsignedByte();
+                out.add(new Row(address, x, y, k, role, name, holder, link, some[0], some[1], by, day, people, sick, gone));
             }
             return out;
         } catch (IOException e) {

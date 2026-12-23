@@ -159,6 +159,24 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         return super.canHitEntity(e) && mayHit(getOwner(), e);
     }
 
+    /** As vanilla's, but its seven puffs of spit are only for spit: with a beam held down they hid what you aimed at. */
+    @Override
+    public void recreateFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket msg) {
+        if (getType() != Primordia.BOLT.get() && getType() != Primordia.QUILL.get()) {
+            super.recreateFromPacket(msg);
+            return;
+        }
+        syncPacketPositionCodec(msg.getX(), msg.getY(), msg.getZ());
+        moveTo(msg.getX(), msg.getY(), msg.getZ());
+        setXRot(msg.getXRot());
+        setYRot(msg.getYRot());
+        setId(msg.getId());
+        setUUID(msg.getUUID());
+        Entity by = level().getEntity(msg.getData());
+        if (by != null) setOwner(by);
+        setDeltaMovement(msg.getXa(), msg.getYa(), msg.getZa());
+    }
+
     /** The sound of a Space part winding up. */
     public static net.minecraft.sounds.SoundEvent charge(Shot s) {
         return switch (s) {

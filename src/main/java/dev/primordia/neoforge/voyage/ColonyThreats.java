@@ -120,7 +120,22 @@ public final class ColonyThreats {
         List<UUID> members = members(server, o);
         if (!PrimordiaConfig.COLONY_FULL_STAKES.get() && !Climates.anyOnline(server, members)) return;
         if (!Climates.awake(server, o)) return;
-        Threats.today(server.overworld().getSeed(), Climates.landKey(o), today, o.founded(), Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE) ? dev.primordia.core.voyage.StagePower.RARER : 1).ifPresent(kind -> strike(server, o, kind));
+        // One roll for the whole town, which may name this colony.
+        Map<String, Long> founded = new HashMap<>();
+        for (Outpost x : Voyage.Data.get(server).outposts(o.town()).values()) if (Climates.awake(server, x)) founded.put(Climates.landKey(x), x.founded());
+        Threats.today(server.overworld().getSeed(), o.town().toString(), today, founded, lastTrouble(server, o.town()),
+                        Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PIRATES_B_GONE) ? dev.primordia.core.voyage.StagePower.RARER : 1)
+                .filter(c -> c.colony().equals(Climates.landKey(o))).ifPresent(c -> strike(server, o, c.kind()));
+    }
+
+    /** The day a town's colonies were last under threat, or a planet in its reach fell sick. */
+    static long lastTrouble(MinecraftServer server, UUID town) {
+        return Math.max(lastThreat(server, town), Sicknesses.lastStart(server, town));
+    }
+
+    /** The day a town's colonies were last under threat, or a very small number if never. */
+    static long lastThreat(MinecraftServer server, UUID town) {
+        return Voyage.Data.get(server).outposts(town).values().stream().mapToLong(Outpost::threat).filter(d -> d > 0).max().orElse(Long.MIN_VALUE / 2);
     }
 
     private static List<UUID> members(MinecraftServer server, Outpost o) {

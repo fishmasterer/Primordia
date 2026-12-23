@@ -150,6 +150,7 @@ public final class Voyage {
         Decks.register();
         DockPanel.register();
         UberTurrets.register();
+        Embassies.register();
         Voids.register(modBus);
         Hulks.register(modBus);
         Hunts.register(modBus);
@@ -186,6 +187,9 @@ public final class Voyage {
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
         PlanetGiants.register();
+        CreatureTools.register();
+        WorldBreaker.register();
+        StoryFlights.register();
         Finds.register();
         Deeds.register(modBus);
         Catalogues.register(modBus);
@@ -203,6 +207,7 @@ public final class Voyage {
                 e.accept(Decks.PLATE_ITEM.get());
                 e.accept(DockPanel.ITEM.get());
                 e.accept(UberTurrets.ITEM.get());
+                e.accept(Embassies.ITEM.get());
                 e.accept(Outposts.KIT.get());
                 for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM,
                         Terraform.WATER_PUMP_ITEM, Terraform.DRAIN_ITEM)) e.accept(d.get());
@@ -216,6 +221,7 @@ public final class Voyage {
                 e.accept(KILN_FIRE_ITEM.get());
                 e.accept(RELIC_CASE_ITEM.get());
                 e.accept(MONOLITH_ITEM.get());
+                e.accept(WorldBreaker.CHARGE.get());
                 e.accept(Lockers.LOCKER_ITEM.get());
             }
         });
@@ -403,8 +409,24 @@ public final class Voyage {
         p.server.getPlayerList().broadcastSystemMessage(Notify.text("voyage.moment.broadcast", p.getName().getString(), town)
                 .withStyle(net.minecraft.ChatFormatting.GOLD), false);
         p.serverLevel().sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2, p.getZ(), 60, 1.5, 2, 1.5, 0.1);
+        Notify.chat(p, Notify.Tone.HINT, "voyage.moment.goal", PlanetLife.kilnNeeds());
         dev.primordia.neoforge.stage.Transitions.award(p, LAUNCHED);
         Deeds.settle(p);
+    }
+
+    /** What a pilot at the helm, or a surveyor on a planet, is doing, for the prompts that help one who is stuck. */
+    public static Optional<dev.primordia.core.journal.SpacePrompts.Moment> promptMoment(ServerPlayer p) {
+        ShipEntity ship = Jumps.piloting(p).filter(s -> s.docked() == 0).orElse(null);
+        if (ship == null) {
+            boolean waymark = !(p.getVehicle() instanceof ShipEntity) && Planets.at(p.level()).filter(x -> x.life().hasWaymark()).isPresent()
+                    && p.getInventory().contains(s -> s.is(SURVEY_LENS.get())) && PlanetLife.waymarks(p) == 0;
+            return waymark ? Optional.of(new dev.primordia.core.journal.SpacePrompts.Moment(false, false, false, false, false, false, false, false, true)) : Optional.empty();
+        }
+        boolean space = dev.primordia.neoforge.voyage.space.Deep.is(p.level());
+        boolean school = StoryFlights.of(p).flatMap(dev.primordia.core.voyage.FirstFlights.State::at)
+                .filter(s -> s.ordinal() < dev.primordia.core.voyage.FirstFlights.Step.WRECK.ordinal()).isPresent();
+        return Optional.of(new dev.primordia.core.journal.SpacePrompts.Moment(true, ship.onGround(), dev.primordia.neoforge.voyage.space.Deep.leaves(p.level()), space,
+                dev.primordia.neoforge.voyage.space.Deep.courseOf(p).isPresent(), school, Jumps.drive(p) >= 2, Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED) > 0, false));
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */
@@ -414,6 +436,7 @@ public final class Voyage {
         boolean ship = Data.get(p.server).ship(p.getUUID()).map(r -> r.body() != null).orElse(false);
         boolean done = dev.primordia.neoforge.data.Evolution.get(p).stages().completed().contains(Stage.VOYAGE);
         return new dev.primordia.core.voyage.VoyageGuide.State(pad, ship,
+                p.getInventory().contains(s -> s.is(SURVEY_LENS.get())), Jumps.drive(p),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.PLANET_LANDED),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPECIES_SURVEYED),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED),
@@ -461,6 +484,8 @@ public final class Voyage {
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
             }
         });
+        // A new pilot's first flights come first, but for a sick planet.
+        StoryFlights.goal(p).ifPresent(g -> out.add(0, g));
         // A sick planet the town may cure comes first, wherever the pilot is.
         Sicknesses.forTown(p).ifPresent(s -> out.add(0, dev.primordia.core.voyage.VoyageGuide.sickStep(s)));
         return out;
@@ -554,6 +579,9 @@ public final class Voyage {
         for (int r = rank; r > 0; r--) out.add("rank" + r);
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith("rank") && dev.primordia.core.voyage.Ranks.allowsTool(rank, t.id)) out.add(t.unlock);
+        java.util.function.ToIntFunction<String> tier = badge -> dev.primordia.neoforge.voyage.Deeds.tier(server, who, badge);
+        for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
+            if (t.unlock.startsWith(dev.primordia.core.voyage.ToolBadges.UNLOCK) && dev.primordia.core.voyage.ToolBadges.open(t.id, tier)) out.add(t.unlock);
         return out;
     }
 
@@ -1094,6 +1122,10 @@ public final class Voyage {
         final Kiln.Record kiln = new Kiln.Record();
         /** Each team's relics (Spore parity C2). */
         final RelicHunt.Record relics = new RelicHunt.Record();
+        /** Broken planets, and what keeps one from being broken. */
+        final WorldBreaker.Record breaker = new WorldBreaker.Record();
+        /** Where each pilot stands with their first flights ({@link StoryFlights}); none for one who began before there were any. */
+        final Map<UUID, dev.primordia.core.voyage.FirstFlights.State> flights = new HashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -1118,6 +1150,10 @@ public final class Voyage {
         }
 
         /** The ship a player has out. */
+        public Optional<dev.primordia.core.voyage.FirstFlights.State> forTestsFlight(UUID player) {
+            return Optional.ofNullable(flights.get(player));
+        }
+
         /** The plots of players' ships, for tests. */
         public java.util.Set<Integer> forTestsPlots() {
             return java.util.Set.copyOf(plots.keySet());
@@ -1166,6 +1202,32 @@ public final class Voyage {
         final Map<UUID, Map<String, dev.primordia.core.voyage.Outpost>> outposts = new LinkedHashMap<>();
         /** Where each colony's Uber Turret stands, by the colony's key in {@link Climates#landKey}. */
         final Map<String, BlockPos> turrets = new java.util.TreeMap<>();
+        /** The giant an Enlarger last made on each world, by dimension. */
+        final Map<String, CreatureTools.Enlarged> enlarged = new java.util.TreeMap<>();
+        /** Which towns have set a planet's own species down there again, by planet|species: no other town ends it. */
+        final Map<String, java.util.Set<UUID>> setDown = new java.util.TreeMap<>();
+        /** Cheers and fireworks each people has had of each town today, by town|people|tool, and that day. */
+        final Map<String, Integer> cheers = new java.util.TreeMap<>();
+        long cheersDay;
+
+        public void forTestsNewDay() {
+            cheers.clear();
+        }
+
+        void setDown(@Nullable String planet, String species, UUID town) {
+            if (planet != null && !planet.isEmpty() && setDown.computeIfAbsent(planet + "|" + species, k -> new java.util.LinkedHashSet<>()).add(town)) setDirty();
+        }
+
+        /** Counts one more cheer today, unless there have been that many. */
+        public boolean cheer(String who, long day, int most) {
+            if (day != cheersDay) cheers.clear();
+            cheersDay = day;
+            if (cheers.getOrDefault(who, 0) >= most) return false;
+            cheers.merge(who, 1, Integer::sum);
+            setDirty();
+            return true;
+        }
+
         /** Deck plates each town has had for nothing ({@link Decks}). */
         final Map<UUID, Integer> plates = new HashMap<>();
         /** What the colony routes have brought each town and its pad hasn't yet put in a chest, by item id. */
@@ -1450,6 +1512,45 @@ public final class Voyage {
             CompoundTag ut = new CompoundTag();
             turrets.forEach((k, at) -> ut.putLong(k, at.asLong()));
             tag.put("UberTurrets", ut);
+            if (!breaker.isEmpty()) tag.put("Breaker", breaker.write());
+            if (!flights.isEmpty()) {
+                CompoundTag fs = new CompoundTag();
+                flights.forEach((who, s) -> {
+                    CompoundTag x = new CompoundTag();
+                    x.putInt("Step", s.step());
+                    x.putInt("Done", s.done());
+                    x.putString("Place", s.place());
+                    x.putInt("Star", s.star());
+                    fs.put(who.toString(), x);
+                });
+                tag.put("Flights", fs);
+            }
+            if (!enlarged.isEmpty()) {
+                CompoundTag en = new CompoundTag();
+                enlarged.forEach((k, e) -> {
+                    CompoundTag x = new CompoundTag();
+                    x.putUUID("Id", e.giant());
+                    x.putLong("Day", e.day());
+                    x.putBoolean("Dead", e.dead());
+                    en.put(k, x);
+                });
+                tag.put("Enlarged", en);
+            }
+            if (!setDown.isEmpty()) {
+                CompoundTag sd = new CompoundTag();
+                setDown.forEach((k, towns) -> {
+                    ListTag l = new ListTag();
+                    towns.forEach(t -> l.add(net.minecraft.nbt.NbtUtils.createUUID(t)));
+                    sd.put(k, l);
+                });
+                tag.put("SetDown", sd);
+            }
+            if (!cheers.isEmpty()) {
+                CompoundTag ch = new CompoundTag();
+                cheers.forEach(ch::putInt);
+                tag.put("Cheers", ch);
+                tag.putLong("CheersDay", cheersDay);
+            }
             tag.put("Climates", Climates.write(climates));
             CompoundTag dp = new CompoundTag();
             depots.forEach((town, m) -> {
@@ -1521,6 +1622,21 @@ public final class Voyage {
                     d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.key(), o));
             CompoundTag ut = tag.getCompound("UberTurrets");
             for (String k : ut.getAllKeys()) d.turrets.put(k, BlockPos.of(ut.getLong(k)));
+            d.breaker.read(tag.getCompound("Breaker"));
+            CompoundTag fs = tag.getCompound("Flights");
+            for (String k : fs.getAllKeys()) {
+                CompoundTag x = fs.getCompound(k);
+                d.flights.put(UUID.fromString(k), new dev.primordia.core.voyage.FirstFlights.State(x.getInt("Step"), x.getInt("Done"), x.getString("Place"), x.getInt("Star")));
+            }
+            CompoundTag en = tag.getCompound("Enlarged");
+            for (String k : en.getAllKeys())
+                if (en.getCompound(k).hasUUID("Id")) d.enlarged.put(k, new CreatureTools.Enlarged(en.getCompound(k).getUUID("Id"), en.getCompound(k).getLong("Day"), en.getCompound(k).getBoolean("Dead")));
+            CompoundTag sd = tag.getCompound("SetDown");
+            for (String k : sd.getAllKeys())
+                for (Tag t : sd.getList(k, Tag.TAG_INT_ARRAY)) d.setDown.computeIfAbsent(k, x -> new java.util.LinkedHashSet<>()).add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+            CompoundTag ch = tag.getCompound("Cheers");
+            for (String k : ch.getAllKeys()) d.cheers.put(k, ch.getInt(k));
+            d.cheersDay = tag.getLong("CheersDay");
             Climates.read(tag.getList("Climates", Tag.TAG_COMPOUND), d.climates);
             CompoundTag dp = tag.getCompound("Depots");
             for (String k : dp.getAllKeys()) {

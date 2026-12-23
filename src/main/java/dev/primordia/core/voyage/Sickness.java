@@ -30,6 +30,8 @@ public final class Sickness {
     public static final int LASTS = 4;
     /** Days at least between the start of one sickness in a town's reach and the next. */
     public static final int GAP = 3;
+    /** Planets one of a town with no colony must have landed on before any falls sick for it. */
+    public static final int LANDINGS = 3;
     /** One dawn in this many, once the gap is over, a planet in reach falls sick. */
     public static final int ONE_IN = 3;
     /** What curing it pays: DNA and money to whoever destroys the last one, and the size of the job done that whoever holds the star hears of. */

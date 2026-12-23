@@ -357,6 +357,7 @@ public final class PlanetLife {
         }
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.WAYMARK);
         if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
         if (RelicHunt.lens(p, here.get().getKey(), false)) return; // standing on a buried relic brings it up
         // A camp not yet seen comes first: people are the news of a planet.
@@ -442,7 +443,7 @@ public final class PlanetLife {
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
-            if (player instanceof ServerPlayer p) {
+            if (player instanceof ServerPlayer p && !StoryFlights.scan(p, dev.primordia.core.voyage.FirstFlights.LENS)) {
                 Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), end = eye.add(look.scale(SurveyRules.LENS_RANGE));
                 EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, p, eye, end, new AABB(eye, end).inflate(1),
                         e -> e instanceof CreatureEntity && e.isAlive() && p.hasLineOfSight(e));

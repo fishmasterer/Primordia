@@ -363,6 +363,7 @@ public final class Sculpting {
     /** Makes one column {@code to} high, with fluid standing on it up to {@code water}. It has been checked. */
     private static void set(Scene s, LevelChunk chunk, int x, int z, int y, int to, int water, BlockState fluid) {
         ServerLevel level = s.level;
+        WorldBreaker.built(level);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockState top = chunk.getBlockState(pos.set(x, y, z)), cover = chunk.getBlockState(pos.set(x, y + 1, z));
         for (int u = y + 1; u <= Math.max(y, to) + 2; u++) {

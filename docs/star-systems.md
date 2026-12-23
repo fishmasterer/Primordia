@@ -38,3 +38,8 @@ holds a print of all of them (`DeepTests.PRINT`): once a release has them, that 
 
 - Moons round rocky planets are only in the sky, as before.
 - Empires don't settle moons, and no people live on the worlds that were added.
+
+## Broken planets
+
+The World breaker takes added planets and moons as it takes the rest. A planet's rubble goes round the sun as a belt where there
+was none, if that ring runs into nothing; what goes round a giant leaves no belt.

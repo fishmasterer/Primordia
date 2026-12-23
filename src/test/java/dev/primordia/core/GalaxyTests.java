@@ -349,7 +349,7 @@ public final class GalaxyTests {
         for (Star s : g.stars()) {
             boolean been = s.address() % 10 < 3;
             rows.add(new dev.primordia.core.galaxy.StarChart.Row(s.address(), s.x(), s.y(), s.kind(), s.role().id, been ? s.name() : "", s.address() % 3 == 0 ? "primordia:realm_r" + s.address() : "",
-                    been ? s.link() : -1, been ? dev.primordia.core.galaxy.StarSystem.of(s).packWorlds() : new int[0], been ? dev.primordia.core.galaxy.StarSystem.of(s).packGiants() : new int[0], been && s.address() % 2 == 0 ? "Alex" : "", been ? 41 : 0, been && s.address() % 7 == 0, been && s.address() % 11 == 0 ? "Rot" : ""));
+                    been ? s.link() : -1, been ? dev.primordia.core.galaxy.StarSystem.of(s).packWorlds() : new int[0], been ? dev.primordia.core.galaxy.StarSystem.of(s).packGiants() : new int[0], been && s.address() % 2 == 0 ? "Alex" : "", been ? 41 : 0, been && s.address() % 7 == 0, been && s.address() % 11 == 0 ? "Rot" : "", been && s.address() % 5 == 0 ? new int[]{0, 2} : new int[0]));
         }
         byte[] sent = dev.primordia.core.galaxy.StarChart.write(rows);
         var back = dev.primordia.core.galaxy.StarChart.read(sent);
@@ -358,7 +358,8 @@ public final class GalaxyTests {
             var a = rows.get(i);
             var b = back.get(i);
             same = a.address() == b.address() && a.x() == b.x() && a.y() == b.y() && a.kind() == b.kind() && a.role().equals(b.role()) && a.name().equals(b.name()) && a.holder().equals(b.holder())
-                    && a.link() == b.link() && java.util.Arrays.equals(a.worlds(), b.worlds()) && java.util.Arrays.equals(a.giants(), b.giants()) && a.by().equals(b.by()) && (!a.charted() || a.day() == b.day()) && a.people() == b.people() && a.sick().equals(b.sick());
+                    && a.link() == b.link() && java.util.Arrays.equals(a.worlds(), b.worlds()) && java.util.Arrays.equals(a.giants(), b.giants()) && a.by().equals(b.by()) && (!a.charted() || a.day() == b.day()) && a.people() == b.people() && a.sick().equals(b.sick())
+                    && java.util.Arrays.equals(a.gone(), b.gone());
         }
         check("the whole galaxy arrives on the map as it was sent", same);
         check("in few bytes a star (" + sent.length / rows.size() + ")", sent.length < 64 * rows.size());

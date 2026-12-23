@@ -75,6 +75,8 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
     /** A ring of asteroids: how far out its middle is, and how far it reaches to each side and up and down. */
     public record Belt(double radius, double half, double tall) {}
 
+    private static final double BELT = 34;
+
     /** A story planet as its file places it: which orbit it asks for, its bearing in degrees, and its gravity. */
     public record Place(String id, String name, int orbit, int angle, double gravity) {}
 
@@ -100,6 +102,14 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
 
     /** What is round a star. {@code story} are the planets with a file that belong to it. */
     public static SystemLayout of(Star star, List<Place> story) {
+        return of(star, story, Set.of());
+    }
+
+    /**
+     * What is round a star some of whose planets were broken (WorldBreaking), by their index: nothing is where they
+     * were, everything else is where it was, and where there was no belt their rubble makes one.
+     */
+    public static SystemLayout of(Star star, List<Place> story, Set<Integer> gone) {
         double mx = middleX(star.address()), mz = middleZ(star.address());
         long seed = seed(star);
         List<Body> out = new ArrayList<>();
@@ -119,13 +129,30 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
             int orbit = free(taken, p.orbit() > 0 ? p.orbit() : 1);
             out.add(ball(Kind.STORY, p.id(), -1, p.name(), mx, mz, orbit, p.angle(), size(p.gravity()), mix(seed + p.id().hashCode())));
         }
-        for (StarSystem.World w : system.worlds())
+        for (StarSystem.World w : system.worlds()) if (!gone.contains(w.stub().index()))
             out.add(new Body(Kind.GENERATED, new PlanetId(Integer.toString(star.address()), w.stub().index()).dimension(), w.stub().index(), "", mx + w.x(), w.y(), mz + w.z(), w.radius(), w.stub().seed()));
         for (int i = 0; i < system.giants().size(); i++) {
             StarSystem.Giant g = system.giants().get(i);
             out.add(new Body(Kind.GIANT, "", -1, star.name() + " " + StarSystem.letter(i), mx + g.x(), g.y(), mz + g.z(), g.radius(), g.seed()));
         }
-        return new SystemLayout(star.address(), out, belt(star));
+        return new SystemLayout(star.address(), out, belt(star).or(() -> rubble(system, gone)));
+    }
+
+    /** What is left of a broken planet goes round its sun as a belt. A giant holds on to what was beside it, and a ring that would run into another body is no belt. */
+    private static Optional<Belt> rubble(StarSystem system, Set<Integer> gone) {
+        for (int i = system.worlds().size() - 1; i >= 0; i--) {
+            StarSystem.World w = system.worlds().get(i);
+            if (!gone.contains(w.stub().index()) || w.giant() >= 0) continue;
+            double ring = Math.hypot(w.x(), w.z());
+            boolean clear = system.worlds().stream().allMatch(o -> o == w || gone.contains(o.stub().index()) || clear(ring, o.x(), o.z(), o.radius()))
+                    && system.giants().stream().allMatch(g -> clear(ring, g.x(), g.z(), g.radius()));
+            if (clear) return Optional.of(new Belt(ring, BELT, 20));
+        }
+        return Optional.empty();
+    }
+
+    private static boolean clear(double ring, double x, double z, double radius) {
+        return Math.abs(Math.hypot(x, z) - ring) > radius + BELT;
     }
 
     /** Young stars are still in their dust; other suns roll for a belt. It lies between two orbits, clear of both. */
@@ -134,7 +161,7 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
         long seed = seed(star);
         if (star.kind() != Star.Kind.YOUNG && unit(mix(seed + 2)) >= 0.4) return Optional.empty();
         int inside = 1 + (int) (unit(mix(seed + 3)) * 5);
-        return Optional.of(new Belt(orbit(inside) + STEP / 2, 34, 20));
+        return Optional.of(new Belt(orbit(inside) + STEP / 2, BELT, 20));
     }
 
     /** How big a generated planet's ball is, and how far over or under the plane any planet is. */

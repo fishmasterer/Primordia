@@ -118,7 +118,10 @@ public final class PlanetCitizens {
             RivalCityWorld.townsfolk(level, folk, time(level));
             return;
         }
-        if (mood.how() == CityRules.Welcome.CROWD && mood.ship() != null && level.getEntity(mood.ship()) instanceof ShipEntity ship) stare(level, folk, ship);
+        if (mood.how() == CityRules.Welcome.CROWD && mood.ship() != null && level.getEntity(mood.ship()) instanceof ShipEntity ship) {
+            stare(level, folk, ship);
+            if (mood.at() != null) worship(folk, mood.at());
+        }
         else indoors(level, folk);
     }
 
@@ -139,6 +142,17 @@ public final class PlanetCitizens {
             if (level.getRandom().nextInt(6) != 0 || !e.onGround()) continue;
             e.getJumpControl().jump();
             level.sendParticles(ParticleTypes.NOTE, e.getX(), e.getY() + e.getBbHeight() + 0.4, e.getZ(), 1, 0, 0, 0, 1);
+        }
+    }
+
+    /** Everyone who came out goes to stand round a place, a few steps from its middle. */
+    private static void worship(Folk f, Vec3 at) {
+        for (CreatureEntity e : f.out().values()) {
+            double far = Math.hypot(e.getX() - at.x, e.getZ() - at.z);
+            e.getLookControl().setLookAt(at);
+            if (far <= dev.primordia.core.voyage.FriendlyTools.RADIUS) continue;
+            e.restrictTo(BlockPos.containing(at), dev.primordia.core.voyage.FriendlyTools.RADIUS);
+            e.getNavigation().moveTo(at.x, at.y, at.z, 1.1);
         }
     }
 

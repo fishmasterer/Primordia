@@ -523,6 +523,7 @@ public final class PlanetPeoples {
             if (city.isPresent() && e.getPlayer().isPresent()) {
                 String tm = team(c.getServer(), e.getPlayer().get().getUUID());
                 CityVisits.remember(c.getServer(), planet, city.get().index(), tm, PeopleMemory.ABDUCTED, 1);
+                of(c.getServer(), planet).ifPresent(p -> EmpireCities.felt(c.getServer(), p, city.get(), tm, dev.primordia.core.voyage.EmpireDeeds.CITIZEN_TAKEN));
                 if (c.level() instanceof ServerLevel l) of(c.getServer(), planet).ifPresent(p -> PlanetCities.alarm(l, p, city.get(), tm));
             }
             return;
@@ -619,6 +620,11 @@ public final class PlanetPeoples {
 
     public static void forTestsPut(MinecraftServer server, PlanetPeople p) {
         put(server, p);
+    }
+
+    /** The planet is gone, and its people with it. */
+    public static void forget(MinecraftServer server, String planet) {
+        PlanetPeoplesData.get(server).remove(planet);
     }
 
     public static void forTestsForget(MinecraftServer server, String planet) {
