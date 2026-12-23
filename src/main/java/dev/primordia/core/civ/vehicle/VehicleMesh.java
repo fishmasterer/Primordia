@@ -513,17 +513,19 @@ public final class VehicleMesh {
 
         void ram() {
             double eave = deck + 1.2, ridge = deck + 1.62, w = hw + 0.12;
+            // A boat narrows to its ends: its roof is shorter, on posts that stand on the hull.
+            double post = sea ? hl * 0.55 : hl - 0.18, px = sea ? width(0.55) - 0.04 : hw - 0.06, len = sea ? hl * 0.65 : hl;
             for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
-                box(sx * (hw - 0.06), deck + 0.6, sz * (hl - 0.18), 0.05, 0.6, 0.05, Role.DARK_WOOD);
+                box(sx * px, deck + 0.6, sz * post, 0.05, 0.6, 0.05, Role.DARK_WOOD);
             for (int sz = -1; sz <= 1; sz += 2) box(0, eave, sz * hl * 0.4, hw, 0.04, 0.04, Role.DARK_WOOD);
             Role roof = !d.on(Mount.SIDES).isEmpty() && d.on(Mount.SIDES).get(0).plating() ? plateRole(Mount.SIDES)
                     : d.looks().at(VehicleLooks.Anchor.TOP) == VehicleLooks.Trim.AWNING ? Role.CLOTH : Role.PAINT;
             for (int sx = -1; sx <= 1; sx += 2) {
                 double a = Math.atan2(ridge - eave, -sx * w);
                 double cx = sx * w / 2, cy = (eave + ridge) / 2, half = Math.hypot(w, ridge - eave) / 2;
-                box(cx, cy, 0, half, 0.035, hl + 0.12, roof, 0, a);
+                box(cx, cy, 0, half, 0.035, len + 0.12, roof, 0, a);
             }
-            box(0, ridge + 0.03, 0, 0.06, 0.05, hl + 0.16, Role.DARK_WOOD);
+            box(0, ridge + 0.03, 0, 0.06, 0.05, len + 0.16, Role.DARK_WOOD);
             // The log, slung on ropes, banded and iron-headed. Each strike draws it back and drives it forward.
             double swing = moving ? Math.sin(t * 0.2) * 0.06 : 0;
             if (arm > 0) swing = arm < 0.7 ? -0.4 * arm / 0.7 : -0.4 + 0.65 * (arm - 0.7) / 0.3;

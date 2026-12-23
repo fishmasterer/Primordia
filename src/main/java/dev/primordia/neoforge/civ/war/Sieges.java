@@ -148,6 +148,10 @@ public final class Sieges {
         /** What the camp's crews are assembling. */
         final List<SiegeCamp.Build> builds = new ArrayList<>();
 
+        /** Whether the water round the city has been looked at, and the harbour it makes, if any. */
+        boolean surveyed;
+        dev.primordia.core.civ.war.HarbourRules.Harbour harbour;
+
         EngineRules.State engine(String key) {
             return engines.getOrDefault(key, EngineRules.State.FRESH);
         }
@@ -241,6 +245,7 @@ public final class Sieges {
                 });
                 t.put("Engines", engines);
                 t.put("Builds", SiegeCamp.save(s.builds));
+                if (s.surveyed) t.putIntArray("Harbour", s.harbour == null ? new int[0] : new int[]{s.harbour.gate().ordinal(), s.harbour.docks(), s.harbour.quay()});
                 l.add(t);
             }
             tag.put("Sieges", l);
@@ -271,6 +276,9 @@ public final class Sieges {
                     s.setEngine(e.getString("At"), new EngineRules.State(e.getInt("Hits"), e.getLong("SilentUntil"), e.getInt("Mended")));
                 }
                 s.builds.addAll(SiegeCamp.load(t.getList("Builds", Tag.TAG_COMPOUND)));
+                s.surveyed = t.contains("Harbour", Tag.TAG_INT_ARRAY);
+                int[] h = t.getIntArray("Harbour");
+                if (h.length == 3) s.harbour = new dev.primordia.core.civ.war.HarbourRules.Harbour(SiegeRules.Gate.values()[Math.floorMod(h[0], 4)], h[1], h[2]);
                 d.sieges.put(s.city, s);
             }
             return d;
@@ -293,6 +301,10 @@ public final class Sieges {
         UUID sortie;
         long strikeAt;
         boolean sortieDone;
+        /** The harbour's patrol skiffs (memory-only, as the wagon is) with when each may strike again, whether they have been out tonight, and the chain. */
+        final Map<UUID, Long> patrol = new LinkedHashMap<>();
+        boolean patrolDone;
+        final List<UUID> chain = new ArrayList<>();
         /** This second: a crewed war vehicle stands in the square (memory-only). */
         boolean strongPoint;
         boolean spawned, gatesShut, rallied, yielded;
@@ -314,7 +326,7 @@ public final class Sieges {
     /** What a night has done so far, as saved: the inner gates, winches and rams, the bell, the sally, the relief, the payoff. */
     public record NightSave(List<Integer> winch, List<Double> inner, List<Integer> innerWinch, List<Boolean> innerOpen, List<Long> ramUntil,
                             long catapultUntil, boolean rallied, boolean yielded, int garrison, int bellTicks, int sallyTicks,
-                            boolean secondBell, boolean reliefDone, long payoff, long reliefAt, boolean sortieDone) {
+                            boolean secondBell, boolean reliefDone, long payoff, long reliefAt, int out) {
         static NightSave of(Night n) {
             List<Integer> winch = new ArrayList<>(), innerWinch = new ArrayList<>();
             List<Double> inner = new ArrayList<>();
@@ -328,7 +340,7 @@ public final class Sieges {
                 ram.add(n.ramUntil[i]);
             }
             return new NightSave(List.copyOf(winch), List.copyOf(inner), List.copyOf(innerWinch), List.copyOf(open), List.copyOf(ram),
-                    n.catapultUntil, n.rallied, n.yielded, n.garrison, n.bellTicks, n.sallyTicks, n.secondBell, n.reliefDone, n.payoff, n.reliefAt, n.sortieDone);
+                    n.catapultUntil, n.rallied, n.yielded, n.garrison, n.bellTicks, n.sallyTicks, n.secondBell, n.reliefDone, n.payoff, n.reliefAt, (n.sortieDone ? 1 : 0) | (n.patrolDone ? 2 : 0));
         }
 
         void into(Night n) {
@@ -349,7 +361,8 @@ public final class Sieges {
             n.reliefDone = reliefDone;
             n.payoff = payoff;
             n.reliefAt = reliefAt;
-            n.sortieDone = sortieDone;
+            n.sortieDone = (out & 1) != 0;
+            n.patrolDone = (out & 2) != 0;
         }
 
         private static <A> A at(List<A> l, int i, A fallback) {
@@ -380,7 +393,8 @@ public final class Sieges {
                 f(com.mojang.serialization.Codec.BOOL, "ReliefDone", false).forGetter(NightSave::reliefDone),
                 f(com.mojang.serialization.Codec.LONG, "Payoff", 0L).forGetter(NightSave::payoff),
                 f(com.mojang.serialization.Codec.LONG, "ReliefAt", 0L).forGetter(NightSave::reliefAt),
-                dev.primordia.neoforge.save.WorldCodecs.flag("SortieDone").forGetter(NightSave::sortieDone)
+                // Which of the wagon and the skiffs have been out: one field, since a codec group holds no more than 16.
+                dev.primordia.neoforge.save.WorldCodecs.optional(com.mojang.serialization.Codec.INT, "Out").xmap(o -> o.orElse(0), v -> v == 0 ? Optional.<Integer>empty() : Optional.of(v)).forGetter(NightSave::out)
         ).apply(i, NightSave::new));
         static final com.mojang.serialization.Codec<Map<UUID, NightSave>> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.<Map<UUID, NightSave>>create(i -> i.group(
                 f(dev.primordia.neoforge.save.WorldCodecs.map(dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT, NIGHT), "Nights", Map.of()).forGetter(m -> m)
@@ -618,6 +632,7 @@ public final class Sieges {
         }
         RivalCity c = city.get();
         SiegeCamp.tick(level, s);
+        Harbours.look(level, s, Geo.of(server, c));
         if (s.phase == SiegeRules.Phase.DECLARED) {
             if (night) open(server, level, s, c, town.get());
             else {
@@ -650,6 +665,7 @@ public final class Sieges {
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
         tell(server, t, Notify.text("civ.sieges.dusk_siege_opens_bell", c.name()).withStyle(ChatFormatting.GOLD));
         long engines = CityEngines.places(s, c, g).stream().filter(p -> !s.engine(p.key()).out()).count();
+        if (s.harbour != null) tell(server, t, Notify.text("civ.sieges.harbour_chain", c.name(), s.harbour.gate().name().toLowerCase()).withStyle(ChatFormatting.GOLD));
         if (engines > 0) tell(server, t, Notify.text("civ.sieges.engines_stand", c.name(), engines).withStyle(ChatFormatting.RED));
     }
 
@@ -690,7 +706,9 @@ public final class Sieges {
         }
         CityGuards.recover(level, n, now);
         CityEngines.tick(level, s, g, n, now);
+        Harbours.chain(level, s, g, n);
         if (n.spawned) Sortie.tick(level, s, c, t, g, n, now);
+        if (n.spawned) Harbours.patrol(level, s, c, t, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
@@ -1168,10 +1186,10 @@ public final class Sieges {
         return true;
     }
 
-    /** Whether a war wagon belongs to a night of siege going on now. */
+    /** Whether a war wagon or a patrol skiff belongs to a night of siege going on now. */
     public static boolean isSortie(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
         Night n = v.sortie() == null ? null : nights.get().get(v.sortie());
-        return n != null && v.getUUID().equals(n.sortie);
+        return n != null && (v.getUUID().equals(n.sortie) || n.patrol.containsKey(v.getUUID()));
     }
 
     /** Whether a town's bolt thrower, worked by {@code by}, may shoot at {@code e}: who it fights here and now. */

@@ -373,6 +373,7 @@ final class CityGuards {
         n.guards.clear();
         CityEngines.lower(level, n);
         Sortie.end(level, n);
+        Harbours.end(level, n);
     }
 
     static List<CreatureEntity> all(ServerLevel level, Sieges.Night n) {
