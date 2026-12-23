@@ -6,6 +6,7 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.voyage.ship.ShipAnim.On;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -80,6 +81,10 @@ public class VehicleEntity extends LivingEntity {
     public int sinceThrow = 100;
     /** Client: ticks since the ram last struck, for the log's swing. */
     public int sinceRam = 100;
+    /** Client: what its moving parts do, for one built from parts. */
+    public final dev.primordia.core.voyage.ship.ShipAnim.Running rig = new dev.primordia.core.voyage.ship.ShipAnim.Running();
+    /** Where each rider sits on one built from parts, or empty. */
+    private List<double[]> seats = List.of();
     /** Server: the design a refit turns it into, and the game time it's done. */
     @Nullable private VehicleDesign refitTo;
     private long refitDone;
@@ -199,6 +204,7 @@ public class VehicleEntity extends LivingEntity {
 
     private void applyStats(boolean fresh) {
         stats = VehicleRules.stats(design);
+        seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(stats.hull());
         var step = getAttribute(Attributes.STEP_HEIGHT);
@@ -225,6 +231,10 @@ public class VehicleEntity extends LivingEntity {
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
+        if (design != null && design.frame() != null) {
+            var box = dev.primordia.core.civ.vehicle.FrameStats.box(design.frame().layout());
+            return EntityDimensions.scalable((float) box.wide(), (float) box.tall());
+        }
         return switch (design == null ? VehiclePart.CART : design.chassis()) {
             case WAGON -> EntityDimensions.scalable(2.2f, 1.3f);
             case SKIFF -> EntityDimensions.scalable(1.6f, 0.8f);
@@ -408,6 +418,10 @@ public class VehicleEntity extends LivingEntity {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
         int i = Math.max(0, getPassengers().indexOf(passenger));
+        if (!seats.isEmpty()) {
+            double[] at = seats.get(Math.min(i, seats.size() - 1));
+            return new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        }
         var f = dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis());
         // Driver at the front, then pairs behind.
         double z = i == 0 ? f.hl() - 0.35 : f.hl() - 0.35 - ((i + 1) / 2) * 0.9;
@@ -527,6 +541,7 @@ public class VehicleEntity extends LivingEntity {
         if (level().isClientSide) {
             sinceThrow++;
             sinceRam++;
+            if (design.frame() != null) moveParts();
             return;
         }
         if (refitTo != null) {
@@ -548,6 +563,32 @@ public class VehicleEntity extends LivingEntity {
         }
         if (stats.boltThrower() && !knockedOut() && reload == 0 && !getPassengers().isEmpty())
             reload = BoltThrowers.shoot((ServerLevel) level(), this) ? dev.primordia.core.civ.vehicle.SiegeHooks.BOLT_RELOAD_TICKS : 5;
+    }
+
+    /** Client: tells its moving parts what it is doing. */
+    private void moveParts() {
+        double yaw = getYRot() * Mth.DEG_TO_RAD, along = (getX() - xo) * -Math.sin(yaw) + (getZ() - zo) * Math.cos(yaw);
+        // At all of it a wheel turns as fast as the ground goes by.
+        double share = knockedOut() ? 0 : along * 20 / 6.6;
+        rig.tell(On.SPEED, share);
+        rig.tell(On.THROTTLE, Math.abs(share));
+        stroke += Math.min(1, Math.abs(share)) * 0.35;
+        rig.tell(On.DRIFT, Math.sin(stroke) * Math.min(1, Math.abs(share) * 3));
+        rig.tell(On.TURN, Mth.wrapDegrees(getYRot() - lastYaw) / 4);
+        rig.tell(On.AIM, stats.boltThrower() && getFirstPassenger() != null ? Mth.wrapDegrees(getFirstPassenger().getYHeadRot() - getYRot()) / 180 : 0);
+        // A throw takes 4 ticks and the arm comes slowly back; a ram draws back and drives home.
+        double arm = stats.ram() ? sinceRam < 20 ? Math.sin(Math.PI * sinceRam / 20.0) : 0 : sinceThrow > 20 ? Math.max(0, 1 - (sinceThrow - 20) / 40.0) : Math.min(1, sinceThrow / 4.0);
+        rig.tell(On.SPOOL, arm);
+        rig.tell(On.ENERGY, 1);
+        rig.tick();
+    }
+
+    private double stroke;
+
+    /** What is built from parts may reach well past the box it moves as. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return design.frame() == null ? super.getBoundingBoxForCulling() : getBoundingBox().inflate(3, 3, 3);
     }
 
     @Override

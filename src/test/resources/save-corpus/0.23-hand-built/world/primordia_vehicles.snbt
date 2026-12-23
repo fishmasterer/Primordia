@@ -1,0 +1,16 @@
+{
+    Towns: [
+        {
+            Book: [
+                "v2|Old cart|cart|wheels@under,cargo_crate@deck|9c6b3c|e8dcc0|1|lantern@front"
+            ],
+            Fleet: [
+                {
+                    Id: [I; 1166364915, -14072300, -1759840982, 600484971],
+                    Name: "Old cart"
+                }
+            ],
+            Town: [I; -531458542, -1354938488, -1114342375, -1205640406]
+        }
+    ]
+}

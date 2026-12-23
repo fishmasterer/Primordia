@@ -242,7 +242,7 @@ public final class Vehicles {
     }
 
     /** A Workshop screen action. Everything is checked again here. */
-    static void action(ServerPlayer p, BlockPos pos, int action, String encoded) {
+    public static void action(ServerPlayer p, BlockPos pos, int action, String encoded) {
         if (p.distanceToSqr(pos.getCenter()) > REACH * REACH) return;
         if (!(p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be)) return;
         Optional<String> no = refusal(p);
@@ -642,21 +642,50 @@ public final class Vehicles {
         return true;
     }
 
-    /** Each town's parked Banner masts: +3 loyalty a day to each city within 64 blocks, once per town and city. */
+    /**
+     * Each town's parked Banner masts, horns and stages: loyalty a day to each city within 64 blocks, once per town and
+     * city, by the vehicle there that brings the most.
+     */
     public static void bannerMasts(MinecraftServer server) {
         Set<String> done = new HashSet<>();
-        for (ServerLevel level : server.getAllLevels())
-            for (VehicleEntity v : level.getEntities(VEHICLE.get(), e -> e.stats().bannerMast())) bannerMast(level, v, done);
+        for (ServerLevel level : server.getAllLevels()) {
+            List<VehicleEntity> all = new ArrayList<>(level.getEntities(VEHICLE.get(), e -> sway(e) > 0));
+            all.sort(java.util.Comparator.comparingInt((VehicleEntity v) -> -sway(v)));
+            for (VehicleEntity v : all) bannerMast(level, v, done);
+        }
     }
 
-    /** One parked Banner mast's day. Returns the loyalty it added. {@code done} holds the town and city pairs already paid. */
+    /** The loyalty a day a vehicle brings where it is parked: its Banner mast's and its voice's. */
+    public static int sway(VehicleEntity v) {
+        return (v.stats().bannerMast() ? BANNER_LOYALTY : 0) + v.stats().voice();
+    }
+
+    /** Which of a town's posts have one of its tap rigs parked by them now. */
+    public static java.util.function.Predicate<dev.primordia.core.civ.ClaimNodes.Post> tapped(MinecraftServer server, UUID town,
+                                                                                               java.util.Collection<dev.primordia.core.civ.ClaimNodes.Post> posts) {
+        if (posts.isEmpty() || VehicleSavedData.get(server).fleet(town).isEmpty()) return p -> false;
+        Map<String, List<VehicleEntity>> rigs = new HashMap<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            List<VehicleEntity> some = new ArrayList<>(level.getEntities(VEHICLE.get(), v -> town.equals(v.town()) && !v.knockedOut() && !v.refitting() && v.getControllingPassenger() == null
+                    && v.design().frame() != null && dev.primordia.core.civ.vehicle.FrameStats.taps(v.design().frame().layout())));
+            if (!some.isEmpty()) rigs.put(level.dimension().location().toString(), some);
+        }
+        // A rig works the one post it is nearest.
+        Set<UUID> on = new HashSet<>();
+        rigs.forEach((dim, some) -> some.forEach(v -> posts.stream().filter(p -> p.dim().equals(dim)
+                        && v.distanceToSqr(p.x() + 0.5, p.y(), p.z() + 0.5) <= dev.primordia.core.civ.ClaimNodes.RIG_RANGE * dev.primordia.core.civ.ClaimNodes.RIG_RANGE)
+                .min(java.util.Comparator.comparingDouble(p -> v.distanceToSqr(p.x() + 0.5, p.y(), p.z() + 0.5))).ifPresent(p -> on.add(p.id()))));
+        return p -> on.contains(p.id());
+    }
+
+    /** One parked vehicle's day of loyalty. Returns the loyalty it added. {@code done} holds the town and city pairs already paid. */
     public static int bannerMast(ServerLevel level, VehicleEntity v, Set<String> done) {
-        if (!v.stats().bannerMast() || v.knockedOut() || v.town() == null || v.getControllingPassenger() != null) return 0;
+        if (sway(v) == 0 || v.knockedOut() || v.town() == null || v.getControllingPassenger() != null) return 0;
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
             double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
             if (edge > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
-            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST, false);
+            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), sway(v), LoyaltySource.BANNER_MAST, false);
         }
         return added;
     }

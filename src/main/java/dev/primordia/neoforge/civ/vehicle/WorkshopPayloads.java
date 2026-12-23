@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.neoforge.Primordia;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,7 @@ public final class WorkshopPayloads {
     public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit)
             implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
-        private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(256);
+        private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
         private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(64));
         public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             BlockPos.STREAM_CODEC.encode(buf, m.pos());
@@ -51,7 +52,7 @@ public final class WorkshopPayloads {
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Action::pos,
                 ByteBufCodecs.VAR_INT, Action::action,
-                ByteBufCodecs.stringUtf8(256), Action::design,
+                ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE), Action::design,
                 Action::new);
 
         @Override
