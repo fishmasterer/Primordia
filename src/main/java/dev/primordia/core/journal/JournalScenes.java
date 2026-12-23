@@ -184,6 +184,10 @@ public final class JournalScenes {
                     step("The ground shakes.", "Wild creatures run from it.", wild(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Sneak past it.", "It never notices a sneaking player.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Or fell it.", "DNA, a part sample and bones.", you(Spot.LEFT), item("minecraft:bone", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
+            new Scene("wild_events", List.of(
+                    step("A warning first.", "Ten seconds to get ready.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Light keeps the Lurker off.", "Stand by torches or a campfire.", you(Spot.LEFT), item("minecraft:torch", Spot.RIGHT)),
+                    step("Break what falls.", "A Starfall Shard pays DNA.", you(Spot.LEFT), item("minecraft:amethyst_shard", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
             new Scene("style", List.of(
                     step("Befriend or hunt.", "Each act counts toward your lean.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Your lean gives an ability.", "Late in the Creature stage.", you(Spot.MID), glyph("ability_style", Spot.ABOVE_MID)),
@@ -254,6 +258,10 @@ public final class JournalScenes {
                     step("Look at a creature for its Might.", "One number for how strong it is.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Each takes its place round a boss.", "Bruisers in front, Healers far out.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Hold [key:orders] for fight commands.", "A tap sends all at your target.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("tidepool_boss", List.of(
+                    step("A great shadow glides past.", "From step 3. It leaves you be.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), wild(Spot.RIGHT)),
+                    step("Bite it at step 4 to start.", "Watch for its gulp and sweep.", you(Spot.LEFT), glyph("ability_lunge", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Bite the weak spot that glows.", "Only that bite counts.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("bosses", List.of(
                     step("Dodge its big move.", "Red glints can't be braced.", you(Spot.LEFT), glyph("ability_roar", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Strike while it pants.", "Its head is down, its hide open.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
@@ -348,6 +356,11 @@ public final class JournalScenes {
                     step("Air and heat move every dawn.", "Bring both close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("sickness", List.of(
+                    step("A planet falls sick.", "The map marks its star.", wild(Spot.LEFT), item("minecraft:slime_ball", Spot.ABOVE_LEFT), item("minecraft:compass", Spot.RIGHT)),
+                    step("Find the sick herds.", "They cough green.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:slime_ball", Spot.ABOVE_MID)),
+                    step("Destroy 6 with the ship's weapons.", "The Lift beam counts too.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:fire_charge", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Cured, it pays.", "Run out of days and the species is gone.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
             new Scene("empires", List.of(
                     step("Your outpost gathers spice.", "Collect it at the Outpost block.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("primordia:moonsalt", Spot.ABOVE_RIGHT)),
                     step("Sell it at a Trade Post.", "By the lot of 4, for [money].", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("primordia:trade_tally", Spot.RIGHT)),

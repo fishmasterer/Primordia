@@ -44,6 +44,20 @@ public final class StarPlanets {
         return star.name() + " " + (index < NUMERALS.length ? NUMERALS[index] : Integer.toString(index + 1));
     }
 
+    /** {@link #roll(Star)}, with the galaxy's {@link HiddenHome} in place of its star's first planet. */
+    public static List<PlanetRecipe> roll(Galaxy galaxy, Star star) {
+        return roll(galaxy, star, PlanetCharacters.Deal.USUAL);
+    }
+
+    /** {@link #roll(Star, PlanetCharacters.Deal)}, with the galaxy's {@link HiddenHome} in place of its star's first planet. */
+    public static List<PlanetRecipe> roll(Galaxy galaxy, Star star, PlanetCharacters.Deal deal) {
+        List<PlanetRecipe> out = roll(star, deal);
+        if (out.isEmpty() || HiddenHome.star(galaxy) != star.address()) return out;
+        List<PlanetRecipe> home = new ArrayList<>(out);
+        home.set(0, HiddenHome.planet(out.get(0)));
+        return home;
+    }
+
     /** Every planet of a star, nearest first, dealt as usual. Slow (tens of milliseconds each): keep it off the server thread. */
     public static List<PlanetRecipe> roll(Star star) {
         return roll(star, PlanetCharacters.Deal.USUAL);
@@ -55,7 +69,7 @@ public final class StarPlanets {
         List<RolledPlanet> near = new ArrayList<>();
         for (Star.Stub stub : star.planets()) {
             Climate climate = climate(star.kind(), stub);
-            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address());
+            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address(), star.turn() >= 0 ? star.turn() : star.address() * 8);
             near.add(rolled);
             PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
             // Hazards are dealt before life, so that what lives there keeps them off.

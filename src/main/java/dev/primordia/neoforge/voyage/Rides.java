@@ -130,12 +130,26 @@ public final class Rides {
         return new VoyagePayloads.Ride(in.dimension().location(), s.getX(), s.getY(), s.getZ(), s.getYRot(), (float) s.fullSpeed(deep), flags,
                 warp[0], warp[1], hits.get().getOrDefault(s.getUUID(), 0f),
                 s.getHealth() / Math.max(1, s.getMaxHealth()), s.energyShown() / (float) Math.max(1, s.stats().tank() * dev.primordia.core.voyage.BeltRules.UNIT), Interiors.placeOf(s), wet ? in.getRainLevel(1) : 0, wet ? in.getThunderLevel(1) : 0,
-                in.dimensionType().fixedTime().orElse(in.getDayTime()), in.dimensionType().effectsLocation(), made != null ? made.sky() : air.getSkyColor(), made != null ? made.fog() : air.getFogColor());
+                dev.primordia.neoforge.worldgen.PlanetDays.shownTime(in), in.dimensionType().effectsLocation(), made != null ? made.sky() : air.getSkyColor(), made != null ? made.fog() : air.getFogColor());
     }
 
     /** A ship lost this share of its hull. */
     static void hit(ShipEntity ship, float share) {
         if (share > 0 && ShipTools.record(ship).map(ShipRecord::plot).filter(n -> Interiors.anyone(ship.getServer(), n)).isPresent()) hits.get().merge(ship.getUUID(), share, Float::sum);
+    }
+
+    /**
+     * Whether anyone aboard or near this ship is halfway through one of its doors: a warp waits for them (parts-and-flight.md
+     * 2.9), so nobody is left in the gap.
+     */
+    public static boolean atDoor(ShipEntity ship) {
+        int now = ship.getServer().getTickCount();
+        for (Map.Entry<UUID, Integer> e : doors.get().entrySet()) {
+            if (e.getValue() <= now) continue;
+            ServerPlayer p = ship.getServer().getPlayerList().getPlayer(e.getKey());
+            if (p != null && (p.getVehicle() == ship || inside(ship).contains(p) || p.level() == ship.level() && p.distanceToSqr(ship) < 24 * 24)) return true;
+        }
+        return false;
     }
 
     /**

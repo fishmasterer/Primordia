@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ship.StarTravel;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
@@ -99,6 +100,9 @@ public final class ShipTools {
         }));
         r.playToServer(VoyagePayloads.NextSeat.TYPE, VoyagePayloads.NextSeat.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) nextSeat(p);
+        }));
+        r.playToServer(VoyagePayloads.Boost.TYPE, VoyagePayloads.Boost.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p && p.getVehicle() instanceof ShipEntity ship) ship.boost(p);
         }));
         r.playToServer(VoyagePayloads.GoInside.TYPE, VoyagePayloads.GoInside.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.getVehicle() instanceof ShipEntity ship) Interiors.door(p, ship);
@@ -210,7 +214,7 @@ public final class ShipTools {
     // ---- energy -----------------------------------------------------------------------------------------------
 
     /** The record of this very body, or empty for a Corsair or a stale copy. */
-    static Optional<ShipRecord> record(ShipEntity ship) {
+    public static Optional<ShipRecord> record(ShipEntity ship) {
         if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return Optional.empty();
         return Voyage.Data.get(level.getServer()).ship(ship.owner()).filter(r -> r.current(ship.generation(), ship.getUUID()));
     }
@@ -299,7 +303,16 @@ public final class ShipTools {
         int had = rec.get().hundredths(), full = rec.get().full();
         boolean port = had < full && atPort(level, ship);
         boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
+        // Anything spent since last second (a tool, a hop) starts the quiet spell again.
+        if (ship.energyWas >= 0 && had < ship.energyWas) ship.spentAt = ship.tickCount;
         int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20);
+        // Spore's energy comes back by itself: after a quiet spell the reactor fills the tank, twice as fast with a Star
+        // scoop up high (parts-and-flight.md 2.2).
+        if (now < full && StarTravel.quiet((ship.tickCount - ship.spentAt) / 20)) {
+            boolean high = ship.design().has(ShipPart.FUEL_SCOOP) && (ship.getY() >= dev.primordia.core.voyage.ShipRules.SCOOP_ALTITUDE
+                    || dev.primordia.neoforge.voyage.space.Deep.is(level));
+            now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high));
+        }
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
         if (ship.wardUp()) {
@@ -311,10 +324,12 @@ public final class ShipTools {
                 for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.DANGER, "voyage.tool.ward_out");
             } else {
                 now -= cost;
+                ship.spentAt = ship.tickCount;
                 if (ship.getHealth() < ship.getMaxHealth() && ship.tickCount - ship.lastHit > VoidRules.WARD_CALM_SECONDS * 20) ship.heal((float) mending);
             }
         }
         setEnergy(ship, now);
+        ship.energyWas = now;
     }
 
     /** Every tick: held tools keep working while their holder still sits there. */

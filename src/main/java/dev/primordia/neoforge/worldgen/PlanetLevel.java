@@ -90,6 +90,23 @@ public final class PlanetLevel extends ServerLevel {
         return recipe().seed();
     }
 
+    // ---- its own day (PlanetDays, docs/planet-sky.md) ---------------------------------------------------------
+
+    /** Where its sun is: the planet's own time of day. Every timer still reads the world's day ({@link #getDayTime}). */
+    @Override
+    public float getTimeOfDay(float partial) {
+        var c = PlanetDays.character(this);
+        return c.isEmpty() ? super.getTimeOfDay(partial) : dimensionType().timeOfDay(PlanetDays.dayTime(this, c.get()));
+    }
+
+    /** Moons, a ring or a giant light its nights: the sky is never darkened past what they leave. */
+    @Override
+    public int getSkyDarken() {
+        int dark = super.getSkyDarken();
+        var c = PlanetDays.character(this);
+        return c.isEmpty() ? dark : Math.min(dark, dev.primordia.core.galaxy.PlanetClock.darkest(c.get().sky()));
+    }
+
     /** Whether chunks are still loading, saving or held here. */
     boolean busy() {
         ChunkMap chunks = getChunkSource().chunkMap;

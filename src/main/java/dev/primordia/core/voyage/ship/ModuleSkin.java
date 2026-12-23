@@ -104,7 +104,7 @@ public final class ModuleSkin {
             case HULL -> s.hull();
             case TRIM -> s.trim();
             case ENGINE -> s.engine();
-            case GLOW, CORE -> s.glow();
+            case GLOW, CORE, FLAME -> s.glow();
             case GLASS -> mix(base(m), s.glow(), 0.35);
         };
     }
@@ -115,7 +115,7 @@ public final class ModuleSkin {
             case TRIM -> 0xD6D6D6;
             case ENGINE -> 0x464A54;
             case GLASS -> 0x96D6F0;
-            case GLOW -> 0x78DCFF;
+            case GLOW, FLAME -> 0x78DCFF;
             case CORE -> 0xFFD65A;
         };
     }

@@ -189,6 +189,7 @@ public final class Specimens {
             if (!left.isEmpty()) Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.full");
             return left.isEmpty();
         }
+        if (Sicknesses.lifting(p, e)) return true; // a sick creature counts toward the cure and dies in the beam: it takes no room
         int slots = SpecimenRules.slots(e.getBbWidth(), e.getBbHeight());
         if (ShipTools.record(ship).isEmpty() || !fits(ship, slots)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.no_room", e.getDisplayName(), slots);
@@ -251,7 +252,7 @@ public final class Specimens {
     }
 
     /** What a badge knows a creature by: its species' id, or for Minecraft's animals their kind's. */
-    private static String species(Entity e) {
+    static String species(Entity e) {
         return e instanceof CreatureEntity c && c.genome().isPresent() ? c.genome().get().id().toString() : EntityType.getKey(e.getType()).toString();
     }
 
@@ -273,6 +274,7 @@ public final class Specimens {
         });
         if (e == null) return null;
         e.resetFallDistance();
+        Sicknesses.restock(level, species(e)); // a species lost to sickness lives there again once one is set down
         if (!level.addFreshEntity(e)) return null;
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), false));
         return e;

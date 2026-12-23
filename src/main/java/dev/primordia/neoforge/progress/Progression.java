@@ -184,6 +184,7 @@ public final class Progression {
         LivingEntity victim = e.getEntity();
         if (victim.level().isClientSide || victim instanceof Player) return;
         if (victim instanceof dev.primordia.neoforge.tidepool.MicroSwimmer) return; // Tide Pool life pays only Spawnlings (DriftFood)
+        if (dev.primordia.neoforge.voyage.Sicknesses.isSick(victim)) return; // a sick creature pays nothing: more come out while the sickness lasts
         Entity killer = e.getSource().getEntity();
         boolean hostile = victim instanceof Enemy;
         // A wild creature that falls to you or your creature lies as Remains: you take the part you look at, and

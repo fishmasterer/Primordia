@@ -39,15 +39,14 @@ When one of these merges, add its guidance in the same PR, or tell the thread th
 | Feature (PR) | Where its guidance goes |
 | --- | --- |
 | Sick planets and four more empire jobs (#508) | A `sick_planets` page in the Space chapter after `raiders`; a sentence on `empire_jobs` for heal, raise, fetch and escort; a `VoyageGuide` step when a team's planet falls sick. |
-| Empire standing that fades (#516) | One sentence on `hailing` (the meter) and `diplomacy`. |
-| Planet levels, spice and colony limits aligned with Spore (#517) | Check the numbers on `terraforming`, `colonies` and `empires`. |
-| The Tinter, a Living planet's sky and water (#522) | A paragraph on `planet_tools`. |
-| Smooth ship flight (#521) | Check `flight` still says how steering feels. |
 | Wild events: Night Lurker, Tidemaw, Starfall, Visitors (#520) | A `wild_events` page in the Creature chapter after `giants`, as a field note, written when a player first meets one. |
-| Relics (#511) | A `relics` page in the Space chapter and an item link for each relic. |
-| Tide Pool: the Old One and more swimmers (#519) | A `tidepool_boss` page after `tidepool_dangers`; swimmers on `tidepool_dangers`. |
 | Harbours, ram boats and landing barges (#523) | A paragraph on `siege_vehicles`. |
 | Nether outposts (#238), Roads (#269) | Pages in the Town chapter. |
+
+Done in the 23 Dec batch: standing that fades (#516, on `hailing` and `diplomacy`), Spore's spice wants and colony
+building caps (#517, on `empires` and `colonies`; teammates' answers adding up on `social`), the new swimmers and the
+Old One (#519, `tidepool_dangers` and a new `tidepool_boss` page), smooth flight (#521, `flight` still holds). The
+Tinter (#522), crippled ships and relics (#511) brought their own guidance.
 
 ## Last full pass
 
