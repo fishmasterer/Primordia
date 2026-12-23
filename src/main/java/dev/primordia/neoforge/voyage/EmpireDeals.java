@@ -306,6 +306,7 @@ final class EmpireDeals {
     static boolean demand(MinecraftServer server, UUID town, String empireId, Empire e, boolean anyTemperament) {
         if (!anyTemperament && !dev.primordia.core.voyage.Temperament.of(e.trait()).demands()) return false;
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (d.marks.containsKey(tribute(town, empireId))) return true; // one stands already: its days are not renewed
         int sum = Deals.tribute(tier(server, empireId, e));
         d.marks.put(tribute(town, empireId), (long) Deals.TRIBUTE_DAYS);
         d.marks.put(tributeSum(town, empireId), (long) sum);
@@ -400,9 +401,10 @@ final class EmpireDeals {
 
     /**
      * A dawn: an empire that likes a town with someone on may offer it money, out of its own treasury, at most once in
-     * {@link Deals#PURSE_DAYS}. The offer waits on the screen until taken or declined.
+     * {@link Deals#PURSE_DAYS}. The offer waits on the screen for {@link Deals#PURSE_WAITS} days played.
      */
     static void purses(MinecraftServer server) {
+        pursesRunOut(server);
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         long today = WorldClock.day(server);
         for (Town t : TownSavedData.get(server).all()) {
@@ -426,6 +428,7 @@ final class EmpireDeals {
                 d.treasury.put(id, treasury - sum); // set aside: given back if declined
                 d.marks.put(purse(t.id(), id), today);
                 d.marks.put(purseSum(t.id(), id), (long) sum);
+                d.marks.put(purseLeft(t.id(), id), (long) Deals.PURSE_WAITS);
                 Talks.callTown(server, t.id(), id, Calls.Kind.PURSE, String.valueOf(sum), 0);
             }
         }
@@ -437,20 +440,61 @@ final class EmpireDeals {
         return (int) (long) EmpireRealms.Data.get(server).marks.getOrDefault(purseSum(town, empireId), 0L);
     }
 
-    /** Taken, the money goes to whoever took it and the empire remembers it kindly; declined, it goes back. */
-    static boolean answerPurse(ServerPlayer p, UUID town, String empireId, boolean take) {
+    /** Taken by the leader, the money goes to the town fund and the empire remembers it kindly; declined, it goes back. */
+    static boolean answerPurse(ServerPlayer p, Town town, String empireId, boolean take) {
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
-        int sum = purseOpen(p.server, town, empireId);
-        if (sum <= 0) return false;
-        d.marks.remove(purseSum(town, empireId));
-        for (ServerPlayer q : EmpireHails.online(p.server, town))
-            Talks.waiting(p.server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.PURSE && c.empire().equals(empireId));
+        int sum = purseOpen(p.server, town.id(), empireId);
+        if (sum <= 0 || !dev.primordia.neoforge.civ.Roles.check(p, town, dev.primordia.core.civ.TownRoles.Act.LEAD)) return false;
+        closePurse(p.server, town.id(), empireId, !take);
         if (take) {
-            Money.earn(p, sum, MoneyRules.EMPIRE_GIFT);
-            Standing.feel(p.server, town, empireId, EmpireDeeds.GIFT_ACCEPTED, 1, p);
-        } else d.treasury.merge(empireId, (long) sum, Long::sum);
-        d.setDirty();
+            Money.earnFund(p.server, town.id(), sum, MoneyRules.EMPIRE_GIFT);
+            Standing.feel(p.server, town.id(), empireId, EmpireDeeds.GIFT_ACCEPTED, 1, p);
+        }
         return true;
+    }
+
+    /** An offer of money ends: its marks and calls go, and the sum goes back to their treasury unless it was taken. */
+    private static void closePurse(MinecraftServer server, UUID town, String empireId, boolean giveBack) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Long sum = d.marks.remove(purseSum(town, empireId));
+        d.marks.remove(purseLeft(town, empireId));
+        if (giveBack && sum != null && sum > 0) d.treasury.merge(empireId, sum, Long::sum);
+        for (ServerPlayer q : EmpireHails.online(server, town))
+            Talks.waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.PURSE && c.empire().equals(empireId));
+        d.setDirty();
+    }
+
+    private static String purseLeft(UUID town, String empireId) { return Talks.mark("purse_left", town, empireId); }
+
+    /**
+     * A dawn for open offers of money: each loses a day if someone of its town is on, and goes back to the empire's
+     * treasury when none are left, when the two are at war, or when the town is gone.
+     */
+    private static void pursesRunOut(MinecraftServer server) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        for (String key : java.util.List.copyOf(d.marks.keySet())) {
+            if (!key.startsWith("purse_sum|")) continue;
+            String[] parts = key.split("\\|", 3);
+            if (parts.length < 3) continue;
+            UUID town;
+            try { town = UUID.fromString(parts[1]); } catch (IllegalArgumentException ex) { continue; }
+            String id = parts[2];
+            boolean gone = TownSavedData.get(server).get(town).isEmpty();
+            if (gone || Empires.relation(server, town, id).stance() == Stance.WAR) { closePurse(server, town, id, true); continue; }
+            int left = Deals.tributeLeft((int) (long) d.marks.getOrDefault(purseLeft(town, id), (long) Deals.PURSE_WAITS), !EmpireHails.online(server, town).isEmpty());
+            if (left > 0) d.marks.put(purseLeft(town, id), (long) left);
+            else closePurse(server, town, id, true);
+        }
+        d.setDirty();
+    }
+
+    /** Tests: an offer of money set down for any town id, real or not. */
+    static void forTestsPurse(MinecraftServer server, UUID town, String empireId, int sum) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        d.treasury.merge(empireId, (long) -sum, Long::sum);
+        d.marks.put(purseSum(town, empireId), (long) sum);
+        d.marks.put(purseLeft(town, empireId), (long) Deals.PURSE_WAITS);
+        d.setDirty();
     }
 
     // ---- an ally's strike (brief H2, section 7) ---------------------------------------------------------------
@@ -502,21 +546,36 @@ final class EmpireDeals {
         return fixed.isPresent() ? java.util.OptionalInt.of(g.role(fixed.get().starRole()).address()) : java.util.OptionalInt.empty();
     }
 
-    /** The leader pays an ally to strike one of the targets, once a day: the ally raids it, as its own turn would. */
+    /**
+     * The leader pays an ally to strike one of the targets, once a day: the ally raids it, as its own turn would. A
+     * post already under raid, or one the ally can't raid, is refused before anything is paid; should the raid still
+     * fail, the price goes back to whichever paid it, the town fund or the purse.
+     */
     static Optional<String> strike(ServerPlayer p, UUID town, String allyId, Empire ally, int index) {
         MinecraftServer server = p.server;
+        Town t = TownSavedData.get(server).get(town).orElse(null);
+        if (t == null || !dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.LEAD)) return Optional.empty();
         if (Empires.relation(server, town, allyId).stance() != Stance.ALLIED) return Optional.empty();
         String asked = Empires.key(town, allyId) + "|strike";
         if (askedToday(server, asked)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.strike.asked", ally.name()); return Optional.empty(); }
         java.util.List<Target> targets = strikeTargets(server, town, allyId);
         if (index < 0 || index >= targets.size()) return Optional.empty();
-        Target t = targets.get(index);
-        if (Money.payer(p, town, t.price()).isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(t.price())); return Optional.empty(); }
-        if (!Money.payForTown(p, town, t.price(), MoneyRules.STRIKE)) return Optional.empty();
-        if (!EmpireMinds.raid(server, allyId, t.star())) { Money.earn(p, t.price(), MoneyRules.STRIKE); return Optional.empty(); } // nothing to raid after all: the money back
+        Target target = targets.get(index);
+        if (target.busy() || !EmpireMinds.raidable(server, allyId, target.star())) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.strike.busy"); return Optional.empty(); }
+        var payer = Money.payer(p, town, target.price());
+        if (payer.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(target.price())); return Optional.empty(); }
+        if (!Money.payForTown(p, town, target.price(), MoneyRules.STRIKE)) return Optional.empty();
+        if (!EmpireMinds.raid(server, allyId, target.star())) {
+            if (payer.get() == dev.primordia.core.money.Bank.Payer.FUND) Money.earnFund(server, town, target.price(), MoneyRules.STRIKE);
+            else Money.earn(p, target.price(), MoneyRules.STRIKE);
+            return Optional.empty();
+        }
         markToday(server, asked);
-        String star = Galaxies.galaxy(server).star(t.star()).map(Star::name).orElse("");
-        Notify.chat(p, Notify.Tone.NEWS, "voyage.deal.strike.made", ally.name(), Empires.get(t.empire()).map(Empire::name).orElse(""), star);
+        // The victim knows who paid: a lighter grudge than raiding it yourself.
+        if (dev.primordia.neoforge.faction.Relations.ledger(server).known(dev.primordia.core.faction.Side.town(town), Empire.side(target.empire())))
+            Standing.feel(server, town, target.empire(), EmpireDeeds.RAIDED, Deals.STRIKE_PAID_GRUDGE, p);
+        String star = Galaxies.galaxy(server).star(target.star()).map(Star::name).orElse("");
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.deal.strike.made", ally.name(), Empires.get(target.empire()).map(Empire::name).orElse(""), star);
         return Optional.of("strike");
     }
 

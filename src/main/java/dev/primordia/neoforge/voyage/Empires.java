@@ -450,6 +450,10 @@ public final class Empires {
         }
     }
 
+    public static void forTestsPurse(MinecraftServer server, UUID town, String empireId, int sum) {
+        EmpireDeals.forTestsPurse(server, town, empireId, sum);
+    }
+
     public static long forTestsTreasury(MinecraftServer server, String empireId, long n) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         Long was = d.treasury.put(empireId, n);

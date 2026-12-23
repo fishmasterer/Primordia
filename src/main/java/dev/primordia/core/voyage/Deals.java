@@ -277,6 +277,8 @@ public final class Deals {
     /** The most targets an ally offers, and the share of the price that each turret level and each post adds. */
     public static final int STRIKE_TARGETS = 4;
     public static final double STRIKE_PER_TURRET = 0.25, STRIKE_PER_BUILDING = 0.05;
+    /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
+    public static final double STRIKE_PAID_GRUDGE = 0.5;
 
     /**
      * What an ally asks to strike a post: the victim's tier's peace base, times one plus a quarter for each level of
@@ -291,6 +293,8 @@ public final class Deals {
 
     /** The meter from which an empire may send a town money, and the days between two such gifts. */
     public static final int PURSE_FLOOR = 50, PURSE_DAYS = 10;
+    /** Days played an offer of money waits before it goes back to their treasury. */
+    public static final int PURSE_WAITS = 7;
 
     /**
      * The chance at a dawn that an empire sends a town money: a generous empire one in four, any other one in ten once

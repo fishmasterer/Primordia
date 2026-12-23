@@ -284,7 +284,7 @@ public final class DealGameTests {
         helper.succeed();
     }
 
-    /** An ally is paid to strike a post: one a day, from a list of up to four, never at a town's world. */
+    /** An ally is paid to strike a post: by the leader, from the town fund, one a day, never a post already struck. */
     @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
     public static void anAllyIsPaidToStrike(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -298,12 +298,21 @@ public final class DealGameTests {
             helper.assertTrue(!Empires.screen(p, home).getCompound("Talk").contains("Strikes"), "Only an ally is asked to strike");
             stand(p, town, id, 80, Stance.ALLIED);
             var strikes = Empires.screen(p, home).getCompound("Talk").getList("Strikes", net.minecraft.nbt.Tag.TAG_COMPOUND);
-            helper.assertTrue(!strikes.isEmpty() && strikes.size() <= Deals.STRIKE_TARGETS, "Up to four posts to strike: " + strikes.size());
+            helper.assertTrue(strikes.size() >= 2 && strikes.size() <= Deals.STRIKE_TARGETS, "Up to four posts to strike: " + strikes.size());
             int price = strikes.getCompound(0).getInt("Price");
-            purse(p, 2 * price);
-            helper.assertTrue(Empires.act(p, home, "strike", "0", false) && Money.balance(p) == price, "Paid " + price);
+            purse(p, 0);
+            Money.earnFund(server, town.id(), 3 * price, "test");
+            int fund = Money.fund(server, town.id());
+            helper.assertTrue(Empires.act(p, home, "strike", "0", false) && Money.fund(server, town.id()) == fund - price && Money.balance(p) == 0, "The leader pays " + price + " from the fund");
             helper.assertTrue(EmpireRealms.forTestsRaids(server) == raids + 1, "The ally raids it");
-            helper.assertTrue(!Empires.act(p, home, "strike", "0", false) && Money.balance(p) == price, "One a day");
+            helper.assertTrue(!Empires.act(p, home, "strike", "1", false) && Money.fund(server, town.id()) == fund - price, "One a day");
+            Empires.forTestsNewDay(server, town.id(), id);
+            var again = Empires.screen(p, home).getCompound("Talk").getList("Strikes", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            int busy = -1;
+            for (int i = 0; i < again.size(); i++) if (again.getCompound(i).getBoolean("Busy")) busy = i;
+            helper.assertTrue(busy >= 0, "The struck post says it is under attack");
+            helper.assertTrue(!Empires.act(p, home, "strike", String.valueOf(busy), false) && Money.fund(server, town.id()) == fund - price && EmpireRealms.forTestsRaids(server) == raids + 1,
+                    "And is refused before anything is paid");
         } finally {
             EmpireRealms.forTestsDropRaids(server, raids);
             forget(p, town, id);
@@ -311,7 +320,7 @@ public final class DealGameTests {
         helper.succeed();
     }
 
-    /** A friendly empire offers the town money out of its treasury: taken, it is remembered kindly. */
+    /** A friendly empire offers the town money out of its treasury: the leader takes it into the fund, and it is remembered kindly. */
     @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
     public static void anEmpireOffersMoney(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -328,11 +337,25 @@ public final class DealGameTests {
             Empires.forTestsDemandsDawn(server, true);
             int sum = Empires.screen(p, call).getCompound("Talk").getInt("Purse");
             helper.assertTrue(sum > 0 && Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == Calls.Kind.PURSE), "They call with a gift of " + sum);
-            purse(p, 0);
-            helper.assertTrue(Empires.act(p, call, "purse_yes", "", true) && Money.balance(p) == sum, "Taken");
+            helper.assertTrue(Empires.forTestsTreasury(server, id, 1000 - sum) == 1000 - sum, "Set aside from their treasury");
+            int fund = Money.fund(server, town.id());
+            helper.assertTrue(Empires.act(p, call, "purse_yes", "", true) && Money.fund(server, town.id()) == fund + sum, "Taken into the town fund");
             helper.assertTrue(Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.GIFT_ACCEPTED), "And remembered");
             Empires.forTestsDemandsDawn(server, true);
             helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse"), "Not again so soon");
+
+            // Left unanswered, it runs out after its days played and goes back; so it does at war, or when the town is gone.
+            Empires.forTestsTreasury(server, id, 500);
+            Empires.forTestsPurse(server, town.id(), id, 50);
+            for (int day = 0; day < Deals.PURSE_WAITS; day++) Empires.forTestsDemandsDawn(server, false);
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse") && Empires.forTestsTreasury(server, id, 500) == 500, "Run out, it goes back to their treasury");
+            Empires.forTestsPurse(server, town.id(), id, 50);
+            stand(p, town, id, -60, Stance.WAR);
+            Empires.forTestsDemandsDawn(server, false);
+            helper.assertTrue(!Empires.screen(p, call).getCompound("Talk").contains("Purse") && Empires.forTestsTreasury(server, id, 500) == 500, "At war, it goes back");
+            Empires.forTestsPurse(server, java.util.UUID.randomUUID(), id, 50);
+            Empires.forTestsDemandsDawn(server, false);
+            helper.assertTrue(Empires.forTestsTreasury(server, id, 500) == 500, "A town that is gone gives it back");
         } finally {
             Empires.forTestsTreasury(server, id, was);
             forget(p, town, id);

@@ -273,7 +273,7 @@ public final class EmpireMinds {
      * whether one was made.
      */
     public static boolean raid(MinecraftServer server, String raider, int star) {
-        if (Empires.get(raider).isEmpty()) return false;
+        if (!raidable(server, raider, star)) return false;
         EmpireTurns.World w = world(server);
         String victim = w.holder(star);
         if (victim == null || victim.equals(raider)) return false;
@@ -284,6 +284,16 @@ public final class EmpireMinds {
         Relations.data(server).setDirty();
         Empires.happened(server, events);
         return true;
+    }
+
+    /** Whether {@link #raid} would raid this empire's star now (a town's colony star aside), so a price can be refused before it is paid. */
+    static boolean raidable(MinecraftServer server, String raider, int star) {
+        if (Empires.get(raider).isEmpty()) return false;
+        EmpireTurns.World w = world(server);
+        String victim = w.holder(star);
+        if (victim == null || victim.equals(raider)) return false;
+        if (EmpireMind.town(victim)) return true;
+        return Empires.get(victim).isPresent() && !w.raw(star);
     }
 
     // ---- what is told of them ---------------------------------------------------------------------------------

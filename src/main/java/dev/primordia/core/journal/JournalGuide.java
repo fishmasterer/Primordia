@@ -372,7 +372,7 @@ public final class JournalGuide {
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
-                    "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may send your town money.")),
+                    "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs are raiders in the sky, more often round far stars. They circle and shoot. Bring them down with your weapons, or fly off until they give up. Your first one leaves its Ward shield for your Shipyard.",
                     "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is offline. Get there within 5 minutes and keep them off the Outpost block. Two Watchtowers settle it without you.",

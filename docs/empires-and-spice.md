@@ -235,12 +235,15 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
 - **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
   to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
   has its home or a colony. The price is the victim's tier peace base x (1 + 0.25 x its arms level + 0.05 x its posts
-  at that star), rounded to tens, and a post already raided says so. Paying makes a real raid of the ally's on that
-  star (I's `EmpireMinds.raid`), settled by strength at the next dawn. Until the ship kinds land, no ships fly it.
+  at that star), rounded to tens. A post already under raid, or one the ally can't raid, is refused before anything is
+  paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
+  dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
+  land, no ships fly it.
 - **Money from an empire** (H2). At a dawn with someone of the town on, an empire may offer it money from its own
   treasury: a generous empire one dawn in four from standing 50, any other one in ten from 70, never at war, at most
-  once in 10 days. The sum is the tier's fair gift times the quirk's gift share. A `PURSE` call; taken, it goes to
-  the purse and is remembered (`gift_accepted`); declined, it goes back to the treasury.
+  once in 10 days. The sum is the tier's fair gift times the quirk's gift share. A `PURSE` call that the leader
+  answers: taken, it goes to the town fund and is remembered (`gift_accepted`); declined, it goes back to the
+  treasury. Unanswered for 7 days played, at war, or with the town gone, it goes back too.
 - Not yet: the per-level part of a star's worth (no planet level is read yet), D's Cash infusion toy, the demand's
   envoy ship, ships flying a paid strike and the allied fleet (they wait for the ship kinds thread), and job
   memories (`job_taken`, `job_failed` need jobs that are taken, brief J).

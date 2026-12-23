@@ -368,7 +368,7 @@ public final class Talks {
                 boolean ok = switch (act) {
                     case "tribute_pay" -> EmpireDeals.payTribute(p, t, empireId);
                     case "tribute_no" -> EmpireDeals.refuseTribute(p, t, empireId);
-                    default -> EmpireDeals.answerPurse(p, town, empireId, act.equals("purse_yes"));
+                    default -> EmpireDeals.answerPurse(p, t, empireId, act.equals("purse_yes"));
                 };
                 if (!ok) return false;
                 int delta = Empires.relation(server, town, empireId).meter() - before;
