@@ -290,6 +290,12 @@ public final class JournalGuide {
                     "Undertow of Selke fights in a tide pool. Stand behind a sandbar and its surge leaves it stranded and open. Pack creatures that can't swim wait on dry ground. Highwing of Loft dives: get under an arch and it crashes on top instead.",
                     "Fallow has no apex: found a colony there and raise it to Living, and its Waymark wakes and gives its mark. Most planets hold one to three finds, counted from orbit as signals. Each player takes their own share of a find's chest; some act.",
                     "Relics lie at generated planets' sites, at Waymarks, and buried where the lens points; your town finds each once. Five make a set that pays. Keep them, show them in a Relic Case, gift them to empires or sell them.")),
+            new Page("tribes", "Tribes on the planets", List.of(
+                    "Some planets have a people living in camps. Look for the tall smoke of a signal fire, or use the Survey Lens on nothing to point to the nearest camp. Nobody may break or build inside a camp's ring.",
+                    "Each camp has a mood toward your team, from Hated to Friendly, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",
+                    "The chief stands by the fire with a sign over its head when the camp needs something: food, a beast driven off, a lost young one brought home, a plant from another land, or a peace gift carried to a camp it feuds with.",
+                    "Good done to one camp is taken badly by a camp it feuds with. At Liked a camp trades and teaches you its people's part. At Friendly, crouch and use a member to ask it to join you. Win every camp and they are your allies.",
+                    "Striking, killing or stealing their young is remembered. Beating the chief takes half their food, and they fear you until they trust you again.")),
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
@@ -387,6 +393,11 @@ public final class JournalGuide {
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
                     "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
+            new Page("catalogue", "The Catalogue", List.of(
+                    "The Catalogue tab keeps a card for everything you have met or made: creatures, outfits, huts, buildings, vehicles, ships, planets, stars, empires and relics. Go near one you can see and it is written down.",
+                    "Turn through the kinds with the row at the top, or type a name, a maker or a place. Mark the cards you like as favourites: those are never dropped when a kind gets too long.",
+                    "Your own designs have a share code to copy, and a ship's card can write a Ship Plan for a piece of paper. A shared creature can be kept for the editor. Building any of them costs what it always costs.",
+                    "Share it puts a creature, vehicle or ship you made on the server's shared shelf, where anyone can see it and copy it. Nothing is shared until you choose to, and you can take it down again.")),
             new Page("ranks", "Ranks", List.of(
                     "Every badge tier adds points, and points add up to your rank, from Fledgling at 1 to Luminary at 10. Ranks only go up. The Deeds tab shows your rank and what the next one needs.",
                     "Rank 3 opens the Beam, the Seeker, the climate tools, the Shaper and the River line. Rank 4 opens class B ships and a second allied ship. Rank 5 gives a fourth ship in your hangar.",
@@ -443,9 +454,9 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
-            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
+            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "tribes", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "sickness", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
-            new Chapter("journal", List.of("journal")));
+            new Chapter("journal", List.of("journal", "catalogue")));
 
     /**
      * Field notes (onboarding step 5): pages written the first time the player meets their system. Until then they

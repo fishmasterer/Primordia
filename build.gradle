@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'deck', 'first', 'release', 'paint', 'walk'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'deck', 'first', 'release', 'paint', 'walk'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -439,6 +439,13 @@ tasks.register('influenceTests', JavaExec) {
     mainClass = 'dev.primordia.core.InfluenceTests'
 }
 tasks.named('check') { dependsOn 'influenceTests' }
+tasks.register('catalogueTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free journal Catalogue tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CatalogueTests'
+}
+tasks.named('check') { dependsOn 'catalogueTests' }
 tasks.register('jobTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free job system tests.'

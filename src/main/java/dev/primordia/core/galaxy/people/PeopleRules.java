@@ -40,8 +40,6 @@ public final class PeopleRules {
     public static final int CATCH_UP = 3;
     /** Seconds without being struck back after which spears stop. */
     public static final int SPEARS_CALM = 60;
-    /** What each memory a ship brings weighs. Returning one lifted takes half the grudge back. */
-    public static final int FROM_SKY = 10, SPEARS = -5, STOLE_ONE = -20, RETURNED = -STOLE_ONE / 2;
 
     /** The record for a planet's people, as P1 dealt them; empty when the planet has none or has cities. */
     public static Optional<PlanetPeople> found(PlanetRecipe planet) {
@@ -57,8 +55,7 @@ public final class PeopleRules {
             taken.add(name);
             Trait trait = Trait.values()[r.nextInt(Trait.values().length)];
             int pop = FEWEST + r.nextInt(MOST - FEWEST + 1);
-            camps.add(new Camp(i, at.x(), at.z(), at.turn(), name, trait, pop, pop, pop * 2, HUTS, TOOLS, 0, false, 0,
-                    List.of(), Map.of(), List.of(), Map.of()));
+            camps.add(Camp.fresh(i, at.x(), at.z(), at.turn(), name, trait, pop));
         }
         return Optional.of(new PlanetPeople(planet.id().dimension(), p.seed(), -1, camps, bonds(camps.size(), p.seed())));
     }
@@ -101,11 +98,11 @@ public final class PeopleRules {
         };
     }
 
-    /** What a first meeting is remembered as, if anything: fear leaves nothing. */
-    public static Optional<Memory> memoryOf(Meeting m, long day) {
+    /** What a first meeting is remembered as ({@link PeopleMemory}), if anything: fear leaves nothing. */
+    public static Optional<String> memoryOf(Meeting m) {
         return switch (m) {
-            case AWE -> Optional.of(new Memory(Memory.FROM_SKY, FROM_SKY, day));
-            case SPEARS -> Optional.of(new Memory(Memory.SPEARS, SPEARS, day));
+            case AWE -> Optional.of(PeopleMemory.FROM_SKY);
+            case SPEARS -> Optional.of(PeopleMemory.SPEARS);
             case FEAR -> Optional.empty();
         };
     }

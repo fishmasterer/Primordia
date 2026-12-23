@@ -119,8 +119,15 @@ public final class ContentPipeline extends SimplePreparableReloadListener<Map<St
         return type.accept().apply(decoded, problems);
     }
 
+    /** What a client needs: everything the server loaded, but for the ship modules that are as the mod has them, which it has too. */
     public SyncContentPayload syncPayload() {
-        return new SyncContentPayload(raw);
+        Map<String, Map<String, String>> out = new LinkedHashMap<>(raw);
+        out.computeIfPresent("ship_modules", (dir, all) -> {
+            Map<String, String> changed = new TreeMap<>(all);
+            changed.entrySet().removeIf(e -> dev.primordia.core.voyage.ship.Modules.isBundled(e.getKey(), e.getValue()));
+            return changed;
+        });
+        return new SyncContentPayload(out);
     }
 
     public Map<String, LoadReport> reports() { return reports; }

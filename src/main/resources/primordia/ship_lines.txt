@@ -1,0 +1,21 @@
+# Written by tools/ship-parts/make.py: every mark of every line, in the order the Shipyard lists them.
+gourd_cell_2
+cistern_cell_5
+flask_cell_3
+waterskin_cell_1
+great_gourd_cell_2
+pannier_hold_1
+barrow_hold_2
+creel_hold_3
+coffer_hold_5
+granary_hold_4
+pantry_hold_4
+handclasp_collar
+reach_collar
+drawbridge_bay_door
+foreman_bay_door
+stilt_gear_1
+cat_paw_gear
+anvil_gear_3
+sandpiper_gear_3
+pin_gear_2
