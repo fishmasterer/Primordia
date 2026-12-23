@@ -480,6 +480,7 @@ public final class Festivals {
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
         boolean call = host != null && Social.power(host, Display.CALL) > 0;
         int stars = s.stars();
+        dev.primordia.neoforge.civ.Moods.festival(server, t, stars);
         guests(server, t, s);
         // Cheer for every member at the stage (cheer-design.md): stars earn it, being there collects it.
         ServerLevel cheerLevel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,

@@ -25,10 +25,19 @@ public final class InfluenceRules {
     public static final int RENOWN_LANDMARK = 10, RENOWN_DISTRICT = 4, RENOWN_BUILDING = 1, RENOWN_LEVEL = 3, RENOWN_CHEER = 2;
 
     /** What a city's Renown adds up, so the Town Hall ledger can show each part beside its number. */
-    public record Renown(int landmarks, int districts, int buildings, int level, int cheer, int kindred) {
+    public record Renown(int landmarks, int districts, int buildings, int level, int cheer, int kindred, int mood) {
+        public Renown(int landmarks, int districts, int buildings, int level, int cheer, int kindred) {
+            this(landmarks, districts, buildings, level, cheer, kindred, 0);
+        }
+
+        /** With what the town's mood adds: a joyful town is spoken of, a riot too. */
+        public Renown withMood(int m) {
+            return new Renown(landmarks, districts, buildings, level, cheer, kindred, m);
+        }
+
         public int total() {
             return Math.max(0, landmarks * RENOWN_LANDMARK + districts * RENOWN_DISTRICT + buildings * RENOWN_BUILDING
-                    + level * RENOWN_LEVEL + cheer * RENOWN_CHEER + kindred);
+                    + level * RENOWN_LEVEL + cheer * RENOWN_CHEER + kindred + mood);
         }
 
         /** One line per part, for the ledger. */
@@ -39,8 +48,9 @@ public final class InfluenceRules {
             if (districts > 0) out.add("  +" + districts * RENOWN_DISTRICT + " " + districts + (districts == 1 ? " district" : " districts"));
             if (buildings > 0) out.add("  +" + buildings * RENOWN_BUILDING + " " + buildings + " finished buildings");
             if (level > 0) out.add("  +" + level * RENOWN_LEVEL + " town level " + level);
-            if (cheer != 0) out.add("  " + (cheer > 0 ? "+" : "") + cheer * RENOWN_CHEER + " mood " + cheer);
+            if (cheer != 0) out.add("  " + (cheer > 0 ? "+" : "") + cheer * RENOWN_CHEER + " building links " + cheer);
             if (kindred > 0) out.add("  +" + kindred + " your Kindred cities");
+            if (mood != 0) out.add("  " + (mood > 0 ? "+" : "") + mood + (mood > 0 ? " a joyful town" : " a riot"));
             return out;
         }
     }

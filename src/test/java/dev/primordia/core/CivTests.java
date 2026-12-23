@@ -1137,14 +1137,14 @@ public final class CivTests {
         for (int i = 0; i < SiegeRules.gateWithRam(false); i++) g = SiegeRules.gateTick(g, false, false, true);
         check("a ram fills a palisade gate in 30 s", g > 0.999);
         check("an unworked gate keeps its progress", SiegeRules.gateTick(0.4, true, false, false) == 0.4);
-        check("the square takes 3/4/5 minutes by size", SiegeRules.hold(CitySize.VILLAGE) == 3600
-                && SiegeRules.hold(CitySize.TOWN) == 4800 && SiegeRules.hold(CitySize.CITY) == 6000);
+        check("the square takes 90/120/150 seconds by size", SiegeRules.hold(CitySize.VILLAGE) == 1800
+                && SiegeRules.hold(CitySize.TOWN) == 2400 && SiegeRules.hold(CitySize.CITY) == 3000);
         double m = 0;
         for (int i = 0; i < SiegeRules.hold(CitySize.TOWN); i++) m = SiegeRules.meterTick(m, CitySize.TOWN, true, false, false, false);
         check("a clean hold fills the meter in time", m > 0.999);
         check("a defender in the square pauses it", SiegeRules.meterTick(0.5, CitySize.TOWN, true, true, false, false) == 0.5);
-        check("an empty square drains at twice the rate",
-                Math.abs(SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, false) - (0.5 - 2.0 / 4800)) < 1e-9);
+        check("an empty square drains at the rate it fills",
+                Math.abs(SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, false) - (0.5 - 1.0 / 2400)) < 1e-9);
         check("a watching catapult stops the drain", SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, true) == 0.5);
         check("a large body fills faster",
                 SiegeRules.meterTick(0, CitySize.CITY, true, false, true, false) > SiegeRules.meterTick(0, CitySize.CITY, true, false, false, false));
@@ -1152,10 +1152,13 @@ public final class CivTests {
                 SiegeRules.beat(0.49, 0.5) == SiegeRules.Beat.RALLY && SiegeRules.beat(0.99, 1) == SiegeRules.Beat.CAPTAIN
                         && SiegeRules.beat(0.6, 0.7) == SiegeRules.Beat.NONE);
         check("dawn keeps half the meter only if the banner stands", SiegeRules.kept(0.8, true) == 0.4 && SiegeRules.kept(0.8, false) == 0);
+        check("dawn waits for a last stand while somebody is there, and not for ever", SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, true, 0)
+                && SiegeRules.dawnWaits(SiegeRules.Phase.BELL, true, 0) && !SiegeRules.dawnWaits(SiegeRules.Phase.OPEN, true, 0)
+                && !SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, false, 0) && !SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, true, SiegeRules.OVERTIME));
         double fast = SiegeRules.gateTick(0, true, true, false, 20);
         check("a second at a stone gate is 20 ticks of it", Math.abs(fast - 20.0 / 4800) < 1e-12);
         check("a second in the square is 20 ticks of it",
-                Math.abs(SiegeRules.meterTick(0, CitySize.VILLAGE, true, false, false, false, 20) - 20.0 / 3600) < 1e-12);
+                Math.abs(SiegeRules.meterTick(0, CitySize.VILLAGE, true, false, false, false, 20) - 20.0 / 1800) < 1e-12);
         check("each gateway belongs to its side", SiegeRules.Gate.of(0, -9, 9) == SiegeRules.Gate.NORTH && SiegeRules.Gate.of(1, 9, 9) == SiegeRules.Gate.SOUTH
                 && SiegeRules.Gate.of(-9, 1, 9) == SiegeRules.Gate.WEST && SiegeRules.Gate.of(9, -1, 9) == SiegeRules.Gate.EAST);
         check("a gate's face: outside is past the ring", java.util.Arrays.equals(SiegeRules.Gate.EAST.face(9, 2), new int[]{11, 0})

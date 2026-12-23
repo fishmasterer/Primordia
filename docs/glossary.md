@@ -125,6 +125,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd, tamed animals |
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |
+| Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
+| Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
+| Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
+| Street party | A small feast in the square that lifts a town's mood; not a festival | celebration |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
 | Chronicle | The Journal's dated list of your firsts, the first row of the Lineage tab; kept for good | log, diary, history |
 | Lineage mark | The one mark each stage leaves, with one small effect in the next | perk, trait card |

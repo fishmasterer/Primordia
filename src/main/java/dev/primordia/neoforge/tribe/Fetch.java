@@ -239,7 +239,7 @@ public final class Fetch {
             c.getNavigation().stop();
             c.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
             c.setActivity(Activity.WORK);
-            int need = DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, skill()));
+            int need = dev.primordia.neoforge.civ.Moods.pace(c, DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, skill())));
             if (++work < need) return;
             work = 0;
             c.setActivity(Activity.NONE);

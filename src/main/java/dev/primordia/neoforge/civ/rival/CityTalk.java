@@ -153,6 +153,7 @@ public final class CityTalk {
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (found.isEmpty() || !RivalCityWorld.KEEPER.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
         RivalCity c = found.get();
+        if (RivalCityWorld.shut(p, c.id())) return; // a siege declared while the screen was open
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) return;
         boolean open = TradeRoutes.isOpen(p.server, c.id(), town.get().id());

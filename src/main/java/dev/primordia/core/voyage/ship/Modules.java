@@ -1,13 +1,9 @@
 package dev.primordia.core.voyage.ship;
 
-import com.google.gson.JsonParser;
+import dev.primordia.core.civ.vehicle.VehicleParts;
+import dev.primordia.core.content.Bundled;
 import dev.primordia.core.content.ContentRegistry;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,7 +39,7 @@ public final class Modules {
     private static final String LINES = "/primordia/ship_lines.txt";
 
     /** The mod's own module files, in the order the Shipyard lists them. */
-    public static final List<String> BUNDLED = java.util.stream.Stream.concat(OWN.stream(), marks().stream()).toList();
+    public static final List<String> BUNDLED = java.util.stream.Stream.concat(OWN.stream(), Bundled.lines(LINES).stream()).toList();
 
     public static final ContentRegistry<ModuleVariant> REGISTRY = new ContentRegistry<>("ship_modules");
     private static final AtomicInteger VERSION = new AtomicInteger();
@@ -51,15 +47,6 @@ public final class Modules {
     static {
         for (String id : BUNDLED) REGISTRY.builtin(NAMESPACE + id, bundled(id));
         REGISTRY.onChange(r -> VERSION.incrementAndGet());
-    }
-
-    private static List<String> marks() {
-        try (InputStream in = Modules.class.getResourceAsStream(LINES)) {
-            if (in == null) throw new IllegalStateException("No list of the ship modules' lines");
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().map(String::strip).filter(s -> !s.isEmpty() && !s.startsWith("#")).toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private static ModuleVariant bundled(String id) {
@@ -75,21 +62,20 @@ public final class Modules {
     }
 
     private static com.google.gson.JsonElement file(String id) {
-        try (InputStream in = Modules.class.getResourceAsStream("/data/primordia/ship_modules/" + id + ".json")) {
-            if (in == null) throw new IllegalStateException("No ship module file for " + id);
-            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return Bundled.json("/data/primordia/ship_modules/" + id + ".json");
     }
 
-    /** Goes up each time the modules are loaded again: whatever was worked out from them is then stale. */
+    /** Goes up each time the modules or the vehicle parts are loaded again: whatever was worked out from them is then stale. */
     public static int version() {
-        return VERSION.get();
+        return VERSION.get() + VehicleParts.version();
     }
 
-    /** The module with this short or whole id, or empty for one that isn't there (its datapack is gone). */
+    /**
+     * The module with this short or whole id, or empty for one that isn't there (its datapack is gone). A vehicle's part
+     * ({@link VehicleParts}) is found here too, so a layout can be a vehicle's; no ship can have one ({@link FlightCheck}).
+     */
     public static Optional<ModuleVariant> get(String id) {
+        if (VehicleParts.named(id)) return VehicleParts.get(id).map(VehicleParts.Part::look);
         Known k = known;
         java.util.Map<String, ModuleVariant> live = REGISTRY.all();
         if (k.live != live) known = k = Known.of(live);
