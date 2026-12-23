@@ -97,6 +97,11 @@ public final class ColonyThreats {
         NeoForge.EVENT_BUS.addListener(ColonyThreats::pickup);
     }
 
+    /** The creatures raiding in a level now. */
+    static List<LivingEntity> raiders(ServerLevel level) {
+        return ours.get().stream().map(level::getEntity).filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).toList();
+    }
+
     static boolean isRaider(CreatureEntity c) {
         return c.getPersistentData().contains(TAG);
     }

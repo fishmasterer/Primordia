@@ -571,6 +571,8 @@ public final class Voids {
         /** The empire whose ship it is, or "" for a Corsair's and the Gloam's raiders. */
         String empire = "";
         Duty duty = Duty.GUARD;
+        /** An Uber Turret fired the last shot at it: brought down that way it leaves nothing, so a turret earns nobody anything. */
+        boolean byTurret;
         /** The town an interceptor came for. */
         @Nullable java.util.UUID against;
 
@@ -827,6 +829,7 @@ public final class Voids {
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
+            if (source.getEntity() != null) byTurret = false;
             int was = knockedPips();
             boolean hit = fight(source, amount);
             if (hit && source.getEntity() instanceof ServerPlayer by) {
@@ -947,7 +950,7 @@ public final class Voids {
         public void die(DamageSource source) {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
-                if (!gaveUp) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
+                if (!gaveUp && !byTurret) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
                 if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (duty == Duty.TRADE && !corsair()) EmpireFleets.merchantLost(this);
@@ -1371,6 +1374,15 @@ public final class Voids {
             c.tickCount += 20;
             c.think((ServerLevel) c.level());
         }
+    }
+
+    /** What a ship is after now. */
+    @Nullable public static LivingEntity forTestsTarget(CorsairEntity c) {
+        return c.target();
+    }
+
+    public static void forTestsCripple(ShipEntity s) {
+        s.cripple(1);
     }
 
     /** One of an empire's ships, for tests. */

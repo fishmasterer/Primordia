@@ -9,6 +9,7 @@ import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -31,12 +33,16 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -52,15 +58,28 @@ public final class UberTurrets {
     static final double RANGE = 96;
     static final float HURT = 40;
     static final int NEAR_COLONY = 48;
-    /** Seconds between shots. */
-    static final int EVERY = 2;
+    /** Ticks between looks, and looks between shots; a player's ship is warned for as long as one shot takes, two seconds. */
+    static final int LOOK = 10, SHOT = 4;
+    /** The most of a player's ship's full hull one shot may take. */
+    static final float MOST_OF_A_SHIP = 0.35f;
+
+    /** What a turret is doing between shots. */
+    private static final class Aim {
+        /** Looks until it is ready again. */
+        int wait;
+        /** The player's ship its beam is on, and for how many looks. */
+        @Nullable UUID on;
+        int held;
+    }
+
+    private static final ServerScoped<Map<String, Aim>> aims = ServerScoped.of(HashMap::new); // memory-only: two seconds long
 
     public static final DeferredBlock<TurretBlock> BLOCK = Voyage.BLOCKS.register("uber_turret", () -> new TurretBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.METAL).strength(20f, 3600000f).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(s -> 10)));
+            .mapColor(MapColor.METAL).strength(20f, 3600000f).sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(s -> 10).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ITEM = Voyage.ITEMS.register("uber_turret", () -> new BlockItem(BLOCK.get(), new Item.Properties().stacksTo(1).fireResistant()));
 
     static void register() {
-        WorldClock.every(20 * EVERY, UberTurrets::shots);
+        WorldClock.every(LOOK, UberTurrets::shots);
     }
 
     /** Where a colony's turret stands, if it has one. */
@@ -108,31 +127,81 @@ public final class UberTurrets {
         }
     }
 
-    /** One shot at the nearest thing it is for. Whether there was one. */
+    /**
+     * One look. It fires at once at the nearest raider or enemy empire's ship. A player's ship it first holds a beam on for
+     * two seconds, with a rising tone, and loses the shot if the ship leaves its range or its sight. Whether it fired.
+     */
     static boolean shoot(ServerLevel level, Outpost o, BlockPos at) {
+        Aim aim = aims.get().computeIfAbsent(Climates.landKey(o), k -> new Aim());
+        if (aim.wait > 0) aim.wait--;
         Vec3 from = at.getCenter().add(0, 0.7, 0);
+        List<LivingEntity> foes = new ArrayList<>(level.getEntitiesOfClass(ShipEntity.class, new AABB(at).inflate(RANGE), e -> foe(level, o, e)));
+        for (LivingEntity e : ColonyThreats.raiders(level)) if (e.isAlive() && !(e instanceof ShipEntity)) foes.add(e);
         LivingEntity best = null;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(RANGE), e -> foe(level, o, e)))
-            if (e.position().distanceTo(from) <= RANGE && (best == null || e.distanceToSqr(from) < best.distanceToSqr(from))) best = e;
-        if (best == null) return false;
-        best.hurt(level.damageSources().generic(), HURT);
-        Voids.trail(level, from, best.getBoundingBox().getCenter(), ParticleTypes.END_ROD);
+        for (LivingEntity e : foes) {
+            if (e.position().distanceTo(from) > RANGE) continue;
+            if (players(e) && !sees(level, from, e)) continue;
+            // It stays on the ship it warned; otherwise the nearest.
+            if (e.getUUID().equals(aim.on)) {
+                best = e;
+                break;
+            }
+            if (best == null || e.distanceToSqr(from) < best.distanceToSqr(from)) best = e;
+        }
+        if (best == null || !players(best) || !best.getUUID().equals(aim.on)) {
+            aim.on = null;
+            aim.held = 0;
+        }
+        if (best == null || aim.wait > 0) return false;
+        Vec3 to = best.getBoundingBox().getCenter();
+        if (players(best)) {
+            aim.on = best.getUUID();
+            if (aim.held++ < SHOT) {
+                Voids.trail(level, from, to, ParticleTypes.ELECTRIC_SPARK);
+                level.playSound(null, best.blockPosition(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.5f, 0.6f + 0.3f * aim.held);
+                level.playSound(null, at, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.5f, 0.6f + 0.3f * aim.held);
+                return false;
+            }
+        }
+        aim.wait = SHOT;
+        aim.on = null;
+        aim.held = 0;
+        if (best instanceof Voids.CorsairEntity c) c.byTurret = true;
+        // No entity behind the shot: nobody gains or loses standing, money or a hulk by it. A ship's shield takes it first.
+        best.hurt(level.damageSources().generic(), players(best) ? Math.min(HURT, best.getMaxHealth() * MOST_OF_A_SHIP) : HURT);
+        Voids.trail(level, from, to, ParticleTypes.END_ROD);
         level.playSound(null, at, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.5f, 1.6f);
         return true;
     }
 
+    /** Whether it is a player's ship. */
+    private static boolean players(LivingEntity e) {
+        return e instanceof ShipEntity && !(e instanceof Voids.CorsairEntity);
+    }
+
+    private static boolean sees(ServerLevel level, Vec3 from, LivingEntity e) {
+        Vec3 to = e.getBoundingBox().getCenter();
+        // From just clear of its own block, whichever way the target is.
+        Vec3 start = from.add(to.subtract(from).normalize().scale(2.2));
+        return level.clip(new ClipContext(start, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() == HitResult.Type.MISS;
+    }
+
     /** What it fires at: raiders, Corsairs, an empire's ships at war with the town, and players' ships in a war of towns. */
-    private static boolean foe(ServerLevel level, Outpost o, LivingEntity e) {
+    private static boolean foe(ServerLevel level, Outpost o, ShipEntity e) {
         if (!e.isAlive() || e.isRemoved()) return false;
         if (e instanceof Voids.CorsairEntity c)
             return !c.adrift() && !c.boarded() && (c.corsair() || c.duty != Voids.CorsairEntity.Duty.TRADE && EmpireFleets.hostile(level.getServer(), o.town(), c.empire()));
-        if (e instanceof dev.primordia.neoforge.entity.CreatureEntity c) return ColonyThreats.isRaider(c);
-        return e instanceof ShipEntity s && !(s instanceof EmpireShips.AllyShip) && !s.crippled() && s.getControllingPassenger() instanceof ServerPlayer p && enemy(p, o);
+        return !(e instanceof EmpireShips.AllyShip) && !e.crippled() && e.getControllingPassenger() instanceof ServerPlayer p && enemy(p, o) && awake(p.server, o);
+    }
+
+    /** Whether someone of the colony's town is on: with nobody there to answer, it leaves players alone, as colonies are left alone. */
+    private static boolean awake(MinecraftServer server, Outpost o) {
+        return Outposts.town(server, o).filter(t -> Climates.anyOnline(server, RivalCities.members(server, t))).isPresent();
     }
 
     /** Whether a player's town is at war with a colony's, where players may fight. */
     private static boolean enemy(ServerPlayer p, Outpost o) {
-        Town t = Voyage.town(p).orElse(null);
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         return t != null && !t.id().equals(o.town()) && ShipTools.pvp(p.server) && TownWars.switchOn() && TownWars.war(p.server, t.id(), o.town()).isPresent();
     }
 
@@ -210,7 +279,9 @@ public final class UberTurrets {
         put(level.getServer(), o, pos);
     }
 
+    /** One look, with the turret ready. Whether it fired. */
     public static boolean forTestsShoot(ServerLevel level, Outpost o) {
+        aims.get().computeIfAbsent(Climates.landKey(o), k -> new Aim()).wait = 0;
         return of(level.getServer(), o).filter(at -> shoot(level, o, at)).isPresent();
     }
 
