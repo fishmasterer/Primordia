@@ -38,6 +38,7 @@ public final class DeepTests {
         steering();
         speeds();
         worldBreaking();
+        moons();
         asteroids();
         starsDrift();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
@@ -314,6 +315,26 @@ public final class DeepTests {
         check("and its rubble makes a belt where there was none and there is room (" + (bare - none) + " of " + bare + ")", belts && bare > 0 && none * 10 <= bare);
         check("which runs into nothing", clear);
         check("what goes round a giant leaves none (" + moons + ")", moons > 0);
+    }
+
+    /** A gas giant's moons are mostly bare rock, as Spore's are; its planets are not. */
+    static void moons() {
+        int moons = 0, bare = 0;
+        boolean agree = true, light = true;
+        for (Star s : Galaxy.generate(42, 300).stars().stream().filter(s -> dev.primordia.core.galaxy.StarSystem.of(s).worlds().stream().anyMatch(dev.primordia.core.galaxy.StarSystem.World::moon)).limit(80).toList()) {
+            var worlds = dev.primordia.core.galaxy.StarSystem.of(s).worlds();
+            var recipes = dev.primordia.core.galaxy.StarPlanets.roll(s);
+            for (int i = 0; i < worlds.size(); i++) if (worlds.get(i).moon()) {
+                var r = recipes.get(i);
+                moons++;
+                if (r.airless()) bare++;
+                agree &= r.airless() == r.life().isNone();
+                light &= r.gravity() <= (r.airless() ? 0.5 : 0.85);
+            }
+        }
+        check("about four moons in five are bare (" + bare + " of " + moons + ")", moons > 60 && Math.abs(bare / (double) moons - 0.8) < 0.12);
+        check("a moon with air has life and one without has none", agree);
+        check("moons are light", light);
     }
 
     static void asteroids() {
