@@ -148,9 +148,6 @@ public final class ShipClient {
         return dev.primordia.neoforge.voyage.Outlook.speciesPaint(owner);
     }
 
-    private static float meter;
-    private static String hazard = "";
-
     private static dev.primordia.core.journal.PlanetPage planets = dev.primordia.core.journal.PlanetPage.NONE;
 
     /** The journal's Planets tab, sent just before the journal's pages. */
@@ -187,54 +184,6 @@ public final class ShipClient {
 
     public static void deedPage(dev.primordia.core.journal.DeedPage page) {
         deeds = page;
-    }
-
-    /** The server's exposure meter for this player, 0 to 1, and the hazard filling it. */
-    public static void exposure(dev.primordia.neoforge.voyage.VoyagePayloads.Exposure msg) {
-        meter = msg.meter();
-        hazard = msg.hazard();
-    }
-
-    @SubscribeEvent
-    public static void layers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) {
-        e.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.AIR_LEVEL,
-                ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "exposure"), ShipClient::drawExposure);
-    }
-
-    /**
-     * The exposure meter, a row of pale bubbles above the hearts that pop as it fills, like holding your breath. Shown
-     * only on a planet whose hazards reach you, or while it drains.
-     */
-    static void drawExposure(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.DeltaTracker dt) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || (meter <= 0 && hazard.isEmpty())) return;
-        int w = g.guiWidth(), h = g.guiHeight();
-        int x = w / 2 - 91, y = h - 39 - 10 - (mc.player.getArmorValue() > 0 ? 10 : 0) - 2;
-        int left = (int) Math.ceil((1 - meter) * 10);
-        boolean flash = meter >= 0.95f && (mc.player.tickCount / 5) % 2 == 0;
-        for (int i = 0; i < 10; i++) {
-            int bx = x + i * 8;
-            int rim = flash ? 0xFFFF6A5A : 0xFF2A3A4A;
-            g.fill(bx + 1, y, bx + 7, y + 7, rim);
-            if (i < left) {
-                g.fill(bx + 2, y + 1, bx + 6, y + 6, hazardColour());
-                g.fill(bx + 2, y + 1, bx + 3, y + 2, 0xFFFFFFFF);
-            } else g.fill(bx + 2, y + 1, bx + 6, y + 6, 0xFF101820);
-        }
-        if (!hazard.isEmpty()) {
-            String label = dev.primordia.neoforge.client.ui.Tidepool.tr("voyage.hazard." + hazard);
-            g.drawString(mc.font, label, x + 82, y, 0xFFD8E4EE, true);
-        }
-    }
-
-    private static int hazardColour() {
-        return switch (hazard) {
-            case "heat" -> 0xFFF0864A;
-            case "cold" -> 0xFFBFE8F8;
-            case "pressure" -> 0xFF5A96E8;
-            case "dark" -> 0xFF9AD07A;
-            default -> 0xFFDDEFFA;
-        };
     }
 
     /**

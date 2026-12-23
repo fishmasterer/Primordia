@@ -218,11 +218,13 @@ public final class Planets {
             double r = h.resist(Forms.abilities(p), worn(p));
             if (r < low) { low = r; worst = h.id; }
         }
+        // By a sun it is the heat you feel, even with no air outside.
+        if (hz.contains(Hazard.HEAT) && Deep.is(p.level()) && Hazard.HEAT.resist(Forms.abilities(p), worn(p)) < 1) worst = Hazard.HEAT.id;
         if (after > 0 || before > 0) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure((float) after, after > 0 ? worst : "")); // nothing reaches them at 0
         if (PlanetRules.hurts(after, p.server.getTickCount() / 20)) p.hurt(p.damageSources().drown(), PlanetRules.HURT);
         if (before < 0.5 && after >= 0.5) {
             if (Deep.is(p.level())) Notify.bar(p, Notify.Tone.DANGER, Deep.scorched(p) ? "voyage.deep.hot" : "voyage.deep.no_air");
-            else Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half", planet.name());
+            else if (!worst.isEmpty()) Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half." + worst, planet.name());
         }
         if (PlanetRules.pastEdge(planet, p.getX(), p.getZ()) && p.server.getTickCount() % 100 < 20)
             Notify.bar(p, Notify.Tone.NOTE, "voyage.planet.past_edge", planet.name());

@@ -10,19 +10,20 @@
   "gun": {"tool": "beam", "energy": 5, "cooldown": 10, "range": 19, "damage": 5.9},
   "cost": {"minecraft:iron_block": 6, "minecraft:diamond": 3, "minecraft:amethyst_shard": 16, "minecraft:redstone": 16},
   "unlock": "rank7",
+  "size": [1, 1, 2],
   "join": ["back", "left", "right", "up", "down"],
   "open": "front",
   "skin": {"hull": "F0F0F4", "trim": "5A7AC8", "engine": "444C62", "glow": "8AB8FF"},
   "boxes": [
-    [6, 1, 3, 10, 14, 8, "engine"],
-    [3.5, 4, 0.5, 12.5, 10, 11, "hull"],
-    [2.5, 5.5, 1.5, 13.5, 8.5, 9, "trim"],
-    [5.1, 4.7, 9, 6.9, 6.5, 15.4, "glass", "gun"],
-    [5.5, 5.1, 15.4, 6.5, 6.1, 16.2, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
-    [9.1, 4.7, 9, 10.9, 6.5, 15.4, "glass", "gun"],
-    [9.5, 5.1, 15.4, 10.5, 6.1, 16.2, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
-    [7.1, 8.1, 9, 8.9, 9.9, 15.4, "glass", "gun"],
-    [7.5, 8.5, 15.4, 8.5, 9.5, 16.2, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
-    [5, 4.6, 10, 11, 9.9, 11, "trim", "gun"]
+    [6.0, 1, 3, 10.0, 14, 16.0, "engine"],
+    [3.5, 4, 0.5, 12.5, 10, 27, "hull"],
+    [2.5, 5.5, 1.5, 13.5, 8.5, 19.67, "trim"],
+    [5.1, 4.7, 19.67, 6.9, 6.5, 31.4, "glass", "gun"],
+    [5.5, 5.1, 31.4, 6.5, 6.1, 32.2, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [9.1, 4.7, 19.67, 10.9, 6.5, 31.4, "glass", "gun"],
+    [9.5, 5.1, 31.4, 10.5, 6.1, 32.2, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [7.1, 8.1, 19.67, 8.9, 9.9, 31.4, "glass", "gun"],
+    [7.5, 8.5, 31.4, 8.5, 9.5, 32.2, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [5, 4.6, 23.33, 11, 9.9, 27, "trim", "gun"]
   ]
 }

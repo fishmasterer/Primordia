@@ -31,7 +31,14 @@ public final class Rooms {
     private static final int IN = 4;
     /** A cell's size with one of each two walls: the next cell begins where this one ends. */
     public static final int ACROSS = 5, UP = 4;
-    /** The most blocks any ship's inside takes, over the biggest class: a bound to look through, not a wall. */
+    /**
+     * The cell a plot's corner is at. Never change these: what players put in their rooms stands where it was put, so a build space
+     * that grows goes out before the corner, to {@link #LOW_X} and {@link #LOW_Z}.
+     */
+    public static final int CELL_X = -1, CELL_Z = -1;
+    /** Where the first blocks of the biggest class's inside are, counted from the plot's corner: 0 or less. */
+    public static final int LOW_X = (ShipClass.C.x0 - CELL_X) * ACROSS, LOW_Z = (ShipClass.C.z0 - CELL_Z) * ACROSS;
+    /** The most blocks any ship's inside takes, over the biggest class: a bound to look through from {@link #LOW_X} on, not a wall. */
     public static final int WIDE = ShipClass.C.wide * ACROSS + 1, HIGH = ShipClass.C.high * UP + 1, LONG = ShipClass.C.length * ACROSS + 1;
 
     private static final Set<ModuleKind> ROOMS = EnumSet.of(ModuleKind.COCKPIT, ModuleKind.CABIN, ModuleKind.BAY_DOOR, ModuleKind.HOLD, ModuleKind.PEN,
@@ -95,6 +102,13 @@ public final class Rooms {
     /** The lowest, north-western corner of a plot. */
     public record Corner(int x, int y, int z) {}
 
+    /** The first block of the most any ship's inside takes: {@link #WIDE}, {@link #HIGH} and {@link #LONG} go on from here. */
+    public static Corner low(int plot) {
+        Corner c = corner(plot);
+        return new Corner(c.x + LOW_X, c.y, c.z + LOW_Z);
+    }
+
+    /** What places in a ship's inside are counted from. */
     public static Corner corner(int plot) {
         if (plot < 1) throw new IllegalArgumentException("Plots start at 1: " + plot);
         return new Corner((plot - 1) % ROW * APART + IN, FLOOR, (plot - 1) / ROW * APART + IN);
@@ -163,7 +177,7 @@ public final class Rooms {
         }
 
         Spot at(int dx, int dy, int dz) {
-            return new Spot((x - ShipClass.C.x0) * ACROSS + dx, y * UP + dy, (z - ShipClass.C.z0) * ACROSS + dz);
+            return new Spot((x - CELL_X) * ACROSS + dx, y * UP + dy, (z - CELL_Z) * ACROSS + dz);
         }
 
         /** Someone at a wall of it, a step back and looking at it, {@code up} from the floor. */

@@ -27,14 +27,14 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 ## The grid
 
 - A cell is two blocks. Everything that measures one asks `ShipLayout.PIXELS` (32). Cells count from the left, bottom, back
-  corner of a class A ship; the nose points along z. Bigger classes also have cells at -1, which a share code writes as 9.
+  corner of a class A ship; the nose points along z. Bigger classes also have cells before 0 (class C from -2 across and -4 along). A share code writes -1 as 9.
 - The reactor sets the class (`ShipClass`), and the class sets the build space:
 
   | Class | Cells wide, high, long | Blocks | Reactor makes | Opens at rank |
   | --- | --- | --- | --- | --- |
   | A | 5 x 3 x 7 | 10 x 6 x 14 | 10 | 1 |
   | B | 5 x 4 x 9 | 10 x 8 x 18 | 16 | 4 |
-  | C | 7 x 5 x 9 | 14 x 10 x 18 | 22 | 7 |
+  | C | 9 x 5 x 15 | 18 x 10 x 30 | 22 | 7 |
 
   Nothing else has a limit of its own for each class.
 - Two modules are joined when each lets the other's side snap (`join` in both files). Everything has to be joined, by
@@ -190,6 +190,8 @@ Ships are built and refitted over a deck: a square of deck plates with the Launc
 `DeckRules` (pure) has the sizes and what is painted where, and `Decks` looks at the world.
 
 - 7 by 7 blocks for class A, 11 by 11 for B, 15 by 15 for C. A bigger deck serves smaller classes.
+- A ship that reaches further than class C did before it grew (`ShipClass.far`) stands out over that deck, so it also wants 33 by 33 blocks
+  clear over the ground round it. Nothing has to be laid there, and it may be anybody's land.
 - Every place on it is a plate on the town's own land, with nothing solid over it for the height of the class's tallest hull
   and 16 blocks more. Open sky isn't needed. Plates may hang in the air. A water or lava
   source counts as in the way, so a deck never drains a lake.
@@ -410,7 +412,7 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
 
 `"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 4 each, with `boxes` over all of them (32 wide
 and 48 long here). It joins and is open on whole sides. The work is done in one cell, the middle of its open side
-(`ModuleVariant.heart`): that is where a wide cockpit's helm or a long door's way out is, so a big cockpit needs `"open": "front"`.
+(`ModuleVariant.heart`): that is where a wide cockpit's helm or a long door's way out is, so a big cockpit needs `"open": "front"`, or `"heart": [1, 1, 1]` to put its helm upstairs.
 A ship saves only the first cell, the left, bottom, back one before it is turned, so never change the size of a module that is out:
 ships that have it would have it over something else. The flight check lets those fly and be refitted, and refuses new ones.
 
@@ -423,6 +425,12 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 `tools/ship-parts/parts.csv` (every planned part and its numbers) and the shapes, words and prices in the script. A row's
 `phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
 `primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
+
+How many cells a part takes and which sides it joins on are in `PLACES` in the script (`COCKPITS`, `ROOMS` and `HULLS` in
+`tools/ship-parts/hulls.py` for those): each has the footprint, outline and joining sides of the part it answers to, so that
+a ship people know can be laid out the same way. They are judged by eye, not measured, and a part half a cell high still
+takes a whole one. A size can change until the part has been in a release, and not after. (The reactors, engines, drives, shields, cells, holds and guns that
+0.33.0 had in one cell each got theirs right after it: ships built with them fly on, and at their next refit whatever no longer joins has to be put right.)
 
 No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
@@ -440,7 +448,9 @@ against the plain one: a reactor's `mend` (how fast knocked-out pips come back),
 whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. A cockpit's `stations` is how many of the crew, the pilot among them, can work a system, with none for no limit:
 the crew stations are, in order, the gunner's seat, the operator's and the engine station's, and the first `stations - 1`
 of them work (`ShipStats.works`). A seat past that still carries someone, but its belt and the engine station's power do nothing.
-All but `throw` are in hundredths of the
+A vault or a Baffle has `found` (how often Corsairs find the ship on a planet), a Grounding mesh `em` (how long what an EM weapon
+stunned stays out) and its own `refill`, which adds to any shield's, and Chaff pods have `lock` (how long a Seeker takes to lock onto the ship).
+Of each of those three only the best part aboard counts. All but `throw` are in hundredths of the
 plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
 needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear`, `ramp` or `gun` for one that moves (`gun`: a barrel, which turns after the pilot's eye and jumps back as it fires). A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
@@ -466,6 +476,8 @@ still asks for a `ShipPart`.
 `ShipLayout.encode()` is one line, on the ship's record, on its body and in Copy:
 `m1|name|hull paint,trim paint|tool,tool|module=cells;module=cells`. `decode` also reads every design from before modules.
 A layout with a glow colour or painted sections is written as `m2|name|plates,trim,glow|tools|modules|coats`; one without still as `m1`, and both are read.
+Class C was 7 x 5 x 9 up to 0.33. A layout with a module or a painted section at a cell those codes had no digit for (under -1 or over 8) is written
+as `m3`: as `m2`, with `z`, `y`, `x` for -2, -3, -4 and `a`, `b` for 9, 10. No older code reads or looks any different.
 Plans from Walk mode are in `WalkPlans`, by owner, each with the design it was planned on: a tag older saves don't have, so no version step.
 `primordia_voyage` is at version 5: the step from 4 puts each owner's one ship in a hangar, and the one from 3 turns each record's hull and design into a layout. The conversion
 gives the same ship every time, so a body in an unloaded chunk and its record agree.

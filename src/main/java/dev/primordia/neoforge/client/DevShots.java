@@ -736,7 +736,15 @@ public final class DevShots {
                 server.getPlayerList().getPlayer(uuid).teleportTo(level, -11.5, 151, -5, java.util.Set.of(), 180, 14);
             });
             case 600 -> shot(mc, "release-planet-creatures");
-            case 605 -> releaseNext(mc);
+            // Each hazard's row and edge, most of the way gone, with made-up numbers.
+            case 605 -> c.sendCommand("gamemode survival");
+            case 610, 630, 650, 670, 690 -> HazardHud.devShow(dev.primordia.core.voyage.Hazard.values()[(tick - 610) / 20], 0.68, 0.7);
+            case 628, 648, 668, 688, 708 -> shot(mc, "release-hazard-" + dev.primordia.core.voyage.Hazard.values()[(tick - 628) / 20].id);
+            case 710 -> {
+                HazardHud.exposure(new dev.primordia.neoforge.voyage.VoyagePayloads.Exposure(0, ""));
+                c.sendCommand("gamemode creative");
+            }
+            case 715 -> releaseNext(mc);
             default -> { }
         }
     }

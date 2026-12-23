@@ -8,7 +8,7 @@
   "gives": {"hull": 8, "energy": 1, "make": 10},
   "cost": {"minecraft:iron_ingot": 2, "minecraft:copper_ingot": 4},
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "join": ["front", "back", "up"],
   "skin": {"hull": "E6E2DA", "trim": "B8503C", "engine": "4C4246", "glow": "FF7A5A"},
   "boxes": [
     [3, 2.5, 3, 13, 12.5, 13, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],

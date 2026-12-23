@@ -693,7 +693,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What a module gives, the main thing first: "+6 thrust". Nearly everything gives some hull, so that comes last. */
-    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "hull", "stations");
+    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "found", "em", "lock", "hull", "stations");
 
     private static List<String> gives(ModuleVariant v) {
         List<String> out = new ArrayList<>();
@@ -710,7 +710,7 @@ public class ShipEditorScreen extends Screen {
             // Against the plain part: "+30% repair speed". A drive says what mass it throws.
             if (key.equals("throw")) out.add(Tidepool.tr("voyage.editor.gives.throw", by));
             else if (key.equals("stations")) out.add(Tidepool.tr("voyage.editor.gives.stations", by - 1));
-            else if (key.equals("mend") || key.equals("spool") || key.equals("refill")) {
+            else if (key.equals("mend") || key.equals("spool") || key.equals("refill") || key.equals("found") || key.equals("em") || key.equals("lock")) {
                 if (by != 100) out.add((by > 100 ? "+" : "\u2212") + Math.abs(by - 100) + "% " + Tidepool.tr("voyage.editor.gives." + key));
             }
             else out.add((by > 0 ? "+" : "\u2212") + Math.abs(by) + " " + Tidepool.tr("voyage.editor.gives." + (key.equals("seats") && by == 1 ? "seat" : key)));
@@ -816,7 +816,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private String why(Issue i) {
-        return i.code() == FlightCheck.Code.DECK ? dev.primordia.core.voyage.ship.DeckRules.why(design.shipClass()) : ShipFixes.why(i);
+        return i.code() == FlightCheck.Code.DECK ? dev.primordia.core.voyage.ship.DeckRules.why(design) : ShipFixes.why(i);
     }
 
     private boolean layRows(boolean why) {
@@ -1098,7 +1098,7 @@ public class ShipEditorScreen extends Screen {
 
     /** How the landing deck at this pad stands for the ship's class; ready where none is needed. */
     private dev.primordia.core.voyage.ship.DeckRules.State deckState() {
-        int[] n = yard.getCompound("Deck").getIntArray(design.shipClass().name());
+        int[] n = yard.getCompound("Deck").getIntArray(dev.primordia.core.voyage.ship.DeckRules.far(design) ? "Far" : design.shipClass().name());
         return n.length < 3 ? dev.primordia.core.voyage.ship.DeckRules.State.READY : new dev.primordia.core.voyage.ship.DeckRules.State(n[0], n[1], n[2]);
     }
 
@@ -1115,7 +1115,7 @@ public class ShipEditorScreen extends Screen {
         boolean lay = stands.blocked() + stands.away() == 0 && yard.getCompound("Deck").getInt("Plates") > 0;
         String key = lay ? "voyage.editor.deck.lay" : "voyage.editor.deck.show";
         return tb(Tidepool.tr(key), b -> {
-            act("lay", design.shipClass().name(), lay ? 1 : 0);
+            act("lay", design.shipClass().name() + (dev.primordia.core.voyage.ship.DeckRules.far(design) ? "+" : ""), lay ? 1 : 0);
             if (!lay) onClose();
         }).bounds(x, y, adviceW(), 14).tooltip(tip(key + ".tip")).build();
     }

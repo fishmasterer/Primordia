@@ -8,7 +8,7 @@
   "cost": {"minecraft:iron_ingot": 5, "minecraft:copper_ingot": 4},
   "unlock": "rank3",
   "limit": 1,
-  "join": ["back", "front", "left", "up", "down"],
+  "join": ["left"],
   "open": "right",
   "skin": {"hull": "E8E4F0", "trim": "7A6AC0", "engine": "4A4660", "glow": "C0A8FF"},
   "boxes": [

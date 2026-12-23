@@ -47,9 +47,13 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         joints = List.copyOf(joints);
     }
 
-    /** How many cells a module fills: across, up and along, as its file has it. */
-    public record Size(int wide, int high, int length) {
-        public static final Size ONE = new Size(1, 1, 1);
+    /**
+     * How many cells a module fills: across, up and along, as its file has it.
+     *
+     * @param heart its {@code "heart"}, across, up and along: which cell its work is done in, or empty for the middle of its open side
+     */
+    public record Size(int wide, int high, int length, List<Integer> heart) {
+        public static final Size ONE = new Size(1, 1, 1, List.of());
         /** The most cells a side. */
         public static final int MOST = 4;
 
@@ -60,9 +64,10 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
 
     /**
      * The cell its work is done in, counted from its first: where the helm of a wide cockpit is, or the way out of a long bay
-     * door. In the middle of the side that is open, or the first cell with none.
+     * door. As its file says, or in the middle of the side that is open, or the first cell with none.
      */
     int[] heart() {
+        if (!size.heart.isEmpty()) return size.heart.stream().mapToInt(Integer::intValue).toArray();
         if (open == null || size.cells() == 1) return new int[3];
         return new int[]{open.x > 0 ? size.wide - 1 : open.x < 0 ? 0 : (size.wide - 1) / 2, open.y > 0 ? size.high - 1 : 0,
                 open.z > 0 ? size.length - 1 : open.z < 0 ? 0 : (size.length - 1) / 2};
@@ -138,14 +143,17 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      * @param spool  a drive's: how long it charges, in hundredths of the plain time, or 0 for the plain one
      * @param refill a shield's: how fast its pool refills, in hundredths of the plain pace, or 0 for the plain one
      * @param stations a cockpit's: how many of the crew can work a system, or 0 for no limit
+     * @param found  how often Corsairs find the ship, in hundredths of the plain chance, or 0 for the plain one
+     * @param em     how long a pip knocked out by an EM weapon stays out, in hundredths, or 0 for the plain time
+     * @param lock   how long a missile takes to lock onto the ship, in hundredths, or 0 for the plain time
      */
     public record Gives(int thrust, int turn, int seats, int cargo, int pens, int hull, int energy, int make, int ring, int belt,
-                        int carry, int shield, int turret, int mend, int throwing, int spool, int refill, int stations) {
-        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret", "mend", "throw", "spool", "refill", "stations");
+                        int carry, int shield, int turret, int mend, int throwing, int spool, int refill, int stations, int found, int em, int lock) {
+        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret", "mend", "throw", "spool", "refill", "stations", "found", "em", "lock");
 
         /** The numbers in {@link #KEYS} order. */
         public int[] values() {
-            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret, mend, throwing, spool, refill, stations};
+            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret, mend, throwing, spool, refill, stations, found, em, lock};
         }
     }
 
@@ -184,7 +192,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                 if (shipClass.compareTo(room.least) < 0) throw bad("a " + room.title + " goes in class " + room.least + " ships or bigger");
             }
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
-                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17]), cost, text(o, "unlock", ""),
+                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17], n[18], n[19], n[20]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
                     text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null, gun(o, kind), size(o));
@@ -198,7 +206,13 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         var a = o.getAsJsonArray("size");
         if (a.size() != 3) throw bad("size is cells across, up and along");
         for (JsonElement e : a) if (e.getAsInt() < 1 || e.getAsInt() > Size.MOST) throw bad("size must be 1 to " + Size.MOST + " cells a side");
-        return new Size(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+        List<Integer> heart = new ArrayList<>();
+        if (o.has("heart")) {
+            for (JsonElement e : o.getAsJsonArray("heart")) heart.add(e.getAsInt());
+            if (heart.size() != 3) throw bad("heart is a cell: across, up and along");
+            for (int i = 0; i < 3; i++) if (heart.get(i) < 0 || heart.get(i) >= a.get(i).getAsInt()) throw bad("its heart must be one of its cells");
+        }
+        return new Size(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), List.copyOf(heart));
     }
 
     private static Gun gun(JsonObject o, ModuleKind kind) {
