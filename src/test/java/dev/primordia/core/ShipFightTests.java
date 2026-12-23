@@ -174,6 +174,11 @@ public final class ShipFightTests {
         check("Corsairs met in flight are fighters", RaidRules.flyingPack(3, false).equals(List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.FIGHTER)));
         check("with spice aboard one of them is a raider", RaidRules.flyingPack(3, true).equals(List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.RAIDER))
                 && RaidRules.flyingPack(1, true).equals(List.of(ShipKind.RAIDER)));
+        check("a lone pilot's budget is two fighters, each more ship adds one, four at most", RaidRules.budget(1) == 2 * RaidRules.threat(ShipKind.FIGHTER)
+                && RaidRules.budget(2) == 3 * RaidRules.threat(ShipKind.FIGHTER) && RaidRules.budget(9) == 4 * RaidRules.threat(ShipKind.FIGHTER));
+        check("heavier kinds take more of the budget", RaidRules.withinBudget(List.of(ShipKind.INTERCEPTOR, ShipKind.FIGHTER, ShipKind.FIGHTER), 4)
+                .equals(List.of(ShipKind.INTERCEPTOR)) && RaidRules.withinBudget(List.of(ShipKind.FIGHTER, ShipKind.RAIDER), 4).size() == 2
+                && RaidRules.withinBudget(List.of(ShipKind.GUNSHIP), 4).isEmpty());
         check("the pack's size is the ring's, spice or not", RaidRules.flyingPack(2, true).size() == 2 && RaidRules.flyingPack(0, true).isEmpty());
     }
 

@@ -319,7 +319,10 @@ a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone 
 seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time on the first
 ring and at most two farther out: three fighters beat an average starter pilot at every step, so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
-one more, up to four. Hit immunity on an AI ship is each shooter's own, so two players' shots in the same moment both
+one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
+1, a bomber or interceptor 3, a gunship 6, a flagship 12; a lone pilot's budget is 4, each more ship adds 2, 8 at
+most. Packs met in flight are fighters (a raider among them when the pilot carries spice) today, so the budget starts
+to bite when heavier kinds join them (W-b). Hit immunity on an AI ship is each shooter's own, so two players' shots in the same moment both
 land; one player still can't land two hits within half a second.
 
 ### Aimed fire (B1 step 3)

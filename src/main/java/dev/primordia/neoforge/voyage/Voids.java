@@ -250,7 +250,8 @@ public final class Voids {
         java.util.Set<ShipEntity> ships = new java.util.HashSet<>();
         for (ServerPlayer o : p.serverLevel().players())
             if (o.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && !s.crippled() && o.distanceTo(p) <= VoidRules.GROUP_RANGE) ships.add(s);
-        spawnCorsairs(p, VoidRules.corsairPack(planet.get().ring(), Math.max(1, ships.size()), r));
+        int n = Math.max(1, ships.size());
+        corsairs(p, VoidRules.corsairPack(planet.get().ring(), n, r), false, null, RaidRules.budget(n));
     }
 
     /** Corsairs come out of the sky behind a player. */
@@ -265,11 +266,17 @@ public final class Voids {
 
     /** Corsairs come out of the sky behind a player, and go for this first if it is given. */
     static List<CorsairEntity> corsairs(ServerPlayer p, int n, boolean gloam, @Nullable Entity quarry) {
+        return corsairs(p, n, gloam, quarry, Integer.MAX_VALUE);
+    }
+
+    /** As above, within a threat budget ({@link RaidRules#budget}): heavier kinds take more of it. */
+    static List<CorsairEntity> corsairs(ServerPlayer p, int n, boolean gloam, @Nullable Entity quarry, int budget) {
         ServerLevel level = p.serverLevel();
         Random r = random(level);
         List<CorsairEntity> out = new java.util.ArrayList<>();
         int made = 0;
-        List<ShipKind> kinds = gloam ? RaidRules.flyingPack(n, false) : RaidRules.flyingPack(n, carriesSpice(p));
+        List<ShipKind> kinds = RaidRules.withinBudget(gloam ? RaidRules.flyingPack(n, false) : RaidRules.flyingPack(n, carriesSpice(p)), budget);
+        n = kinds.size();
         for (int i = 0; i < n; i++) {
             CorsairEntity c = CORSAIR.get().create(level);
             if (c == null) continue;
