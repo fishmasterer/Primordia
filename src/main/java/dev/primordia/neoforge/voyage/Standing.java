@@ -169,6 +169,9 @@ public final class Standing {
     public static Felt feel(MinecraftServer server, UUID town, String empireId, String kind, double size, @Nullable ServerPlayer by) {
         Empire e = Empires.get(empireId).orElse(null);
         if (e == null || size == 0) return Felt.NONE;
+        // Goodwill (ours, beside Green Keeper): a town's gifts count a quarter more.
+        if ((kind.equals(EmpireDeeds.GIFT) || kind.equals(EmpireDeeds.RARE_GIFT)) && Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.GREEN_KEEPER))
+            size = dev.primordia.core.voyage.StagePower.gift(size, true);
         Memories.Bond b = bond(server, town, empireId);
         // A stingy empire takes a gift to heart less, a generous one more (empires with minds).
         if (kind.equals(EmpireDeeds.GIFT) || kind.equals(EmpireDeeds.RARE_GIFT)) size *= EmpireMinds.means(server, empireId).quirk().gifts;

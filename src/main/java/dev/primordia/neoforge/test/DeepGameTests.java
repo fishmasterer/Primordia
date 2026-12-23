@@ -77,6 +77,7 @@ public final class DeepGameTests {
             tribe = TownGameTests.chief(helper, p);
             Stages.completeCurrent(p);
             town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+            dev.primordia.neoforge.voyage.Deeds.forTestsSettle(p, java.util.Collections.nCopies(4, dev.primordia.core.lineage.Path.NONE)); // no stage powers: the numbers here are a plain ship's
             pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
             ServerLevel level = helper.getLevel();
             int x = pad.getX() + 400, z = pad.getZ();

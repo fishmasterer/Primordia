@@ -26,7 +26,11 @@ public final class EmpireDeeds {
             /** A planet breaker used (fired by the super weapons). Its row never decays. */
             USED_GREAT_WEAPON = "used_great_weapon",
             /** A tool with a galactic reach used for harm: every empire holding a star near the town's home hears (fired by the super weapons). */
-            GALACTIC_BAD = "galactic_bad";
+            GALACTIC_BAD = "galactic_bad",
+            /** Spore's broken code of conduct: a star turned by force of faith, or a world's buildings levelled by a ship's power. Every empire that knows the town hears. */
+            CODE_BROKEN = "code_broken",
+            /** A Bard's song played near an empire's stars: they think better of the town for a while. */
+            SONG = "song";
 
     // ---- talk ----
     public static final String
@@ -91,13 +95,13 @@ public final class EmpireDeeds {
     public static final String OLD_STANDING = "old_standing", OLD_GRUDGE = "old_grudge", DECREE = "decree";
 
     public static final List<String> LIST = List.of(CHART_STAR, SURVEY_SPECIES, WORLD_RAISED, WORLD_LOWERED, HERD_LIFTED, DECLARE_WAR, MAKE_PEACE, SPECIES_ENDED,
-            UPLIFTED, SANCTUARY, USED_GREAT_WEAPON, GALACTIC_BAD, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, BE_NICE, BE_NASTY, RAIDED, SPOKE, VISIT, IGNORED_HAIL, GIFT,
+            UPLIFTED, SANCTUARY, USED_GREAT_WEAPON, GALACTIC_BAD, CODE_BROKEN, SONG, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, BE_NICE, BE_NASTY, RAIDED, SPOKE, VISIT, IGNORED_HAIL, GIFT,
             GIFT_ACCEPTED, RARE_GIFT, TRADE_DONE, TRADE_DECLINED, JOB_TAKEN, JOB_DONE, JOB_FAILED, EMBASSY, DEAL_BROKEN, DEMANDED, PUSHED_TOO_FAR,
             DEMAND_REFUSED, TRIBUTE_WITHHELD, GOOD_OFFER, BAD_OFFER, ALLIED, JOINED_ALLIANCE, ALLIANCE_BROKEN, DECLARED_WAR, WAS_AT_WAR, BEAT_THEM, SHARED_ENEMY, ALLY_OF_ENEMY, GLOAM_ALLY, SIDED, SIDED_AGAINST, TOOK_STAR, SHIP_DOWNED, ALLY_SHIP_DOWNED,
             BUILDING_BROKEN, CITIZEN_TAKEN, GOODS_STOLEN, CITY_FLOODED, CITY_PANICKED, TOOL_GOOD, TOOL_BAD, OLD_STANDING, OLD_GRUDGE, DECREE);
     public static final Set<String> ALL = Set.copyOf(LIST);
     /** Deeds an empire never calls a town about: they happen in the middle of a talk with it, or every day. */
-    public static final Set<String> QUIET = Set.of(VISIT, SPOKE, GIFT, RARE_GIFT, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, TRADE_DONE, EMBASSY,
+    public static final Set<String> QUIET = Set.of(SONG, VISIT, SPOKE, GIFT, RARE_GIFT, GREET_WARM, GREET_PROUD, COMPLIMENT, INSULT, TRADE_DONE, EMBASSY,
             IGNORED_HAIL, ALLIED, ALLIANCE_BROKEN, DECLARED_WAR, WAS_AT_WAR, DEMANDED, PUSHED_TOO_FAR, SIDED, SIDED_AGAINST, TOOK_STAR, JOB_DONE,
             OLD_STANDING, OLD_GRUDGE, DECREE, RAIDED);
 

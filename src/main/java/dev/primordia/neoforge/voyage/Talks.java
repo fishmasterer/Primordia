@@ -324,7 +324,8 @@ public final class Talks {
                 if (d.marks.putIfAbsent(mark("tone", town, empireId), WorldClock.day(server)) != null) return false;
                 d.setDirty();
                 int before = Empires.relation(server, town, empireId).meter();
-                if (!act.equals("tone_plain")) Standing.feel(server, town, empireId, act.equals("tone_warm") ? EmpireDeeds.GREET_WARM : EmpireDeeds.GREET_PROUD, 1, p);
+                if (!act.equals("tone_plain")) Standing.feel(server, town, empireId, act.equals("tone_warm") ? EmpireDeeds.GREET_WARM : EmpireDeeds.GREET_PROUD,
+                        Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.GRACIOUS_GREETING) ? dev.primordia.core.voyage.StagePower.GREETING_TIMES : 1, p);
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, 0, false, false), Empires.relation(server, town, empireId).meter() - before));
                 return true;
             }

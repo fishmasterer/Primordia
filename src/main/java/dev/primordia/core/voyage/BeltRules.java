@@ -100,9 +100,14 @@ public final class BeltRules {
      * @param readyAt the tick the tool may be used again
      */
     public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, long now, long readyAt) {
+        return refusal(p, seated, energy, p == null ? 0 : tool(p).energy(), now, readyAt);
+    }
+
+    /** As above, for a use that costs this many hundredths (the captain's stage powers can make it less). */
+    public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, int cost, long now, long readyAt) {
         if (p == null || p.slot != ShipPart.Slot.BELT) return Optional.of(Refusal.NO_TOOL);
         if (!seated) return Optional.of(Refusal.WRONG_SEAT);
-        if (energy < tool(p).energy()) return Optional.of(Refusal.NO_ENERGY);
+        if (energy < cost) return Optional.of(Refusal.NO_ENERGY);
         if (now < readyAt) return Optional.of(Refusal.COOLING);
         return Optional.empty();
     }

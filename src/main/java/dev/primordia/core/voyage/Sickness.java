@@ -121,8 +121,13 @@ public final class Sickness {
 
     /** Whether today is the dawn a town's reach falls sick, the same however often it is asked. */
     public static boolean today(long seed, String team, long day) {
+        return today(seed, team, day, 1);
+    }
+
+    /** As above, that many times more rarely (Green Keeper's 3). */
+    public static boolean today(long seed, String team, long day, int rarer) {
         long h = SpiceRules.mix(seed ^ SpiceRules.mix(team.hashCode() * 131L + day * 7919L));
-        return Math.floorMod(h, (long) ONE_IN) == 0;
+        return Math.floorMod(h, (long) ONE_IN * Math.max(1, rarer)) == 0;
     }
 
     /** One from a list, picked the same each time for this team and day. */

@@ -204,6 +204,7 @@ public final class Hangars {
         d.putShip(s.ship());
         ShipEntity b = body(d, level, pos, s.ship(), 0);
         if (b == null) return;
+        b.specimen(Deeds.holds(level.getServer(), owner, dev.primordia.core.voyage.StagePower.PRIME_SPECIMEN));
         if (s.hull() > 0 && !s.ship().crippled()) b.setHealth(Math.min(s.hull(), b.getMaxHealth()));
         PowerRules.Sharing.unpack(s.power()).ifPresent(b::sharePower);
         for (int i = 0; i < s.bay().size(); i++) {

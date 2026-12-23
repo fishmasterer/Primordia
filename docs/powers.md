@@ -16,10 +16,10 @@ follow how Spore plays.
 | Peaceful in all four | Shepherd | Ecologist | Safari Vacuum: two of every species within 96 blocks come up into the bay at once, as far as there is room. Ours beside it: the hostile creatures left near are calmed |
 | Mostly peaceful | Warden | Shaman | Return Ticket: home from anywhere |
 | Middle in all four | Merchant | Trader | For now our own: credits for every Trade Post sold at. Spore's Cash Infusion fills a pact's buy-out bar, which comes with deals and demands (brief H) |
-| Mostly middle | Scholar | Scientist | For now our own: charts the stars around. Spore's Gravitation Wave comes with standing that fades (brief G) |
+| Mostly middle | Scholar | Scientist | Spore's Gravitation Wave: every empire post within 96 blocks is levelled (only the blocks it built, its Trade Post and its envoy; back the next day), and every empire that knows the town hears of a broken code. With no post near, ours: charts the stars around |
 | Aggressive in all four | Conqueror | Warrior | Raider Rally: raiders drop in below the ship and fight for a minute |
-| Mostly aggressive | Zealot | Zealot | For now our own: the nearest war party fights for you. Spore's Fanatical Frenzy comes with standing that fades |
-| Peaceful two, middle two | Bard | Bard | For now: calms every hostile creature near. Spore's Soothing Song comes with standing that fades |
+| Mostly aggressive | Zealot | Zealot | Spore's Fanatical Frenzy: the empire star the ship is at turns to the town (never an empire's home, the Gloam's, or a star where another town has a colony), and the code is broken. At no empire star, ours: the nearest war party fights for you |
+| Peaceful two, middle two | Bard | Bard | Spore's Soothing Song: every empire the town knows with a star within 40 of here hears a `song`, which fades in days. Ours beside it: calms every hostile creature near |
 | Peaceful two, aggressive two | Knight | Knight | Summon Mini-U: a ship like yours joins you for three minutes, even when your fleet is full. The decomp's archetype list has no Knight; the power's code (`kToolCallForBackup`) is there |
 | Middle two, aggressive two | Diplomat | Diplomat | Static Cling: holds every war party and Corsair within 64 blocks still and harmless for 20 seconds |
 | Anything else | Wanderer | none (ours) | Home from anywhere |
@@ -29,15 +29,18 @@ another town has a colony or a claim: nothing here is bought PvP.
 
 ## Stage powers
 
-Each earlier stage also leaves one small power, always on, by the path taken in it (`core/voyage/StagePower`): twelve
-in all, four held. A stage with no mark leaves a blank. A colony has the powers of any member of its town.
+Each earlier stage also leaves one small power, always on, by the path taken in it (`core/voyage/StagePower`): Spore's
+consequence abilities, each on Spore's own stage and path, twelve in all, four held. A stage with no mark leaves a
+blank. A colony has the powers of any member of its town. Where Spore's own data file (`spacesuperpowers.prop`) gives a
+number we use it ("file"); the rest follow how Spore plays. Some carry an extra of ours beside them.
 
 | Stage | Peaceful | Middle | Aggressive |
 | --- | --- | --- | --- |
-| Tide Pool | Mend: a still ship patches itself up, 1% a second | Charge: sunlight fills the tank twice as fast | First Strike: the first blow on something not yet fighting does half again as much |
-| Creature | Kindred: wild creatures near your first landing on a planet are friendly for a day | Deep Bay: room for one more small specimen | Claws: 2 more damage on foot |
-| Tribe | Feast: colonies have one more cheer | Gatherers: colonies gather a fifth more spice | Watchtowers: colony turrets count as one more |
-| Civilization | Goodwill: gifts to empires count a quarter more (with standing that fades) | Haggler: colony routes are paid a tenth more | Dread: war parties against the town are one smaller |
+| Tide Pool (Cell) | Social Suave: friendly tools cost a fifth less energy. Beside it, Mend: a still ship patches itself 1% a second, 10 seconds after a hit, never a crippled one | Gentle Generalist: energy bought at a yard costs a fifth less. Beside it, Charge: the tank fills twice as fast | Power Monger (file: energy x1.5): every tool costs two thirds of its energy. Beside it, First Strike |
+| Creature | Gracious Greeting: an empire's first words with the town count double. Beside it, Kindred | Speed Demon (file: interstellar speed x2): a warp spools and travels in half the time; flight in a world is untouched. Beside it, Deep Bay | Prime Specimen (file: health x1.5): the ship's hull; crippling and dock mending go by the raised hull. Beside it, Claws |
+| Tribe | Pleasing Performance: colonies have one more cheer | Colony Craze (file: colony tool x0.8): a founding gives back one iron ingot of the kit's six | Arms Dealer: Hardpoint licences cost a fifth less. Beside it, Watchtowers |
+| Civilization | Green Keeper (file: eco-disasters x3 rarer): the town's planets fall sick a third as often. Beside it, Goodwill: gifts count a quarter more | Spice Savant (file: spice x1.5): colonies make half as much spice again. Beside it, Haggler | Pirates-B-Gone (file: pirates x3 rarer): raids on colonies come a third as often; blights don't change. Beside it, Dread |
 
-No stage power makes one player hit another harder. Haggler pays only on what colonies make, so nothing bought at a
-post can be sold back at a profit. The Journal's Deeds tab shows all four, with the stage each came from.
+No stage power makes one player hit another harder. Prime Specimen's hull counts in fights between players, as Spore's
+does. Haggler pays only on what colonies make, so nothing bought at a post can be sold back at a profit. The Journal's
+Deeds tab shows all four, with the stage each came from.
