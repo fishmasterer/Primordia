@@ -133,6 +133,13 @@ public final class Boarding {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.board.logged_out");
             }
         });
+        // An owned creature that loads into a prize's plot with no boarding open is sent out at the next second.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (e.getLevel().isClientSide() || !(e.getEntity() instanceof dev.primordia.neoforge.entity.CreatureEntity c) || c.getOwnerUUID() == null
+                    || !Interiors.is(e.getLevel())) return;
+            int plot = Interiors.plotOf(c);
+            if (BoardRules.hostilePlot(plot) && !(of(plot) instanceof Party b && !b.over())) strays.get().add(c);
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             for (Party b : List.copyOf(parties.get().values())) clear(e.getServer(), b);
         });
@@ -308,7 +315,7 @@ public final class Boarding {
         int inParty = 0;
         for (var c : aboardCreatures(p.server, b)) if (c.getOwnerUUID() != null) inParty++;
         for (var c : p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(BoardRules.COMPANION_REACH),
-                c -> c.isAlive() && !c.isDowned() && p.getUUID().equals(c.getOwnerUUID()) && c.travelsWithOwner())) {
+                c -> c.isAlive() && !c.isDowned() && !c.isVehicle() && !c.isPassenger() && p.getUUID().equals(c.getOwnerUUID()) && c.travelsWithOwner())) {
             if (out.size() >= BoardRules.COMPANIONS_EACH || inParty + out.size() >= BoardRules.COMPANIONS_MOST) break;
             if (!BoardRules.fitsDoorway(c.getBbWidth(), c.getBbHeight())) {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.board.too_big", c.getDisplayName());
@@ -329,15 +336,39 @@ public final class Boarding {
         for (var c : aboardCreatures(server, b)) {
             UUID owner = c.getOwnerUUID();
             if (owner == null || only != null && !only.getUUID().equals(owner)) continue;
-            ServerPlayer p = server.getPlayerList().getPlayer(owner);
-            if (p != null && !hostile(Interiors.plotOf(p))) c.rejoin(p);
-            else if (p == null) {
-                Back to = b.back.get(owner);
-                ServerLevel level = to == null ? server.overworld() : Jumps.level(server, to.dim());
-                Vec3 at = to == null ? Vec3.atCenterOf(server.overworld().getSharedSpawnPos()) : to.at();
-                if (level != null) c.teleportTo(level, at.x, at.y, at.z, Set.of(), c.getYRot(), c.getXRot());
-            }
+            sendOut(server, c, b.back.get(owner));
         }
+    }
+
+    /**
+     * Sends an owned creature out of a boarding plot: to its owner if they are online and not in a prize, else to where
+     * its owner came in from, else to the world's spawn. It lands on solid ground and is not revived on the way.
+     */
+    private static void sendOut(MinecraftServer server, dev.primordia.neoforge.entity.CreatureEntity c, @Nullable Back to) {
+        ServerPlayer p = c.getOwnerUUID() == null ? null : server.getPlayerList().getPlayer(c.getOwnerUUID());
+        ServerLevel level = null;
+        Vec3 at = null;
+        if (p != null && !hostile(Interiors.plotOf(p))) {
+            level = p.serverLevel();
+            at = p.position();
+        } else if (to != null && Jumps.level(server, to.dim()) instanceof ServerLevel l && !(Interiors.is(l) && hostile(dev.primordia.core.voyage.ship.Rooms.plotAt(net.minecraft.util.Mth.floor(to.at().x), net.minecraft.util.Mth.floor(to.at().z))))) {
+            level = l;
+            at = to.at();
+        }
+        if (level == null) {
+            level = server.overworld();
+            at = Vec3.atBottomCenterOf(level.getSharedSpawnPos());
+        }
+        c.carryTo(level, at);
+    }
+
+    /** Owned creatures that turned up in a boarding plot no boarding holds (left by a crash, or by an owner who went some other way). */
+    private static final ServerScoped<Set<dev.primordia.neoforge.entity.CreatureEntity>> strays = ServerScoped.of(HashSet::new);
+
+    private static void sendStraysOut(MinecraftServer server) {
+        var found = strays.get();
+        for (var c : List.copyOf(found)) if (c.isAlive() && !c.isRemoved() && Interiors.is(c.level())) sendOut(server, c, null);
+        found.clear();
     }
 
     // ---- the collar ----------------------------------------------------------------------------------------------
@@ -519,6 +550,7 @@ public final class Boarding {
                     || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.EMPTY_SECONDS * 20) end(server, b, true);
         }
         collars(server);
+        sendStraysOut(server);
         holding.get().values().removeIf(h -> server.overworld().getGameTime() - h.last() > 200);
     }
 

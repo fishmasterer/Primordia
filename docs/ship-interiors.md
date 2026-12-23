@@ -204,7 +204,10 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
 - The party: 4 players in a class A ship, 6 in B, 8 in C, all of the team that opened it. Another team can't come in.
 - Companions cross with their boarder: up to 2 of theirs that travel with them and are within 16 blocks, 4 in the whole
   party. One too big for a doorway (2 wide, 3 high) stays behind, and the boarder is told. Berthed crew never cross.
-  Companions go back out with their owner, and when the boarding ends every one is brought out; none is ever cleared away.
+  Companions go back out with their owner, and when the boarding ends every one is brought out, as it is (a downed one
+  stays downed); none is ever cleared away. One that loads into a prize's rooms with no boarding open (after a crash, or
+  an owner who left some other way) is sent to its owner, else where they came in, else spawn. A companion left outside
+  never teleports in after its owner.
 - Aboard a prize nobody places or breaks a block and nothing opens. Players never hurt players there.
 - A boarder who would fall is thrown out at half health, with all they carry: into their own ship's rooms if it is near,
   else where they came in. Each may go back once. Logging out puts them out too.

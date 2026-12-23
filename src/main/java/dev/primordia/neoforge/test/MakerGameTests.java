@@ -539,6 +539,17 @@ public class MakerGameTests {
             mineNow.forEach(net.minecraft.world.entity.Entity::discard);
             pets.forEach(net.minecraft.world.entity.Entity::discard);
 
+            // A companion that turns up in a prize's plot no boarding holds (a crash left it there) is sent out to its owner.
+            var stray = PackFightGameTests.companion(helper, p, 2, 6);
+            var corner = dev.primordia.core.voyage.ship.Rooms.corner(plot); // its boarding is over and cleared, the chunks still loaded
+            stray.teleportTo(aboardWorld, corner.x() + 4.5, corner.y() + 1, corner.z() + 4.5, java.util.Set.of(), 0, 0);
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            var strayNow = y.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID()));
+            strayNow.addAll(aboardWorld.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID())));
+            helper.assertTrue(strayNow.size() == 1 && !dev.primordia.core.voyage.fight.BoardRules.hostilePlot(dev.primordia.neoforge.voyage.Interiors.plotOf(strayNow.get(0))),
+                    "A stray companion in an empty prize plot is sent out: " + strayNow.size());
+            strayNow.forEach(net.minecraft.world.entity.Entity::discard);
+
             // The Gloam's ships go adrift like any other (design 4.9).
             Voids.CorsairEntity g = Voids.forTestsGloam(y.level, y.pad.above(8).east(6));
             var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
