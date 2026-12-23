@@ -13,6 +13,7 @@ import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.CrewRules;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Planet;
@@ -70,6 +71,7 @@ public final class Jobs {
     static void register() {
         JobDeeds.register();
         Crews.register();
+        Wings.register();
         WorldClock.everyPlayer(100, Jobs::notice);
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> {
             if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED, 1, e.getServerPlayer()));
@@ -413,6 +415,7 @@ public final class Jobs {
         for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
         // An envoy to carry to the nearest of them, in a seat of the ship.
         if (!to.isEmpty()) out.add(new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to.get(0).address()), 1, 16, 5));
+        Wings.offer(server, town, giver, home, known.keySet(), out);
         Empires.get(giver).ifPresent(e -> JobDeeds.offer(server, town, giver, e, planets, out));
     }
 
@@ -494,7 +497,7 @@ public final class Jobs {
         EmpireJob j = open.get(index);
         if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
         if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
-        int money = j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.pay(); // a round paid its stops on the way
+        int money = j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.kind().crew() ? CrewRules.last(j) : j.pay(); // these paid a part at each stop
         List<ServerPlayer> crew = Crews.with(p, town);
         Money.earn(p, money, MoneyRules.JOB);
         open.remove(index);
@@ -504,7 +507,7 @@ public final class Jobs {
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
         if (!j.chain().isEmpty()) JobDeeds.chainDone(p, town, giver, j);
         open(p.server, town, giver, Galaxies.at(p), j);
-        Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
+        Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.kind().crew() ? money : j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));
         // Whoever flew with them did it too: the same money and the same badge each. The standing is the town's, once.
         for (ServerPlayer o : crew) {
@@ -530,6 +533,7 @@ public final class Jobs {
                 case DEFEND, STRIKE, BALANCE, CULL, CHEER -> planetName(JobDeeds.part(j.target(), 0));
                 case ROUND -> JobDeeds.part(j.target(), 0); // the screen names the spice
                 case ADVENTURE -> Adventures.name(j);
+                case SWEEP -> Wings.left(p.server, j);
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
             CompoundTag row = row(j, name, progress(p, town, giver, j));

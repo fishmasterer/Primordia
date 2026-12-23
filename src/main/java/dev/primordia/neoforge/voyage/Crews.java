@@ -106,6 +106,13 @@ public final class Crews {
         for (ServerPlayer o : aboard(ship)) if (o != p) mine.merge(o.getUUID(), CrewRules.Flown.NONE.and(more, now), (a, b) -> a.and(more, now));
     }
 
+    /** Ships that did a job side by side: all aboard them count as each other's crew. */
+    static void flewTogether(java.util.Collection<ServerPlayer> all) {
+        for (ServerPlayer p : all) for (ServerPlayer o : all)
+            if (o != p) flown.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>()).merge(o.getUUID(), CrewRules.Flown.NONE.and(CrewRules.FLOWN_SECONDS, seconds(p.server)),
+                    (a, b) -> a.and(CrewRules.FLOWN_SECONDS, seconds(p.server)));
+    }
+
     /** Those of a town who flew with this player lately, long enough to share what a job pays them. Never the player. */
     static List<ServerPlayer> with(ServerPlayer p, UUID town) {
         long now = seconds(p.server);

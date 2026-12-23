@@ -391,7 +391,7 @@ public final class JournalGuide {
                     "Three jobs are open at once. Most wait until done, but a delivery or a round gives 6 days and a defence 2, counted only on days your town plays. Drop one with the cross: it fails, and they mind.",
                     "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will. Teammates who flew with you are paid the same.",
                     "Empires also ask you to raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship. Lose the ship and you can try again the next day.",
-                    "They ask you to defend a post on a raid's day, beat an enemy's garrison, mend a food web, thin a species without ending it, cheer an unhappy post, or take spice round three ports.",
+                    "They ask you to defend a post on a raid's day, beat an enemy's garrison, mend a food web, thin a species without ending it, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships: beat an armada, or fly past three stars side by side.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",

@@ -49,4 +49,30 @@ public final class CrewRules {
     public static boolean mayPatch(long last, long now) {
         return last < 0 || now - last >= PATCH_AGAIN;
     }
+
+    // ---- jobs for two ships ({@link EmpireJob.Kind#crew}) ------------------------------------------------------
+
+    /** Ships such a job takes. More may come. */
+    public static final int SHIPS = 2;
+    public static final int ARMADA_PAY = 36, SWEEP_PAY = 28;
+    /** How near each other two ships must be for an armada to come, and to fly past a star side by side. */
+    public static final int FIGHT_REACH = 128, BESIDE = 64;
+    public static final int BESIDE_SECONDS = 10;
+    /** Seconds between an armada's waves, before one called off comes again, how long one stays, and stays with nobody to fight. */
+    public static final int WAVE_PAUSE = 15, WAVE_AGAIN = 120, WAVE_LASTS = 420, ALONE_SECONDS = 20;
+
+    /** Corsairs for each ship in the nth wave (from 0): more in the second, and one fewer each once four ships have come. */
+    public static int wave(int n, int ships) {
+        return Math.max(1, (n == 0 ? 2 : 3) - (ships >= 4 ? 1 : 0));
+    }
+
+    /** What each wave or star pays at once to everyone there. */
+    public static int part(EmpireJob j) {
+        return j.pay() / (j.need() + 1);
+    }
+
+    /** What is left for handing it in. */
+    public static int last(EmpireJob j) {
+        return j.pay() - j.need() * part(j);
+    }
 }

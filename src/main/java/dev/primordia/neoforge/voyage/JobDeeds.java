@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.api.event.SpecimenEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.CrewRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
@@ -163,8 +164,13 @@ public final class JobDeeds {
     static boolean drop(ServerPlayer p, UUID town, String giver, int index) {
         List<EmpireJob> open = Jobs.open(p.server, town, giver);
         if (index < 0 || index >= open.size() || giver.equals(Jobs.TOWN)) return false;
-        fail(p.server, town, giver, open.get(index), p, "voyage.job.dropped");
+        fail(p.server, town, giver, open.get(index), p, spared(p.server, town, open.get(index), p) ? "voyage.job.dropped_crew" : "voyage.job.dropped");
         return true;
+    }
+
+    /** Whether nobody minds a job being dropped: it takes two ships, and fewer than two of the town can fly now. */
+    private static boolean spared(MinecraftServer server, UUID town, EmpireJob j, @Nullable ServerPlayer by) {
+        return by != null && j.kind().crew() && Wings.pilots(server, town) < CrewRules.SHIPS;
     }
 
     /** A job fails: it goes, the empire minds (a Defend job twice over), and a chain it was a step of ends. */
@@ -175,7 +181,7 @@ public final class JobDeeds {
         if (!j.chain().isEmpty()) b.chains.put(JobChain.idOf(j.chain()), b.chains.getOrDefault(JobChain.idOf(j.chain()), JobChain.State.NEW).failed(WorldClock.day(server)));
         d.setDirty();
         Empires.dismissJob(key(giver, j));
-        if (!giver.equals(Jobs.TOWN)) Standing.feel(server, town, giver, EmpireDeeds.JOB_FAILED, j.kind() == EmpireJob.Kind.DEFEND ? 2 : 1, by);
+        if (!giver.equals(Jobs.TOWN) && !spared(server, town, j, by)) Standing.feel(server, town, giver, EmpireDeeds.JOB_FAILED, j.kind() == EmpireJob.Kind.DEFEND ? 2 : 1, by);
         String name = Empires.get(giver).map(Empire::name).orElse(giver);
         TownSavedData.get(server).get(town).ifPresent(t -> Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.DANGER, news, name,
                 net.minecraft.network.chat.Component.translatable("primordia.msg.voyage.job.kind." + j.kind().id)));

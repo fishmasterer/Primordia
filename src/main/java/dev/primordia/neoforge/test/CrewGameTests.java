@@ -28,6 +28,7 @@ import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.voyage.Wings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -176,6 +177,80 @@ public final class CrewGameTests {
             Outposts.forTestsForget(server, town.id());
             dev.primordia.neoforge.civ.TownSavedData.get(server).remove(other.id());
             Teams.leave(mate);
+        }
+    }
+
+    /** The two jobs for two ships: asked only of a town with two pilots, nothing for one alone, a part paid to both pilots each time, and dropped for nothing once one is left. */
+    @GameTest(template = "floor", batch = "crew_wings", timeoutTicks = 100, skyAccess = true)
+    public static void twoShipsDoAJobTogether(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, roomy());
+        ServerPlayer mate = TestPlayers.mock(helper);
+        MinecraftServer server = r.p.server;
+        String empire = "primordia:vashti";
+        var town = r.town.id();
+        ShipEntity other = null;
+        try {
+            for (String stage : List.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)) Stages.markCompleted(mate, stage);
+            var g = Galaxies.galaxy(server);
+            var known = java.util.Set.of(1, 2, 3, 4, 5, 6, 7);
+            helper.assertTrue(Wings.forTestsOffer(server, town, empire, g.home(), known).isEmpty(), "Not asked of a town with one pilot");
+            other = ShipTools.forTestsShip(mate, r.level, helper.absolutePos(new BlockPos(3, 14, 3)), roomy());
+            other.setNoGravity(true);
+            Teams.offer(r.p, mate);
+            Teams.offer(mate, r.p);
+            var offered = Wings.forTestsOffer(server, town, empire, g.home(), known);
+            helper.assertTrue(offered.stream().map(EmpireJob::kind).toList().equals(List.of(EmpireJob.Kind.ARMADA, EmpireJob.Kind.SWEEP)), "Both kinds asked of two: " + offered);
+            EmpireJob armada = offered.get(0), sweep = offered.get(1);
+
+            Relations.restore(server, Side.town(town), dev.primordia.core.voyage.Empire.side(empire), new Relation(20, Stance.NEUTRAL, 0, 0, 0));
+            Jobs.forTestsPut(server, town, empire, List.of(armada));
+            int star = Integer.parseInt(armada.target());
+            Galaxies.forTestsOrbit(r.p, star);
+            Wings.forTestsSecond(server);
+            helper.assertTrue(Wings.forTestsWave(town).isEmpty(), "No armada for one ship");
+            helper.assertTrue(mate.startRiding(other, true), "The second ship is flown");
+            Galaxies.forTestsOrbit(mate, star);
+            int[] had = {Money.balance(r.p), Money.balance(mate)};
+            for (int wave = 1; wave <= 2; wave++) {
+                Wings.forTestsSecond(server);
+                var ships = Wings.forTestsWave(town);
+                helper.assertTrue(ships.size() == 2 * CrewRules.wave(wave - 1, 2), "Wave " + wave + ": " + ships.size());
+                for (var c : ships) c.kill();
+                Wings.forTestsSecond(server);
+                helper.assertTrue(Jobs.forTestsOpen(server, town, empire).get(0).done() == wave, "Beaten: " + wave);
+                int part = CrewRules.part(armada) * wave;
+                helper.assertTrue(Money.balance(r.p) == had[0] + part && Money.balance(mate) == had[1] + part, "Both are paid a part");
+                Wings.forTestsSecond(server);
+                helper.assertTrue(Wings.forTestsWave(town).isEmpty(), "A moment's rest");
+                Wings.forTestsRested(town);
+            }
+            helper.assertTrue(Jobs.forTestsFinish(mate, town, empire), "Either hands it in");
+            helper.assertTrue(Money.balance(r.p) == had[0] + armada.pay() && Money.balance(mate) == had[1] + armada.pay(), "And both have the whole of it");
+
+            Jobs.forTestsPut(server, town, empire, List.of(sweep));
+            for (String s : sweep.target().split("\\|")) for (ServerPlayer p : List.of(r.p, mate)) {
+                Galaxies.forTestsOrbit(p, Integer.parseInt(s));
+                if (p == mate) for (int i = 0; i < CrewRules.BESIDE_SECONDS; i++) Wings.forTestsSecond(server);
+            }
+            EmpireJob flown = Jobs.forTestsOpen(server, town, empire).get(0);
+            helper.assertTrue(flown.done() == 3 && flown.base() == 7, "Three stars flown past side by side: " + flown);
+
+            Jobs.forTestsPut(server, town, empire, List.of(armada));
+            Teams.leave(mate);
+            int felt = Relations.get(server, Side.town(town), dev.primordia.core.voyage.Empire.side(empire)).meter();
+            helper.assertTrue(dev.primordia.neoforge.voyage.JobDeeds.forTestsDrop(r.p, town, empire, 0)
+                    && Relations.get(server, Side.town(town), dev.primordia.core.voyage.Empire.side(empire)).meter() == felt, "One left alone may drop it, and nobody minds");
+            helper.succeed();
+        } finally {
+            Wings.forTestsForget(town);
+            for (ServerPlayer p : List.of(r.p, mate)) Crews.forTestsForget(p);
+            mate.stopRiding();
+            if (other != null) other.discard();
+            Voyage.forTestsForget(server, mate.getUUID(), List.of(mate.getUUID()));
+            Teams.leave(mate);
+            EmpireRealms.forTestsForget(server, town, r.p.getUUID(), empire);
+            Empires.forTestsForget(server, town, r.p.getUUID());
+            r.cleanUp();
         }
     }
 
