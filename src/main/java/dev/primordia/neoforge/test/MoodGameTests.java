@@ -132,7 +132,7 @@ public final class MoodGameTests {
         helper.assertTrue(!Moods.party(p, town), "No party without food");
         Tribes.storeFood(server, tribe.id(), 60);
         int food = TribeSavedData.get(server).get(tribe.id()).orElseThrow().food();
-        Money.earn(p, 100, dev.primordia.core.money.MoneyRules.DEBUG);
+        Money.earn(p, 5_000, dev.primordia.core.money.MoneyRules.DEBUG);
         int money = Money.balance(p);
         helper.assertTrue(Moods.party(p, town), "A party is thrown");
         helper.assertTrue(TribeSavedData.get(server).get(tribe.id()).orElseThrow().food() == food - MoodValue.PARTY_FOOD.whole()

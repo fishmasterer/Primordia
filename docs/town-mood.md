@@ -47,7 +47,7 @@ party or festival it is **doubled** while the mood is over 50. During a riot it 
 - They go home when it is put right, at a street party or a festival, or when the leader or a steward promises it
   (sneak-use a protester, or the Mood page). A promise not kept in 2 days costs 10 mood.
 - After three days of protest that a member was near enough to see, the town riots until the second dusk.
-- A street party costs 20 food and 30 credits (fund or purse), once every 3 days, not in a riot.
+- A street party costs 20 food and 1,500 credits (fund or purse), once every 3 days, not in a riot.
 
 Every day counted is an online day: a town with nobody on keeps its mood as it is. The leader and stewards may throw
 parties and make promises. The server setting `townMoods` turns all of it off.

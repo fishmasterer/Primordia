@@ -42,7 +42,7 @@ public enum MoodValue {
     FESTIVAL_STAR(2), FESTIVAL_DAYS(3), FESTIVAL_MOST(10),
 
     // The street party.
-    PARTY_MOOD(5), PARTY_DAYS(2), PARTY_FOOD(20), PARTY_CREDITS(30), PARTY_GAP(3),
+    PARTY_MOOD(5), PARTY_DAYS(2), PARTY_FOOD(20), PARTY_CREDITS(1500), PARTY_GAP(3),
     PARTY_RADIUS(24), PARTY_CHANCE(0.8), PARTY_CAPACITY(24), PARTY_TICKS(2400),
 
     // Protests and riots. Days are online days.
