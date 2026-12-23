@@ -46,6 +46,7 @@ public final class BeltRules {
             case SHAPER, TINTER -> new Tool(false, true, 1, 1, 0, 0);
             case REPAIR_PACK -> new Tool(false, false, 90, 2400, 0, 0);
             case STATIC_LANCE -> new Tool(true, false, 30, 80, 32, 0);
+            case PARTICLE_BEAM -> new Tool(true, true, 9, 16, 56, 6f);
             case RIVER_LINE -> new Tool(false, false, 1, 10, Sculpt.RIVER_MAX, 0);
             default -> throw new IllegalArgumentException(p.id + " is not a belt tool");
         };

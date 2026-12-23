@@ -82,6 +82,7 @@ public final class ShipTools {
                     .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave().build("ship_shot"));
 
     static final DustParticleOptions BEAM_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.55f, 0.2f), 0.9f);
+    static final DustParticleOptions PARTICLE_TRAIL = new DustParticleOptions(new Vector3f(0.7f, 0.45f, 1f), 1.2f);
     static final DustParticleOptions LIFT_TRAIL = new DustParticleOptions(new Vector3f(0.55f, 0.95f, 1f), 1.1f);
 
     /** Tests turn the PvP option on without touching the server's config. */
@@ -358,6 +359,7 @@ public final class ShipTools {
     static void tick(ServerLevel level, ShipEntity ship) {
         Sculpting.tick(level, ship);
         locks(level, ship);
+        Turrets.tick(level, ship);
         if (ship.belt.held.isEmpty()) return;
         for (Iterator<Map.Entry<UUID, Held>> it = ship.belt.held.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
@@ -494,6 +496,7 @@ public final class ShipTools {
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
+            case PARTICLE_BEAM -> fire(p, ship, h.part, PARTICLE_TRAIL, SoundEvents.BEACON_ACTIVATE, 1.4f);
             default -> { }
         }
         if (h.part.standing() < 0) Standing.toolUsed(p, h.part, ship.blockPosition(), false);
@@ -538,6 +541,7 @@ public final class ShipTools {
         }
         if (mayHurt(p, ship, a.target())) {
             ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), SideEffect.Hit.COMBATANT);
+            Turrets.mark(ship, a.target());
             a.target().hurt(new ShipShot(p.damageSources().playerAttack(p), part), t.damage());
         } else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
     }
@@ -619,7 +623,10 @@ public final class ShipTools {
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(ShipPart.STATIC_LANCE), a.end(), ParticleTypes.ELECTRIC_SPARK);
         sound(ship, SoundEvents.TRIDENT_THUNDER.value(), 1.8f);
         if (!(a.target() instanceof ShipEntity hit)) return true; // it only troubles ships; a miss still spends the bolt
-        if (mayHurt(p, ship, hit)) hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+        if (mayHurt(p, ship, hit)) {
+            Turrets.mark(ship, hit);
+            hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+        }
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
         return true;
     }
@@ -651,6 +658,7 @@ public final class ShipTools {
         ShotEntity s = SHOT.get().create(ship.level());
         if (s == null) return false;
         s.arm(part, p, ship, target);
+        if (target != null) Turrets.mark(ship, target);
         Vec3 from = ship.muzzle(part);
         s.moveTo(from.x, Math.min(from.y, ship.getY() + 1) - 0.4, from.z);
         s.setDeltaMovement(speed);
