@@ -1,0 +1,74 @@
+# A galaxy of Spore's size
+
+Step 1 is built; the rest is planned (December 2026). Target: 42,010 stars, the count a data-mining project found in Spore's own files
+([starmap](https://github.com/TheOnlyZac/starmap/blob/main/README.md)); no figure from Maxis was found. Today: 300, at most 1,000.
+
+## How No Man's Sky does it, and what we take
+
+| No Man's Sky | Here |
+|---|---|
+| Everything comes from a seed and an address; nothing is stored until touched | Stars, planets and life already do. The Reach adds stars without moving any |
+| Ground is made near players only | Already so: a planet's level opens at a landing, closes 30 s after it empties, and only changed chunks stay |
+| Only players' changes are saved | Already so, with no cap on edits. Addresses, recipes of landed planets, marked chunks |
+| Distant life isn't simulated (not confirmed by a source) | Only empires near players take turns. Far ones must stop costing anything at all |
+| Coarse ground far away | Doesn't fit block chunks. Our lever is a planet's own view distance |
+
+## What broke past 1,000 stars
+
+Before step 1, measured on a copy of the core code, on the cloud container:
+
+| | 300 | 3,000 | 100,000 |
+|---|---|---|---|
+| Placing stars, with a lookup grid | 5 ms | 53 ms | 533 ms, 22 MB |
+| `Charting.known`, once for every map open and hop | 9 ms | 119 ms | 132,000 ms |
+| `StarReach`, first use | 8 ms | 46 ms | not run: it checks every pair |
+| Sky message in the Deep | 2 KB | 24 KB | 800 KB |
+
+- Star names ran out at 3,500 and empire names at 288, and both loops then never ended.
+- A star's place depends on the galaxy's size, so a world can't simply be given a bigger size: every charted star would move.
+- `Star.turn`, which planets are dealt by, counts over the whole galaxy, so adding stars changes unvisited planets.
+
+## Design
+
+**The old galaxy is the core of the new one.** Stars 0 to n-1 (n is the size the world was saved with) come from the same
+generator as before. The new stars, the **Reach** (`core/galaxy/Reach`), lie round it and take the addresses from n on.
+So old worlds can grow too, and the way to the centre, and with it the story's pace, stays as it is.
+
+**What is worked out again at every start uses the core alone**: the first empires, the Gloam's border
+(`Galaxy.radius()` is the core's; `extent()` is the whole galaxy's) and the hidden home. Otherwise they would move when a
+world grows, since they aren't saved. `GalaxyTests.reachKeepsTheCore` holds this.
+
+**The Reach is made in shells.** The plane is cut into 64-unit sectors, taken by distance from the centre; 64 sectors one
+after another are a shell of about 600 stars. A shell depends on the world's seed, its number and the stars before it, never
+on how many shells there are, so a bigger galaxy later adds shells at the end and moves nothing. The arms go on from the
+core's, opening wider. Black holes pair within a shell. `turn` and `living` count on in address order.
+
+**All stars are made at start**: about a third of a second for Spore's number.
+
+**Lookups by place.** `Galaxy.near(star, far)` looks in a grid that never changes, so chunk threads may use it too.
+Whatever wants the stars round a place uses it and never `stars()`. A sky in the Deep shows the nearest 1,000.
+
+**The Deep.** Addresses up to 999 keep the cells they had. From 1,000 on there is a second block of cells beside the
+first, 192 to a row. No parked ship's system moves, and the furthest star is about 2.1 million blocks out along either axis (4.3 at 100,000).
+
+**Saves.** `primordia_galaxy` v2 has `Reach`, the number of shells. Missing means none. The config `galaxyReach` (how many
+stars in all, 0 for now) is read when a world starts and can only add to it, so charted stars never disappear.
+
+**Empires (step 2).** The Reach's are worked out from the seed shell by shell, never saved, with ids from where they are.
+Only changes to who holds a star are saved, as now. That way nothing depends on who flew where first, and nothing has to be made
+again while people play.
+
+**Open planets (step 4).** The limit is chunks and the one server thread, not the number of stars: 0.4 MB for an empty
+planet, about 109 MB with a player at view distance 10. Measure tick time with 16 occupied, then give planets their own view
+distance and set the cap from the server's memory. Six players on six planets already fit.
+
+## Order
+
+1. **Built:** the stars, the lookups, the Deep's second block, the save field. Off by default.
+2. Empires in the Reach. Their loops over every pair (`EmpireLand.neighbours`, `wars`) and the arrays as long as the galaxy
+   in `EmpireMind` have to go first.
+3. The map: it gets both radii, `Routes` and the chart stop costing by the square of what a team knows, and the chart
+   stays under the game's packet limit. The rim is about 25 long hops from home, so think about a quicker way out. Then on
+   by default, for old worlds too.
+4. Recipes looked up by id, planets' own view distance, the open-planet cap.
+5. One real-client check before the release.

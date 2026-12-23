@@ -18,6 +18,11 @@ import java.util.Set;
 public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
     /** A star's cell is this wide, in blocks, and a row of the grid holds this many. */
     public static final int CELL = 8192, COLUMNS = 40;
+    /**
+     * The addresses from {@link #MANY} on have a second block of cells beside the first, with longer rows, so that the
+     * furthest of 100,000 stars is some four million blocks out. Those before it keep the cells they always had.
+     */
+    static final int MANY = Galaxy.MAX_SIZE, SECOND = 64, MANY_COLUMNS = 192;
     /** The suns' radius, and a black hole's. */
     public static final double SUN = 300, HOLE = 120;
     /** The first orbit, and how much further each next one is. */
@@ -76,17 +81,19 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
     // ---- the grid ---------------------------------------------------------------------------------------------
 
     public static double middleX(int star) {
-        return (star % COLUMNS + 0.5) * CELL;
+        return (star < MANY ? star % COLUMNS + 0.5 : SECOND + (star - MANY) % MANY_COLUMNS + 0.5) * CELL;
     }
 
     public static double middleZ(int star) {
-        return (star / COLUMNS + 0.5) * CELL;
+        return ((star < MANY ? star / COLUMNS : (star - MANY) / MANY_COLUMNS) + 0.5) * CELL;
     }
 
     /** The star whose cell a place is in, or -1 off the grid. The galaxy may have fewer stars than this. */
     public static int starAt(double x, double z) {
         int col = (int) Math.floor(x / CELL), row = (int) Math.floor(z / CELL);
-        return col < 0 || col >= COLUMNS || row < 0 ? -1 : row * COLUMNS + col;
+        if (col < 0 || row < 0) return -1;
+        if (col < COLUMNS) return row < MANY / COLUMNS ? row * COLUMNS + col : -1;
+        return col >= SECOND && col < SECOND + MANY_COLUMNS ? MANY + row * MANY_COLUMNS + col - SECOND : -1;
     }
 
     // ---- the layout -------------------------------------------------------------------------------------------
