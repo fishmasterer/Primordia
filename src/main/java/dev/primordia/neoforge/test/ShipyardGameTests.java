@@ -386,7 +386,7 @@ public final class ShipyardGameTests {
             y.ship.positionRider(friend);
             helper.assertTrue(y.ship.getControllingPassenger() == y.p && y.p.position().distanceTo(friend.position()) > 0.3, "The pilot at the helm and the passenger in a seat of their own");
             double[] seat = ShipMesh.model(to).seats()[1];
-            helper.assertTrue(friend.position().distanceTo(y.ship.position()) < 3 && seat.length == 3, "Aboard");
+            helper.assertTrue(friend.position().distanceTo(y.ship.position()) < 6 && seat.length == 3, "Aboard");
             // The seat goes with the ship.
             y.ship.setPos(y.ship.getX(), y.ship.getY() + 5, y.ship.getZ());
             y.ship.positionRider(friend);

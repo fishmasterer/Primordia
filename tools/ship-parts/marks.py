@@ -77,58 +77,7 @@ def vice_heavy(s, k, m, c):  # plate on plate
     if k > 1: s.both(12.4, 15, 4.5, 14.4, 16.2, 11.5, 'trim', side='up')
 
 
-# ---- engines: the last third of a class has more nozzles -----------------------------------------------------------------
-
-def skimmer(s, k, m, c):  # two flat nozzles, then three, then a pod on top
-    a, b = stage(k, m)
-    top = 11.5 + c
-    if a == 1: s.jets = [(3.6, 7.2, 2.3), (8, 7.2, 2.3), (12.4, 7.2, 2.3)]
-    if a == 2:
-        s.jets = [(3.6, 6.2, 2.3), (8, 6.2, 2.3), (12.4, 6.2, 2.3), (8, 12.2, 2)]
-        s.add(5.6, 10, 1, 10.4, 14.6, 12, 'engine')
-    for x in along(b + 1, 1.5, 14.5): s.add(x - 0.5, top, 4, x + 0.5, top + 0.8 + 0.3 * a, 6, 'glow', THROTTLE, side='up')
-    if a: s.both(13, 3.6, 2, 15.6, 4.8, 10, 'trim', side='right')
-
-
-def marlin(s, k, m, c):  # one bell, then small ones beside it: two, then four
-    a, b = stage(k, m)
-    r = 1.7
-    if a:
-        at = [(2.6, 2.6), (13.4, 2.6)] + ([(2.6, 13.4), (13.4, 13.4)] if a > 1 else [])
-        s.jets = s.jets + [(x, y, r) for x, y in at]
-        for x, y in at: s.add(x - r - 0.3, y - r - 0.3, 1, x + r + 0.3, y + r + 0.3, 9, 'hull').add(x - r + 0.3, y - r + 0.3, 9, x + r - 0.3, y + r - 0.3, 11, 'trim')
-    w = 5.4 + 0.9 * c
-    for z in along(b + 1, 5.4, 9.8): s.add(8 - w, 8 - w, z - 0.5, 8 + w, 8 + w, z + 0.5, 'trim')
-    if b > 1: s.add(5, 8 + w, 11, 6.4, 15.4, 13, 'hull', side='up').add(9.6, 8 + w, 11, 11, 15.4, 13, 'hull', side='up')
-
-
-def dayfly(s, k, m, c):  # spars, then one more nozzle in the middle
-    a, b = stage(k, m)
-    if a:
-        for y in ([8] if c < 1 else [3.8, 12.2]): s.add(4.5, y - 0.8, 7.5, 11.5, y + 0.8, 9.5, 'trim')
-    if a > 1:
-        r = 1.9 if c < 1 else 2.2
-        at = [(8, 13), (8, 3)] if c < 1 else [(8, 8)]
-        s.jets = s.jets + [(x, y, r) for x, y in at]
-        for x, y in at: s.add(x - r, y - r, 1, x + r, y + r, 7, 'engine')
-    for z in along(b + 1, 12, 16): s.add(5.4, 4.9, z - 0.5, 10.6, 11.1, z + 0.5, 'trim')
-    s.both(12.4, 7.2, 3, 15.6, 8.8, 5 + 1.6 * a, 'hull', side='right')
-    for x, y in ([(3.6, 8), (12.4, 8)] if c < 1 else [(3.4, 3.8), (12.6, 3.8), (3.4, 12.2), (12.6, 12.2)]):
-        for z in along(b, 3, 10): s.add(x - 2.9, y - 2.9, z - 0.6, x + 2.9, y + 2.9, z + 0.6, 'trim')
-
-
-def pearl(s, k, m, c):  # one shell, a ringed one, then two side by side
-    a, b = stage(k, m)
-    wide = 13.5 + 0.6 * c
-    if a == 1: s.add(15.7 - wide, 15.7 - wide, 5, wide + 0.3, wide + 0.3, 6.4, 'trim')
-    if a == 2:
-        s.jets = [(4.4, 8, 3.1), (11.6, 8, 3.1)]
-        s.boxes[2] = [0.9, 4.4, 1, 15.1, 11.6, 4, 'trim']
-        s.add(7.5, 15.7 - wide, 4.6, 8.5, wide + 0.3, 13.4, 'engine')
-    for z in along(b, 7, 13.6): s.add(15.6 - wide, 15.6 - wide, z - 0.6, wide + 0.4, wide + 0.4, z + 0.6, 'trim')
-    if b > 1: s.both(wide + 0.2, 6.6, 4.6, 15.8, 9.4, 13.6, 'glow' if a else 'hull', side='right')
-    if b > 2: s.both(wide + 0.1, 3, 5, 15.6, 4.6, 13.4, 'trim', side='right')
-
+# ---- engines (the rest are alike in every mark, in engines.py) ----------------------------------------------------------
 
 def harrier(s, k, m, c):  # claws that reach further back
     for j in range(k): s.both(13.4, 3 + 5.5 * j, 0.6, 15.4, 5 + 5.5 * j, 3, 'trim', side='right')
@@ -202,7 +151,7 @@ def moonshell(s, k, m, c):  # little pearls beside the great one
 DRESS = {
     'Pulseheart reactor': pulseheart, 'Knot reactor': knot, 'Lanternwell reactor': lanternwell, 'Brightseed reactor': brightseed, 'Pinlock reactor': pinlock,
     'Longcoil reactor': longcoil, 'Stormjar reactor': stormjar, 'Vice reactor': vice, 'Shearwater reactor': shearwater, 'Vice Heavy reactor': vice_heavy,
-    'Skimmer engine': skimmer, 'Marlin engine': marlin, 'Dayfly engine': dayfly, 'Pearl engine': pearl, 'Harrier engine': harrier,
+    'Harrier engine': harrier,
     'Slipstone drive': slipstone, 'Farstep drive': farstep, 'Bellows drive': bellows, 'Thimble drive': thimble,
     'Palisade ward shield': palisade, 'Tortoise ward shield': tortoise, 'Glance ward shield': glance, 'Moonshell ward shield': moonshell,
 }

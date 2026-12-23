@@ -1947,7 +1947,7 @@ public class ShipEditorScreen extends Screen {
         if (l.modules().isEmpty()) return new float[]{ShipLayout.MIDDLE + 0.5f, 1.5f, 3.5f};
         ShipMesh.Model m = ShipMesh.model(l);
         float[] o = m.origin();
-        return new float[]{-o[0] / ShipLayout.PIXELS, (float) (-o[1] / ShipLayout.PIXELS + m.frame().high() * 8 / ShipLayout.PIXELS), -o[2] / ShipLayout.PIXELS};
+        return new float[]{-o[0] / ShipLayout.WIDE, (float) (-o[1] / ShipLayout.HIGH + m.frame().high() * 8 / ShipLayout.HIGH), -o[2] / ShipLayout.WIDE};
     }
 
     /** The ship as it would be with what is carried, or offered, in its place. */
@@ -2052,8 +2052,8 @@ public class ShipEditorScreen extends Screen {
         if (me == null || room == null || !onDeck(room) || room.variant().map(v -> v.kind() != ModuleKind.COCKPIT).orElse(true)) return null;
         return pose -> {
             pose.translate(room.x() + 0.5, room.y() + 0.12, room.z() + 0.5);
-            float block = 16f / ShipLayout.PIXELS;
-            pose.scale(block, block, block);
+            float block = 16f / ShipLayout.WIDE;
+            pose.scale(block, 16f / ShipLayout.HIGH, block);
             HelmClient.sitFor(me, pose, partialTick);
         };
     }

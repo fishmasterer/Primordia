@@ -46,7 +46,7 @@ class Shape:
 def fold(b):
     middle = int((b[2] + b[5]) / 2 // 16) * 16 + 8  # of the cell this leg is in
     return [{'do': 'swing', 'on': 'gear', 'axis': 'x', 'at': [8, 15, middle], 'to': 90, 'span': [0.15, 0.75], 'ease': True},
-            {'do': 'slide', 'on': 'gear', 'axis': 'y', 'to': 4, 'span': [0.6, 0.85], 'ease': True}]
+            {'do': 'slide', 'on': 'gear', 'axis': 'y', 'to': 6, 'span': [0.6, 0.85], 'ease': True}]
 
 
 # ---- one-cell shapes over more cells ---------------------------------------------------------------------------------

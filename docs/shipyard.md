@@ -26,15 +26,16 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 
 ## The grid
 
-- A cell is two blocks. Everything that measures one asks `ShipLayout.PIXELS` (32). Cells count from the left, bottom, back
+- A cell is four blocks across and along and two high, about the shape of the cells in the games whose ships people rebuild. Everything that measures one asks
+  `ShipLayout.WIDE` (64) and `HIGH` (32), or `ShipLayout.side(axis)`. Up to 0.34 it was two blocks each way: ships kept their cells and grew. Cells count from the left, bottom, back
   corner of a class A ship; the nose points along z. Bigger classes also have cells before 0 (class C from -2 across and -4 along). A share code writes -1 as 9.
 - The reactor sets the class (`ShipClass`), and the class sets the build space:
 
   | Class | Cells wide, high, long | Blocks | Reactor makes | Opens at rank |
   | --- | --- | --- | --- | --- |
-  | A | 5 x 3 x 7 | 10 x 6 x 14 | 10 | 1 |
-  | B | 5 x 4 x 9 | 10 x 8 x 18 | 16 | 4 |
-  | C | 9 x 5 x 15 | 18 x 10 x 30 | 22 | 7 |
+  | A | 5 x 3 x 7 | 20 x 6 x 28 | 10 | 1 |
+  | B | 5 x 4 x 9 | 20 x 8 x 36 | 16 | 4 |
+  | C | 9 x 5 x 15 | 36 x 10 x 60 | 22 | 7 |
 
   Nothing else has a limit of its own for each class.
 - Two modules are joined when each lets the other's side snap (`join` in both files). Everything has to be joined, by
@@ -435,7 +436,9 @@ takes a whole one. A size can change until the part has been in a release, and n
 Hull shapes are in `tools/ship-parts/plates.py`: families (cowl, run, cap, nose, wing, spine, bumper, brace, ...) that are told
 their maker and size, and a table of every design with its words. They add hull and mass and nothing else. One for a flank
 joins to its left; flipping it makes the other side's.
-Reactors, engines, star drives and ward shields: `make.py` draws the line in its class, and `tools/ship-parts/marks.py` adds what each
+Parts that have been measured are drawn whole and in metres (`metres.py`: a cell is 8 m wide and long and 3.5 m high), one shape a series:
+every engine but the Harrier is in `tools/ship-parts/engines.py`, with its size and joining sides. A nozzle may stand up to 3 sixteenths out behind.
+Reactors, star drives, ward shields and the Harrier: `make.py` draws the line in its class, and `tools/ship-parts/marks.py` adds what each
 mark has over the one before it (another hoop, strap, screw or pin; an engine line's later marks have more nozzles). A mark's size and
 joining sides are those of its line and class (`AS_ITS_CLASS`), and never change once released; how it is dressed may.
 
@@ -443,7 +446,7 @@ No part may be the best at everything: `ShipyardTests.makes` checks that no reac
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
 
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
-grows with the number of different looks, not of modules. It is 1,024 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
+grows with the number of different looks, not of modules. It is 2,048 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
 added (`ContentPipeline.syncPayload`), because it has the mod's own.
 
 A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an

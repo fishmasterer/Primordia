@@ -67,8 +67,7 @@ public class InteriorGameTests {
             ShipEntity s = y.ship;
             var door = s.design().of(ModuleKind.BAY_DOOR).get(0);
             float[] o = ShipMesh.model(s.design()).origin();
-            double cell = ShipLayout.PIXELS / 16.0;
-            Vec3 at = s.position().add(new Vec3(o[0] / 16 + (door.x() + 0.5) * cell, o[1] / 16 + (door.y() + 0.5) * cell, o[2] / 16 + (door.z() + 0.5) * cell)
+            Vec3 at = s.position().add(new Vec3(o[0] / 16 + (door.x() + 0.5) * ShipLayout.ACROSS, o[1] / 16 + (door.y() + 0.5) * ShipLayout.UP, o[2] / 16 + (door.z() + 0.5) * ShipLayout.ACROSS)
                     .yRot(-s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
             Vec3 way = at.subtract(s.position()).multiply(1, 0, 1).normalize();
             p.teleportTo(at.x + way.x * 4, at.y - p.getEyeHeight(), at.z + way.z * 4);

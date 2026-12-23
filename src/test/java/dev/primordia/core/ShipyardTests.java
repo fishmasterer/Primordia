@@ -519,14 +519,14 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
-                    && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.3 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.4
+                    && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.4 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
             check("a click on any of its modules lands", covered);
         }
         Placed station = b.of(ModuleKind.STATION).get(0);
         double[] last = ShipMesh.model(b).seats()[ShipStats.of(b).seats() - 1];
         float[] o = ShipMesh.model(b).origin();
-        check("the engine station's seat is the last", Math.abs(last[0] - (o[0] / 16 + station.x() * 2 + 1)) < 1.01 && Math.abs(last[2] - (o[2] / 16 + station.z() * 2 + 1)) < 1.01);
+        check("the engine station's seat is the last", Math.abs(last[0] - (o[0] / 16 + (station.x() + 0.5) * ShipLayout.ACROSS)) < ShipLayout.ACROSS / 2 && Math.abs(last[2] - (o[2] / 16 + (station.z() + 0.5) * ShipLayout.ACROSS)) < ShipLayout.ACROSS / 2);
         check("one engine station a ship", says(b.place(new Placed("engine_station", 2, 2, 5)), ALL, Code.TOO_MANY));
     }
 
@@ -1023,13 +1023,13 @@ public final class ShipyardTests {
             double[] seat = m.seats()[0];
             double x = seat[0] * 16 - m.origin()[0], feet = (seat[1] - 0.6) * 16 - m.origin()[1], z = seat[2] * 16 - m.origin()[2];
             double top = feet + SteerRules.HIGH * 16, half = SteerRules.LONG * 8, side = SteerRules.WIDE * 8;
-            double cell = new Placed(e.getKey(), 0, 0, 0).heart().z() * ShipLayout.PIXELS;
-            boolean covered = z - half >= cell - 2 && z + half <= cell + ShipLayout.PIXELS + 2;
+            double cell = new Placed(e.getKey(), 0, 0, 0).heart().z() * ShipLayout.WIDE;
+            boolean covered = z - half >= cell - 2 && z + half <= cell + ShipLayout.WIDE + 2;
             String gap = "";
             for (double at = z - half; at <= z + half; at += 1) for (double across : new double[]{x - side * 0.5, x, x + side * 0.5}) {
                 double over = 0;
                 for (ShipMesh.Box small : v.boxes()) {
-                    ShipMesh.Box b = small.scaled();
+                    ShipMesh.Box b = small.inCell();
                     if (b.mat() == ShipMesh.Mat.FLAME || b.moves() != ShipMesh.Moves.STILL) continue;
                     if (across >= b.x0() && across <= b.x1() && at >= b.z0() && at <= b.z1()) over = Math.max(over, b.y1());
                 }
@@ -1176,7 +1176,7 @@ public final class ShipyardTests {
         check("a gun is its own picture, and turns and jumps back as it fires", m.tools().isEmpty() && m.faces().stream().anyMatch(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.FIRE && x.tool() == ShipPart.PULSE_CANNON))
                 && m.faces().stream().anyMatch(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.AIM)));
         double[] mouth = ShipMesh.muzzle(l, ShipPart.PULSE_CANNON), middle = ShipMesh.middle(l, at);
-        check("it fires from its own barrel", Math.hypot(mouth[0] - middle[0], mouth[2] - middle[2]) < 1 && !Arrays.equals(mouth, middle));
+        check("it fires from its own barrel", Math.hypot(mouth[0] - middle[0], mouth[2] - middle[2]) < ShipLayout.ACROSS / 2 && !Arrays.equals(mouth, middle));
         ShipJob on = new ShipJob(ShipJob.Kind.REFIT, bare, l, 0, Map.of(), new UUID(0, 1)), away = new ShipJob(ShipJob.Kind.REFIT, l, bare, 0, Map.of(), new UUID(0, 1));
         check("a refit has no step of its own for a gun's weapon", on.steps().stream().noneMatch(x -> x.tool() != null) && away.steps().stream().noneMatch(x -> x.tool() != null));
         ShipJob swap = new ShipJob(ShipJob.Kind.REFIT, l, cannon, 0, Map.of(), new UUID(0, 1));
@@ -1558,7 +1558,7 @@ public final class ShipyardTests {
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         var door = dart.of(ModuleKind.BAY_DOOR).get(0);
         float[] o = dev.primordia.core.voyage.ShipMesh.model(dart).origin();
-        double cell = ShipLayout.PIXELS / 16.0, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * cell, z = o[2] / 16 + (door.z() + 0.5) * cell;
+        double cell = ShipLayout.ACROSS, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * ShipLayout.UP, z = o[2] / 16 + (door.z() + 0.5) * cell;
         check("the bay door is seen from its own side", ShipBody.seen(dart, x + (x < 0 ? -5 : 5), y, z, x, y, z).equals(java.util.Optional.of(door)));
         check("and nothing past the ship", ShipBody.seen(dart, 0, 30, 0, 0, 40, 0).isEmpty());
     }
@@ -1887,7 +1887,7 @@ public final class ShipyardTests {
         check("adding on doesn't move the rooms there were", now.entry().equals(was.entry()) && now.posts().helm().equals(was.posts().helm())
                 && was.pieces().keySet().stream().allMatch(q -> now.at(q.x(), q.y(), q.z()) != null) && !before.startsWith("m3|"));
         check("a ship that reaches out over its deck wants room, and one from before doesn't", dev.primordia.core.voyage.ship.DeckRules.far(flag) && !dev.primordia.core.voyage.ship.DeckRules.far(classC())
-                && dev.primordia.core.voyage.ship.DeckRules.FAR == 16);
+                && dev.primordia.core.voyage.ship.DeckRules.FAR == 31);
         ShipLayout outside = classC().place(new Placed("hold", 2, 2, 11));
         check("a cell further is outside", codes(FlightCheck.of(outside, ALL)).contains(Code.OUTSIDE));
     }
@@ -1919,11 +1919,11 @@ public final class ShipyardTests {
     static void counterparts() {
         ShipLayout l = ShipLayout.empty("Wayfarer");
         for (Object[] m : new Object[][]{{"finch_cockpit_1", 2, 1, 6}, {"dome_bunk_room", 2, 1, 4}, {"dome_bunk_room", 2, 1, 2}, {"pulseheart_reactor_1", 2, 1, 1}, {"slipstone_drive_1", 2, 1, 0},
-                {"gourd_cell_2", 1, 1, 2}, {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 0}, {"drawbridge_bay_door", 2, 0, 5},
+                {"gourd_cell_2", 1, 1, 2}, {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 1}, {"drawbridge_bay_door", 2, 0, 5},
                 {"handclasp_collar", 2, 2, 4}, {"glance_ward_shield_1", 2, 2, 2}, {"dome_top_fins", 2, 2, 1}, {"dome_window", 2, 2, 5}, {"pannier_hold_1", 2, 0, 3}, {"pannier_hold_1", 2, 0, 2},
                 {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 1, 0, 2}, {"stilt_gear_1", 3, 0, 2}, {"stilt_gear_1", 2, 0, 6}})
             l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
-        l = l.place(new Placed("pearl_engine_5", 3, 1, 0).mirrored());
+        l = l.place(new Placed("pearl_engine_5", 3, 1, 1).mirrored());
         check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
         check("its collar on the roof has a hatch", Rooms.of(l).hatch() != null);
         wholeInside(l);
@@ -2077,10 +2077,11 @@ public final class ShipyardTests {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
             for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) {
-                // A mast or a probe stands further out, and only while nothing is there.
+                // A mast, a probe or an engine's nozzle stands further out, and only while nothing is there.
                 ModuleVariant.Size z = Modules.get(id).orElseThrow().size();
                 double up = j.with().equals("open") && j.sides().equals(Set.of(Side.UP)) ? 9 : 1.5, on = j.with().equals("open") && j.sides().equals(Set.of(Side.FRONT)) ? 7 : 1.5;
-                check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && b.x1() <= 16 * z.wide() + 1.5 && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
+                double back = j.with().equals("open") && j.sides().equals(Set.of(Side.BACK)) ? 3 : 1.5;
+                check(id + "'s joints stay by its cell", Math.min(b.x0(), b.y0()) >= -1.5 && b.z0() >= -back && b.x1() <= 16 * z.wide() + 1.5 && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
             }
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
@@ -2465,7 +2466,7 @@ public final class ShipyardTests {
             java.util.Set<String> places = new java.util.HashSet<>();
             for (ShipMesh.Face f : all.faces()) places.add(f.side() + java.util.Arrays.deepToString(f.corners()));
             // What is new was hidden by the cockpit, so it lies against its cell.
-            float[] low = {room.x() * ShipLayout.PIXELS, room.y() * ShipLayout.PIXELS, room.z() * ShipLayout.PIXELS};
+            float[] low = {room.x() * ShipLayout.WIDE, room.y() * ShipLayout.HIGH, room.z() * ShipLayout.WIDE};
             long moved = rest.faces().stream().filter(f -> !places.contains(f.side() + java.util.Arrays.deepToString(f.corners()))).filter(f -> {
                 for (int k = 0; k < 3; k++) {
                     float a = 1e9f, b = -1e9f;
@@ -2473,7 +2474,7 @@ public final class ShipyardTests {
                         a = Math.min(a, c[k] - all.origin()[k] - low[k]);
                         b = Math.max(b, c[k] - all.origin()[k] - low[k]);
                     }
-                    if (a > ShipLayout.PIXELS + 3 || b < -3) return true;
+                    if (a > ShipLayout.side(k) + 3 || b < -3) return true;
                 }
                 return false;
             }).count();

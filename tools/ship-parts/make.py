@@ -11,6 +11,7 @@ and hull shapes. PLACES says how many cells a mark fills and where it joins. A r
 """
 import csv, json, os, re, sys
 
+import engines
 import hulls
 import marks as dressing
 from kit import ALL, Shape, grow
@@ -407,36 +408,6 @@ def burning(s, long_):
     return s.when(['back'], 'open', [[round(v, 3) if isinstance(v, float) else v for v in b] for b in bells])
 
 
-def skimmer(i, n, c):  # one flat wide nozzle under a low back
-    s = Shape(skin=('EDEDE6', '4A8AC0', '464E5A', '7ACCFF')).add(1, 3, 3.5, 15, 11.5 + c, 16, 'hull').add(1.8, 4, 1, 14.2, 10.5, 3.5, 'engine')
-    s.add(4, 11.5 + c, 6, 12, 13 + c, 15, 'trim', side='up')
-    for k in range(1 + c): s.both(15, 5 + 2.2 * k, 5, 15.8, 6.2 + 2.2 * k, 14, 'trim', side='right')
-    return nozzles(s, [(4.8, 7.2, 2.9), (11.2, 7.2, 2.9)])
-
-
-def marlin(i, n, c):  # one big bell with fins, all push
-    s, r = Shape(skin=('E2DED6', 'B83A34', '3E3E46', 'FFA060')), 4.6 + 0.9 * c
-    s.add(8 - r - 0.6, 8 - r - 0.6, 5, 8 + r + 0.6, 8 + r + 0.6, 16, 'engine').add(8 - r, 8 - r, 1, 8 + r, 8 + r, 5, 'engine')
-    s.add(7, 8 + r + 0.6, 3, 9, 15.8, 14, 'trim', side='up').both(8 + r + 0.6, 7, 3, 15.8, 9, 14, 'trim', side='right')
-    return nozzles(s.add(8 - r - 1, 8 - r - 1, 10, 9 + r, 9 + r, 13, 'hull'), [(8, 8, r)])
-
-
-def dayfly(i, n, c):  # small swivelling nozzles on a light frame
-    s = Shape(skin=('F2F2EC', '8AB04A', '56604E', 'D0FF7A')).add(6, 5.5, 3, 10, 10.5, 16, 'hull').add(3, 7, 6, 13, 9, 13, 'trim')
-    at = [(3.6, 8), (12.4, 8)] if c < 1 else [(3.4, 3.8), (12.6, 3.8), (3.4, 12.2), (12.6, 12.2)]
-    r = 2.6
-    for x, y in at: s.add(x - r, y - r, 1, x + r, y + r, 11, 'engine').add(x - r + 0.6, y - r + 0.6, 11, x + r - 0.6, y + r - 0.6, 13, 'hull')
-    if c: s.both(2.6, 5, 5, 4.2, 11, 9, 'trim')
-    return nozzles(s, [(x, y, r) for x, y in at])
-
-
-def pearl(i, n, c):  # smooth white shells, no fins
-    s, r = Shape(skin=('FAF8F4', 'D8C4B0', '7A7078', 'FFD0E8')), 4 + 0.6 * c
-    s.add(2.5 - 0.6 * c, 2.5 - 0.6 * c, 4, 13.5 + 0.6 * c, 13.5 + 0.6 * c, 14, 'hull').add(3.5, 3.5, 14, 12.5, 12.5, 16, 'hull').add(8 - r - 0.5, 8 - r - 0.5, 1, 8.5 + r, 8.5 + r, 4, 'trim')
-    s.add(4.5, 13.5 + 0.6 * c, 6, 11.5, 14.3 + 0.6 * c, 12, 'glow', {'do': 'glow', 'on': 'throttle', 'from': 0.4, 'to': 1}, side='up')
-    return nozzles(s, [(8, 8, r)])
-
-
 def harrier(i, n, c):  # three nozzles in a claw
     s = Shape(skin=('B4BAC0', 'E0A030', '363C44', '9ADCFF')).add(2, 2, 5, 14, 14, 16, 'engine').add(1, 9, 3, 15, 15, 12, 'hull').both(12, 1, 3, 15.2, 9, 12, 'trim', side='right')
     return nozzles(s.add(5, 5, 1, 11, 13, 5, 'engine'), [(4.4, 5, 3), (11.6, 5, 3), (8, 11.4, 3)])
@@ -658,7 +629,8 @@ SHAPES = {
 BY_CLASS = {
     'Pulseheart reactor': pulseheart, 'Knot reactor': knot, 'Lanternwell reactor': lanternwell, 'Pinlock reactor': pinlock, 'Longcoil reactor': longcoil,
     'Stormjar reactor': stormjar, 'Brightseed reactor': brightseed, 'Vice reactor': vice, 'Shearwater reactor': shearwater, 'Vice Heavy reactor': vice_heavy,
-    'Skimmer engine': skimmer, 'Marlin engine': marlin, 'Dayfly engine': dayfly, 'Pearl engine': pearl, 'Harrier engine': harrier,
+    'Harrier engine': harrier,
+    **{line: None for line, _ in engines.SERIES},  # drawn whole in engines.py
     'Slipstone drive': slipstone, 'Farstep drive': farstep, 'Bellows drive': bellows, 'Thimble drive': thimble, 'Vigil drive': vigil_drive,
     'Palisade ward shield': palisade, 'Tortoise ward shield': tortoise, 'Glance ward shield': glance, 'Moonshell ward shield': moonshell,
     'Greenshell ward shield': greenshell, 'Vigil ward shield': vigil_ward,
@@ -804,9 +776,7 @@ FBU, FBD = ['front', 'back', 'up'], ['front', 'back', 'down']
 PLACES = {
     'Pulseheart reactor 1': (1, 1, FBU), 'Knot reactor 4': (1, 1, FBU), 'Lanternwell reactor 7': (1, 1, FBU + ['down']), 'Pinlock reactor 1': (1, 2, FBU), 'Brightseed reactor 5': (1, 2, FBU),
     'Longcoil reactor 2': (1, 2, FBU), 'Stormjar reactor 4': (1, 2, FBU + ['down']), 'Vice reactor 1': (2, 2, FBU + ['down']), 'Shearwater reactor 3': (2, 2, FBU + ['down']), 'Vice Heavy reactor 4': (2, 2, FBU + ['down']),
-    'Skimmer engine 1': (1, 1, ['front', 'up', 'down']), 'Marlin engine 3': (1, 2, ['front', 'left', 'right']), 'Dayfly engine 2': (1, 1, ['front', 'left', 'right']), 'Pearl engine 5': (1, 2, ['front', 'left']),
-    'Skimmer engine 10': (1, 2, ['front', 'up', 'down']), 'Pearl engine 13': (1, 2, ['front', 'left']), 'Dayfly engine 9': (1, 2, ['front', 'left', 'right']), 'Marlin engine 15': (1, 3, ['front', 'left', 'right']),
-    'Pearl engine 20': (1, 3, ['front', 'left']), 'Harrier engine 1': (1, 2, ['front', 'left', 'right']),
+    'Harrier engine 1': (1, 2, ['front', 'left', 'right']),
     'Slipstone drive 1': (1, 1, FBD), 'Bellows drive 3': (1, 1, FBD), 'Vigil drive 1': (1, 1, FBD), 'Farstep drive 5': (1, 2, FBD), 'Bellows drive 7': (1, 2, FBD), 'Thimble drive 5': (1, 1, FBD + ['up']),
     'Slipstone drive 10': (2, 2, FBD), 'Farstep drive 7': (2, 2, FBD),
     'Cistern cell 5': (1, 2, ALL),
@@ -817,8 +787,7 @@ PLACES = {
     'Anvil gear 3': (1, 2, ['up']), 'Sandpiper gear 3': (1, 1, ['up', 'left']),
     # The second wave.
     'Pulseheart reactor 4': (1, 1, FBU), 'Brightseed reactor 1': (1, 1, FBU), 'Pinlock reactor 4': (1, 2, FBU), 'Brightseed reactor 7': (2, 2, FBU + ['down']), 'Vice reactor 5': (2, 2, FBU + ['down']),
-    'Skimmer engine 17': (1, 3, ['front', 'up', 'down']), 'Marlin engine 9': (1, 2, ['front', 'left', 'right']), 'Marlin engine 17': (1, 2, ['front', 'left', 'right']),
-    'Dayfly engine 13': (1, 3, ['front', 'left', 'right']), 'Harrier engine 3': (1, 2, ['front', 'left', 'right']),
+    'Harrier engine 3': (1, 2, ['front', 'left', 'right']),
     'Slipstone drive 6': (1, 2, FBD), 'Farstep drive 2': (1, 1, FBD), 'Bellows drive 10': (2, 2, FBD), 'Thimble drive 3': (1, 1, FBD + ['up']), 'Thimble drive 9': (1, 2, FBD + ['up']),
     'Palisade ward shield 15': (2, 1, ['down']), 'Tortoise ward shield 7': (1, 1, ['down']), 'Glance ward shield 14': (2, 1, ['down']), 'Moonshell ward shield 4': (1, 1, ['down']), 'Greenshell ward shield 1': (1, 1, ['down']),
     'Pannier vault 2': (1, 2, ALL), 'Creel vault 2': (1, 2, ALL),
@@ -833,8 +802,7 @@ AS_ITS_CLASS = {
     **{(line + ' reactor', 'A'): (1, 1, FBU) for line in ('Pulseheart', 'Knot', 'Brightseed')}, ('Lanternwell reactor', 'A'): (1, 1, FBU + ['down']),
     **{(line + ' reactor', 'B'): (1, 2, FBU) for line in ('Pinlock', 'Brightseed', 'Longcoil')}, ('Stormjar reactor', 'B'): (1, 2, FBU + ['down']),
     **{(line + ' reactor', 'C'): (2, 2, FBU + ['down']) for line in ('Brightseed', 'Vice', 'Shearwater', 'Vice Heavy')},
-    **{('Skimmer engine', c): (1, n, ['front', 'up', 'down']) for c, n in (('A', 1), ('B', 2), ('C', 3))}, **{('Pearl engine', c): (1, n, ['front', 'left']) for c, n in (('A', 2), ('B', 2), ('C', 3))},
-    **{(line + ' engine', c): (1, n, ['front', 'left', 'right']) for line, c, n in (('Marlin', 'A', 2), ('Marlin', 'B', 2), ('Marlin', 'C', 3), ('Dayfly', 'A', 1), ('Dayfly', 'B', 2), ('Dayfly', 'C', 3), ('Harrier', 'B', 2))},
+    ('Harrier engine', 'B'): (1, 2, ['front', 'left', 'right']),
     **{(line + ' drive', c): (w, n, FBD) for line in ('Slipstone', 'Farstep', 'Bellows') for c, w, n in (('A', 1, 1), ('B', 1, 2), ('C', 2, 2))}, **{('Thimble drive', c): (1, n, FBD + ['up']) for c, n in (('A', 1), ('B', 1), ('C', 2))},
     **{(line + ' ward shield', c): (w, 1, ['down']) for line in ('Palisade', 'Tortoise', 'Glance', 'Moonshell', 'Greenshell') for c, w in (('A', 1), ('B', 1), ('C', 2))},
 }
@@ -886,9 +854,14 @@ def parts():
             elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])
             if finds: d['unlock'] = '+'.join(finds)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
+            same = [x['name'] for x in marks if x['class'] == r['class']]
+            whole = engines.engine(design, r['class'], same.index(r['name'])) if kind == 'engine' and (design, r['class']) in engines.SERIES else None
+            if whole:
+                d.update(whole.json())
+                out.append((id_, d))
+                continue
             shape = BY_CLASS[design](i, len(marks), m['class']) if design in BY_CLASS else SHAPES[design](i, len(marks))
             if design in dressing.DRESS:
-                same = [x['name'] for x in marks if x['class'] == r['class']]
                 dressing.DRESS[design](shape, same.index(r['name']), len(same), m['class'])
             wide, long_, join = PLACES.get(r['name']) or AS_ITS_CLASS.get((design, r['class'])) or (1, 2 if kind == 'hardpoint' and m['class'] == 2 and 'turret' not in m else 1, shape.join)
             if (wide, long_) != (1, 1): grow(shape, (wide, 1, long_), design in REPEATS)

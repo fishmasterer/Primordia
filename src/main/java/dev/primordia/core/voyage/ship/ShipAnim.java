@@ -63,8 +63,10 @@ public final class ShipAnim {
             this(does, on, from, to, at, way, WHOLE, false, false);
         }
 
-        public Anim scaled(float k) {
-            return new Anim(does, on, does == Does.SLIDE ? from * k : from, does == Does.SLIDE ? to * k : to, new float[]{at[0] * k, at[1] * k, at[2] * k}, way, span, ease, sided);
+        /** The same in pixels: {@code k} to one across and along, and {@code up} to one in height. */
+        public Anim scaled(float k, float up) {
+            float by = Math.abs(way[1]) > 0.5f ? up : k;
+            return new Anim(does, on, does == Does.SLIDE ? from * by : from, does == Does.SLIDE ? to * by : to, new float[]{at[0] * k, at[1] * up, at[2] * k}, way, span, ease, sided);
         }
 
         @Override

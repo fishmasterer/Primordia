@@ -343,8 +343,7 @@ public final class Walks {
     /** The middle of a cell of a ship's build space in the world, as its body is drawn (its saved design's model). */
     public static Vec3 cell(ShipEntity ship, double x, double y, double z) {
         float[] o = ShipMesh.model(ship.design()).origin();
-        double half = ShipLayout.PIXELS / 2.0;
-        Vec3 rig = new Vec3((x * ShipLayout.PIXELS + half + o[0]) / 16, (y * ShipLayout.PIXELS + half + o[1]) / 16, (z * ShipLayout.PIXELS + half + o[2]) / 16);
+        Vec3 rig = new Vec3((x + 0.5) * ShipLayout.ACROSS + o[0] / 16, (y + 0.5) * ShipLayout.UP + o[1] / 16, (z + 0.5) * ShipLayout.ACROSS + o[2] / 16);
         return ship.position().add(rig.yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
     }
 

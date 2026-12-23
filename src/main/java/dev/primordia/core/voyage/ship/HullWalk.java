@@ -31,7 +31,6 @@ public final class HullWalk {
     /** The solid boxes of a ship, low and high corners. */
     public static List<double[]> boxes(ShipLayout l) {
         float[] o = ShipMesh.model(l).origin();
-        double cell = ShipLayout.PIXELS / 16.0;
         List<double[]> out = new ArrayList<>();
         for (ShipLayout.Placed p : l.modules()) {
             List<float[]> all = ShipMesh.cells(p);
@@ -39,7 +38,7 @@ public final class HullWalk {
             for (int i = 0; i < all.size(); i++) {
                 if (of.get(i).moves() != ShipMesh.Moves.STILL) continue; // gear and ramps fold away
                 double[] b = new double[6];
-                for (int k = 0; k < 6; k++) b[k] = all.get(i)[k] * cell + o[k % 3] / 16.0;
+                for (int k = 0; k < 6; k++) b[k] = all.get(i)[k] * ShipLayout.side(k % 3) / 16.0 + o[k % 3] / 16.0;
                 out.add(b);
             }
         }

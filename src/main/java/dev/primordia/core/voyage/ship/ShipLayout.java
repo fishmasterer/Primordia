@@ -24,10 +24,20 @@ import java.util.Set;
 public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt, int hullPaint, int trimPaint, int glowPaint, List<Coat> coats) {
     /** The column down the middle of every ship, which the mirror turns about. */
     public static final int MIDDLE = 2;
-    /** A cell's side in pixels, 16 to a block: two blocks. Everything that measures a ship asks this. */
-    public static final int PIXELS = 32;
-    /** Pixels to a sixteenth of a cell, which module files count in. */
-    public static final int SCALE = PIXELS / 16;
+    /**
+     * A cell in pixels, 16 to a block: four blocks across and along, and two high, wide and flat as the cells are of the games whose
+     * ships people build again here. Everything that measures a ship asks these. Module files count in sixteenths of a cell either way.
+     */
+    public static final int WIDE = 64, HIGH = 32;
+    /** The same in blocks. */
+    public static final double ACROSS = WIDE / 16.0, UP = HIGH / 16.0;
+    /** Pixels to one that a belt tool's or a vehicle part's shape is drawn in. */
+    public static final int SCALE = 2;
+
+    /** A cell's size in pixels one way: 1 is up. */
+    public static int side(int axis) {
+        return axis == 1 ? HIGH : WIDE;
+    }
     /** The most characters a share code may have: a ship of some hundreds of modules fits. A design that needs more is refused wherever one is taken. */
     public static final int MAX_CODE = 8000;
 

@@ -21,7 +21,7 @@ public final class ModuleSkin {
     private static volatile ModuleSkin current;
 
     /** Wider than the parts' texture: it has many hundreds of modules on it. */
-    public static final int WIDTH = 1024;
+    public static final int WIDTH = 2048;
     public final int version, height;
     /** The faces that what joins two modules is cut from: no module's id has a space in it. */
     private static final String NECK = " neck", PLATES = " plates", STRIPE = " stripe";
@@ -35,12 +35,12 @@ public final class ModuleSkin {
         Map<String, Integer> starts = new LinkedHashMap<>();
         for (var known : List.of(Modules.all(), VehicleParts.looks())) known.forEach((id, v) -> {
             starts.put(Modules.shortId(id), all.size());
-            for (Box b : boxes(id)) all.add(b.scaled());
+            for (Box b : boxes(id)) all.add(known == Modules.all() ? b.inCell() : b.scaled());
         });
         int neck = all.size();
-        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).scaled());
-        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.HULL).scaled());
-        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.TRIM).scaled());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).inCell());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.HULL).inCell());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.TRIM).inCell());
         List<Face> laid = shared(ShipMesh.layout(all), starts);
         faces.put(NECK, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
         faces.put(PLATES, List.copyOf(laid.subList(neck * 6 + 6, neck * 6 + 12)));

@@ -11,9 +11,9 @@
   "join": ["up"],
   "skin": {"hull": "B8BCC2", "trim": "C8923A", "engine": "3C3F46", "glow": "FFB04A"},
   "boxes": [
-    [5.45, 8, 5.45, 10.55, 16, 10.55, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
-    [2.9, 5.5, 2.9, 13.1, 8, 13.1, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
-    [3.5, 8, 3.5, 12.5, 8.8, 12.5, "trim", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [5.45, 8, 5.45, 10.55, 16, 10.55, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 6, "span": [0.6, 0.85], "ease": true}],
+    [2.9, 5.5, 2.9, 13.1, 8, 13.1, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 6, "span": [0.6, 0.85], "ease": true}],
+    [3.5, 8, 3.5, 12.5, 8.8, 12.5, "trim", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 6, "span": [0.6, 0.85], "ease": true}],
     [3.92, 13, 3.92, 12.08, 16, 12.08, "hull"]
   ]
 }
