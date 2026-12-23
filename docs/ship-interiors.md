@@ -161,7 +161,7 @@ page depends on it, and nothing of it is saved.
 - **What those inside are told**: where the ship is, the name of that place and which way it points, its hull, its energy, its full speed, whether it stands, is in space,
   docked, boosting or has a pilot, how far a warp has charged, hits on its hull, and the rain and thunder there. One small
   message (`VoyagePayloads.Ride`) every 4 ticks and on each hit, only to players in those rooms. The client smooths between.
-- **What you hear and feel**: the engines, louder and higher the faster it flies; wind in the air; rain and thunder on the hull;
+- **What you hear and feel**: the engines, louder and higher the faster it flies, fading out on a long burn as at the helm; wind in the air; rain and thunder on the hull;
   a shake on a boost, a growing one as a warp charges, and one for each hit, when the lamps blink too. The shake and the blink
   follow the Screen shake setting and the game's Damage Tilt.
 - **What the windows show** (`RideSky`): the sky of the place the ship is in, turned as the ship points, so that it swings past as

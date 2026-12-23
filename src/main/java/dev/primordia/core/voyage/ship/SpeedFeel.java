@@ -86,6 +86,21 @@ public final class SpeedFeel {
         return 0.6 + 0.5 * clamp(Math.abs(throttle)) + 0.25 * clamp(speed);
     }
 
+    /** Ticks of steady burn before the engines start to fade for those aboard, and before they are silent. */
+    public static final int FADE_FROM = 200, FADE_BY = 300;
+    /** Ticks of rest that bring silent engines all the way back. */
+    public static final int FADE_REST = 60;
+
+    /** How long the engines have burned without a proper rest, a tick later: up while they burn, down five times as fast while they don't. */
+    public static int droned(int ticks, boolean burning) {
+        return burning ? Math.min(FADE_BY, ticks + 1) : Math.max(0, ticks - FADE_BY / FADE_REST);
+    }
+
+    /** How much of the engines those aboard still hear after a burn that long, 1 to 0, so a long flight doesn't drone on. */
+    public static double heard(int droned) {
+        return 1 - clamp((droned - FADE_FROM) / (double) (FADE_BY - FADE_FROM));
+    }
+
     /** How loud the wind is, 0 to 1. In the Deep there is none, and from the cockpit the glass rattles near top speed. */
     public static double windSound(double speed, boolean air, boolean inside) {
         if (!air) return 0;
