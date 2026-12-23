@@ -346,6 +346,17 @@ public final class PlanetCharacterTests {
             PlanetCharacter locked = fresh.character().withDay(new PlanetCharacter.Day(PlanetCharacter.Day.HOME, spin));
             check("a kept planet is never given a sun standing at " + spin, PlanetCharacters.upgrade(saved, locked).day().equals(PlanetCharacter.Day.HOME_DAY));
         }
+        // A made planet under a double red dwarf, saved before the lock reached such stars: whatever its star deals it
+        // now, its kept recipe's day stands, and an upgrade never gives it a standing sun.
+        int rr = 0;
+        while (StarPairs.of(rr, 3, 4).primary() != Star.Kind.RED) rr++;
+        Star reds = new Star(rr, 3, 4, "Reds", Star.Kind.BINARY, Star.Role.NONE, -1, List.of(), 0, -1);
+        int lockedAt = 0;
+        while (!PlanetCharacters.day(reds, lockedAt).locked()) lockedAt++;
+        PlanetRecipe made = fresh.withCharacter(fresh.character().withDay(new PlanetCharacter.Day(30_000, Spin.TURNING)));
+        PlanetCharacter dealtNow = fresh.character().withDay(PlanetCharacters.day(reds, lockedAt));
+        check("a made planet keeps its turning day under a double red dwarf", made.character().day().equals(new PlanetCharacter.Day(30_000, Spin.TURNING))
+                && dealtNow.day().locked() && !PlanetCharacters.upgrade(saved, dealtNow).day().locked());
         PlanetCharacter longDay = fresh.character().withDay(new PlanetCharacter.Day(48_000, Spin.TURNING));
         check("but keeps a dealt length", PlanetCharacters.upgrade(saved, longDay).day().length() == 48_000);
         PlanetRecipe deadSaved = strip(fresh).withLife(PlanetRecipe.Life.NONE);
