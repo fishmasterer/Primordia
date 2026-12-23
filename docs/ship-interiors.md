@@ -47,6 +47,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Docking Hatch | docking collar | go over to the ship you are docked to |
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
 | Reactor Core, lamps | | look at |
+| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid |
 
 The walls have a dark skirting and cornice, the ceilings are dark, and the deck differs by the kind of room: cockpit, cabin and pen,
 hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the textures and models. Ships from before this get the new
@@ -64,6 +65,30 @@ A bed or a door that stands half in a room that goes is left as a half. A crippl
 rooms as they are.
 
 Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
+
+### Rooms to live aboard
+
+A cabin's module file may name a `room` (`RoomKind`, interiors brief R1). Each room is a cabin with one fixed piece at the middle
+of its back wall, facing in; the rest of the cell is free for the player. A room works only when it can be walked to from the
+bay door, and each kind is capped for each ship, so stacking rooms gives nothing. Over the cap is a flight check error; a room
+nobody can walk to is a warning ("does nothing until it is joined"). The Crew number in the Shipyard says what each room does.
+Neighbouring rooms of different kinds have a doorway between them, as any two kinds do. Old ships have none and fly as before.
+
+| Room | Cap | Opens | Pieces | What it does |
+| --- | --- | --- | --- | --- |
+| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for crew. The Ship's Nest says the ship's name and where it is; it becomes the ship's home with crew later |
+| Bunk room | 2 | the pad | two bunks | 2 bunks for crew each |
+| Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
+| Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
+
+Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
+Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
+
+| Spore | Ours | Differences |
+| --- | --- | --- |
+| No ship interior: the ship is one object with an inventory | rooms that each serve one of Spore's loops | a room informs, carries, mends or seats; it never acts at a distance, and never does a loop for the player |
+| Nothing mends a ship in flight but a Repair pack (`cSPEnergyRepairToolStrategy`) | the Workshop mends 1% for an iron ingot every 3 seconds, only after 30 seconds unhit, never past 60% and never a crippled ship | a slow patch after a scrape; a dock is still the only way back from a beating |
+| No food aboard | the Galley's 20% | a small comfort for living aboard; the crew's meals come with the Ship's Nest |
 
 ## In and out
 

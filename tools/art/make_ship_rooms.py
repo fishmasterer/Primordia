@@ -106,6 +106,33 @@ def textures():
     for y in (5, 10):
         t.box(0, y, 15, y, HIDE_DARK).box(0, y + 1, 15, y + 1, HIDE_LIGHT)
     t.save("ship_seat")
+    # The rooms' pieces (RoomKind): the Ship's Nest, a bunk, the Galley's larder and stove, the Fitter's bench.
+    t = Tile(CHAR, 2, 15).box(0, 0, 15, 0, ORANGE).box(0, 15, 15, 15, ORANGE_DARK).box(0, 0, 0, 15, ORANGE_DARK).box(15, 0, 15, 15, ORANGE_DARK)
+    t.box(3, 3, 12, 9, INK).box(4, 4, 11, 8, 0x1F4A48)
+    for x, y in ((5, 6), (7, 5), (9, 6), (10, 7), (6, 7)):
+        t.box(x, y, x, y, TEAL)
+    t.box(3, 11, 12, 12, CREAM_DARK).save("ship_nest")
+    t = Tile(HIDE_LIGHT, 3, 16).box(0, 0, 15, 1, CREAM_LIGHT).box(0, 2, 15, 2, CREAM_DARK)
+    for y in (6, 11):
+        t.box(0, y, 15, y, HIDE)
+    t.save("ship_bunk")
+    Tile(CHAR_LIGHT, 2, 17).box(0, 0, 15, 0, CHAR_DARK).box(0, 15, 15, 15, CHAR_DARK).box(0, 0, 0, 15, CHAR_DARK).box(15, 0, 15, 15, CHAR_DARK).save("ship_bunk_frame")
+    t = Tile(WOOD, 4, 18).box(0, 0, 15, 0, WOOD_DARK).box(0, 15, 15, 15, WOOD_DARK).box(7, 1, 8, 14, WOOD_DARK).box(0, 0, 0, 15, WOOD_DARK).box(15, 0, 15, 15, WOOD_DARK)
+    t.box(5, 7, 5, 8, CREAM).box(10, 7, 10, 8, CREAM).box(1, 4, 6, 4, WOOD_LIGHT).box(9, 4, 14, 4, WOOD_LIGHT).save("ship_larder")
+    t = Tile(CHAR, 2, 19).box(0, 0, 15, 1, CREAM_DARK).box(2, 5, 13, 13, INK).box(3, 6, 12, 12, CHAR_DARK).box(4, 11, 11, 11, ORANGE).box(5, 10, 10, 10, ORANGE_DARK)
+    t.save("ship_stove")
+    t = Tile(CHAR, 2, 20)
+    for c in ((3, 3), (11, 3), (3, 11), (11, 11)):
+        t.box(c[0], c[1], c[0] + 2, c[1] + 2, INK).box(c[0] + 1, c[1] + 1, c[0] + 1, c[1] + 1, ORANGE)
+    t.save("ship_stove_top")
+    t = Tile(WOOD_LIGHT, 3, 21).box(0, 0, 15, 0, WOOD_DARK).box(0, 15, 15, 15, WOOD_DARK)
+    for x in (2, 6, 10):
+        t.box(x, 4, x + 2, 4, WOOD_DARK)
+    t.box(4, 9, 11, 10, 0x8F949C).box(12, 8, 13, 11, CHAR).save("ship_bench_top")
+    t = Tile(CREAM_DARK, 3, 22).box(0, 0, 15, 1, WOOD_DARK).box(0, 2, 15, 2, SEAM)
+    for x in (2, 5, 8, 11):
+        t.box(x, 5, x, 10, CHAR).box(x - 1, 4, x + 1, 4, 0x8F949C)
+    t.save("ship_bench")
 
 
 def write(kind, name, what):
@@ -160,6 +187,20 @@ def models():
         element([4, 0, 4], [12, 2, 12], frame), element([1, 2, 1], [15, 5, 14], pad), element([3, 5, 12.5], [13, 11, 15], pad), element([5, 11, 12.75], [11, 14, 14.75], pad),
         element([0, 4, 3], [2, 7, 13], frame), element([14, 4, 3], [16, 7, 13], frame)]})
     facing("ship_seat")
+    # The rooms' pieces, each with its back to the wall at the north.
+    write("models/block", "ship_nest", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_nest"), "side": tex("ship_dash_side"), "particle": tex("ship_nest")}, "elements": [
+        element([1, 0, 2], [15, 3, 14], "#side"), element([2, 3, 2], [14, 14, 4], {"all": "#side", "south": "#face"})]})
+    write("models/block", "ship_bunk", {"parent": "minecraft:block/block", "textures": {"pad": tex("ship_bunk"), "frame": tex("ship_bunk_frame"), "particle": tex("ship_bunk")}, "elements": [
+        element([0, 0, 0], [16, 5, 16], "#frame"), element([1, 5, 1], [15, 8, 15], "#pad"), element([0, 5, 0], [16, 9, 1.5], "#frame")]})
+    write("models/block", "ship_larder", {"parent": "minecraft:block/block", "textures": {"door": tex("ship_larder"), "side": tex("ship_deck_cabin"), "particle": tex("ship_larder")}, "elements": [
+        element([1, 0, 1], [15, 16, 15], {"all": "#side", "south": "#door"})]})
+    write("models/block", "ship_stove", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_stove"), "top": tex("ship_stove_top"), "side": tex("ship_dash_side"), "particle": tex("ship_stove")}, "elements": [
+        element([1, 0, 1], [15, 14, 15], {"all": "#side", "south": "#face", "up": "#top"})]})
+    write("models/block", "ship_bench", {"parent": "minecraft:block/block", "textures": {"top": tex("ship_bench_top"), "face": tex("ship_bench"), "leg": tex("ship_bunk_frame"), "particle": tex("ship_bench_top")}, "elements": [
+        element([0, 12, 1], [16, 14, 15], {"all": "#leg", "up": "#top"}), element([1, 0, 2], [3, 12, 14], "#leg"), element([13, 0, 2], [15, 12, 14], "#leg"),
+        element([0, 14, 1], [16, 24, 2], {"all": "#leg", "south": "#face"})]})
+    for n in ("ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench"):
+        facing(n)
 
 
 if __name__ == "__main__":
