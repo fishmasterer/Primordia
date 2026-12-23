@@ -297,6 +297,52 @@ public class InteriorGameTests {
         }
     }
 
+    /** Rooms nobody has been in for a while aren't loaded. Build works the first time all the same, and still sees what stands in them. */
+    @GameTest(template = "floor", batch = "inside_asleep", timeoutTicks = 1600, skyAccess = true)
+    public static void aShipNobodyIsInIsRefittedTheFirstTime(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        boolean handedOff = false;
+        try {
+            ShipLayout dart = y.ship.design(), big = ShipyardGameTests.wayfarer();
+            y.pay(big);
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Shell small = Rooms.of(dart), large = Rooms.of(big);
+            Rooms.Spot gone = large.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE && small.at(e.getKey().x(), e.getKey().y(), e.getKey().z()) == null)
+                    .map(java.util.Map.Entry::getKey).findFirst().orElseThrow();
+            BlockPos stand = new BlockPos(c.x() + gone.x(), c.y() + gone.y(), c.z() + gone.z());
+            Runnable out = () -> {
+                Interiors.leave(p, true);
+                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5, 0, 0);
+                y.ship.setOnGround(true);
+            };
+            Runnable asleep = () -> helper.assertTrue(!in.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(stand).toLong()), "Waiting for the rooms to unload");
+            out.run();
+            handedOff = true;
+            helper.startSequence().thenWaitUntil(asleep).thenExecute(() -> {
+                helper.assertTrue(y.refit(big) && y.ship.design().equals(big), "Built the first time");
+                Interiors.enter(p, y.ship);
+                var thing = new net.minecraft.world.entity.decoration.ArmorStand(in, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+                thing.setNoGravity(true);
+                in.addFreshEntity(thing);
+                out.run();
+            }).thenWaitUntil(asleep).thenExecute(() -> {
+                try {
+                    helper.assertTrue(!y.refit(dart) && Interiors.forTestsRefitRefusal(p.server, plot, dart).equals(java.util.Optional.of("voyage.inside.clear_room")),
+                            "What stands in a room that goes is seen the first time too: " + Interiors.forTestsRefitRefusal(p.server, plot, dart));
+                    in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(stand).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
+                } finally {
+                    y.cleanUp();
+                }
+            }).thenSucceed();
+        } finally {
+            if (!handedOff) y.cleanUp();
+        }
+    }
+
     @GameTest(template = "floor", batch = "inside_pilot", timeoutTicks = 200, skyAccess = true)
     public static void aShipStaysUpWhileItsPilotIsInside(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);

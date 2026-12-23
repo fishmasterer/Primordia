@@ -61,6 +61,7 @@ outside it if nobody is awake out there.
 **A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. The Shipyard refuses a
 design that puts a wall, or nothing, where something of a player's is. What is put down while the dry dock works is taken up
 with all it holds and lies by the door. Things that aren't blocks (item frames, armour stands, carts) follow within a second.
+Rooms nobody is in are not loaded, so the Shipyard brings them back from disk, with what stands in them, as Build is pressed.
 A bed or a door that stands half in a room that goes is left as a half. A crippled ship keeps its
 rooms as they are.
 
