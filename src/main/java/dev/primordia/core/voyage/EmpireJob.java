@@ -70,7 +70,11 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         /** A lot of spice to three planets in turn, each stop paying a part. Target "spice|first|second|third". */
         ROUND("round", true),
         /** Play an adventure for them on one of the planets they name: the target is "adventure|planet", and {@code base} the first day it may start. */
-        ADVENTURE("adventure", true);
+        ADVENTURE("adventure", true),
+        /** Two ships of the town at the target star (an address) beat {@code need} waves of Corsairs that come for them. */
+        ARMADA("armada", true),
+        /** Two ships of the town fly side by side past each of three stars. Target "first|second|third"; {@code base} holds which are done. */
+        SWEEP("sweep", true);
 
         public final String id;
         /** Whether it is offered: a kind can be written before what it asks for is in the game. */
@@ -84,6 +88,11 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         public static Optional<Kind> byId(String id) {
             for (Kind k : values()) if (k.id.equals(id)) return Optional.of(k);
             return Optional.empty();
+        }
+
+        /** Whether it takes two ships of the town. One left alone with it may drop it, and nobody minds. */
+        public boolean crew() {
+            return this == ARMADA || this == SWEEP;
         }
 
         /** Whether it is found by clues rather than by a name on the map. */

@@ -353,6 +353,20 @@ public final class Galaxies {
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
         t.put("Scan", scan);
         t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false, Map.of()));
+        ListTag crew = new ListTag(), alarms = new ListTag();
+        for (int a : new int[]{2, last.address()}) {
+            CompoundTag one = new CompoundTag();
+            one.putString("Name", a == 2 ? "Alex" : "Steve");
+            one.putInt("Star", a);
+            crew.add(one);
+        }
+        CompoundTag alarm = new CompoundTag();
+        alarm.putInt("Star", 3);
+        alarm.putString("Name", "Hush");
+        alarm.putInt("Left", 400);
+        alarms.add(alarm);
+        t.put("Crew", crew);
+        t.put("Alarms", alarms);
         return t;
     }
 
