@@ -49,6 +49,10 @@ public final class GalaxyTests {
         blackHoles();
         reach();
         chart();
+        check("a small server opens six planets", dev.primordia.core.galaxy.PlanetRoom.most(6, 2048, 10) == 6 && dev.primordia.core.galaxy.PlanetRoom.most(6, 1024, 10) == 6);
+        check("one with memory opens more, sixteen at most", dev.primordia.core.galaxy.PlanetRoom.most(6, 3072, 10) == 8 && dev.primordia.core.galaxy.PlanetRoom.most(6, 4096, 10) == 16 && dev.primordia.core.galaxy.PlanetRoom.most(6, 65536, 4) == 16);
+        check("fewer where players see far", dev.primordia.core.galaxy.PlanetRoom.most(6, 4096, 32) == 6);
+        check("and what a server sets is kept to", dev.primordia.core.galaxy.PlanetRoom.most(2, 65536, 10) == 2 && dev.primordia.core.galaxy.PlanetRoom.most(40, 2048, 10) == 40);
         reachKeepsTheCore();
         lookups();
         homeCluster();

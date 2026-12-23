@@ -188,6 +188,11 @@ public final class RideClient {
         return now == null || !now.is(VoyagePayloads.Ride.PILOT) ? 0 : Mth.clamp(0.2 + speed / Math.max(0.01, now.full()), 0, 1);
     }
 
+    /** How much of the engines is heard now, for the log of the release pictures. */
+    static double heardForShots() {
+        return SpeedFeel.heard(droned);
+    }
+
     private static void sound(SoundEvent s, float volume, float pitch) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
     }

@@ -48,7 +48,7 @@ and `... drop` do the rest.
 - **Prune.** Works on the closed planet's region files, off the server thread. It removes chunks nobody has changed or
   claimed and that hold nothing but wild creatures. If none are kept the folder goes; the recipe stays. It runs by
   itself when a planet closes, at most once a game day for each planet.
-- **The cap.** `openPlanets` in the server config (6 unless changed) is how many may be open at once. A landing on one
+- **The cap.** `openPlanets` in the server config is how many may be open at once. Left at 6, it grows by itself with the server's memory (`PlanetRoom`): one for each 128 MB past 2 GB at view distance 10, up to 16, and fewer where players see farther. Any other number is exact. A landing on one
   more is refused and the pilot stays on the map. Planets standing empty are told to close at once, so the next try may
   find room. Logging in or coming back to life on a planet is never refused.
 - **Drop.** Sends everyone home, forgets the recipe and deletes the folder. Refused while anyone has a claim there.
@@ -159,6 +159,17 @@ both hold to this.
 | Levels still in memory once closed | 0 of 4 |
 | Kept by a prune after a landing where nobody touched anything | 0 chunks of 1,949 (140 before chunks were marked) |
 | The same after a quick flight of 320 blocks | 0 of 2,900 (194 before) |
+
+`-PplanetProbe=crowd` (23 December 2026): living planets of the galaxy with a player on each, one server thread, a 4 GB heap. A
+tick has 50 ms. The game test server spawns no wildlife, so on a real one a tick takes longer than this.
+
+| Planets, view distance | Tick, mean | Tick, 95% | Memory on top |
+|---|---|---|---|
+| 1, 10 | 0.6 ms | 0.9 ms | 111 MB |
+| 6, 10 | 3.6 ms | 7.1 ms | 601 MB |
+| 16, 10 | 14.5 ms | 18.6 ms | 1,592 MB |
+| 6, 6 | 1.9 ms | 5.4 ms | 420 MB |
+| 16, 6 | 6.3 ms | 15.1 ms | 1,027 MB |
 
 So a planet costs what its chunks cost, and an empty one costs almost nothing. The same command run a second time
 checks a real restart: the server was stopped with a planet open, and on the next start its recipe, a placed block and

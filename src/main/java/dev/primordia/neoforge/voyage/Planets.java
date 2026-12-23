@@ -246,6 +246,9 @@ public final class Planets {
 
     // ---- landing beacons, respawn and home --------------------------------------------------------------------
 
+    /** How far from the End's middle its exit portal and the room to walk round it reach. */
+    private static final int EXIT_PORTAL = 8;
+
     /** Sets a player's Landing Beacon on the ground under a landing spot, replacing their last one on this planet. */
     static BlockPos setBeacon(ServerPlayer owner, ServerLevel level, BlockPos ground) {
         Voyage.Data d = Voyage.Data.get(level.getServer());
@@ -254,6 +257,9 @@ public final class Planets {
             if (level.isLoaded(old) && level.getBlockState(old).is(Voyage.LANDING_BEACON.get()))
                 level.setBlockAndUpdate(old, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         });
+        // The End's exit portal builds itself round the middle just after the first arrival, over whatever is there.
+        if (level.dimension() == Level.END && Math.hypot(ground.getX(), ground.getZ()) < EXIT_PORTAL)
+            ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(EXIT_PORTAL, 0, 0));
         level.setBlockAndUpdate(ground, Voyage.LANDING_BEACON.get().defaultBlockState());
         d.setBeacon(owner.getUUID(), dim, ground);
         return ground;

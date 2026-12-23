@@ -79,6 +79,8 @@ import java.util.UUID;
 public final class Interiors {
     private Interiors() {}
 
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
     private static final ResourceLocation NAME = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "aboard");
     public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, NAME);
 
@@ -630,6 +632,28 @@ public final class Interiors {
         if (plot > 0) for (LevelChunk c : chunks(server, plot)) Jumps.hold(level(server), c.getPos().getMiddleBlockPosition(Rooms.FLOOR));
     }
 
+    /** The longest the server waits for the things in a ship's rooms to come back from disk. It takes a few milliseconds. */
+    private static final long LOOK_NANOS = 1_000_000_000L;
+
+    /**
+     * Brings back the things in these chunks now, the way the game does as it saves. Rooms nobody is in are unloaded soon
+     * after the Shipyard opens, so asking its builder to try again only had them back at the same refusal.
+     *
+     * @return whether everything is there
+     */
+    private static boolean look(ServerLevel level, List<LevelChunk> chunks) {
+        java.util.function.BooleanSupplier there = () -> chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.getPos().toLong()));
+        if (there.getAsBoolean()) return true;
+        for (LevelChunk c : chunks) Jumps.hold(level, c.getPos().getMiddleBlockPosition(Rooms.FLOOR));
+        long until = System.nanoTime() + LOOK_NANOS;
+        do {
+            while (level.getChunkSource().pollTask()) if (System.nanoTime() > until) break;
+            level.entityManager.permanentStorage.flush(false);
+            level.entityManager.tick();
+        } while (!there.getAsBoolean() && System.nanoTime() < until);
+        return there.getAsBoolean();
+    }
+
     /** Whether anything of a player's is in these places of a plot, as the message that says so. */
     private static Optional<String> left(MinecraftServer server, int plot, List<Rooms.Spot> places, String found) {
         if (places.isEmpty()) return Optional.empty();
@@ -639,8 +663,8 @@ public final class Interiors {
         List<LevelChunk> chunks = chunks(server, plot);
         for (BlockPos at : set) if (!level.getBlockState(at).isAir() && !isShell(level.getBlockState(at))) return Optional.of(found);
         // Things that aren't blocks come back from disk a moment after the ground does.
-        if (!chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.getPos().toLong()))) {
-            ready(server, plot);
+        if (!look(level, chunks)) {
+            LOG.warn("What is in the rooms of plot {} can't be read from disk yet", plot);
             return Optional.of("voyage.inside.looking");
         }
         return level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);

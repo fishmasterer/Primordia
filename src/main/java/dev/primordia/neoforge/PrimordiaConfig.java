@@ -108,8 +108,9 @@ public final class PrimordiaConfig {
                 "A world can be given more at any time, older worlds too, and nothing in it moves. It never loses any, so more can't be undone.")
                 .defineInRange("galaxyReach", dev.primordia.core.galaxy.Galaxy.SPORE, 0, dev.primordia.core.galaxy.Galaxy.MOST);
         OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
+                "6, the usual, lets a server with the memory open more by itself: up to 16 with 4 GB at view distance 10. Any other number is exact.",
                 "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
-                .defineInRange("openPlanets", 6, 1, 64);
+                .defineInRange("openPlanets", dev.primordia.core.galaxy.PlanetRoom.USUAL, 1, 64);
         PLANET_PEOPLES = b.comment("Generated planets may have people: tribes, a city or warring nations. Off: no planet nobody has landed on gets any.")
                 .define("planetPeoples", true);
         PEOPLES_REACH_SPACE = b.comment("A planet of warring nations that has come under one of them begins a space program after 20 days somebody was there for. Off: it never does by itself.")

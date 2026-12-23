@@ -3,6 +3,7 @@ package dev.primordia.neoforge.worldgen;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetRoom;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.claim.Claims;
@@ -228,7 +229,7 @@ public final class RuntimePlanets {
      */
     public static boolean hasRoom(MinecraftServer server, PlanetId id) {
         if (isOpen(id)) return true;
-        int most = PrimordiaConfig.get(PrimordiaConfig.OPEN_PLANETS);
+        int most = most(server);
         if (open.get().size() < most) return true;
         int busy = 0;
         for (Open o : open.get().values()) {
@@ -237,6 +238,11 @@ public final class RuntimePlanets {
         }
         // Those winding down are gone within a second or two, but they hold their memory until then.
         return busy < most && open.get().size() < most + SPARE;
+    }
+
+    /** How many planets may be open at once here, by the server's setting and its memory. */
+    public static int most(MinecraftServer server) {
+        return PlanetRoom.most(PrimordiaConfig.get(PrimordiaConfig.OPEN_PLANETS), Runtime.getRuntime().maxMemory() >> 20, server.getPlayerList().getViewDistance());
     }
 
     /** How many planets may be winding down on top of the most that may be open. */

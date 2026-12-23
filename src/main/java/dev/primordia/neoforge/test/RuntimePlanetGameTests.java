@@ -18,7 +18,6 @@ import dev.primordia.core.wild.spawn.SpawnConditions;
 import dev.primordia.core.wild.spawn.SpawnRules;
 import dev.primordia.core.wild.spawn.TimeOfDay;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.voyage.Galaxies;
@@ -641,10 +640,10 @@ public final class RuntimePlanetGameTests {
 
     /** With as many planets open as the server allows, all of them in use, a landing on one more is refused; one that is open is not. */
     @GameTest(template = "floor", batch = "runtime_planet_cap", timeoutTicks = PATIENCE)
-    public static void theSeventhPlanetIsRefused(GameTestHelper helper) {
+    public static void onePlanetTooManyIsRefused(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        int most = PrimordiaConfig.get(PrimordiaConfig.OPEN_PLANETS);
-        helper.assertTrue(most == 6, "Six at once, unless the server says otherwise");
+        int most = RuntimePlanets.most(server);
+        helper.assertTrue(most >= 6 && most <= 16, "Six at once, or more where there is memory, unless the server says otherwise: " + most);
         List<PlanetId> made = new java.util.ArrayList<>();
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(RuntimePlanets.openCount() == 0, "Waiting for other tests' planets to close")).thenExecute(() -> {
             for (int i = 0; i < most; i++) {
@@ -655,16 +654,16 @@ public final class RuntimePlanetGameTests {
             }
             Star star = Galaxies.galaxy(server).stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty()).findFirst().orElseThrow();
             ServerPlayer p = TestPlayers.mock(helper);
-            PlanetId seventh = StarPlanets.id(star.address(), 0);
+            PlanetId extra = StarPlanets.id(star.address(), 0);
             dev.primordia.neoforge.voyage.space.Grounds.Opened no = Landings.open(p, star.address(), 0);
-            helper.assertTrue(no.level() == null && no.refusal().equals("voyage.jump.planets_full"), "The seventh is refused: " + no);
-            helper.assertTrue(!RuntimePlanets.isOpen(seventh) && RuntimePlanets.recipe(server, seventh.dimension()).isEmpty(), "And not kept");
+            helper.assertTrue(no.level() == null && no.refusal().equals("voyage.jump.planets_full"), "One too many is refused: " + no);
+            helper.assertTrue(!RuntimePlanets.isOpen(extra) && RuntimePlanets.recipe(server, extra.dimension()).isEmpty(), "And not kept");
             helper.assertTrue(RuntimePlanets.hasRoom(server, made.get(0)), "One that is open already can still be landed on");
             // One empties: it is told to close, and the next landing gets its place.
-            ((ServerLevel) server.getLevel(RuntimePlanets.key(made.get(5)))).setChunkForced(0, 0, false);
+            ((ServerLevel) server.getLevel(RuntimePlanets.key(made.get(most - 1)))).setChunkForced(0, 0, false);
             dev.primordia.neoforge.voyage.space.Grounds.Opened yes = Landings.open(p, star.address(), 0);
-            helper.assertTrue(yes.level() != null && yes.refusal().isEmpty() && RuntimePlanets.recipe(server, seventh.dimension()).isPresent(), "With one empty there is room: " + yes);
-            made.add(seventh);
+            helper.assertTrue(yes.level() != null && yes.refusal().isEmpty() && RuntimePlanets.recipe(server, extra.dimension()).isPresent(), "With one empty there is room: " + yes);
+            made.add(extra);
             for (PlanetId id : made) RuntimePlanets.drop(server, id);
         }).thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
     }
