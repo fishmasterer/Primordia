@@ -182,7 +182,8 @@ public final class Moods {
         for (BlockPos at : BlockPos.betweenClosed(from, to)) {
             var state = level.get().getBlockState(at);
             if (state.isAir()) continue;
-            for (int i = 0; i < n.length; i++) if (state.is(CIVIC.get(i))) n[i]++;
+            for (int i = 0; i < n.length; i++)
+                if (state.is(CIVIC.get(i)) && !TownDressLayer.dressing(level.get(), t, hall, at, state)) n[i]++; // the citizens' own lamps and trees come free
         }
         return TownMood.civicCount(n);
     }

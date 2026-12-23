@@ -882,6 +882,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
+    public static final Migrations<CompoundTag> CITY_LOOKS = Versioned.nbt("city_looks")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_roles} (Roles): stewards and when each leader was last seen. */
     public static final Migrations<CompoundTag> TOWN_ROLES = Versioned.nbt("town_roles")
             .step(0, Versioned.introduced())

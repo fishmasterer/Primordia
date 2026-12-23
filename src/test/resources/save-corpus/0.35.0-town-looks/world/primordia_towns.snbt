@@ -1,0 +1,127 @@
+{
+    DataVersion: 2,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            From: "primordia:town_form/market_ward_oak",
+            Kind: "market",
+            Order: [I; 1101827686, -602716937, -1145775274, -1250565726],
+            Quarter: "NORTH_EAST",
+            Town: [I; 965425250, -376813850, -2008042079, 537075399],
+            Ward: 1b
+        }
+    ],
+    Dress: [
+        {
+            Colour: "cyan",
+            Redress: 1b,
+            Town: [I; 965425250, -376813850, -2008042079, 537075399]
+        },
+        {
+            Colour: "purple",
+            Town: [I; 1260475865, -1698871481, -1492738276, 2111244451]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            Town: [I; 965425250, -376813850, -2008042079, 537075399],
+            Wealth: 10L,
+            WealthOver: 0,
+            WealthToday: 0
+        }
+    ],
+    Looks: {
+        398b3862-e98a-46e6-884f-b5a120031ec7: "DEVOUT"
+    },
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 12,
+            CivicCount: 9,
+            Low: 6,
+            Mood: 28.5d,
+            Timed: {
+                FestivalDay: 4L,
+                FestivalStars: 3,
+                PartyDay: 2L,
+                RaidBeaten: 1b,
+                RaidDay: 7L
+            },
+            Town: [I; 965425250, -376813850, -2008042079, 537075399],
+            Unrest: {
+                Cause: "HOMES",
+                Days: 2,
+                Held: 1b,
+                Kind: "PROTEST",
+                Since: 9L,
+                Value: -12
+            },
+            Walls: 1b
+        },
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 41.0d,
+            Promise: {
+                Day: 5L,
+                Source: "FOOD",
+                Value: -15
+            },
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; 1260475865, -1698871481, -1492738276, 2111244451],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            },
+            Walls: 0b
+        }
+    ],
+    OnlineDays: {
+        398b3862-e98a-46e6-884f-b5a120031ec7: 1L
+    },
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758800],
+            Id: [I; 965425250, -376813850, -2008042079, 537075399],
+            Leader: [I; -2049198055, -837203630, -1888766318, -1254218329],
+            Level: 0,
+            Name: "Raidmoor",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697471, -59, 7758800],
+            Id: [I; 1260475865, -1698871481, -1492738276, 2111244451],
+            Leader: [I; 1253170413, -2066724197, -1829721442, -1082687929],
+            Level: 0,
+            Name: "Sidewell",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

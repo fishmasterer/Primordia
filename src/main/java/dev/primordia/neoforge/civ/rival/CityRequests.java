@@ -43,7 +43,7 @@ public final class CityRequests {
         if (!s.holds() || !RequestRules.open(s.progress(ROUTE, FILLED), online)) return Optional.empty();
         Optional<CitySize> size = RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).filter(z -> z != CitySize.VILLAGE);
         if (size.isEmpty()) return Optional.empty();
-        List<Map.Entry<String, String>> jobs = RivalCityWorld.jobs(c, size.get());
+        List<Map.Entry<String, String>> jobs = RivalCityWorld.jobs(server, c, size.get());
         return RequestRules.today(c.id().getLeastSignificantBits(), online, jobs.stream().map(Map.Entry::getValue).toList())
                 .map(r -> new Today(jobs.get(r.worker()).getKey(), r));
     }

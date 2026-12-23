@@ -6,7 +6,6 @@ import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.claim.Claimant;
-import dev.primordia.core.work.Blueprint;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.work.Building;
 import net.minecraft.core.BlockPos;
@@ -41,17 +40,26 @@ public final class TownWallLayer {
     }
 
     /** The plan of a town's wall, its columns, its leftovers and what smaller walls put where: kept per wood and size. */
-    record Work(List<TownWall.Column> columns, List<TownWall.Spot> outgrown, Map<Long, List<String>> earlier) {}
+    record Work(List<TownWall.Column> columns, List<TownWall.Spot> outgrown, Map<Long, List<String>> earlier, Map<Long, String> now) {
+        /** Whether the wall, or one the town had before, puts this block here. */
+        boolean has(int x, int y, int z, String id) {
+            long k = CityBuilder.Plan.keyOf(x, y, z);
+            String want = now.get(k);
+            return want != null && TownWall.sameButColour(want, id) || earlier.getOrDefault(k, List.of()).stream().anyMatch(b -> TownWall.sameButColour(b, id));
+        }
+    }
 
     private static final Map<String, Work> WORK = new HashMap<>();
 
     /** The work for a palette at a size, with every other look's wall in this biome as something it may replace. */
     static Work work(String palette, List<String> others, CitySize size) {
-        return WORK.computeIfAbsent(palette + "/" + size, k -> {
+        return WORK.computeIfAbsent(palette + "/" + size + "/" + others, k -> {
             CityKit kit = TownWall.kit(palette);
             List<CityKit> before = others.stream().map(TownWall::kit).toList();
             CityBuilder.Plan plan = TownWall.plan(kit, size);
-            return new Work(TownWall.columns(plan), TownWall.outgrown(kit, size, before), TownWall.earlier(kit, size, before));
+            Map<Long, String> now = new HashMap<>();
+            plan.forEach((x, y, z, b) -> { if (!TownWall.isAir(b)) now.put(CityBuilder.Plan.keyOf(x, y, z), TownWall.id(b)); });
+            return new Work(TownWall.columns(plan), TownWall.outgrown(kit, size, before), TownWall.earlier(kit, size, before), now);
         });
     }
 
@@ -62,15 +70,14 @@ public final class TownWallLayer {
         if (level == null) return 0;
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         if (!level.hasChunkAt(hall)) return 0;
-        List<String> others = new java.util.ArrayList<>();
-        for (CityKit.Look l : CityKit.Look.values()) others.add(TownBuildings.palette(level, hall, l));
+        List<String> others = TownDressLayer.looks(level, hall);
         Work w = work(TownBuildings.palette(server, town, level, hall), others, Towns.size(server, town));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int ground = hall.getY() - 1, done = 0;
         for (TownWall.Spot s : w.outgrown()) {
             BlockPos at = new BlockPos(hall.getX() + s.x(), ground + s.y(), hall.getZ() + s.z());
             if (!level.hasChunkAt(at) || !ours(server, level, at, land)) continue;
-            if (id(level.getBlockState(at)).equals(Blueprint.blockId(s.block())))
+            if (TownWall.sameButColour(id(level.getBlockState(at)), TownWall.id(s.block())))
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         for (TownWall.Column c : w.columns()) {
@@ -80,6 +87,39 @@ public final class TownWallLayer {
             if (layColumn(level, base, c, w.earlier())) done++;
         }
         return done;
+    }
+
+    /** The town's palette changed: what stands of its wall is put in the new one at once, and a Martial city's old ditch is filled. */
+    static void redress(MinecraftServer server, Town town, CityKit.Look was) {
+        ServerLevel level = Towns.levelOf(server, town);
+        BlockPos hall = Towns.hallOf(town);
+        if (level == null || !level.hasChunkAt(hall)) return;
+        List<String> others = TownDressLayer.looks(level, hall);
+        CitySize size = Towns.size(server, town);
+        Work w = work(TownBuildings.palette(server, town, level, hall), others, size);
+        Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
+        // Which columns the old wall stood in, read before anything of it comes down.
+        java.util.Set<Long> stood = new java.util.HashSet<>();
+        CityBuilder.Plan old = TownWall.plan(TownWall.kit(TownBuildings.palette(level, hall, was)), size);
+        old.forEach((x, y, z, b) -> {
+            BlockPos at = hall.offset(x, y - 1, z);
+            if (y > 0 && !TownWall.isAir(b) && level.hasChunkAt(at) && TownWall.sameButColour(id(level.getBlockState(at)), TownWall.id(b))) stood.add(TownWall.key(x, z));
+        });
+        if (stood.isEmpty()) return;
+        layFor(server, town, 0); // what the new wall has no place for comes down
+        for (TownWall.Column c : w.columns()) {
+            BlockPos base = hall.offset(c.x(), -1, c.z());
+            // A tower or gate may be a little wider in one look than another: a column beside the old wall is part of it.
+            boolean beside = false;
+            for (int dx = -2; dx <= 2 && !beside; dx++) for (int dz = -2; dz <= 2 && !beside; dz++) beside = stood.contains(TownWall.key(c.x() + dx, c.z() + dz));
+            if (beside && level.hasChunkAt(base) && ours(server, level, base, land)) layColumn(level, base, c, w.earlier());
+        }
+        if (was == CityKit.Look.MARTIAL) old.forEach((x, y, z, b) -> {
+            BlockPos at = hall.offset(x, y - 1, z);
+            if (y > 0 || !TownWall.isAir(b) || !level.hasChunkAt(at) || !ours(server, level, at, land) || w.now().containsKey(CityBuilder.Plan.keyOf(x, y, z))) return;
+            if (level.getBlockState(at).canBeReplaced())
+                level.setBlock(at, (y == 0 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), Block.UPDATE_CLIENTS);
+        });
     }
 
     /** Whether the town's wall stands: most of the columns it may build here are up. Its chunks have to be loaded, or what was {@code before} holds. */

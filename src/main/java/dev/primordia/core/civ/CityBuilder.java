@@ -146,6 +146,14 @@ public final class CityBuilder {
     public static Plan wallPlan(CityKit k, CitySize size) {
         Plan p = new Plan(size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF);
         wall(p, k, size);
+        // The Builder's inner wall runs past the corner plots' doorsteps: a way through it, as in a rival's city.
+        if (k.look() == CityKit.Look.BUILDER && size != CitySize.VILLAGE)
+            for (CityGrid.Lot l : CityGrid.LOTS) {
+                if (l.front()) continue;
+                Frame f = new Frame(l.x0(), l.z0(), CityGrid.LOT, l.turn());
+                for (int out = CityGrid.LOT; out < CityGrid.LOT + 8; out++)
+                    for (int y = 1; y <= 2; y++) if (p.get(f.wx(3, out), y, f.wz(3, out)) != null) p.set(f.wx(3, out), y, f.wz(3, out), "air");
+            }
         return p;
     }
 
@@ -176,12 +184,19 @@ public final class CityBuilder {
             }
         // Between the lamps each look puts one thing on the verge (spec "Street rules").
         if (size == CitySize.VILLAGE) return;
+        for (int[] v : verges()) verge(p, k, v[0], v[1], seed);
+    }
+
+    /** The spots between the lamps where each look puts one thing on the verge. */
+    static List<int[]> verges() {
+        List<int[]> out = new java.util.ArrayList<>();
         for (int d = 15; d < CityGrid.WALL_STREET; d += 11)
             for (int s : new int[] {-1, 1})
                 for (int v : new int[] {-CityGrid.VERGE, CityGrid.VERGE}) {
-                    verge(p, k, v, s * d, seed);
-                    verge(p, k, s * d, v, seed);
+                    out.add(new int[] {v, s * d});
+                    out.add(new int[] {s * d, v});
                 }
+        return out;
     }
 
     static void verge(Plan p, CityKit k, int x, int z, int seed) {
@@ -214,12 +229,18 @@ public final class CityBuilder {
             lamp(p, k, l[0], l[1], doors);
         }
         if (size == CitySize.VILLAGE) return;
-        // The inner streets: one lamp a ward side.
+        for (int[] l : innerLamps()) lamp(p, k, l[0], l[1], doors);
+    }
+
+    /** The inner streets' lamps: one a ward side. */
+    static List<int[]> innerLamps() {
+        List<int[]> out = new java.util.ArrayList<>();
         for (int d : new int[] {10, -10, 27, -27})
             for (int s : new int[] {-1, 1}) {
-                lamp(p, k, d, s * (CityGrid.INNER_STREET + 1), doors);
-                lamp(p, k, s * (CityGrid.INNER_STREET + 1), d, doors);
+                out.add(new int[] {d, s * (CityGrid.INNER_STREET + 1)});
+                out.add(new int[] {s * (CityGrid.INNER_STREET + 1), d});
             }
+        return out;
     }
 
     /** A lamp post, but never on a house's doorstep (0.24.6 audit: lamps stood in front of doors and walled them in). */
@@ -303,6 +324,11 @@ public final class CityBuilder {
      * a roof in the look's shape. A shop has an open front behind a counter.
      */
     static void house(Plan p, Frame f, CityKit k, int storeys, boolean shop, int seed) {
+        house(p, f, k, storeys, shop, false, seed);
+    }
+
+    /** As above; {@code gable} turns the ridge so a gable faces the street, over upper floors in the ground floor's stone. */
+    static void house(Plan p, Frame f, CityKit k, int storeys, boolean shop, boolean gable, int seed) {
         int n = CityGrid.LOT - 1, top = storeys * STOREY;
         for (int lx = 0; lx <= n; lx++)
             for (int lz = 0; lz <= n; lz++) {
@@ -314,7 +340,7 @@ public final class CityBuilder {
                     String b;
                     if (edge) {
                         boolean corner = (lx == 0 || lx == n) && (lz == 0 || lz == n);
-                        b = corner && k.timber() ? k.post() + "[axis=y]" : y < STOREY ? k.ground().at(wx, y, wz) : k.wall().at(wx, y, wz);
+                        b = corner && k.timber() ? k.post() + "[axis=y]" : y < STOREY || gable && y < 2 * STOREY ? k.ground().at(wx, y, wz) : k.wall().at(wx, y, wz);
                         if (k.timber() && floor && !corner) b = k.post() + "[axis=" + (lz == 0 || lz == n ? "x" : "z") + "]";
                     } else b = floor ? k.floor() : "air";
                     f.set(p, lx, y, lz, b);
@@ -358,7 +384,7 @@ public final class CityBuilder {
                 f.set(p, 3, y0 + 1, 4, k.carpet());
             }
         }
-        roof(p, f, k, 0, n, top);
+        roof(p, gable ? new Frame(f.x0(), f.z0(), f.s(), f.turn() + 1) : f, k, 0, n, top);
         // The chimney.
         for (int y = top - 1; y <= top + 3; y++) f.set(p, 5, y, 1, k.chimney());
         f.set(p, 5, top + 4, 1, "campfire[lit=false]");
@@ -372,11 +398,15 @@ public final class CityBuilder {
         Set<Integer> empty = emptyLots(look, size);
         List<int[]> out = new java.util.ArrayList<>();
         for (CityGrid.Lot l : CityGrid.LOTS) {
-            if (empty.contains(l.index())) continue;
-            Frame f = new Frame(l.x0(), l.z0(), CityGrid.LOT, l.turn());
-            out.add(new int[] {f.wx(3, CityGrid.LOT), f.wz(3, CityGrid.LOT)});
+            if (!empty.contains(l.index())) out.add(doorOf(l));
         }
         return out;
+    }
+
+    /** The street spot just outside a lot's front door. */
+    static int[] doorOf(CityGrid.Lot l) {
+        Frame f = new Frame(l.x0(), l.z0(), CityGrid.LOT, l.turn());
+        return new int[] {f.wx(3, CityGrid.LOT), f.wz(3, CityGrid.LOT)};
     }
 
     /** One house alone on its lot, front to +z: for checking its shape. */
