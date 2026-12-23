@@ -199,6 +199,7 @@ public final class SurveyRules {
             lines.add(new PlanetPage.Line(done ? "site_" + sites.get(i).kind().id() : "site_unknown", "", done, SITE_DNA));
         }
         if (!sites.isEmpty()) lines.add(new PlanetPage.Line("all_sites", "", firsts.contains(ALL_SITES), ALL_SITES_DNA));
+        if (firsts.contains(dev.primordia.core.galaxy.HiddenHome.FIRST)) lines.add(new PlanetPage.Line("home", "", true, 0)); // only once found: nothing gives it away
         return new PlanetPage.Entry(id, planet.name(), planet.blurb(), life.family(), (int) Math.round(cover * 100), lines);
     }
 }

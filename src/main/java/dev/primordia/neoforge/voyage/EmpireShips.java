@@ -90,6 +90,22 @@ public final class EmpireShips {
         return Optional.of(s);
     }
 
+    /** An empire's ship to escort: it comes down beside the pilot and keeps by them, and fights nothing. */
+    static Optional<AllyShip> convoy(ServerPlayer p, String empireId, Empire e) {
+        ServerLevel level = p.serverLevel();
+        AllyShip s = ALLY_SHIP.get().create(level);
+        if (s == null) return Optional.empty();
+        s.pilot = p.getUUID();
+        s.lender = empireId;
+        s.convoy = true;
+        s.dress(EmpireYards.offers(level.getServer(), empireId, e).get(0));
+        s.setCustomName(Notify.text("voyage.escort.ship_name", e.name()));
+        s.colour = new DustParticleOptions(new Vector3f((e.colour() >> 16 & 255) / 255f, (e.colour() >> 8 & 255) / 255f, (e.colour() & 255) / 255f), 1.2f);
+        s.moveTo(p.getX() + 8, Math.min(p.getY() + 4, level.getMaxBuildHeight() - 12), p.getZ() + 8, 0, 0);
+        level.addFreshEntity(s);
+        return Optional.of(s);
+    }
+
     private static Map<String, AllyShip> flying(ServerPlayer p) {
         return flying.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
     }
@@ -106,6 +122,8 @@ public final class EmpireShips {
     public static class AllyShip extends ShipEntity {
         @Nullable UUID pilot;
         private String lender = "";
+        /** A ship being escorted ({@link Escorts}), not one lent to fight. */
+        boolean convoy;
         private DustParticleOptions colour = new DustParticleOptions(new Vector3f(0.5f, 0.9f, 0.8f), 1.2f);
         @Nullable private LivingEntity foe;
         private double orbit;
@@ -189,7 +207,7 @@ public final class EmpireShips {
                 return;
             }
             alone = 0;
-            if (foe != null) return;
+            if (foe != null || convoy) return;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(VoidRules.CORSAIR_RANGE), AllyShip::hostile))
                 if (foe == null || e.distanceToSqr(p) < foe.distanceToSqr(p)) foe = e;
         }
@@ -201,7 +219,8 @@ public final class EmpireShips {
 
         @Override
         public void die(DamageSource source) {
-            if (!level().isClientSide && !isRemoved() && !dead && pilot() != null) {
+            if (!level().isClientSide && !isRemoved() && !dead && pilot() != null && convoy) Escorts.lost(pilot(), this);
+            else if (!level().isClientSide && !isRemoved() && !dead && pilot() != null) {
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
                 d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
                 d.setDirty();

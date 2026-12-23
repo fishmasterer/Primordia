@@ -54,7 +54,7 @@ public final class LairSites {
     }
 
     /** Whether everything from just under the ground here up to the sky is the land's own, with no container among it. */
-    static boolean wild(ServerLevel level, int x, int z) {
+    public static boolean wild(ServerLevel level, int x, int z) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
         int high = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         for (int y = ground(level, x, z) - UNDER; y <= high; y++) {
