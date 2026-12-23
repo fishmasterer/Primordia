@@ -973,9 +973,9 @@ public final class CreatureGameTests {
         });
     }
 
-    /** 0.25.6: the last teammate standing goes down beside a downed one instead of dying; downed hands do nothing. */
+    /** 0.25.6: downed hands do nothing. What becomes of a team that is all down is in {@link DownedGameTests}. */
     @GameTest(template = "floor", timeoutTicks = 200)
-    public static void lastTeammateGoesDownToo(GameTestHelper helper) {
+    public static void downedHandsDoNothing(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         ServerPlayer mate = playerNear(helper);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
@@ -992,9 +992,6 @@ public final class CreatureGameTests {
                 var swing = new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p, mate);
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(swing);
                 helper.assertTrue(swing.isCanceled(), "A downed player can't attack");
-                mate.hurt(helper.getLevel().damageSources().generic(), 1000);
-                helper.assertTrue(mate.isAlive() && dev.primordia.neoforge.form.Forms.isDowned(mate),
-                        "The last one standing should go down beside a downed teammate, not die");
                 helper.succeed();
             } finally {
                 dev.primordia.neoforge.team.Teams.leave(p);
