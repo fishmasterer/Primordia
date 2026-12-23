@@ -11,11 +11,14 @@ import java.util.UUID;
 /**
  * The marks fighting and tools leave on one planet's climate ({@link SideEffect}). Hits add up here through the day,
  * and at dawn the whole points of the sum move the gauges; what is left over waits. Spore has no limit on this. Ours
- * keeps any one team to {@link #CAP} points a gauge a day, and off a gauge that another team's colony depends on. Pure.
+ * keeps any one team to {@link #CAP} points a gauge a day and a planet to {@link #PLANET_CAP}, and off a gauge that
+ * another team's colony depends on. Pure.
  */
 public final class Marks {
     /** The most one team may move one gauge in a day, in points. */
     public static final double CAP = 2;
+    /** The most all teams together may move one gauge of a planet in a day, in points. */
+    public static final double PLANET_CAP = 4;
     private static final int GAUGES = Gauge.values().length;
 
     /** What has been done and not yet laid on the gauges, by {@link Gauge}. */
@@ -30,9 +33,10 @@ public final class Marks {
      *
      * @param spared whether another team lives here whose work this one may not undo ({@link Climate#spares}): then
      *               nothing moves a gauge away from the middle
+     * @param shared whether another team lives here at all: then nothing brings its water past {@link WaterRules#FLOOD}, war or not
      * @return whether anything was added
      */
-    public boolean add(UUID team, SideEffect.Change by, Climate now, boolean spared) {
+    public boolean add(UUID team, SideEffect.Change by, Climate now, boolean spared, boolean shared) {
         boolean any = false;
         for (Gauge g : Gauge.values()) {
             double d = by.of(g);
@@ -42,8 +46,15 @@ public final class Marks {
                 if (d * from >= 0) continue; // on from the middle, or away from it
                 d = Math.copySign(Math.min(Math.abs(d), Math.abs(from)), d);
             }
+            if (shared && g == Gauge.WATER && d > 0) {
+                d = Math.min(d, WaterRules.FLOOD - now.water() - owed[g.ordinal()]);
+                if (d <= 0) continue;
+            }
             double[] sum = today.computeIfAbsent(team, t -> new double[GAUGES]);
             double was = sum[g.ordinal()], to = Math.max(-CAP, Math.min(CAP, was + d));
+            double all = 0;
+            for (double[] t : today.values()) all += t[g.ordinal()];
+            to = was + Math.max(-PLANET_CAP - all, Math.min(PLANET_CAP - all, to - was));
             if (to == was) continue;
             sum[g.ordinal()] = to;
             owed[g.ordinal()] += to - was;

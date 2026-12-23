@@ -125,7 +125,7 @@ public final class ClimateTools {
         Optional<UUID> town = team(server, p, ship);
         UUID team = town.orElse(p.getUUID());
         long today = WorldClock.day(server);
-        Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge.id), today, others(server, id, team));
+        Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge.id), today, others(server, id, team), shared(server, id, team));
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, REFUSED.get(no.get()).get(push.gauge.ordinal()), Climates.name(id));
             return false;
@@ -175,7 +175,7 @@ public final class ClimateTools {
         String id = planet.get().getKey();
         UUID team = team(p.server, p, ship).orElse(p.getUUID());
         Climates.World w = Climates.world(p.server, id);
-        if (w.marks.add(team, by, w.climate, others(p.server, id, team))) Voyage.Data.get(p.server).setDirty();
+        if (w.marks.add(team, by, w.climate, others(p.server, id, team), shared(p.server, id, team))) Voyage.Data.get(p.server).setDirty();
     }
 
     /** What a line through the air ends in: ground, a sea, or nothing. */
@@ -205,6 +205,11 @@ public final class ClimateTools {
     private static Optional<UUID> team(MinecraftServer server, ServerPlayer p, @Nullable ShipEntity ship) {
         Optional<Town> own = RivalCities.townOf(server, p.getUUID());
         return own.or(() -> ship == null || ship.owner() == null ? Optional.empty() : RivalCities.townOf(server, ship.owner())).map(Town::id);
+    }
+
+    /** Whether another team lives here at all: one town's doings never flood another's, not even in a war. */
+    private static boolean shared(MinecraftServer server, String planet, UUID team) {
+        return Climates.colonies(server, planet).stream().anyMatch(o -> !o.town().equals(team));
     }
 
     /** Whether another team lives here whose work this one may not undo. */

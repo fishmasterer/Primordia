@@ -509,12 +509,12 @@ public final class VoyageTests {
         Climate tired = new Climate(30, 50, 0, 50, 2, 0, 1);
         check("a push doesn't stand in for life", tired.pushed(Climate.Push.CLOUD_SEEDER).unfilled() == 2 && tired.pushed(Climate.Push.CLOUD_SEEDER).resting() == 1);
         check("a pushed gauge slips back without life", new Climate(24, 50, 0, 50, 0, 0, 0).dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true).air() == 22);
-        check("once a day", Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, 7, 7, false).equals(Optional.of(Climate.PushRefusal.TODAY))
-                && Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, 7, 8, false).isEmpty());
-        check("not past the end of a gauge", Climate.start(100, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, false).equals(Optional.of(Climate.PushRefusal.END)));
-        check("not against a neighbour's work, but with it", Climate.start(20, 20).refusal(Climate.Push.VAPORISER, -1, 8, true).equals(Optional.of(Climate.PushRefusal.THEIRS))
-                && Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, true).isEmpty() && Climate.start(49, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, true).isEmpty()
-                && Climate.start(20, 20).refusal(Climate.Push.VAPORISER, -1, 8, false).isEmpty());
+        check("once a day", Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, 7, 7, false, false).equals(Optional.of(Climate.PushRefusal.TODAY))
+                && Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, 7, 8, false, false).isEmpty());
+        check("not past the end of a gauge", Climate.start(100, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, false, false).equals(Optional.of(Climate.PushRefusal.END)));
+        check("not against a neighbour's work, but with it", Climate.start(20, 20).refusal(Climate.Push.VAPORISER, -1, 8, true, false).equals(Optional.of(Climate.PushRefusal.THEIRS))
+                && Climate.start(20, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, true, false).isEmpty() && Climate.start(49, 20).refusal(Climate.Push.CLOUD_SEEDER, -1, 8, true, false).isEmpty()
+                && Climate.start(20, 20).refusal(Climate.Push.VAPORISER, -1, 8, false, false).isEmpty());
         check("only a war with someone awake to fight it lifts that", Climate.spares(false, true) && Climate.spares(true, false) && !Climate.spares(true, true));
         for (Climate.Push p : Climate.Push.values()) check(p.tool.id + " is found by its tool", Climate.Push.of(p.tool).equals(Optional.of(p)));
         check("a licence opens a tool before its rank", !dev.primordia.core.voyage.ShipRules.available(ShipPart.FROST_COMET, java.util.Set.of())
@@ -541,8 +541,8 @@ public final class VoyageTests {
         check("an Emitter turns to water when that is worst", Climate.start(40, 40, 10).dawn(List.of(Climate.Device.EMITTER), 3, 1, true).water() == 12);
         check("water has its own two tools", Climate.start(20, 20, 20).pushed(Climate.Push.RAIN_BRINGER).water() == 24 && Climate.start(20, 20, 20).pushed(Climate.Push.DRY_WIND).water() == 16
                 && Climate.start(20, 20, 20).pushed(Climate.Push.RAIN_BRINGER).air() == 20);
-        check("and the same refusals", Climate.start(50, 50, 20).refusal(Climate.Push.DRY_WIND, -1, 8, true).equals(Optional.of(Climate.PushRefusal.THEIRS))
-                && Climate.start(50, 50, 0).refusal(Climate.Push.DRY_WIND, -1, 8, false).equals(Optional.of(Climate.PushRefusal.END)));
+        check("and the same refusals", Climate.start(50, 50, 20).refusal(Climate.Push.DRY_WIND, -1, 8, true, false).equals(Optional.of(Climate.PushRefusal.THEIRS))
+                && Climate.start(50, 50, 0).refusal(Climate.Push.DRY_WIND, -1, 8, false, false).equals(Optional.of(Climate.PushRefusal.END)));
         check("raising a level brings the water too", Climate.start(0, 98, 5).raisedTo(3).level() == 3 && Climate.start(0, 98, 5).raisedTo(1).water() == 21);
         Climate slips = new Climate(50, 50, 50, 50, 50, 10, Climate.GRACE, 0, 0);
         check("water slips back too", slips.dawn(List.of(), 0, 1, true).water() == 48);
@@ -603,28 +603,38 @@ public final class VoyageTests {
         check("every weapon that burns leaves a mark, and the Static lance, the scanner and the Lift beam none", marksAll && ShipPart.STATIC_LANCE.sideEffect().equals(SideEffect.NONE) && ShipPart.SURVEY_SCANNER.sideEffect().equals(SideEffect.NONE) && ShipPart.LIFT_BEAM.sideEffect().equals(SideEffect.NONE));
 
         Marks m = new Marks();
-        for (int i = 0; i < 49; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        for (int i = 0; i < 49; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false, false);
         check("less than a point waits", m.dawn().by()[1] == 0 && m.last()[1] == 0);
-        m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false, false);
         Marks.Dawn d = m.dawn();
         check("and counts with the next day's", d.by()[1] == 1 && d.by()[0] == 0 && d.teams().equals(List.of(us)) && m.last()[1] == 1);
-        for (int i = 0; i < 5000; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        for (int i = 0; i < 5000; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false, false);
         check("a team moves a gauge two points a day at most", m.dawn().by()[1] == 2);
         for (int i = 0; i < 5000; i++) {
-            m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
-            m.add(them, bomb.on(SideEffect.Hit.GROUND), middle, false);
+            m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false, false);
+            m.add(them, bomb.on(SideEffect.Hit.GROUND), middle, false, false);
         }
         d = m.dawn();
         check("each team has its own two", d.by()[1] == 4 && d.teams().equals(List.of(us, them)));
+        for (int i = 0; i < 500; i++) for (int t = 1; t <= 5; t++) m.add(new java.util.UUID(0, t), bomb.on(SideEffect.Hit.GROUND), middle, false, false);
+        d = m.dawn();
+        check("five teams move a planet four points a day between them", d.by()[1] == 4 && d.by()[0] == -4);
         check("a quiet day does nothing", m.dawn().teams().isEmpty() && m.last()[1] == 0);
 
         Marks spared = new Marks();
-        for (int i = 0; i < 500; i++) spared.add(us, bomb.on(SideEffect.Hit.GROUND), middle, true);
+        for (int i = 0; i < 500; i++) spared.add(us, bomb.on(SideEffect.Hit.GROUND), middle, true, false);
         check("nothing moves away from the middle where a neighbour lives", java.util.Arrays.equals(spared.dawn().by(), new int[3]));
-        for (int i = 0; i < 500; i++) spared.add(us, bomb.on(SideEffect.Hit.GROUND), Climate.start(80, 49, 50), true);
+        for (int i = 0; i < 500; i++) spared.add(us, bomb.on(SideEffect.Hit.GROUND), Climate.start(80, 49, 50), true, false);
         check("but it may move towards it, and stops there", java.util.Arrays.equals(spared.dawn().by(), new int[]{-2, 1, 0}));
+        Marks shore = new Marks();
+        var rain = new SideEffect.Change(0, 0, 0.5);
+        for (int i = 0; i < 9; i++) shore.add(us, rain, Climate.start(50, 50, 84), false, true);
+        check("nobody's marks flood a planet another team lives on, not even in a war", shore.dawn().by()[2] == 1 && !shore.add(us, rain, Climate.start(50, 50, 85), false, true)
+                && shore.add(us, rain, Climate.start(50, 50, 85), false, false));
+        check("nor does a push", Climate.start(50, 50, 82).refusal(Climate.Push.RAIN_BRINGER, -1, 8, false, true).equals(Optional.of(Climate.PushRefusal.THEIRS))
+                && Climate.start(50, 50, 81).refusal(Climate.Push.RAIN_BRINGER, -1, 8, false, true).isEmpty() && Climate.start(50, 50, 82).refusal(Climate.Push.RAIN_BRINGER, -1, 8, false, false).isEmpty());
         Marks saved = Marks.of(new double[]{0.5, -0.25, 0}, java.util.Map.of(us, new double[]{2, 0, 0}), new int[]{0, 1, 0});
-        check("a saved day goes on where it was", !saved.add(us, new SideEffect.Change(0.1, 0, 0), middle, false) && saved.last()[1] == 1 && saved.owed()[0] == 0.5);
+        check("a saved day goes on where it was", !saved.add(us, new SideEffect.Change(0.1, 0, 0), middle, false, false) && saved.last()[1] == 1 && saved.owed()[0] == 0.5);
     }
 
     static void foodWeb() {

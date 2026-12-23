@@ -272,13 +272,15 @@ public record Climate(int air, int heat, int water, int airStart, int heatStart,
      *
      * @param lastDay the day this team last pushed this gauge here, or -1
      * @param theirs  whether a team lives here whose work this one may not undo ({@link #spares})
+     * @param shared  whether another team lives here at all: nobody pushes its water past {@link WaterRules#FLOOD}
      */
-    public Optional<PushRefusal> refusal(Push p, long lastDay, long today, boolean theirs) {
+    public Optional<PushRefusal> refusal(Push p, long lastDay, long today, boolean theirs, boolean shared) {
         if (lastDay == today) return Optional.of(PushRefusal.TODAY);
         Climate next = pushed(p);
         if (next.equals(this)) return Optional.of(PushRefusal.END);
         int before = Math.abs(gauge(p.gauge) - BEST), after = Math.abs(next.gauge(p.gauge) - BEST);
-        return theirs && after > before ? Optional.of(PushRefusal.THEIRS) : Optional.empty();
+        boolean floods = shared && p.gauge == Gauge.WATER && next.water() > water && next.water() > WaterRules.FLOOD;
+        return floods || theirs && after > before ? Optional.of(PushRefusal.THEIRS) : Optional.empty();
     }
 
     /** Whether a team's work on a planet is safe from another's ship: always, but in a war while someone of theirs is online. */

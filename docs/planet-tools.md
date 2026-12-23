@@ -44,7 +44,9 @@ hit. Ours do too (`SideEffect`, on each `ShipPart` as `sideEffect()`), in points
 
 - Marks add up through the day (`Marks`, saved with the climate) and whole points are laid on the gauges at dawn, before the
   devices work. What is left over waits. The Outpost screen's planet tab says what the last dawn brought.
-- A team moves a gauge 2 points a day at most, counting both ways. Spore has no such limit; ours is there for shared worlds.
+- A team moves a gauge 2 points a day at most, counting both ways. All teams together move one 4 at
+  most. Spore has no such limits; ours are there for shared worlds.
+- Where another team has a colony, no mark or push brings the water past 85, where shores flood. That holds in a war too.
 - While another team's colony there is spared (as for a push, above), no mark moves a gauge away from 50.
 - Only a player's shots and kills count, so a fight nobody is at changes nothing.
 - If the marks lower the planet's level, each team that made them has done `EmpireDeeds.WORLD_LOWERED`.

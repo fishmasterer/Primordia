@@ -75,6 +75,7 @@ public final class PlanetToolGameTests {
 
     private static final BlockPos OVER = new BlockPos(488, 140, 488);
     private static final ShipPart[] FOUR = {ShipPart.CLOUD_SEEDER, ShipPart.VAPORISER, ShipPart.EMBER_STRIKE, ShipPart.FROST_COMET};
+    private static final ShipPart[] FIVE = {ShipPart.CLOUD_SEEDER, ShipPart.VAPORISER, ShipPart.EMBER_STRIKE, ShipPart.FROST_COMET, ShipPart.RAIN_BRINGER};
 
     /** A pilot over a planet made for one test. */
     private static final class Over {
@@ -295,7 +296,7 @@ public final class PlanetToolGameTests {
 
     @GameTest(template = "floor", batch = "planet_tools_neighbours", timeoutTicks = 100, skyAccess = true)
     public static void aPushSparesANeighboursWorkButInAWar(GameTestHelper helper) {
-        Over o = new Over(helper, "neighbours", 52, FOUR);
+        Over o = new Over(helper, "neighbours", 52, FIVE);
         var r = o.rig;
         var server = o.server;
         var towns = TownSavedData.get(server);
@@ -334,6 +335,11 @@ public final class PlanetToolGameTests {
             helper.assertTrue(o.climate().air() == 40 && Climates.stage(server, o.id) == Stage.SETTLED, "In a war it goes through: " + o.climate());
             int by = Relations.get(server, Side.town(a.id()), Empire.side(warden)).meter() - before;
             helper.assertTrue(by == -15, "And the Wardens hear of it: " + by);
+            Climates.forTestsWater(server, o.id, 84);
+            r.press(r.p, ShipPart.RAIN_BRINGER, false);
+            helper.assertTrue(o.climate().water() == 84, "But not even a war floods their home: " + o.climate());
+            for (int i = 0; i < 100; i++) ClimateTools.forTestsHits(r.p, r.ship, ShipPart.FROST_COMET, SideEffect.Hit.SEA, 1);
+            helper.assertTrue(84 + ClimateTools.forTestsOwed(server, o.id)[2] <= WaterRules.FLOOD, "Nor do marks");
         } finally {
             TownWars.forTestsSwitch = null;
             TownWars.forTestsForget(server, a.id());

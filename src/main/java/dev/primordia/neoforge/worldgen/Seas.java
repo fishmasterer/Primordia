@@ -142,6 +142,9 @@ public final class Seas extends SavedData {
         if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise) || !(noise instanceof Host host)) return;
         var settings = noise.generatorSettings().value();
         if (!settings.defaultFluid().is(Blocks.WATER)) return;
+        for (ServerLevel other : level.getServer().getAllLevels())
+            if (other != level && other.getChunkSource().getGenerator() == noise)
+                throw new IllegalStateException(level.dimension().location() + " shares its generator with " + other.dimension().location() + ", so one's sea would follow the other's");
         Seas d = get(level.getServer());
         Sea sea = d.seas.get(planet);
         if (sea == null) {
@@ -156,7 +159,8 @@ public final class Seas extends SavedData {
         host.primordia$seas(new Picker(d, sea, settings.seaLevel(), settings.defaultFluid()));
     }
 
-    /** A planet from before seas were kept: every chunk its files hold has the sea it was made with. */
+    /** A planet from before seas were kept: every chunk its files hold has the sea it was made with. Once a planet, and
+     * only the 4 KB table at the head of each region file is read, never a chunk. */
     private static void alreadyMade(ServerLevel level, Sea sea) {
         Path folder = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT));
         try {
