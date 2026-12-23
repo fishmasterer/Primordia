@@ -4130,6 +4130,8 @@ public final class TownGameTests {
                     + ", open orders " + dev.primordia.neoforge.work.WorkData.get(server).board().all().size());
             helper.assertTrue(data.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == before - dev.primordia.core.civ.TownBuilding.HOUSE.materials, "Paid from the stockpile at home");
             helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.HOUSE, plotA).isEmpty(), "A plot holds one building");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.plotAt(site, site.offset(24, 0, 7), plan.rings()).map(dev.primordia.core.civ.CityPlan.Plot::ring).equals(java.util.Optional.of(2)),
+                    "Past the inner street there is a ring more");
             helper.assertTrue(data.buildings(town.id()).stream().noneMatch(b -> b.order().equals(house.get().id())), "It is the outpost's building, not the town's");
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(outpost.buildings().size() == 1 && dev.primordia.core.voyage.ColonyRules.made(outpost, dev.primordia.core.voyage.TerraRules.Stage.BARREN) == 1, "Unfinished, it adds nothing yet");
@@ -4217,7 +4219,7 @@ public final class TownGameTests {
                 dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             }
             int took = hadSpice - dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key());
-            helper.assertTrue(took == hadSpice / 8 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
+            helper.assertTrue(took == hadSpice / 32 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
             thief.hurt(end.damageSources().playerAttack(p), 1000);
             var cased = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, thief.getBoundingBox().inflate(4), dev.primordia.neoforge.voyage.ColonyThreats::isCase);
             helper.assertTrue(cased.stream().mapToInt(e -> e.getItem().getCount()).sum() == took, "Brought down, it drops what it took in a case");
@@ -4245,7 +4247,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "With its ships unloaded, the raid is over");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 35, "And it took the turrets' cap, not nothing: "
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 39, "And it took the turrets' cap, not nothing: "
                     + dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()));
 
             // It all survives a restart.

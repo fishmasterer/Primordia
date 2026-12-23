@@ -116,11 +116,11 @@ public final class FightModel {
 
     /** A band's fight, with the kinds' data. */
     public static Outcome fight(Band b) {
-        return fight(b.party().stream().map(NpcShips::of).toList(), b.playerClass(), 1);
+        return fight(b.party().stream().map(NpcShips::of).toList(), b.playerClass(), 0);
     }
 
-    /** A Corsair met today (a fighter at the ring's step) against a Dart: for the docs and the jobs' pay. */
-    public static double corsairSeconds(int ring) {
-        return secondsToDown(NpcShips.of(ShipKind.FIGHTER), ring);
+    /** A Corsair (a fighter) at a strength step against a Dart: for the docs and the jobs' pay. */
+    public static double corsairSeconds(int step) {
+        return secondsToDown(NpcShips.of(ShipKind.FIGHTER), step);
     }
 }
