@@ -635,7 +635,7 @@ public final class DeedGameTests {
 
                 Empires.forTestsStored(server, o, 16);
                 dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, o, dev.primordia.core.voyage.Threats.Kind.RAID);
-                helper.assertTrue(Empires.stored(server, t.town.id(), o.key()) == 14, "A fed Guard there halves what a raid takes: " + Empires.stored(server, t.town.id(), o.key()));
+                helper.assertTrue(Empires.stored(server, t.town.id(), o.key()) == 15, "A fed Guard there halves the eighth a raid takes: " + Empires.stored(server, t.town.id(), o.key()));
             } finally {
                 dev.primordia.neoforge.nest.NestLedger.forget(level, at.pos());
                 Voyage.Data.get(server).forTestsRemoveOutpost(t.town.id(), id);

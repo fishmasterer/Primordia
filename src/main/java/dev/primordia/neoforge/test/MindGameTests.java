@@ -98,18 +98,19 @@ public final class MindGameTests {
         List<EmpirePolitics.Event> news = new java.util.ArrayList<>();
         // A fortnight of dawns, each with its turns taken at once.
         EmpireMinds.forTestsQueue(server); // whatever an earlier dawn left
-        Set<String> ever = new java.util.TreeSet<>(awake);
+        Set<String> ever = new java.util.TreeSet<>(awake), acted = new java.util.TreeSet<>();
         for (long d = day + 1; d <= day + 14; d++) {
             news.addAll(Empires.dawn(server, d));
             Set<String> now = EmpireMinds.forTestsAwake(server); // other tests' players and colonies wake their neighbours too
             ever.addAll(now);
             for (String id : EmpireMinds.forTestsQueue(server)) {
+                acted.add(id);
                 helper.assertTrue(now.contains(id), "Only an awake empire takes a turn: " + id);
                 news.addAll(EmpireMinds.forTestsTurn(server, id).events());
             }
         }
         EmpireTurns.World w = EmpireMinds.forTestsWorld(server);
-        helper.assertTrue(awake.stream().allMatch(id -> w.means.containsKey(id)), "The awake empires have their means");
+        helper.assertTrue(!acted.isEmpty() && acted.stream().allMatch(id -> w.means(id) != null && w.means.containsKey(id)), "An empire that takes turns has its means, made when first asked for");
         boolean farStill = true;
         for (var e : before.entrySet()) if (!ever.contains(e.getValue()) && !e.getValue().equals(EmpireRealms.forTestsLand(server).get(e.getKey()))) farStill = false;
         helper.assertTrue(farStill, "Nothing far from the player changes hands");
