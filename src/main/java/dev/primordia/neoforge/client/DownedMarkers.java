@@ -64,10 +64,11 @@ public final class DownedMarkers {
                 pose.popPose();
             }
             buffers.endBatch();
-            String seconds = m.seconds() > 0 ? "  " + Tidepool.tr("seconds", m.seconds()) : "";
-            label(mc, pose, camera, at.add(0, 2.6, 0), dist, m.name(), RED_LIGHT, 0);
-            label(mc, pose, camera, at.add(0, 2.6, 0), dist, Tidepool.tr("downed_marker", (int) Math.round(dist)) + seconds,
-                    pulse > 0.5f ? RED : RED_LIGHT, 1);
+            // Time and distance on lines of their own, in words: "28m 20s" read as minutes and seconds.
+            label(mc, pose, camera, at.add(0, 2.6, 0), dist, m.name(), RED_LIGHT, -1);
+            label(mc, pose, camera, at.add(0, 2.6, 0), dist, m.seconds() > 0 ? Tidepool.tr("downed_marker.left", m.seconds()) : Tidepool.tr("downed_marker"),
+                    pulse > 0.5f ? RED : RED_LIGHT, 0);
+            label(mc, pose, camera, at.add(0, 2.6, 0), dist, Tidepool.tr("downed_marker.away", (int) Math.round(dist)), RED_LIGHT, 1);
         }
     }
 
@@ -127,7 +128,7 @@ public final class DownedMarkers {
             arrow(g, 0xC0000000, 1);
             arrow(g, blink ? RED : RED_LIGHT, 0);
             g.pose().popPose();
-            String text = (int) Math.round(Math.sqrt(dx * dx + dz * dz)) + "m";
+            String text = Tidepool.tr("downed_marker.blocks", (int) Math.round(Math.sqrt(dx * dx + dz * dz)));
             int ty = Math.cos(rad) > 0.3 ? 9 : -18; // under the arrow, or over it near the bottom edge
             g.drawString(font, text, -font.width(text) / 2, ty, RED_LIGHT, true);
             String name = Tidepool.fit(font, m.name(), 80);
