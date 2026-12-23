@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
+import dev.primordia.core.journal.SpacePrompts;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -97,6 +98,28 @@ public final class PromptGameTests {
         helper.assertFalse(Prompts.retired(p, Prompt.FRESH_SPECIES), "Meeting a known species again doesn't count");
         Journals.met(p, "later", "Later");
         helper.assertTrue(Prompts.retired(p, Prompt.FRESH_SPECIES), "Meeting a new species retires it");
+        helper.succeed();
+    }
+
+    /** A new pilot who sits on the ground, then circles below space, is told how to go on; each stops once done. */
+    @GameTest(template = "floor", batch = "prompts", skyAccess = true)
+    public static void aPilotStuckOnTheWayToSpaceIsHelped(GameTestHelper helper) {
+        Prompts.reset();
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        try {
+            r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            r.ship.setOnGround(true);
+            for (int s = 1; s < SpacePrompts.seconds(Prompt.TAKE_OFF); s++) Prompts.check(r.p, true);
+            helper.assertFalse(Prompts.wasShown(r.p, Prompt.TAKE_OFF), "Left to work it out first");
+            Prompts.check(r.p, true);
+            helper.assertTrue(Prompts.wasShown(r.p, Prompt.TAKE_OFF), "Then told how to climb");
+            r.ship.setOnGround(false);
+            for (int s = 0; s < SpacePrompts.seconds(Prompt.CLIMB); s++) Prompts.check(r.p, true);
+            helper.assertTrue(Prompts.retired(r.p, Prompt.TAKE_OFF), "In the air: that one is done");
+            helper.assertTrue(Prompts.wasShown(r.p, Prompt.CLIMB) == dev.primordia.neoforge.voyage.space.Deep.leaves(r.level), "And how high space is");
+        } finally {
+            r.cleanUp();
+        }
         helper.succeed();
     }
 

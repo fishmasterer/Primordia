@@ -130,6 +130,11 @@ public final class PlanetRules {
         return worst;
     }
 
+    /** The hazard this body covers least, if any gets through: what to put on next. */
+    public static Optional<Hazard> lacks(List<Hazard> hazards, Set<String> abilities, Set<Hazard> worn) {
+        return hazards.stream().filter(h -> h.resist(abilities, worn) < 1).min(java.util.Comparator.comparingDouble(h -> h.resist(abilities, worn)));
+    }
+
     /** One second of exposure: fills by what cover doesn't keep off, empties under shelter. 0 to 1. */
     public static double expose(double meter, double cover, boolean sheltered) {
         return expose(meter, cover, sheltered, 1);

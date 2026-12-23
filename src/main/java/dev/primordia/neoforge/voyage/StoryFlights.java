@@ -111,7 +111,7 @@ public final class StoryFlights {
     }
 
     static Optional<Goal> goal(ServerPlayer p) {
-        return of(p).flatMap(s -> FirstFlights.goal(s, starName(p.server, s)));
+        return of(p).flatMap(s -> FirstFlights.goal(s, starName(p.server, s), Jumps.drive(p)));
     }
 
     /**
@@ -155,6 +155,7 @@ public final class StoryFlights {
             case SICK -> fit(p, ShipPart.PULSE_CANNON);
             case RUINS -> {
                 fit(p, ShipPart.SEEKER);
+                drive(p);
                 put(p, s.withStar(named(p.server)));
             }
             case COLONY -> { if (Deeds.count(p, DeedEvent.COLONY_FOUNDED) == 0) Empires.give(p, Outposts.KIT.get(), 1); }
@@ -179,6 +180,15 @@ public final class StoryFlights {
         }
         tool.cost.forEach((id, n) -> Empires.give(p, BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), n));
         Notify.bar(p, Notify.Tone.NEWS, "voyage.flight.parts", tool.title);
+    }
+
+    /** The wreck's drive for the stars: how to build a Far drive, and its parts, for a pilot whose ship has none. */
+    private static void drive(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (!ShipRules.available(ShipPart.FAR_DRIVE, Voyage.found(p))) d.addDrive(p.getUUID(), ShipPart.FAR_DRIVE.unlock);
+        if (Jumps.drive(p) >= ShipPart.FAR_DRIVE.ring) return;
+        ShipPart.FAR_DRIVE.cost.forEach((id, n) -> Empires.give(p, BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), n));
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.flight.drive");
     }
 
     /** The star the wreck names: the nearest to home a first drive reaches, with planets and nobody's. */
@@ -465,6 +475,11 @@ public final class StoryFlights {
 
     public static List<Entity> forTestsOut(ServerPlayer p, Step s) {
         return out(p, s, 2 * NEAR);
+    }
+
+    /** The step a pilot is on, done. */
+    public static void forTestsDone(ServerPlayer p) {
+        forTestsState(p).flatMap(State::at).ifPresent(s -> count(p, s, s.need));
     }
 
     public static boolean forTestsGrounded(ServerPlayer p) {

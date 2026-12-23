@@ -24,7 +24,12 @@ public final class InstinctPrompts {
         STAGGER("stagger", "Staggered. Strike now"),
         STEALTH("stealth", "Stay crouched to fade from sight"),
         STYLE("style", "[key:style]: %s"),
-        ORDERS("orders", "Hold [key:orders] for orders");
+        ORDERS("orders", "Hold [key:orders] for orders"),
+        TAKE_OFF("take_off", "Hold [key:jump] to climb"),
+        CLIMB("climb", "Climb to height 320 to reach space"),
+        PICK("pick", "[key:map]: pick a planet to fly to"),
+        WARP("warp", "[key:map]: pick a star to warp to"),
+        WAYMARK("waymark", "Use the lens: it points to the Waymark");
 
         public final String id, text;
 

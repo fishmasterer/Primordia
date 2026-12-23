@@ -111,7 +111,43 @@ public final class StarshipTests {
         check("no route to an unknown star", Routes.plot(g, home, far, Map.of(), reach).isEmpty());
         check("no route to where you are", Routes.plot(g, home, home, all, reach).isEmpty());
         check("the plot only stops at stars it was given", Routes.plot(g.stars().stream().filter(s -> Set.of(home.address(), far.address()).contains(s.address())).toList(),
-                home, far, all, reach).isEmpty());
+                home, far, all, reach, g.coreSpace()).isEmpty());
+        kilnTrip();
+    }
+
+    /** The way to the Kiln goes star by star through the Gloam's space, and there is one in every galaxy. */
+    static void kilnTrip() {
+        for (int size : new int[]{Galaxy.MIN_SIZE, 300, Galaxy.MAX_SIZE}) kilnTrip(size);
+        Galaxy g = Galaxy.generate(42, 300);
+        check("elsewhere a drive goes as far as ever", g.coreSpace().reach(g.home(), g.home(), 44) == 44);
+    }
+
+    private static void kilnTrip(int size) {
+        boolean reached = true, legs = true;
+        int stops = 0, least = 99, most = 0, n = size > 300 ? 12 : 40;
+        for (int seed = 0; seed < n; seed++) {
+            Galaxy g = Galaxy.generate(seed * 7919L + 1, size);
+            var core = g.coreSpace();
+            Map<Integer, Charting.State> all = new HashMap<>();
+            for (Star s : g.stars()) all.put(s.address(), Charting.State.SEEN);
+            Star centre = g.role(Star.Role.CENTRE);
+            for (int drive : new int[]{3, 4}) {
+                Optional<Routes.Route> r = Routes.plot(g, g.home(), centre, all, DriveRange.of(drive));
+                if (r.isEmpty()) { reached = false; continue; }
+                Star prev = g.home();
+                int inside = 0;
+                for (int a : r.get().stars()) {
+                    Star s = g.star(a).orElseThrow();
+                    if (core.holds(prev) || core.holds(s)) legs &= prev.distance(s) <= core.reach();
+                    if (core.holds(s) && a != centre.address()) inside++;
+                    prev = s;
+                }
+                if (drive == 3) { stops += inside; least = Math.min(least, inside); most = Math.max(most, inside); }
+            }
+        }
+        check("the Kiln can be reached in every galaxy of " + size, reached);
+        check("no drive leaps through the Gloam's space in a galaxy of " + size, legs);
+        check("the way there stops at a few of the Gloam's stars in a galaxy of " + size + ", not " + least + " to " + most + ", " + stops + " over " + n, least >= 1 && most <= 5 && stops >= (size < 300 ? 1 : 2) * n); // the smallest galaxies have few stars there to stop at
     }
 
     static void fighting() {

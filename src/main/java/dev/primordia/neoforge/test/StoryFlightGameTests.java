@@ -91,6 +91,24 @@ public final class StoryFlightGameTests {
         helper.succeed();
     }
 
+    /** The wreck gives what its message promises: the Far drive's parts, and the right to build it. */
+    @GameTest(template = "floor", batch = "first_flights", timeoutTicks = 200, skyAccess = true)
+    public static void theWreckGivesADriveForTheStars(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        try {
+            StoryFlights.forTestsAt(r.p, Step.WRECK, -1);
+            StoryFlights.forTestsDone(r.p);
+            helper.assertTrue(at(r) == Step.RUINS && !StoryFlights.forTestsGrounded(r.p), "On to the ruins: " + at(r));
+            helper.assertTrue(dev.primordia.core.voyage.ShipRules.available(ShipPart.FAR_DRIVE, Voyage.found(r.p)), "They may build a Far drive");
+            ShipPart.FAR_DRIVE.cost.forEach((id, n) -> helper.assertTrue(r.p.getInventory().countItem(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .get(net.minecraft.resources.ResourceLocation.parse(id))) >= n, "And hold its parts: " + id));
+        } finally {
+            StoryFlights.forTestsForget(r.p);
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Loads the ground round the town's pad, where a step puts things out. */
     private static void loaded(ShipToolsGameTests.Rig r) {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) r.level.getChunk((r.p.getBlockX() >> 4) + x, (r.p.getBlockZ() >> 4) + z);
