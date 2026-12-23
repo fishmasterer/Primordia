@@ -36,7 +36,8 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         if (formed && !ClientState.socialStance && PlayerFormClient.hasHeavy(ClientForms.self().get().genome)) entries.add(Action.HEAVY);
         if (mc.player != null && EvadeClient.usable(mc.player)) entries.add(Action.EVADE);
         if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s && s.getControllingPassenger() == mc.player
-                && (s.crippled() || !ShipClient.deeds().philosophy().isEmpty())) entries.add(Action.SHIP_POWER);
+                && (s.crippled() || !ShipClient.deeds().philosophy().isEmpty())
+                || mc.player != null && !mc.player.isPassenger() && GearClient.helper()) entries.add(Action.SHIP_POWER);
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
         if (DeepClient.atHelm()) entries.add(Action.MAP);

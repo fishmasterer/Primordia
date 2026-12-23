@@ -30,6 +30,8 @@ tooltip shows them like armour. Each point is 2.5%.
 Use a piece on a tribe member you may command, or your own companion, to put it on (a piece in that slot comes back).
 Shears take every outfit piece off. Dressed pieces always drop when the creature dies.
 
+Captain's gear (`docs/captains-gear.md`) is worn beside all of this, in three slots of its own.
+
 ## Matched outfit
 Four pieces with the same bead: the kin following the wearer (`Party.of`) get half its points, as a transient
 modifier refreshed every 2 s.
