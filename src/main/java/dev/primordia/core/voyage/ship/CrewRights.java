@@ -6,11 +6,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Who besides its owner may fly a ship, and who may rebuild it. The owner always may do both.
+ * Who besides its owner may fly a ship, rebuild it, furnish its rooms and berth crew in it. The owner always may do all.
  *
- * @param named the players {@link Access#NAMED} means, by id, with the name each had when they were added
+ * @param furnish who may place and break in its rooms' free space, use room plates and open placed chests
+ * @param crew    who may berth creatures of their own aboard and set the crew's jobs (interiors brief R3)
+ * @param locked  "Lock furnishing": nobody but the owner furnishes, whatever {@code furnish} says
+ * @param named   the players {@link Access#NAMED} means, by id, with the name each had when they were added
  */
-public record CrewRights(Access fly, Access rebuild, Map<UUID, String> named) {
+public record CrewRights(Access fly, Access rebuild, Access furnish, Access crew, boolean locked, Map<UUID, String> named) {
     /** Names kept for one ship at most. */
     public static final int MOST = 16;
 
@@ -31,8 +34,13 @@ public record CrewRights(Access fly, Access rebuild, Map<UUID, String> named) {
         }
     }
 
-    /** Only the owner. */
-    public static final CrewRights MINE = new CrewRights(Access.ME, Access.ME, Map.of());
+    /** Only the owner flies and rebuilds it; the owner's team may furnish it and berth crew (old ships too). */
+    public static final CrewRights MINE = new CrewRights(Access.ME, Access.ME, Access.TEAM, Access.TEAM, false, Map.of());
+
+    /** The rights of a ship from before rooms could be furnished: theirs to fly and rebuild, furnishing and crew for the team. */
+    public CrewRights(Access fly, Access rebuild, Map<UUID, String> named) {
+        this(fly, rebuild, Access.TEAM, Access.TEAM, false, named);
+    }
 
     public CrewRights {
         Map<UUID, String> kept = new LinkedHashMap<>();
@@ -49,6 +57,15 @@ public record CrewRights(Access fly, Access rebuild, Map<UUID, String> named) {
         return may(rebuild, who, owner, team);
     }
 
+    /** Whether they may place and break in its rooms and open what is placed there. Lock furnishing leaves only the owner. */
+    public boolean mayFurnish(UUID who, UUID owner, boolean team) {
+        return who.equals(owner) || !locked && may(furnish, who, owner, team);
+    }
+
+    public boolean mayCrew(UUID who, UUID owner, boolean team) {
+        return may(crew, who, owner, team);
+    }
+
     private boolean may(Access a, UUID who, UUID owner, boolean team) {
         return who.equals(owner) || switch (a) {
             case ME -> false;
@@ -58,22 +75,34 @@ public record CrewRights(Access fly, Access rebuild, Map<UUID, String> named) {
     }
 
     public CrewRights withFly(Access a) {
-        return new CrewRights(a, rebuild, named);
+        return new CrewRights(a, rebuild, furnish, crew, locked, named);
     }
 
     public CrewRights withRebuild(Access a) {
-        return new CrewRights(fly, a, named);
+        return new CrewRights(fly, a, furnish, crew, locked, named);
+    }
+
+    public CrewRights withFurnish(Access a) {
+        return new CrewRights(fly, rebuild, a, crew, locked, named);
+    }
+
+    public CrewRights withCrew(Access a) {
+        return new CrewRights(fly, rebuild, furnish, a, locked, named);
+    }
+
+    public CrewRights withLocked(boolean on) {
+        return new CrewRights(fly, rebuild, furnish, crew, on, named);
     }
 
     public CrewRights with(UUID who, String name) {
         Map<UUID, String> m = new LinkedHashMap<>(named);
         m.put(who, name);
-        return new CrewRights(fly, rebuild, m);
+        return new CrewRights(fly, rebuild, furnish, crew, locked, m);
     }
 
     public CrewRights without(UUID who) {
         Map<UUID, String> m = new LinkedHashMap<>(named);
         m.remove(who);
-        return new CrewRights(fly, rebuild, m);
+        return new CrewRights(fly, rebuild, furnish, crew, locked, m);
     }
 }

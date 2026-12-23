@@ -108,6 +108,9 @@ public final class ShipTools {
         r.playToServer(VoyagePayloads.GoInside.TYPE, VoyagePayloads.GoInside.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p && p.getVehicle() instanceof ShipEntity ship) Interiors.door(p, ship);
         }));
+        r.playToServer(VoyagePayloads.Mark.TYPE, VoyagePayloads.Mark.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Marks.press(p);
+        }));
         r.playToServer(VoyagePayloads.AskDock.TYPE, VoyagePayloads.AskDock.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) Docking.press(p);
         }));
@@ -239,6 +242,7 @@ public final class ShipTools {
     private static void spend(ShipEntity ship, ShipPart part) {
         var t = BeltRules.tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
+        if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
         setEnergy(ship, energy(ship) - t.energy());
         ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
         dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);

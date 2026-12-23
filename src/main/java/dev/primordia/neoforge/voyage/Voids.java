@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
@@ -304,6 +305,7 @@ public final class Voids {
         }
     }
 
+    static final DustParticleOptions CHARGE_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.85f, 0.3f), 0.6f);
     static final DustParticleOptions CORSAIR_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.25f, 0.2f), 1.2f);
 
     /**
@@ -347,8 +349,13 @@ public final class Voids {
         private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
         /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
         @Nullable Vec3 goal;
-        /** The ring its owners' strength is read from, for the money drop; -1 for the planet it is over. */
+        /** The ring its owners' strength is read from, for its hull and the money drop; -1 for the planet it is over. */
         int ring = -1;
+        /** Ticks its heavy gun has charged for the next shot. */
+        int charging;
+        /** What its mind chose last (boarding design 4.3), and how far its spool has come while it runs, in seconds. */
+        ShipMind.Stance stance = ShipMind.Stance.PRESS;
+        int spooled;
         /** Set while a colony raid owns it: the raid decides when it goes, not boredom. */
         boolean raiding;
         /** Spice it stole, which it drops in a case if it is brought down. */
@@ -363,6 +370,10 @@ public final class Voids {
 
         public NpcShip spec() {
             return spec;
+        }
+
+        public ShipMind.Stance stance() {
+            return stance;
         }
 
         /** The spice it carries, stolen from a colony. */
@@ -383,11 +394,30 @@ public final class Voids {
             dress(gloam ? dev.primordia.core.voyage.ship.Yards.gloam(r) : dev.primordia.core.voyage.ship.Yards.corsair(r));
             if (gloam) setCustomName(Notify.text("voyage.corsair.gloam"));
             else if (kind != ShipKind.FIGHTER) setCustomName(Notify.text("voyage.ship_kind." + kind.id));
+            arm();
+        }
+
+        /** Its hull and its raised Ward shield, by its kind and its owners' strength. */
+        void arm() {
             var hp = getAttribute(Attributes.MAX_HEALTH);
             if (hp != null) {
                 hp.setBaseValue(kindHull());
                 setHealth(kindHull());
             }
+            setWard(spec.shield() > 0);
+            if (!level().isClientSide) setShieldPool(shieldMax());
+        }
+
+        /** Its owners' strength step: the Gloam's top step, else the ring it was met on. */
+        public int step() {
+            if (gloam) return DropRules.MAX_STEP;
+            return ring >= 0 ? ring : Planets.at(level()).map(Planet::ring).orElse(1);
+        }
+
+        /** Its Ward shield's pool: its kind's, by strength, not the module's share of its hull. */
+        @Override
+        public float shieldMax() {
+            return spec == null ? 0 : spec.shieldAt(step());
         }
 
         /** A raider met in flight shadows its prey's cargo, which it can't take: a player's ship is never robbed. */
@@ -398,9 +428,9 @@ public final class Voids {
             return e != null && e.isAlive() && e.level() == level() && distanceTo(e) < VoidRules.CORSAIR_LEASH ? e : null;
         }
 
-        /** Its hull: a share of a Corsair's, by kind. */
-        float kindHull() {
-            return (float) (VoidRules.CORSAIR_HULL * spec.hull());
+        /** Its hull, by its kind and its owners' strength. */
+        public float kindHull() {
+            return spec.hullAt(step());
         }
 
         public CorsairEntity(EntityType<? extends ShipEntity> type, Level level) {
@@ -412,10 +442,7 @@ public final class Voids {
         public void onAddedToLevel() {
             super.onAddedToLevel();
             var hp = getAttribute(Attributes.MAX_HEALTH);
-            if (hp != null && hp.getBaseValue() != kindHull()) {
-                hp.setBaseValue(kindHull());
-                setHealth(kindHull());
-            }
+            if (hp != null && hp.getBaseValue() != kindHull()) arm();
         }
 
         @Override
@@ -468,7 +495,18 @@ public final class Voids {
             if (level().isClientSide || !isAlive()) return;
             LivingEntity t = target();
             Vec3 want;
-            double fast = 0.55 * spec.speed();
+            // Knocked-out engines slow it, and with them all out it drifts where it is (P4).
+            double fast = 0.55 * spec.speed() * Math.max(0, powered().speed());
+            if (dev.primordia.core.voyage.ship.Combat.stopped(powerWanted().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES), knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES)))
+                fast = 0;
+            if (t != null && !raiding && (stance == ShipMind.Stance.RUN || stance == ShipMind.Stance.MEND || stance == ShipMind.Stance.STRIKE)) {
+                Vec3 away = position().subtract(t.position());
+                double far = stance == ShipMind.Stance.MEND ? ShipMind.MEND_RANGE : stance == ShipMind.Stance.RUN ? 200 : 0;
+                Vec3 d = away.length() < far ? away.normalize().scale(fast).add(0, stance == ShipMind.Stance.RUN ? 0.2 : 0, 0) : Vec3.ZERO;
+                setDeltaMovement(getDeltaMovement().lerp(d, 0.1));
+                move(MoverType.SELF, getDeltaMovement());
+                return;
+            }
             Entity shadowed = t == null ? shadowed() : null;
             Vec3 shadow = shadowed == null ? null : shadowed.position().add(8, 10, 8);
             Vec3 to = goal != null ? goal : shadow;
@@ -477,8 +515,10 @@ public final class Voids {
                 want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
             } else if (t == null) want = new Vec3(0, 0.4, 0); // nothing to hunt: climb away
             else {
-                orbit += 0.03;
-                Vec3 spot = t.position().add(Math.cos(orbit) * VoidRules.CORSAIR_ORBIT, 6, Math.sin(orbit) * VoidRules.CORSAIR_ORBIT);
+                boolean pass = stance == ShipMind.Stance.PASS; // a fighter's strafing run: wider and faster
+                orbit += pass ? 0.05 : 0.03;
+                double r = VoidRules.CORSAIR_ORBIT * (pass ? 1.5 : 1);
+                Vec3 spot = t.position().add(Math.cos(orbit) * r, 6, Math.sin(orbit) * r);
                 Vec3 d = spot.subtract(position());
                 want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
                 Vec3 face = t.position().subtract(position());
@@ -495,18 +535,95 @@ public final class Voids {
             super.tick();
             if (level().isClientSide || !(level() instanceof ServerLevel sl)) return;
             LivingEntity t = target();
-            if (t != null && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
-                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
+            boolean armed = running().of(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) > 0 || power().of(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) == 0;
+            boolean can = t != null && armed && ShipMind.fires(stance) && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
+                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty();
+            // A heavy gun charges where all can see before it fires, so a pilot can break away (design 4.8).
+            if (!can) charging = 0;
+            else if (spec.windupTicks() > 0 && charging < spec.windupTicks()) {
+                if (charging++ % 4 == 0) {
+                    trail(sl, position().add(0, 0.6, 0), t.position().add(0, t.getBbHeight() / 2, 0), CHARGE_TRAIL);
+                    if (charging == 1) sl.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.2f, 1.4f);
+                }
+                can = false;
+            }
+            if (can) {
+                charging = 0;
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
                 readyAt = sl.getGameTime() + spec.fireTicks();
-                if (random.nextDouble() < VoidRules.CORSAIR_ACCURACY)
-                    pulse(sl, this, t, CORSAIR_TRAIL, sl.damageSources().mobAttack(this), spec.damage());
-                else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
+                if (random.nextDouble() < spec.accuracy()) {
+                    float before = t.getHealth();
+                    pulse(sl, this, t, CORSAIR_TRAIL, new ShipShot(sl.damageSources().mobAttack(this), ShipPart.PULSE_CANNON), spec.damage());
+                    // A hit that got past the shield may take a pip from the Weapons or the Shield, never the Engines or Drive.
+                    if (t instanceof ShipEntity ship && t.getHealth() < before && random.nextDouble() < ShipMind.AIM_CHANCE)
+                        ship.knock(ShipMind.aimAt(Voids.random(sl)));
+                } else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
             }
         }
 
         @Override
+        public boolean hurt(DamageSource source, float amount) {
+            // Aimed fire (4.2): at a system, a hit past the shield always takes a pip from it and does half to the hull.
+            var aim = Marks.aimOf(source.getEntity(), this);
+            var sys = aim.system().orElse(null);
+            if (sys != null && source instanceof ShipShot shot && dev.primordia.core.voyage.ship.Combat.kind(shot.weapon) == dev.primordia.core.voyage.ship.Combat.Kind.EM) {
+                if (isInvulnerableTo(source) || isDeadOrDying() || !(level() instanceof ServerLevel sl)) return false;
+                knock(sys); // EM takes pips only, from the system it is aimed at
+                ShipTools.lanced(sl, this, source);
+                return true;
+            }
+            float was = getHealth();
+            boolean hit = super.hurt(source, sys == null ? amount : dev.primordia.core.voyage.fight.AimRules.hull(amount, aim));
+            if (hit && sys != null && getHealth() < was && isAlive()) knock(sys);
+            if (hit && stance == ShipMind.Stance.RUN) spooled = ShipMind.spoolAfterHit(spooled); // a hit sets a spool back by half (P3)
+            return hit;
+        }
+
+        /** An AI ship mends a knocked pip only once it has been quiet a while (4.2). */
+        @Override
+        void mendKnocks(boolean station) {
+            if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
+            else super.mendKnocks(station);
+        }
+
+        /** Its mind: a stance every two seconds, pips to what the stance wants, a raised shield that refills, a run. */
+        void think(ServerLevel level) {
+            var SH = dev.primordia.core.voyage.ship.PowerSystem.SHIELD;
+            var WE = dev.primordia.core.voyage.ship.PowerSystem.WEAPONS;
+            var DR = dev.primordia.core.voyage.ship.PowerSystem.DRIVE;
+            // A raised shield refills once it has been quiet, if its Shield system has a pip (4.2).
+            if (wardUp() && tickCount - lastHit >= dev.primordia.core.voyage.ship.Combat.SHIELD_CALM_SECONDS * 20 && running().of(SH) > 0 && shieldPool() < shieldMax())
+                setShieldPool(shieldPool() + dev.primordia.core.voyage.ship.Combat.refill(shieldMax(), 1, 0));
+            if (stance == ShipMind.Stance.RUN && running().of(DR) > 0 && ++spooled >= ShipMind.SPOOL_SECONDS) {
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
+                discard(); // it jumped away, with its loot
+                return;
+            }
+            if ((tickCount + getId()) / 20 % ShipMind.THINK_SECONDS != 0) return;
+            LivingEntity t = target();
+            boolean friends = !level.getEntitiesOfClass(CorsairEntity.class, getBoundingBox().inflate(32), c -> c != this && c.isAlive()).isEmpty();
+            var seen = new ShipMind.Seen(getHealth() / getMaxHealth(), shieldMax() <= 0 ? 1 : shieldPool() / shieldMax(), shieldMax() > 0,
+                    power().of(WE) > 0 && running().of(WE) == 0, running().of(DR) == 0, t != null, friends, false);
+            ShipMind.Stance next = ShipMind.stance(spec, seen);
+            if (raiding && (next == ShipMind.Stance.RUN || next == ShipMind.Stance.STRIKE)) next = ShipMind.Stance.PRESS; // a colony raid decides when its ships go
+            if (next != ShipMind.Stance.RUN) spooled = 0;
+            stance = next;
+            favour(ShipMind.favours(next));
+        }
+
+        /** Moves one spare pip to a system, from whichever has the most, if the ship can have that sharing. */
+        void favour(dev.primordia.core.voyage.ship.PowerSystem to) {
+            var s = power();
+            dev.primordia.core.voyage.ship.PowerSystem from = null;
+            for (var sys : dev.primordia.core.voyage.ship.PowerSystem.values())
+                if (sys != to && s.of(sys) > 0 && (from == null || s.of(sys) > s.of(from))) from = sys;
+            if (from != null && powerWanted().of(to) > s.of(to)) sharePower(s.with(from, s.of(from) - 1).with(to, s.of(to) + 1));
+        }
+
+        @Override
         protected void onSecond(ServerLevel level) {
+            think(level);
+            if (isRemoved()) return;
             if (raiding) bored = 0;
             else if (target() == null && shadowed() == null) {
                 if (++bored > VoidRules.CORSAIR_PATIENCE) discard();
@@ -872,6 +989,14 @@ public final class Voids {
 
     public static CorsairEntity forTestsCorsair(ServerLevel level, BlockPos at) {
         return forTestsShip(level, at, ShipKind.FIGHTER);
+    }
+
+    /** One second of a ship's mind, as its tick would run it. */
+    public static void forTestsThink(CorsairEntity c, int seconds) {
+        for (int i = 0; i < seconds && !c.isRemoved(); i++) {
+            c.tickCount += 20;
+            c.think((ServerLevel) c.level());
+        }
     }
 
     public static CorsairEntity forTestsShip(ServerLevel level, BlockPos at, ShipKind kind) {

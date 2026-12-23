@@ -90,6 +90,30 @@ Galley, a Bunk room and a Workshop in that order, each put where it can be walke
 | Nothing mends a ship in flight but a Repair pack (`cSPEnergyRepairToolStrategy`) | the Workshop mends 1% for an iron ingot every 3 seconds, only after 30 seconds unhit, never past 60% and never a crippled ship | a slow patch after a scrape; a dock is still the only way back from a beating |
 | No food aboard | the Galley's 20% | a small comfort for living aboard; the crew's meals come with the Ship's Nest |
 
+### Who may furnish, and storage aboard
+
+The crew screen in the Shipyard (`ShipCrewScreen`) sets four rights for each ship, each Only me, Team or Named. The owner always
+may do all four.
+
+| Right | At first | What it lets someone do |
+| --- | --- | --- |
+| Fly | only me | sit at the helm and fly |
+| Rebuild | only me | change the ship in the Shipyard |
+| Furnish | team | place and break in the rooms' free space, open chests placed there, open a Locker, use the Larder |
+| Crew | team | berth creatures of their own aboard and set the crew's jobs (comes with the crew, brief R3) |
+
+Ships from before these rights were saved get Team for Furnish and Crew. **Lock furnishing** turns furnishing off for everyone
+but the owner, whatever Furnish says. Someone without the right who tries is told so once for each ship. The last 200 blocks placed
+or broken aboard are kept with the ship (who, what, when) for the ship's tab that comes later.
+
+- **Locker** (crafted from a chest in a ring of iron): every player has 18 slots of their own on each ship, the same in every
+  Locker of it, kept with the ship and not in the block. Nobody sees or takes another's. Placed outside a ship it is only furniture.
+- **Larder**: the Galley's Larder keeps 9 slots of food for the ship; anything else put in comes back on closing.
+- A ship isn't scrapped while a Locker or the Larder holds anything, as it isn't while blocks are left aboard.
+- When the Furnish right is taken from someone, their locker comes back to their pockets if they are aboard, or else lies at the
+  owner's feet (at the pad, where rights are changed) with their name on it, for them alone to pick up. It doesn't despawn.
+- Ship goods (spice, job freight, relics) live in the Hold or in pockets only: a chest or Locker aboard hands them back on closing.
+
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Sneaking in a seat high up does the same. Whoever may board may go in, also when every seat is taken.
