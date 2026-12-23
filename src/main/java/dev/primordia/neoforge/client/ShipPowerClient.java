@@ -102,6 +102,7 @@ public final class ShipPowerClient {
     private static void hud(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !(mc.player.getVehicle() instanceof ShipEntity s)) return;
+        if (s.getControllingPassenger() == mc.player && s.docked() == 0) throttle(g, s);
         boolean hint = Util.getMillis() - satAt < HINT, power = s.engineer(mc.player);
         String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
         // The owner has the helm and stays there.
@@ -112,7 +113,10 @@ public final class ShipPowerClient {
         if (hint) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.seat.inside", INSIDE.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, g.guiHeight() / 5 + 24, TEXT);
         if (hint && s.getControllingPassenger() == mc.player) {
             String fly = Tidepool.tr(dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.STEER_BY_LOOKING) ? "voyage.helm.look" : "voyage.helm.keys",
-                    HelmClient.LOOK.getTranslatedKeyMessage().getString(), mc.options.keyJump.getTranslatedKeyMessage().getString());
+                    HelmClient.LOOK.getTranslatedKeyMessage().getString(), mc.options.keyJump.getTranslatedKeyMessage().getString(), mc.options.keySprint.getTranslatedKeyMessage().getString());
+            String go = Tidepool.tr("voyage.helm.throttle", mc.options.keyUp.getTranslatedKeyMessage().getString(), mc.options.keyDown.getTranslatedKeyMessage().getString(),
+                    HelmClient.CUT.getTranslatedKeyMessage().getString(), HelmClient.BOOST.getTranslatedKeyMessage().getString());
+            g.drawCenteredString(Tidepool.font(), go, g.guiWidth() / 2, g.guiHeight() / 5 - 12, TEXT);
             // The cockpit's dash is where the panel's own hint would be: up here both are over the sky.
             if (power) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
                     MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, g.guiHeight() / 5 + 12, DIM);
@@ -123,6 +127,27 @@ public final class ShipPowerClient {
         int y = g.guiHeight() - 38;
         g.drawString(font, name, g.guiWidth() - 6 - font.width(name), y, TEXT, true);
         if (!keys.isEmpty()) g.drawString(font, keys, g.guiWidth() - 6 - font.width(keys), y - 11, DIM, true);
+    }
+
+    private static final int GAUGE = 60;
+
+    /** Either side of the middle: the throttle with the stretch where the ship turns best, and what there is of the next boost. */
+    private static void throttle(GuiGraphics g, ShipEntity s) {
+        int floor = g.guiHeight() / 2 + GAUGE / 2, x = g.guiWidth() / 2 - 78, right = g.guiWidth() / 2 + 74;
+        double top = s.fullSpeed(dev.primordia.neoforge.voyage.space.Deep.is(s.level())), pace = s.getDeltaMovement().length() / Math.max(0.01, top);
+        g.fill(x, floor - GAUGE, x + 4, floor, INK);
+        int from = (int) (GAUGE * dev.primordia.core.voyage.ship.FlightRules.BEST_FROM), to = (int) (GAUGE * dev.primordia.core.voyage.ship.FlightRules.BEST_TO);
+        g.fill(x - 2, floor - to, x - 1, floor - from, TEAL);
+        int at = (int) Math.round(GAUGE * Math.abs(s.throttle())), went = (int) Math.min(GAUGE, Math.round(GAUGE * pace));
+        g.fill(x, floor - at, x + 4, floor, s.throttle() < 0 ? 0xFFE08A5A : GOLD);
+        g.fill(x - 1, floor - went, x + 6, floor - went + 1, TEXT); // how fast it goes, against what is asked for
+        Font font = Tidepool.font();
+        String speed = String.valueOf(Math.round(pace * s.stats().speed()));
+        g.drawString(font, speed, x + 2 - font.width(speed) / 2, floor + 3, TEXT, true);
+        double ready = s.boosting() ? 1 : s.boostReady();
+        if (ready >= 1 && !s.boosting()) return;
+        g.fill(right, floor - GAUGE, right + 4, floor, INK);
+        g.fill(right, floor - (int) (GAUGE * ready), right + 4, floor, s.boosting() ? GOLD : TEAL);
     }
 
     static String seatName(ShipEntity s, Player p) {

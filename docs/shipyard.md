@@ -402,9 +402,9 @@ A ship is solid to players: they can walk, jump and stand on it, and go along wi
   from the mouse itself for anyone aboard a ship. The chase view comes in at once when something is behind it and goes back out slowly.
 - **Someone else's ship.** `Glide` (pure) is a spring that follows the server's messages, for place and heading, about four ticks
   behind. The game's own way lurches when a message is late, and shows headings in steps of 1.4 degrees.
-- **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to a second
-  (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
-- **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
+- **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to two
+  seconds (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
+- **Weight.** An ordinary ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
   (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
 - **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
 
@@ -456,6 +456,61 @@ aboard is told once. It stays where it is with everyone and everything aboard: c
 
 Ships saved as wrecks before this load as crippled, with what they owed for the rebuilding cancelled. One that has no body stands on
 the pad again the next time its owner uses it.
+## How a ship flies
+
+`FlightRules` (pure) is the whole model. The pilot's own game runs it once a tick and the server checks the result.
+
+- **Throttle.** W and S move it from -30% to 100% and it stays (`throttleStays` in the client settings turns that off). It
+  stops at nothing on its way back. X cuts it. With no throttle and no keys the ship brakes to a stop. The gauge left of the
+  middle shows the throttle, how fast the ship really goes, and where it turns best.
+- **Push.** Engines push along the nose. Top speed is `ShipStats.speed` as always. A light ship gets there in 1.2 seconds
+  and the heaviest in 4, by mass against thrust. More mass is never quicker, and a test checks it.
+- **Hold.** Everything else is the jets: sliding with A and D, rising and sinking with Space and Ctrl, stopping, and
+  bringing the ship's way round to its nose. How well they do it goes by the Turn number. Air helps. In the Deep there is
+  none, so ships drift through a turn, haulers most.
+- **Turning.** Best between 40% and 70% of top speed, 60% of that flat out. A hauler takes longer to swing than a racer.
+- **Boost.** R: 1.6 times the push, up to 1.35 times top speed, for 3 seconds (4.5 with an Afterburner), then 8 seconds'
+  wait. It costs a tenth of a unit of energy. The server decides (`ShipEntity.boost`).
+- **Landing.** Under 8 blocks the gear is out, the ship levels itself and, at 40% throttle or less, sinks no faster than
+  `FlightRules.sink`. A touch-down over 7 blocks a second costs up to a twentieth of the hull, never the last tenth.
+- **What the server allows.** 1.2 times what the ship can do now (with its boost if it has one), saved up for two seconds
+  (`FlightRules.refill`). A message past that is refused and the ship set back.
+- **No boost while crippled.** The server refuses it and says why. A ship crippled mid-boost loses it at once, and the wait for the next boost is saved with the ship.
+- **Set back.** A pilot's message that takes the ship further than that allowance puts it back where it was. A ship the game
+  moves itself (a tow, a dock, a world change) starts with a full allowance. Messages that come late and all at once
+  are never judged a hard landing.
+
+## Moving parts
+
+A ship has channels that say what it is doing (`ShipAnim.On`): throttle, boost, turn, climb, drift, brake, speed, gear,
+ramp, collar, spool, load, shield, hit and energy. Each module's file says what its boxes do with them (`ShipAnim.Does`):
+glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves without code of its own.
+
+- Every game works the channels out for itself from what the ship already sends (`ShipEntity.animate`) and eases them a
+  little each tick (`ShipAnim.Running`). The only new synced value is the star drive's charge, `ShipEntity.setSpool`, in
+  twentieths, which the star travel work feeds while a jump charges.
+- Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
+  Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
+  dim as the cells run low.
+- The small jets puff on the side away from a slide, a climb, a brake or a hard turn (`ShipMesh.jets`).
+- The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
+
+## Speed you can feel
+
+All drawn and played on each player's own game from the ship's speed (`SpeedFeel`, pure, and `client/ShipFeel`,
+`client/ShipSounds`). The server sends nothing for it. Each part has a client setting: `shipFlames`, `shipWind`, `shipLight`
+and `shipSound`.
+
+- **Wind, in air.** From 40% of top speed streaks run past the glass, thicker and longer with speed, bluer in rain.
+  Vapour comes off the wing tips in a hard turn or a steep climb, and a wake through cloud height. Within 6 blocks of the
+  ground the ship blows up dust from the block below, snow, spray off water or leaves. At top speed and on a boost a pale
+  cone flickers at the nose. The view widens up to 8 degrees, scaled by the game's FOV effects.
+- **Bent light, in the Deep.** From 60% of top speed the stars ahead bunch toward the nose and turn blue and those behind
+  spread and redden, the way light really does it (`SpeedFeel.seen`, `shift`). On a boost each draws out into a short line.
+  As a jump charges, lines run in from the edges of the picture toward its middle. Off with another mod's shaders.
+- **Sound.** Layers, not one loop: an idle hum, a burn whose pitch and loudness follow the throttle, a roar on a boost, wind
+  in air (louder from the cockpit), the hull's deep hum in the Deep, the spool's rising tone and a boom at the jump, and
+  gear moving. Others hear a ship where it is, higher coming and lower going. The files are made by `tools/sounds/synth.py`.
 
 ## Power in flight
 

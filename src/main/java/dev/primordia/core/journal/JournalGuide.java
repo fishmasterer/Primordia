@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look");
+            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -254,10 +254,12 @@ public final class JournalGuide {
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
                     "The gold line at the top of your screen is the stage's goal: take the Waymarks' marks, then rekindle the Kiln. Under it are your next steps. They count for your whole team, so a crew reads the same road.")),
             new Page("flight", "Flying your ship", List.of(
-                    "The ship comes round to where you look, as fast as it can turn. W goes, S backs off, A and D swing the view and jump climbs. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
+                    "The ship comes round to where you look. W and S set the throttle, A and D slide, jump climbs and sprint sinks. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
                     "In first person you sit in a real cockpit, with live screens and open glass. In third person you watch from behind the ship. A heavy ship turns slower: more engines, or more power to them, turn it faster.",
                     "Only the pilot steers: the owner, or a friend Crew lets fly who sits down first. Everyone else takes the next free seat. [key:seat] moves you along, and [key:inside] gets you up to walk about the ship, even in flight.",
-                    "Climb past the clouds to y 320 and you leave the sky for the Deep. Fly into a planet's air to come down over its land.")),
+                    "Climb past the clouds to y 320 and you leave the sky for the Deep. Fly into a planet's air to come down over its land.",
+                    "The throttle stays where you put it, and [key:cut] cuts it. With no throttle and no keys the ship stops by itself. Coming down by itself, it slows for the ground. A hard landing costs a little of the hull.",
+                    "[key:boost] boosts for three seconds, longer with an Afterburner, for a little energy. Ships turn best at a middling speed, marked beside the throttle. Light ships answer quickly, heavy ones slowly. In space they drift in a turn.")),
             new Page("galaxy", "The galaxy map and warps", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",

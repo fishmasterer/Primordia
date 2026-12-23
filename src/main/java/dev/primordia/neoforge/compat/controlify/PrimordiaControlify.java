@@ -107,6 +107,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
         keyWithIcon(api, category, "go_inside", ShipPowerClient.INSIDE, ResourceLocation.withDefaultNamespace("item/iron_door"));
         keyWithIcon(api, category, "look_around", HelmClient.LOOK, ResourceLocation.withDefaultNamespace("item/spyglass"));
+        keyWithIcon(api, category, "cut_throttle", HelmClient.CUT, ResourceLocation.withDefaultNamespace("item/barrier"));
+        keyWithIcon(api, category, "boost", HelmClient.BOOST, ResourceLocation.withDefaultNamespace("item/blaze_powder"));
         keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
