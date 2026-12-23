@@ -88,7 +88,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
-- About one dawn in 8 a raid or a blight comes, never in a colony's first 3 days, never twice a day, and never while
+- Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm
+  day (`Threats.today`). So a town with one colony has trouble about every 9 dawns, and one with three or thirty about every
+  4 (73 minutes). A sickness brings the calm day too, and an empire at war waits 3 days after any trouble. None comes in a colony's first 3 days, nor while
   its whole team is offline. Every member online is told, wherever they are, and so are the players of allied towns
   (`ColonyThreats.ally`); the star map marks the star. They have 5 minutes to get there if one of the team is flying in that
   star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. If the whole team leaves while one is under way it

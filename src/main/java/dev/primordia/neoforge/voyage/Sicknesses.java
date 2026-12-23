@@ -7,6 +7,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Sickness;
+import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -197,7 +198,8 @@ public final class Sicknesses {
         Data d = Data.get(server);
         long seed = server.overworld().getSeed();
         for (Town t : TownSavedData.get(server).all()) {
-            if (!online(server, t.id().toString())) continue; // never while nobody can see it
+            if (!online(server, t.id().toString()) || !abroad(server, t)) continue; // never while nobody can see it, nor before they are at home in space
+            if (Threats.calm(day, ColonyThreats.lastThreat(server, t.id()))) continue; // a calm day after a raid
             Set<String> reach = reach(server, t.id());
             long lastStart = d.lastStart.getOrDefault(t.id(), Long.MIN_VALUE / 2);
             if (!Sickness.mayStart(d.cases.values(), reach, lastStart, day) || !Sickness.today(seed, t.id().toString(), day, Deeds.townHolds(server, t.id(), dev.primordia.core.voyage.StagePower.GREEN_KEEPER) ? dev.primordia.core.voyage.StagePower.RARER : 1)) continue;
@@ -206,6 +208,20 @@ public final class Sicknesses {
             if (planet.isEmpty()) continue;
             start(server, planet.get(), t.id(), day);
         }
+    }
+
+    /** The day a sickness last began for a town, or a very small number if never. */
+    static long lastStart(MinecraftServer server, UUID town) {
+        return Data.get(server).lastStart.getOrDefault(town, Long.MIN_VALUE / 2);
+    }
+
+    /**
+     * Whether a town is far enough into space to be asked for help, as Spore shields a new player: it has a colony, or
+     * one of its pilots has landed on {@link Sickness#LANDINGS} planets.
+     */
+    static boolean abroad(MinecraftServer server, Town t) {
+        return !Voyage.Data.get(server).outposts(t.id()).isEmpty()
+                || RivalCities.members(server, t).stream().anyMatch(m -> Deeds.count(server, m, dev.primordia.api.event.DeedEvent.PLANET_LANDED) >= Sickness.LANDINGS);
     }
 
     /**

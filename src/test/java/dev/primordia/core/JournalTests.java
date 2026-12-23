@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.journal.InstinctPrompts.Prompt;
+import dev.primordia.core.journal.SpacePrompts;
 import dev.primordia.core.journal.DnaSource;
 import dev.primordia.core.journal.Journal;
 import dev.primordia.core.journal.JournalPages;
@@ -53,6 +55,24 @@ public final class JournalTests {
         if (failed > 0) System.exit(1);
     }
 
+    private static java.util.Optional<Prompt> atHelm(boolean grounded, boolean space, boolean course, boolean school, boolean drive, Prompt... done) {
+        return SpacePrompts.stuck(new SpacePrompts.Moment(true, grounded, !space, space, course, school, drive, false, false), java.util.List.of(done)::contains);
+    }
+
+    /** A pilot stuck on the way to space gets the prompt for the next thing, and none for what they have done. */
+    static void spacePrompts() {
+        check("on the ground: how to climb", atHelm(true, false, false, false, false).equals(java.util.Optional.of(Prompt.TAKE_OFF)));
+        check("below space: climb on", atHelm(false, false, false, false, false).equals(java.util.Optional.of(Prompt.CLIMB)));
+        check("not while the first flights keep them over the town", atHelm(false, false, false, true, false).isEmpty());
+        check("adrift in space: pick a planet", atHelm(false, true, false, false, true).equals(java.util.Optional.of(Prompt.PICK)));
+        check("on a course: nothing", atHelm(false, true, true, false, true, Prompt.PICK).isEmpty());
+        check("a drive for the stars: warp", atHelm(false, true, false, false, true, Prompt.PICK).equals(java.util.Optional.of(Prompt.WARP)));
+        check("no word of warping without the drive", atHelm(false, true, false, false, false, Prompt.PICK).isEmpty());
+        check("a lens on a planet: the Waymark", SpacePrompts.stuck(new SpacePrompts.Moment(false, false, false, false, false, false, false, false, true), p -> false)
+                .equals(java.util.Optional.of(Prompt.WAYMARK)));
+        check("the climb's height is where space starts", Prompt.CLIMB.text.contains(" " + dev.primordia.core.galaxy.DeepRules.LEAVE + " "));
+    }
+
     /** Onboarding step 3: every prompt is a key and at most eight words, shows one at a time and retires for good. */
     static void instinctPromptsAreShortAndRetire() {
         var ip = dev.primordia.core.journal.InstinctPrompts.class;
@@ -63,6 +83,7 @@ public final class JournalTests {
             check("prompt " + p.id + " mark", p.mark().equals("prompt:" + p.id));
         }
         long never = Long.MIN_VALUE / 2;
+        spacePrompts();
         check("a fresh prompt may show", dev.primordia.core.journal.InstinctPrompts.mayShow(false, 100, 0, never));
         check("a retired prompt never shows", !dev.primordia.core.journal.InstinctPrompts.mayShow(true, 100, 0, never));
         check("one at a time", !dev.primordia.core.journal.InstinctPrompts.mayShow(false, 100, 150, never));
@@ -779,28 +800,35 @@ public final class JournalTests {
 
     /** The Voyage road: one thing at a time early on, the team's progress counts, and it ends at the Kiln. */
     static void voyageGuideLeadsToTheKiln() {
-        var none = new dev.primordia.core.voyage.VoyageGuide.State(false, false, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
+        var none = new dev.primordia.core.voyage.VoyageGuide.State(false, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
         check("no pad: one step, no pinned line", dev.primordia.core.voyage.VoyageGuide.steps(none).size() == 1
                 && dev.primordia.core.voyage.VoyageGuide.steps(none).get(0).text().contains("Launch Pad")
                 && dev.primordia.core.voyage.VoyageGuide.stageGoal(none).isEmpty());
-        var pad = new dev.primordia.core.voyage.VoyageGuide.State(true, false, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
+        var pad = new dev.primordia.core.voyage.VoyageGuide.State(true, false, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
         check("pad: make the ship, alone", dev.primordia.core.voyage.VoyageGuide.steps(pad).size() == 1
                 && dev.primordia.core.voyage.VoyageGuide.steps(pad).get(0).text().startsWith("Make your ship"));
         check("pinned line counts the marks", dev.primordia.core.voyage.VoyageGuide.stageGoal(pad).orElseThrow().text().contains("(0/5)"));
-        var fresh = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
+        var fresh = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
         var steps = dev.primordia.core.voyage.VoyageGuide.steps(fresh);
         check("a new pilot: land first, at most three steps", steps.size() == dev.primordia.core.voyage.VoyageGuide.MAX_STEPS
                 && steps.get(0).text().startsWith("Land on a planet"));
         check("no outpost step before landing", steps.stream().noneMatch(g -> g.text().contains("Outpost Kit")));
-        var landed = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 1, 1, 0, 0, 0, 0, 0, 0, 5, false);
+        check("it says to craft the lens first, and how", steps.get(1).text().startsWith("Craft a Survey Lens"));
+        check("with a lens in the bag: survey", dev.primordia.core.voyage.VoyageGuide.steps(new dev.primordia.core.voyage.VoyageGuide.State(true, true, true, 1, 0, 0, 0, 0, 0, 0, 0, 0, 5, false)).get(1).text().startsWith("Survey"));
+        check("a first drive is sent to the envoy on Hush, never to a star", steps.get(2).text().contains("Trade Post on Hush") && !steps.get(2).text().contains("map"));
+        var short1 = new dev.primordia.core.voyage.VoyageGuide.State(true, true, true, 1, 1, 1, 1, 1, 1, 1, 0, 0, 5, false);
+        check("no warp before a drive that can", dev.primordia.core.voyage.VoyageGuide.steps(short1).get(0).text().startsWith("Fit a Far drive"));
+        var able = new dev.primordia.core.voyage.VoyageGuide.State(true, true, true, 2, 1, 1, 1, 1, 1, 1, 0, 0, 5, false);
+        check("then the warp", dev.primordia.core.voyage.VoyageGuide.steps(able).get(0).text().startsWith("Warp to a dim star"));
+        var landed = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 1, 1, 0, 0, 0, 0, 0, 0, 5, false);
         check("landed and surveyed: the outpost is next", dev.primordia.core.voyage.VoyageGuide.steps(landed).get(0).text().contains("Outpost Kit"));
-        var met = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 1, 1, 1, 1, 1, 0, 1, 2, 5, false);
+        var met = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 1, 1, 1, 1, 1, 0, 1, 2, 5, false);
         var metSteps = dev.primordia.core.voyage.VoyageGuide.steps(met);
         check("met an empire: a job, then the marks", metSteps.get(0).text().startsWith("Do a job") && metSteps.get(1).text().contains("(2/5)"));
-        var marks = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 3, 9, 1, 2, 4, 1, 3, 5, 5, false);
+        var marks = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 3, 9, 1, 2, 4, 1, 3, 5, 5, false);
         check("every mark: the Kiln", dev.primordia.core.voyage.VoyageGuide.steps(marks).get(0).text().contains("Kiln")
                 && dev.primordia.core.voyage.VoyageGuide.stageGoal(marks).orElseThrow().text().contains("rekindle the Kiln"));
-        var done = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 3, 9, 1, 2, 4, 1, 3, 5, 5, true);
+        var done = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 3, 9, 1, 2, 4, 1, 3, 5, 5, true);
         var sick = dev.primordia.core.voyage.VoyageGuide.sickStep(new dev.primordia.core.voyage.VoyageGuide.Sick("Hush", 2, 6, 1));
         check("a sick planet says what, how far and how long", sick.text().startsWith("Cure Hush") && sick.text().contains("1 day left")
                 && sick.have() == 2 && sick.need() == 6);

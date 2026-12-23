@@ -27,6 +27,8 @@ public final class VoyageGuide {
      *
      * @param pad         the town has a Launch Pad
      * @param ship        the player has a ship made (not only a record)
+     * @param lens        the player has a Survey Lens, or the team has surveyed with one
+     * @param drive       the level of the ship's drive: 1 never leaves the home star
      * @param landed      planets landed on
      * @param surveyed    species surveyed
      * @param outposts    colonies the town has founded
@@ -37,7 +39,7 @@ public final class VoyageGuide {
      * @param marks       Waymarks' marks the team holds, of {@code marksNeeded}
      * @param done        the Kiln is rekindled for this player: the stage is over
      */
-    public record State(boolean pad, boolean ship, int landed, int surveyed, int outposts, int empiresMet, int spiceSold,
+    public record State(boolean pad, boolean ship, boolean lens, int drive, int landed, int surveyed, int outposts, int empiresMet, int spiceSold,
                         int jobsDone, int charted, int marks, int marksNeeded, boolean done) {}
 
     /**
@@ -64,6 +66,15 @@ public final class VoyageGuide {
                 s.marks(), need));
     }
 
+    /** How a pilot gets past their own star. */
+    public static final String FAR_DRIVE = "Fit a Far drive in the Shipyard: land on two of your home star's planets to learn it";
+
+    /** Where the first empire is: their envoy on Hush is by home, and their stars are past a first drive. */
+    public static String meetEmpire(int drive) {
+        return drive < 2 ? "Meet an empire: visit the envoy at the Trade Post on Hush"
+                : "Meet an empire: visit the envoy on Hush, or hail one from the galaxy map at its star";
+    }
+
     /** The next steps, first things first. */
     public static List<Goal> steps(State s) {
         List<Goal> out = new ArrayList<>();
@@ -77,16 +88,17 @@ public final class VoyageGuide {
         }
         if (s.done()) return out;
         if (s.landed() == 0) out.add(new Goal("Land on a planet: at the helm, open the galaxy map and pick one", 0, 1));
-        if (s.surveyed() == 0) out.add(new Goal("Survey a planet's creature with a Survey Lens", 0, 1));
-        if (s.landed() > 0 && s.outposts() == 0) out.add(new Goal("Found an outpost: use the Outpost Kit on a planet", 0, 1));
-        if (s.empiresMet() == 0) out.add(new Goal("Meet an empire: hail it from the galaxy map at its star", 0, 1));
+        if (s.surveyed() == 0) out.add(new Goal(s.lens() ? "Survey a planet's creature: look at it and use the Survey Lens"
+                : "Craft a Survey Lens: a spyglass, an amethyst shard and 3 copper ingots", 0, 1));
+        if (s.landed() > 0 && s.outposts() == 0) out.add(new Goal("Found an outpost: craft an Outpost Kit and use it on a planet", 0, 1));
+        if (s.empiresMet() == 0) out.add(new Goal(meetEmpire(s.drive()), 0, 1));
         if (s.spiceSold() == 0) out.add(new Goal("Sell spice to an envoy at a Trade Post", 0, 1));
         if (s.empiresMet() > 0 && s.jobsDone() == 0) out.add(new Goal("Do a job for an empire: Jobs, when you hail it", 0, 1));
-        if (s.charted() == 0) out.add(new Goal("Warp to a dim star to chart it", 0, 1));
+        if (s.charted() == 0) out.add(new Goal(s.drive() < 2 ? FAR_DRIVE : "Warp to a dim star to chart it", 0, 1));
         int need = Math.max(1, s.marksNeeded());
         if (s.marks() < need)
             out.add(new Goal("Take a Waymark's mark: calm or defeat a planet's apex (" + s.marks() + "/" + need + ")", s.marks(), need));
-        else out.add(new Goal("Rekindle the Kiln: warp to the centre of the galaxy", 0, 1));
+        else out.add(new Goal("Rekindle the Kiln: warp star by star through the Gloam's space to the centre", 0, 1));
         return out.size() > MAX_STEPS ? List.copyOf(out.subList(0, MAX_STEPS)) : out;
     }
 }
