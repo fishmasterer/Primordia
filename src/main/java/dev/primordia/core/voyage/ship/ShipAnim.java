@@ -32,7 +32,9 @@ public final class ShipAnim {
         /** Just hit. */ HIT,
         /** What is in its energy cells, of what they hold. */ ENERGY,
         /** The Star scoop gathers. */ SCOOP,
-        /** This tool has just fired. */ FIRE
+        /** This tool has just fired. */ FIRE,
+        /** Where its pilot looks, against its nose: to the right, -1 to 1 for half a turn either way. */ AIM,
+        /** The same, down, -1 to 1 for straight up to straight down. */ TILT
     }
 
     /** What a box does with a channel. {@code from} is at none of it and {@code to} at all of it. */
@@ -48,27 +50,50 @@ public final class ShipAnim {
         public boolean light() { return this == GLOW || this == PULSE || this == FLICKER; }
     }
 
-    /** One thing a box does, in its module's own cell: along or round {@code way}, and about or from {@code at}. */
-    public record Anim(Does does, On on, float from, float to, float[] at, float[] way) {
+    /**
+     * One thing a box does, in its module's own cell: along or round {@code way}, and about or from {@code at}. It moves only while
+     * its channel is between {@code span}'s two ends, eased in and out if {@code ease}, so one box can wait for another: a door opens
+     * before its leg comes down. A {@code sided} box turns the other way on the other side of a ship, as a door hinged at its edge.
+     */
+    public record Anim(Does does, On on, float from, float to, float[] at, float[] way, float[] span, boolean ease, boolean sided) {
+        /** All the way along its channel, at an even pace. */
+        public static final float[] WHOLE = {0, 1};
+
+        public Anim(Does does, On on, float from, float to, float[] at, float[] way) {
+            this(does, on, from, to, at, way, WHOLE, false, false);
+        }
+
         public Anim scaled(float k) {
-            return new Anim(does, on, does == Does.SLIDE ? from * k : from, does == Does.SLIDE ? to * k : to, new float[]{at[0] * k, at[1] * k, at[2] * k}, way);
+            return new Anim(does, on, does == Does.SLIDE ? from * k : from, does == Does.SLIDE ? to * k : to, new float[]{at[0] * k, at[1] * k, at[2] * k}, way, span, ease, sided);
         }
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof Anim a && does == a.does && on == a.on && from == a.from && to == a.to && Arrays.equals(at, a.at) && Arrays.equals(way, a.way);
+            return o instanceof Anim a && does == a.does && on == a.on && from == a.from && to == a.to && Arrays.equals(at, a.at) && Arrays.equals(way, a.way)
+                    && Arrays.equals(span, a.span) && ease == a.ease && sided == a.sided;
         }
 
         @Override
         public int hashCode() {
-            return Arrays.hashCode(new Object[]{does, on, from, to, Arrays.hashCode(at), Arrays.hashCode(way)});
+            return Arrays.hashCode(new Object[]{does, on, from, to, Arrays.hashCode(at), Arrays.hashCode(way), Arrays.hashCode(span), ease, sided});
         }
     }
 
     /** As {@link Anim}, on a ship: {@code at} is in pixels of rig space, {@code tool} the one that fires, or null. */
-    public record Motion(Does does, On on, float from, float to, float[] at, float[] way, ShipPart tool) {
+    public record Motion(Does does, On on, float from, float to, float[] at, float[] way, ShipPart tool, float[] span, boolean ease) {
+        public Motion(Does does, On on, float from, float to, float[] at, float[] way, ShipPart tool) {
+            this(does, on, from, to, at, way, tool, Anim.WHOLE, false);
+        }
+
         public Motion moved(float[] by) {
-            return new Motion(does, on, from, to, new float[]{at[0] + by[0], at[1] + by[1], at[2] + by[2]}, way, tool);
+            return new Motion(does, on, from, to, new float[]{at[0] + by[0], at[1] + by[1], at[2] + by[2]}, way, tool, span, ease);
+        }
+
+        /** How far along it is, 0 to 1, when its channel is at {@code v}. */
+        public float share(float v) {
+            if (span[0] == 0 && span[1] == 1 && !ease) return v;
+            float k = Math.max(0, Math.min(1, (v - span[0]) / (span[1] - span[0])));
+            return ease ? k * k * (3 - 2 * k) : k;
         }
     }
 
@@ -119,7 +144,7 @@ public final class ShipAnim {
 
         private float value(Motion m) {
             float v = m.on == On.FIRE ? m.tool == null ? 0 : fired[m.tool.ordinal()] : at[m.on.ordinal()];
-            return m.from + (m.to - m.from) * v;
+            return m.from + (m.to - m.from) * m.share(v);
         }
 
         /** How bright a box is, 0 to 1. */
@@ -192,6 +217,7 @@ public final class ShipAnim {
             Arrays.fill(EASE, 0.25f);
             for (On o : new On[]{On.GEAR, On.RAMP, On.SPOOL, On.HIT}) EASE[o.ordinal()] = 1; // these come eased
             EASE[On.BOOST.ordinal()] = 0.35f;
+            EASE[On.AIM.ordinal()] = EASE[On.TILT.ordinal()] = 0.18f; // a turret slews after the eye
             EASE[On.COLLAR.ordinal()] = EASE[On.LOAD.ordinal()] = EASE[On.ENERGY.ordinal()] = 0.1f;
         }
         /** What is left of a recoil after a tick. */

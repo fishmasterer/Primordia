@@ -259,6 +259,13 @@ public final class Journals {
             });
 
     /** The species catalogue: the native species of every overworld biome you visited, and anything met or seen elsewhere. */
+    /** The bodies of the species a player has met, by id, as the Species tab shows them. */
+    public static java.util.Map<String, dev.primordia.core.genome.Genome> metBodies(ServerPlayer p) {
+        java.util.Map<String, dev.primordia.core.genome.Genome> out = new java.util.HashMap<>();
+        for (var e : catalogue(p)) if (e.known() == JournalPages.Known.MET) e.body().ifPresent(b -> out.put(e.id(), b));
+        return out;
+    }
+
     static List<JournalPages.CatalogueEntry> catalogue(ServerPlayer p) {
         Journal j = get(p);
         ServerLevel overworld = p.server.overworld();

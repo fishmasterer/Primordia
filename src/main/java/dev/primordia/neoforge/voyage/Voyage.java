@@ -179,6 +179,7 @@ public final class Voyage {
         PlanetGiants.register();
         Finds.register();
         Deeds.register(modBus);
+        Catalogues.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
         // Whoever is in a seat has the ship's air, wherever it is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
@@ -956,6 +957,20 @@ public final class Voyage {
         p.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5); // whoever places it stands by it
         padPlaced(p, level, pos);
         return Optional.empty();
+    }
+
+    /** A ship of this design in the air: this player's, with its record, or nobody's (null). */
+    public static ShipEntity forTestsShip(ServerLevel level, @Nullable ServerPlayer owner, ShipLayout design, BlockPos at) {
+        ShipEntity s = SHIP.get().create(level);
+        if (owner != null) {
+            ShipRecord r = ShipRecord.fresh(owner.getUUID(), design).withBody(s.getUUID());
+            Data.get(level.getServer()).putShip(r);
+            s.setUp(design, r.owner(), r.generation());
+        } else s.setUp(design, null, 0);
+        s.setNoGravity(true);
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(s);
+        return s;
     }
 
     public static void forTestsSecond(ServerLevel level, ShipEntity ship) {
