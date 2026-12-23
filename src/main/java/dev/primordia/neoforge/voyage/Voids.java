@@ -1122,6 +1122,7 @@ public final class Voids {
      * journal yet. False if there is neither.
      */
     static boolean scan(ServerLevel level, ShipEntity ship, ServerPlayer pilot) {
+        if (StoryFlights.scan(pilot, dev.primordia.core.voyage.FirstFlights.SCANNER)) return true;
         int places = Charted.scan(pilot, ship);
         if (places > 0) {
             Notify.bar(pilot, Notify.Tone.NEWS, "voyage.tool.scan.places", places);

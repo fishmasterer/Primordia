@@ -189,6 +189,7 @@ public final class Voyage {
         PlanetGiants.register();
         CreatureTools.register();
         WorldBreaker.register();
+        StoryFlights.register();
         Finds.register();
         Deeds.register(modBus);
         Catalogues.register(modBus);
@@ -466,6 +467,8 @@ public final class Voyage {
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
             }
         });
+        // A new pilot's first flights come first, but for a sick planet.
+        StoryFlights.goal(p).ifPresent(g -> out.add(0, g));
         // A sick planet the town may cure comes first, wherever the pilot is.
         Sicknesses.forTown(p).ifPresent(s -> out.add(0, dev.primordia.core.voyage.VoyageGuide.sickStep(s)));
         return out;
@@ -1103,6 +1106,8 @@ public final class Voyage {
         final RelicHunt.Record relics = new RelicHunt.Record();
         /** Broken planets, and what keeps one from being broken. */
         final WorldBreaker.Record breaker = new WorldBreaker.Record();
+        /** Where each pilot stands with their first flights ({@link StoryFlights}); none for one who began before there were any. */
+        final Map<UUID, dev.primordia.core.voyage.FirstFlights.State> flights = new HashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -1127,6 +1132,10 @@ public final class Voyage {
         }
 
         /** The ship a player has out. */
+        public Optional<dev.primordia.core.voyage.FirstFlights.State> forTestsFlight(UUID player) {
+            return Optional.ofNullable(flights.get(player));
+        }
+
         /** The plots of players' ships, for tests. */
         public java.util.Set<Integer> forTestsPlots() {
             return java.util.Set.copyOf(plots.keySet());
@@ -1462,6 +1471,18 @@ public final class Voyage {
             turrets.forEach((k, at) -> ut.putLong(k, at.asLong()));
             tag.put("UberTurrets", ut);
             if (!breaker.isEmpty()) tag.put("Breaker", breaker.write());
+            if (!flights.isEmpty()) {
+                CompoundTag fs = new CompoundTag();
+                flights.forEach((who, s) -> {
+                    CompoundTag x = new CompoundTag();
+                    x.putInt("Step", s.step());
+                    x.putInt("Done", s.done());
+                    x.putString("Place", s.place());
+                    x.putInt("Star", s.star());
+                    fs.put(who.toString(), x);
+                });
+                tag.put("Flights", fs);
+            }
             if (!enlarged.isEmpty()) {
                 CompoundTag en = new CompoundTag();
                 enlarged.forEach((k, e) -> {
@@ -1545,6 +1566,11 @@ public final class Voyage {
             CompoundTag ut = tag.getCompound("UberTurrets");
             for (String k : ut.getAllKeys()) d.turrets.put(k, BlockPos.of(ut.getLong(k)));
             d.breaker.read(tag.getCompound("Breaker"));
+            CompoundTag fs = tag.getCompound("Flights");
+            for (String k : fs.getAllKeys()) {
+                CompoundTag x = fs.getCompound(k);
+                d.flights.put(UUID.fromString(k), new dev.primordia.core.voyage.FirstFlights.State(x.getInt("Step"), x.getInt("Done"), x.getString("Place"), x.getInt("Star")));
+            }
             CompoundTag en = tag.getCompound("Enlarged");
             for (String k : en.getAllKeys())
                 if (en.getCompound(k).hasUUID("Id")) d.enlarged.put(k, new CreatureTools.Enlarged(en.getCompound(k).getUUID("Id"), en.getCompound(k).getLong("Day"), en.getCompound(k).getBoolean("Dead")));

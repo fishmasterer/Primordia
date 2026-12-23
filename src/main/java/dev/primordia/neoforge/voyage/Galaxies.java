@@ -145,6 +145,10 @@ public final class Galaxies {
         Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
                 ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,
                 known(p).getOrDefault(address, Charting.State.UNKNOWN), Jumps.reach(p), rec.map(ShipRecord::fuel).orElse(0));
+        if (no.isEmpty() && to != null && to.role() != Star.Role.HOME && StoryFlights.grounded(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.flight.no_drive");
+            return false;
+        }
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hop." + no.get().name().toLowerCase(java.util.Locale.ROOT));
             return false;

@@ -49,7 +49,36 @@ import java.util.UUID;
 public final class VoyageTests {
     private static int passed, failed;
 
+    /** Spore's opening story jobs: their order, what a step takes, and when a ship may warp. */
+    static void firstFlights() {
+        var first = dev.primordia.core.voyage.FirstFlights.State.FIRST;
+        var steps = dev.primordia.core.voyage.FirstFlights.Step.values();
+        check("flight school begins with its seven marks", first.on(steps[0]) && steps[0].need == 7 && dev.primordia.core.voyage.FirstFlights.goal(first, "").orElseThrow().need() == 7);
+        check("a step ends with the last of it, and not before", first.counted(6).on(steps[0]) && first.counted(6).done() == 6 && first.counted(6).counted(1).on(steps[1]) && first.counted(9).done() == 0);
+        var s = first.withStar(12);
+        int n = 0, drive = -1;
+        boolean lines = true;
+        while (s.at().isPresent() && n < 50) {
+            if (!s.grounded() && drive < 0) drive = n;
+            var g = dev.primordia.core.voyage.FirstFlights.goal(s, "Vela").orElseThrow();
+            lines &= !g.text().isBlank() && g.need() == s.at().get().need;
+            s = s.withPlace("a|1|2").counted(s.at().get().need);
+            lines &= s.place().isEmpty() && s.star() == 12;
+            n++;
+        }
+        check("every step has its line, and its place is its own", lines && n == steps.length);
+        check("the drive comes with the wreck", drive == dev.primordia.core.voyage.FirstFlights.Step.RUINS.ordinal());
+        check("after the last there is nothing more", s.counted(1).equals(s) && dev.primordia.core.voyage.FirstFlights.goal(s, "").isEmpty() && !s.grounded());
+        boolean apart = true;
+        for (int i = 0; i < 7; i++) {
+            double[] a = dev.primordia.core.voyage.FirstFlights.mark(i), b = dev.primordia.core.voyage.FirstFlights.mark((i + 1) % 7);
+            apart &= Math.hypot(a[0] - b[0], a[2] - b[2]) > 4 * dev.primordia.core.voyage.FirstFlights.MARK_REACH && a[1] >= 30;
+        }
+        check("the marks are apart and over the roofs", apart);
+    }
+
     public static void main(String[] args) {
+        firstFlights();
         voyageIsAnActStage();
         pilotAndToolsNeedYourOwnCivilization();
         padRules();

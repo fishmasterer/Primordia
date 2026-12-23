@@ -274,6 +274,11 @@ public final class JournalGuide {
                     "Climb past the clouds to y 320 and you leave the sky for the Deep. Fly into a planet's air to come down over its land.",
                     "The throttle stays where you put it, and [key:cut] cuts it. With no throttle and no keys the ship stops by itself. Coming down by itself, it slows for the ground. A hard landing costs a little of the hull.",
                     "[key:boost] boosts for three seconds, longer with an Afterburner, for a little energy. Ships turn best at a middling speed, marked beside the throttle. Light ships answer quickly, heavy ones slowly. In space they drift in a turn.")),
+            new Page("first_flights", "Your first flights", List.of(
+                    "Your first flights teach you to fly. They begin when you first take off in a ship of your own, and the goal tracker shows each step. They are yours alone: every pilot does their own, but friends may fly along and help.",
+                    "Flight school is over your town. Fly through seven marks of light, scan a shining animal, lift one with the Lift beam and set it down in town, then destroy five sick animals. Each tool you need is fitted to your ship for nothing.",
+                    "Then a signal comes from another planet of your home star. The wreck there holds a drive for the stars and a Seeker. Until a pilot of your town has been to another star, nobody without that drive can warp to one.",
+                    "The wreck names a star. Scan the ruins on one of its planets and three drones come for you alone. Shoot them down and fly home. After that comes a free Outpost Kit, then a first empire and a first sale of spice.")),
             new Page("galaxy", "The galaxy map and warps", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
@@ -508,7 +513,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
-            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
+            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal", "catalogue")));
