@@ -150,6 +150,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
+| Fighter, Bomber, Raider | The kinds of Corsair ship, after Spore's raids: fighters hunt ships, bombers hit buildings, raiders steal spice | drone, thief |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Ship door | The bay door, hatch or helm you go through between a ship and its rooms; the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
@@ -164,8 +165,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Helm, Gunner, Operator, Passenger | The other seats aboard, by what they do | captain, co-pilot |
 | Hardpoint, Tool mount | Modules that each add a tool belt slot | |
 | Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
-| Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
-| Climate device; Air Pump, Air Vent, Heater, Cooler | A block stood within 48 blocks of a colony that moves air or heat by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
+| Climate; air, heat, water | A planet's three gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate device; Air Pump, Air Vent, Heater, Cooler, Water Pump, Drain | A block stood within 48 blocks of a colony that moves air, heat or water by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
@@ -182,7 +183,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
 | Escort, convoy | A job: fly beside an empire's ship (its **convoy**) from its home star to another; Corsairs come for it once | protect, guard mission |
-| Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet | A ship tool that **pushes** a planet's air or heat by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
+| Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet, Rain bringer, Dry wind | A ship tool that **pushes** a planet's air, heat or water by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
+| Mark (on a climate) | What a shot, a tool or a falling ship does to a planet's gauges: thousandths of a point that add up and are laid on at dawn | pollution, side effect |
+| Flooded | A colony on the shore of a planet with water over 85: it makes a quarter less | drowned |
 | Shaper | The ship tool that raises, lowers, levels or smooths the ground under it (name is a placeholder) | terraformer, brush |
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
@@ -208,12 +211,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
-| Wild event | Something the world does near players now and then in the Creature stage: a Night Lurker, a Tidemaw, a Starfall or the Visitors. Code and docs only; on screen each has its own name | random event, encounter |
+| Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid or prowlers. Code and docs only; on screen each has its own name | random event, encounter |
 | Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
 | Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |
 | Starfall | A shower of falling stars over the land; where they land they leave Starfall Shards. Not Skyfall, which is a different thing | meteor shower, skyfall |
 | Starfall Shard | The glowing block a Starfall leaves; break it for DNA, and now and then a fossil part | meteorite, crystal |
 | The Visitors | A ship from the stars that comes to lift a grown wild creature away; strike it and they let go | aliens, UFO, abductors |
+| Hungry hunters | A creature attack: two to four of the area's meat-eaters that come for one player from two sides. Never "pack", which is yours | raid (that is a Nest's), ambush, pack |
+| Summoned help | An Allied herd coming, unasked, to a player losing a fight, once a day | reinforcements, backup |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
@@ -221,10 +226,16 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Tide pool, sandbar (Selke), arch, catch ledge (Loft) | What stands round the Waymark on those two planets: water and dry spots to beach Undertow on, and cover from Highwing's dive with a ledge below the edge for whoever is thrown off | lagoon, platform |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
+| Camp (of a planet's people) | Where some of a tribe world's people live: huts round a signal fire, on ground nobody but its people may change (name is a placeholder) | village, settlement, base |
+| Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |
+| Scavenger | A wild meat eater of a rich planet that follows hunters' kills and never hunts | vulture, carrion eater |
+| Swarm, garden, night and sea worlds | Generated planets where life is arranged an odd way: one tiny species in crowds, plants and no animals, creatures that come out at dusk, or life in the sea only. Code calls them ecologies | biome type |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
 | Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Storm cell | A drifting circle 150 to 300 blocks across where a planet's weather falls; clear outside it | weather zone, storm front |
+| Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
 | Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |

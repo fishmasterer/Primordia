@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/ship_bunk"
+    },
+    "facing=east": {
+      "model": "primordia:block/ship_bunk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/ship_bunk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/ship_bunk",
+      "y": 270
+    }
+  }
+}

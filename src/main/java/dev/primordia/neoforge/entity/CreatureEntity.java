@@ -388,6 +388,34 @@ public class CreatureEntity extends TamableAnimal {
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
     public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
 
+    /** Walks a generated planet's round (see voyage.PlanetGiants): there while somebody is near, and never saved. Known on the server only. */
+    private boolean roams;
+
+    public boolean roams() { return roams; }
+
+    public void setRoams() { roams = true; }
+
+    @Override
+    public boolean shouldBeSaved() { return !roams && super.shouldBeSaved(); }
+
+    /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
+    @Override
+    public boolean hasExactlyOnePlayerPassenger() { return !roams && super.hasExactlyOnePlayerPassenger(); }
+
+    @Override
+    protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) { return roams || super.canAddPassenger(passenger); }
+
+    @Override
+    protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.EntityDimensions size, float scale) {
+        var at = super.getPassengerAttachmentPoint(passenger, size, scale);
+        return isGiant() ? at.add(dev.primordia.neoforge.voyage.PlanetGiants.seat(this, getPassengers().indexOf(passenger))) : at;
+    }
+
+    @Override
+    public net.minecraft.world.phys.Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        return isGiant() ? dev.primordia.neoforge.voyage.PlanetGiants.beside(this, passenger) : super.getDismountLocationForPassenger(passenger);
+    }
+
     /** The way a roaming giant is heading (not saved). */
     public float giantHeading = Float.NaN;
 
@@ -673,7 +701,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
-        if (!(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
+        if (roams || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
@@ -693,6 +721,7 @@ public class CreatureEntity extends TamableAnimal {
                             : dev.primordia.core.progress.Instincts.NIGHT_NEUTRAL_RANGE)
                     : range * dev.primordia.core.progress.Instincts.NIGHT_RANGE;
         }
+        range *= dev.primordia.neoforge.worldgen.PlanetWeathers.sight(level(), getX(), getZ()); // fog: it comes twice as near before it is seen, and sees half as far
         return range > 0 && distanceTo(p) < range;
     }
 
@@ -766,7 +795,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
+                return !roams && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -782,7 +811,7 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity))
+                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity))
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
 
@@ -1772,6 +1801,7 @@ public class CreatureEntity extends TamableAnimal {
     /** You walk through your own companions: they neither push you nor hold you up in a tunnel. */
     @Override
     public void push(Entity by) {
+        if (!level().isClientSide && isTame() && by instanceof CreatureEntity mate && mate.isTame() && (DryFeet.climbsOut(this) || DryFeet.climbsOut(mate))) return;
         if (!passesThrough(by)) super.push(by);
     }
 
@@ -2685,6 +2715,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
+        if (roams) return hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp ? dev.primordia.neoforge.voyage.PlanetGiants.use(this, sp, stack) : InteractionResult.PASS;
         if (!isTame()) remember(); // fed or handled: don't rotate it out from under the player
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {

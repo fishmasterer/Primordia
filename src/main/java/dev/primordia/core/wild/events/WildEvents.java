@@ -35,6 +35,18 @@ public final class WildEvents {
         return ((long) ax << 32) | (az & 0xFFFFFFFFL);
     }
 
+    /**
+     * The key a player's own events (summoned help) use in place of an area: no real area has {@code Integer.MIN_VALUE}
+     * for its x (the world ends at 30 million blocks), so it never meets one.
+     */
+    public static long personal(java.util.UUID player) {
+        return pack(Integer.MIN_VALUE, player.hashCode());
+    }
+
+    public static boolean isPersonal(long key) {
+        return areaX(key) == Integer.MIN_VALUE;
+    }
+
     public static int areaX(long area) { return (int) (area >> 32); }
 
     public static int areaZ(long area) { return (int) area; }
@@ -99,9 +111,10 @@ public final class WildEvents {
     /** How far from a Nest, a Totem or a Town Hall each kind keeps by default ({@code site_distance}). */
     public static int siteDistance(WildEvent e) {
         int d = switch (e.kind()) {
-            case NIGHT_LURKER -> EventCreatureRules.NEST_DISTANCE;
+            case NIGHT_LURKER, CREATURE_ATTACK -> EventCreatureRules.NEST_DISTANCE;
             case TIDEMAW, VISITORS -> 16;
             case STARFALL -> StarfallRules.SITE_KEEP_OUT;
+            case RAIN_STORM, SUMMON_HELP, TRIBE_RAID, NIGHT_PROWLERS -> 0; // weather and a player's or a camp's own moments
         };
         return (int) e.number("site_distance", d);
     }

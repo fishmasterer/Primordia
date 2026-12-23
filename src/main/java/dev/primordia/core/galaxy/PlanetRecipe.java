@@ -85,6 +85,11 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
         return new PlanetRecipe(id, name, seed, archetype, gravity, h, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites, dealt);
     }
 
+    /** The same planet dressed another way: only while it is being rolled, never once someone has landed. */
+    PlanetRecipe withScript(TerrainScript s) {
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, s, life, kind, sites, dealt);
+    }
+
     /** What it is like beyond its ground; {@link PlanetCharacter#none} on a planet saved before planets had one. */
     public PlanetCharacter character() {
         return dealt.orElseGet(() -> PlanetCharacter.none(life));
@@ -93,6 +98,15 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
     /** Whether it has a sea of water. */
     public boolean sea() {
         return fluid.equals("minecraft:water");
+    }
+
+    /**
+     * About how much of it lies under water or ice, 0 to 1, from how its sea stands to its usual ground. A crater or a
+     * ridge isn't counted: this only says where its climate's water begins.
+     */
+    public double seaShare() {
+        if (!sea() && !fluid.equals("minecraft:ice")) return 0;
+        return Math.max(0, Math.min(1, 0.5 + (seaLevel - ground.height()) / (2 * Math.max(1, ground.swell() + ground.hills()))));
     }
 
     /** Whether there is no air to breathe, carry a sound or colour the sky. */
@@ -122,6 +136,11 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
         /** The same family and apex, with creatures at home in these regions. */
         public Life at(List<Integer> homes) {
             return new Life(family, dev.primordia.core.wild.PlanetNatives.of(0, 1, homes).size(), apex, lairX, lairZ, homes);
+        }
+
+        /** The same life with this many species, once its grade and ecology are dealt. */
+        public Life with(int count) {
+            return new Life(family, count, apex, lairX, lairZ, homes);
         }
 
         public static final Life NONE = new Life("", 0, false, 0, 0);

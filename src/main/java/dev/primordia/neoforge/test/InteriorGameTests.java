@@ -615,6 +615,7 @@ public class InteriorGameTests {
             ServerLevel in = rooms(w.p);
             // One of every room there is.
             ShipLayout all = with(with(collared(), "engine_station", Rooms.Piece.CONSOLE), "hold", Rooms.Piece.BAY);
+            for (String[] room : new String[][]{{"quarters", "NEST"}, {"galley", "LARDER"}, {"bunk_room", "BUNK"}, {"workshop", "BENCH"}}) all = with(all, room[0], Rooms.Piece.valueOf(room[1]));
             Interiors.forTestsRoom(w.p, record(w.p).plot(), all);
             Rooms.Shell shell = Rooms.of(all);
             Rooms.Corner c = Rooms.corner(record(w.p).plot());
@@ -634,7 +635,8 @@ public class InteriorGameTests {
                     }
                 }
                 String who = "A body " + body[1] + " high";
-                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.CONSOLE, Rooms.Piece.BAY}) {
+                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.CONSOLE, Rooms.Piece.BAY,
+                        Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH}) {
                     helper.assertTrue(shell.pieces().entrySet().stream().filter(e -> e.getValue() == piece).anyMatch(e -> {
                         Vec3 mid = Vec3.atCenterOf(new BlockPos(c.x() + e.getKey().x(), c.y() + e.getKey().y(), c.z() + e.getKey().z()));
                         return been.stream().anyMatch(b -> Vec3.atBottomCenterOf(b).add(0, body[1] * 0.85, 0).distanceTo(mid) < 3);
@@ -646,6 +648,99 @@ public class InteriorGameTests {
             }
         } finally {
             w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The rooms of a home aboard (interiors brief R1): the Galley feeds, the bench crafts, and the Workshop mends a little for iron. */
+    @GameTest(template = "floor", batch = "inside_home", timeoutTicks = 100, skyAccess = true)
+    public static void theRoomsOfAHomeAboardWork(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout home = with(with(with(collared(), "quarters", Rooms.Piece.NEST), "galley", Rooms.Piece.LARDER), "workshop", Rooms.Piece.BENCH);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), home.withName("Hearth"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.GALLEY) && s.stats().bunks() == 2, "The rooms work");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = record(p).plot();
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Shell shell = Rooms.of(home);
+            ServerLevel in = rooms(p);
+            for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH})
+                for (Rooms.Spot at : shell.all(piece)) helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())) == piece
+                        && !in.getBlockState(new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())).isAir(), "The " + piece + " is drawn");
+
+            // Food eaten aboard a ship with a Galley fills a fifth more.
+            p.getFoodData().setFoodLevel(4);
+            p.getFoodData().setSaturation(0);
+            ItemStack bread = new ItemStack(Items.BREAD);
+            float fills = bread.getFoodProperties(p).saturation();
+            ItemStack left = bread.copy().finishUsingItem(in, p);
+            net.neoforged.neoforge.event.EventHooks.onItemUseFinish(p, bread, 0, left);
+            helper.assertTrue(Math.abs(p.getFoodData().getSaturationLevel() - fills * 1.2f) < 0.01f, "Bread fills " + fills * 1.2f + ", not " + p.getFoodData().getSaturationLevel());
+
+            // The Fitter's bench is a crafting grid.
+            Interiors.forTestsUse(p, Rooms.Piece.BENCH);
+            helper.assertTrue(p.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu, "The bench opens a crafting grid");
+            p.closeContainer();
+
+            // Near the bench, out of a fight, the hull mends 1% for an ingot from the hold, every three seconds, up to 60%.
+            Rooms.Spot b = shell.all(Rooms.Piece.BENCH).get(0);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            BlockPos near = BlockPos.withinManhattanStream(new BlockPos(c.x() + b.x(), c.y() + b.y(), c.z() + b.z()), 2, 0, 2)
+                    .filter(at -> Interiors.pieceAt(p.server, at) == Rooms.Piece.FREE && Interiors.pieceAt(p.server, at.above()) == Rooms.Piece.FREE).findFirst().orElseThrow().immutable();
+            p.teleportTo(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
+            s.bay().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+            float max = s.getMaxHealth();
+            s.setHealth(max * 0.3f);
+            s.forTestsUnhit();
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(Math.abs(s.getHealth() - max * 0.31f) < 0.01f && s.bay().getItem(0).getCount() == 1, "It mends 1% for an ingot: " + s.getHealth() / max);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(Math.abs(s.getHealth() - max * 0.31f) < 0.01f, "Not again for three seconds");
+            s.forTestsUnhit();
+            s.setHealth(max * 0.6f);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(s.getHealth() == max * 0.6f && s.bay().getItem(0).getCount() == 1, "Never past 60%, and nothing is paid");
+            s.setHealth(max * 0.3f);
+            s.forTestsUnhit();
+            s.hurt(p.damageSources().generic(), 1);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(s.getHealth() <= max * 0.3f && s.bay().getItem(0).getCount() == 1, "Not just after a hit");
+            Interiors.leave(p, true);
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Ship goods (spice, freight, relics) travel in the hold or in pockets: a chest aboard hands them back as it is closed. */
+    @GameTest(template = "floor", batch = "inside_goods", timeoutTicks = 100, skyAccess = true)
+    public static void shipGoodsStayOutOfChestsAboard(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            BlockPos at = spot(p, plot);
+            ServerLevel in = rooms(p);
+            in.setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) in.getBlockEntity(at);
+            var spice = dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.MOONSALT);
+            chest.setItem(0, new ItemStack(spice, 8));
+            chest.setItem(1, new ItemStack(Items.BREAD, 3));
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.openMenu(chest);
+            p.closeContainer();
+            helper.assertTrue(chest.getItem(0).isEmpty() && p.getInventory().countItem(spice) == 8, "The spice comes back to the pocket");
+            helper.assertTrue(chest.getItem(1).is(Items.BREAD), "Bread stays in the chest");
+            in.removeBlock(at, false);
+            Interiors.leave(p, true);
+        } finally {
+            y.cleanUp();
         }
         helper.succeed();
     }

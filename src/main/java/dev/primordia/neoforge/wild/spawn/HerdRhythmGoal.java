@@ -79,6 +79,8 @@ public final class HerdRhythmGoal extends Goal {
     public static Phase phaseOf(CreatureEntity c) {
         var level = c.level();
         long id = herdId(c);
+        // A dust storm on a planet puts wild herds down where they stand until it passes.
+        if (dev.primordia.neoforge.worldgen.PlanetWeathers.kindAt(level, c.blockPosition()) == dev.primordia.core.galaxy.PlanetCharacter.WeatherKind.DUST) return Phase.SLEEP;
         return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.get().getOrDefault(id, dev.primordia.neoforge.worldgen.PlanetDays.hours(level)), level.getGameTime(), id);
     }
 
@@ -115,6 +117,7 @@ public final class HerdRhythmGoal extends Goal {
         ServerLevel level = (ServerLevel) c.level();
         Phase now = phaseOf(c);
         boolean awake = c.awakeUntil() > level.getGameTime() || level.isThundering()
+                || dev.primordia.neoforge.worldgen.PlanetWeathers.kindAt(level, c.blockPosition()) == dev.primordia.core.galaxy.PlanetCharacter.WeatherKind.THUNDER
                 || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 200);
         if (now == Phase.SLEEP && awake) now = Phase.GATHER; // woken: stand close together, alert
         if (now != phase) {
@@ -147,7 +150,7 @@ public final class HerdRhythmGoal extends Goal {
 
     private void forage(ServerLevel level) {
         // Rain sends a foraging herd under the nearest trees.
-        if (level.isRaining() && level.canSeeSky(c.blockPosition())) {
+        if (dev.primordia.neoforge.worldgen.PlanetWeathers.shelterFromRain(level, c.blockPosition())) {
             if (!searched) {
                 searched = true;
                 spot = cover(level, 12);
@@ -157,8 +160,15 @@ public final class HerdRhythmGoal extends Goal {
                 return;
             }
         }
-        if (--wait > 0 || !c.getNavigation().isDone()) return;
         CreatureEntity lead = leader();
+        if (ecology(level) == dev.primordia.core.galaxy.PlanetCharacter.Ecology.SWARM && lead != null && lead != c) { // a swarm turns as one
+            if (c.distanceToSqr(lead) > 5 * 5 && --wait <= 0) {
+                c.getNavigation().moveTo(lead, 1.1);
+                wait = 6 + c.getRandom().nextInt(6);
+            }
+            return;
+        }
+        if (--wait > 0 || !c.getNavigation().isDone()) return;
         if (lead != null && lead != c && c.distanceToSqr(lead) > 12 * 12) {
             c.getNavigation().moveTo(lead, 0.9);
             wait = 40;
@@ -229,7 +239,25 @@ public final class HerdRhythmGoal extends Goal {
         }
     }
 
+    private static dev.primordia.core.galaxy.PlanetCharacter.Ecology ecology(ServerLevel level) {
+        return level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet ? dev.primordia.core.wild.PlanetNatives.ecology(planet.recipe())
+                : dev.primordia.core.galaxy.PlanetCharacter.Ecology.PLAIN;
+    }
+
+    /** Down into the ground for the day, where everything lives by night. Not one that somebody is dealing with. */
+    private boolean burrow(ServerLevel level) {
+        if (ecology(level) != dev.primordia.core.galaxy.PlanetCharacter.Ecology.NIGHT || rhythm(c) != Niche.Rhythm.NOCTURNAL
+                || c.wildMark() == null || !c.onGround() || WildSpawner.keepReason(c, level) != null) return false;
+        var ground = c.getBlockStateOn();
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground),
+                c.getX(), c.getY() + 0.1, c.getZ(), 24, c.getBbWidth() / 2, 0.15, c.getBbWidth() / 2, 0.05);
+        level.playSound(null, c.blockPosition(), ground.getSoundType().getBreakSound(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.8f, 0.7f);
+        c.discard();
+        return true;
+    }
+
     private void sleep(ServerLevel level) {
+        if (burrow(level)) return;
         // Night animals sleep out of the sky's light: under leaves or in a cave mouth.
         if (!searched) {
             searched = true;

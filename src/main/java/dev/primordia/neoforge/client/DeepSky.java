@@ -163,7 +163,16 @@ final class DeepSky extends DimensionSpecialEffects {
     /** What a body is painted with: its land, its sea and the air round it. */
     record Paint(int land, int sea, int air) {}
 
+    /** A body's colours: its own, and bluer or dustier where its water has moved. */
     static Paint paint(SystemLayout.Body b) {
+        Paint own = own(b);
+        int[] water = DeepClient.water(b.id());
+        if (water == null) return own;
+        int[] now = dev.primordia.core.voyage.WaterRules.fromAfar(own.land, own.sea, water[0], water[1]);
+        return new Paint(now[0], now[1], own.air);
+    }
+
+    private static Paint own(SystemLayout.Body b) {
         return switch (b.kind()) {
             case SUN, BLACK_HOLE -> {
                 int c = GalaxyMapScreen.colour(DeepClient.kind()) & 0xFFFFFF;

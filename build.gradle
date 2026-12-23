@@ -327,6 +327,13 @@ tasks.register('characterTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.PlanetCharacterTests'
 }
 tasks.named('check') { dependsOn 'characterTests' }
+tasks.register('planetLifeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of life in grades, the odd ecologies and the roaming giant.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.wild.PlanetLifeTests'
+}
+tasks.named('check') { dependsOn 'planetLifeTests' }
 tasks.register('planetSkyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet sky tests: time of day, sleeping, night light, sun, moons, rings and giants.'
@@ -348,6 +355,13 @@ tasks.register('peopleCityTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.people.PlanetCityTests'
 }
 tasks.named('check') { dependsOn 'peopleCityTests' }
+tasks.register('peopleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet people tests: the camp record, dawns, raids, the floor, first meetings and catch-up.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.people.PlanetPeopleTests'
+}
+tasks.named('check') { dependsOn 'peopleTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'

@@ -63,9 +63,9 @@ public final class ShipReasons {
                 yield "Mass " + value + ": " + parts(l, ModuleVariant::mass) + tools(l) + ". " + gear;
             }
             case HULL -> "Hull " + value + ": " + parts(l, v -> v.gives().hull()) + "." + capped(sum(l, v -> v.gives().hull()), ShipStats.MIN_HULL, ShipStats.MAX_HULL);
-            case SHIELD -> value > 0 ? "The Ward shield takes " + value + "% off each hit while it is up." : "No Ward shield aboard. One takes a share off each hit.";
+            case SHIELD -> value > 0 ? "While it is up, the Ward shield's pool holds " + value + "% of the hull and takes hits first." : "No Ward shield aboard. One holds a pool that takes hits before the hull.";
             case CARGO -> value > 0 ? "Cargo " + value + ": " + parts(l, v -> v.gives().cargo()) + "." + capped(sum(l, v -> v.gives().cargo()), 0, ShipStats.MAX_CARGO) : "No hold aboard. Add one to carry items.";
-            case SEATS -> "Crew " + value + ": " + parts(l, v -> v.gives().seats()) + "." + capped(sum(l, v -> v.gives().seats()), 1, ShipStats.MAX_SEATS);
+            case SEATS -> "Crew " + value + ": " + parts(l, v -> v.gives().seats()) + "." + capped(sum(l, v -> v.gives().seats()), 1, ShipStats.MAX_SEATS) + rooms(l, s);
             case TANK -> "Energy " + value + ": " + parts(l, v -> v.gives().energy()) + ". " + (s.ring() == 0 ? "There is no drive to use it."
                     : "The drive's longest hop uses " + s.ring() + ".") + capped(sum(l, v -> v.gives().energy()), 1, ShipStats.MAX_ENERGY);
             case REACH -> s.ring() == 0 ? "No star drive aboard, so it can't hop." : "Reach " + value + ": the level " + s.ring() + " drive throws " + ShipStats.THROW + " mass "
@@ -85,6 +85,19 @@ public final class ShipReasons {
                         + capped(ShipStats.TURN + more - off, ShipStats.MIN_TURN, ShipStats.MAX_TURN);
             }
         };
+    }
+
+    /** What each room aboard does, and which do nothing yet because nobody can walk to them. */
+    static String rooms(ShipLayout l, ShipStats s) {
+        StringBuilder out = new StringBuilder();
+        java.util.Set<RoomKind> cut = java.util.EnumSet.noneOf(RoomKind.class);
+        for (Placed p : l.modules()) p.variant().map(ModuleVariant::room).filter(r -> !s.has(r)).ifPresent(cut::add);
+        for (RoomKind r : RoomKind.values()) {
+            if (s.has(r)) out.append(" The ").append(r.title).append(": ").append(r.does).append('.');
+            else if (cut.contains(r)) out.append(" The ").append(r.title).append(" does nothing until it is joined to a room the bay door leads to.");
+        }
+        if (s.bunks() > 0) out.append(" Bunks for ").append(s.bunks()).append(" crew.");
+        return out.toString();
     }
 
     private static int sum(ShipLayout l, ToIntFunction<ModuleVariant> of) {

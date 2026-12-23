@@ -21,7 +21,8 @@ public final class Yards {
     public static final int LICENCE = dev.primordia.core.voyage.EmpireRules.EMBASSY_PRICE, SHIP = dev.primordia.core.voyage.EmpireRules.STAR_PRICE;
 
     /** The tools some empires license to those they like before a pilot's rank opens them, and the temperaments that do. */
-    public static final List<ShipPart> TOOLS = List.of(ShipPart.CLOUD_SEEDER, ShipPart.VAPORISER, ShipPart.EMBER_STRIKE, ShipPart.FROST_COMET);
+    public static final List<ShipPart> TOOLS = List.of(ShipPart.CLOUD_SEEDER, ShipPart.VAPORISER, ShipPart.EMBER_STRIKE, ShipPart.FROST_COMET,
+            ShipPart.RAIN_BRINGER, ShipPart.DRY_WIND);
     private static final Set<String> TOOL_SELLERS = Set.of("builder", "warden");
     /** What a tool's licence costs, and the standing it takes. */
     public static final int TOOL_LICENCE = LICENCE, TOOL_STANDING = 20;

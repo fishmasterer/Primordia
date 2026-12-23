@@ -212,7 +212,8 @@ public final class Planets {
         Planet planet = here.get().getValue();
         List<Hazard> hz = planet.hazardList();
         double cover = cover(p, planet);
-        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p), Climates.stageAt(p.serverLevel()).exposure);
+        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p),
+                Climates.stageAt(p.serverLevel()).exposure * dev.primordia.neoforge.worldgen.PlanetWeathers.hazardPace(p));
         meters.get().put(p.getUUID(), after);
         String worst = "";
         double low = 2;

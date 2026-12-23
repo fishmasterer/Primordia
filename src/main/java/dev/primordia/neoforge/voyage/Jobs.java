@@ -418,11 +418,12 @@ public final class Jobs {
         return RivalCities.members(server, t).stream().mapToInt(m -> SurveyRules.surveyed(Voyage.Data.get(server).firsts(m, planetId), ids)).max().orElse(0);
     }
 
-    /** How much of a job is done, up to what it needs. Spice counts what the player carries. */
+    /** How much of a job is done, up to what it needs. Spice counts what the hold of their ship carries (Spore's cargo). */
     static int progress(ServerPlayer p, UUID town, String giver, EmpireJob j) {
         MinecraftServer server = p.server;
         int n = switch (j.kind()) {
-            case DELIVER -> Spice.byId(j.target()).map(s -> Empires.count(p, Empires.item(s))).orElse(0);
+            // Spore's cargo: delivered spice is counted in the hold of the ship the player trades from.
+            case DELIVER -> Spice.byId(j.target()).map(s -> Cargo.shipOf(p).map(ship -> Cargo.count(ship, Empires.item(s))).orElse(0)).orElse(0);
             case SURVEY -> Planets.get(j.target()).map(planet -> surveyed(server, town, j.target(), planet)).orElse(0);
             case CHART -> {
                 Set<Integer> charted = Galaxies.Data.get(server).charted(town);
@@ -460,7 +461,7 @@ public final class Jobs {
     private static boolean pay(ServerPlayer p, UUID town, String giver, int index) {
         List<EmpireJob> open = open(p.server, town, giver);
         EmpireJob j = open.get(index);
-        if (j.kind() == EmpireJob.Kind.DELIVER) Empires.take(p, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need());
+        if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
         if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
         Money.earn(p, j.pay(), MoneyRules.JOB);
         open.remove(index);

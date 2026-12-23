@@ -27,14 +27,17 @@ sun moves at all.
 | T2 Settled | 20 | 2 | 2 | 8 | +1 | a quarter |
 | T3 Living | 10 | 3 | 3 | 10 | +2 | none |
 
-- As in Spore, the level counts one distance: the straight line from (air 50, heat 50) to the two gauges, so the
+- The worst of the three gauges, air, heat and water, decides. Air and heat are measured together, water by itself
+  (under 30, 20 and 10 from 50, the same limits).
+- As in Spore, air and heat count as one distance: the straight line from (air 50, heat 50) to the two gauges, so the
   levels are circles. A save from before this keeps the level it had: its gauges are moved in just far enough.
 - As Spore caps a colony's buildings by its planet's level, a colony may have 4, 6, 8 or all 10 of its plots built.
   Buildings raised before a planet fell stay; only new plans wait.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
-- Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards.
-- The Air Pump, Air Vent, Heater and Cooler each move a gauge 2 a dawn, loaded or not. The first 5 that have
+- Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards, and
+  its water from how much of it is sea too (`PlanetRecipe.seaShare`).
+- The Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain each move a gauge 2 a dawn, loaded or not. The first 5 that have
   something to do count. A device rests at 50.
 - Ground a ship shaped (`docs/planet-tools.md`) is left as it is when a planet's level turns the rest, like ground somebody dug.
 - A team alone on a Living planet can colour its sky and water at the Outpost block (`docs/planet-tools.md`, "Colouring").
@@ -47,7 +50,14 @@ sun moves at all.
 - A planet never slips below the climate it began with. One that began mild enough for T1 keeps T1 once it is reached.
 - The climate is shared, so it can slip for a team that is offline while another team there is on. The offline
   team's colonies only sleep.
+- A save from before water keeps every planet's level: water starts at the planet's own, pulled towards 50 only as far as the
+  level needs (`Climate.watered`).
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
+
+- **The sky shows it.** Once a planet's air, heat or water has moved, its weather follows Spore's grid: cold
+  gives snow, hot and dry dust or ash, mild and wet rain, thick air thunder, and a Living planet is never ash or dust
+  ([A planet's sky, day and weather](planet-sky.md), "Weather"). Weather never lays snow or lets lightning burn within a
+  colony's reach.
 
 ## Rows
 
@@ -81,8 +91,40 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
+- A raid is Corsair ships with jobs, Spore's raid (brief W1, `core/voyage/fight/RaidRules`, kinds in
+  `data/primordia/ships/npc/<kind>.json`): **fighters** go for the team's ships and players, then the watchtowers;
+  **bombers** drop a charge every 6 seconds on the nearest building, and three charges knock a watchtower out until the
+  raid ends (no block is ever broken); the **raider** hovers over the Outpost block for 20 seconds, takes the share the
+  standing turrets allow (the same cap as above), and runs. Bring it down before it gets 96 blocks away (or 25 seconds)
+  and it drops the spice in a case only the robbed town can take from for 5 minutes, then anyone; it lies 10 minutes.
+  Bring every raider down before it takes anything and the rest break off. The size follows the colony's worth (its
+  finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
+  bomber at 8. Blights are still the planet's own creatures gone mad.
 - A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
   of its colonies' blights. If the sickness fails, the colony's planet drops a level.
+
+## Water
+
+The rules are in `WaterRules` (pure). None of them moves a block that is there.
+
+- **Rain**: on a generated planet water joins the weather grid ([A planet's sky, day and weather](planet-sky.md), "Weather"): above
+  70 the planet counts as having a sea and storms half the time and up to three fifths; under 25 it never rains or thunders.
+  The story planets have no storm cells, so there `PlanetRain` decides: above 70 it rains that often in spells of 4,000 ticks,
+  under 25 or with air under 20 never, and between them they have the world's own weather. With `doWeatherCycle` off nothing
+  differs. On a story planet over 70 the client draws rain even in land made without any.
+- **Dry grass**: under 40, grass and leaves turn towards straw on every client there (`PlanetSkies`).
+- **From afar**: on the galaxy map and in the Deep a planet turns bluer and cloudier, or dustier, by how far its water has moved.
+- **Floods**: above 85, a colony whose Outpost block is within 3 blocks of the sea's height makes a quarter less goods and spice, and
+  water splashes in its streets (particles only). Its team is told when it floods and when it dries. A Rain bringer that takes
+  a planet past 85 under a star an empire holds is felt by that empire as `city_flooded`.
+- **The sea in new land** (`Seas`): **the coast you have seen stays, and the coast you have not seen yet follows the gauge.** A chunk gets
+  its sea as its ground is laid, one block higher or lower for each 8 points water has moved from where the planet began, 6 at
+  most. It keeps that for good, saved in `primordia_seas` (v1), even if a prune throws the chunk itself away.
+  - It never moves more than a block a chunk away from land that is there, and the 8 columns beside a lower chunk keep that
+    chunk's sea. Water runs 7 blocks, so new sea can't reach old land.
+  - Chunks within reach of a landing zone, Waymark, find, camp or city always have the planet's own sea: those were placed to be dry.
+  - Only planets whose sea is water have this. Lava and ice stay as they are.
+  - Anything that needs the sea's height at a spot on a planet asks `Seas.level`, not the generator.
 
 ## Sanctuary
 
@@ -94,7 +136,7 @@ block's screen on a Living planet.
 | Command | Does |
 | --- | --- |
 | `/primordia space climate show` | This planet's gauges, rows and level |
-| `/primordia space climate set <air> <heat>` | Set the gauges |
+| `/primordia space climate set <air> <heat> [water]` | Set the gauges |
 | `/primordia space climate rows <0-3>` | Count this many rows as filled |
 | `/primordia space climate dawn [n]` | Run n dawns here now |
 | `/primordia space climate threat <raid\|blight>` | Send trouble to your nearest colony here |

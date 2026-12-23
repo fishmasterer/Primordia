@@ -29,10 +29,11 @@ import java.util.Set;
  * @param maker     whose line it belongs to ({@link Makers}), or ""
  * @param base      the module it is that maker's version of, or ""
  * @param joints    how it looks beside other modules
+ * @param room      for a cabin, the room it is ({@link RoomKind}), or null for a plain cabin
  */
 public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
                             Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base,
-                            List<Joint> joints) {
+                            List<Joint> joints, RoomKind room) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
@@ -119,10 +120,16 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             for (JsonElement b : o.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
             if (boxes.isEmpty()) throw bad("has no boxes");
             if (o.has("maker") != o.has("base")) throw bad("a maker's module needs both \"maker\" and \"base\"");
+            RoomKind room = null;
+            if (o.has("room")) {
+                if (kind != ModuleKind.CABIN) throw bad("only a cabin can be a room");
+                room = RoomKind.byId(text(o, "room", "")).orElseThrow(() -> bad("unknown room \"" + text(o, "room", "") + "\""));
+                if (shipClass.compareTo(room.least) < 0) throw bad("a " + room.title + " goes in class " + room.least + " ships or bigger");
+            }
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
                     new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
-                    text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()));
+                    text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room);
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw bad("a field is missing or of the wrong sort: " + e.getMessage());
         }

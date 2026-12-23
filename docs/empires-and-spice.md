@@ -27,6 +27,17 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
   quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
 - A colony's route can only be set to a post that buys its spice.
+- **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
+  cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
+  (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend
+  flying the owner's ship trades from that ship's hold. A purchase that won't fit is refused ("No room in the hold") and no
+  credits move; each stack is held to the game's own 64. With no ship near, the screen's rows say "Bring your ship".
+  Gifts of spice and jobs that ask for spice take it from the hold too. Collecting at the Outpost block fills the hold of
+  a ship near by, and the rest goes to pockets, since carrying is not selling. Spice can still be carried in pockets, to
+  load and unload by hand; it just isn't sold from there.
+- Spice, job freight and relics are **ship goods** (the item tag `primordia:ship_goods`). Inside a ship, any container but
+  the ship's own hold hands them back as it is closed: to the player's pockets, then the hold, then by the door. So no room
+  of chests stands in for holds.
 - The first sale of each spice pays 40 DNA. Later sales pay credits only.
 
 ## Credits
@@ -415,7 +426,7 @@ hail before can still be done, by the same acts and the same server checks; the 
 - It gives the town the **Kindling**: a belt tool every member may then fit, with 42 charges for the town, never
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
-  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: both gauges to 50 and every row of life counted, so it
+  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
   holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.

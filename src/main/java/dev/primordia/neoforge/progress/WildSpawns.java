@@ -78,7 +78,8 @@ public final class WildSpawns {
     public static Genome designFor(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome, int index) {
         if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet && !planet.recipe().life().homes().isEmpty()) {
             var here = dev.primordia.core.wild.PlanetNatives.on(planet.recipe(), dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome));
-            return designForNative(planet.recipe(), here.get(Math.floorMod(index, here.size())));
+            if (here.isEmpty()) here = dev.primordia.core.wild.PlanetNatives.of(planet.recipe());
+            if (!here.isEmpty()) return designForNative(planet.recipe(), here.get(Math.floorMod(index, here.size())));
         }
         return designFor(level.getSeed(), biomeId, biome, index);
     }

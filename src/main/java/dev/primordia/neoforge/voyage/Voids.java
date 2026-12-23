@@ -10,6 +10,9 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.fight.DropRules;
+import dev.primordia.core.voyage.fight.NpcShip;
+import dev.primordia.core.voyage.fight.NpcShips;
+import dev.primordia.core.voyage.fight.RaidRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
@@ -260,6 +263,7 @@ public final class Voids {
         Random r = random(level);
         List<CorsairEntity> out = new java.util.ArrayList<>();
         int made = 0;
+        List<ShipKind> kinds = gloam ? RaidRules.flyingPack(n, false) : RaidRules.flyingPack(n, carriesSpice(p));
         for (int i = 0; i < n; i++) {
             CorsairEntity c = CORSAIR.get().create(level);
             if (c == null) continue;
@@ -267,13 +271,19 @@ public final class Voids {
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
             if (quarry != null) c.quarry = quarry.getUUID();
-            c.fly(gloam, r);
+            c.fly(gloam, kinds.get(i), r);
             level.addFreshEntity(c);
             out.add(c);
             made++;
         }
         if (made > 0) Notify.title(p, Notify.text("voyage.corsair.title"), Notify.text("voyage.corsair.sub"));
         return out;
+    }
+
+    /** Whether a player has spice on them, which brings a raider among the Corsairs that find them. */
+    static boolean carriesSpice(ServerPlayer p) {
+        for (dev.primordia.core.voyage.Spice s : dev.primordia.core.voyage.Spice.values()) if (p.getInventory().countItem(Empires.item(s)) > 0) return true;
+        return false;
     }
 
     /** A pulse: a straight line of light from one to the other, and the hit. */
@@ -312,18 +322,85 @@ public final class Voids {
         private double orbit;
 
         private boolean gloam;
-        /** Its kind, for Spore's money drop. Corsairs met while flying are fighters (brief W). */
+        /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
+        private boolean gaveUp;
+
+        /** Its engines are stopped: it drops what it carries, as if brought down, and leaves the fight. Once. */
+        void giveUp(@Nullable ServerPlayer by) {
+            if (gaveUp || !(level() instanceof ServerLevel sl)) return;
+            gaveUp = true;
+            prey = null;
+            quarry = null;
+            for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+            if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown); // a raider gives up its stolen spice too
+            carry = 0;
+            sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.HOSTILE, 1f, 0.6f);
+            if (by != null) Notify.bar(by, Notify.Tone.NEWS, "voyage.corsair.gave_up");
+        }
+
+        public boolean gaveUp() {
+            return gaveUp;
+        }
+
+        /** Its kind and numbers, from the kind's data file (brief W). Corsairs met while flying are fighters. */
         private ShipKind kind = ShipKind.FIGHTER;
+        private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
+        /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
+        @Nullable Vec3 goal;
+        /** The ring its owners' strength is read from, for the money drop; -1 for the planet it is over. */
+        int ring = -1;
+        /** Set while a colony raid owns it: the raid decides when it goes, not boredom. */
+        boolean raiding;
+        /** Spice it stole, which it drops in a case if it is brought down. */
+        int carry;
+        @Nullable net.minecraft.world.item.Item carryItem;
+        /** The town whose spice it carries, who alone may open the case for a while. */
+        @Nullable java.util.UUID caseTown;
 
         public ShipKind kind() {
             return kind;
         }
 
-        /** Picks the ship it flies. */
+        public NpcShip spec() {
+            return spec;
+        }
+
+        /** The spice it carries, stolen from a colony. */
+        public int carry() {
+            return carry;
+        }
+
+        /** Picks the ship it flies, as a fighter. */
         void fly(boolean gloam, Random r) {
+            fly(gloam, ShipKind.FIGHTER, r);
+        }
+
+        /** Picks the ship it flies, for a kind. */
+        void fly(boolean gloam, ShipKind kind, Random r) {
+            this.kind = kind;
+            this.spec = NpcShips.of(kind);
             this.gloam = gloam;
             dress(gloam ? dev.primordia.core.voyage.ship.Yards.gloam(r) : dev.primordia.core.voyage.ship.Yards.corsair(r));
             if (gloam) setCustomName(Notify.text("voyage.corsair.gloam"));
+            else if (kind != ShipKind.FIGHTER) setCustomName(Notify.text("voyage.ship_kind." + kind.id));
+            var hp = getAttribute(Attributes.MAX_HEALTH);
+            if (hp != null) {
+                hp.setBaseValue(kindHull());
+                setHealth(kindHull());
+            }
+        }
+
+        /** A raider met in flight shadows its prey's cargo, which it can't take: a player's ship is never robbed. */
+        @Nullable
+        Entity shadowed() {
+            if (kind != ShipKind.RAIDER || raiding || goal != null || prey == null || !(level() instanceof ServerLevel sl)) return null;
+            Entity e = sl.getEntity(prey);
+            return e != null && e.isAlive() && e.level() == level() && distanceTo(e) < VoidRules.CORSAIR_LEASH ? e : null;
+        }
+
+        /** Its hull: a share of a Corsair's, by kind. */
+        float kindHull() {
+            return (float) (VoidRules.CORSAIR_HULL * spec.hull());
         }
 
         public CorsairEntity(EntityType<? extends ShipEntity> type, Level level) {
@@ -335,9 +412,9 @@ public final class Voids {
         public void onAddedToLevel() {
             super.onAddedToLevel();
             var hp = getAttribute(Attributes.MAX_HEALTH);
-            if (hp != null && hp.getBaseValue() != VoidRules.CORSAIR_HULL) {
-                hp.setBaseValue(VoidRules.CORSAIR_HULL);
-                setHealth(VoidRules.CORSAIR_HULL);
+            if (hp != null && hp.getBaseValue() != kindHull()) {
+                hp.setBaseValue(kindHull());
+                setHealth(kindHull());
             }
         }
 
@@ -365,7 +442,7 @@ public final class Voids {
         /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
         @Nullable
         LivingEntity target() {
-            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this)) return null;
+            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp || !spec.goesFor(NpcShip.Target.SHIPS)) return null;
             if (quarry != null) {
                 Entity q = sl.getEntity(quarry);
                 if (q instanceof LivingEntity l && l.isAlive() && distanceTo(q) <= VoidRules.CORSAIR_LEASH) return l;
@@ -391,12 +468,19 @@ public final class Voids {
             if (level().isClientSide || !isAlive()) return;
             LivingEntity t = target();
             Vec3 want;
-            if (t == null) want = new Vec3(0, 0.4, 0); // nothing to hunt: climb away
+            double fast = 0.55 * spec.speed();
+            Entity shadowed = t == null ? shadowed() : null;
+            Vec3 shadow = shadowed == null ? null : shadowed.position().add(8, 10, 8);
+            Vec3 to = goal != null ? goal : shadow;
+            if (t == null && to != null) {
+                Vec3 d = to.subtract(position());
+                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
+            } else if (t == null) want = new Vec3(0, 0.4, 0); // nothing to hunt: climb away
             else {
                 orbit += 0.03;
                 Vec3 spot = t.position().add(Math.cos(orbit) * VoidRules.CORSAIR_ORBIT, 6, Math.sin(orbit) * VoidRules.CORSAIR_ORBIT);
                 Vec3 d = spot.subtract(position());
-                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(0.55, d.length() * 0.1));
+                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
                 Vec3 face = t.position().subtract(position());
                 setYRot((float) (Math.toDegrees(Math.atan2(-face.x, face.z))));
                 yBodyRot = getYRot();
@@ -414,16 +498,17 @@ public final class Voids {
             if (t != null && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
                     && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
-                readyAt = sl.getGameTime() + VoidRules.CORSAIR_FIRE_TICKS;
+                readyAt = sl.getGameTime() + spec.fireTicks();
                 if (random.nextDouble() < VoidRules.CORSAIR_ACCURACY)
-                    pulse(sl, this, t, CORSAIR_TRAIL, sl.damageSources().mobAttack(this), VoidRules.CORSAIR_DAMAGE);
+                    pulse(sl, this, t, CORSAIR_TRAIL, sl.damageSources().mobAttack(this), spec.damage());
                 else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
             }
         }
 
         @Override
         protected void onSecond(ServerLevel level) {
-            if (target() == null) {
+            if (raiding) bored = 0;
+            else if (target() == null && shadowed() == null) {
                 if (++bored > VoidRules.CORSAIR_PATIENCE) discard();
             } else bored = 0;
         }
@@ -432,11 +517,12 @@ public final class Voids {
         public void die(DamageSource source) {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
-                for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+                if (!gaveUp) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
+                if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (by != null) {
                     downed(by);
-                    dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : Planets.at(sl).map(Planet::ring).orElse(1), by);
+                    dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : ring >= 0 ? ring : Planets.at(sl).map(Planet::ring).orElse(1), by);
                     Hulks.beaten(sl, this, gloam, by);
                 }
             }
@@ -785,8 +871,12 @@ public final class Voids {
     }
 
     public static CorsairEntity forTestsCorsair(ServerLevel level, BlockPos at) {
+        return forTestsShip(level, at, ShipKind.FIGHTER);
+    }
+
+    public static CorsairEntity forTestsShip(ServerLevel level, BlockPos at, ShipKind kind) {
         CorsairEntity c = CORSAIR.get().create(level);
-        c.fly(false, random(level));
+        c.fly(false, kind, random(level));
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         level.addFreshEntity(c);
         return c;

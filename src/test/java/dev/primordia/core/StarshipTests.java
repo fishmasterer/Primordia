@@ -5,6 +5,9 @@ import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.StarTravel;
 
@@ -27,6 +30,7 @@ public final class StarshipTests {
         spool();
         trips();
         routes();
+        fighting();
         System.out.println("Starship tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -108,6 +112,33 @@ public final class StarshipTests {
         check("no route to where you are", Routes.plot(g, home, home, all, reach).isEmpty());
         check("the plot only stops at stars it was given", Routes.plot(g.stars().stream().filter(s -> Set.of(home.address(), far.address()).contains(s.address())).toList(),
                 home, far, all, reach).isEmpty());
+    }
+
+    static void fighting() {
+        check("the Beam is light, the cannon and bomb slugs, the Seeker a missile, the lance EM",
+                Combat.kind(ShipPart.BEAM) == Combat.Kind.LASER && Combat.kind(ShipPart.PULSE_CANNON) == Combat.Kind.BALLISTIC
+                        && Combat.kind(ShipPart.GROUND_BOMB) == Combat.Kind.BALLISTIC && Combat.kind(ShipPart.SEEKER) == Combat.Kind.MISSILE
+                        && Combat.kind(ShipPart.STATIC_LANCE) == Combat.Kind.EM);
+        check("every belt weapon has a kind", java.util.Arrays.stream(ShipPart.values()).filter(p -> p.slot == ShipPart.Slot.BELT)
+                .filter(p -> BeltRules.tool(p).weapon()).allMatch(p -> Combat.kind(p) != Combat.Kind.PLAIN));
+        check("a Ward of 50 on 80 hull holds 40", Combat.capacity(50, 80) == 40f);
+        check("no shield module, no pool", Combat.capacity(0, 80) == 0f);
+        Combat.Hit soaked = Combat.hit(10, Combat.Kind.PLAIN, 40);
+        check("a pool takes a hit it can hold, and the hull nothing", soaked.shield() == 10 && soaked.hull() == 0 && !soaked.broke());
+        check("light is strong on shields", Combat.hit(10, Combat.Kind.LASER, 40).shield() > Combat.hit(10, Combat.Kind.BALLISTIC, 40).shield());
+        check("slugs are strong on hulls", Combat.hit(10, Combat.Kind.BALLISTIC, 0).hull() > Combat.hit(10, Combat.Kind.LASER, 0).hull());
+        Combat.Hit broke = Combat.hit(20, Combat.Kind.PLAIN, 5);
+        check("what the pool can't hold reaches the hull", broke.shield() == 5 && broke.hull() == 15 && broke.broke());
+        check("with the shield down the hull takes it all", Combat.hit(10, Combat.Kind.PLAIN, 0).hull() == 10);
+        check("EM harms neither", Combat.hit(10, Combat.Kind.EM, 40).shield() == 0 && Combat.hit(10, Combat.Kind.EM, 0).hull() == 0);
+        check("more power refills faster", Combat.refill(40, 1, 0) > Combat.refill(40, 0.5, 0) && Combat.refill(40, 1, 2) > Combat.refill(40, 1, 0));
+        check("a full-power refill takes about 12 seconds", Math.abs(40 / Combat.refill(40, 1, 0) - 12.5) < 0.01);
+        check("a small hit seldom knocks a pip out, a big one more, never over half",
+                Combat.knockChance(Combat.Kind.PLAIN, 1, 100) < Combat.knockChance(Combat.Kind.PLAIN, 20, 100) && Combat.knockChance(Combat.Kind.PLAIN, 100, 100) == 0.5);
+        check("EM always does", Combat.knockChance(Combat.Kind.EM, 0, 100) == 1);
+        check("nothing through the shield, nothing knocked", Combat.knockChance(Combat.Kind.BALLISTIC, 0, 100) == 0);
+        check("knocked pips are taken off, never below none", Combat.running(3, 1) == 2 && Combat.running(1, 3) == 0);
+        check("engines that lost all they want are stopped", Combat.stopped(2, 2) && !Combat.stopped(2, 1) && Combat.stopped(0, 1));
     }
 
     static void check(String name, boolean ok) {
