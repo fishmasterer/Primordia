@@ -260,7 +260,7 @@ public final class JournalScenes {
                     step("Trade at the market.", "At Liked it sells you its own good.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
                     step("Win every city over.", "Its people start as your allies in space.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
-                    step("Take the Waymarks' marks.", "They open the Kiln on the galaxy map.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
+                    step("Earn a Rift drive.", "Chart stars and buy it, or ally with an empire.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),

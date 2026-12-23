@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.CoreSpace;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Routes;
@@ -89,7 +90,7 @@ public final class StarshipTests {
         double reach = DriveRange.of(3);
         Star far = g.stars().stream().filter(s -> s.distance(home) > reach * 2.5 && s.distance(home) < reach * 4)
                 .min((a, b) -> Double.compare(a.distance(home), b.distance(home))).orElseThrow();
-        Optional<Routes.Route> r = Routes.plot(g, home, far, all, reach);
+        Optional<Routes.Route> r = Routes.plot(g, home, far, all, reach, 3);
         check("a star past reach has a route through known stars", r.isPresent());
         if (r.isPresent()) {
             Star prev = home;
@@ -104,14 +105,14 @@ public final class StarshipTests {
             check("it takes more than one hop", r.get().hops() > 1);
             check("the costs add up", r.get().total() == r.get().costs().stream().mapToInt(Integer::intValue).sum());
             check("a tank pays for the hops it can, in order", r.get().paidFor(0) == 0 && r.get().paidFor(r.get().total()) == r.get().hops());
-            check("the same route every time", Routes.plot(g, home, far, all, reach).equals(r));
+            check("the same route every time", Routes.plot(g, home, far, all, reach, 3).equals(r));
         }
         Map<Integer, Charting.State> onlyHome = new HashMap<>(Map.of(home.address(), Charting.State.CHARTED, far.address(), Charting.State.SEEN));
-        check("no route through stars the team doesn't know", Routes.plot(g, home, far, onlyHome, reach).isEmpty());
-        check("no route to an unknown star", Routes.plot(g, home, far, Map.of(), reach).isEmpty());
-        check("no route to where you are", Routes.plot(g, home, home, all, reach).isEmpty());
+        check("no route through stars the team doesn't know", Routes.plot(g, home, far, onlyHome, reach, 3).isEmpty());
+        check("no route to an unknown star", Routes.plot(g, home, far, Map.of(), reach, 3).isEmpty());
+        check("no route to where you are", Routes.plot(g, home, home, all, reach, 3).isEmpty());
         check("the plot only stops at stars it was given", Routes.plot(g.stars().stream().filter(s -> Set.of(home.address(), far.address()).contains(s.address())).toList(),
-                home, far, all, reach, g.coreSpace()).isEmpty());
+                home, far, all, reach, 3, g.coreSpace()).isEmpty());
         kilnTrip();
     }
 
@@ -119,11 +120,11 @@ public final class StarshipTests {
     static void kilnTrip() {
         for (int size : new int[]{Galaxy.MIN_SIZE, 300, Galaxy.MAX_SIZE}) kilnTrip(size);
         Galaxy g = Galaxy.generate(42, 300);
-        check("elsewhere a drive goes as far as ever", g.coreSpace().reach(g.home(), g.home(), 44) == 44);
+        check("elsewhere a drive goes as far as ever", g.coreSpace().reach(g.home(), g.home(), 44, 3) == 44);
     }
 
     private static void kilnTrip(int size) {
-        boolean reached = true, legs = true;
+        boolean reached = true, legs = true, leaves = true, better = true;
         int stops = 0, least = 99, most = 0, n = size > 300 ? 12 : 40;
         for (int seed = 0; seed < n; seed++) {
             Galaxy g = Galaxy.generate(seed * 7919L + 1, size);
@@ -131,21 +132,27 @@ public final class StarshipTests {
             Map<Integer, Charting.State> all = new HashMap<>();
             for (Star s : g.stars()) all.put(s.address(), Charting.State.SEEN);
             Star centre = g.role(Star.Role.CENTRE);
-            for (int drive : new int[]{3, 4}) {
-                Optional<Routes.Route> r = Routes.plot(g, g.home(), centre, all, DriveRange.of(drive));
+            check("a level 3 drive can't get to the Kiln, however it goes: " + size + "/" + seed, Routes.plot(g, g.home(), centre, all, DriveRange.of(3), 3).isEmpty());
+            Star mid = g.stars().stream().filter(x -> core.heart(x) && x.address() != centre.address()).findFirst().orElse(centre);
+            leaves &= core.reach(centre, g.home(), 44, 1) > 0 && core.reach(mid, g.home(), 44, 1) > 0;
+            for (int drive : new int[]{4, 5}) {
+                Optional<Routes.Route> r = Routes.plot(g, g.home(), centre, all, DriveRange.of(drive), drive);
                 if (r.isEmpty()) { reached = false; continue; }
                 Star prev = g.home();
                 int inside = 0;
                 for (int a : r.get().stars()) {
                     Star s = g.star(a).orElseThrow();
-                    if (core.holds(prev) || core.holds(s)) legs &= prev.distance(s) <= core.reach();
+                    if (core.holds(prev) || core.holds(s)) legs &= prev.distance(s) <= core.reach() * (drive == 5 ? CoreSpace.BEST_REACH : 1);
                     if (core.holds(s) && a != centre.address()) inside++;
                     prev = s;
                 }
-                if (drive == 3) { stops += inside; least = Math.min(least, inside); most = Math.max(most, inside); }
+                if (drive == 4) { stops += inside; least = Math.min(least, inside); most = Math.max(most, inside); }
+                else better &= r.get().total() <= 40 && inside <= most;
             }
         }
         check("the Kiln can be reached in every galaxy of " + size, reached);
+        check("any drive may leave the heart in a galaxy of " + size, leaves);
+        check("the best drive stops there no more than the rest in a galaxy of " + size, better);
         check("no drive leaps through the Gloam's space in a galaxy of " + size, legs);
         check("the way there stops at a few of the Gloam's stars in a galaxy of " + size + ", not " + least + " to " + most + ", " + stops + " over " + n, least >= 1 && most <= 5 && stops >= (size < 300 ? 1 : 2) * n); // the smallest galaxies have few stars there to stop at
     }

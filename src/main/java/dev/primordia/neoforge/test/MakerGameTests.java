@@ -193,7 +193,7 @@ public class MakerGameTests {
             standing(p, y.town, other.getKey(), 60);
             helper.assertTrue(!Empires.act(p, EmpireLand.STAR + other.getValue().home(), "licence", tool, false), "Other empires don't sell it");
             helper.assertTrue(!Empires.act(p, place, "licence", ShipPart.SEEKER.id, false), "Nor do these sell a weapon");
-            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == Yards.TOOLS.size(), "The hail screen lists them all");
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == Yards.TOOLS.size() + 2, "The hail screen lists them all, and the two drives");
             helper.assertTrue(Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 5_000 - Yards.TOOL_LICENCE, "Sold");
             helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 5_000 - Yards.TOOL_LICENCE, "Once");
             y.pay(to);
@@ -202,6 +202,83 @@ public class MakerGameTests {
             y.cleanUp();
         }
         helper.succeed();
+    }
+
+    /**
+     * The way to the heart of the galaxy (DriveLicences), as in Spore: a badge puts the drive on sale at any empire's yard,
+     * then it is bought; an ally gives it; and a team that had opened the Kiln with marks is given it at login.
+     */
+    @GameTest(template = "floor", batch = "makers_drives", timeoutTicks = 100, skyAccess = true)
+    public static void aBadgePutsTheRiftDriveOnSaleAndAnAllyGivesIt(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var rift = dev.primordia.core.voyage.DriveLicences.RIFT;
+            var seller = EmpireRealms.realms(p.server).entrySet().stream().filter(e -> Yards.tools(e.getValue().empire().trait()).isEmpty()).findFirst().orElseThrow();
+            String id = seller.getKey(), place = EmpireLand.STAR + seller.getValue().home(), drive = rift.drive().id;
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(p.server, y.town.id(), id);
+            ShipLayout to = DART.with(rift.drive());
+            y.pay(to);
+            helper.assertTrue(!y.refit(to), "Not theirs to fit yet");
+            money(p, rift.price() + 5);
+            standing(p, y.town, id, 0);
+            helper.assertTrue(!Empires.act(p, place, "licence", drive, false) && Money.balance(p) == rift.price() + 5, "Not on sale to a pilot who has charted little");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "star_charted", rift.sale());
+            helper.assertTrue(Empires.act(p, place, "licence", drive, false) && Money.balance(p) == 5, "The badge, and any empire sells it at no more than peace");
+            helper.assertTrue(Voyage.found(p).contains("ring4") && !Voyage.found(p).contains("ring5"), "The licence is theirs");
+            y.pay(to);
+            helper.assertTrue(y.refit(to) && dev.primordia.neoforge.voyage.Jumps.drive(p) == 4, "Fitted, on a first ship with its own small tank");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 2);
+            helper.assertTrue(Voyage.found(p).contains("ring5"), "Three allies give the best one for nothing");
+            dev.primordia.neoforge.voyage.Kiln.forTestsHand(p);
+            helper.assertTrue(y.ship.design().belt().contains(ShipPart.KINDLING) && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().design().belt().contains(ShipPart.KINDLING),
+                    "The forge's gift is put on the ship that stands by");
+            var rec = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow();
+            helper.assertTrue(dev.primordia.core.voyage.ship.ShipCost.refit(rec.design(), to, rec.owed()).back().isEmpty(), "And gives nothing back when it is taken off");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A save from when marks opened the Kiln: whoever's team had opened it has the drive's licence, and nobody else. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldMarksBecomeTheRiftDrivesLicence(GameTestHelper helper) {
+        java.util.UUID five = new java.util.UUID(9, 5), four = new java.util.UUID(9, 4), lit = new java.util.UUID(9, 1);
+        var old = new net.minecraft.nbt.CompoundTag();
+        var firsts = new net.minecraft.nbt.ListTag();
+        List<String> marked = List.of("primordia:hush", "primordia:selke", "primordia:scald", "primordia:brumal", "primordia:loft");
+        for (String planet : marked) {
+            firsts.add(first(five, planet));
+            if (!planet.equals("primordia:loft")) firsts.add(first(four, planet));
+        }
+        firsts.add(first(lit, "primordia:kiln"));
+        old.put("Firsts", firsts);
+        var now = dev.primordia.neoforge.save.SaveFormats.VOYAGE.upgrade(12, old).getCompound("Drives");
+        java.util.function.Function<java.util.UUID, java.util.Set<String>> finds = who -> {
+            java.util.Set<String> out = new HashSet<>();
+            now.getList(who.toString(), net.minecraft.nbt.Tag.TAG_STRING).forEach(t -> out.add(t.getAsString()));
+            return out;
+        };
+        helper.assertTrue(dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(five), "primordia:kiln", 7), "Five marks: " + finds.apply(five));
+        helper.assertTrue(!dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(four), "primordia:kiln", 7), "Four: " + finds.apply(four));
+        helper.assertTrue(dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(lit), "primordia:kiln", 7), "The Kiln itself: " + finds.apply(lit));
+        ServerPlayer p = TestPlayers.mock(helper);
+        for (String planet : marked) Voyage.Data.get(p.server).addDrive(p.getUUID(), dev.primordia.core.voyage.DriveLicences.OLD_MARK + planet);
+        dev.primordia.neoforge.voyage.Deeds.forTestsOldMarks(p);
+        helper.assertTrue(Voyage.found(p).contains("ring4"), "Given at login");
+        Voyage.forTestsForget(p.server, null, List.of(p.getUUID()));
+        helper.succeed();
+    }
+
+    private static net.minecraft.nbt.CompoundTag first(java.util.UUID who, String planet) {
+        var e = new net.minecraft.nbt.CompoundTag();
+        e.putUUID("Player", who);
+        e.putString("Planet", planet);
+        var l = new net.minecraft.nbt.ListTag();
+        for (String f : List.of(dev.primordia.core.voyage.SurveyRules.LANDED, dev.primordia.core.voyage.SurveyRules.WAYMARK)) l.add(net.minecraft.nbt.StringTag.valueOf(f));
+        e.put("Firsts", l);
+        return e;
     }
 
     /** An AI ship is a real ship with a mind (B1 step 2): a raised shield that refills, knocked engines slow it, it runs when beaten. */

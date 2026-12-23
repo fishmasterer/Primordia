@@ -63,9 +63,14 @@ public final class Money {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) act(p, msg.act(), msg.to(), msg.n()); }));
     }
 
+    /** An amount's digits with its thousands apart, as the screens write it. */
+    public static String number(int n) {
+        return String.format(java.util.Locale.ROOT, "%,d", n);
+    }
+
     /** An amount in words, for a message. */
     public static MutableComponent text(int n) {
-        return Component.translatable("primordia.ui.money.amount", n, Component.translatable("primordia.ui.money.name"));
+        return Component.translatable("primordia.ui.money.amount", number(n), Component.translatable("primordia.ui.money.name"));
     }
 
     // ---- a player's purse --------------------------------------------------------------------------------------

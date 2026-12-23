@@ -309,11 +309,11 @@ Empires (not your town) also ask for four more:
 
 | Job | Offered when | Done when | Pays |
 | --- | --- | --- | --- |
-| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 40, +8 |
-| Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 24, +7 |
-| Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
-| Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
-| Passenger | always, to the nearest of the stars an escort could go to | one of their envoys takes a free seat when a pilot flies at their home star (never on a full ship; a pilot is told once). The seat is kept for them, so no player can sit there, until the ship reaches the star and the job is done. Leaving the ship, a logout or a restart sends the envoy home and the job waits (`Ferries`, memory only) | 16, +5 |
+| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 2,000, +8 |
+| Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 1,200, +7 |
+| Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 1,000 + 200 a ring, +6; plant 900, +5; spice 3 x base + 400, +5 |
+| Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 1,200, +6 |
+| Passenger | always, to the nearest of the stars an escort could go to | one of their envoys takes a free seat when a pilot flies at their home star (never on a full ship; a pilot is told once). The seat is kept for them, so no player can sit there, until the ship reaches the star and the job is done. Leaving the ship, a logout or a restart sends the envoy home and the job waits (`Ferries`, memory only) | 800, +5 |
 
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
@@ -334,8 +334,8 @@ the town who have ships are online. Two ships count, whoever else is in the town
 
 | Job | Done when | Pays |
 | --- | --- | --- |
-| Armada (`ARMADA`, a star) | two ships of the town are at that star within 128 blocks of each other, and beat two waves of Corsairs: 2 for each ship, then 3 (one fewer each from four ships). They fight to the end. With nobody of the town left to fight for 20 seconds, or after 7 minutes, the wave draws back and comes again whole after 2 minutes | 36, +8 |
-| Sweep (`SWEEP`, `star\|star\|star`; `base` holds which are done) | at each of the three stars, in any order, two ships stay within 64 blocks of each other for 10 seconds | 28, +7 |
+| Armada (`ARMADA`, a star) | two ships of the town are at that star within 128 blocks of each other, and beat two waves of Corsairs: 2 for each ship, then 3 (one fewer each from four ships). They fight to the end. With nobody of the town left to fight for 20 seconds, or after 7 minutes, the wave draws back and comes again whole after 2 minutes | 1,800, +8 |
+| Sweep (`SWEEP`, `star\|star\|star`; `base` holds which are done) | at each of the three stars, in any order, two ships stay within 64 blocks of each other for 10 seconds | 1,400, +7 |
 
 Each wave and each star pays its part (`CrewRules.part`) at once to everyone of the town aboard those ships, and the rest
 comes with handing it in, to all who flew together in the last ten minutes. They have no deadline. Dropping one costs nothing
@@ -613,6 +613,23 @@ hail before can still be done, by the same acts and the same server checks; the 
   galaxy of 300 stars (0.49 of its radius in any), so the way to the Kiln is about 7 hops with 2 or 3 stops at their stars, 17 energy, and
   interceptors at each while at war. Spore's drives fail near the Grox the same way; the numbers are ours. Where the stars lie
   too thinly the hop is as long as it takes, so the Kiln can be reached in every galaxy. Picking it on the map plots the route.
+- **The heart** is the inner half of it, with the Kiln in the middle. A drive below level 4 makes no hop further in there; any
+  drive may leave, and home is free as ever. The level 5 drive hops 1.4 times as far there. This is the only gate to the
+  Kiln: Waymarks' marks used to be one, and now pay DNA, a badge and a relic.
+
+### Earning the last two drives (`core/voyage/DriveLicences`)
+
+As in Spore, a badge for flying about puts the drive on sale, and then you buy it. Any empire's yard sells it, at its own
+star, to a town it isn't at war with, whatever the standing. The licence is the pilot's; the drive still costs its items at the pad.
+
+| Drive | On sale at | Price | Free with |
+| --- | --- | --- | --- |
+| Rift (level 4, `ring4`) | Stargazer 2: 25 stars | 8,000 | an alliance, or Stargazer 3 (100 stars), so nobody at war with everyone is shut out |
+| Heart (level 5, `ring5`) | Stargazer 3: 100 stars | 24,000 | Common cause 2: three alliances |
+
+Each carries energy of its own (1 and 2), so a ship that flew with a level 3 drive needs no bigger tank. An alliance is the
+town's, so it gives every member the licence. A galaxy of under 200 stars in all asks for half its stars where this says 100. In worlds from before voyage data v13, a team that held five marks or had lit the
+Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
 
 - Their cordon of 5 forms at the Kiln's hearth when a town at war with them comes near. While one guard stands the
   hearth can't be used. Beaten, it stays down until the next dawn; the first time pays 150 DNA.
@@ -628,7 +645,7 @@ hail before can still be done, by the same acts and the same server checks; the 
   worlds its team brought to Living and how it dealt with the Gloam (peace, broke them, or neither), and ends one of four
   ways: gardener (3 or more Living worlds), peacemaker, breaker or wayfarer. Lines are lang keys under
   `primordia.kiln.voice.`; the rules are `core/voyage/Kindling`. Anyone who lit it hears it again at the hearth.
-- It gives the town the **Kindling**: a belt tool every member may then fit, with 42 charges for the town, never
+- It gives the town the **Kindling** (Spore's Staff of Life): it is put on the belt of the ship that stands by, if there is room, and is a belt tool every member may then fit, with 42 charges for the town, never
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
   a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
@@ -637,6 +654,8 @@ hail before can still be done, by the same acts and the same server checks; the 
   so another team's colony there loses nothing. Empires hear of it as a world raised.
 - The galaxy map's Kiln line says which town lit it first and on what day. The Gloam's rules after rekindling are as
   above. All of it is saved in `primordia_voyage` (v7, `Kiln`).
+
+- Play goes on afterwards: the tracker turns to worlds to wake, the Heart drive and the next pilot rank (`VoyageGuide.after`).
 
 ## Debug commands (operators)
 

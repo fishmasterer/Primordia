@@ -27,6 +27,13 @@ public enum ShipPart {
     WORMHOLE_KEY("wormhole_key", "Wormhole key", Slot.DRIVE, 3, -3, 0, 0, 0, 0, "ring3",
             "Level 3, and a black hole throws your ship out of its pair instead of holding it. -3 speed.",
             Hull.cost("minecraft:ender_eye", 6, "minecraft:amethyst_shard", 8, "primordia:skyanise", 4)),
+    /** The two the heart of the galaxy opens to ({@link DriveLicences}). Each has a cell of its own, so any ship that flew before still makes its longest hop. */
+    RIFT_DRIVE("rift_drive", "Rift drive", Slot.DRIVE, 4, -2, 0, 0, 1, 0, "ring4",
+            "Level 4: hops far, and is strong enough for the heart of the Gloam's space. +1 energy, -2 speed.",
+            Hull.cost("minecraft:ender_eye", 6, "minecraft:diamond", 6, "primordia:emberpepper", 4, "primordia:glowmace", 4)),
+    HEART_DRIVE("heart_drive", "Heart drive", Slot.DRIVE, 5, -3, 0, 0, 2, 0, "ring5",
+            "Level 5: hops furthest of all, and further than any other in the Gloam's space. +2 energy, -3 speed.",
+            Hull.cost("minecraft:ender_eye", 8, "minecraft:netherite_ingot", 1, "primordia:frostclove", 8, "primordia:skyanise", 8)),
     // ---- tanks: how many jumps before you recharge ----
     TANK("tank", "Tank", Slot.TANK, 0, 0, 0, 0, 0, 0, "",
             "The hull's own tank.", Hull.cost()),

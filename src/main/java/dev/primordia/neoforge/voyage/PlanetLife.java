@@ -640,7 +640,7 @@ public final class PlanetLife {
                 case APEX_GUARDS -> "voyage.life.waymark.guarded";
                 case TAKEN -> "voyage.life.waymark.taken";
                 case LAND_DEAD -> "voyage.life.waymark.dead";
-            }, planet.name(), waymarks(p), kilnNeeds());
+            }, planet.name(), waymarks(p), waymarkPlanets());
             return;
         }
         if (planet.ring() == 0) {
@@ -655,22 +655,16 @@ public final class PlanetLife {
         RelicHunt.waymark(p, id);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 60, 0.4, 1.5, 0.4, 0.05);
         level.playSound(null, pos, PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
-        Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), kilnNeeds());
-        if (waymarks(p) == kilnNeeds()) Notify.event(p, "voyage", "voyage.kiln.opened");
+        Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), waymarkPlanets());
     }
 
     // ---- the Kiln ----------------------------------------------------------------------------------------------
 
-    /** The Waymarks the last jump asks for ({@link SurveyRules#kilnNeeds}): five, or all there are while fewer are built. */
-    public static int kilnNeeds() {
+    /** How many planets have a Waymark to take the mark of. */
+    public static int waymarkPlanets() {
         int n = 0;
         for (Planet planet : Planets.all().values()) if (planet.ring() != 0 && planet.reachable() && planet.life().hasWaymark()) n++;
-        return SurveyRules.kilnNeeds(n);
-    }
-
-    /** Whether a player's team may jump to the Kiln. */
-    public static boolean kilnOpen(ServerPlayer p) {
-        return waymarks(p) >= kilnNeeds();
+        return n;
     }
 
     /** Whether anyone on this server has rekindled the Kiln: its fire burns for everyone from then on. */
@@ -711,7 +705,7 @@ public final class PlanetLife {
         Kiln.rekindled(p);
     }
 
-    /** The Waymarks a player's team holds: their own and their town's (the ending is per team). */
+    /** The Waymarks a player's team holds: their own and their town's. */
     public static int waymarks(ServerPlayer p) {
         Voyage.Data d = Voyage.Data.get(p.server);
         Set<UUID> team = new LinkedHashSet<>();
@@ -802,7 +796,7 @@ public final class PlanetLife {
                     .withLines(small(p.server, planet, recipe, d.firsts(p.getUUID(), id)))
                     .withLines(mineral(planet, recipe, d.firsts(p.getUUID(), id))));
         }
-        return new PlanetPage(out, waymarks(p), kilnNeeds());
+        return new PlanetPage(out, waymarks(p), waymarkPlanets());
     }
 
     /** How many of a planet's kinds of small find a player has come upon. */

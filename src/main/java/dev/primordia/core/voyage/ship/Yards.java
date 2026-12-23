@@ -32,6 +32,22 @@ public final class Yards {
         return TOOL_SELLERS.contains(temperament) ? TOOLS : List.of();
     }
 
+    /** Every licence an empire of this temperament has for sale by itself: its tools, and the drives every empire sells. */
+    public static List<ShipPart> goods(String temperament) {
+        List<ShipPart> out = new ArrayList<>(tools(temperament));
+        for (var l : dev.primordia.core.voyage.DriveLicences.ALL) out.add(l.drive());
+        return out;
+    }
+
+    /** Whether a part is one some empire licenses by itself, and what the licence costs. */
+    public static boolean licensed(ShipPart p) {
+        return TOOLS.contains(p) || dev.primordia.core.voyage.DriveLicences.of(p).isPresent();
+    }
+
+    public static int licencePrice(ShipPart p) {
+        return dev.primordia.core.voyage.DriveLicences.of(p).map(dev.primordia.core.voyage.DriveLicences.Licence::price).orElse(TOOL_LICENCE);
+    }
+
     private static final int CORSAIR_HULL = 0x4A3A3A, CORSAIR_TRIM = 0xB02A22, GLOAM_TRIM = 0x9A3A4A;
 
     private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;"
