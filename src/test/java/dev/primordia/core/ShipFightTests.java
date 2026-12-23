@@ -33,6 +33,7 @@ public final class ShipFightTests {
         minds();
         fightBands();
         aimedFire();
+        adrift();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -263,6 +264,39 @@ public final class ShipFightTests {
         // Aimed fire kills slower than plain fire on the same ship: half the hull damage at 70% of the rate.
         double plain = 1.0, aimed = dev.primordia.core.voyage.fight.AimRules.HULL_SHARE * dev.primordia.core.voyage.fight.AimRules.RATE;
         check("aimed fire kills slower than plain fire (" + aimed + " of the hull damage a second)", aimed < plain);
+    }
+
+    static void adrift() {
+        var R = dev.primordia.core.voyage.fight.AdriftRules.class;
+        check("adrift needs the engines out and the shield empty", dev.primordia.core.voyage.fight.AdriftRules.adrift(true, true, 0, 50)
+                && !dev.primordia.core.voyage.fight.AdriftRules.adrift(true, false, 0, 50) && !dev.primordia.core.voyage.fight.AdriftRules.adrift(true, true, 5, 50));
+        check("a destroyed ship is never adrift", !dev.primordia.core.voyage.fight.AdriftRules.adrift(true, true, 0, 0));
+        check("a ship that can't be disabled (a player's, a raid's) is never adrift", !dev.primordia.core.voyage.fight.AdriftRules.adrift(false, true, 0, 50));
+        check("adrift lasts 3 minutes", !dev.primordia.core.voyage.fight.AdriftRules.over(180 * 20 - 1) && dev.primordia.core.voyage.fight.AdriftRules.over(180 * 20));
+        check("struck: a striking kind under 40% with its shield down", dev.primordia.core.voyage.fight.AdriftRules.struck(true, 0.39, 0)
+                && !dev.primordia.core.voyage.fight.AdriftRules.struck(false, 0.39, 0) && !dev.primordia.core.voyage.fight.AdriftRules.struck(true, 0.5, 0)
+                && !dev.primordia.core.voyage.fight.AdriftRules.struck(true, 0.3, 4));
+        check("half the cargo, at least 1 of any", dev.primordia.core.voyage.fight.AdriftRules.handed(5) == 2 && dev.primordia.core.voyage.fight.AdriftRules.handed(1) == 1
+                && dev.primordia.core.voyage.fight.AdriftRules.handed(0) == 0);
+
+        var c = new dev.primordia.core.voyage.fight.AdriftRules.Claim();
+        check("nobody holds an unhit ship, and anyone may take its terms", c.holder(0).isEmpty() && c.mayTake("a", 0));
+        c.hit("a", 2, 0);
+        c.hit("b", 1, 20);
+        check("the team with the most system damage holds the claim", c.holder(40).orElse("").equals("a") && !c.mayTake("b", 40) && c.mayTake("a", 40));
+        c.hit("b", 2, 100);
+        check("a team that does more takes it over", c.holder(100).orElse("").equals("b"));
+        check("it holds 60 seconds after it last led", c.holder(100 + 30 * 20 + 60 * 20).orElse("").equals("b") && c.holder(100 + 30 * 20 + 60 * 20 + 20).isEmpty());
+        c.hit("a", 1, 10000);
+        check("old damage doesn't count once 30 seconds have passed", c.holder(10000).orElse("").equals("a"));
+
+        int[] sh = dev.primordia.core.voyage.fight.AdriftRules.split(10, 3);
+        check("the strongbox splits evenly, the rest to the first in line", sh.length == 3 && sh[0] == 4 && sh[1] == 3 && sh[2] == 3);
+        check("one player takes it all", dev.primordia.core.voyage.fight.AdriftRules.split(7, 1)[0] == 7 && dev.primordia.core.voyage.fight.AdriftRules.split(7, 0)[0] == 7);
+        var t = new dev.primordia.core.voyage.fight.AdriftRules.Terms();
+        check("terms pay once", t.take() && !t.take() && t.taken());
+        check("the claim and terms times are the design's", dev.primordia.core.voyage.fight.AdriftRules.CLAIM_WINDOW_SECONDS == 30
+                && dev.primordia.core.voyage.fight.AdriftRules.CLAIM_HOLD_SECONDS == 60 && dev.primordia.core.voyage.fight.AdriftRules.PASSAGE_SECONDS == 30 && R != null);
     }
 
     private static double mean(ShipKind k, int step) {

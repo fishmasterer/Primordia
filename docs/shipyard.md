@@ -316,7 +316,9 @@ takes a pip from their Weapons or Shield one time in three, never their Engines 
 party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
-seconds, so the Corsair job for three pays 18 credits and 6 a ring.
+seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs met while flying come one at a time on the first ring
+and at most two farther out: three fighters beat an average starter pilot at every step, so packs stay at two until
+players fly bigger ships (`VoidRules.MOST_IN_PACK`).
 
 ### Aimed fire (B1 step 3)
 
@@ -328,6 +330,30 @@ a pip from that system and does half the hull damage, and the ship's weapons fir
 (`core/voyage/fight/AimRules`). A Static lance aimed at a system takes its pip from that system instead of the
 engines. An AI ship mends knocked pips only once it has gone 6 seconds without a hit. A player's ship can be marked
 but never aimed at in its systems: it takes hits exactly as P4 says.
+
+### Adrift and terms (B1 step 4)
+
+An AI ship whose engines are out limps while its shield holds. Once its shield pool is empty too, it is adrift
+(`core/voyage/fight/AdriftRules`): it stops, stops firing, throws sparks, and settles to the ground over a planet (in
+the Deep it hangs where it is). Its knocked pips don't mend while it is adrift. After 3 minutes it mends and jumps
+away. Hull hits still count, so it can still be shot down for its loot and the money drop. Ships that can't be
+disabled give up their cargo when the Static lance stops them, as before: a ship a colony raid owns (never), and the
+Gloam's (not yet: B2 turns them on, for Gloam prizes).
+A player's ship is never adrift.
+
+The claim: the team (the player's town, or the player with no town) that did the most system damage to it in the last
+30 seconds holds it, and keeps holding it 60 seconds after its last hit leaves that window. Only the holder may take
+its terms. B2's boarding reads the same claim.
+
+Terms: when a ship goes adrift, or strikes its colours (its kind strikes, hull under 40%, shield down, nobody of its
+side near), the players who marked it, hit it last or stopped it get a chat line with two buttons: **Cargo for
+passage** or **Nothing**. Cargo for passage pays its whole strongbox, split evenly between the claiming team's players within 128 blocks of
+the ship (reason `ship_terms`), and
+drops half of its cargo in cases only the taker's town may open for a while (W's case rule). Then it leaves, and
+nothing can hit it for 30 seconds while it climbs away. Terms pay once. The buttons run `/terms <ship> take|leave`,
+which any player may use. Chat buttons can't be clicked with a controller; opening the offer from a key goes to B2.
+The server option `boarding` (default on) is read by B2; off, an adrift ship only offers
+terms.
 
 ### Money from downed ships (Spore's drop)
 

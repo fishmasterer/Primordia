@@ -1608,6 +1608,11 @@ public class ShipEntity extends LivingEntity {
 
     // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
 
+    /** Adrift (B1 step 4): only an AI ship can be. A player's ship never is. */
+    public boolean adrift() {
+        return false;
+    }
+
     /** Whether its hull was shot away and no dock has mended enough of it yet: it limps, can't fight and can't be hurt. */
     public boolean crippled() {
         return entityData.get(DATA_CRIPPLED);

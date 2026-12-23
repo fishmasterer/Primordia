@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.fight.AdriftRules;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
@@ -344,6 +345,132 @@ public final class Voids {
             return gaveUp;
         }
 
+        // ---- Adrift, the claim and terms (B1 step 4). None of it is saved: a ship met again later has mended. ----
+
+        /** The tick it went adrift, or -1. */
+        private int adriftAt = -1;
+        /** It took terms: nothing can hit it until this tick, while it leaves; -1 if it hasn't. */
+        private int passageUntil = -1;
+        /** Whether it has offered terms for this time adrift or struck. */
+        private boolean offered;
+        /** Who holds the claim on it (B2 reads it), by team: a town's id, or a player's with no town. */
+        final AdriftRules.Claim claim = new AdriftRules.Claim();
+        final AdriftRules.Terms terms = new AdriftRules.Terms();
+        /** The last player who hit it, who hears its terms. */
+        @Nullable private java.util.UUID lastBy;
+
+        /** Whether it can be disabled: never while a colony raid owns it; not yet the Gloam's (B2 step 1 turns them on). Those give up instead. */
+        public boolean canDisable() {
+            return !raiding && !gloam;
+        }
+
+        @Override
+        public boolean adrift() {
+            return adriftAt >= 0;
+        }
+
+        /** It struck its colours (its kind strikes, hull under 40%, shield down): it will hear terms. */
+        public boolean struck() {
+            return stance == ShipMind.Stance.STRIKE;
+        }
+
+        /** It took terms and is leaving, and can't be hit. */
+        public boolean leaving() {
+            return passageUntil >= 0;
+        }
+
+        /** The team that holds the claim on it now, if any. */
+        public Optional<String> claimHolder() {
+            return claim.holder(level().getGameTime());
+        }
+
+        boolean enginesOut() {
+            return dev.primordia.core.voyage.ship.Combat.stopped(powerWanted().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES),
+                    knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES));
+        }
+
+        /** Goes adrift if its engines are out and its shield is empty (4.4), and tells who marked it. Returns whether it is. */
+        boolean checkAdrift(@Nullable ServerPlayer by) {
+            if (adrift()) return true;
+            if (!(level() instanceof ServerLevel sl) || leaving() || gaveUp || isDeadOrDying()
+                    || !AdriftRules.adrift(canDisable(), enginesOut(), wardUp() ? shieldPool() : 0, getHealth())) return false;
+            adriftAt = tickCount;
+            stance = ShipMind.Stance.STRIKE;
+            charging = 0;
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
+            sl.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2f, 0.7f);
+            offerTerms(sl, by, "voyage.adrift.now");
+            return true;
+        }
+
+        /** Tells who marked it, who hit it last and the one who stopped it that it will hear terms, with the buttons. */
+        void offerTerms(ServerLevel sl, @Nullable ServerPlayer by, String key) {
+            if (offered || terms.taken()) return;
+            offered = true;
+            java.util.Set<ServerPlayer> to = new java.util.LinkedHashSet<>(Marks.markedBy(sl, this));
+            if (by != null) to.add(by);
+            if (lastBy != null && sl.getPlayerByUUID(lastBy) instanceof ServerPlayer last) to.add(last);
+            for (ServerPlayer p : to) {
+                if (p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) continue;
+                Notify.chat(p, Notify.Tone.NEWS, key, getDisplayName());
+                p.sendSystemMessage(Component.empty()
+                        .append(termsButton("voyage.terms.take", "/terms " + getUUID() + " take", "voyage.terms.take_hover"))
+                        .append(Component.literal("  "))
+                        .append(termsButton("voyage.terms.leave", "/terms " + getUUID() + " leave", "voyage.terms.leave_hover")));
+            }
+        }
+
+        /**
+         * Cargo for passage (4.6): it pays its whole strongbox to the player's purse, and drops half its cargo in a case
+         * only their team may open for a while (W's case rule). Then it leaves, and can't be hit while it does. Once.
+         */
+        public boolean takeTerms(ServerPlayer p) {
+            if (!(level() instanceof ServerLevel sl)) return false;
+            if (terms.taken() || leaving() || !isAlive() || !(adrift() || struck()) || p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) {
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.none");
+                return false;
+            }
+            if (!claim.mayTake(team(p), sl.getGameTime())) {
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.claimed");
+                return false;
+            }
+            if (!terms.take()) return false;
+            int box = DropRules.strongbox(kind, step(), random(sl));
+            // Split between the claiming team's players near the ship (design 4.9), the taker first in line.
+            String team = team(p);
+            List<ServerPlayer> crew = new ArrayList<>(List.of(p));
+            for (ServerPlayer o : sl.players())
+                if (o != p && o.isAlive() && distanceTo(o) <= AdriftRules.SHARE_RANGE && team(o).equals(team)) crew.add(o);
+            int[] shares = AdriftRules.split(box, crew.size());
+            for (int i = 0; i < crew.size(); i++) {
+                if (shares[i] > 0) Money.earn(crew.get(i), shares[i], TERMS_REASON);
+                if (crew.get(i) != p) Notify.bar(crew.get(i), Notify.Tone.NEWS, "voyage.terms.share", getDisplayName(), Money.text(shares[i]));
+            }
+            java.util.UUID town = dev.primordia.neoforge.civ.Towns.teamTown(p).map(t -> t.id()).orElse(null);
+            for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet())
+                ColonyThreats.dropCase(sl, position(), stack(e.getKey(), 1).getItem(), AdriftRules.handed(e.getValue()), town);
+            if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, AdriftRules.handed(carry), caseTown);
+            carry = 0;
+            gaveUp = true; // nothing more to drop, and it fights no more
+            prey = null;
+            quarry = null;
+            adriftAt = -1;
+            passageUntil = tickCount + AdriftRules.PASSAGE_SECONDS * 20;
+            Notify.chat(p, Notify.Tone.NEWS, "voyage.terms.taken", getDisplayName(), Money.text(box));
+            sl.playSound(null, blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.HOSTILE, 1f, 0.6f);
+            return true;
+        }
+
+        /** The team that does system damage, for the claim: the player's town, else the player. */
+        static String team(ServerPlayer p) {
+            return dev.primordia.neoforge.civ.Towns.teamTown(p).map(t -> t.id().toString()).orElse(p.getUUID().toString());
+        }
+
+        @Override
+        public boolean isInvulnerableTo(DamageSource source) {
+            return leaving() || super.isInvulnerableTo(source);
+        }
+
         /** Its kind and numbers, from the kind's data file (brief W). Corsairs met while flying are fighters. */
         private ShipKind kind = ShipKind.FIGHTER;
         private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
@@ -469,7 +596,7 @@ public final class Voids {
         /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
         @Nullable
         LivingEntity target() {
-            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp || !spec.goesFor(NpcShip.Target.SHIPS)) return null;
+            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp || adrift() || !spec.goesFor(NpcShip.Target.SHIPS)) return null;
             if (quarry != null) {
                 Entity q = sl.getEntity(quarry);
                 if (q instanceof LivingEntity l && l.isAlive() && distanceTo(q) <= VoidRules.CORSAIR_LEASH) return l;
@@ -493,6 +620,15 @@ public final class Voids {
         @Override
         public void travel(Vec3 input) {
             if (level().isClientSide || !isAlive()) return;
+            if (adrift() || leaving()) {
+                // Adrift it stops; over a planet it settles as a hulk does, in the Deep it hangs where it is (4.4).
+                // With terms taken it climbs away under its own power.
+                Vec3 d = leaving() ? new Vec3(0, 0.5, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.4))
+                        : Planets.at(level()).isPresent() && !onGround() ? new Vec3(0, -0.15, 0) : Vec3.ZERO;
+                setDeltaMovement(getDeltaMovement().lerp(d, 0.1));
+                move(MoverType.SELF, getDeltaMovement());
+                return;
+            }
             LivingEntity t = target();
             Vec3 want;
             // Knocked-out engines slow it, and with them all out it drifts where it is (P4).
@@ -563,6 +699,24 @@ public final class Voids {
 
         @Override
         public boolean hurt(DamageSource source, float amount) {
+            int was = knockedPips();
+            boolean hit = fight(source, amount);
+            if (hit && source.getEntity() instanceof ServerPlayer by) {
+                lastBy = by.getUUID();
+                int now = knockedPips();
+                if (now > was) claim.hit(team(by), now - was, level().getGameTime()); // the claim counts system damage
+                checkAdrift(by);
+            }
+            return hit;
+        }
+
+        private int knockedPips() {
+            int n = 0;
+            for (var sys : dev.primordia.core.voyage.ship.PowerSystem.values()) n += knocked(sys);
+            return n;
+        }
+
+        private boolean fight(DamageSource source, float amount) {
             // Aimed fire (4.2): at a system, a hit past the shield always takes a pip from it and does half to the hull.
             var aim = Marks.aimOf(source.getEntity(), this);
             var sys = aim.system().orElse(null);
@@ -582,7 +736,8 @@ public final class Voids {
         /** An AI ship mends a knocked pip only once it has been quiet a while (4.2). */
         @Override
         void mendKnocks(boolean station) {
-            if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
+            if (adrift()) delayKnocks(20); // adrift, nothing mends until its time is up
+            else if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
             else super.mendKnocks(station);
         }
 
@@ -591,6 +746,17 @@ public final class Voids {
             var SH = dev.primordia.core.voyage.ship.PowerSystem.SHIELD;
             var WE = dev.primordia.core.voyage.ship.PowerSystem.WEAPONS;
             var DR = dev.primordia.core.voyage.ship.PowerSystem.DRIVE;
+            if (leaving() && tickCount >= passageUntil || adrift() && AdriftRules.over(tickCount - adriftAt)) {
+                // Its passage is over, or its time adrift: it mends and jumps away.
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
+                discard();
+                return;
+            }
+            if (adrift()) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 6, 1, 0.5, 1, 0.2);
+                return;
+            }
+            if (leaving()) return;
             // A raised shield refills once it has been quiet, if its Shield system has a pip (4.2).
             if (wardUp() && tickCount - lastHit >= dev.primordia.core.voyage.ship.Combat.SHIELD_CALM_SECONDS * 20 && running().of(SH) > 0 && shieldPool() < shieldMax())
                 setShieldPool(shieldPool() + dev.primordia.core.voyage.ship.Combat.refill(shieldMax(), 1, 0));
@@ -609,6 +775,7 @@ public final class Voids {
             if (next != ShipMind.Stance.RUN) spooled = 0;
             stance = next;
             favour(ShipMind.favours(next));
+            if (next == ShipMind.Stance.STRIKE) offerTerms(level, null, "voyage.adrift.struck"); // struck: it will hear terms
         }
 
         /** Moves one spare pip to a system, from whichever has the most, if the ship can have that sharing. */
@@ -622,9 +789,10 @@ public final class Voids {
 
         @Override
         protected void onSecond(ServerLevel level) {
+            checkAdrift(null);
             think(level);
             if (isRemoved()) return;
-            if (raiding) bored = 0;
+            if (raiding || adrift() || leaving()) bored = 0;
             else if (target() == null && shadowed() == null) {
                 if (++bored > VoidRules.CORSAIR_PATIENCE) discard();
             } else bored = 0;
@@ -651,6 +819,45 @@ public final class Voids {
 
         @Override
         public void readAdditionalSaveData(CompoundTag tag) {}
+    }
+
+    /** The purse reason for a strongbox handed over for passage. */
+    public static final String TERMS_REASON = "ship_terms";
+
+    /** A small clickable word in chat that runs a command. */
+    static net.minecraft.network.chat.MutableComponent termsButton(String key, String command, String hoverKey) {
+        return Component.literal("[").append(Notify.text(key)).append("]").withStyle(net.minecraft.network.chat.Style.EMPTY
+                .withColor(net.minecraft.ChatFormatting.AQUA)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, command))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Notify.text(hoverKey))));
+    }
+
+    /** {@code /terms <ship> take|leave}: what the buttons on an adrift or struck ship's offer run. Any player. */
+    static int terms(ServerPlayer p, String id, boolean take) {
+        java.util.UUID u;
+        try {
+            u = java.util.UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+        if (!(p.serverLevel().getEntity(u) instanceof CorsairEntity c) || !c.isAlive()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.gone");
+            return 0;
+        }
+        if (!take) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.left");
+            return 1;
+        }
+        return c.takeTerms(p) ? 1 : 0;
+    }
+
+    /** Whether boarding is on (B2 reads it); off, an adrift ship only offers terms. */
+    public static boolean boarding() {
+        try {
+            return dev.primordia.neoforge.PrimordiaConfig.BOARDING.get();
+        } catch (IllegalStateException e) {
+            return true; // the config isn't loaded (tests)
+        }
     }
 
     /** Set by tests in place of each kind's chance of a money drop, or null. */
@@ -794,6 +1001,9 @@ public final class Voids {
             new String[]{"space help", "this list"});
 
     static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("terms").then(Commands.argument("ship", StringArgumentType.word())
+                .then(Commands.literal("take").executes(c -> terms(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "ship"), true)))
+                .then(Commands.literal("leave").executes(c -> terms(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "ship"), false)))));
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("space")
                         .then(Commands.literal("help").executes(c -> {
@@ -989,6 +1199,22 @@ public final class Voids {
 
     public static CorsairEntity forTestsCorsair(ServerLevel level, BlockPos at) {
         return forTestsShip(level, at, ShipKind.FIGHTER);
+    }
+
+    /** Empties a ship's shield pool. */
+    public static void forTestsEmptyShield(ShipEntity s) {
+        s.setShieldPool(0);
+    }
+
+    /** Puts a ship in a colony raid, which can't be disabled: it gives up instead of going adrift. */
+    public static void forTestsRaiding(CorsairEntity c) {
+        c.raiding = true;
+    }
+
+    /** One second of its life: adrift checks, then its mind. */
+    public static void forTestsSecond(CorsairEntity c) {
+        c.tickCount += 20;
+        c.onSecond((ServerLevel) c.level());
     }
 
     /** One second of a ship's mind, as its tick would run it. */
