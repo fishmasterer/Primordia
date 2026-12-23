@@ -9,7 +9,7 @@
   "gives": {"hull": 5, "belt": 1},
   "gun": {"tool": "beam", "energy": 10, "cooldown": 16, "range": 21, "damage": 9.2},
   "cost": {"minecraft:iron_block": 6, "minecraft:diamond": 3, "minecraft:amethyst_shard": 16, "minecraft:redstone": 16},
-  "unlock": "rank7",
+  "unlock": "rank9",
   "size": [1, 1, 2],
   "join": ["back", "left", "right", "up", "down"],
   "open": "front",

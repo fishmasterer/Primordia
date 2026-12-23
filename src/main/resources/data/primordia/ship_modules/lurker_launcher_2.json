@@ -9,7 +9,7 @@
   "gives": {"hull": 1, "belt": 1},
   "gun": {"tool": "seeker", "energy": 16, "cooldown": 100, "range": 43, "damage": 13.5},
   "cost": {"minecraft:iron_ingot": 10, "minecraft:gunpowder": 8, "minecraft:ender_pearl": 1},
-  "unlock": "rank6",
+  "unlock": "rank5",
   "join": ["back", "left", "right", "up", "down"],
   "open": "front",
   "skin": {"hull": "8A9286", "trim": "4E5A48", "engine": "2E332C", "glow": "B8FF7A"},

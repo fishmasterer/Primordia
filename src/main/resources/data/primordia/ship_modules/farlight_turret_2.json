@@ -9,7 +9,7 @@
   "gives": {"hull": 3, "turret": 1},
   "gun": {"tool": "beam", "energy": 3, "cooldown": 30, "range": 32, "damage": 2.5},
   "cost": {"minecraft:iron_ingot": 18, "minecraft:diamond": 1, "minecraft:amethyst_shard": 12, "minecraft:redstone": 12, "minecraft:observer": 1},
-  "unlock": "rank9",
+  "unlock": "rank8",
   "join": ["down", "back", "left", "right", "front"],
   "open": "up",
   "skin": {"hull": "F0F0F4", "trim": "5A7AC8", "engine": "444C62", "glow": "8AB8FF"},
