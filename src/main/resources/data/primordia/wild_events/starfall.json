@@ -1,0 +1,11 @@
+{
+  "kind": "starfall",
+  "check_minutes": 1,
+  "chance": 0.06,
+  "duration_seconds": 90,
+  "cooldown_days": 1,
+  "time": "night",
+  "weather": "clear",
+  "where": { "sky": true },
+  "stages": ["creature", "tribe", "civilization", "voyage"]
+}
