@@ -500,6 +500,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.shotFeedback(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseAbilityPayload.TYPE, dev.primordia.neoforge.network.UseAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.GiveUpPayload.TYPE, dev.primordia.neoforge.network.GiveUpPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.GiveUpPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,

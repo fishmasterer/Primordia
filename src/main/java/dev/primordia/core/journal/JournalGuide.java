@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost");
+            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost", "giveup");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -215,7 +215,8 @@ public final class JournalGuide {
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
             new Page("downed", "Going down", List.of(
                     "With a teammate close by, or a Loyal packmate that stands over you, a blow that would kill you knocks you down instead. You have a short while.",
-                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. If not, or if you leave the game, you die.",
+                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. Within 16 blocks of a Nest you may use, you get up by yourself in 10 seconds.",
+                    "If the whole team is down with nobody to help, you all die. Leaving the game while down is a death too. To give up, hold [key:giveup] for two seconds.",
                     "When you die, you come back at your Nest as your species.")),
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",

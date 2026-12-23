@@ -143,6 +143,9 @@ public final class CompanionRules {
     /** Share of max health an ally that got up on its own comes back with. */
     public static final double SELF_RECOVER_HEALTH = 0.25;
 
+    /** A downed player this close to a Nest they may use gets up after this long, whatever is hunting them. */
+    public static final int DOWNED_NEST_RANGE = 16, DOWNED_NEST_TICKS = 10 * 20;
+
     /** Befriended creatures that can follow you at once. */
     public static final int MAX_PACK = 3;
 

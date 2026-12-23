@@ -65,6 +65,8 @@ public final class Forms {
     public static final double TEAMMATE_RANGE = 64;
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> downed = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a downed player's count, reset by a restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Boolean>> guarded = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: downed players a packmate stands over
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> byNest = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: ticks until a downed player by a Nest gets up
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> recentMeals = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: recent meals for the full-belly rule
 
     public static void register() {
@@ -79,6 +81,7 @@ public final class Forms {
         NeoForge.EVENT_BUS.addListener(Forms::finishEating);
         NeoForge.EVENT_BUS.addListener(Forms::equipmentChanged);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, Forms::death);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Forms::fell);
         NeoForge.EVENT_BUS.addListener(Forms::interact);
         NeoForge.EVENT_BUS.addListener(Forms::loggedOut);
         NeoForge.EVENT_BUS.addListener(Forms::breakSpeed);
@@ -204,7 +207,7 @@ public final class Forms {
 
     private static void respawned(PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
-            downed.get().remove(p.getUUID());
+            clearDowned(p);
             applyStats(p);
             // Vanilla filled the new player's health before the body's extra hearts were on.
             if (!e.isEndConquered()) p.setHealth(p.getMaxHealth());
@@ -235,7 +238,7 @@ public final class Forms {
 
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
         // Like a downed player who disconnects in Apex Legends or Fortnite: leaving while down counts as dying.
-        if (downed.get().remove(e.getEntity().getUUID()) != null) e.getEntity().getPersistentData().putBoolean(LEFT_DOWNED, true);
+        if (clearDowned(e.getEntity())) e.getEntity().getPersistentData().putBoolean(LEFT_DOWNED, true);
         recentMeals.get().remove(e.getEntity().getUUID());
     }
 
@@ -352,20 +355,21 @@ public final class Forms {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         UUID uuid = p.getUUID();
         if (downed.get().containsKey(uuid)) {
+            if (p.tickCount % 10 == 0 && guarded.get().containsKey(uuid) && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) {
+                guarded.get().remove(uuid);
+                if (guardianLost(p)) return;
+            }
+            if (nestTick(p)) return;
             // Forgiving downs (0.25): the clock stops while an ally stands with you.
             boolean held = allyHolding(p);
             int left = downed.get().get(uuid) - (held ? 0 : 1);
             if (left <= 0 && !threatened(p)) {
                 getUpAlone(p); // nobody came, but nothing is hunting you either
             } else if (left <= 0) {
-                downed.get().remove(uuid);
-                sync(p);
-                p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
+                dieDowned(p);
             } else {
                 downed.get().put(uuid, left);
-                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
-                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
-                p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
+                weaken(p);
                 // Every second, so the count reads as a clock; it says so when an ally beside you is holding it.
                 if (p.tickCount % 20 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
                         ? "You're down. A teammate can swim up to you to revive you (" : "You're down. A teammate can feed you to revive you (")
@@ -499,21 +503,116 @@ public final class Forms {
     /** True if a teammate of this player is online and close enough to come and help. */
     static boolean teammateNearby(ServerPlayer p) {
         return !p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(TEAMMATE_RANGE),
-                o -> o != p && o.isAlive() && !isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o)).isEmpty();
+                o -> o != p && o.isAlive() && !o.isSpectator() && !isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o)).isEmpty();
     }
 
-    /** True if a teammate of this player is lying downed within reviving range. */
-    static boolean downedTeammateNearby(ServerPlayer p) {
-        return !p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(TEAMMATE_RANGE),
-                o -> o != p && o.isAlive() && isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o)).isEmpty();
+    /** The teammates of this player lying downed within reviving range. */
+    private static java.util.List<ServerPlayer> downedTeammates(ServerPlayer p) {
+        return p.level().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(TEAMMATE_RANGE),
+                o -> o != p && o.isAlive() && isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o));
+    }
+
+    /** True if a teammate can still come: one standing close by, or a downed one about to get up by themselves. */
+    private static boolean helpNearby(ServerPlayer p) {
+        return teammateNearby(p) || downedTeammates(p).stream().anyMatch(Forms::recovering);
+    }
+
+    /** The last one standing fell: the teammates lying downed near {@code p} whom nobody can get up any more die too. */
+    private static void fallTogether(ServerPlayer p) {
+        java.util.List<ServerPlayer> lost = downedTeammates(p).stream()
+                .filter(o -> !recovering(o) && !helpNearby(o)).toList();
+        for (ServerPlayer o : lost) {
+            Notify.alert(o, "form.forms.team_fell");
+            dieDowned(o);
+        }
+    }
+
+    /** A death that wasn't put off by going down. One who was already down had no part in keeping the others alive. */
+    private static void fell(LivingDeathEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && !isDowned(p)) fallTogether(p);
+    }
+
+    /** The packmate standing over {@code p} is gone. Returns true if that was the team's last hope and they all die. */
+    private static boolean guardianLost(ServerPlayer p) {
+        if (downedTeammates(p).isEmpty() || atNest(p) || helpNearby(p)) return false;
+        fallTogether(p);
+        Notify.alert(p, "form.forms.team_fell");
+        dieDowned(p);
+        return true;
+    }
+
+    /** Ends a downed player's wait with their death. They count as downed until it is done, so {@link #fell} skips them. */
+    private static void dieDowned(ServerPlayer p) {
+        p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
+        clearDowned(p);
+        sync(p);
+    }
+
+    /** Forgets that a player was downed. Returns whether they were. */
+    private static boolean clearDowned(Player p) {
+        guarded.get().remove(p.getUUID());
+        byNest.get().remove(p.getUUID());
+        return downed.get().remove(p.getUUID()) != null;
+    }
+
+    /** True if a Nest this player may use is close enough to get them back up. */
+    private static boolean atNest(ServerPlayer p) {
+        return dev.primordia.neoforge.tribe.Tribes.usableNestNear(p, p.serverLevel(), p.blockPosition(), CompanionRules.DOWNED_NEST_RANGE).isPresent();
+    }
+
+    /** True if this downed player is about to get up without a teammate: by a Nest, or with a packmate standing over them. */
+    private static boolean recovering(ServerPlayer p) {
+        return dev.primordia.neoforge.entity.BondFights.isStoodOver(p) || atNest(p);
+    }
+
+    /** By a Nest a downed player gets up after a short rest, and their clock waits. Returns true while there; leaving starts it over. */
+    private static boolean nestTick(ServerPlayer p) {
+        UUID id = p.getUUID();
+        if (p.tickCount % 10 == 0) {
+            if (atNest(p)) byNest.get().putIfAbsent(id, CompanionRules.DOWNED_NEST_TICKS);
+            else byNest.get().remove(id);
+        }
+        Integer left = byNest.get().get(id);
+        if (left == null) return false;
+        if (left <= 1) {
+            getUp(p, CompanionRules.REVIVE_HEALTH);
+            Notify.event(p, "creature", "form.forms.got_up_by_nest");
+            return true;
+        }
+        byNest.get().put(id, left - 1);
+        weaken(p);
+        if (p.tickCount % 20 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p))
+            p.displayClientMessage(Notify.text("form.forms.down_by_nest", (left + 18) / 20).withStyle(ChatFormatting.GREEN), true);
+        return true;
+    }
+
+    /** Keeps a downed player slow and harmless; lapses by itself soon after they are up. */
+    private static void weaken(ServerPlayer p) {
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
+    }
+
+    private static void getUp(ServerPlayer p, double health) {
+        clearDowned(p);
+        p.setHealth(Math.max(1, p.getMaxHealth() * (float) health));
+        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        p.removeEffect(MobEffects.WEAKNESS);
+        p.removeEffect(MobEffects.DIG_SLOWDOWN);
+        sync(p);
+    }
+
+    /** A downed player held the give up key: they die now instead of waiting for the clock. */
+    public static void giveUp(ServerPlayer p) {
+        if (isDowned(p) && p.isAlive()) dieDowned(p);
     }
 
     private static void death(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p) || isDowned(p)) return;
         if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        // A teammate lying downed close by counts too: the last one standing goes down beside them instead of dying
-        // while they stay down. With nobody left to revive, both clocks run; both get up if nothing is hunting them.
-        boolean team = teammateNearby(p) || downedTeammateNearby(p);
+        // Going down needs someone who can get you up. The last one standing dies, and the downed ones with them (see fell).
+        // By a Nest they go down with the others instead, since the Nest gets them back up to help.
+        boolean team = helpNearby(p) || !downedTeammates(p).isEmpty() && atNest(p);
         // Alone: a Loyal pack creature close by may stand over you instead (once per in-game day).
         var guardian = team ? java.util.Optional.<CreatureEntity>empty() : dev.primordia.neoforge.entity.BondFights.standOver(p);
         if (!team && guardian.isEmpty()) return;
@@ -521,6 +620,7 @@ public final class Forms {
         p.setHealth(1);
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
         guardian.ifPresent(c -> c.standOver(p));
+        if (guardian.isPresent()) guarded.get().put(p.getUUID(), true);
         downed.get().put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
         dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
@@ -551,23 +651,13 @@ public final class Forms {
 
     public static void revive(ServerPlayer p, net.minecraft.world.entity.LivingEntity by) {
         dev.primordia.neoforge.entity.BossThreat.gotUp(by, p);
-        downed.get().remove(p.getUUID());
-        p.setHealth(p.getMaxHealth() * (float) CompanionRules.REVIVE_HEALTH);
-        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        p.removeEffect(MobEffects.WEAKNESS);
-        p.removeEffect(MobEffects.DIG_SLOWDOWN);
-        sync(p);
+        getUp(p, CompanionRules.REVIVE_HEALTH);
         Notify.event(p, "creature", "form.forms.revived_by", by.getName().getString());
     }
 
     /** The clock ran out somewhere safe: the player gets up by themselves, weaker than a revive leaves them. */
     static void getUpAlone(ServerPlayer p) {
-        downed.get().remove(p.getUUID());
-        p.setHealth(Math.max(1, p.getMaxHealth() * (float) CompanionRules.SELF_RECOVER_HEALTH));
-        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        p.removeEffect(MobEffects.WEAKNESS);
-        p.removeEffect(MobEffects.DIG_SLOWDOWN);
-        sync(p);
+        getUp(p, CompanionRules.SELF_RECOVER_HEALTH);
         Notify.event(p, "creature", "form.forms.got_up_alone");
     }
 
