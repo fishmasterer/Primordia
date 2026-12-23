@@ -1268,6 +1268,7 @@ public final class Empires {
         if (pleas) Talks.pleas(server, events);
         for (EmpirePolitics.Event ev : events) {
             addNews(server, ev);
+            if (ev.kind() == EmpirePolitics.Kind.RAID_WON || ev.kind() == EmpirePolitics.Kind.RAID_HELD) EmpireDeals.struck(server, ev.a(), ev.planet(), ev.kind() == EmpirePolitics.Kind.RAID_WON);
             String a = get(ev.a()).map(Empire::name).orElse(ev.a()), b = get(ev.b()).map(Empire::name).orElse(ev.b());
             switch (ev.kind()) {
                 case WAR -> {

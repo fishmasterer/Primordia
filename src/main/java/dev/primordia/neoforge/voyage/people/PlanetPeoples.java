@@ -131,7 +131,7 @@ public final class PlanetPeoples {
         String planet = level.dimension().location().toString();
         Optional<PlanetPeople> have = of(level.getServer(), planet);
         if (have.isPresent()) return have;
-        Optional<PlanetPeople> made = PeopleRules.found(level.recipe());
+        Optional<PlanetPeople> made = PeopleRules.found(level.recipe()).or(() -> EmpireCities.found(level));
         made.ifPresent(p -> put(level.getServer(), p));
         return made;
     }

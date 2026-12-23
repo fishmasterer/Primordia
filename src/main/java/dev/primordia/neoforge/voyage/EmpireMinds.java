@@ -254,6 +254,7 @@ public final class EmpireMinds {
      */
     static boolean raidColony(MinecraftServer server, String raider, UUID town, int star) {
         if (EmpireHails.online(server, town).isEmpty() || !PrimordiaConfig.RAIDS.get() || server.getWorldData().getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (Empires.get(raider).filter(e -> dev.primordia.core.voyage.EmpireRules.raidsColonies(e.trait())).isEmpty()) return false;
         long today = WorldClock.day(server);
         var g = Galaxies.galaxy(server);
         for (Outpost o : new TreeMap<>(Voyage.Data.get(server).outposts(town)).values()) {
@@ -283,6 +284,13 @@ public final class EmpireMinds {
         Relations.data(server).setDirty();
         Empires.happened(server, events);
         return true;
+    }
+
+    /** Every ship of a raid was shot down: it has failed, and is settled now. */
+    static void raidFails(MinecraftServer server, EmpireTurns.Raid raid) {
+        EmpirePolitics.Event e = EmpireTurns.settleRaid(world(server), raid, false, WorldClock.day(server));
+        EmpireRealms.Data.get(server).setDirty();
+        Empires.happened(server, List.of(e));
     }
 
     /** Whether {@link #raid} would raid this empire's star now (a town's colony star aside), so a price can be refused before it is paid. */

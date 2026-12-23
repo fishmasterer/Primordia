@@ -62,6 +62,11 @@ public final class PlanetChanges {
         return chunk.getExistingData(MARK).orElse(UNTOUCHED);
     }
 
+    /** Whether anything has been changed in a loaded chunk of a planet. */
+    public static boolean changedHere(LevelChunk chunk) {
+        return mark(chunk) == CHANGED;
+    }
+
     /** What a saved chunk says about itself, or -1 for a chunk from before there were marks. */
     static int saved(CompoundTag chunk) {
         CompoundTag all = chunk.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);

@@ -86,6 +86,8 @@ recap card at each stage change.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
 - Empires' own ships are `Voids.CorsairEntity`s of the type `empire_ship` (`corsair()` is false, `empire()` names whose);
   `voyage/EmpireFleets` makes them near players and never saves them. Anything that fires by itself asks `hostileTo(player)`.
+- An empire's own cities are a planet people's cities (`PlanetPeoplesData`) that `voyage/people/EmpireCities` founds and `voyage/StarWars` ties to who
+  holds the star. Every way a star passes to a town goes through `EmpireRealms.give`, which hands the cities over.
 - What Spore reads the player's level for goes through `core/voyage/fight/RankScale` with `Deeds.rankAround(player)` (the highest rank of
   the town's members in the same world) or `Deeds.topRank`. Don't scale a fight by ring, party size or ship.
 - `Climate.water()` is what a planet shows; `ownWater()` is what is saved. Only air and heat set a level.

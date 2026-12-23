@@ -19,7 +19,7 @@ import java.util.TreeMap;
 import java.util.function.ToIntFunction;
 
 /**
- * Who holds which star, and what wars do to it each dawn: in a war, a border star changes hands every second day. A home star never changes hands between empires. The Gloam hold their seventh and
+ * Who holds which star, and what wars do to it each dawn: in a war, a border star changes hands every second day. A home star never changes hands between empires, though a town can take it. The Gloam hold their seventh and
  * are never on this map. A holder is an empire id, or {@link #TOWN} and a town's id. Pure: it moves the map it is
  * given and says what happened.
  */
@@ -65,10 +65,10 @@ public final class EmpireLand {
         return land;
     }
 
-    /** Drops holders that are gone (a datapack took an empire away) and gives every empire its home star. */
+    /** Drops holders that are gone (a datapack took an empire away) and gives every empire its home star, unless a town has taken it. */
     public static void mend(Map<String, EmpireGen.Realm> realms, Map<Integer, String> land) {
         land.values().removeIf(h -> !h.startsWith(TOWN) && !realms.containsKey(h));
-        realms.values().forEach(r -> land.put(r.home(), r.id()));
+        realms.values().forEach(r -> land.compute(r.home(), (star, h) -> h != null && h.startsWith(TOWN) ? h : r.id()));
     }
 
     /** The stars one holder has, by address. */

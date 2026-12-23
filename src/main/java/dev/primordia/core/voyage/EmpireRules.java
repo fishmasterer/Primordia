@@ -140,6 +140,11 @@ public final class EmpireRules {
     /** What an Uber Turret costs (Spore: 750,000). */
     public static final int UBER_TURRET = fromSpore(750_000);
 
+    /** Whether an empire of this temperament raids the colonies of a town it is at war with: in Spore Traders and Diplomats never do. */
+    public static boolean raidsColonies(String trait) {
+        return !trait.equals("trader") && !trait.equals("envoy");
+    }
+
     /** Whether an empire of this temperament sells Monoliths: those who collect and those who build. */
     public static boolean sellsMonoliths(String trait) {
         return trait.equals("scholar") || trait.equals("builder");

@@ -310,6 +310,10 @@ public final class JournalScenes {
                     step("Ally at 70.", "An ally lends you a ship.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
                     step("Buy a star along a pact.", "Your stars are never taken.", you(Spot.LEFT), item("minecraft:nether_star", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Beat three war parties.", "Then they cede a star.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("star_war", List.of(
+                    step("At war, bomb their cities.", "Until the white flag goes up.", you(Spot.LEFT), item("minecraft:tnt", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Hold your fire 10 seconds.", "Then the city is your town's.", you(Spot.LEFT), item("minecraft:white_banner", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Take every city there.", "The star is your town's.", you(Spot.LEFT), item("minecraft:nether_star", Spot.ABOVE_MID)))),
             new Scene("raiders", List.of(
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),

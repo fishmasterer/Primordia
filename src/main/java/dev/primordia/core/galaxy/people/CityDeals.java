@@ -349,6 +349,17 @@ public final class CityDeals {
         return c.withBook(c.book().withTribute(team, new CityBook.Tribute(TRIBUTE_DAWNS, day)));
     }
 
+    /** An empire's city taken by a town: it is the town's for good, and pays it every dawn. */
+    public static City keeps(City c, String team, long day) {
+        return c.withBook(c.book().withTribute(team, new CityBook.Tribute(CityBook.FOREVER, day)));
+    }
+
+    /** An empire's city destroyed: its rows are laid again as a ruin, and nobody is left in it. */
+    public static City ruined(City c) {
+        City out = c.with(0, 0, 0, 0).withBook(c.book().ruined());
+        return out.started() ? out.builtTo(out.y(), 0) : out;
+    }
+
     /** A dawn's tribute: what each team is paid, and the cities after. */
     public record Paid(Cities cities, Map<String, Integer> pay) {}
 
@@ -364,7 +375,7 @@ public final class CityDeals {
                 CityBook.Tribute t = e.getValue();
                 if (!online.contains(team) || t.paid() >= day) continue;
                 pay.merge(team, tribute(c), Integer::sum);
-                int left = t.left() - 1;
+                int left = t.left() == CityBook.FOREVER ? CityBook.FOREVER : t.left() - 1;
                 all = all.city(c.index(), x -> left <= 0
                         ? x.withBook(x.book().withTribute(team, null)).remember(team, PeopleMemory.TAKEN, day)
                         : x.withBook(x.book().withTribute(team, new CityBook.Tribute(left, day))));

@@ -12,6 +12,7 @@ import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
+import dev.primordia.core.voyage.fight.StarWar;
 import dev.primordia.core.voyage.ship.ShipClass;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public final class ShipFightTests {
     public static void main(String[] args) {
         kinds();
         fleets();
+        starWar();
         dropChances();
         dropSizes();
         dropGrowsWithStrengthOnly();
@@ -41,6 +43,31 @@ public final class ShipFightTests {
         boarding();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Taking a star: bombs, the white flag, sparing or destroying a city, and an empire that gives up. */
+    static void starWar() {
+        var town = dev.primordia.core.civ.CitySize.TOWN;
+        var city = dev.primordia.core.civ.CitySize.CITY;
+        StarWar.Siege s = new StarWar.Siege();
+        int n = 0;
+        while (s.bomb("a", town, 1, n) == StarWar.Hit.HURT) n++;
+        check("a town gives up at its last bomb", n + 1 == StarWar.bombs(town, 1) && s.flag().equals("a"));
+        check("not won while the smoke is fresh", !s.won(n + StarWar.HOLD_SECONDS - 1) && s.won(n + StarWar.HOLD_SECONDS));
+        check("nobody else's bombs fall on it then", s.bomb("b", town, 1, n + 1) == StarWar.Hit.ANOTHERS && s.won(n + StarWar.HOLD_SECONDS));
+        check("a bomb under the flag starts the wait again", s.bomb("a", town, 1, n + 5) == StarWar.Hit.UNDER_FLAG && !s.won(n + StarWar.HOLD_SECONDS) && s.won(n + 5 + StarWar.HOLD_SECONDS));
+        for (int i = 2; i < StarWar.razes(town); i++) check("it stands yet", s.bomb("a", town, 1, n + 5 + i) == StarWar.Hit.UNDER_FLAG);
+        check("and then it is destroyed", s.bomb("a", town, 1, n + 12) == StarWar.Hit.DESTROYED);
+
+        StarWar.Siege two = new StarWar.Siege();
+        for (int i = 0; i < 6; i++) { two.bomb("a", town, 1, i); two.bomb("b", town, 1, i); }
+        check("two towns' bombs are counted apart", two.flag().isEmpty() && two.worn("a", town, 1) == 0.75);
+        two.knock(2, 5);
+        check("an engine is out for half a minute", !two.stands(2, 34) && two.stands(2, 35) && two.stands(1, 6));
+        check("left alone, a city mends", !two.quiet(64) && two.quiet(65) && two.worn("a", town, 1) == 0);
+        check("a walled city takes more, and more by rank", StarWar.bombs(city, 1) > StarWar.bombs(town, 1) && StarWar.bombs(city, 10) == 22 && StarWar.bombs(town, 10) == 13);
+        check("half a bought star's cities stay", StarWar.kept(1) == 1 && StarWar.kept(2) == 1 && StarWar.kept(3) == 2);
+        check("an empire gives up only when it has lost as much as it has left", StarWar.givesUp(2, 3) == 0 && StarWar.givesUp(3, 3) == 0.5 && StarWar.givesUp(9, 1) == 0.9 && StarWar.givesUp(4, 0) == 0);
     }
 
     /** The empires' own ships: who they fight, how many there are, and the merchants' timetable. */

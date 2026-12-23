@@ -906,6 +906,11 @@ public final class CityVisits {
             Notify.bar(pl, Notify.Tone.DANGER, "voyage.people.assault_on", c.name());
             return Optional.of(false);
         }
+        // An empire's city, or one a town took from it, is fought for from the air.
+        if (c.book().owner().isPresent() || EmpireCities.holder(server, PlanetPeoples.of(server, planet).orElseThrow(), c).isPresent()) {
+            Notify.bar(pl, Notify.Tone.NOTE, "voyage.star_war.no_banner", c.name());
+            return Optional.of(false);
+        }
         Optional<CityDeals.NoAssault> no = CityDeals.assaultRefusal(c, team, (a, b) -> PeopleDeals.atWar(server, a, b));
         if (no.isEmpty() && otherColony(server, planet, town.get().id())) {
             Notify.bar(pl, Notify.Tone.DANGER, "voyage.people.assault_colony", c.name());
