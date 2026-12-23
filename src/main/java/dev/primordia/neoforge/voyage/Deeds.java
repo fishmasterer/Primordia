@@ -183,7 +183,7 @@ public final class Deeds {
         if (v.drives(p.getUUID()).contains(rift)) return;
         Set<String> team = new LinkedHashSet<>(v.drives(p.getUUID()));
         Voyage.town(p).ifPresent(t -> dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t).forEach(m -> team.addAll(v.drives(m))));
-        if (!dev.primordia.core.voyage.DriveLicences.hadOpened(team, "primordia:kiln")) return;
+        if (!dev.primordia.core.voyage.DriveLicences.hadOpened(team, "primordia:kiln", PlanetLife.waymarkPlanets())) return;
         v.addDrive(p.getUUID(), rift);
         Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.old_marks");
     }
@@ -196,6 +196,15 @@ public final class Deeds {
             if (l.given(now)) Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.given", l.drive().title);
             else if (l.onSale(now) && !l.onSale(was)) Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.on_sale", l.drive().title, dev.primordia.neoforge.money.Money.text(l.price()));
         }
+    }
+
+    /** An alliance is the town's: what it gave this pilot it gives the members who aren't on, who may miss it while it stands. */
+    private static void shareDrives(ServerPlayer p, Town town) {
+        int tier = tier(p.server, p.getUUID(), DeedEvent.ALLIANCE);
+        Voyage.Data v = Voyage.Data.get(p.server);
+        for (UUID m : dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, town))
+            if (!m.equals(p.getUUID()) && p.server.getPlayerList().getPlayer(m) == null)
+                for (var l : dev.primordia.core.voyage.DriveLicences.ALL) if (tier >= l.allies()) v.addDrive(m, l.drive().unlock);
     }
 
     /** An ally taught them its ways (Spore's change of archetype): they are this now, and keep the stage powers they have. */
@@ -328,8 +337,11 @@ public final class Deeds {
             }
             int kept = Sanctuaries.of(p.server, town).map(dev.primordia.core.voyage.Sanctuary::counted).orElse(0);
             for (int n = 1; n <= kept; n++) any |= add(p, DeedEvent.SANCTUARY_SPECIES, String.valueOf(n), 1);
+            boolean allied = false;
             for (String empire : EmpireRealms.everyone(p.server).keySet())
-                if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) any |= add(p, DeedEvent.ALLIANCE, empire, 1);
+                if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) allied |= add(p, DeedEvent.ALLIANCE, empire, 1);
+            if (allied) Voyage.town(p).ifPresent(t -> shareDrives(p, t));
+            any |= allied;
             Standing.settleFit(p.server, town);
         }
         if (any) settled(p);

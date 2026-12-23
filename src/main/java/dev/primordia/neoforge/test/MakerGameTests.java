@@ -233,6 +233,8 @@ public class MakerGameTests {
             dev.primordia.neoforge.voyage.Kiln.forTestsHand(p);
             helper.assertTrue(y.ship.design().belt().contains(ShipPart.KINDLING) && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().design().belt().contains(ShipPart.KINDLING),
                     "The forge's gift is put on the ship that stands by");
+            var rec = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow();
+            helper.assertTrue(dev.primordia.core.voyage.ship.ShipCost.refit(rec.design(), to, rec.owed()).back().isEmpty(), "And gives nothing back when it is taken off");
         } finally {
             y.cleanUp();
         }
@@ -258,9 +260,9 @@ public class MakerGameTests {
             now.getList(who.toString(), net.minecraft.nbt.Tag.TAG_STRING).forEach(t -> out.add(t.getAsString()));
             return out;
         };
-        helper.assertTrue(dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(five), "primordia:kiln"), "Five marks: " + finds.apply(five));
-        helper.assertTrue(!dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(four), "primordia:kiln"), "Four: " + finds.apply(four));
-        helper.assertTrue(dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(lit), "primordia:kiln"), "The Kiln itself: " + finds.apply(lit));
+        helper.assertTrue(dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(five), "primordia:kiln", 7), "Five marks: " + finds.apply(five));
+        helper.assertTrue(!dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(four), "primordia:kiln", 7), "Four: " + finds.apply(four));
+        helper.assertTrue(dev.primordia.core.voyage.DriveLicences.hadOpened(finds.apply(lit), "primordia:kiln", 7), "The Kiln itself: " + finds.apply(lit));
         ServerPlayer p = TestPlayers.mock(helper);
         for (String planet : marked) Voyage.Data.get(p.server).addDrive(p.getUUID(), dev.primordia.core.voyage.DriveLicences.OLD_MARK + planet);
         dev.primordia.neoforge.voyage.Deeds.forTestsOldMarks(p);

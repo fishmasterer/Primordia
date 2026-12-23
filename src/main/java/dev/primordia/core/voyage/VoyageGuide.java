@@ -23,8 +23,8 @@ public final class VoyageGuide {
     /** At most this many next steps at once. */
     public static final int MAX_STEPS = 3;
 
-    /** How far a pilot is toward the Rift drive ({@link DriveLicences}). */
-    public enum Rift { FAR, ON_SALE, LICENSED, FITTED }
+    /** How far a pilot is toward the Rift drive ({@link DriveLicences}). At war with every empire, nobody will sell it. */
+    public enum Rift { FAR, ON_SALE, AT_WAR, LICENSED, FITTED }
 
     /**
      * What the guide needs to know, counted for the whole team.
@@ -109,6 +109,7 @@ public final class VoyageGuide {
         return switch (s.rift()) {
             case FAR -> new Goal("Earn a Rift drive to reach the Kiln: chart " + rift.stars() + " stars, or ally with an empire", Math.min(s.stars(), rift.stars()), rift.stars());
             case ON_SALE -> new Goal("Buy the Rift drive's licence: hail an empire at its star and see its Shipyard", 0, 1);
+            case AT_WAR -> new Goal("Earn a Rift drive: make peace with an empire that will sell it, or chart 100 stars", Math.min(s.stars(), 100), 100);
             case LICENSED -> new Goal("Fit a Rift drive in the Shipyard: the heart of the galaxy opens to nothing weaker", 0, 1);
             case FITTED -> new Goal("Rekindle the Kiln: warp star by star through the Gloam's space to the centre", 0, 1);
         };

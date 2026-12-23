@@ -1456,10 +1456,15 @@ public final class VoyageTests {
         check("three alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4", "ring5")));
         check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("3 alliances"));
         Set<String> old = new java.util.HashSet<>(Set.of("ring2", "landed:primordia:hush", "oldmark:primordia:hush", "oldmark:primordia:selke", "oldmark:primordia:scald", "oldmark:primordia:brumal"));
-        check("four old marks weren't enough", !dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln"));
+        check("four old marks weren't enough", !dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
         old.add("oldmark:primordia:loft");
-        check("five were", dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln"));
-        check("and so was lighting it", dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of("oldmark:primordia:kiln"), "primordia:kiln"));
+        check("five were", dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
+        check("or all there were, in a world with fewer", dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of("oldmark:a", "oldmark:b"), "primordia:kiln", 2)
+                && !dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of(), "primordia:kiln", 0));
+        check("a very small galaxy asks for half its stars, any other for a hundred", dev.primordia.core.voyage.DriveLicences.lastStars(100) == 50
+                && dev.primordia.core.voyage.DriveLicences.lastStars(300) == 100
+                && rift.given(dev.primordia.core.voyage.DriveLicences.tiers(tiers.apply(2, 0), 50, 50)) && !rift.given(dev.primordia.core.voyage.DriveLicences.tiers(tiers.apply(2, 0), 49, 50)));
+        check("and so was lighting it", dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of("oldmark:primordia:kiln"), "primordia:kiln", 7));
     }
 
     static void check(String name, boolean ok) {

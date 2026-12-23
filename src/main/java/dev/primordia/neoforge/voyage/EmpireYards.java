@@ -56,6 +56,12 @@ public final class EmpireYards {
         return money < licencePrice(p, v) ? Optional.of("no_money") : Optional.empty();
     }
 
+    /** Whether any empire would sell this player's town a drive: one it isn't at war with. */
+    static boolean anySeller(ServerPlayer p) {
+        UUID town = Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(null);
+        return town == null || EmpireRealms.realms(p.server).keySet().stream().anyMatch(id -> Empires.relation(p.server, town, id).stance() != Stance.WAR);
+    }
+
     /** Why a tool's licence can't be bought here, or empty. A tool asks for less standing than the maker's modules do. */
     private static Optional<String> tool(ServerPlayer p, UUID town, String place, String empireId, ShipPart t, Set<String> found, int money) {
         if (ShipRules.available(t, found)) return Optional.of("yard_had");
@@ -64,7 +70,7 @@ public final class EmpireYards {
         if (r.stance() == Stance.WAR) return Optional.of("not_now");
         // A drive asks for a badge and not for standing, as in Spore: anyone not at war will sell it.
         var drive = dev.primordia.core.voyage.DriveLicences.of(t);
-        if (drive.isPresent() && !drive.get().onSale(b -> Deeds.tier(p.server, p.getUUID(), b))) return Optional.of("yard_badge_" + drive.get().sale());
+        if (drive.isPresent() && !drive.get().onSale(Voyage.driveTiers(p.server, p.getUUID()))) return Optional.of("yard_badge_" + drive.get().sale());
         if (drive.isEmpty() && r.meter() < Yards.TOOL_STANDING) return Optional.of("yard_standing");
         return money < Yards.licencePrice(t) ? Optional.of("no_money") : Optional.empty();
     }

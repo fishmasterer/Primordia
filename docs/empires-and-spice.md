@@ -624,7 +624,7 @@ star, to a town it isn't at war with, whatever the standing. The licence is the 
 | Heart (level 5, `ring5`) | Stargazer 3: 100 stars | 480 | Common cause 2: three alliances |
 
 Each carries energy of its own (1 and 2), so a ship that flew with a level 3 drive needs no bigger tank. An alliance is the
-town's, so it gives every member the licence. In worlds from before voyage data v13, a team that held five marks or had lit the
+town's, so it gives every member the licence. A galaxy of under 200 stars in all asks for half its stars where this says 100. In worlds from before voyage data v13, a team that held five marks or had lit the
 Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
 
 - Their cordon of 5 forms at the Kiln's hearth when a town at war with them comes near. While one guard stands the

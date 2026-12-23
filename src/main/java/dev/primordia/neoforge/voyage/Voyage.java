@@ -460,7 +460,14 @@ public final class Voyage {
         var rift = dev.primordia.core.voyage.DriveLicences.RIFT;
         return Jumps.drive(p) >= rift.drive().ring ? dev.primordia.core.voyage.VoyageGuide.Rift.FITTED
                 : ShipRules.available(rift.drive(), found(p)) ? dev.primordia.core.voyage.VoyageGuide.Rift.LICENSED
-                : rift.onSale(b -> Deeds.tier(p.server, p.getUUID(), b)) ? dev.primordia.core.voyage.VoyageGuide.Rift.ON_SALE : dev.primordia.core.voyage.VoyageGuide.Rift.FAR;
+                : !rift.onSale(driveTiers(p.server, p.getUUID())) ? dev.primordia.core.voyage.VoyageGuide.Rift.FAR
+                : EmpireYards.anySeller(p) ? dev.primordia.core.voyage.VoyageGuide.Rift.ON_SALE : dev.primordia.core.voyage.VoyageGuide.Rift.AT_WAR;
+    }
+
+    /** Someone's badge tiers, as the furthest drives' licences read them. */
+    static java.util.function.ToIntFunction<String> driveTiers(MinecraftServer server, UUID who) {
+        return dev.primordia.core.voyage.DriveLicences.tiers(b -> Deeds.tier(server, who, b), Deeds.count(server, who, dev.primordia.api.event.DeedEvent.STAR_CHARTED),
+                dev.primordia.core.voyage.DriveLicences.lastStars(Galaxies.galaxy(server).size()));
     }
 
     /** The Voyage stage's pinned line: the Kiln. */
@@ -596,7 +603,7 @@ public final class Voyage {
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith("rank") && dev.primordia.core.voyage.Ranks.allowsTool(rank, t.id)) out.add(t.unlock);
         java.util.function.ToIntFunction<String> tier = badge -> dev.primordia.neoforge.voyage.Deeds.tier(server, who, badge);
-        out.addAll(dev.primordia.core.voyage.DriveLicences.given(tier));
+        out.addAll(dev.primordia.core.voyage.DriveLicences.given(driveTiers(server, who)));
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith(dev.primordia.core.voyage.ToolBadges.UNLOCK) && dev.primordia.core.voyage.ToolBadges.open(t.id, tier)) out.add(t.unlock);
         return out;

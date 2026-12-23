@@ -825,6 +825,8 @@ public final class JournalTests {
         var met = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 1, 1, 1, 1, 1, 0, 1, 1, dev.primordia.core.voyage.VoyageGuide.Rift.FAR, 0, 1, false);
         var metSteps = dev.primordia.core.voyage.VoyageGuide.steps(met);
         check("met an empire: a job, then the drive for the Kiln", metSteps.get(0).text().startsWith("Do a job") && metSteps.get(1).text().startsWith("Earn a Rift drive") && metSteps.get(1).need() == 25);
+        var shunned = dev.primordia.core.voyage.VoyageGuide.steps(new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 2, 3, 9, 1, 2, 4, 1, 30, 30, dev.primordia.core.voyage.VoyageGuide.Rift.AT_WAR, 0, 1, false)).get(0);
+        check("at war with every empire: peace, or the stars", shunned.text().contains("make peace") && shunned.have() == 30 && shunned.need() == 100);
         var marks = new dev.primordia.core.voyage.VoyageGuide.State(true, true, false, 1, 3, 9, 1, 2, 4, 1, 3, 3, dev.primordia.core.voyage.VoyageGuide.Rift.FITTED, 0, 1, false);
         check("the Rift drive fitted: the Kiln", dev.primordia.core.voyage.VoyageGuide.steps(marks).get(0).text().contains("Kiln")
                 && dev.primordia.core.voyage.VoyageGuide.stageGoal(marks).orElseThrow().text().contains("rekindle it"));

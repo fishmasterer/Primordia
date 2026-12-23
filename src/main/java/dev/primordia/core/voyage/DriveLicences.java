@@ -52,6 +52,16 @@ public final class DriveLicences {
         return ALL.stream().filter(l -> l.drive() == p).findFirst();
     }
 
+    /** The stars that count as Stargazer's last tier here: a galaxy with few hasn't a hundred to chart. */
+    public static int lastStars(int galaxySize) {
+        return Math.min(Badges.get(STARS).orElseThrow().tiers().get(2), galaxySize / 2);
+    }
+
+    /** Badge tiers as the drives read them: {@code stars} charted, against {@link #lastStars}. */
+    public static ToIntFunction<String> tiers(ToIntFunction<String> tier, int stars, int lastStars) {
+        return b -> b.equals(STARS) && stars >= lastStars ? 3 : tier.applyAsInt(b);
+    }
+
     /** The finds these badge tiers give. */
     public static Set<String> given(ToIntFunction<String> tier) {
         Set<String> out = new LinkedHashSet<>();
@@ -68,11 +78,11 @@ public final class DriveLicences {
 
     /** What a pilot's marks from then are kept as among their finds, with the planet's id after it. */
     public static final String OLD_MARK = "oldmark:";
-    /** The marks that opened the Kiln. */
+    /** The marks that opened the Kiln, or every one there was in a world with fewer. */
     public static final int OLD_NEED = 5;
 
     /** Whether a team that had these finds between them had opened the Kiln, or lit it: they have the Rift drive's licence. */
-    public static boolean hadOpened(Set<String> teamFinds, String kiln) {
-        return teamFinds.contains(OLD_MARK + kiln) || teamFinds.stream().filter(f -> f.startsWith(OLD_MARK)).count() >= OLD_NEED;
+    public static boolean hadOpened(Set<String> teamFinds, String kiln, int waymarkPlanets) {
+        return teamFinds.contains(OLD_MARK + kiln) || teamFinds.stream().filter(f -> f.startsWith(OLD_MARK)).count() >= Math.max(1, Math.min(OLD_NEED, waymarkPlanets));
     }
 }

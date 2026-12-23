@@ -158,7 +158,10 @@ public final class Kiln {
             Notify.chat(p, Notify.Tone.HINT, "voyage.kindling.full");
             return;
         }
-        d.putShip(rec.withDesign(with));
+        // Nobody paid for it, so the ship owes what it is made of, and taking it off gives nothing back.
+        java.util.Map<String, Integer> owed = new java.util.LinkedHashMap<>(rec.owed());
+        dev.primordia.core.voyage.ShipPart.KINDLING.cost.forEach((k, n) -> owed.merge(k, n, Integer::sum));
+        d.putShip(rec.withDesign(with).withOwed(owed));
         body.refit(with);
         Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.fitted");
     }
