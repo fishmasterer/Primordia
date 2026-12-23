@@ -340,6 +340,14 @@ public final class Climates {
         }
     }
 
+    /** A planet drops one level, as when a sick colony world loses a species (Sicknesses): its climate falls back with it. */
+    static void dropLevel(MinecraftServer server, String planetId) {
+        World w = world(server, planetId);
+        if (w.stage == TerraRules.Stage.BARREN) return;
+        w.climate = w.climate.fellTo(w.stage.ordinal() - 1);
+        settle(server, w);
+    }
+
     static void tell(MinecraftServer server, String planetId, Notify.Tone tone, String key, Object... args) {
         Notify.chatAll(server, settlers(server, planetId), tone, key, args);
     }

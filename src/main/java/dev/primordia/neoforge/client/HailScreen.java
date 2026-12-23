@@ -636,7 +636,15 @@ public class HailScreen extends Screen {
         if (j == null) return "";
         String name = j.kind() == EmpireJob.Kind.DELIVER ? Spice.byId(j.target()).map(HailScreen::spiceName).orElse(j.target()) : t.getString("Name");
         if (j.kind().hunt()) return Tidepool.tr("voyage.job." + j.kind().id, j.clues().size(), name);
-        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name);
+        if (j.kind() == EmpireJob.Kind.BRING) { // a plant or spice is named here, in the player's language
+            String[] parts = j.target().split("\\|", -1);
+            if (parts.length > 1 && parts[0].equals("spice")) name = Spice.byId(parts[1]).map(HailScreen::spiceName).orElse(name);
+            else if (parts.length > 1 && parts[0].equals("plant")) {
+                var id = net.minecraft.resources.ResourceLocation.tryParse(parts[1]);
+                if (id != null) name = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription().getString();
+            }
+        }
+        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name, t.getString("Where"));
     }
 
     @Override

@@ -54,7 +54,7 @@ public class GalaxyMapScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
     /** The side panel: its size, and the room inside its edge. */
     private static final int SIDE_W = 150, SIDE_H = 212, EDGE = 11, LISTED = 4;
-    private static final int GOLD = 0xFFF2C14E, INK = 0xFF12263E, DIM = 0xFF5F7FA2, GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A, TEAL = 0xFF7FE3D4;
+    private static final int GOLD = 0xFFF2C14E, INK = 0xFF12263E, DIM = 0xFF5F7FA2, GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A, TEAL = 0xFF7FE3D4, SICK = 0x7FE05A;
     /** Where your own world sits on its orbit, out of the way of its neighbours. */
     private static final int HOME_ANGLE = 215;
     /** How far off the camera stands beside a star, the nearest the wheel takes it, and where a star's system ends. */
@@ -66,7 +66,7 @@ public class GalaxyMapScreen extends Screen {
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
-    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people) {
+    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people, String sick) {
         boolean charted() {
             return !name.isEmpty();
         }
@@ -186,7 +186,7 @@ public class GalaxyMapScreen extends Screen {
         for (Tag t : galaxy.getList("Stars", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
             stars.put(e.getInt("Address"), new Dot(e.getInt("Address"), e.getDouble("X"), e.getDouble("Y"), Star.Kind.byId(e.getString("Kind")), e.getString("Role"),
-                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day"), e.getBoolean("People")));
+                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day"), e.getBoolean("People"), e.getString("Sick")));
         }
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
@@ -201,7 +201,7 @@ public class GalaxyMapScreen extends Screen {
         if (hunt >= hunts.size()) hunt = -1;
         dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
-        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false));
+        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false, ""));
     }
 
     /**
@@ -869,6 +869,7 @@ public class GalaxyMapScreen extends Screen {
             space.glow(x, y, r * 1.4, 0xFFFFFF, bright);
             // A people seen there: a small warm spark below the star, like a fire seen from far off.
             if (d.people) space.glow(x + r * 2.2, y + r * 2.2, Math.max(1.1, r * 0.7), PEOPLE_SPARK, bright);
+            if (!d.sick.isEmpty()) space.glow(x + r * 2.6, y - r * 2.6, 2.2, SICK, 0.6 + 0.4 * Math.sin(blink * 3)); // a planet there is sick
             if (d.kind == Star.Kind.BINARY && r > 1.6) {
                 space.glow(x + r * 1.9, y - r * 0.9, r * 1.7, 0xF08A6A, bright);
                 space.glow(x + r * 1.9, y - r * 0.9, r * 0.8, 0xFFFFFF, bright);
@@ -1163,6 +1164,7 @@ public class GalaxyMapScreen extends Screen {
         if (d.charted() || n > 0) y = wrap(g, n == 0 ? Tidepool.tr("voyage.chart.no_planets") : Tidepool.tr("voyage.chart.planet_count", n), x, y, w, T.muted());
         if (owner(d).isPresent()) y = wrap(g, Tidepool.tr("voyage.chart.held_by", owner(d).get().name()), x, y, w, T.text());
         if (d.role.equals(Star.Role.CENTRE.id)) y = marks(g, x, y);
+        if (!d.sick.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.sick", d.sick), x, y, w, SICK | 0xFF000000);
         if (!d.by.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.charted_by", d.by, d.day), x, y, w, T.muted());
         if (star != at) {
             double far = stars.get(at).distance(d);
