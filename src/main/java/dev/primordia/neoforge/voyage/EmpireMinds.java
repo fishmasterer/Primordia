@@ -233,9 +233,9 @@ public final class EmpireMinds {
             case OFFER -> { Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
             case FRIENDLY -> { Talks.callTown(server, town, id, Calls.Kind.FRIENDLY, "", 0); yield true; }
             case DEMAND -> {
-                // Tribute is demanded once. Until deals land (brief H), the demand comes as a warning call.
+                // Tribute is demanded once (brief H2): a war-minded empire asks a sum; any other only warns.
                 d.marks.put(demand, today);
-                Talks.callTown(server, town, id, Calls.Kind.WARNING, "tribute", 0);
+                if (!EmpireDeals.demand(server, town, id, e)) Talks.callTown(server, town, id, Calls.Kind.WARNING, "", 0);
                 yield true;
             }
             case DECLARE -> Empires.theyDeclare(server, town, id, e);
@@ -273,7 +273,7 @@ public final class EmpireMinds {
      * whether one was made.
      */
     public static boolean raid(MinecraftServer server, String raider, int star) {
-        if (Empires.get(raider).isEmpty()) return false;
+        if (!raidable(server, raider, star)) return false;
         EmpireTurns.World w = world(server);
         String victim = w.holder(star);
         if (victim == null || victim.equals(raider)) return false;
@@ -284,6 +284,16 @@ public final class EmpireMinds {
         Relations.data(server).setDirty();
         Empires.happened(server, events);
         return true;
+    }
+
+    /** Whether {@link #raid} would raid this empire's star now (a town's colony star aside), so a price can be refused before it is paid. */
+    static boolean raidable(MinecraftServer server, String raider, int star) {
+        if (Empires.get(raider).isEmpty()) return false;
+        EmpireTurns.World w = world(server);
+        String victim = w.holder(star);
+        if (victim == null || victim.equals(raider)) return false;
+        if (EmpireMind.town(victim)) return true;
+        return Empires.get(victim).isPresent() && !w.raw(star);
     }
 
     // ---- what is told of them ---------------------------------------------------------------------------------

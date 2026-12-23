@@ -80,6 +80,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Bunk room | 2 | the pad | two bunks | 2 bunks for crew each |
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
+| Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
 
 Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
 Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.

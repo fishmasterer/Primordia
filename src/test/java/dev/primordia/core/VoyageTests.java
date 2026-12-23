@@ -946,7 +946,7 @@ public final class VoyageTests {
                 java.util.function.ToIntFunction<String> n = k -> ((Double) m.get(k)).intValue();
                 all.put(f.getFileName().toString().replace(".json", ""), new dev.primordia.core.voyage.Temperament((String) m.get("name"), (Boolean) m.get("common"),
                         n.applyAsInt("start"), (Double) m.get("gifts"), n.applyAsInt("drift"), n.applyAsInt("war_at"), n.applyAsInt("declares_at"), (Boolean) m.get("fights"),
-                        (Boolean) m.get("brokers"), n.applyAsInt("bored_after"), strings(m.get("cools")), likes, strings(m.get("titles")), (String) m.get("blurb")));
+                        (Boolean) m.get("brokers"), Boolean.TRUE.equals(m.get("demands")), n.applyAsInt("bored_after"), strings(m.get("cools")), likes, strings(m.get("titles")), (String) m.get("blurb")));
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

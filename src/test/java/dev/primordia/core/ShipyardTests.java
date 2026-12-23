@@ -989,6 +989,37 @@ public final class ShipyardTests {
         check(h.id + "'s legs fold away above the shut doors: " + lowestLeg + " over " + lowestDoor, doorsUp[1] > doorsDown[1] + 1 && lowestLeg >= lowestDoor);
     }
 
+    /**
+     * Seen from outside, the pilot is under the glass: the biggest body drawn in the seat, from a player's feet below it, has
+     * the cockpit's hull or glass over it all along its length, and none of it is out of the cell.
+     */
+    private static void pilotsUnderGlass() {
+        for (var e : Modules.all().entrySet()) {
+            ModuleVariant v = e.getValue();
+            if (v.kind() != ModuleKind.COCKPIT) continue;
+            ShipLayout l = ShipLayout.empty("Seat").place(new ShipLayout.Placed(e.getKey(), 0, 0, 0));
+            ShipMesh.Model m = ShipMesh.model(l);
+            double[] seat = m.seats()[0];
+            double x = seat[0] * 16 - m.origin()[0], feet = (seat[1] - 0.6) * 16 - m.origin()[1], z = seat[2] * 16 - m.origin()[2];
+            double top = feet + SteerRules.HIGH * 16, half = SteerRules.LONG * 8, side = SteerRules.WIDE * 8;
+            boolean covered = z - half >= -2 && z + half <= ShipLayout.PIXELS + 2;
+            String gap = "";
+            for (double at = z - half; at <= z + half; at += 1) for (double across : new double[]{x - side * 0.5, x, x + side * 0.5}) {
+                double over = 0;
+                for (ShipMesh.Box small : v.boxes()) {
+                    ShipMesh.Box b = small.scaled();
+                    if (b.mat() == ShipMesh.Mat.FLAME || b.moves() != ShipMesh.Moves.STILL) continue;
+                    if (across >= b.x0() && across <= b.x1() && at >= b.z0() && at <= b.z1()) over = Math.max(over, b.y1());
+                }
+                if (over < top) {
+                    covered = false;
+                    gap = "at " + at + ", " + across + ": " + over + " under " + top;
+                }
+            }
+            check(e.getKey() + "'s pilot is under its glass " + gap, covered);
+        }
+    }
+
     private static boolean throwsBad(String box) {
         try {
             ModuleVariant.read(com.google.gson.JsonParser.parseString("{\"kind\": \"cell\", \"mass\": 1, \"join\": [\"up\"], \"boxes\": [" + box + "]}"));
@@ -1545,6 +1576,20 @@ public final class ShipyardTests {
             check(h + ": a third bunk room is too many", FlightCheck.of(withRoom(home, "bunk_room"), all).stream().anyMatch(i -> i.code() == Code.TOO_MANY && i.text().contains("bunk room")));
             check(h + ": the crew's numbers say what each room does", ShipReasons.why(ShipReasons.Number.SEATS, home).contains("Galley") && ShipReasons.why(ShipReasons.Number.SEATS, home).contains("6 crew"));
         }
+        // The Gunnery: a room with the gunner's seat in it.
+        ModuleVariant gun = Modules.get("gunnery").orElseThrow();
+        check("the Gunnery is a cabin room that adds one seat, at rank 3", gun.kind() == ModuleKind.CABIN && gun.room() == dev.primordia.core.voyage.ship.RoomKind.GUNNERY
+                && gun.gives().seats() == 1 && gun.unlock().equals("rank3") && gun.shipClass() == ShipClass.A);
+        for (Hull h : Hull.values()) {
+            ShipLayout old = ShipLayout.starter(h), armed = withRoom(old, "gunnery");
+            ShipStats a = ShipStats.of(armed);
+            check(h + ": a Gunnery works and adds its seat", a.has(dev.primordia.core.voyage.ship.RoomKind.GUNNERY) && a.seats() == ShipStats.of(old).seats() + 1);
+            Rooms.Shell gs = Rooms.of(armed);
+            check(h + ": its desk faces in, with room over it", gs.all(Rooms.Piece.GUN_DESK).size() == 1 && gs.all(Rooms.Piece.GUN_DESK).stream()
+                    .allMatch(d -> gs.facing().containsKey(d) && gs.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
+            check(h + ": one Gunnery is the most", FlightCheck.of(withRoom(armed, "gunnery"), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+        }
+
         // A room nobody can walk to does nothing, and the check says so.
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         ShipLayout cut = null;
@@ -2030,8 +2075,9 @@ public final class ShipyardTests {
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);
-            check("a body of " + body + " fits its seat", k <= 1 && body * k <= 1.2 + 1e-9 && body * 1.5 * k <= 1.5 + 1e-9);
+            check("a body of " + body + " fits its seat", k <= 1 && body * k <= SteerRules.HIGH + 1e-9 && body * 1.5 * k <= SteerRules.LONG + 1e-9);
         }
+        pilotsUnderGlass();
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h);
             ShipLayout.Placed room = ShipMesh.room(l, 0).orElseThrow();
