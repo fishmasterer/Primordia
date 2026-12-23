@@ -358,9 +358,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
-| Earthworks | The job-board job (the shovel) whose citizens pave roads | road crew, diggers |
+| Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |
 | Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
 | Survey Flag | The item that moves a stretch of a road to the way you walk | |
+| Shaper's Hall | The town building (Town size and up) that orders earthworks on the town's land: Level, Smooth, Raise, Lower; and road tunnels | terraformer |
+| Shaper's Stake | The item that marks a site's two corners and gives the Shaper's Hall its order | wand |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 

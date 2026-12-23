@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.LookTuning;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
@@ -77,6 +78,7 @@ public final class CivTests {
         cityWards();
         livingCities();
         roads();
+        shaping();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -1265,6 +1267,45 @@ public final class CivTests {
     }
 
     /** Roads design steps 1 to 3: the route as a stored line, the crew's plan and day, and the projects. */
+    static void shaping() {
+        class Hill { // flat ground at 64 with a mound of 3 by 3, two high, at (5, 5), and a cliff at x = 20
+            int at(int x, int z) { return x >= 20 ? 90 : Math.abs(x - 5) <= 1 && Math.abs(z - 5) <= 1 ? 66 : 64; }
+        }
+        Hill hill = new Hill();
+        boolean round = true;
+        java.util.Set<ShapeRules.Choice> all = new java.util.HashSet<>();
+        ShapeRules.Choice c = ShapeRules.Choice.FIRST;
+        for (int i = 0; i < ShapeRules.Choice.COUNT; i++, c = c.next()) {
+            round &= ShapeRules.Choice.of(c.index()).equals(c);
+            all.add(c);
+        }
+        check("the work goes through every kind and wraps", round && all.size() == 10 && c.equals(ShapeRules.Choice.FIRST));
+        var site = new ShapeRules.Site(8, 2, 2, 8, 64);
+        check("a site spans its corners either way round", site.columns() == 49 && site.x(0) == 2 && site.z(0) == 2 && site.x(48) == 8 && site.z(48) == 8);
+        check("a side of 16 is the most", !new ShapeRules.Site(0, 0, 15, -15, 64).tooBig() && new ShapeRules.Site(0, 0, 16, 0, 64).tooBig());
+        int[] flat = ShapeRules.targets(ShapeRules.Choice.FIRST, site, hill::at);
+        check("Level brings it all to the first corner's height", java.util.Arrays.stream(flat).allMatch(y -> y == 64));
+        int[] up = ShapeRules.targets(new ShapeRules.Choice(dev.primordia.core.voyage.Sculpt.Mode.RAISE, 3), site, hill::at);
+        int[] down = ShapeRules.targets(new ShapeRules.Choice(dev.primordia.core.voyage.Sculpt.Mode.LOWER, 4), site, hill::at);
+        boolean even = true;
+        for (int i = 0; i < up.length; i++) even &= up[i] == hill.at(site.x(i), site.z(i)) + 3 && down[i] == hill.at(site.x(i), site.z(i)) - 4;
+        check("Raise and Lower move every column alike", even);
+        int[] smooth = ShapeRules.targets(new ShapeRules.Choice(dev.primordia.core.voyage.Sculpt.Mode.SMOOTH, 0), site, hill::at);
+        int step = 0;
+        for (int i = 0; i < smooth.length; i++) if (i % 7 > 0) step = Math.max(step, Math.abs(smooth[i] - smooth[i - 1]));
+        check("Smooth leaves no step over one block", step <= 1);
+        int[] cliff = ShapeRules.targets(ShapeRules.Choice.FIRST, new ShapeRules.Site(18, 0, 21, 0, 64), hill::at);
+        check("Level leaves ground too far off alone", cliff[0] == 64 && cliff[2] == 90 && cliff[3] == 90);
+        int[] none = ShapeRules.targets(ShapeRules.Choice.of(2), site, (x, z) -> dev.primordia.core.voyage.Sculpt.NONE);
+        check("no ground stays none", none[0] == dev.primordia.core.voyage.Sculpt.NONE);
+        check("a material moves 8 blocks", ShapeRules.price(0) == 0 && ShapeRules.price(1) == 1 && ShapeRules.price(8) == 1 && ShapeRules.price(9) == 2);
+        check("a crew of four shapes the largest site in a day", ShapeRules.perDay(4) == 256 && ShapeRules.perDay(9) == 256 && ShapeRules.perDay(0) == 0);
+        check("tunnels have a price up to 48 long", ShapeRules.tunnelPrice(48).orElseThrow() == 212 && ShapeRules.tunnelPrice(49).isEmpty());
+        var plot = java.util.Optional.of(new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0));
+        check("the Shaper's Hall waits for Town size", TownBuilding.refusal(TownBuilding.SHAPER, plot, 2, java.util.List.of(), 999, 999).orElseThrow() == TownBuilding.Refusal.SMALL
+                && TownBuilding.refusal(TownBuilding.SHAPER, plot, 4, java.util.List.of(), 120, 40).isEmpty());
+    }
+
     static void roads() {
         var P = dev.primordia.core.civ.road.RouteLine.Point.class;
         java.util.List<dev.primordia.core.civ.road.RouteLine.Point> pts = new java.util.ArrayList<>();
