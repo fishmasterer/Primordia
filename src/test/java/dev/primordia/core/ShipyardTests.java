@@ -72,6 +72,7 @@ public final class ShipyardTests {
 
     public static void main(String[] args) throws Exception {
         moduleFiles();
+        crewStations();
         starters();
         oldDesigns();
         shareCodes();
@@ -1970,8 +1971,23 @@ public final class ShipyardTests {
         check("messages can't fly it faster than a fifth over: " + went / 2000, went <= 2000 * 1.2 + 48);
     }
 
+    /** A cockpit's stations: the pilot and the first {@code stations - 1} of gunner, operator and engine station work. */
+    static void crewStations() {
+        java.util.function.BiFunction<Integer, Integer, ShipStats> ship = (seats, stations) ->
+                new ShipStats(10, 60, 0, 9, 0, seats, 3, 1, 5, 16, 60, 10, 6, 2, 400, 10, 0, 100, 480, 100, 100, java.util.Set.of(), stations);
+        ShipStats open = ship.apply(5, 0), two = ship.apply(5, 2), three = ship.apply(5, 3), five = ship.apply(5, 5);
+        check("no limit: every seat works", open.works(0, 4) && open.works(1, 4) && open.works(2, 4) && open.works(4, 4) && open.works(3, 4));
+        check("the pilot always flies", two.works(0, 4));
+        check("two: the pilot and the gunner", two.works(1, 4) && !two.works(2, 4) && !two.works(4, 4));
+        check("three: gunner and operator, not the engine station", three.works(1, 4) && three.works(2, 4) && !three.works(4, 4));
+        check("five: all three", five.works(1, 4) && five.works(2, 4) && five.works(4, 4));
+        ShipStats small = ship.apply(3, 2);
+        check("where the station seat is the operator's, it comes after the gunner", small.works(1, 2) && !small.works(2, 2));
+        check("a seat the ship hasn't works nothing", !open.works(7, -1));
+    }
+
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, java.util.Set.of());
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, java.util.Set.of(), 0);
     }
 
     private static double off(double[] a, double[] b) {

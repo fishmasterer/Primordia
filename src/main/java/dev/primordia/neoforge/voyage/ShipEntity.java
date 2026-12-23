@@ -801,9 +801,14 @@ public class ShipEntity extends LivingEntity {
         return stats.seats() > 1 && !design.of(ModuleKind.STATION).isEmpty() ? stats.seats() - 1 : -1;
     }
 
+    /** Whether whoever sits in this seat works a system: within the cockpit's stations ({@link ShipStats#works}). */
+    public boolean works(int seat) {
+        return stats.works(seat, stationSeat());
+    }
+
     /** Whether someone aboard may share out the power: the pilot, and whoever sits at the engine station. */
     public boolean engineer(Entity passenger) {
-        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat());
+        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat() && works(stationSeat()));
     }
 
     private boolean free(int seat, Entity but) {

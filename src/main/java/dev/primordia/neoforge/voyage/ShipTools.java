@@ -180,10 +180,10 @@ public final class ShipTools {
         return p instanceof ServerPlayer sp ? Voyage.mayPilot(sp) : p.getVehicle() instanceof ShipEntity s && s.able(p);
     }
 
-    /** The seat the belt's rules go by. The engineer has the power to look after and no tools. */
+    /** The seat the belt's rules go by. The engineer has the power to look after and no tools; a seat past the cockpit's stations works nothing. */
     private static int crewSeat(ShipEntity ship, Player p) {
         int seat = ship.seatOf(p);
-        return seat == ship.stationSeat() ? -1 : seat;
+        return seat == ship.stationSeat() || !ship.works(seat) ? -1 : seat;
     }
 
     /** Whether this passenger may use this tool from where they sit. */
@@ -344,7 +344,7 @@ public final class ShipTools {
                     dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
         }
         // Knocked-out pips come back, four times as fast with crew at the engine station.
-        ship.mendKnocks(ship.stationSeat() >= 0 && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
+        ship.mendKnocks(ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
         if (ship.wardUp()) {
             double mending = ship.powered().mending();
             int cost = (int) Math.ceil(BeltRules.tool(ShipPart.WARD_SHIELD).energy() / mending);

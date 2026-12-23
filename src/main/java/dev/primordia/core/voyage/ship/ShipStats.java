@@ -28,11 +28,30 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
  * @param spool       how long the drive charges, in hundredths of the plain time
  * @param refill      how fast the shield's pool refills, in hundredths of the plain pace
  * @param rooms       the rooms that work: those that can be walked to from a bay door ({@link RoomKind})
+ * @param stations    the cockpit's: how many of the crew, the pilot among them, can work a system, or 0 for no limit ({@link #works})
  */
 public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int seats, int tank, int ring, int reach, int speed, int turn,
-                        int powerMade, int powerWanted, int belt, int carry, int thrust, int bunks, int mend, int thrown, int spool, int refill, java.util.Set<RoomKind> rooms) {
+                        int powerMade, int powerWanted, int belt, int carry, int thrust, int bunks, int mend, int thrown, int spool, int refill, java.util.Set<RoomKind> rooms, int stations) {
     public ShipStats {
         rooms = rooms.isEmpty() ? java.util.Set.of() : java.util.Collections.unmodifiableSet(java.util.EnumSet.copyOf(rooms));
+    }
+
+    /**
+     * Whether whoever sits in this seat works a system. The pilot always flies; the crew stations are, in order, the
+     * gunner's seat, the operator's and the engine station's ({@code stationSeat}, -1 on a ship without one), and a cockpit
+     * with {@link #stations} lets the first {@code stations - 1} of those work (0, all of them). A seat past that is still a
+     * seat, for riding. Starfield's cockpits have a crew-station count; this is it, on Spore's seats.
+     */
+    public boolean works(int seat, int stationSeat) {
+        if (seat <= 0 || seat >= seats) return seat == 0;
+        if (stations <= 0) return true;
+        int place = 0;
+        for (int s : new int[]{dev.primordia.core.voyage.BeltRules.GUNNER, dev.primordia.core.voyage.BeltRules.OPERATOR}) {
+            if (s >= seats || s == stationSeat) continue;
+            if (s == seat) return place < stations - 1;
+            place++;
+        }
+        return seat == stationSeat && place < stations - 1;
     }
 
     /** Whether the ship has this room, and it can be walked to. */
@@ -58,7 +77,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
 
     public static ShipStats of(ShipLayout l) {
         int mass = 0, thrust = 0, turn = 0, seats = 0, cargo = 0, pens = 0, hull = 0, energy = 0, made = 0, wanted = 0, ring = 0, belt = 0, carry = 0,
-                shield = 0, engines = 0, mend = 0, thrown = 0, spool = 0, refill = 0;
+                shield = 0, engines = 0, mend = 0, thrown = 0, spool = 0, refill = 0, stations = 0;
         for (Placed p : l.modules()) {
             ModuleVariant v = p.variant().orElse(null);
             if (v == null) continue;
@@ -68,6 +87,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
             thrust += g.thrust();
             turn += g.turn();
             seats += g.seats();
+            stations = Math.max(stations, g.stations());
             cargo += g.cargo();
             pens += g.pens();
             hull += g.hull();
@@ -103,7 +123,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
         return new ShipStats(mass, clamp(hull, MIN_HULL, MAX_HULL), shield, clamp(cargo, 0, MAX_CARGO), Math.max(0, pens), clamp(seats, 1, MAX_SEATS),
                 clamp(energy, 1, MAX_ENERGY), ring, (int) (mass <= thrown ? range : range * thrown / mass), clamp(speed, MIN_SPEED, MAX_SPEED),
                 clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry, thrust, bunks,
-                plain(mend, 100), thrown, plain(spool, 100), plain(refill, 100), rooms);
+                plain(mend, 100), thrown, plain(spool, 100), plain(refill, 100), rooms, stations);
     }
 
     private static int plain(int v, int or) {
