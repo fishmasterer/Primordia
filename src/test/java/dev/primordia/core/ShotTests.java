@@ -2,8 +2,13 @@ package dev.primordia.core;
 
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.CreatureTactics;
+import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
+import dev.primordia.core.companion.Strain;
+import dev.primordia.core.companion.WeaponRules;
+import dev.primordia.core.social.Reputation;
+import dev.primordia.core.social.SocialRules;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -61,6 +66,44 @@ public final class ShotTests {
             check("lob to " + flat + ", " + dy + " lands at " + x + ", " + y, Math.abs(x - flat) < 1e-6 && Math.abs(y - dy) < 1e-6);
             check("in time and in an arc: " + ticks + " ticks, " + top + " high", ticks < Shot.LIFE_TICKS && ticks >= 16 && top > dy + 0.5);
         }
+
+        // The Space stage's four, and stunning (WeaponRules).
+        check("a hit spoils a rail spike but not a beam", Shot.spoiledBy(MoveRules.Kind.RAIL, 1) && !Shot.spoiledBy(MoveRules.Kind.BEAM, 1));
+        check("a rail spike loses nothing on the way, a beam does", Shot.RAIL.left(28) == 1 && Shot.BEAM.left(18) == 0.75);
+        for (Shot s : Shot.values()) check(s + " stuns as its move does", s.stuns == s.kind.stuns() && Shot.byKind(s.kind).orElseThrow() == s);
+        check("a stun leaves one point", WeaponRules.takes(50, 20, 0) == 19 && WeaponRules.fells(50, 20, 0) && WeaponRules.takes(5, 20, 0) == 5 && !WeaponRules.fells(5, 20, 0));
+        check("and takes absorption first", WeaponRules.takes(50, 20, 4) == 23 && !WeaponRules.fells(20, 20, 4));
+        check("even at one point it fells and takes nothing", WeaponRules.takes(5, 1, 0) == 0 && WeaponRules.fells(5, 1, 0));
+        for (Shot s : Shot.values()) if (s.fromSpace()) {
+            var f = dev.primordia.core.companion.ShotFeel.of(s);
+            check(s + " kicks up and settles", f.kickAt(0) == 0 && f.kickAt(1) == f.kick() && f.kickAt(3) < f.kick() && f.kickAt(f.settle()) == 0 && f.settle() < s.cooldownTicks);
+            check(s + "'s streak starts where it left", f.tailAt(0.5) == 0.5 && f.tailAt(100) == f.tail() && f.zoom() > 1);
+        }
+        for (Shot s : Shot.values()) if (s.fromSpace()) {
+            Strain h = Strain.COLD;
+            long now = 1000;
+            int n = 0, each = s.tell() + s.after();
+            while (!h.overheated()) {
+                h = h.wind(now).shot(s, now + s.tell(), 1);
+                now += each;
+                n++;
+            }
+            now -= s.after();
+            check(s + " overheats after " + n + " in a row", n == Strain.shots(s) && h.spent(now) && h.left(now) == Strain.coolTicks(s));
+            check(s + " fires again once cold", h.spent(now + Strain.coolTicks(s) - 1) && !h.spent(now + Strain.coolTicks(s)));
+            double rate = Strain.rate(s, n), paced = s.damage * s.count / (s.cooldownTicks / 20.0);
+            check(s + " run hot gives a creature's pace: " + rate + " and " + paced, rate > 0.28 && rate <= 0.3 && paced <= 0.305 && Math.abs(rate / paced - 1) < 0.05);
+            check(s + "'s burst is no more than 6", Strain.burst(s) <= 6);
+            for (int k = 1; k < n; k++) check(s + " stopped after " + k + " gives no more than overheating", Strain.rate(s, k) <= rate);
+            Strain one = Strain.COLD.wind(0).shot(s, 0, 1);
+            check(s + " cools after a breath, not while held", one.at(Strain.BREATH_TICKS) == one.heat() && one.at(Strain.BREATH_TICKS + 20) < one.heat()
+                    && one.wind(0).at(100000) == one.heat() && Strain.COLD.shot(s, 0, 0.7).coolTicks() < Strain.coolTicks(s));
+        }
+        int usual = WeaponRules.goal(Reputation.Band.NEUTRAL, false);
+        check("half as much again for a kind that hates you, or an alpha, and once for both", usual == SocialRules.RAPPORT_GOAL
+                && WeaponRules.goal(Reputation.Band.HOSTILE, false) == usual * 3 / 2 && WeaponRules.goal(Reputation.Band.HOSTILE, true) == usual * 3 / 2);
+        var twoBlows = new MoveRules.Body(List.of(MoveRules.Kind.CLEAVE, MoveRules.Kind.STUN_SWEEP), MoveRules.Sides.PLAIN);
+        check("holding back picks the blow that stuns", HeavyMoves.of(twoBlows, false, true) == MoveRules.Kind.STUN_SWEEP && HeavyMoves.of(twoBlows, false, false) == MoveRules.Kind.CLEAVE);
 
         // Where a shooter stands.
         check("backs off, holds, closes in", Shot.step(3) == -1 && Shot.step(7) == 0 && Shot.step(12) == 1);

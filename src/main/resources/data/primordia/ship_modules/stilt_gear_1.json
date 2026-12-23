@@ -10,8 +10,8 @@
   "join": ["up"],
   "skin": {"hull": "E8E8E2", "trim": "6FA0B8", "engine": "464A54", "glow": "78DCFF"},
   "boxes": [
-    [7.0, 6.5, 7.0, 9.0, 16, 9.0, "engine", "gear"],
-    [5.8, 5.5, 5.8, 10.2, 6.5, 10.2, "trim", "gear"],
+    [7.0, 6.5, 7.0, 9.0, 16, 9.0, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [5.8, 5.5, 5.8, 10.2, 6.5, 10.2, "trim", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
     [5.0, 14, 5.0, 11.0, 16, 11.0, "trim"]
   ]
 }

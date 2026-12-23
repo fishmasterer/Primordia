@@ -1,0 +1,78 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "face": "primordia:block/monolith_foot",
+  "edge": "primordia:block/monolith_top",
+  "particle": "primordia:block/monolith_top"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    5
+   ],
+   "to": [
+    15,
+    16,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1,
+      0,
+      15,
+      16
+     ],
+     "texture": "#face"
+    },
+    "south": {
+     "uv": [
+      1,
+      0,
+      15,
+      16
+     ],
+     "texture": "#face"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      6,
+      16
+     ],
+     "texture": "#edge"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      6,
+      16
+     ],
+     "texture": "#edge"
+    },
+    "up": {
+     "uv": [
+      1,
+      5,
+      15,
+      11
+     ],
+     "texture": "#edge"
+    },
+    "down": {
+     "uv": [
+      1,
+      5,
+      15,
+      11
+     ],
+     "texture": "#edge"
+    }
+   }
+  }
+ ]
+}

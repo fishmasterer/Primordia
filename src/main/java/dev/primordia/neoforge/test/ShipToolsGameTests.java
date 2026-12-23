@@ -234,6 +234,38 @@ public final class ShipToolsGameTests {
         throw new IllegalStateException("Nowhere for a turret");
     }
 
+    /** A gun that is a module fires with its own damage, range and energy, and the ship's other guns wait out its reload. */
+    @GameTest(template = "floor", batch = "ship_tools_gun", timeoutTicks = 200, skyAccess = true)
+    public static void aGunModuleFiresWithItsOwnNumbers(GameTestHelper helper) {
+        ShipLayout d = dart(ShipPart.BEAM);
+        d = d.place(dev.primordia.core.voyage.ship.Snap.best(d, "longthorn_cannon_1").orElseThrow());
+        Rig r = new Rig(helper, d);
+        Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(80, 1, 0))); // away from the pad, which fills the tank
+        try {
+            var gun = d.tool(ShipPart.PULSE_CANNON);
+            Mob husk = r.spawn(EntityType.HUSK, 3, 8, 3 + 44); // past the plain cannon's 40
+            husk.setNoGravity(true);
+            r.look(r.p, husk);
+            int before = r.energy();
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            float took = husk.getMaxHealth() - husk.getHealth();
+            helper.assertTrue(took > 0.8f * gun.damage() && took <= gun.damage() + 0.01f, "For its own damage, less the husk's hide: " + took);
+            helper.assertTrue(r.energy() == before - gun.energy(), "At its own price");
+            husk.setHealth(husk.getMaxHealth());
+            husk.invulnerableTime = 0;
+            husk.setPos(husk.position().add(r.ship.position().subtract(husk.position()).scale(0.8)));
+            r.look(r.p, husk);
+            ShipTools.press(r.p, r.ship.design().belt().indexOf(ShipPart.BEAM), true); // not r.press, which readies every tool
+            ShipTools.release(r.p);
+            helper.assertTrue(husk.getHealth() == husk.getMaxHealth(), "The Beam waits out the cannon's reload");
+            r.tap(r.p, ShipPart.BEAM, true);
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "And then burns it");
+        } finally {
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /**
      * Turrets fire by themselves at the crew's mark, as one volley, while someone is at the helm; never at what nobody
      * marked, and never once the mark is old. The Particle beam reaches far past the Beam.

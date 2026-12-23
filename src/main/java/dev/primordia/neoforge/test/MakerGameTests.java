@@ -87,6 +87,32 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /** Scholars and Builders sell Monoliths at any standing short of war, and nobody else does. */
+    @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
+    public static void someEmpiresSellMonoliths(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            int price = dev.primordia.core.voyage.EmpireRules.MONOLITH_PRICE;
+            for (var e : EmpireRealms.realms(p.server).entrySet()) {
+                String place = EmpireLand.STAR + e.getValue().home();
+                boolean sells = dev.primordia.core.voyage.EmpireRules.sellsMonoliths(e.getValue().empire().trait());
+                helper.assertTrue(Empires.screen(p, place).getCompound("Yard").contains("Monolith") == sells, "Offered by " + e.getValue().empire().trait() + ": " + sells);
+            }
+            var scholar = EmpireRealms.realms(p.server).entrySet().stream().filter(e -> e.getValue().empire().trait().equals("scholar")).findFirst().orElseThrow();
+            var trader = EmpireRealms.realms(p.server).entrySet().stream().filter(e -> e.getValue().empire().trait().equals("trader")).findFirst().orElseThrow();
+            String place = EmpireLand.STAR + scholar.getValue().home();
+            money(p, price - 1);
+            helper.assertTrue(!Empires.act(p, place, "monolith", "", false), "Not for less");
+            money(p, price + 10);
+            helper.assertTrue(!Empires.act(p, EmpireLand.STAR + trader.getValue().home(), "monolith", "", false), "Traders have none");
+            helper.assertTrue(Empires.act(p, place, "monolith", "", false) && Money.balance(p) == 10 && p.getInventory().countItem(Voyage.MONOLITH_ITEM.get()) == 1, "Sold");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
     public static void anEmpiresYardSellsLicencesAndShips(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
@@ -513,6 +539,94 @@ public class MakerGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) != plot && c.isRemoved(), "Everyone is out and the ship got away");
             dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.hostile(plot) && !dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, plot), "And its plot is gone");
+    }
+
+    /**
+     * Boarding by collar: a ship with a collar joined to an adrift prize lets its crew cross by its own hatch and come back
+     * the same way, and the collar breaks if the ship goes. The Gloam's ships can be disabled too, and boarding plots a
+     * stop left drawn are cleared as the server starts.
+     */
+    @GameTest(template = "floor", batch = "makers_boarding_collar", timeoutTicks = 200, skyAccess = true)
+    public static void aCollarBoardsAPrizeAndLeftPlotsAreCleared(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        var server = y.level.getServer();
+        dev.primordia.neoforge.voyage.ShipEntity mine = null;
+        try {
+            mine = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(3).west(10),
+                    ShipLayout.starter(Hull.DART).place(new ShipLayout.Placed("docking_collar", 3, 2, 3)).withName("Heron"));
+            Voids.CorsairEntity c = adriftShip(y, p, y.pad.above(8));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsCollar(p, mine, c) != null, "The collar joins");
+            int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c) == plot, "Nobody has crossed yet, and it waits for them");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, mine), "Inside our own ship");
+            int own = dev.primordia.neoforge.voyage.Interiors.plotOf(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own) && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == plot,
+                    "Our hatch leads into the prize");
+            dev.primordia.neoforge.voyage.Boarding.forTestsLeave(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) == own, "And its door back into our own ship");
+            mine.teleportTo(mine.getX() + 60, mine.getY(), mine.getZ());
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own), "Fly off and the collar breaks");
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+
+            // Companions cross with their boarder: two of theirs at most, never one too big for a doorway, and none is
+            // left behind to be cleared away.
+            Voids.CorsairEntity d = adriftShip(y, p, y.pad.above(8).north(6));
+            p.teleportTo(y.level, d.getX() + 2, y.pad.getY() + 1, d.getZ(), 0, 0);
+            var pets = new java.util.ArrayList<dev.primordia.neoforge.entity.CreatureEntity>();
+            for (int i = 0; i < 3; i++) pets.add(PackFightGameTests.companion(helper, p, 2 + i, 2));
+            for (var pet : pets) pet.teleportTo(p.getX() + 1, p.getY(), p.getZ());
+            dev.primordia.neoforge.voyage.Boarding.forTestsOpen(p, d);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsCompanionsAboard(server, d) == 2, "Two companions cross: "
+                    + dev.primordia.neoforge.voyage.Boarding.forTestsCompanionsAboard(server, d));
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            // A creature that changes worlds comes back as a new body: count them in both worlds. They went with their
+            // owner (here into our own ship's rooms, which are near) and none is left in the prize's plot.
+            var aboardWorld = server.getLevel(dev.primordia.neoforge.voyage.Interiors.KEY);
+            var everywhere = new net.minecraft.world.phys.AABB(-3e7, -100, -3e7, 3e7, 400, 3e7);
+            var mineNow = new java.util.ArrayList<dev.primordia.neoforge.entity.CreatureEntity>();
+            mineNow.addAll(y.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID())));
+            mineNow.addAll(aboardWorld.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID())));
+            helper.assertTrue(mineNow.size() == 3 && mineNow.stream().noneMatch(pet -> dev.primordia.core.voyage.fight.BoardRules.hostilePlot(dev.primordia.neoforge.voyage.Interiors.plotOf(pet))),
+                    "And all come back out when it ends: " + mineNow.size());
+            mineNow.forEach(net.minecraft.world.entity.Entity::discard);
+            pets.forEach(net.minecraft.world.entity.Entity::discard);
+
+            // A companion that turns up in a prize's plot no boarding holds (a crash left it there) is sent out to its owner.
+            var stray = PackFightGameTests.companion(helper, p, 2, 6);
+            var corner = dev.primordia.core.voyage.ship.Rooms.corner(plot); // its boarding is over and cleared, the chunks still loaded
+            stray.teleportTo(aboardWorld, corner.x() + 4.5, corner.y() + 1, corner.z() + 4.5, java.util.Set.of(), 0, 0);
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            var strayNow = y.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID()));
+            strayNow.addAll(aboardWorld.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, everywhere, pet -> p.getUUID().equals(pet.getOwnerUUID())));
+            helper.assertTrue(strayNow.size() == 1 && !dev.primordia.core.voyage.fight.BoardRules.hostilePlot(dev.primordia.neoforge.voyage.Interiors.plotOf(strayNow.get(0))),
+                    "A stray companion in an empty prize plot is sent out: " + strayNow.size());
+            strayNow.forEach(net.minecraft.world.entity.Entity::discard);
+
+            // The Gloam's ships go adrift like any other (design 4.9).
+            Voids.CorsairEntity g = Voids.forTestsGloam(y.level, y.pad.above(8).east(6));
+            var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
+            for (int i = 0; i < 6 && g.knocked(E) < Math.max(1, g.powerWanted().of(E)); i++) g.hurt(lance, 1);
+            Voids.forTestsEmptyShield(g);
+            g.hurt(lance, 1);
+            helper.assertTrue(g.canDisable() && g.adrift() && !g.gaveUp(), "A Gloam ship is adrift, not giving up");
+            g.discard();
+
+            // A stop the server didn't live through left a prize drawn: it is cleared as the server starts.
+            int left = dev.primordia.core.voyage.fight.BoardRules.plot(7);
+            dev.primordia.neoforge.voyage.Interiors.forTestsDrawLeft(server, left, Voids.forTestsCorsairDesign(y.level));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, left), "Left drawn");
+            dev.primordia.neoforge.voyage.Interiors.clearLeftBoardings(server, true);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, left), "Cleared as the server starts");
+        } finally {
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            if (mine != null) mine.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
     }
 
     /** Spore's money drop: a downed Corsair sometimes pays its killer a little, by its kind's chance. */

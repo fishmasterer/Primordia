@@ -114,7 +114,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public ShipLayout {
         name = ShipDesign.cleanName(name, null);
         modules = modules.stream().sorted(Comparator.comparingInt(Placed::y).thenComparingInt(Placed::z).thenComparingInt(Placed::x)).toList();
-        belt = belted(belt, modules.stream().anyMatch(m -> Modules.base(m.id()).equals(WARD)));
+        belt = belted(belt, modules);
         hullPaint = hullPaint < 0 ? STOCK : hullPaint & 0xFFFFFF;
         trimPaint = trimPaint < 0 ? STOCK : trimPaint & 0xFFFFFF;
         glowPaint = glowPaint < 0 ? STOCK : glowPaint & 0xFFFFFF;
@@ -138,11 +138,24 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return List.copyOf(out.size() > MAX_COATS ? out.subList(0, MAX_COATS) : out);
     }
 
-    private static List<ShipPart> belted(List<ShipPart> belt, boolean ward) {
+    private static List<ShipPart> belted(List<ShipPart> belt, List<Placed> modules) {
         List<ShipPart> out = new ArrayList<>(belt);
-        if (!ward) out.removeIf(p -> p == ShipPart.WARD_SHIELD);
+        for (ShipPart t : guns(modules)) if (!out.contains(t)) out.add(t);
+        if (modules.stream().noneMatch(ShipLayout::wards)) out.removeIf(p -> p == ShipPart.WARD_SHIELD);
         else if (!out.contains(ShipPart.WARD_SHIELD)) out.add(ShipPart.WARD_SHIELD);
         return List.copyOf(out);
+    }
+
+    /** The weapons that come with these modules ({@link ModuleVariant.Gun}). */
+    private static java.util.Set<ShipPart> guns(List<Placed> modules) {
+        java.util.Set<ShipPart> out = new java.util.LinkedHashSet<>();
+        for (Placed p : modules) p.variant().filter(ModuleVariant::fired).ifPresent(v -> out.add(v.gun().tool()));
+        return out;
+    }
+
+    /** Whether a module is the Ward shield or another make of it. */
+    private static boolean wards(Placed m) {
+        return m.variant().map(v -> v.kind() == ModuleKind.SHIELD).orElse(Modules.base(m.id()).equals(WARD));
     }
 
     /** Nothing built yet. */
@@ -214,6 +227,36 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return belt.contains(p) || modules.stream().anyMatch(m -> Modules.base(m.id()).equals(p.id));
     }
 
+    /** The module a belt weapon comes with, or empty for a plain tool of the belt's own. The first aboard counts. */
+    public Optional<Placed> gun(ShipPart tool) {
+        for (Placed p : modules) if (p.variant().map(v -> v.fired() && v.gun().tool() == tool).orElse(false)) return Optional.of(p);
+        return Optional.empty();
+    }
+
+    /** A belt tool's numbers on this ship: its gun's own, else the plain tool's. */
+    public BeltRules.Tool tool(ShipPart tool) {
+        return gun(tool).flatMap(Placed::variant).map(v -> v.gun().numbers()).orElseGet(() -> BeltRules.tool(tool));
+    }
+
+    /**
+     * Whether {@code other} waits out the reload of {@code fired}. A ship's guns share a trigger, so changing from one to
+     * another doesn't skip a reload. Plain weapons have their own, as do launchers and lances, which aren't held.
+     */
+    public boolean waits(ShipPart fired, ShipPart other) {
+        return fired != other && tool(fired).weapon() && tool(fired).held() && tool(other).weapon() && tool(other).held() && (gun(fired).isPresent() || gun(other).isPresent());
+    }
+
+    /** What a belt tool is called on this ship. */
+    public String called(ShipPart tool) {
+        return gun(tool).flatMap(Placed::variant).map(ModuleVariant::name).orElse(tool.title);
+    }
+
+    /** The belt's own tools, which are bought, weigh and need a mount by themselves: not the Ward shield, nor a weapon that is a module. */
+    public List<ShipPart> carried() {
+        java.util.Set<ShipPart> with = guns(modules);
+        return belt.stream().filter(t -> t != ShipPart.WARD_SHIELD && !with.contains(t)).toList();
+    }
+
     /** The tool in belt slot {@code i}, or null. */
     public ShipPart onBelt(int i) {
         return i >= 0 && i < belt.size() ? belt.get(i) : null;
@@ -227,7 +270,10 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
 
     /** These modules in place of its own, with its name, belt and paint. A section keeps its paint while a module stands in its cell. */
     public ShipLayout withModules(List<Placed> next) {
-        return new ShipLayout(name, next, belt, hullPaint, trimPaint, glowPaint, coats);
+        // A weapon that is a module leaves the belt with it.
+        java.util.Set<ShipPart> gone = guns(modules);
+        gone.removeAll(guns(next));
+        return new ShipLayout(name, next, belt.stream().filter(t -> !gone.contains(t)).toList(), hullPaint, trimPaint, glowPaint, coats);
     }
 
     /**

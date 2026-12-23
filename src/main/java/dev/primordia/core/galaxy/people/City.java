@@ -21,7 +21,7 @@ import java.util.Map;
  * @param size     how big it is built: a nation's first city is a walled {@link CitySize#CITY}, the others towns
  * @param wealth   what its work and trade have made, up to {@link CityRules#MOST_WEALTH}
  * @param garrison its guards, up to {@link CityRules#garrison}
- * @param engines  wall engines standing, up to {@link CityRules#ENGINES}
+ * @param engines  wall engines standing, up to {@link CityRules#engines}
  * @param wall     how much of its wall stands, 0 to {@link CityRules#WHOLE}
  * @param y        the ground of its square once it is built, or {@link #UNBUILT}
  * @param rows     how many rows of its plan are down while it is being built, or {@link #DONE}
@@ -60,10 +60,15 @@ public record City(int index, int x, int z, int founder, int nation, String name
         return new City(i, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, memories);
     }
 
+    /** The same city, bigger: it is laid again over what stands. */
+    public City grown(CitySize bigger) {
+        return new City(index, x, z, founder, nation, name, bigger, wealth, garrison, CityRules.engines(bigger), wall, y, started() ? 0 : rows, seen, memories);
+    }
+
     /** The same city with these numbers, each kept within what a city can have. */
     public City with(int wealth, int garrison, int engines, int wall) {
         return new City(index, x, z, founder, nation, name, size, clamp(wealth, CityRules.MOST_WEALTH), clamp(garrison, CityRules.garrison(size)),
-                clamp(engines, CityRules.ENGINES), clamp(wall, CityRules.WHOLE), y, rows, seen, memories);
+                clamp(engines, CityRules.engines(size)), clamp(wall, CityRules.WHOLE), y, rows, seen, memories);
     }
 
     public City seenBy(String team) {

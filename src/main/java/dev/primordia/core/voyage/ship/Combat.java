@@ -74,6 +74,11 @@ public final class Combat {
         return (float) (capacity * SHIELD_REFILL * (0.5 + 0.5 * s) * (1 + 0.25 * Math.max(0, Math.min(PowerRules.BOOST, boost))));
     }
 
+    /** As above for a shield that refills at this many hundredths of the plain pace. */
+    public static float refill(float capacity, double share, int boost, int pace) {
+        return refill(capacity, share, boost) * Math.max(0, pace) / 100f;
+    }
+
     /**
      * What one hit does.
      *
@@ -116,13 +121,40 @@ public final class Combat {
     public static final double TURRET_RANGE = 32;
     public static final float TURRET_DAMAGE = 2.5f;
     public static final int TURRET_ENERGY = 2;
+    /** Ticks after a hit before a struck thing can be hurt again: no gun fires faster. */
+    public static final int HURT_TICKS = 10;
+    /** The farthest any gun reaches. Ships are seen well past it, so nobody is shot by what their game doesn't show. */
+    public static final double FARTHEST = 64;
+    /** The most turrets a ship has, of all makes together. */
+    public static final int MOST_TURRETS = 4;
     /** How far below its own deck a top-mounted turret can point: about 15 degrees. */
     public static final double TURRET_DIP = 0.27;
 
     /** Whether a top-mounted turret can point at something this far off it: anywhere round, and from a little below level to straight up. */
     public static boolean turretSees(double dx, double dy, double dz) {
+        return turretSees(dx, dy, dz, TURRET_RANGE);
+    }
+
+    /** As above for a turret with this range. */
+    public static boolean turretSees(double dx, double dy, double dz, double range) {
         double flat = Math.sqrt(dx * dx + dz * dz), far = Math.sqrt(flat * flat + dy * dy);
-        return far > 0 && far <= TURRET_RANGE && dy >= -TURRET_DIP * flat;
+        return far > 0 && far <= range && dy >= -TURRET_DIP * flat;
+    }
+
+    /** What a turret module fires with: its own gun, or the plain turret's pulses. */
+    public static ModuleVariant.Gun turretGun(ModuleVariant v) {
+        return v.gun() != null ? v.gun() : PLAIN_TURRET;
+    }
+
+    private static final ModuleVariant.Gun PLAIN_TURRET = new ModuleVariant.Gun(ShipPart.PULSE_CANNON,
+            new dev.primordia.core.voyage.BeltRules.Tool(true, true, TURRET_ENERGY, TURRET_COOLDOWN, TURRET_RANGE, TURRET_DAMAGE));
+
+    /**
+     * Ticks to the next volley on a ship with this many kinds of turret. Turrets of one kind fire together and the kinds take
+     * turns, sooner after each other, so mixed turrets do as much as ones of a kind, but never inside {@link #HURT_TICKS}.
+     */
+    public static int volleyTicks(int cooldown, int kinds) {
+        return Math.max(HURT_TICKS, cooldown / Math.max(1, kinds));
     }
 
     /** What a volley from this many turrets that can see the mark does. */
@@ -134,6 +166,11 @@ public final class Combat {
 
     /** Ticks a knocked-out pip stays out, and how much faster crew at the engine station mend it. */
     public static final int KNOCK_TICKS = 400, STATION_MENDS = 4;
+    /** Ticks a knocked-out pip stays out on a ship whose reactor mends at this many hundredths of the plain pace. */
+    public static int knockTicks(int mend) {
+        return KNOCK_TICKS * 100 / Math.max(25, mend);
+    }
+
     /** Pips one system can lose at a time. */
     public static final int MOST_KNOCKED = 3;
 

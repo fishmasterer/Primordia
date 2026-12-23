@@ -2433,11 +2433,11 @@ public final class CoreTests {
     }
 
     /**
-     * Whether a part file belongs to other planets: worn only by their creatures ("alien"), or of a planet's family, whose
+     * Whether a part file belongs to space: taken from ships ("space"), worn only by other planets' creatures ("alien"), or of a planet's family, whose
      * unlock names a tag some {@code planets/*.json} lists as its life's.
      */
     static boolean planetPart(String partJson) {
-        if (partJson.matches("(?s).*\"type\"\\s*:\\s*\"alien\".*")) return true;
+        if (partJson.matches("(?s).*\"type\"\\s*:\\s*\"(alien|space)\".*")) return true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/planets"))) {
             for (var f : files.toList()) {
                 var m = java.util.regex.Pattern.compile("\"tag\"\\s*:\\s*\"([a-z_:]+)\"").matcher(java.nio.file.Files.readString(f));
@@ -3304,8 +3304,8 @@ public final class CoreTests {
                 int t;
                 try { t = jsonInt(java.nio.file.Files.readString(f), "tiers"); } catch (java.io.IOException e) { t = -1; }
                 boolean look = looks.matcher(f.getFileName().toString()).matches();
-                // A planet's family has one tier: its apex gives each part once, and a first pays once.
-                try { if (planetPart(java.nio.file.Files.readString(f))) { right &= t == 0; continue; } } catch (java.io.IOException e) { right = false; }
+                // A planet's family has one tier: its apex gives each part once, and a first pays once. Ships teach on, so theirs have three.
+                try { if (planetPart(java.nio.file.Files.readString(f)) && !java.nio.file.Files.readString(f).contains("\"space\"")) { right &= t == 0; continue; } } catch (java.io.IOException e) { right = false; }
                 right &= look ? t == 0 : t == 3;
                 if (t == 3) tiered++;
             }
@@ -3573,7 +3573,10 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.SEALED, dev.primordia.core.companion.Abilities.DEEP_BODY,
                 dev.primordia.core.companion.Abilities.INSULATED, dev.primordia.core.companion.Abilities.TOUCH_SHOCK,
                 dev.primordia.core.companion.Abilities.INK_PUFF, dev.primordia.core.companion.Abilities.DRAIN_BITE,
-                dev.primordia.core.companion.Shot.QUILLS.ability, dev.primordia.core.companion.Shot.ACID.ability);
+                dev.primordia.core.companion.Shot.QUILLS.ability, dev.primordia.core.companion.Shot.ACID.ability,
+                dev.primordia.core.companion.Shot.BEAM.ability, dev.primordia.core.companion.Shot.RAIL.ability,
+                dev.primordia.core.companion.Shot.STUN.ability, dev.primordia.core.companion.Shot.SPARKS.ability,
+                dev.primordia.core.companion.Abilities.STUN_TOUCH);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

@@ -193,7 +193,7 @@ page depends on it, and nothing of it is saved.
 
 `Boarding` (memory-only, beside the ship entity). An AI ship that is adrift (`docs/shipyard.md`, "Adrift and terms") can
 be boarded by the team that holds its claim. Hold use on it: 6 seconds at its bay door once it has settled on the ground,
-8 seconds by hand in the Deep or the air. The action bar counts it up, and letting go starts it again. Then its rooms are
+8 seconds by hand in the Deep or the air, or 4 seconds by collar (below). The action bar counts it up, and letting go starts it again. Then its rooms are
 drawn from its design by the same `Rooms.of`, in a plot of their own flagged **hostile**, from a range of plots players'
 ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes in by using the ship too.
 
@@ -202,14 +202,24 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
 - While a boarding is on, nobody can hit the prize and its adrift clock waits. No player can hurt the ship of a pilot who is
   inside a prize.
 - The party: 4 players in a class A ship, 6 in B, 8 in C, all of the team that opened it. Another team can't come in.
-  Companions don't cross yet.
+- Companions cross with their boarder: up to 2 of theirs that travel with them and are within 16 blocks, 4 in the whole
+  party. One too big for a doorway (2 wide, 3 high) stays behind, and the boarder is told. Berthed crew never cross.
+  Companions go back out with their owner, and when the boarding ends every one is brought out, as it is (a downed one
+  stays downed); none is ever cleared away. One that loads into a prize's rooms with no boarding open (after a crash, or
+  an owner who left some other way) is sent to its owner, else where they came in, else spawn. A companion left outside
+  never teleports in after its owner.
 - Aboard a prize nobody places or breaks a block and nothing opens. Players never hurt players there.
 - A boarder who would fall is thrown out at half health, with all they carry: into their own ship's rooms if it is near,
   else where they came in. Each may go back once. Logging out puts them out too.
 - Its door leads back out. With nobody of the party inside for 10 seconds, or after 10 minutes, the boarding is repelled:
   the ship mends and gets away, and that team can't board it again. Its plot is cleared a minute later, and at once when
   the server stops. At most 4 boardings are on at once (server option `boardings`); another prize's hatch is sealed.
-- Step 1 has no crew: the rooms are empty. The collar way in, crew, the captain and taking the ship come in the next steps.
+- **By collar.** A pilot whose ship has a docking collar holds within 10 blocks of an adrift prize, at under a fifth of its
+  speed, for 4 seconds: the collar joins the prize's door (AI ships have no collar of their own). Its crew cross by their own
+  hatch and come back the same way. If the ship goes, the collar breaks and those aboard leave by the prize's door.
+- As the server starts, any boarding plot a stop it didn't live through left drawn is cleared, so no walkable prize outlasts
+  its boarding.
+- Step 1 has no crew: the rooms are empty. Crew, the captain and taking the ship come in the next steps.
 
 ## When things go wrong
 

@@ -801,6 +801,9 @@ public final class JournalTests {
         check("every mark: the Kiln", dev.primordia.core.voyage.VoyageGuide.steps(marks).get(0).text().contains("Kiln")
                 && dev.primordia.core.voyage.VoyageGuide.stageGoal(marks).orElseThrow().text().contains("rekindle the Kiln"));
         var done = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 3, 9, 1, 2, 4, 1, 3, 5, 5, true);
+        var sick = dev.primordia.core.voyage.VoyageGuide.sickStep(new dev.primordia.core.voyage.VoyageGuide.Sick("Hush", 2, 6, 1));
+        check("a sick planet says what, how far and how long", sick.text().startsWith("Cure Hush") && sick.text().contains("1 day left")
+                && sick.have() == 2 && sick.need() == 6);
         check("the Kiln lit: nothing left", dev.primordia.core.voyage.VoyageGuide.steps(done).isEmpty()
                 && dev.primordia.core.voyage.VoyageGuide.stageGoal(done).isEmpty());
     }

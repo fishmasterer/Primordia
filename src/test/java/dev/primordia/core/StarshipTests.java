@@ -156,7 +156,7 @@ public final class StarshipTests {
         check("three turrets do less than one pulse cannon in the same time", Combat.volley(3) / Combat.TURRET_COOLDOWN < BeltRules.tool(ShipPart.PULSE_CANNON).damage() / BeltRules.tool(ShipPart.PULSE_CANNON).cooldown());
         var turret = dev.primordia.core.voyage.ship.Modules.get("turret").orElseThrow();
         check("a turret is a hardpoint with no belt slot", turret.kind() == dev.primordia.core.voyage.ship.ModuleKind.HARDPOINT && turret.gives().turret() == 1 && turret.gives().belt() == 0);
-        check("no other module is a turret", dev.primordia.core.voyage.ship.Modules.ids().stream().filter(id -> !id.endsWith("turret"))
+        check("only modules called turrets are", dev.primordia.core.voyage.ship.Modules.ids().stream().filter(id -> !id.contains("turret"))
                 .allMatch(id -> dev.primordia.core.voyage.ship.Modules.get(id).orElseThrow().gives().turret() == 0));
     }
 

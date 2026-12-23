@@ -777,6 +777,9 @@ public final class ShipyardGameTests {
                 if (dev.primordia.neoforge.claim.Claims.ownerAt(y.p.server, y.level.dimension(), chunk.getMiddleBlockPosition(0)).isEmpty())
                     dev.primordia.neoforge.claim.Claims.claim(y.p.server, dev.primordia.neoforge.claim.Claims.chunk(y.level.dimension(), chunk.getMiddleBlockPosition(0)), town, 0, null);
             }
+            // Up here is outside the test's floor, so nothing clears it between runs: a deck an earlier run left would join this one.
+            int most = dev.primordia.core.voyage.ship.DeckRules.reach(ShipClass.C);
+            for (BlockPos old : BlockPos.betweenClosed(pad.offset(-most, 0, -most), pad.offset(most, 0, most))) y.level.removeBlock(old, false);
             y.level.setBlockAndUpdate(pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
             Voyage.forTestsSetPad(y.level, y.town.id(), pad);
             y.p.teleportTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5);
@@ -786,7 +789,7 @@ public final class ShipyardGameTests {
             helper.assertTrue(Decks.forTestsState(y.p, pad, a).ready(), "The first deck is laid for nothing: " + Decks.forTestsState(y.p, pad, a));
             helper.assertTrue(y.ship.distanceToSqr(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5) < 1 && y.ship.beside() == null, "The ship is on it");
             helper.assertTrue(y.level.getBlockState(pad.offset(3, 0, 3)).getValue(Decks.PlateBlock.PAINT) == Decks.PlateBlock.Paint.CORNER
-                    && y.level.getBlockState(pad.offset(0, 0, 3)).getValue(Decks.PlateBlock.PAINT) == Decks.PlateBlock.Paint.RAMP, "Painted, with its way on where the player stood");
+                    && y.level.getBlockState(pad.offset(0, 0, 3)).getValue(Decks.PlateBlock.PAINT) == Decks.PlateBlock.Paint.RAMP, "Painted, with its way on where the player stood: " + y.level.getBlockState(pad.offset(3, 0, 3)) + " " + y.level.getBlockState(pad.offset(0, 0, 3)) + " player " + y.p.position().subtract(pad.getCenter()));
 
             // One plate gone: nothing happens to the ship, but nothing is built until it is back. It isn't free twice.
             y.level.removeBlock(pad.offset(1, 0, 1), false);

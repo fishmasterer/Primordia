@@ -493,6 +493,10 @@ public final class PeopleMembers {
         if (by instanceof ServerPlayer p && (p.gameMode.isCreative() || p.isSpectator())) return;
         String key = key(t.get().planet(), t.get().camp());
         if (t.get().raider()) return; // raiders fight for themselves
+        if (by instanceof ServerPlayer p && Monoliths.guarded(p, t.get().planet(), t.get().camp(), -1)) {
+            e.setCanceled(true);
+            return;
+        }
         if (by instanceof ServerPlayer p && e.getAmount() > 0) PeopleDeals.struck(p, t.get());
         if (c.level() instanceof ServerLevel level) {
             callGuards(members(level, key), by);

@@ -92,6 +92,12 @@ public final class FlightCheck {
             if (v != null && v.limit() > 0 && !v.kind().single && l.countAll(Modules.base(p.id())) > v.limit() && seen.add(Modules.base(p.id())))
                 out.add(new Issue(Code.TOO_MANY, (v.limit() == 1 ? "One " : v.limit() + " of the ") + v.name() + " a ship.", v.kind(), p));
         }
+        List<Placed> turrets = l.of(ModuleKind.HARDPOINT).stream().filter(p -> p.variant().orElseThrow().gives().turret() > 0).toList();
+        if (turrets.size() > Combat.MOST_TURRETS && out.stream().noneMatch(i -> i.code() == Code.TOO_MANY && i.kind() == ModuleKind.HARDPOINT))
+            out.add(new Issue(Code.TOO_MANY, Combat.MOST_TURRETS + " turrets a ship.", ModuleKind.HARDPOINT, turrets.get(Combat.MOST_TURRETS)));
+        Set<ShipPart> guns = new HashSet<>();
+        for (Placed p : l.modules()) p.variant().filter(v -> v.fired() && !guns.add(v.gun().tool())).ifPresent(v ->
+                out.add(new Issue(Code.TOO_MANY, "One " + v.gun().tool().title + " or its like a ship.", v.kind(), p)));
         if (!l.of(ModuleKind.REACTOR).isEmpty()) {
             seen.clear();
             for (Placed p : l.modules()) {
@@ -119,10 +125,10 @@ public final class FlightCheck {
             Optional<ModuleVariant> v = p.variant();
             if (now != null && l.count(p.id()) <= now.count(p.id()) || !seen.add(p.id())) continue;
             if (v.isEmpty()) out.add(new Issue(Code.UNKNOWN, "Nobody here can build \"" + p.id() + "\".", null, p));
-            else if (!available(v.get(), found)) out.add(new Issue(Code.LOCKED, "The " + v.get().name() + " isn't yours yet. " + ShipRules.howFound(v.get().unlock()), v.get().kind(), p));
+            else if (!available(v.get(), found)) out.add(new Issue(Code.LOCKED, "The " + v.get().name() + " isn't yours yet. " + ShipRules.howFound(v.get().missing(found)), v.get().kind(), p));
         }
-        for (ShipPart t : l.belt())
-            if (t != ShipPart.WARD_SHIELD && !ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
+        for (ShipPart t : l.carried())
+            if (!ShipRules.available(t, found) && (now == null || !now.belt().contains(t)))
                 out.add(new Issue(Code.LOCKED, "The " + t.title + " isn't yours yet. " + ShipRules.howFound(t), null, null));
         if (l.belt().size() > s.belt()) out.add(new Issue(Code.BELT, "The belt has " + s.belt() + " slots for " + l.belt().size() + " tools. Add a hardpoint or a tool mount.",
                 ModuleKind.HARDPOINT, null));
@@ -158,7 +164,7 @@ public final class FlightCheck {
     }
 
     public static boolean available(ModuleVariant v, Set<String> found) {
-        return v.unlock().isEmpty() || found.contains(v.unlock());
+        return v.missing(found).isEmpty();
     }
 
     /** The modules no chain of joined faces leads to from the cockpit (or, with no cockpit, from the first module). */

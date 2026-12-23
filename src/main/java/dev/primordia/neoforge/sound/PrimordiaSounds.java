@@ -133,6 +133,28 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LEAP = register("move.leap");
     /** Creature spits. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPIT = register("move.spit");
+    /** Beam fires. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOT_BEAM = register("shot.beam");
+    /** Rail spike fires. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOT_RAIL = register("shot.rail");
+    /** Stun bolt fires. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOT_STUN = register("shot.stun");
+    /** Sparks crackle out. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOT_SPARKS = register("shot.sparks");
+    /** Beam charges. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_BEAM = register("shot.charge_beam");
+    /** Rail spine charges. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_RAIL = register("shot.charge_rail");
+    /** Stun gland charges. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_STUN = register("shot.charge_stun");
+    /** Shock fan charges. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_SPARKS = register("shot.charge_sparks");
+    /** Organ overheats. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHOT_OVERHEAT = register("shot.overheat");
+    /** Shot lands. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MARK_HIT = register("shot.mark_hit");
+    /** Creature knocked out. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MARK_OUT = register("shot.mark_out");
     /** Spit splatters. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPIT_HIT = register("move.spit_hit");
     /** Wings beat. */

@@ -292,7 +292,7 @@ public final class Evade {
         // Heights, not the scale attribute: a big wild body is big by its design.
         boolean big = EvadeRules.tooBig(c.getBbHeight(), p.getScale() * 1.8);
         var out = EvadeRules.meet(kind, big, inTime, b, s.stamina.left(), relaxed(),
-                kind == Kind.QUILL_FAN ? Shot.QUILLS.count : 1);
+                Shot.byKind(kind).map(shot -> shot.count).orElse(1));
         if (out.result() == Result.THROUGH) return Result.THROUGH;
         fighting(p);
         Vec3 away = new Vec3(dx, 0, dz).normalize();

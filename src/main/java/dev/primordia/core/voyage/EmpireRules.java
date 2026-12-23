@@ -126,6 +126,20 @@ public final class EmpireRules {
         return money < EMBASSY_PRICE ? Optional.of("no_money") : Optional.empty();
     }
 
+    /** Credits for a Monolith: a few good loads of spice. */
+    public static final int MONOLITH_PRICE = 240;
+
+    /** Whether an empire of this temperament sells Monoliths: those who collect and those who build. */
+    public static boolean sellsMonoliths(String trait) {
+        return trait.equals("scholar") || trait.equals("builder");
+    }
+
+    /** Why a Monolith isn't sold, or empty. */
+    public static Optional<String> monolithRefusal(Empire e, Stance stance, int money) {
+        if (!sellsMonoliths(e.trait()) || stance == Stance.WAR) return Optional.of("not_now");
+        return money < MONOLITH_PRICE ? Optional.of("no_money") : Optional.empty();
+    }
+
     /** Why nothing can be demanded, or empty. {@code sinceLast} is in days, or negative if nothing ever was. */
     public static Optional<String> demandRefusal(Empire e, Stance stance, long sinceLast) {
         if (e.core() || stance != Stance.NEUTRAL) return Optional.of("not_now");

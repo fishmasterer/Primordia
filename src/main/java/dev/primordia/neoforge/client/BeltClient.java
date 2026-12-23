@@ -234,9 +234,10 @@ public final class BeltClient {
 
     /** How far the weapon that would fire now reaches, in blocks, or 64 with none. */
     static double range(ShipEntity s) {
-        List<ShipPart> belt = s.design().belt();
-        if (selected < belt.size() && BeltRules.tool(belt.get(selected)).weapon() && BeltRules.tool(belt.get(selected)).range() > 0) return BeltRules.tool(belt.get(selected)).range();
-        for (ShipPart p : belt) if (BeltRules.tool(p).weapon() && BeltRules.tool(p).range() > 0) return BeltRules.tool(p).range();
+        var d = s.design();
+        List<ShipPart> belt = d.belt();
+        if (selected < belt.size() && d.tool(belt.get(selected)).weapon() && d.tool(belt.get(selected)).range() > 0) return d.tool(belt.get(selected)).range();
+        for (ShipPart p : belt) if (d.tool(p).weapon() && d.tool(p).range() > 0) return d.tool(p).range();
         return 64;
     }
 
@@ -297,7 +298,7 @@ public final class BeltClient {
         for (int i = 0; i < n; i++) {
             ShipPart p = d.belt().get(i);
             int sx = x + 1 + i * SLOT, sy = y + 1;
-            boolean poor = energy < BeltRules.tool(p).energy(), up = p == ShipPart.WARD_SHIELD && ward;
+            boolean poor = energy < d.tool(p).energy(), up = p == ShipPart.WARD_SHIELD && ward;
             g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, up ? 0xFF3C98A8 : 0xFF45707C);
             thumb(g, p, sx + SLOT / 2 + 1, sy + SLOT / 2 + 2, 21, d.trimPaint() >= 0 ? d.trimPaint() : paint, d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF);
             g.pose().pushPose();
@@ -313,7 +314,7 @@ public final class BeltClient {
             g.pose().popPose();
         }
         int side = x - 12, rx = x + w + 6;
-        String name = d.belt().get(inHand) == ShipPart.TINTER ? tintName() : d.belt().get(inHand) != ShipPart.SHAPER ? d.belt().get(inHand).title : switch (mode) {
+        String name = d.belt().get(inHand) == ShipPart.TINTER ? tintName() : d.belt().get(inHand) != ShipPart.SHAPER ? d.called(d.belt().get(inHand)) : switch (mode) {
             case RAISE -> Tidepool.tr("voyage.belt.shaper.raise");
             case LOWER -> Tidepool.tr("voyage.belt.shaper.lower");
             case LEVEL -> Tidepool.tr("voyage.belt.shaper.level");
