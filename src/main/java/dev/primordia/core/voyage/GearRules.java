@@ -78,6 +78,14 @@ public final class GearRules {
 
     // ---- movement ----------------------------------------------------------------------------------------------
 
+    /** The most of a fall one air jump breaks, in blocks: enough for a ledge, never for a drop from any height. */
+    public static final float JUMP_BREAKS = 8;
+
+    /** How far a wearer counts as having fallen once they jump in the air. */
+    public static float fallAfterJump(float fallen) {
+        return Math.max(0, fallen - JUMP_BREAKS);
+    }
+
     /** Jumps in the air before the pack must touch ground again. */
     public static int jumps(int tier) {
         return at(tier, 1, 1, 2);

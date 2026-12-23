@@ -20,7 +20,7 @@ weapon parts: beam organ, stun gland and the rest), so gear has no weapon slot.
 - **Badges**: each tier of a badge gives that tier of its piece, once. It improves the one you wear or carry, or comes as an
   item. Badges earned before this was built count.
 - **Empires**: the Shipyard topic sells one kind for each temperament, tier I at a standing of 20 and tier II at 40, for 1
-  and 2 licences' money. Tier III is only earned.
+  and 2 licences' money. Tier III is only earned: the item names its earner and fits nobody else.
 
 ## Wearing it
 
@@ -35,6 +35,9 @@ uses the helper on foot (aboard a ship it is the ship power); there is no new ke
   it unless the server's `creaturePvp` is on, so gear never decides a duel the server hasn't asked for.
 - Nothing in the movement slot works in a ship's rooms, a seat, water or the Tide Pool.
 - A shield starts empty when it is put on, and a helper's rest is kept through a swap or a log-out.
-- The client moves its own player; the server counts the jumps and decides what a fall costs.
+- The client moves its own player; the server counts the jumps and decides what a fall costs. An air jump breaks at most 8
+  blocks of a fall; only the glider brings you down from any height.
+- A Mender heals the wearer, teammates and their creatures, never someone the wearer is trading blows with. A Pack Caller adds
+  no damage.
 
 Save: player attachment `primordia:captain_gear` (format `captain_gear` v1).

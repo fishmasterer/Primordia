@@ -247,6 +247,19 @@ public final class CaptainGear {
         return s;
     }
 
+    /** A piece as this captain has it: the third tier is only earned, so it names who earned it and fits nobody else. */
+    static ItemStack of(Kind k, int tier, ServerPlayer earner) {
+        ItemStack s = of(k, tier);
+        if (tier > GearRules.SOLD) CustomData.update(DataComponents.CUSTOM_DATA, s, t -> t.putUUID("Earner", earner.getUUID()));
+        return s;
+    }
+
+    /** Whether a piece fits this player: anyone's does, unless somebody else earned it. */
+    static boolean fits(ServerPlayer p, ItemStack s) {
+        CompoundTag t = s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return !t.hasUUID("Earner") || t.getUUID("Earner").equals(p.getUUID());
+    }
+
     public static Optional<Piece> piece(ItemStack s) {
         return s.getItem() instanceof GearItem g ? Optional.of(new Piece(g.kind, s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("Tier"))) : Optional.empty();
     }
@@ -265,7 +278,7 @@ public final class CaptainGear {
         // A shield starts empty however it is swapped: taking it off and on is no way to fill it.
         if (slot == Slot.SHIELD) state(p).charge = 0;
         if (next != null) p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8f, 1.2f);
-        return was.map(x -> of(x.kind(), x.tier())).orElse(ItemStack.EMPTY);
+        return was.map(x -> of(x.kind(), x.tier(), p)).orElse(ItemStack.EMPTY);
     }
 
     /** A gear slot pressed in the inventory: what is on the cursor goes on if it fits there, and what was on comes off. */
@@ -275,6 +288,10 @@ public final class CaptainGear {
         Optional<Piece> next = piece(held);
         if (!held.isEmpty() && next.filter(x -> x.kind().slot == slot).isEmpty()) return;
         if (held.isEmpty() && worn(p).in(slot).isEmpty()) return;
+        if (!fits(p, held)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.gear.not_yours");
+            return;
+        }
         p.inventoryMenu.setCarried(wear(p, slot, next.orElse(null)));
         p.inventoryMenu.broadcastChanges();
     }
@@ -301,10 +318,10 @@ public final class CaptainGear {
             return;
         }
         for (ItemStack s : p.getInventory().items) if (piece(s).filter(x -> x.kind() == k && x.tier() < tier).isPresent()) {
-            s.set(DataComponents.CUSTOM_DATA, of(k, tier).get(DataComponents.CUSTOM_DATA));
+            s.set(DataComponents.CUSTOM_DATA, of(k, tier, p).get(DataComponents.CUSTOM_DATA));
             return;
         }
-        p.getInventory().placeItemBackInInventory(of(k, tier));
+        p.getInventory().placeItemBackInInventory(of(k, tier, p));
     }
 
     /** The best tier of a piece a player wears or carries. */
@@ -340,7 +357,7 @@ public final class CaptainGear {
             return false;
         }
         int tier = next(p, k);
-        if (!Money.pay(p, GearRules.price(tier), MoneyRules.LICENCE)) return false;
+        if (!Money.pay(p, GearRules.price(tier), MoneyRules.GEAR)) return false;
         hand(p, k, tier);
         Notify.chat(p, Notify.Tone.NEWS, "voyage.gear.bought", of(k, tier).getHoverName());
         return true;
@@ -415,13 +432,13 @@ public final class CaptainGear {
         if (p.tickCount % 10 == 0) status(p);
     }
 
-    /** A jump in the air. The client has already gone up; here it is counted, and what it falls from starts again. */
+    /** A jump in the air. The client has already gone up; here it is counted, and breaks a few blocks of the fall. */
     static boolean jump(ServerPlayer p) {
         int tier = worn(p).tier(Kind.JUMP_PACK);
         State s = state(p);
         if (tier == 0 || p.onGround() || !moves(p) || s.jumped >= GearRules.jumps(tier)) return false;
         s.jumped++;
-        p.resetFallDistance();
+        p.fallDistance = GearRules.fallAfterJump(p.fallDistance);
         p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY(), p.getZ(), 8, p.getBbWidth() / 3, 0.05, p.getBbWidth() / 3, 0.02);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.6f, 1.3f);
         return true;
@@ -449,9 +466,14 @@ public final class CaptainGear {
                 || e instanceof CreatureEntity c && (p.getUUID().equals(c.getOwnerUUID()) || c.getOwnerUUID() != null && Teams.allied(p.server, p.getUUID(), c.getOwnerUUID()));
     }
 
+    /** Whether the two have hit each other in the last few seconds: a friend in a duel isn't healed by the other side. */
+    private static boolean fighting(ServerPlayer p, LivingEntity e) {
+        return e != p && (p.getLastHurtByMob() == e || e.getLastHurtByMob() == p);
+    }
+
     private static boolean mend(ServerPlayer p, int tier) {
         List<LivingEntity> hurt = p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(GearRules.MEND_RANGE),
-                e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && friend(p, e) && !(e instanceof CreatureEntity c && c.isDowned()) && !(e instanceof Player o && Forms.isDowned(o)));
+                e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && friend(p, e) && !fighting(p, e) && !(e instanceof CreatureEntity c && c.isDowned()) && !(e instanceof Player o && Forms.isDowned(o)));
         if (hurt.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.gear.nobody_hurt");
             return false;
@@ -499,6 +521,10 @@ public final class CaptainGear {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.gear.no_body");
                 return InteractionResultHolder.fail(s);
             }
+            if (!fits(p, s)) {
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.gear.not_yours");
+                return InteractionResultHolder.fail(s);
+            }
             Piece next = piece(s).orElseThrow();
             Notify.bar(p, Notify.Tone.NEWS, "voyage.gear.on", s.getHoverName());
             return InteractionResultHolder.consume(wear(p, kind.slot, next));
@@ -514,6 +540,7 @@ public final class CaptainGear {
             int t = piece(s).map(Piece::tier).orElse(1);
             lines.add(Component.translatable("primordia.gear.slot." + kind.slot.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
             lines.add(Component.translatable("primordia.gear." + kind.id + ".does", numbers(kind, t)).withStyle(ChatFormatting.GRAY));
+            if (s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains("Earner")) lines.add(Component.translatable("primordia.gear.earned").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 
