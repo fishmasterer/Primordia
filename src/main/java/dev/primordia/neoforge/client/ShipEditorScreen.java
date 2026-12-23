@@ -1458,6 +1458,10 @@ public class ShipEditorScreen extends Screen {
             return;
         }
         ShipLayout l = recoat(without(p).place(next), p, next);
+        if (pair && next.size().cells() > 1 && !Snap.fits(l, next.mirrored())) {
+            say(Tidepool.tr("voyage.editor.no_room"));
+            return;
+        }
         if (pair) l = recoat(l.place(next.mirrored()), p.mirrored(), next.mirrored());
         selected = next;
         Tidepool.click();

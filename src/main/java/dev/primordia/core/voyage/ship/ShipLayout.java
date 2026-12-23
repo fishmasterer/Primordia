@@ -133,6 +133,8 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         /** Whether it fills this cell. */
         public boolean at(int cx, int cy, int cz) {
             if (x == cx && y == cy && z == cz) return true;
+            int far = ModuleVariant.Size.MOST; // most cells are too far off to need the module's file
+            if (cy < y || cy >= y + far || Math.abs(cx - x) >= far || Math.abs(cz - z) >= far) return false;
             ModuleVariant.Size s = size();
             if (s.cells() == 1 || cy < y || cy >= y + s.high()) return false;
             int dx = cx - x, dz = cz - z;
@@ -456,7 +458,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         if (p.slot == ShipPart.Slot.BELT && p != ShipPart.WARD_SHIELD) return withBelt(belt.size(), p);
         for (Placed m : modules)
             if (p.slot != ShipPart.Slot.TOOL && ShipPart.byId(Modules.base(m.id())).filter(old -> old.slot == p.slot && old != ShipPart.WARD_SHIELD).isPresent())
-                return place(new Placed(p.id, m.x(), m.y(), m.z(), m.turn(), m.flip()));
+                return swap(m, p.id).orElse(this);
         return Snap.best(this, p.id).map(this::place).orElse(this);
     }
 

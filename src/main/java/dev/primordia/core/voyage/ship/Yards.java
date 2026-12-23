@@ -102,15 +102,15 @@ public final class Yards {
         for (String id : line) {
             if (best != plain && r.nextInt(3) == 0) continue;
             ShipLayout next = best;
-            for (Placed p : of(best, id)) next = next.place(new Placed(id, p.x(), p.y(), p.z(), p.turn(), p.flip()));
+            for (Placed p : of(best, id)) next = next.swap(p, id).orElse(next);
             if (!next.equals(best) && sound(next)) best = next;
         }
         // A ship with no power to spare gets one module all the same: a little short of power, it still flies.
         for (String id : line) {
             if (best != plain) break;
             for (Placed p : of(plain, id)) {
-                ShipLayout next = plain.place(new Placed(id, p.x(), p.y(), p.z(), p.turn(), p.flip()));
-                if (FlightCheck.flies(next, everything())) return next;
+                ShipLayout next = plain.swap(p, id).orElse(plain);
+                if (next != plain && FlightCheck.flies(next, everything())) return next;
             }
         }
         return best;

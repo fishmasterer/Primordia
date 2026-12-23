@@ -1754,6 +1754,7 @@ public final class ShipyardTests {
             ShipLayout crossed = new ShipLayout("x", List.of(beam, new Placed("truss", 2, 1, 4)), List.of(), -1, -1);
             check("two in one cell are an error", codes(FlightCheck.of(crossed, ALL)).contains(Code.OVERLAP) && !codes(FlightCheck.of(l, ALL)).contains(Code.OVERLAP));
             check("but let be on a ship that has them already", !codes(FlightCheck.of(crossed.withName("y"), ALL, crossed, Aboard.NOTHING)).contains(Code.OVERLAP));
+            check("nothing new goes inside one that is there already", codes(FlightCheck.of(crossed, ALL, l, Aboard.NOTHING)).contains(Code.OVERLAP));
             check("one with its end out of the box is outside", codes(FlightCheck.of(ShipLayout.empty("x").place(new Placed("test:beam", 2, 1, 5)), ALL)).contains(Code.OUTSIDE));
             ShipLayout burn = ShipLayout.empty("x").place(new Placed("test:engine", 2, 1, 1));
             check("an engine is blocked at its back end only", codes(FlightCheck.of(burn.place(new Placed("truss", 2, 1, 0)), ALL)).contains(Code.BLOCKED)

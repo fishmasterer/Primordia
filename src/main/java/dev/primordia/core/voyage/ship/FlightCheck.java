@@ -110,7 +110,8 @@ public final class FlightCheck {
         List<Placed> loose = loose(l);
         if (!loose.isEmpty()) out.add(new Issue(Code.LOOSE, loose.size() == 1 ? "1 module isn't joined." : loose.size() + " modules aren't joined.", null, loose.get(0)));
         // Only by hand, or when a file makes a module bigger than it was.
-        l.modules().stream().filter(p -> p.size().cells() > 1 && !l.free(p, p) && !(now != null && now.modules().contains(p))).findFirst().ifPresent(p ->
+        List<Placed> had = now == null ? List.of() : now.modules();
+        l.modules().stream().filter(p -> p.size().cells() > 1).filter(p -> l.modules().stream().anyMatch(q -> !q.equals(p) && q.over(p) && !(had.contains(p) && had.contains(q)))).findFirst().ifPresent(p ->
                 out.add(new Issue(Code.OVERLAP, "The " + p.variant().orElseThrow().name() + " is in the way of another module.", null, p)));
         ShipClass c = l.shipClass();
         // What the ship had in this class already is let be, as with locks.
