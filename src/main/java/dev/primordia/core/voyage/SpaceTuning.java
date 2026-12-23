@@ -43,20 +43,19 @@ public final class SpaceTuning {
         }
     }
 
-    /** Spore's six levels of a fight, as an enemy ship's health at each. What grows with level grows by this curve. */
+    /** Spore's six levels of a fight, as an enemy ship's health at each. */
     private static final double[] BY_LEVEL = numbers("by_level");
     /** The last of the levels, which are counted from 0. */
     public static final int TOP_LEVEL = BY_LEVEL.length - 1;
 
-    /** What grows with level is this many times the first level's: 1, 1.5, 2.5, 4, 6, 8. */
+    /** An enemy ship's health is this many times the first level's: 1, 1.5, 2.5, 4, 6, 8. */
     public static double curve(int level) {
         return BY_LEVEL[Math.max(0, Math.min(TOP_LEVEL, level))] / BY_LEVEL[0];
     }
 
-    /** A small sum the file gives for the first and the last level, at this level, in credits. */
+    /** A small sum the file gives for each of the six levels, at this level, in credits. */
     public static int sumAt(String name, int level) {
-        double[] ends = numbers(name);
-        return small(ends[0] + (ends[1] - ends[0]) * (curve(level) - 1) / (curve(TOP_LEVEL) - 1));
+        return small(numbers(name)[Math.max(0, Math.min(TOP_LEVEL, level))]);
     }
 
     private static double[] numbers(String name) {

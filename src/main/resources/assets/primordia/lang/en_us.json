@@ -3779,7 +3779,7 @@
   "primordia.ui.voyage.colony.does.watchtower": "Shoots raiders. Two stop anything being taken.",
   "primordia.ui.voyage.colony.short.market": "Mkt",
   "primordia.ui.voyage.colony.kind.market": "Market",
-  "primordia.ui.voyage.colony.does.market": "The route home carries 2 more lots a day.",
+  "primordia.ui.voyage.colony.does.market": "The route home carries 2 more lots a day, for up to 3 Markets.",
   "primordia.ui.voyage.colony.short.granary": "Grn",
   "primordia.ui.voyage.colony.kind.granary": "Granary",
   "primordia.ui.voyage.colony.does.granary": "Stores 32 lots instead of 8.",

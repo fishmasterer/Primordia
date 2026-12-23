@@ -43,7 +43,7 @@ sun moves at all.
   each. Plots across the street from each other count as beside each other, as in a town.
 - **What it earns.** The best layout of Works and Houses by a vent made 5, 12, 24 and 40 spice a dawn at the four levels
   and now makes 6, 14, 38 and 80, before what the kin gather. Goods grow less than Houses do, since the route home still
-  carries 2 lots a day, 4 with a Market, and a parked ship's.
+  carries 2 lots a day, 2 more for each Market up to 3, and a parked ship's.
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.

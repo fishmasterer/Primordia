@@ -124,6 +124,9 @@ public final class ShipFightTests {
     }
 
     static void dropSizes() {
+        int[] low = {1_000, 1_500, 2_500, 4_000, 6_000, 8_500}, high = {10_000, 12_000, 15_000, 20_000, 30_000, 50_000};
+        for (int step = 0; step <= DropRules.MAX_STEP; step++) check("Spore's least and most at step " + step,
+                DropRules.least(step) == Math.max(1, SpaceTuning.small(low[step])) && DropRules.most(step) == SpaceTuning.small(high[step]));
         check("a drop is 1,000 to 10,000 at the first step and 8,500 to 50,000 at the top", DropRules.least(0) == SpaceTuning.small(1_000) && DropRules.most(0) == SpaceTuning.small(10_000)
                 && DropRules.least(DropRules.MAX_STEP) == SpaceTuning.small(8_500) && DropRules.most(DropRules.MAX_STEP) == SpaceTuning.small(50_000) && DropRules.MAX_STEP == 5);
         check("a drop is a third of a strongbox, a whole number, at least 1", DropRules.size(9) == 3 && DropRules.size(10) == 3 && DropRules.size(1) == 1 && DropRules.size(0) == 1);

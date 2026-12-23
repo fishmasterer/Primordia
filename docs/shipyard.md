@@ -314,7 +314,9 @@ Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind'
 shield pool, raised from the start, both growing over six strength steps by Spore's own curve: 1, 1.5, 2.5, 4, 6 and 8 times
 (`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). As in Spore the step follows the player's level: rank 1 is the first and rank 10 the last, by the highest
 rank among the town's members in the same world when the ship comes (`RankScale`), and it sets the money it drops too
-(design 4.7). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
+(design 4.7). Eight times a heavy ship's hull is more than the 1,024 health vanilla allows, so the mod raises that limit to 16,384
+(`Voids.MOST_HULL`). It is raised for every mob, other mods' too; nothing gets more health by it unless something asked for more
+than 1,024. A wild boss three players fight does: it now has its full 1,300 (`BossCoop`). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
 pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
 hull, shield and systems: **Press**, **Pass** (a fighter's strafing run), **Guard**, **Mend** (shield under a third, or
 Weapons out: break off to 40 blocks), **Run** (at the kind's `runAt`, spooling 8 seconds to jump away; a hit sets the
@@ -387,8 +389,8 @@ down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchang
 | Flagship | always | C |
 | Merchant | never: it drops cargo | B |
 
-The size is Spore's: a roll of 1,000 to 10,000 of its coins at the first step, up to 8,500 to 50,000 at the last, the same for every
-kind. The step is by the highest rank there when the ship came; the Gloam's is never under the second. A Corsair pays about 1,400 of them a kill on
+The size is Spore's: a roll of 1,000 to 10,000 of its coins at the first step, then 1,500 to 12,000, 2,500 to 15,000,
+4,000 to 20,000, 6,000 to 30,000, and 8,500 to 50,000 at the last, the same for every kind. The step is by the highest rank there when the ship came; the Gloam's is never under the second. A Corsair pays about 1,400 of them a kill on
 average at first: pocket change beside a star, as in Spore. Nothing reads who fired last, their ship or how many they are. A
 strongbox holds three times the drop, so a ship is always worth more taken whole than destroyed.
 
