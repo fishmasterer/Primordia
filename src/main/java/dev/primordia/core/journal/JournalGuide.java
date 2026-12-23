@@ -155,7 +155,8 @@ public final class JournalGuide {
                     "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
-                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.")),
+                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
+                    "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
@@ -233,7 +234,7 @@ public final class JournalGuide {
                     "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
                     "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.",
                     "Your first ride to a city with an open route draws the line of your road. Hang a shovel on a job board and an Earthworks citizen paves it each dawn from your town's materials. A finished road counts as a Road.",
-                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge or cutting, build it by hand, or walk a new line with a Survey Flag.")),
+                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge, a cutting or, with a Shaper's Hall, a tunnel. Or build it by hand, or walk a new line with a Survey Flag.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",

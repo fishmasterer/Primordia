@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -61,6 +62,7 @@ public final class Roads {
         WorldClock.every(100, RoadLayer::pass);
         WorldClock.every(20, RoadCaravans::tick);
         WorldClock.every(100, Outposts::pass);
+        Shaping.register();
         Outposts.register();
         RoadCaravans.register();
         // A crew shown at a road head is never kept: one saved with its chunk is gone when the chunk comes back.
@@ -469,6 +471,17 @@ public final class Roads {
         r.finished = false;
     }
 
+    /** Half the width of a laid road with its rails, posts and stakes. */
+    private static final int KERB = 2;
+
+    /** Whether a laid road, or what stands beside it, is on this column. */
+    static boolean onRoad(MinecraftServer server, int x, int z) {
+        for (Road r : Data.get(server).roads.values())
+            for (int dx = -KERB; dx <= KERB; dx++) for (int dz = -KERB; dz <= KERB; dz++)
+                if (r.at(new RouteLine.Point(x + dx, z + dz).key()) < r.laid) return true;
+        return false;
+    }
+
     // ---- the crew's dawn ----------------------------------------------------------------------------------------
 
     /** Citizens holding the Earthworks job, up to {@link RoadRules#MAX_CREW}. */
@@ -483,13 +496,15 @@ public final class Roads {
      * the stockpile allow. A stop the crew has reached is told to the town once.
      */
     public static void dawn(MinecraftServer server, Town town) {
-        // A crew spends the stockpile only on a day somebody of the town is there for.
-        if (!enabled() || !online(server, town)) return;
+        // A crew works, and spends the stockpile, only on a day somebody of the town is there for.
+        if (!online(server, town)) return;
         int crew = crew(server, town.id());
+        boolean shaping = Shaping.dawn(server, town, crew); // a Shaper's Hall order comes before the roads
+        if (!enabled()) return;
         Data d = Data.get(server);
         for (Road r : d.of(town.id())) {
             r.repairDay = -1; // holes are looked at again today
-            if (crew == 0 || r.finished || !TradeRoutes.isOpen(server, r.target, town.id())) continue;
+            if (crew == 0 || shaping || r.finished || !TradeRoutes.isOpen(server, r.target, town.id())) continue;
             RoadRules.Plan plan = r.plan();
             if (r.progress < plan.reach()) {
                 var ledger = TownSavedData.get(server).ledger(town.id());
@@ -514,10 +529,16 @@ public final class Roads {
         r.told = plan.reach();
         RoadRules.Stop s = plan.stop().get();
         RouteLine.Point at = r.columns().get(s.index());
-        String price = RoadRules.price(s, tier(server, town)).map(String::valueOf).orElse("");
-        tell(server, town, s.kind() == RoadRules.StopKind.TUNNEL
+        Optional<Integer> price = price(server, town, s);
+        tell(server, town, price.isEmpty()
                 ? Notify.text("civ.roads.stopped_tunnel", name(server, r.target), at.x(), at.z())
-                : Notify.text("civ.roads.stopped_project", name(server, r.target), RoadRules.obstacle(s), at.x(), at.z(), price));
+                : Notify.text("civ.roads.stopped_project", name(server, r.target), RoadRules.obstacle(s), at.x(), at.z(), String.valueOf(price.get())));
+    }
+
+    /** What a town pays to answer a stop; a tunnel only once its Shaper's Hall stands. Empty: it needs another line. */
+    static Optional<Integer> price(MinecraftServer server, Town town, RoadRules.Stop s) {
+        if (s.kind() != RoadRules.StopKind.TUNNEL) return RoadRules.price(s, tier(server, town));
+        return Shaping.hasHall(server, town.id()) ? ShapeRules.tunnelPrice(s.length()) : Optional.empty();
     }
 
     public static void tellTown(MinecraftServer server, Town town, Component text) {
@@ -658,14 +679,19 @@ public final class Roads {
         }
         RoadRules.Stop s = plan.stop().get();
         String to = name(p.server, r.target);
-        Optional<Integer> price = RoadRules.price(s, tier(p.server, town.get()));
+        Optional<Integer> price = price(p.server, town.get(), s);
         if (price.isEmpty()) {
-            Notify.chat(p, Notify.Tone.HINT, "civ.roads.marker_tunnel", to);
+            if (s.length() > ShapeRules.MAX_TUNNEL) Notify.chat(p, Notify.Tone.HINT, "civ.roads.marker_tunnel_long", to, s.length(), ShapeRules.MAX_TUNNEL);
+            else Notify.chat(p, Notify.Tone.HINT, "civ.roads.marker_tunnel", to);
             return;
         }
         boolean member = RivalCities.townOf(p.server, p.getUUID()).map(t -> t.id().equals(r.builder)).orElse(false);
         if (!pay || !member) {
-            Notify.chat(p, Notify.Tone.HINT, s.kind() == RoadRules.StopKind.BRIDGE_SITE ? "civ.roads.marker_bridge" : "civ.roads.marker_cutting",
+            Notify.chat(p, Notify.Tone.HINT, switch (s.kind()) {
+                        case BRIDGE_SITE -> "civ.roads.marker_bridge";
+                        case TUNNEL -> "civ.roads.marker_tunnel_paid";
+                        default -> "civ.roads.marker_cutting";
+                    },
                     to, RoadRules.obstacle(s), price.get());
             return;
         }

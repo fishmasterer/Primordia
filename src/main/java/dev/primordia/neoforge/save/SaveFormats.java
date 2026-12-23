@@ -877,6 +877,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_shaping} (Shaping): the Shaper's Halls' orders, and the day of each town's last. */
+    public static final Migrations<CompoundTag> SHAPING = Versioned.nbt("shaping")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_vehicles} (VehicleSavedData). */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
