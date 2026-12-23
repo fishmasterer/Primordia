@@ -1,5 +1,5 @@
 {
-    DataVersion: 5,
+    DataVersion: 6,
     Boards: {
         "8c961a44-2f44-4b3a-8883-1c606a91d7ae|primordia:vashti": {
             Done: 0,

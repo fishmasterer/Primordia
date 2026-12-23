@@ -13,18 +13,24 @@
                     memories: {
                         "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a": [
                             {
+                                by: "",
                                 day: 40L,
                                 kind: "from_sky",
+                                times: 1,
                                 value: 10.0d
                             },
                             {
+                                by: "",
                                 day: 41L,
                                 kind: "panicked",
+                                times: 1,
                                 value: -10.0d
                             },
                             {
+                                by: "",
                                 day: 43L,
                                 kind: "harmed",
+                                times: 1,
                                 value: -20.0d
                             }
                         ]
@@ -101,11 +107,13 @@
                     {a: 0, b: 2, state: "WAR"},
                     {a: 1, b: 2, state: "TRADE"}
                 ],
+                program: {dawns: 0, stage: "NONE"},
                 united: -1
             },
             day: 44L,
             planet: "primordia:galaxy/31/2",
-            seed: 7119L
+            seed: 7119L,
+            uplift: {day: -1L, team: ""}
         },
         "primordia:galaxy/12/4": {
             cities: {
@@ -142,7 +150,8 @@
             },
             day: 90L,
             planet: "primordia:galaxy/12/4",
-            seed: -8L
+            seed: -8L,
+            uplift: {day: -1L, team: ""}
         }
     }
 }

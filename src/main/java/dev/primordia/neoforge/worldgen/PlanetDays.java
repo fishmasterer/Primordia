@@ -126,10 +126,11 @@ public final class PlanetDays {
         if (dealt.isEmpty()) return Optional.empty();
         PlanetCharacter c = dealt.get();
         String dim = level.dimension().location().toString();
-        Star.Kind kind = PlanetId.ofDimension(dim).map(StarPlanets::star).filter(java.util.OptionalInt::isPresent)
-                .flatMap(s -> dev.primordia.neoforge.voyage.Galaxies.galaxy(level.getServer()).star(s.getAsInt())).map(Star::kind).orElse(Star.Kind.YELLOW);
+        Optional<Star> star = PlanetId.ofDimension(dim).map(StarPlanets::star).filter(java.util.OptionalInt::isPresent)
+                .flatMap(s -> dev.primordia.neoforge.voyage.Galaxies.galaxy(level.getServer()).star(s.getAsInt()));
+        int packed = PlanetHeavens.packStar(star.map(Star::kind).orElse(Star.Kind.YELLOW), star.flatMap(dev.primordia.core.galaxy.StarPairs::of));
         return Optional.of(new PlanetSkyMsg(level.dimension().location(), level.recipe().seed(), c.day().length(), c.day().spin().ordinal(),
-                slept(level.getServer(), dim), kind.ordinal(), PlanetHeavens.pack(c.sky())));
+                slept(level.getServer(), dim), packed, PlanetHeavens.pack(c.sky())));
     }
 
     private static void show(ServerPlayer p, PlanetLevel planet) {

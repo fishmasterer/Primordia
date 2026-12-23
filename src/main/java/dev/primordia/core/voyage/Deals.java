@@ -1,0 +1,251 @@
+package dev.primordia.core.voyage;
+
+import dev.primordia.core.faction.RelationRules;
+
+import java.util.Optional;
+import java.util.SplittableRandom;
+
+/**
+ * The deals of an empire's comm screen (brief H, after Spore's comm actions): gifts of credits in three sizes, an
+ * alliance asked for and rolled, a star bought by an offer once a pact's bar has filled, and peace bought with an
+ * offer. Every price comes from one table by the empire's wealth tier, so it can be retuned in one place. Pure.
+ */
+public final class Deals {
+    private Deals() {}
+
+    // ---- wealth ------------------------------------------------------------------------------------------------
+
+    /** An empire's wealth tier, 1 to 4, from the stars it holds (1, 2 to 3, 4 to 6, 7 and up). Core empires are 4. */
+    public static int tier(int starsHeld, boolean core) {
+        if (core || starsHeld >= 7) return 4;
+        if (starsHeld >= 4) return 3;
+        return starsHeld >= 2 ? 2 : 1;
+    }
+
+    /**
+     * Prices by tier, in credits. A gift's three sizes; a star's base, per planet and per level of its best planet;
+     * and the base a war's price is worked from.
+     */
+    public record Prices(int giftSmall, int giftFair, int giftGenerous, int starBase, int starPerPlanet, int starPerLevel, int peaceBase) {
+        public int gift(int size) {
+            return switch (size) {
+                case 0 -> giftSmall;
+                case 1 -> giftFair;
+                default -> giftGenerous;
+            };
+        }
+    }
+
+    /** One row a tier, index 0 for tier 1. */
+    public static final Prices[] PRICES = {
+            new Prices(10, 25, 60, 80, 12, 8, 40),
+            new Prices(15, 38, 90, 110, 16, 10, 60),
+            new Prices(20, 50, 120, 140, 20, 12, 80),
+            new Prices(30, 75, 180, 180, 24, 16, 120),
+    };
+
+    public static Prices prices(int tier) {
+        return PRICES[Math.max(1, Math.min(PRICES.length, tier)) - 1];
+    }
+
+    // ---- gifts -------------------------------------------------------------------------------------------------
+
+    /** What breaking an alliance is worth to each of that empire's own allies, as a size of {@code deal_broken}. */
+    public static final double HEARD_BROKEN = 0.5;
+
+    /** The three gift sizes, as names for the buttons and the size each gift event carries. */
+    public static final String[] GIFTS = {"small", "fair", "generous"};
+    public static final double[] GIFT_SIZE = {1, 2.5, 6};
+
+    /** How many more gifts of this worth would still be taken to heart before a cap: rounded down, never negative. */
+    public static int giftsLeft(double room, double worth) {
+        if (worth <= 0 || room <= 0) return 0;
+        return (int) Math.floor(room / worth + 1e-9);
+    }
+
+    // ---- alliance ----------------------------------------------------------------------------------------------
+
+    /** Below this standing an empire never agrees to an alliance. */
+    public static final int ALLY_FLOOR = 40;
+
+    /** The chance an empire says yes to an alliance: 0 below 40, 60% at 70, 95% at 90 and up, evenly between. */
+    public static double allyChance(int meter) {
+        if (meter < ALLY_FLOOR) return 0;
+        if (meter < RelationRules.ALLY_MIN) return 0.6 * (meter - ALLY_FLOOR) / (RelationRules.ALLY_MIN - ALLY_FLOOR);
+        if (meter < 90) return 0.6 + 0.35 * (meter - RelationRules.ALLY_MIN) / (90.0 - RelationRules.ALLY_MIN);
+        return 0.95;
+    }
+
+    /** The chance as the screen says it: never a number. */
+    public static String allyWord(double chance) {
+        if (chance <= 0) return "none";
+        if (chance < 0.3) return "unlikely";
+        if (chance < 0.6) return "even";
+        if (chance < 0.9) return "likely";
+        return "near_certain";
+    }
+
+    /**
+     * The day's answer to an alliance: one roll for a town, an empire and a day, so asking again or reopening the
+     * screen gives the same answer.
+     */
+    public static boolean allyYes(int meter, long seed) {
+        return roll(seed) < allyChance(meter);
+    }
+
+    // ---- a pact's bar ------------------------------------------------------------------------------------------
+
+    /** A pact's bar is full at this. */
+    public static final double BAR_FULL = 100;
+    /** What a day of trade adds to the bar, before the route's length, and how much one jump slows it. */
+    public static final double BAR_BASE = 10, BAR_PER_JUMP = 0.15;
+
+    /** What a day along a route adds to the bar: a near route fills it in 10 days, a far one in up to 60. */
+    public static double barRate(double jumps) {
+        double rate = BAR_BASE / (1 + BAR_PER_JUMP * Math.max(0, jumps));
+        return Math.max(BAR_FULL / 60, Math.min(BAR_FULL / 10, rate));
+    }
+
+    // ---- buying a star -----------------------------------------------------------------------------------------
+
+    /** The five offers for a star, as parts of its listed worth. */
+    public static final double[] STAR_OFFERS = {0.5, 0.75, 1.0, 1.25, 1.5};
+
+    /** What a star is worth on the screen: the tier's base, and more for each planet and its best planet's level. */
+    public static int starWorth(int tier, int planets, int bestLevel) {
+        Prices p = prices(tier);
+        return p.starBase + p.starPerPlanet * Math.max(0, planets) + p.starPerLevel * Math.max(0, bestLevel);
+    }
+
+    /** The sum of one of the five offers, rounded to fives. */
+    public static int offer(int worth, double part) {
+        return (int) Math.max(0, Math.round(worth * part / 5.0) * 5);
+    }
+
+    /** How an offer for a star is taken. */
+    public enum StarAnswer {
+        /** Sold, and remembered as a good offer. */
+        SOLD_GLADLY(true),
+        SOLD(true),
+        /** Refused politely; the pact's bar goes back to empty. */
+        REFUSED(false),
+        /** Refused, remembered as a bad offer; the bar goes back to empty. */
+        INSULTED(false);
+
+        public final boolean sold;
+
+        StarAnswer(boolean sold) { this.sold = sold; }
+    }
+
+    /**
+     * The empire's own price for a star: its worth, give or take a fifth, the same every time for that empire and
+     * star. The player never sees it.
+     */
+    public static int starPrice(int worth, long seed) {
+        return (int) Math.round(worth * (0.85 + 0.35 * roll(seed)));
+    }
+
+    /** The answer to an offer of {@code sum} against the empire's own price. The top offer is always sold. */
+    public static StarAnswer starAnswer(int sum, int price, boolean top) {
+        if (sum >= price * 1.2) return StarAnswer.SOLD_GLADLY;
+        if (sum >= price || top) return StarAnswer.SOLD;
+        if (sum >= price * 0.8) return StarAnswer.REFUSED;
+        return StarAnswer.INSULTED;
+    }
+
+    // ---- peace -------------------------------------------------------------------------------------------------
+
+    /** The five offers for peace, as parts of the war's listed price: "just stop" and four sums. */
+    public static final double[] PEACE_OFFERS = {0, 0.5, 1.0, 1.5, 2.0};
+
+    /** How much more a war costs for each rank of the player's: rank 1 pays the base, rank 10 nearly three times it. */
+    public static double rankFactor(int rank) {
+        return 1 + 0.2 * (Math.max(1, Math.min(Ranks.MAX, rank)) - 1);
+    }
+
+    /** The war's listed price, for the offers: the tier's base times the rank factor, rounded to tens. */
+    public static int warWorth(int tier, int rank) {
+        return (int) Math.round(prices(tier).peaceBase * rankFactor(rank) / 10.0) * 10;
+    }
+
+    /**
+     * The empire's own price for peace: the war's worth, give or take a fifth by its seed, and less for each war party
+     * the town has beaten (down to half).
+     */
+    public static int warPrice(int worth, int partiesBeaten, long seed) {
+        double beaten = Math.max(0.5, 1 - 0.15 * Math.max(0, partiesBeaten));
+        return (int) Math.round(worth * (0.8 + 0.4 * roll(seed)) * beaten);
+    }
+
+    /** How an offer of peace is taken. */
+    public enum PeaceAnswer {
+        /** Accepted with thanks, remembered as a good offer. */
+        HONOURED(true),
+        /** Accepted, with a small sour note (a bad offer) left after the slate is wiped. */
+        ACCEPTED(true),
+        /** Refused; nothing remembered. */
+        UNMOVED(false),
+        /** Refused, and remembered as a bad offer. */
+        INSULTED(false);
+
+        public final boolean peace;
+
+        PeaceAnswer(boolean peace) { this.peace = peace; }
+    }
+
+    /**
+     * The answer to an offer of peace. The top offer is always taken; "just stop" (0) is taken once the meter is out
+     * of the cold ({@link RelationRules#PEACE_MIN}), as peace always was; otherwise the sum is weighed against their
+     * price.
+     */
+    public static PeaceAnswer peaceAnswer(int sum, int price, boolean top, int meter) {
+        if (sum >= price * 1.5) return PeaceAnswer.HONOURED;
+        if (sum >= price || top) return PeaceAnswer.ACCEPTED;
+        if (sum == 0 && meter >= RelationRules.PEACE_MIN) return PeaceAnswer.ACCEPTED;
+        if (sum >= price * 0.5) return PeaceAnswer.UNMOVED;
+        return PeaceAnswer.INSULTED;
+    }
+
+    /** What an empire offers when it sues for peace, and its chance of suing after each war party past the second. */
+    public record Sue(int sum, double chance) {}
+
+    /** Each empire's own sum and chance, from its seed, and a lower chance for one that fights. */
+    public static Sue sue(int tier, boolean fights, long seed) {
+        double r = roll(seed), s = roll(seed * 31 + 7);
+        int sum = (int) Math.round(prices(tier).peaceBase * (0.5 + r) / 10.0) * 10;
+        double chance = (fights ? 0.3 : 0.5) + 0.4 * s;
+        return new Sue(sum, chance);
+    }
+
+    /** Whether an empire that has lost {@code beaten} parties sues this time. From the fifth it always does. */
+    public static boolean sues(Sue sue, int beaten, long seed) {
+        if (beaten < EmpireRules.PARTIES_TO_PEACE) return false;
+        return beaten >= EmpireRules.PARTIES_TO_PEACE + 2 || roll(seed) < sue.chance();
+    }
+
+    // ---- pacts -------------------------------------------------------------------------------------------------
+
+    /** How many pacts a town may hold in all: one more for every two ranks of the player who asks, 1 to 6. */
+    public static int pactCap(int rank) {
+        return 1 + Math.max(1, Math.min(Ranks.MAX, rank)) / 2;
+    }
+
+    /** Why a pact is refused for want of room, or empty. Pacts already held beyond the cap stay. */
+    public static Optional<String> pactRoom(int held, int rank) {
+        return held >= pactCap(rank) ? Optional.of("pacts_full") : Optional.empty();
+    }
+
+    // ---- seeds -------------------------------------------------------------------------------------------------
+
+    /** A number in [0, 1) for a seed: the same seed gives the same number. */
+    public static double roll(long seed) {
+        return new SplittableRandom(seed).nextDouble();
+    }
+
+    /** A seed from words and a number, stable across runs (no {@code hashCode} of a record or enum). */
+    public static long seed(String a, String b, long n) {
+        long h = 1125899906842597L;
+        for (char c : (a + "|" + b).toCharArray()) h = 31 * h + c;
+        return h * 1000003L + n;
+    }
+}

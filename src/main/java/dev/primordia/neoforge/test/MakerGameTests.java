@@ -246,6 +246,126 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /**
+     * Adrift and terms (B1 step 4): engines out with the shield up, it limps; with the shield down too, it is adrift. The
+     * team that stopped it holds the claim, a player's ship is never adrift, terms pay once and the ship leaves
+     * unhittable, and an adrift ship left alone mends and goes after 3 minutes.
+     */
+    @GameTest(template = "floor", batch = "makers_adrift", timeoutTicks = 100, skyAccess = true)
+    public static void aStoppedShipGoesAdriftForTerms(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
+            for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
+            helper.assertTrue(c.wardUp() && c.shieldPool() > 0 && !c.adrift() && !c.gaveUp(), "Engines out with its shield up: it limps, not adrift");
+            Voids.forTestsEmptyShield(c);
+            c.hurt(lance, 1);
+            helper.assertTrue(c.adrift() && !c.gaveUp(), "Shield down too: adrift, its cargo kept for terms");
+            helper.assertTrue(c.claimHolder().isPresent(), "The team that stopped it holds the claim");
+
+            // Another team can't take terms while the claim is held.
+            ServerPlayer other = TestPlayers.mock(helper);
+            other.teleportTo(p.getX(), p.getY(), p.getZ());
+            int otherWas = Money.balance(other);
+            helper.assertTrue(!c.takeTerms(other) && Money.balance(other) == otherWas, "Another team is refused");
+
+            // Terms pay once, and it leaves where nothing can hit it.
+            int was = Money.balance(p);
+            helper.assertTrue(c.takeTerms(p) && Money.balance(p) > was, "Cargo for passage pays the strongbox: " + (Money.balance(p) - was));
+            var cases = y.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, c.getBoundingBox().inflate(4));
+            helper.assertTrue(!cases.isEmpty(), "And half its cargo drops in cases");
+            cases.forEach(net.minecraft.world.entity.Entity::discard);
+            int paid = Money.balance(p);
+            helper.assertTrue(!c.takeTerms(p) && Money.balance(p) == paid, "Terms pay once");
+            float hull = c.getHealth();
+            c.invulnerableTime = 0;
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.PULSE_CANNON), 20);
+            helper.assertTrue(c.leaving() && !c.adrift() && c.getHealth() == hull, "Leaving, it can't be hit");
+            Voids.forTestsThink(c, dev.primordia.core.voyage.fight.AdriftRules.PASSAGE_SECONDS);
+            helper.assertTrue(c.isRemoved(), "And it is gone once its passage is over");
+
+            // Left alone, an adrift ship mends and goes after 3 minutes.
+            Voids.CorsairEntity d = Voids.forTestsCorsair(y.level, y.pad.above(8).east(6));
+            for (int i = 0; i < 6 && d.knocked(E) < Math.max(1, d.powerWanted().of(E)); i++) d.hurt(lance, 1);
+            Voids.forTestsEmptyShield(d);
+            Voids.forTestsSecond(d);
+            helper.assertTrue(d.adrift(), "Adrift on its next second");
+            Voids.forTestsThink(d, dev.primordia.core.voyage.fight.AdriftRules.ADRIFT_SECONDS - 2);
+            helper.assertTrue(d.adrift() && !d.isRemoved() && d.knocked(E) > 0, "Still adrift, its engines still out");
+            Voids.forTestsThink(d, 2);
+            helper.assertTrue(d.isRemoved(), "Then it mends and goes");
+
+            // A player's ship is never adrift, even with its engines out and its shield empty.
+            dev.primordia.neoforge.voyage.ShipEntity mine = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(TestPlayers.mock(helper), y.level, y.pad.above(20).east(8), ShipLayout.starter(Hull.DART));
+            for (int i = 0; i < 6; i++) mine.knock(E);
+            Voids.forTestsEmptyShield(mine);
+            mine.hurt(lance, 1);
+            helper.assertTrue(!mine.adrift(), "A player's ship is never adrift");
+            mine.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Two players' shots in the same moment both land on an AI ship; one player's second shot within 10 ticks doesn't. */
+    @GameTest(template = "floor", batch = "makers_coop", timeoutTicks = 100, skyAccess = true)
+    public static void twoPlayersShotsBothLand(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        try {
+            ServerPlayer a = y.p, b = TestPlayers.mock(helper);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
+            Voids.forTestsEmptyShield(c);
+            var P = dev.primordia.core.voyage.ShipPart.PULSE_CANNON;
+            float was = c.getHealth();
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
+            float one = was - c.getHealth();
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(b), P), 5);
+            float two = was - c.getHealth();
+            helper.assertTrue(one > 0 && Math.abs(two - 2 * one) < 0.01, "Both players' hits land: " + one + " then " + two);
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
+            helper.assertTrue(Math.abs(was - c.getHealth() - two) < 0.01, "One player's second hit at once doesn't");
+            c.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Terms split the strongbox evenly between the claiming town's players near the ship (design 4.9), whoever clicks. */
+    @GameTest(template = "floor", batch = "makers_adrift_town", timeoutTicks = 100, skyAccess = true)
+    public static void termsSplitTheStrongboxInATown(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        ServerPlayer mate = TestPlayers.mock(helper);
+        mate.teleportTo(p.getX(), p.getY(), p.getZ());
+        var town = y.town;
+        try {
+            dev.primordia.neoforge.team.Teams.offer(p, mate);
+            dev.primordia.neoforge.team.Teams.offer(mate, p);
+            helper.assertTrue(dev.primordia.neoforge.civ.Towns.teamTown(mate).map(t -> t.id().equals(town.id())).orElse(false), "Both of one town");
+            var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
+            for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
+            Voids.forTestsEmptyShield(c);
+            c.hurt(lance, 1);
+            helper.assertTrue(c.adrift() && c.claimHolder().orElse("").equals(town.id().toString()), "Adrift, the town holds the claim");
+            int a = Money.balance(p), b = Money.balance(mate);
+            helper.assertTrue(c.takeTerms(mate), "A townmate who didn't stop it may take its terms");
+            int ga = Money.balance(p) - a, gb = Money.balance(mate) - b;
+            helper.assertTrue(ga > 0 && gb > 0 && Math.abs(ga - gb) <= 1, "The strongbox is split evenly: " + ga + " and " + gb);
+            c.discard();
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(mate);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Spore's money drop: a downed Corsair sometimes pays its killer a little, by its kind's chance. */
     @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
     public static void aDownedShipMayDropMoney(GameTestHelper helper) {

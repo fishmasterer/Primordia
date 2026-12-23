@@ -50,6 +50,45 @@ public final class RaidRules {
         return out;
     }
 
+    /**
+     * What a kind weighs in a pack's threat budget, by how hard it hits a pilot (its damage a second, from its data):
+     * a fighter is 2, a raider (which shadows more than it fights) 1, the heavier kinds more.
+     */
+    public static int threat(ShipKind k) {
+        return switch (k) {
+            case RAIDER -> 1;
+            case FIGHTER -> 2;
+            case BOMBER, INTERCEPTOR -> 3;
+            case MERCHANT -> 0;
+            case GUNSHIP -> 6;
+            case FLAGSHIP -> 12;
+        };
+    }
+
+    /** A lone pilot's threat budget: two fighters. */
+    public static final int PILOT_BUDGET = 4;
+    /** Each more piloted ship flying with them adds this... */
+    public static final int MORE_SHIP_BUDGET = 2;
+    /** ...up to this. */
+    public static final int MOST_BUDGET = 8;
+
+    /** The threat budget of a pack that finds this many piloted ships flying together. */
+    public static int budget(int ships) {
+        return Math.min(MOST_BUDGET, PILOT_BUDGET + MORE_SHIP_BUDGET * Math.max(0, ships - 1));
+    }
+
+    /** The kinds wanted, in order, leaving out any that would take the pack over its budget. */
+    public static List<ShipKind> withinBudget(List<ShipKind> wanted, int budget) {
+        List<ShipKind> out = new ArrayList<>();
+        int spent = 0;
+        for (ShipKind k : wanted)
+            if (spent + threat(k) <= budget) {
+                out.add(k);
+                spent += threat(k);
+            }
+        return out;
+    }
+
     /** Whether a watchtower that has taken this many charges still shoots. */
     public static boolean towerStands(int charges) {
         return charges < CHARGES_TO_DOWN;

@@ -187,15 +187,50 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 
 | Ask | Needs | Does |
 | --- | --- | --- |
-| Trade, gift | not at war | as at a Trade Post |
-| Trade pact | standing 20 | pays a tenth more, and counts lots |
+| Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
+| Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills each day the route runs |
 | Embassy | 32 credits, from the town fund or your purse | standing +1 a day |
-| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 credits and 16 a planet, from the town fund or your purse |
-| Alliance | standing 70 | as below; after 10 days they give a border star, once |
+| Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
+| Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
 | Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
-| War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
+| War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
+
+### Deals and demands (brief H)
+
+Spore's comm screen, button for button (`core/voyage/Deals`, `voyage/EmpireDeals`). Every price comes from one table by
+the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6, 7 and up; core empires are 4):
+`Deals.PRICES`.
+
+- **Gifts of credits** in three sizes (small, fair, generous; 10/25/60 credits at tier 1 up to 30/75/180 at tier 4),
+  from your purse. Each is one `gift` memory of size 1, 2.5 or 6, so G's cap makes gifts stop working; the button
+  says how many more of that size would still be taken to heart. Spice gifts stay on the trade board.
+- **Alliance** is asked for and can be refused. The chance is 0 below 40, 60% at 70 and 95% at 90 and up, shown as a
+  word (none, unlikely, even, likely, near certain), never a number. One ask a day, and the day's roll is seeded by
+  town, empire and day, so reopening the screen can't reroll (Spore lets you ask again at once; we don't, so the
+  button can't be spammed). A yes makes the alliance even below 70. **Breaking an alliance** asks for a second press;
+  their own allies hear of it (`deal_broken`, half size).
+- **A pact's bar.** Each dawn a pact runs while someone of the town is on, it adds `10 / (1 + 0.15 x jumps)` to a bar
+  of 100 (jumps between your home and theirs, first-drive hops), clamped to between 100/60 and 100/10, so a near route
+  fills it in 10 days and a far one in up to 60. Each day's trade is also a `trade_done` memory. When the bar fills,
+  the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
+- **Buying a star** is an offer: five sums, 50% to 150% of its worth (the tier's base, plus a sum per planet). The
+  empire weighs it against its own price, within a fifth of the worth and the same every time for that star: 20%
+  over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
+  refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
+  money is only taken on a sale. One offer a day for each star.
+- **Peace has a price.** At war, Diplomacy offers peace for one of five sums, from "just stop" to twice the war's
+  worth (the tier's base times 1 + 0.2 per rank of the player's, rounded to tens). **The sum is paid whether or not it
+  is taken.** Against the empire's price for this war (the worth within a fifth, less 15% for each war party you beat,
+  down to half): 150% and up is honoured (`good_offer`); 100% and up is accepted; under that they are unmoved, and
+  under half insulted (`bad_offer`). The top offer is always taken, and "just stop" is taken once standing is back to
+  -9, as peace always was. Every accepted offer that isn't generous leaves a small `bad_offer` after G's wipe.
+- **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
+  fight), and always by the fifth: a call offering its own sum. Take it, and the war ends, they pay you the sum and a
+  tribute of spice, and cede a star; refuse, and the war goes on.
+- Not yet: the per-level part of a star's worth (no planet level is read yet), D's Cash infusion toy, and H2 (tribute
+  demands, paid raids, job memories, money gifts from empires).
 
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,

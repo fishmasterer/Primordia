@@ -313,14 +313,20 @@ public final class ShipTools {
         boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
         // Anything spent since last second (a tool, a hop) starts the quiet spell again.
         if (ship.energyWas >= 0 && had < ship.energyWas) ship.spentAt = ship.tickCount;
-        int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20);
+        boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.CHARGE);
+        int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20, charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1);
         // Spore's energy comes back by itself: after a quiet spell the reactor fills the tank, twice as fast with a Star
         // scoop up high (parts-and-flight.md 2.2).
         if (now < full && StarTravel.quiet((ship.tickCount - ship.spentAt) / 20)) {
             boolean high = ship.design().has(ShipPart.FUEL_SCOOP) && (ship.getY() >= dev.primordia.core.voyage.ShipRules.SCOOP_ALTITUDE
                     || dev.primordia.neoforge.voyage.space.Deep.is(level));
-            now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high));
+            now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high) * (charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1));
         }
+        // Mend: a still ship patches itself up a little, once the fight has been quiet a while. Never a crippled one: only a dock mends that.
+        if (!ship.crippled() && ship.tickCount - ship.lastHit >= dev.primordia.core.voyage.StagePower.MEND_QUIET_SECONDS * 20
+                && ship.getHealth() < ship.getMaxHealth() && ship.getDeltaMovement().lengthSqr() < 1e-3 && ship.owner() != null
+                && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.MEND))
+            ship.heal(ship.getMaxHealth() * dev.primordia.core.voyage.StagePower.MEND_PER_SECOND / 100f);
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
         // A raised Ward shield's pool refills after a quiet spell, by the power the SHIELD system runs on.
@@ -624,11 +630,17 @@ public final class ShipTools {
         for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.DANGER, "voyage.tool.ward_broke");
     }
 
-    /** A Static lance struck a ship: sparks, and a Corsair with its engines stopped gives up its cargo. */
+    /**
+     * A Static lance struck a ship: sparks. A Corsair with its engines stopped limps while its shield holds and is adrift
+     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's, the Gloam's) gives
+     * up its cargo as before.
+     */
     static void lanced(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, ship.getX(), ship.getY() + 1, ship.getZ(), 20, 1, 0.6, 1, 0.3);
-        if (ship instanceof Voids.CorsairEntity c && Combat.stopped(ship.powerWanted().engines(), ship.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES)))
-            c.giveUp(by.getEntity() instanceof ServerPlayer sp ? sp : null);
+        if (!(ship instanceof Voids.CorsairEntity c) || !c.enginesOut()) return;
+        ServerPlayer sp = by.getEntity() instanceof ServerPlayer p ? p : null;
+        if (c.canDisable()) c.checkAdrift(sp);
+        else c.giveUp(sp);
     }
 
     private static boolean bomb(ServerPlayer p, ShipEntity ship) {

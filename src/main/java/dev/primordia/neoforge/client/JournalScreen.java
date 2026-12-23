@@ -2862,6 +2862,16 @@ public class JournalScreen extends Screen {
             y = section(g, Tidepool.tr("journal.deeds.power"), Tidepool.tr(d.ready() ? "journal.deeds.ready" : "journal.deeds.used"), y + 15);
             y = drawWrapped(g, Tidepool.tr("philosophy." + f.id() + ".power"), pageX(), y, pageW(), T.text());
             y = drawWrapped(g, Tidepool.tr("journal.deeds.power_key", ClientJournal.keyName("power")), pageX(), y, pageW(), T.muted()) + 4;
+            // What each earlier stage left (Spore parity D1): always on, nothing to press.
+            y = section(g, Tidepool.tr("journal.deeds.stage_powers"), "", y);
+            var held = dev.primordia.core.voyage.StagePower.of(d.paths());
+            for (int i = 0; i < held.size(); i++) {
+                String stage = Tidepool.tr("journal.deeds.stage." + dev.primordia.core.voyage.Philosophy.STAGES.get(i));
+                String line = held.get(i).map(sp -> Tidepool.tr("journal.deeds.stage_power", stage, Tidepool.tr("stage_power." + sp.id()), Tidepool.tr("stage_power." + sp.id() + ".does")))
+                        .orElse(Tidepool.tr("journal.deeds.stage_power.none", stage));
+                y = drawWrapped(g, line, pageX(), y, pageW(), held.get(i).isPresent() ? T.text() : T.muted());
+            }
+            y += 4;
         }
         y = section(g, Tidepool.tr("journal.deeds.rank_name", rank, Tidepool.tr("rank." + rank)), Tidepool.tr("journal.deeds.points", d.points()), y);
         if (rank < dev.primordia.core.voyage.Ranks.MAX) {

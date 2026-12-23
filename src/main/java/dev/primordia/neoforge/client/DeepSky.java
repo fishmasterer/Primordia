@@ -175,7 +175,8 @@ final class DeepSky extends DimensionSpecialEffects {
     private static Paint own(SystemLayout.Body b) {
         return switch (b.kind()) {
             case SUN, BLACK_HOLE -> {
-                int c = GalaxyMapScreen.colour(DeepClient.kind()) & 0xFFFFFF;
+                var pair = DeepClient.pair();
+                int c = GalaxyMapScreen.colour(pair == null ? DeepClient.kind() : pair.primary()) & 0xFFFFFF;
                 yield new Paint(c, c, c);
             }
             case HOME -> new Paint(0x6FC06A, 0x3E86D0, 0x9CD0FF);
@@ -193,6 +194,24 @@ final class DeepSky extends DimensionSpecialEffects {
         };
     }
 
+    /**
+     * A double star's second sun, standing still beside the first (the same for every pilot): its own colour, a red
+     * dwarf larger and duller, a blue giant smaller and harder, as on a planet's sky.
+     */
+    private static void companion(Matrix4f view, SystemLayout.Body sun, dev.primordia.core.galaxy.StarPairs.Pair pair, double cx, double cy, double cz, double seconds) {
+        double size = dev.primordia.core.galaxy.PlanetHeavens.sun(pair).secondSize();
+        double radius = sun.radius() * size, ox = sun.x() + sun.radius() * 3.4, oy = sun.y() + sun.radius() * 0.6, oz = sun.z() - sun.radius() * 1.2;
+        double dx = ox - cx, dy = oy - cy, dz = oz - cz, d = Math.max(radius * 1.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        double k = SHELL / d, x = dx * k, y = dy * k, z = dz * k, r = radius * k;
+        int c = GalaxyMapScreen.colour(pair.companion()) & 0xFFFFFF;
+        glows(g -> {
+            glow(g, view, x, y, z, r * 4, c, 0.45);
+            glow(g, view, x, y, z, r * 2.2, c, 0.85);
+        });
+        ball(view, x, y, z, r, SpaceDraw.shade(c, 1) & 0xFFFFFF, mixed(c, 0xFFFFFF, 0.6), null, sun.seed() + 1, seconds / 60);
+        glows(g -> glow(g, view, x, y, z, r * 1.4, 0xFFFFFF, 0.5));
+    }
+
     private static void body(Matrix4f view, SystemLayout s, SystemLayout.Body b, double cx, double cy, double cz, double seconds) {
         double dx = b.x() - cx, dy = b.y() - cy, dz = b.z() - cz, d = Math.max(b.radius() * 1.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
         double k = SHELL / d, x = dx * k, y = dy * k, z = dz * k, r = b.radius() * k;
@@ -206,6 +225,8 @@ final class DeepSky extends DimensionSpecialEffects {
                 });
                 ball(view, x, y, z, r, SpaceDraw.shade(p.land, 1) & 0xFFFFFF, mixed(p.land, 0xFFFFFF, 0.6), null, b.seed(), seconds / 60);
                 glows(g -> glow(g, view, x, y, z, r * 1.5, 0xFFFFFF, 0.55));
+                var pair = DeepClient.pair();
+                if (pair != null) companion(view, b, pair, cx, cy, cz, seconds);
             }
             case BLACK_HOLE -> {
                 glows(g -> {

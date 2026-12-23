@@ -194,8 +194,21 @@ public final class SaveFormats {
             .step(1, tag -> tag)
             .step(2, SaveFormats::realmsMemories)
             .step(3, SaveFormats::realmsMinds)
-            .step(4, SaveFormats::realmsYoung)
+            .step(4, SaveFormats::realmsPactBars)
+            .step(5, SaveFormats::realmsYoung)
             .build();
+
+    /**
+     * v4 (deals and demands): a pact's number was lots sold toward a star ({@code 30} bought one); it is now a bar that
+     * fills a little each day, in hundredths. What was sold carries over as that share of the bar, full at most.
+     */
+    static CompoundTag realmsPactBars(CompoundTag in) {
+        CompoundTag pacts = in.getCompound("Pacts"), out = new CompoundTag();
+        for (String k : pacts.getAllKeys())
+            out.putInt(k, (int) Math.max(0, Math.min(10000, Math.round(pacts.getInt(k) * 10000.0 / dev.primordia.core.voyage.EmpireRules.LOTS_FOR_STAR))));
+        if (in.contains("Pacts")) in.put("Pacts", out);
+        return in;
+    }
 
     /**
      * v3 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
@@ -221,7 +234,7 @@ public final class SaveFormats {
         return in;
     }
 
-    /** v5 (Monoliths): optional {@code Young}, the empires that began in this world. An older world has none, so the step changes nothing. */
+    /** v6 (Monoliths): optional {@code Young}, the empires that began in this world. An older world has none, so the step changes nothing. */
     static CompoundTag realmsYoung(CompoundTag in) {
         return in;
     }
@@ -533,7 +546,15 @@ public final class SaveFormats {
     /** v4 (Monoliths): {@code uplift} says which camp or city a Monolith raises, where it stands and how far it is. Nothing ever wrote the shape from before. */
     static CompoundTag monolithsAtWork(CompoundTag in) {
         CompoundTag peoples = in.getCompound("peoples");
-        for (String planet : peoples.getAllKeys()) peoples.getCompound(planet).remove("uplift");
+        for (String planet : peoples.getAllKeys()) {
+            CompoundTag none = new CompoundTag();
+            none.putString("team", "");
+            none.putInt("camp", -1);
+            none.putInt("city", -1);
+            for (String zero : new String[]{"x", "y", "z", "dawns"}) none.putInt(zero, 0);
+            none.putBoolean("done", false);
+            peoples.getCompound(planet).put("uplift", none);
+        }
         return in;
     }
 
