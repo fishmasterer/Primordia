@@ -125,6 +125,8 @@ public class GalaxyMapScreen extends Screen {
     private final Map<Integer, Dot> stars = new TreeMap<>();
     private int at;
     private boolean orbit;
+    /** Opened at a Chart room's table: to read, not to fly by. */
+    private boolean readOnly;
 
     private final MapCamera camera;
     private final SpaceDraw space;
@@ -167,6 +169,7 @@ public class GalaxyMapScreen extends Screen {
     }
 
     private void read(CompoundTag chart) {
+        readOnly = chart.getBoolean("ReadOnly");
         fuel = chart.getInt("Fuel");
         tank = chart.getInt("Tank");
         drive = chart.getInt("Drive");
@@ -516,7 +519,7 @@ public class GalaxyMapScreen extends Screen {
     }
 
     private void go() {
-        if (busy()) return;
+        if (busy() || readOnly) return;
         if (flies()) { // the ship itself goes: the map is out of its way
             PacketDistributor.sendToServer(new VoyagePayloads.Jump(!landing() ? Galaxies.STAR + star
                     : world.id.isEmpty() ? new dev.primordia.core.galaxy.PlanetId(Integer.toString(star), world.stub).dimension() : world.id));
@@ -577,6 +580,10 @@ public class GalaxyMapScreen extends Screen {
         int x = f.x() + EDGE, w = f.w() - 2 * EDGE, half = (w - 4) / 2, y = f.bottom() - EDGE - Tidepool.BUTTON_H;
         go = TidepoolButton.tide(Component.literal(Tidepool.tr(flies() ? landing() && star == at ? "voyage.chart.course" : "voyage.chart.warp" : landing() ? "voyage.chart.jump" : "voyage.chart.hop")), b -> go())
                 .bounds(x + half + 4, y, half, Tidepool.BUTTON_H).theme(T).primary().build();
+        if (readOnly) { // at a chart table: the helm sets the course
+            go.setMessage(Component.literal(Tidepool.tr("voyage.chart.read_only")));
+            go.active = false;
+        }
         addRenderableWidget(go);
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.chart.stay")), b -> onClose())
                 .bounds(x, y, half, Tidepool.BUTTON_H).theme(T).build());

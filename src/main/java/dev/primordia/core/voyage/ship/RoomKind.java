@@ -26,7 +26,11 @@ public enum RoomKind {
     /** Healing aboard, out of a fight ({@link SickBay}). Never mends the hull. */
     SICK_BAY("Sick bay", 1, ShipClass.A, 0, List.of(Rooms.Piece.MEDIC), "everyone aboard mends 1 health every 2 seconds out of a fight"),
     /** Knocked-out systems mend faster, and the drive's spool and the energy are read here. Never makes energy or reach. */
-    ENGINE_ROOM("Engine room", 1, ShipClass.A, 0, List.of(Rooms.Piece.ENGINE_BOARD), "knocked-out systems mend twice as fast");
+    ENGINE_ROOM("Engine room", 1, ShipClass.A, 0, List.of(Rooms.Piece.ENGINE_BOARD), "knocked-out systems mend twice as fast"),
+    /** Better DNA from this ship's surveys, and the study bench that reads the creatures aboard. Never surveys for you. */
+    LAB("Lab", 1, ShipClass.A, 0, List.of(Rooms.Piece.STUDY_BENCH), "surveys made from this ship pay 25% more DNA"),
+    /** The galaxy map on a table that everyone aboard can read. Only the pilot, at the helm, sets a course. */
+    CHART_ROOM("Chart room", 1, ShipClass.A, 0, List.of(Rooms.Piece.CHART_TABLE), "the galaxy map, for everyone aboard to read");
 
     public final String title;
     public final int cap;

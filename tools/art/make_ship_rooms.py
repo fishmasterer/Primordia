@@ -137,6 +137,35 @@ def textures():
     t = Tile(CHAR, 2, 24).box(0, 0, 15, 0, ORANGE).box(0, 15, 15, 15, ORANGE_DARK).box(0, 0, 0, 15, ORANGE_DARK).box(15, 0, 15, 15, ORANGE_DARK)
     t.box(3, 2, 12, 9, INK).box(5, 4, 10, 7, 0x3A1414).box(7, 3, 8, 8, 0xC4483A).box(4, 5, 11, 6, 0xC4483A)
     t.box(3, 11, 5, 13, CHAR_DARK).box(10, 11, 12, 13, CHAR_DARK).save("ship_gun_desk")
+    # The working rooms' consoles, each in the colours of its trade.
+    RED, RED_DARK, GREEN = 0xC4483A, 0x8E2E25, 0x5FD38A
+    t = Tile(0xEDEDE6, 2, 25).box(0, 0, 15, 1, RED).box(0, 2, 15, 2, RED_DARK).box(0, 12, 15, 15, CREAM_DARK).box(0, 12, 15, 12, SEAM)
+    t.box(6, 4, 9, 10, RED).box(4, 6, 11, 8, RED).save("ship_medic_side")  # a red cross on white
+    t = Tile(0xEDEDE6, 2, 26).box(0, 0, 15, 0, SEAM).box(6, 3, 9, 12, RED).box(3, 6, 12, 9, RED).save("ship_medic_top")
+    t = Tile(CHAR_DARK, 2, 27).box(0, 0, 15, 1, ORANGE).box(0, 2, 15, 2, ORANGE_DARK).box(0, 13, 15, 15, INK)
+    for x in range(0, 16, 4):
+        t.box(x, 13, x + 1, 15, ORANGE)  # hazard stripes along the foot
+    t.box(2, 5, 4, 9, INK).box(6, 5, 9, 9, INK).box(11, 5, 13, 9, INK).box(3, 7, 3, 7, ORANGE).box(7, 6, 8, 6, TEAL).box(12, 8, 12, 8, 0xC4483A).save("ship_engine_board_side")
+    t = Tile(CHAR, 2, 28)
+    for x in (2, 6, 10):
+        t.box(x, 3, x + 3, 6, INK).box(x + 1, 4, x + 2, 4, ORANGE)
+    t.box(1, 10, 14, 12, INK).box(2, 11, 9, 11, ORANGE).save("ship_engine_board_top")
+    t = Tile(0x2E5A5A, 2, 29).box(0, 0, 15, 1, TEAL).box(0, 2, 15, 2, 0x3E8C84).box(0, 12, 15, 15, CHAR)
+    for x, y in ((3, 5), (7, 4), (11, 6), (5, 8), (9, 9)):
+        t.box(x, y, x + 1, y + 1, GREEN)  # cultures glowing behind glass
+    t.save("ship_study_bench_side")
+    t = Tile(0x244848, 2, 30).box(0, 0, 15, 0, TEAL)
+    for x in (2, 6, 10):
+        t.box(x, 4, x + 3, 11, 0x9FD8D0, 200).box(x + 1, 8, x + 2, 10, GREEN)
+    t.save("ship_study_bench_top")
+    t = Tile(WOOD, 3, 31).box(0, 0, 15, 1, WOOD_DARK).box(0, 14, 15, 15, WOOD_DARK).box(0, 2, 15, 2, 0xC9A35A)
+    for x in (3, 12):
+        t.box(x, 3, x, 13, WOOD_LIGHT)
+    t.save("ship_chart_table_side")
+    t = Tile(0x15233A, 2, 32).box(0, 0, 15, 0, 0xC9A35A).box(0, 15, 15, 15, 0xC9A35A).box(0, 0, 0, 15, 0xC9A35A).box(15, 0, 15, 15, 0xC9A35A)
+    for x, y in ((3, 4), (10, 3), (6, 9), (12, 11), (4, 12), (8, 6)):
+        t.box(x, y, x, y, GLOW)
+    t.save("ship_chart_table_top")
     # The Locker: a player's own shelf aboard, two tall doors with vents and a handle each.
     t = Tile(0x8F949C, 3, 23).box(0, 0, 15, 0, CHAR_LIGHT).box(0, 15, 15, 15, CHAR_DARK).box(0, 0, 0, 15, CHAR_DARK).box(15, 0, 15, 15, CHAR_DARK).box(7, 1, 8, 14, CHAR)
     for y in (2, 4):
@@ -190,9 +219,21 @@ def models():
     grips = [element([x, 11, 10], [x + 1.5, 14, 11.5], "#dark") for x in (4.5, 10)]
     tray = [element([3, 11, 9.5], [13, 12, 12.5], "#dark"), element([7.5, 12, 10.5], [8.5, 13.5, 11.5], "#dark")]  # the medic's: a tray and a lamp stem
     throttles = [element([x, 11, 10], [x + 1, 14.5, 11], "#dark") for x in (3, 5, 7, 9, 11, 13)]  # the engine board's: a row of throttles
-    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips), ("ship_medic", tray), ("ship_engine_board", throttles)):
+    glass = [element([3, 11, 10], [5, 13, 12], "#dark"), element([7, 11, 10], [9, 14, 12], "#dark"), element([11, 11, 10], [13, 12.5, 12], "#dark")]  # the study bench's: jars
+    for n, more in (("ship_helm", yoke), ("ship_dash", levers), ("ship_console", levers), ("ship_gun_desk", grips)):
         write("models/block", n, {"parent": "minecraft:block/block", "textures": textures_, "elements": base + more})
         facing(n)
+    # The working rooms' consoles: the cockpit's shape and screen, each in its own colours, with what its trade keeps on it.
+    for n, more in (("ship_medic", tray), ("ship_engine_board", throttles), ("ship_study_bench", glass)):
+        own = dict(textures_, side=tex(n + "_side"), top=tex(n + "_top"), particle=tex(n + "_side"))
+        write("models/block", n, {"parent": "minecraft:block/block", "textures": own, "elements": base + more})
+        facing(n)
+    # The chart table: flat, waist high, its chart lying on the top where PanelRenderer draws the stars.
+    legs = {"all": "#side"}
+    write("models/block", "ship_chart_table", {"parent": "minecraft:block/block", "textures": {"side": tex("ship_chart_table_side"), "top": tex("ship_chart_table_top"), "dark": tex("ship_deck_cockpit"), "particle": tex("ship_chart_table_side")}, "elements": [
+        element([1, 0, 1], [3, 12, 3], legs), element([13, 0, 1], [15, 12, 3], legs), element([1, 0, 13], [3, 12, 15], legs), element([13, 0, 13], [15, 12, 15], legs),
+        element([0, 12, 0], [16, 14, 16], {"all": "#side", "up": "#top"}), element([0, 14, 0], [16, 15, 1], "#side"), element([0, 14, 15], [16, 15, 16], "#side")]})
+    facing("ship_chart_table")
     # A cradle that any body can lie or stand in: low, open before and at the sides.
     pad, frame = "#pad", "#frame"
     write("models/block", "ship_seat", {"parent": "minecraft:block/block", "textures": {"pad": tex("ship_seat"), "frame": tex("ship_deck_cockpit"), "particle": tex("ship_seat")}, "elements": [
