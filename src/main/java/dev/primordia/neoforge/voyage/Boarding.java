@@ -516,7 +516,7 @@ public final class Boarding {
             if (anyone || b.falls.isEmpty()) b.emptySince = -1; // nobody has crossed yet (a collar's crew is on its way): no clock
             else if (b.emptySince < 0) b.emptySince = now;
             if (prize == null || !prize.isAlive() || now - b.started >= BoardRules.MOST_SECONDS * 20
-                    || !anyone && now - b.emptySince >= BoardRules.EMPTY_SECONDS * 20) end(server, b, true);
+                    || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.EMPTY_SECONDS * 20) end(server, b, true);
         }
         collars(server);
         holding.get().values().removeIf(h -> server.overworld().getGameTime() - h.last() > 200);
