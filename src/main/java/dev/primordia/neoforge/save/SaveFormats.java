@@ -534,10 +534,11 @@ public final class SaveFormats {
             .step(3, SaveFormats::planetsKeepTheirLife)
             .build();
 
-    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps, by planet (0.31.x, P5-a). */
+    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps and city world's cities, by planet (0.31.x, P5-a). Version 3 may hold cities (P6-a), which an older one would drop. */
     public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::campsRememberByKind)
+            .step(2, Versioned.introduced())
             .build();
 
     /**
