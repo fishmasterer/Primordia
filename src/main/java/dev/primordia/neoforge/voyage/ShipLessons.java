@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.ShipPalettes;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -20,7 +21,10 @@ import java.util.Set;
 final class ShipLessons {
     private ShipLessons() {}
 
-    /** What is kept: {@code step:<id>} for a step done, {@code off} while the guide is put away, {@code new:<module>} and {@code seen:<module>}. */
+    /**
+     * What is kept: {@code step:<id>} for a step done, {@code off} while the guide is put away, {@code new:<module>} and
+     * {@code seen:<module>}, and the paints kept to use again ({@link ShipPalettes}).
+     */
     private static final String STEP = "step:", OFF = "off", NEW = "new:", SEEN = "seen:";
 
     /** For the Shipyard: the steps done, whether the guide is put away, and what is new in the list. */
@@ -30,6 +34,9 @@ final class ShipLessons {
         out.putBoolean("Off", all.contains(OFF));
         out.put("Steps", list(all, STEP));
         out.put("New", list(all, NEW));
+        ListTag palettes = new ListTag();
+        for (var pal : ShipPalettes.read(all)) palettes.add(StringTag.valueOf(pal.map(ShipPalettes.Palette::encode).orElse("")));
+        out.put("Palettes", palettes);
         return out;
     }
 
@@ -77,7 +84,12 @@ final class ShipLessons {
             case "on" -> all.remove(OFF);
             case "again" -> all.removeIf(s -> s.equals(OFF) || s.startsWith(STEP));
             default -> {
-                if (what.startsWith("looked:")) {
+                if (what.startsWith("palette:")) { // keep a paint to use again, or empty its slot
+                    var keep = ShipPalettes.keep(what.substring("palette:".length()));
+                    if (keep.isEmpty()) return;
+                    all.removeIf(s -> s.startsWith(ShipPalettes.KEY + keep.get().slot() + "="));
+                    keep.get().palette().ifPresent(pal -> all.add(ShipPalettes.line(keep.get().slot(), pal)));
+                } else if (what.startsWith("looked:")) {
                     String id = what.substring("looked:".length());
                     if (!all.remove(NEW + id)) return;
                     all.add(SEEN + id);

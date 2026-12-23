@@ -231,6 +231,7 @@ public final class Landings {
         t.put("Hazards", hazards);
         t.putString("Life", r.life().isNone() ? "none" : r.life().apex() ? "apex" : "life");
         t.putBoolean("Sea", r.sea());
+        t.putInt("Signals", r.sites().size()); // how many finds, as a scan tells it: never what they are
         String top = r.script().dressing() == null ? "" : r.script().dressing().top();
         t.putInt("Land", colour(top.isEmpty() ? r.palette().surface() : top));
         t.putInt("Low", r.fluid().equals("minecraft:air") ? colour(r.palette().rock()) : colour(r.fluid()));

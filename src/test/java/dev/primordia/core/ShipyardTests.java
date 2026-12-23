@@ -37,6 +37,8 @@ import dev.primordia.core.voyage.ship.ShipFixes.How;
 import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+import dev.primordia.core.voyage.ship.ShipPalettes;
+import dev.primordia.core.voyage.ship.WalkRules;
 import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
@@ -67,6 +69,8 @@ public final class ShipyardTests {
         starters();
         oldDesigns();
         shareCodes();
+        paint();
+        walkMode();
         flightCheckErrors();
         flightCheckWarnings();
         classes();
@@ -250,6 +254,111 @@ public final class ShipyardTests {
         ShipLayout ward = ShipLayout.starter(Hull.DART).with(ShipPart.WARD_SHIELD);
         check("the Ward shield is a module and on the belt", ward.count("ward_shield") == 1 && ward.belt().equals(List.of(ShipPart.WARD_SHIELD))
                 && ward.remove(ward.of(ModuleKind.SHIELD).get(0)).belt().isEmpty());
+    }
+
+    // ---- paint ------------------------------------------------------------------------------------------------
+
+    static void paint() {
+        ShipLayout dart = ShipLayout.starter(Hull.DART).withPaint(0x203040, 0xD8A23A);
+        check("a ship painted the old way still writes m1", dart.encode().startsWith("m1|") && !dart.paintedMore());
+        Placed cockpit = dart.of(ModuleKind.COCKPIT).get(0), engine = dart.of(ModuleKind.ENGINE).get(0);
+        ShipLayout glow = dart.withPaint(dart.hullPaint(), dart.trimPaint(), 0x40C0FF);
+        check("glow paint makes an m2 code that reads back", glow.encode().startsWith("m2|") && ShipLayout.decode(glow.encode()).orElseThrow().equals(glow));
+        ShipLayout sections = dart.withCoats(List.of(new ShipLayout.Coat(cockpit.x(), cockpit.y(), cockpit.z(), 0xB02A22, -1, -1),
+                new ShipLayout.Coat(engine.x(), engine.y(), engine.z(), -1, 0x111111, 0xFF8800)));
+        check("two sections painted their own way", sections.coats().size() == 2);
+        ShipLayout back = ShipLayout.decode(sections.encode()).orElseThrow();
+        check("sections round-trip in a code: " + sections.encode().substring(sections.encode().lastIndexOf('|')), back.equals(sections) && back.encode().equals(sections.encode()));
+        ShipLayout.Colours c = sections.colours(cockpit), e = sections.colours(engine), rest = sections.colours(dart.of(ModuleKind.REACTOR).get(0));
+        check("a section's own colour wins, the rest follow the ship", c.plates() == 0xB02A22 && c.trim() == 0xD8A23A && c.glow() == ShipLayout.STOCK
+                && e.plates() == 0x203040 && e.trim() == 0x111111 && e.glow() == 0xFF8800 && rest.plates() == 0x203040 && rest.trim() == 0xD8A23A);
+        check("painting a section is free", ShipCost.refit(dart, sections).pay().isEmpty() && ShipCost.refit(dart, sections).back().isEmpty());
+        check("and needs no flight check of its own", FlightCheck.flies(sections, ALL) == FlightCheck.flies(dart, ALL));
+        check("a section's paint never changes the model", ShipMesh.model(sections) == ShipMesh.model(dart));
+        check("a coat that changes nothing takes a section's paint off", sections.withCoats(List.of(new ShipLayout.Coat(cockpit.x(), cockpit.y(), cockpit.z(), -1, -1, -1))).coats().size() == 1);
+        check("a coat on an empty cell is dropped", dart.withCoats(List.of(new ShipLayout.Coat(0, 2, 0, 0x123456, -1, -1))).coats().isEmpty());
+        check("taking a module off takes its section's paint", sections.remove(cockpit).coats().size() == 1);
+        check("without coats is the plain ship", sections.withoutCoats().equals(dart));
+        // A group moved keeps its paint.
+        Set<Placed> eng = new HashSet<>(dart.of(ModuleKind.ENGINE));
+        ShipLayout moved = null;
+        for (int[] by : Snap.moves(sections, eng)) {
+            moved = Snap.moved(sections, eng, by[0], by[1], by[2]).orElse(null);
+            if (moved != null && (by[0] | by[1] | by[2]) != 0) {
+                Placed to = engine.to(engine.x() + by[0], engine.y() + by[1], engine.z() + by[2], engine.turn(), engine.flip());
+                check("a section moved as a group keeps its paint", moved.coat(to.x(), to.y(), to.z()).map(k -> k.trim() == 0x111111).orElse(false));
+                break;
+            }
+        }
+        // Old codes still read.
+        check("an m1 code reads with no glow or sections", ShipLayout.decode("m1|x|-,-||cockpit=212").orElseThrow().coats().isEmpty());
+        for (String bad : new String[]{"m2|x|-,-||cockpit=212|", "m2|x|-,-,-||cockpit=212", "m2|x|-,-,-||cockpit=212|zz,-,-=212",
+                "m2|x|-,-,-||cockpit=212|-,-=212", "m2|x|-,-,-||cockpit=212|-,-,-=2122", "m2|x|-,-,-||cockpit=212|a00000,-,-=212;b00000,-,-=212"})
+            check("refused: " + bad, ShipLayout.decode(bad).isEmpty());
+        // A ship full of modules, every cell its own colour: never a code too long to read.
+        ShipLayout full = ShipLayout.empty("x".repeat(ShipDesign.MAX_NAME));
+        int i = 0;
+        for (int x = -1; x <= 5; x++) for (int y = 0; y < 5; y++) for (int z = -1; z <= 7; z++)
+            full = full.place(new Placed(Modules.BUNDLED.get(i++ % Modules.BUNDLED.size()), x, y, z, 3, true));
+        i = 0;
+        for (Placed p : full.modules()) full = full.withCoats(List.of(new ShipLayout.Coat(p.x(), p.y(), p.z(), 0x100000 + i++, 0x200000 + i, 0x300000 + i)));
+        check("a full ship's sections stop at what a code holds: " + full.coats().size() + " sections, " + full.encode().length(),
+                full.encode().length() <= ShipLayout.MAX_CODE && full.coats().size() <= ShipLayout.MAX_COATS && ShipLayout.decode(full.encode()).orElseThrow().equals(full));
+        // Palettes.
+        ShipPalettes.Palette pal = new ShipPalettes.Palette(0x203040, -1, 0x40C0FF);
+        check("a palette round-trips", ShipPalettes.Palette.decode(pal.encode()).orElseThrow().equals(pal));
+        check("a palette paints a ship's three colours and keeps its sections", pal.on(sections).hullPaint() == 0x203040 && pal.on(sections).trimPaint() == ShipLayout.STOCK
+                && pal.on(sections).glowPaint() == 0x40C0FF && pal.on(sections).coats().equals(sections.coats()));
+        var slots = ShipPalettes.read(List.of(ShipPalettes.line(3, pal), "step:x", "pal:9=-,-,-", "pal:2=bad"));
+        check("eight slots, only good ones filled", slots.size() == ShipPalettes.SLOTS && slots.get(3).equals(java.util.Optional.of(pal))
+                && slots.stream().filter(java.util.Optional::isPresent).count() == 1);
+        check("keep reads a slot and a palette, or a slot to empty", ShipPalettes.keep("3=" + pal.encode()).orElseThrow().palette().equals(java.util.Optional.of(pal))
+                && ShipPalettes.keep("5=").orElseThrow().palette().isEmpty() && ShipPalettes.keep("8=-,-,-").isEmpty() && ShipPalettes.keep("x").isEmpty());
+    }
+
+    // ---- Walk mode --------------------------------------------------------------------------------------------
+
+    static void walkMode() {
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        Placed cockpit = dart.of(ModuleKind.COCKPIT).get(0);
+        // Looking along z at the cockpit from far behind it, in its row: the first module in that row is hit by its back.
+        double[] from = {cockpit.x() + 0.5, cockpit.y() + 0.5, -4.5}, ahead = {0, 0, 1};
+        Placed first = dart.modules().stream().filter(p -> p.x() == cockpit.x() && p.y() == cockpit.y()).min(java.util.Comparator.comparingInt(Placed::z)).orElseThrow();
+        var hit = WalkRules.look(dart, from, ahead, 20).orElseThrow();
+        check("a look finds the first module in its way, by the face it meets", hit.x() == first.x() && hit.z() == first.z() && hit.face() == Side.BACK
+                && hit.beyond()[2] == first.z() - 1);
+        check("too short a look finds nothing", WalkRules.look(dart, from, ahead, 2).isEmpty());
+        check("a look away finds nothing", WalkRules.look(dart, from, new double[]{0, 0, -1}, 20).isEmpty());
+        check("from above, down onto the top", WalkRules.look(dart, new double[]{cockpit.x() + 0.5, 6.5, cockpit.z() + 0.5}, new double[]{0, -1, 0}, 20)
+                .map(h -> h.face() == Side.UP && h.y() == dart.modules().stream().filter(p -> p.x() == cockpit.x() && p.z() == cockpit.z()).mapToInt(Placed::y).max().orElse(-9)).orElse(false));
+        check("a slanted look walks the cells", WalkRules.look(dart, new double[]{-3.5, 1.3, -3.5}, new double[]{1, 0.02, 1.1}, 30).isPresent());
+
+        Placed spot = Snap.points(dart, "plate", 0, false).get(0);
+        var placed = WalkRules.place(dart, "plate", spot.x(), spot.y(), spot.z(), 0, false, false, ALL, dart).orElseThrow();
+        check("a plate where it joins", placed.count("plate") == dart.count("plate") + 1);
+        check("not on a module", WalkRules.place(dart, "plate", cockpit.x(), cockpit.y(), cockpit.z(), 0, false, false, ALL, dart).isEmpty());
+        check("not floating where it joins nothing", WalkRules.place(dart, "plate", 0, 2, 0, 0, false, false, ALL, dart).isEmpty() || Snap.joins(dart, new Placed("plate", 0, 2, 0)));
+        check("not a second of something a ship has one of", WalkRules.place(dart, "reactor", spot.x(), spot.y(), spot.z(), 0, false, false, ALL, dart).isEmpty());
+        String locked = Modules.ids().stream().filter(id -> !Modules.get(id).orElseThrow().unlock().isEmpty() && !Modules.get(id).orElseThrow().kind().single).findFirst().orElseThrow();
+        check("not what isn't found yet: " + locked, !WalkRules.mayUse(locked, Set.of(), dart) && WalkRules.place(dart, locked, spot.x(), spot.y(), spot.z(), 0, false, false, Set.of(), dart).isEmpty());
+        check("what the ship has already is never locked", WalkRules.mayUse(cockpit.id(), Set.of(), dart));
+        Placed side = Snap.points(dart, "plate", 0, false).stream().filter(p -> p.x() != ShipLayout.MIDDLE && Snap.placed(dart, p, true).size() == 2).findFirst().orElseThrow();
+        var both = WalkRules.place(dart, "plate", side.x(), side.y(), side.z(), 0, false, true, ALL, dart).orElseThrow();
+        check("with the mirror on, both sides", both.count("plate") == dart.count("plate") + 2);
+        check("and taking one off with the mirror takes both", WalkRules.take(both, side.x(), side.y(), side.z(), true).orElseThrow().equals(dart));
+        check("without it, one", WalkRules.take(both, side.x(), side.y(), side.z(), false).orElseThrow().count("plate") == dart.count("plate") + 1);
+        check("nothing to take in an empty cell", WalkRules.take(dart, 0, 2, 0, false).isEmpty() || dart.at(0, 2, 0).isPresent());
+
+        var c = WalkRules.changes(dart, placed.remove(cockpit));
+        check("what a plan adds and takes off", c.added().size() == 1 && c.removed().equals(List.of(cockpit)) && c.count() == 2);
+        check("the numbers that move", WalkRules.moved(dart, placed).containsKey("mass") && WalkRules.moved(dart, dart).isEmpty());
+        List<String> bar = WalkRules.hotbar(ALL, dart);
+        check("nine slots, the ship's kinds first", bar.size() == WalkRules.SLOTS && bar.stream().filter(id -> !id.isEmpty()).allMatch(id -> WalkRules.mayUse(id, ALL, dart))
+                && Modules.get(bar.get(0)).map(v -> v.kind() == ModuleKind.STRUCTURE).orElse(false));
+        String engine = WalkRules.ofKind(ModuleKind.ENGINE, ALL, dart).get(0), second = WalkRules.next(engine, ALL, dart);
+        check("the next of a kind goes round", Modules.get(second).orElseThrow().kind() == ModuleKind.ENGINE
+                && (WalkRules.ofKind(ModuleKind.ENGINE, ALL, dart).size() == 1 || !second.equals(engine)));
+        check("in range near the pad, out of it far off or deep below", WalkRules.inRange(10, 5, 10) && !WalkRules.inRange(25, 0, 0) && !WalkRules.inRange(0, -10, 0));
     }
 
     // ---- the flight check -------------------------------------------------------------------------------------
