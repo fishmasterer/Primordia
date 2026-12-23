@@ -437,8 +437,8 @@ Hull shapes are in `tools/ship-parts/plates.py`: families (cowl, run, cap, nose,
 their maker and size, and a table of every design with its words. They add hull and mass and nothing else. One for a flank
 joins to its left; flipping it makes the other side's.
 Parts that have been measured are drawn whole and in metres (`metres.py`: a cell is 8 m wide and long and 3.5 m high), one shape a series:
-every engine but the Harrier is in `tools/ship-parts/engines.py`, with its size and joining sides. A nozzle may stand up to 3 sixteenths out behind.
-Reactors, star drives, ward shields and the Harrier: `make.py` draws the line in its class, and `tools/ship-parts/marks.py` adds what each
+every engine but the Harrier is in `tools/ship-parts/engines.py` and every star drive but the first Bellows in `drives.py`, with its size and joining sides. A nozzle may stand up to 3 sixteenths out behind.
+Reactors, ward shields, the Harrier and the first Bellows: `make.py` draws the line in its class, and `tools/ship-parts/marks.py` adds what each
 mark has over the one before it (another hoop, strap, screw or pin; an engine line's later marks have more nozzles). A mark's size and
 joining sides are those of its line and class (`AS_ITS_CLASS`), and never change once released; how it is dressed may.
 

@@ -86,29 +86,11 @@ def harrier(s, k, m, c):  # claws that reach further back
 
 # ---- star drives -----------------------------------------------------------------------------------------------------------
 
-def slipstone(s, k, m, c):  # more hoops to the cradle, and rails between them
-    for z in along(k, 5.4, 10.6): s.both(13.2, 3, z - 0.5, 14.3, 13, z + 0.5, 'engine').add(1.7, 13.2, z - 0.5, 14.3, 14.3, z + 0.5, 'engine')
-    if k > 1: s.both(14.5, 7.2, 2, 15.3, 8.8, 14, 'glow', SPOOL, side='right')
-    if k > 2: s.add(6.5, 14.5, 3, 9.5, 15.6, 13, 'hull', side='up')
-
-
-def farstep(s, k, m, c):  # rails up the stair
-    s.both(13.6 - 0.8 * (k == 0), 13, 12 - 3.6 * k, 14.8, 14.8, 15, 'trim')
-    for z in along(k, 3, 11): s.add(7, 11.4, z - 0.6, 9, 14.6, z + 0.6, 'engine').add(6.6, 14.6, z - 0.9, 9.4, 15.6, z + 0.9, 'glow', SPOOL, side='up')
-    if k > 1: s.both(13, 2, 5, 14.6, 3.4, 13, 'hull')
-
-
 def bellows(s, k, m, c):  # one more strap over the folds
     for x in along(k + 1, 1.8, 14.2):
         if 5.4 < x < 10.6: s.add(x - 0.6, 1.2, 1.6, x + 0.6, 2.1, 14.4, 'trim')
         else: s.add(x - 0.6, 1.2, 1.6, x + 0.6, 14.8, 14.4, 'trim')
     for z in along(k, 4, 12): s.both(14, 6.6, z - 0.7, 15.2, 9.4, z + 0.7, 'hull', side='right')
-
-
-def thimble(s, k, m, c):  # a taller cap, ring on ring
-    r, y = 3 + 0.7 * c, 11.5 + c
-    for j in range(k): s.add(8 - r + 1.3 + 0.35 * j, y + 0.9 * j, 8 - r + 1.3 + 0.35 * j, 6.7 + r - 0.35 * j, y + 0.9 * (j + 1), 6.7 + r - 0.35 * j, 'glow' if j % 2 == 0 else 'engine', *([SPOOL] if j % 2 == 0 else []))
-    for sx in range(min(k, 2)): s.add(8 - r - 2.3 if sx else 8 + r + 0.3, 2.5, 6.8, 8 - r - 0.3 if sx else 10.3 + r, 7.8, 9.2, 'engine')
 
 
 # ---- ward shields: they stand open to the sky, so a stronger mark is bigger and higher ---------------------------------------
@@ -152,6 +134,6 @@ DRESS = {
     'Pulseheart reactor': pulseheart, 'Knot reactor': knot, 'Lanternwell reactor': lanternwell, 'Brightseed reactor': brightseed, 'Pinlock reactor': pinlock,
     'Longcoil reactor': longcoil, 'Stormjar reactor': stormjar, 'Vice reactor': vice, 'Shearwater reactor': shearwater, 'Vice Heavy reactor': vice_heavy,
     'Harrier engine': harrier,
-    'Slipstone drive': slipstone, 'Farstep drive': farstep, 'Bellows drive': bellows, 'Thimble drive': thimble,
+    'Bellows drive': bellows,
     'Palisade ward shield': palisade, 'Tortoise ward shield': tortoise, 'Glance ward shield': glance, 'Moonshell ward shield': moonshell,
 }

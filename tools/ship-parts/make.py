@@ -11,6 +11,7 @@ and hull shapes. PLACES says how many cells a mark fills and where it joins. A r
 """
 import csv, json, os, re, sys
 
+import drives
 import engines
 import hulls
 import marks as dressing
@@ -417,39 +418,12 @@ SPOOL = {'do': 'glow', 'on': 'spool', 'from': 0.6, 'to': 1}
 WHIRL = {'do': 'spin', 'on': 'spool', 'to': 24}
 
 
-def slipstone(i, n, c):  # a polished stone held in a slim cradle
-    s, r = Shape(skin=('EAF0F2', '4A7A9A', '3C4854', '8AF0FF')), 3.6 + 0.8 * c
-    s.add(8 - r, 8 - r, 2, 8 + r, 8 + r, 14, 'glow', SPOOL, WHIRL).add(8 - r * 0.7, 8 - r * 0.7, 0.5, 8 + r * 0.7, 8 + r * 0.7, 15.5, 'engine')
-    for z in (3, 11): s.add(1.5, 1.5, z, 14.5, 3, z + 2, 'trim').both(13, 3, z, 14.5, 13, z + 2, 'trim').add(1.5, 13, z, 14.5, 14.5, z + 2, 'trim')
-    return s.add(3, 0.3, 2, 13, 1.5, 14, 'hull')
-
-
-def farstep(i, n, c):  # a stair of plates, each wider than the last
-    s = Shape(skin=('DCD6C8', '7A5AA8', '444050', 'C89AFF'))
-    for k in range(3 + c): s.add(5 - 1.1 * k * 3 / (3 + c), 5 - 1.1 * k * 3 / (3 + c), 1 + 12.0 * k / (3 + c), 11 + 1.1 * k * 3 / (3 + c), 11 + 1.1 * k * 3 / (3 + c), 1 + 12.0 * (k + 0.6) / (3 + c), 'trim' if k % 2 else 'hull')
-    return s.add(6, 6, 0.4, 10, 10, 15.6, 'glow', SPOOL, WHIRL).add(2, 2, 13, 14, 14, 15, 'engine').add(4, 0.3, 3, 12, 2, 13, 'engine')
-
-
 def bellows(i, n, c):  # folded leather that fills
     s = Shape(skin=('E4D4B8', 'A0603A', '5C4032', 'FFC070'))
     for k in range(4 + c):
         w = 12.0 / (4 + c); z = 2 + k * w
         s.add(2, 2, z, 14, 14, z + w * 0.55, 'engine').add(3.2, 3.2, z + w * 0.55, 12.8, 12.8, z + w, 'glow', SPOOL)
     return s.add(1.4, 1.4, 0.4, 14.6, 14.6, 2, 'trim').add(1.4, 1.4, 14, 14.6, 14.6, 15.6, 'trim').add(6, 14, 4, 10, 15.4, 12, 'hull', side='up')
-
-
-def thimble(i, n, c):  # as small as a drive gets
-    s, r = Shape(skin=('F0EEE8', '5AA880', '4A5852', '9AFFC8')), 3 + 0.7 * c
-    s.add(8 - r - 0.8, 2, 8 - r - 0.8, 8.8 + r, 4, 8.8 + r, 'engine').add(8 - r, 4, 8 - r, 8 + r, 10 + c, 8 + r, 'hull').add(8 - r - 0.3, 6, 8 - r - 0.3, 8.3 + r, 7.6, 8.3 + r, 'glow', SPOOL)
-    return s.add(8 - r + 1, 10 + c, 8 - r + 1, 7 + r, 11.5 + c, 7 + r, 'trim').add(4, 0, 4, 12, 2, 12, 'trim')
-
-
-def vigil_drive(i, n, c):  # a watch lamp in a guard's frame
-    s = Shape(skin=('D8DCE0', '2E4A7A', '2E343E', 'FFF0A0')).add(4.5, 4.5, 2, 11.5, 11.5, 14, 'glow', SPOOL, WHIRL)
-    for x in (1.5, 12.5):
-        for y in (1.5, 12.5): s.add(x, y, 0.5, x + 2, y + 2, 15.5, 'hull')
-    for z in (0.8, 13.6): s.add(1.5, 1.5, z, 14.5, 14.5, z + 1.4, 'trim')
-    return s.add(3.5, 3.5, 6.5, 12.5, 12.5, 9.5, 'engine')
 
 
 LIT = {'do': 'glow', 'on': 'shield', 'from': 0.45, 'to': 1}
@@ -631,7 +605,7 @@ BY_CLASS = {
     'Stormjar reactor': stormjar, 'Brightseed reactor': brightseed, 'Vice reactor': vice, 'Shearwater reactor': shearwater, 'Vice Heavy reactor': vice_heavy,
     'Harrier engine': harrier,
     **{line: None for line, _ in engines.SERIES},  # drawn whole in engines.py
-    'Slipstone drive': slipstone, 'Farstep drive': farstep, 'Bellows drive': bellows, 'Thimble drive': thimble, 'Vigil drive': vigil_drive,
+    **{line: None for line, _ in drives.SERIES}, 'Bellows drive': bellows,  # drawn whole in drives.py, but for the first Bellows
     'Palisade ward shield': palisade, 'Tortoise ward shield': tortoise, 'Glance ward shield': glance, 'Moonshell ward shield': moonshell,
     'Greenshell ward shield': greenshell, 'Vigil ward shield': vigil_ward,
 }
@@ -777,8 +751,8 @@ PLACES = {
     'Pulseheart reactor 1': (1, 1, FBU), 'Knot reactor 4': (1, 1, FBU), 'Lanternwell reactor 7': (1, 1, FBU + ['down']), 'Pinlock reactor 1': (1, 2, FBU), 'Brightseed reactor 5': (1, 2, FBU),
     'Longcoil reactor 2': (1, 2, FBU), 'Stormjar reactor 4': (1, 2, FBU + ['down']), 'Vice reactor 1': (2, 2, FBU + ['down']), 'Shearwater reactor 3': (2, 2, FBU + ['down']), 'Vice Heavy reactor 4': (2, 2, FBU + ['down']),
     'Harrier engine 1': (1, 2, ['front', 'left', 'right']),
-    'Slipstone drive 1': (1, 1, FBD), 'Bellows drive 3': (1, 1, FBD), 'Vigil drive 1': (1, 1, FBD), 'Farstep drive 5': (1, 2, FBD), 'Bellows drive 7': (1, 2, FBD), 'Thimble drive 5': (1, 1, FBD + ['up']),
-    'Slipstone drive 10': (2, 2, FBD), 'Farstep drive 7': (2, 2, FBD),
+   
+    
     'Cistern cell 5': (1, 2, ALL),
     'Palisade ward shield 3': (1, 1, ['down']), 'Tortoise ward shield 2': (1, 1, ['down']), 'Glance ward shield 1': (1, 1, ['down']), 'Palisade ward shield 11': (1, 1, ['down']), 'Greenshell ward shield 2': (1, 1, ['down']),
     'Vigil ward shield 1': (1, 1, ['down']), 'Glance ward shield 9': (1, 1, ['down']), 'Tortoise ward shield 11': (2, 1, ['down']), 'Moonshell ward shield 5': (2, 1, ['down']),
@@ -788,7 +762,7 @@ PLACES = {
     # The second wave.
     'Pulseheart reactor 4': (1, 1, FBU), 'Brightseed reactor 1': (1, 1, FBU), 'Pinlock reactor 4': (1, 2, FBU), 'Brightseed reactor 7': (2, 2, FBU + ['down']), 'Vice reactor 5': (2, 2, FBU + ['down']),
     'Harrier engine 3': (1, 2, ['front', 'left', 'right']),
-    'Slipstone drive 6': (1, 2, FBD), 'Farstep drive 2': (1, 1, FBD), 'Bellows drive 10': (2, 2, FBD), 'Thimble drive 3': (1, 1, FBD + ['up']), 'Thimble drive 9': (1, 2, FBD + ['up']),
+    
     'Palisade ward shield 15': (2, 1, ['down']), 'Tortoise ward shield 7': (1, 1, ['down']), 'Glance ward shield 14': (2, 1, ['down']), 'Moonshell ward shield 4': (1, 1, ['down']), 'Greenshell ward shield 1': (1, 1, ['down']),
     'Pannier vault 2': (1, 2, ALL), 'Creel vault 2': (1, 2, ALL),
     'Handclasp slim collar': (1, 1, ['down']), 'Crossing collar': (1, 1, ['down', 'left']), 'Anvil collar': (1, 1, ['back', 'left']),
@@ -803,16 +777,23 @@ AS_ITS_CLASS = {
     **{(line + ' reactor', 'B'): (1, 2, FBU) for line in ('Pinlock', 'Brightseed', 'Longcoil')}, ('Stormjar reactor', 'B'): (1, 2, FBU + ['down']),
     **{(line + ' reactor', 'C'): (2, 2, FBU + ['down']) for line in ('Brightseed', 'Vice', 'Shearwater', 'Vice Heavy')},
     ('Harrier engine', 'B'): (1, 2, ['front', 'left', 'right']),
-    **{(line + ' drive', c): (w, n, FBD) for line in ('Slipstone', 'Farstep', 'Bellows') for c, w, n in (('A', 1, 1), ('B', 1, 2), ('C', 2, 2))}, **{('Thimble drive', c): (1, n, FBD + ['up']) for c, n in (('A', 1), ('B', 1), ('C', 2))},
+    ('Bellows drive', 'A'): (1, 1, FBD),
     **{(line + ' ward shield', c): (w, 1, ['down']) for line in ('Palisade', 'Tortoise', 'Glance', 'Moonshell', 'Greenshell') for c, w in (('A', 1), ('B', 1), ('C', 2))},
 }
 # Lines made of the same thing over and over: a longer one has more of it.
-REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Bellows drive', 'Creel hold', 'Creel vault', 'Pantry hold', 'Anvil gear')
+REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Creel hold', 'Creel vault', 'Pantry hold', 'Anvil gear')
 
 
 GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Cockpits': 'cockpit', 'Rooms': 'cabin', 'Structure': 'structure', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar', 'Equipment': 'fitting'}
 GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill', 'stations', 'found', 'em', 'lock']
 SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
+
+
+def whole_part(design, class_, k):
+    """The k-th mark, from nought, of a line and class that is drawn whole, in its true size; None if this one isn't yet."""
+    if (design, class_) in engines.SERIES: return engines.engine(design, class_, k)
+    if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)
+    return None
 
 
 def parts():
@@ -855,7 +836,7 @@ def parts():
             if finds: d['unlock'] = '+'.join(finds)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
             same = [x['name'] for x in marks if x['class'] == r['class']]
-            whole = engines.engine(design, r['class'], same.index(r['name'])) if kind == 'engine' and (design, r['class']) in engines.SERIES else None
+            whole = whole_part(design, r['class'], same.index(r['name']))
             if whole:
                 d.update(whole.json())
                 out.append((id_, d))
