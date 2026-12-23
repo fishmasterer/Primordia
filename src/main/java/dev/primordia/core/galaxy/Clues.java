@@ -309,11 +309,11 @@ public final class Clues {
         return left >= FEWEST && left <= MOST;
     }
 
-    /** How warm it is when no other planet of the star is as warm, else its place counting out. */
+    /** How warm it is when no other planet of the star is as warm, else its number. */
     private static Clue planetClue(Star target, int planet, SplittableRandom r) {
         Star.Stub p = target.planets().get(planet);
         Climate c = StarPlanets.climate(target.kind(), p);
-        long same = target.planets().stream().filter(o -> StarPlanets.climate(target.kind(), o) == c).count();
+        long same = StarSystem.of(target).worlds().stream().filter(o -> StarPlanets.climate(target.kind(), o.stub()) == c).count();
         return same == 1 && r.nextBoolean() ? Clue.climate(c) : Clue.orbit(planet + 1);
     }
 

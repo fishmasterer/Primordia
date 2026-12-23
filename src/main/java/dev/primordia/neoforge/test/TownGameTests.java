@@ -3481,7 +3481,7 @@ public final class TownGameTests {
                 helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + star.address()), "The hop to the star");
                 V.putShip(deep.withFuel(0)); // going down from orbit is free
                 var scan = dev.primordia.neoforge.voyage.Landings.forTestsScan(p);
-                helper.assertTrue(scan.getAllKeys().stream().filter(k -> k.startsWith("primordia:galaxy/" + star.address() + "/")).count() == star.planets().size()
+                helper.assertTrue(scan.getAllKeys().stream().filter(k -> k.startsWith("primordia:galaxy/" + star.address() + "/")).count() == dev.primordia.core.galaxy.StarSystem.of(star).worlds().size()
                         && scan.getCompound(there0).getString("Name").equals(planet.name()) && !scan.getCompound(there0).getString("Kind").isEmpty(), "Every planet here is read from orbit: " + scan);
                 helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, there0).isEmpty(), "And none is kept for that");
             }
@@ -3523,7 +3523,7 @@ public final class TownGameTests {
                         one.setGenome(g);
                         dev.primordia.neoforge.voyage.PlanetLife.survey(p, there0, planet.planet(), one);
                     }
-                    helper.assertTrue(known.stream().allMatch(g -> dev.primordia.neoforge.voyage.PlanetLife.firsts(p, there0).contains(g.id().toString())), "Each species is surveyed");
+                    helper.assertTrue(known.stream().allMatch(g -> dev.primordia.neoforge.voyage.PlanetLife.firsts(p, there0).contains(dev.primordia.core.voyage.SurveyRules.SPECIES + g.id())), "Each species is surveyed");
                 } else run.accept("primordia space planet prune");
                 helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(planet.id()), "Open while someone is there");
                 body.teleportTo(body.getX(), 215, body.getZ());
@@ -4128,7 +4128,7 @@ public final class TownGameTests {
             var empty = dev.primordia.neoforge.voyage.Galaxies.forTestsEmptyStar(p);
             credited = empty.address();
             helper.assertTrue(stars(p).containsKey(credited) && !stars(p).get(credited).charted(), "Seen from here, with no name");
-            helper.assertTrue(stars(p).get(credited).orbits().length == 0, "Nor its planets");
+            helper.assertTrue(stars(p).get(credited).worlds().length == 0, "Nor its planets");
             V.putShip(deep.withFuel(3));
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "The hop to " + empty);
@@ -4137,7 +4137,7 @@ public final class TownGameTests {
             var tag = stars(p).get(credited);
             String name = p.getGameProfile().getName();
             helper.assertTrue(tag.name().equals(empty.name()) && tag.by().equals(name)
-                    && tag.orbits().length == empty.planets().size(), "On the map, with who was first: " + tag);
+                    && tag.worlds().length == dev.primordia.core.galaxy.StarSystem.of(empty).worlds().size(), "On the map, with who was first: " + tag);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "Already there");
 
             // Back and forth pays nothing more.

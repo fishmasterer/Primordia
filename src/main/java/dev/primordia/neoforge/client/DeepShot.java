@@ -28,7 +28,7 @@ import java.util.List;
  * drawn by the code the game uses; the ship is its own model, placed where the third-person camera would show it.
  */
 final class DeepShot extends Screen {
-    static final List<String> NAMES = List.of("orbit", "approach", "system", "warp", "black-hole");
+    static final List<String> NAMES = List.of("orbit", "approach", "system", "warp", "black-hole", "giant");
 
     private final int shot;
     private double x, y, z, yaw, pitch;
@@ -39,6 +39,7 @@ final class DeepShot extends Screen {
         DeepClient.system(Deep.devSystem(s -> switch (shot) {
             case 2 -> s.role() == Star.Role.NONE && s.planets().size() >= 3;
             case 4 -> s.kind() == Star.Kind.BLACK_HOLE;
+            case 5 -> dev.primordia.core.galaxy.StarSystem.of(s).worlds().stream().filter(dev.primordia.core.galaxy.StarSystem.World::moon).count() >= 2;
             default -> s.role() == Star.Role.HOME;
         }));
         DeepClient.course(shot == 2 ? "" : "primordia:hush");
@@ -68,6 +69,14 @@ final class DeepShot extends Screen {
                 stand(sun.x() + 2600, 0, sun.z() + 900);
                 yaw = -60;
                 DeepClient.devWarp(new double[]{-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw))}, 0.75, "Tolan");
+            }
+            case 5 -> { // over a giant's moon, the giant behind it
+                SystemLayout.Body giant = l.bodies().stream().filter(b -> b.kind() == SystemLayout.Kind.GIANT).findFirst().orElseThrow();
+                SystemLayout.Body moon = l.bodies().stream().filter(b -> b.kind() == SystemLayout.Kind.GENERATED)
+                        .min(java.util.Comparator.comparingDouble(b -> b.distance(giant.x(), giant.y(), giant.z()))).orElseThrow();
+                double a = Math.atan2(moon.z() - giant.z(), moon.x() - giant.x()) + 0.25;
+                stand(giant.x() + Math.cos(a) * 760, giant.y() + 90, giant.z() + Math.sin(a) * 760);
+                look(giant.x(), giant.y(), giant.z());
             }
             default -> {
                 stand(sun.x() + 420, 110, sun.z() + 90);

@@ -411,13 +411,22 @@ public final class Deep {
                 .orElseGet(() -> level.getServer().overworld().getSharedSpawnPos());
     }
 
+    /** This near a gas giant's clouds a pilot is told there is no ground under them. */
+    private static final double CLOUDS = 24;
+
     /** What a ship flying into something's air does: a planet lands it, a black hole throws it to its pair. */
     private static void dive(ServerPlayer p, ShipEntity ship, int now) {
         Optional<Star> star = systemOf(ship.level(), ship.position());
         if (star.isEmpty()) return;
         SystemLayout l = layout(p.server, star.get());
-        Optional<SystemLayout.Body> in = l.holding(ship.getX(), ship.getY(), ship.getZ()).filter(b -> b.kind() != SystemLayout.Kind.SUN);
+        Optional<SystemLayout.Body> in = l.holding(ship.getX(), ship.getY(), ship.getZ()).filter(b -> b.kind() != SystemLayout.Kind.SUN && b.kind() != SystemLayout.Kind.GIANT);
         if (in.isEmpty()) {
+            if (l.bodies().stream().anyMatch(b -> b.kind() == SystemLayout.Kind.GIANT && b.distance(ship.getX(), ship.getY(), ship.getZ()) < b.radius() + CLOUDS)) {
+                if (again.get().getOrDefault(p.getUUID(), 0) > now) return;
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.deep.giant");
+                again.get().put(p.getUUID(), now + AGAIN);
+                return;
+            }
             again.get().remove(p.getUUID());
             return;
         }
@@ -644,7 +653,7 @@ public final class Deep {
             e.putString("Kind", b.kind().name());
             e.putString("Id", b.id());
             e.putInt("Index", b.index());
-            e.putString("Name", b.name());
+            e.putString("Name", b.kind() == SystemLayout.Kind.GENERATED ? dev.primordia.core.galaxy.StarPlanets.name(star, b.index()) : b.name());
             e.putDouble("X", b.x());
             e.putDouble("Y", b.y());
             e.putDouble("Z", b.z());

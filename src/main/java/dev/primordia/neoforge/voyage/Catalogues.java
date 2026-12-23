@@ -413,7 +413,7 @@ public final class Catalogues {
         for (int a : new java.util.TreeSet<>(stars.charted(Galaxies.team(p)))) Galaxies.galaxy(server).star(a).ifPresent(s -> {
             var first = stars.first(a);
             out.add(new Card(Kind.STAR, "star:" + a, s.name(), first.map(Galaxies.First::player).orElse(""), "", first.map(Galaxies.First::day).orElse(-1L), s.kind().id, false,
-                    List.of(new Fact("star", s.kind().id), new Fact("planets", String.valueOf(s.planets().size())))));
+                    List.of(new Fact("star", s.kind().id), new Fact("planets", String.valueOf(dev.primordia.core.galaxy.StarSystem.of(s).worlds().size())))));
         });
         UUID town = Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(null);
         CompoundTag empires = Empires.chart(p).getCompound("Empires");

@@ -37,11 +37,9 @@ public final class StarPlanets {
         }
     }
 
-    private static final String[] NUMERALS = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII"};
-
-    /** A planet's name: its star's and its number, counting out. */
+    /** A planet's name: its star's and its number, or a moon's giant's letter and its number ({@link StarSystem#label}). */
     public static String name(Star star, int index) {
-        return star.name() + " " + (index < NUMERALS.length ? NUMERALS[index] : Integer.toString(index + 1));
+        return star.name() + " " + StarSystem.of(star).label(index);
     }
 
     /** {@link #roll(Star)}, with the galaxy's {@link HiddenHome} in place of its star's first planet. */
@@ -67,18 +65,21 @@ public final class StarPlanets {
     public static List<PlanetRecipe> roll(Star star, PlanetCharacters.Deal deal) {
         List<PlanetRecipe> out = new ArrayList<>();
         List<RolledPlanet> near = new ArrayList<>();
-        for (Star.Stub stub : star.planets()) {
+        StarSystem system = StarSystem.of(star);
+        for (StarSystem.World world : system.worlds()) {
+            Star.Stub stub = world.stub();
+            int turn = PlanetCharacters.turn(star, stub.index());
             Climate climate = climate(star.kind(), stub);
-            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address(), star.turn() >= 0 ? star.turn() : star.address() * 8);
+            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address(), stub.index() < star.planets().size() && star.turn() >= 0 ? star.turn() : star.address() * 8);
             near.add(rolled);
-            PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
+            PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), star.name() + " " + system.label(stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
             // Hazards are dealt before life, so that what lives there keeps them off.
             int index = out.size();
             PlanetRecipe ground = bare.withHazards(PlanetCharacters.hazards(star, index, climate, bare.hazards(), bare.gravity(), PlanetCharacters.day(star, index), deal));
             PlanetRecipe.Life life = PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
             PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
-            out.add(planet.withSites(PlanetSites.roll(planet, star.turn() + index)));
+            out.add(planet.withSites(PlanetSites.roll(planet, turn)));
         }
-        return PlanetCharacters.deal(star, out, deal);
+        return PlanetCharacters.deal(star, system, out, deal);
     }
 }
