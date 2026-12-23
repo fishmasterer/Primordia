@@ -46,6 +46,9 @@ public final class GalaxyTests {
         sameSeedSameGalaxy();
         spacingAndCounts();
         blackHoles();
+        reach();
+        reachKeepsTheCore();
+        lookups();
         homeCluster();
         clusterPlanetsAreAsReachableAsEver();
         rangeAndCost();
@@ -268,6 +271,107 @@ public final class GalaxyTests {
                 // The inner half of the way out is a quarter of the disc.
                 check("denser toward the centre: " + inner + at, inner > size * 0.3);
             }
+        }
+    }
+
+    /** Spore's own number of stars. */
+    private static final int SPORE = 42_010;
+
+    /** The stars past the core: as many as asked for, laid out by the core's rules, and never moved by there being more. */
+    static void reach() {
+        Galaxy g = Galaxy.reaching(42, 300, 0, SPORE);
+        check("at least as many stars as asked for, and not many more: " + g.size(), g.size() >= SPORE && g.size() < SPORE + 1500 && g.stars().size() == g.size());
+        long print = fingerprint(Galaxy.generate(42, 300, 3));
+        check("seed 42's first shells haven't moved since they shipped: " + print, print == REACH_FINGERPRINT);
+        Galaxy less = Galaxy.generate(42, 300, 12), more = Galaxy.generate(42, 300, 20);
+        check("more shells move no star", more.size() > less.size() && more.stars().subList(0, less.size()).equals(less.stars()));
+        check("shells asked for by number or by stars are the same", Galaxy.generate(42, 300, g.shells()).stars().equals(g.stars()));
+        check("a world never loses shells to a smaller number of stars", Galaxy.reaching(42, 300, 12, 0).stars().equals(less.stars()));
+
+        Set<String> names = new HashSet<>();
+        boolean addresses = true, outside = true, pairs = true, turns = true, spaced = true;
+        int holes = 0, turn = 0;
+        for (int i = 0; i < g.size(); i++) {
+            Star s = g.stars().get(i);
+            addresses &= s.address() == i;
+            names.add(s.name());
+            spaced &= g.near(s, Galaxy.SPACING - 1e-9).size() == 1;
+            if (i < 300) {
+                turn += s.planets().size();
+                continue;
+            }
+            outside &= s.distance(g.centre()) >= g.radius() && !g.gloam(s) && s.role() == Star.Role.NONE;
+            if (s.kind() == Star.Kind.BLACK_HOLE) {
+                holes++;
+                pairs &= g.star(s.link()).filter(o -> o != s && o.kind() == Star.Kind.BLACK_HOLE && o.link() == s.address()).isPresent();
+            } else pairs &= s.link() == -1;
+            turns &= s.turn() == (s.planets().isEmpty() ? -1 : turn);
+            turn += s.planets().size();
+        }
+        check("an address is a star's place in the list, in the Reach too", addresses);
+        check("no two share a name, in the Reach too", names.size() == g.size());
+        check("none too close, in the Reach too", spaced);
+        check("the Reach is all outside the core, and none of it the Gloam's", outside);
+        check("its black holes come in pairs: " + holes, pairs && holes > g.size() / 60 && holes < g.size() / 20);
+        check("its planets go on with the deal", turns);
+        double share = g.size() / Math.PI / g.extent() / g.extent() / (300 / Math.PI / 200 / 200);
+        check("it is about as dense as the core: " + share, share > 0.75 && share < 1.25);
+        int three = spreadNear(g, 3);
+        check("drive three reaches nearly every star of it: " + three + " of " + g.size(), three >= g.size() * 0.95);
+        check("and drive five all of them", spreadNear(g, 5) == g.size());
+    }
+
+    private static final long REACH_FINGERPRINT = 2479300226448757220L;
+
+    private static int spreadNear(Galaxy g, int drive) {
+        boolean[] seen = new boolean[g.size()];
+        java.util.ArrayDeque<Star> todo = new java.util.ArrayDeque<>(List.of(g.home()));
+        seen[g.home().address()] = true;
+        int n = 1;
+        while (!todo.isEmpty()) for (Star o : g.near(todo.remove(), DriveRange.of(drive))) if (!seen[o.address()]) {
+            seen[o.address()] = true;
+            n++;
+            todo.add(o);
+        }
+        return n;
+    }
+
+    /** What a world stands on without saving it is the same with a Reach as without. */
+    static void reachKeepsTheCore() {
+        Map<String, Integer> bearings = Map.of("korrund", 125, "lumen", 215, "tessellate", 305, "vashti", 35);
+        for (int size : SIZES) for (long seed = 1; seed <= 3; seed++) {
+            Galaxy core = Galaxy.generate(seed, size), g = Galaxy.reaching(seed, size, 0, 6000);
+            String at = " (" + size + " stars, seed " + seed + ")";
+            check("the core's stars don't move" + at, g.size() >= 6000 && g.stars().subList(0, size).equals(core.stars()) && g.core().stars().equals(core.stars()));
+            check("nor the Gloam's border" + at, g.radius() == core.radius() && core.stars().stream().allMatch(s -> core.gloam(s) == g.gloam(s)));
+            check("nor the written empires" + at, g.empireStars(bearings).equals(core.empireStars(bearings)));
+            check("nor the rest of the empires" + at, dev.primordia.core.galaxy.EmpireGen.generate(g, seed, Map.of()).equals(dev.primordia.core.galaxy.EmpireGen.generate(core, seed, Map.of())));
+            check("nor the hidden home" + at, dev.primordia.core.galaxy.HiddenHome.star(g) == dev.primordia.core.galaxy.HiddenHome.star(core));
+        }
+    }
+
+    /** Looking stars up by place gives what looking at every star does. */
+    static void lookups() {
+        for (Galaxy g : List.of(Galaxy.generate(5, 100), Galaxy.generate(5, 300, 6))) {
+            boolean near = true, reach = true;
+            for (int i = 0; i < g.size(); i += 7) for (double far : new double[]{0, 7, 26, 44, 90, 700}) {
+                Star s = g.stars().get(i);
+                near &= g.near(s, far).equals(g.stars().stream().filter(o -> o.distance(s) <= far).toList());
+            }
+            for (int i = 0; i < g.size(); i += 11) {
+                Star s = g.stars().get(i);
+                reach &= java.util.Arrays.equals(dev.primordia.core.voyage.mind.StarReach.near(g, i), g.stars().stream()
+                        .filter(o -> o != s && o.distance(s) <= dev.primordia.core.galaxy.EmpireLand.REACH).mapToInt(Star::address).toArray());
+            }
+            check("the stars near a place, in order of address (" + g.size() + ")", near && g.near(9e5, 9e5, 10).isEmpty());
+            check("an empire's neighbours (" + g.size() + ")", reach);
+            Set<Integer> charted = Set.of(1, 5, 60, g.size() - 1, 1_000_000);
+            Map<Integer, Charting.State> slow = new java.util.HashMap<>();
+            for (Star s : g.stars()) {
+                if (charted.contains(s.address())) slow.put(s.address(), Charting.State.CHARTED);
+                else if (s.role() != Star.Role.NONE || charted.stream().flatMap(a -> g.star(a).stream()).anyMatch(o -> o.distance(s) <= 44)) slow.put(s.address(), Charting.State.SEEN);
+            }
+            check("what a team knows (" + g.size() + ")", Charting.known(g, charted, 44).equals(slow));
         }
     }
 

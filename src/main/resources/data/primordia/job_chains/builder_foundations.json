@@ -1,0 +1,24 @@
+{
+  "title": "Foundations",
+  "temperament": "builder",
+  "steps": [
+    {
+      "kind": "survey",
+      "text": "Before we build, we measure. Survey the life of the world we mean to settle."
+    },
+    {
+      "kind": "balance",
+      "text": "The ground must hold. Mend the food web there so the world can carry a town."
+    },
+    {
+      "kind": "cheer",
+      "text": "Our workers on that world are tired and unhappy. Give them what they ask."
+    },
+    {
+      "kind": "defend",
+      "text": "Someone wants our new walls down before they stand. Be there on the day."
+    }
+  ],
+  "money": 120,
+  "standing": 9
+}

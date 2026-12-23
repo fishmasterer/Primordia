@@ -743,6 +743,116 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The Sick bay mends a player aboard out of a fight, slowly; its station is drawn and answers to Use. */
+    @GameTest(template = "floor", batch = "inside_sick_bay", timeoutTicks = 100, skyAccess = true)
+    public static void theSickBayMendsYouAtRest(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout cared = with(collared(), "sick_bay", Rooms.Piece.MEDIC);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), cared.withName("Mercy"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY), "The Sick bay works");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot d = Rooms.of(cared).all(Rooms.Piece.MEDIC).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.MEDIC, "The station is drawn");
+            p.setHealth(10);
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11, "One health mended: " + p.getHealth());
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11, "Not again within 2 seconds");
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsHurtNow(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11, "Not just after a hurt");
+            Interiors.forTestsUse(p, Rooms.Piece.MEDIC); // says the rule, and nothing breaks
+        } finally {
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Lab: the ship a player is in pays its surveys more; its bench answers to Use; cut off from the bay door it does nothing. */
+    @GameTest(template = "floor", batch = "inside_lab", timeoutTicks = 100, skyAccess = true)
+    public static void theLabHelpsTheSurveysOfItsShip(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout lab = with(collared(), "lab", Rooms.Piece.STUDY_BENCH);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), lab.withName("Curio"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB), "The Lab works");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsHelps(p) || p.distanceTo(s) <= 64, "Only near or in it");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsHelps(p), "Inside it, its Lab helps your surveys");
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot d = Rooms.of(lab).all(Rooms.Piece.STUDY_BENCH).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.STUDY_BENCH, "The bench is drawn");
+            Interiors.forTestsUse(p, Rooms.Piece.STUDY_BENCH); // nothing aboard: it says how to use it
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Chart room: its table is drawn and opens the map to read; the table gives no course. */
+    @GameTest(template = "floor", batch = "inside_chart_room", timeoutTicks = 100, skyAccess = true)
+    public static void theChartTableOpensTheMapToRead(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout charted = with(collared(), "chart_room", Rooms.Piece.CHART_TABLE);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), charted.withName("Wayfinder"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.CHART_ROOM), "The Chart room works");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot d = Rooms.of(charted).all(Rooms.Piece.CHART_TABLE).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.CHART_TABLE, "The table is drawn");
+            Interiors.forTestsUse(p, Rooms.Piece.CHART_TABLE);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.space.Warps.choose(p, "star:1") || !dev.primordia.neoforge.voyage.space.Deep.on(), "Standing at the table, no course is set");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Engine room: a knocked-out system comes back twice as fast. */
+    @GameTest(template = "floor", batch = "inside_engine_room", timeoutTicks = 100, skyAccess = true)
+    public static void theEngineRoomMendsSystemsTwiceAsFast(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout plain = collared(), roomed = with(plain, "engine_room", Rooms.Piece.ENGINE_BOARD);
+            ShipEntity a = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), plain.withName("Plain"));
+            ShipEntity b = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(2), roomed.withName("Roomed"));
+            helper.assertTrue(b.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM) && !a.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), "Only one has the room");
+            var sys = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            helper.assertTrue(a.knock(sys) && b.knock(sys), "Both knocked");
+            int knock = dev.primordia.core.voyage.ship.Combat.knockTicks(b.stats().mend()) / 20;
+            // No game time passes here, so only the room's extra second each second counts: over a knock's length of seconds
+            // it brings the pip back by itself, which in play is half the time, with the clock giving the other half.
+            for (int i = 0; i < knock; i++) {
+                a.forTestsMendASecond();
+                b.forTestsMendASecond();
+            }
+            helper.assertTrue(b.knocked(sys) == 0, "The Engine room adds a second of mending each second");
+            helper.assertTrue(a.knocked(sys) == 1, "Still out without it");
+            a.discard();
+            b.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Ship goods (spice, freight, relics) travel in the hold or in pockets: a chest aboard hands them back as it is closed. */
     @GameTest(template = "floor", batch = "inside_goods", timeoutTicks = 100, skyAccess = true)
     public static void shipGoodsStayOutOfChestsAboard(GameTestHelper helper) {

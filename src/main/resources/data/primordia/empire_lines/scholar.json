@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "job_failed", "temperament": ["scholar"], "lines": ["An experiment abandoned teaches nothing. We are disappointed.", "We had written your name in the record. Now we must strike it out.", "Unfinished. We note it, {player}, as we note everything."]},
     {"say": "no_effect", "temperament": ["scholar"], "lines": ["Recorded already. The figures do not move.", "Interesting the first time. Now merely repeated.", "Our notes on that are complete."]},
     {"say": "greet_first", "temperament": ["scholar"], "lines": ["Fascinating. A new spacefaring people. We are {empire}. May we ask {town} some questions?", "First contact! We must record everything. {empire} greets you; please speak clearly.", "A new entry for the great catalogue. Welcome, {town}. What have you seen out there?"]},
     {"say": "greet", "temperament": ["scholar"], "mood": ["warm", "pleased"], "lines": ["{player}! What have you discovered since we last spoke?", "{town}, our most valued correspondents. Do go on.", "Excellent timing. We have a new theory and need someone to tell."]},

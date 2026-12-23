@@ -973,9 +973,9 @@ public final class CreatureGameTests {
         });
     }
 
-    /** 0.25.6: the last teammate standing goes down beside a downed one instead of dying; downed hands do nothing. */
+    /** 0.25.6: downed hands do nothing. What becomes of a team that is all down is in {@link DownedGameTests}. */
     @GameTest(template = "floor", timeoutTicks = 200)
-    public static void lastTeammateGoesDownToo(GameTestHelper helper) {
+    public static void downedHandsDoNothing(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         ServerPlayer mate = playerNear(helper);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
@@ -992,9 +992,6 @@ public final class CreatureGameTests {
                 var swing = new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p, mate);
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(swing);
                 helper.assertTrue(swing.isCanceled(), "A downed player can't attack");
-                mate.hurt(helper.getLevel().damageSources().generic(), 1000);
-                helper.assertTrue(mate.isAlive() && dev.primordia.neoforge.form.Forms.isDowned(mate),
-                        "The last one standing should go down beside a downed teammate, not die");
                 helper.succeed();
             } finally {
                 dev.primordia.neoforge.team.Teams.leave(p);
@@ -1284,16 +1281,14 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor")
-    public static void spitNeedsAGlandAndHasACooldown(GameTestHelper helper) {
+    public static void spitNeedsAGlandAndHeatsIt(GameTestHelper helper) {
         ServerPlayer plain = fighter(helper);
         helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(plain, 3), "No spit without a spitter mouth");
         ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "A spitter mouth allows spit");
-        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit is on cooldown");
-        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.cooldownLeft(p, dev.primordia.core.companion.ActiveAbility.SPIT)
-                == dev.primordia.core.companion.ActiveAbility.SPIT.cooldownTicks, "Spitting costs the full cooldown");
-        helper.assertTrue(dev.primordia.neoforge.form.PlayerShots.busy(p) && !dev.primordia.neoforge.form.ActiveAbilities.use(p, 0), "Winding up, it can't lunge");
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "But not twice in one moment");
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerShots.strain(p).heat() > 0, "Spitting heats the gland");
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerShots.busy(p) && !dev.primordia.neoforge.form.ActiveAbilities.use(p, 0), "Just fired, it can't lunge");
         helper.assertFalse(helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class,
                 p.getBoundingBox().inflate(4)).isEmpty(), "A glob is in the air");
         helper.succeed();
@@ -1308,10 +1303,9 @@ public final class CreatureGameTests {
         float before = pig.getHealth();
         aim(p, pig.position().add(0, pig.getBbHeight() * 0.5, 0));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.succeedWhen(() -> {
             helper.assertTrue(pig.getHealth() < before, "The pig six blocks off is hit");
-            helper.assertTrue(before - pig.getHealth() >= dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE - 1e-3,
+            helper.assertTrue(before - pig.getHealth() >= dev.primordia.core.companion.FireRule.of(dev.primordia.core.companion.Shot.SPIT).hit(dev.primordia.core.companion.Shot.SPIT, 1) - 1e-3,
                     "Spit hits for at least its minimum");
             helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
                     && pig.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "Spit poisons and slows what it hits");
@@ -1328,7 +1322,6 @@ public final class CreatureGameTests {
         float before = pet.getHealth();
         aim(p, pet.position().add(0, pet.getBbHeight() * 0.5, 0));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(pet.getHealth() == before, "Your own pack is never spat on");
             helper.succeed();
@@ -1343,7 +1336,6 @@ public final class CreatureGameTests {
         helper.setBlock(target, net.minecraft.world.level.block.Blocks.TARGET);
         aim(p, helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(target)));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(target)
                 .getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) > 0, "A spat-on target block gives a signal"));
     }
@@ -2894,24 +2886,18 @@ public final class CreatureGameTests {
 
     private static final Class<dev.primordia.neoforge.form.SpitGlob> SHOT = dev.primordia.neoforge.form.SpitGlob.class;
 
-    /** Up close all three quills land, and a hit in the wind-up loses the shot but not the wait. */
+    /** Up close all three quills land, and there is no wind-up for a hit to spoil. */
     @GameTest(template = "floor", batch = "shots", timeoutTicks = 100)
-    public static void quillsLandTogetherUnlessSpoiled(GameTestHelper helper) {
+    public static void quillsLandTogetherAtOnce(GameTestHelper helper) {
         clearArena(helper);
         ServerPlayer p = fighter(helper, "primordia:quill_back");
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 1.5)));
         var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 1, 4.5));
         golem.setNoAi(true);
         aim(p, golem.position().add(0, 1.2, 0));
-        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Quills wind up on the Spit key");
-        dev.primordia.neoforge.form.PlayerShots.hurtForTest(p, 1);
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(SHOT, p.getBoundingBox().inflate(6)).isEmpty(), "The hit spoiled it");
-        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "And the recharge runs on");
-        dev.primordia.neoforge.form.ActiveAbilities.resetForTest(p);
-        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Again");
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
-        double each = dev.primordia.core.companion.Shot.QUILLS.hit(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Quills fire at once");
+        dev.primordia.neoforge.form.PlayerShots.hurtForTest(p, 1); // too late to spoil anything
+        double each = dev.primordia.core.companion.FireRule.of(dev.primordia.core.companion.Shot.QUILLS).hit(dev.primordia.core.companion.Shot.QUILLS, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
         helper.succeedWhen(() -> helper.assertTrue(Math.abs(golem.getMaxHealth() - golem.getHealth() - 3 * each) < 0.05,
                 "All three land: " + (golem.getMaxHealth() - golem.getHealth()) + " of " + 3 * each));
     }
@@ -2929,10 +2915,10 @@ public final class CreatureGameTests {
         pet.setNoAi(true);
         pet.moveTo(golem.getX() + 1.2, golem.getY(), golem.getZ());
         aim(p, golem.position().add(0, 1.2, 0));
-        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Acid winds up on the Spit key");
-        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Acid flies at once");
         double attack = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-        double full = dev.primordia.core.companion.Shot.ACID.full(attack);
+        var acid = dev.primordia.core.companion.FireRule.of(dev.primordia.core.companion.Shot.ACID);
+        double full = acid.hit(dev.primordia.core.companion.Shot.ACID, attack) + acid.pool(attack) * dev.primordia.core.companion.Shot.POOL_TICKS / dev.primordia.core.companion.Shot.POOL_EVERY;
         helper.runAfterDelay(110, () -> {
             double took = golem.getMaxHealth() - golem.getHealth();
             helper.assertTrue(Math.abs(took - full) < 0.6, "The lob and the whole pool: " + took + " of " + full);

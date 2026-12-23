@@ -539,7 +539,7 @@ public class HailScreen extends Screen {
             int sum = sums[i], at = i;
             String label = switch (choosing) {
                 case "gift" -> Tidepool.tr("voyage.deal.gift." + dev.primordia.core.voyage.Deals.GIFTS[i], Tidepool.money(sum));
-                case "peace" -> sum == 0 ? Tidepool.tr("voyage.deal.just_stop") : Tidepool.money(sum);
+                case "peace" -> Tidepool.money(sum);
                 case "strike" -> Tidepool.tr("voyage.deal.strike.target", strikes.getCompound(i).getString("Star"), Tidepool.money(sum));
                 default -> Tidepool.money(sum);
             };
@@ -573,6 +573,9 @@ public class HailScreen extends Screen {
             CompoundTag j = jobs.get(i);
             String arg = String.valueOf(i);
             button(Tidepool.tr("voyage.hail.hand_in"), x + w - 64, top + i * JOB_H + 7, 58, j.getInt("Have") >= j.getInt("Need"), true, () -> send("job", arg));
+            if (!town()) // an empire's job can be dropped: it fails, and they mind
+                button("✕", x + w - 80, top + i * JOB_H + 10, 14, 14, true, false, () -> send("drop", arg))
+                        .setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Tidepool.tr("voyage.hail.drop"))));
         }
     }
 
@@ -743,7 +746,14 @@ public class HailScreen extends Screen {
                 if (id != null) name = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription().getString();
             }
         }
-        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name, t.getString("Where"));
+        if (j.kind() == EmpireJob.Kind.ROUND) name = Spice.byId(j.target().split("\\|", -1)[0]).map(HailScreen::spiceName).orElse(name);
+        String where = t.getString("Where");
+        if (j.kind() == EmpireJob.Kind.CHEER) { // what its people ask, in the player's language
+            String[] parts = j.target().split("\\|", -1);
+            String ask = parts.length > 1 ? parts[1] : "";
+            where = Tidepool.tr("voyage.job.cheer." + ask, ask.equals("spice") ? Spice.byId(t.getString("Spice")).map(HailScreen::spiceName).orElse("") : j.need());
+        }
+        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name, where);
     }
 
     @Override
@@ -1126,7 +1136,7 @@ public class HailScreen extends Screen {
             case "self" -> {
                 CompoundTag mind = told.getCompound("Mind");
                 if (mind.contains("Arms")) {
-                    y = wrap(g, Tidepool.tr("voyage.talk.self_means", mind.getInt("Arms"), mind.getInt("Strength"), Tidepool.tr("voyage.wealth." + mind.getString("Wealth"))), x, y, w, T.text(), 2) + 2;
+                    y = wrap(g, Tidepool.tr("voyage.talk.self_means", mind.getInt("Arms"), mind.getInt("Strength")), x, y, w, T.text(), 2) + 2;
                     String q = mind.getString("Quirk");
                     if (!q.equals("none") && !q.isEmpty())
                         y = wrap(g, Tidepool.tr("voyage.talk.self_quirk", Tidepool.tr("voyage.quirk." + q), Tidepool.tr("voyage.quirk_about." + q)), x, y, w, T.muted(), 2) + 2;
@@ -1240,11 +1250,13 @@ public class HailScreen extends Screen {
             int y = top() + i * JOB_H, have = j.getInt("Have"), need = j.getInt("Need");
             T.card(g, x, y, w, JOB_H - 3);
             String text = j.getString("Text");
-            g.drawString(font, Tidepool.fit(font, jobLine(j), w - 78), x + 7, y + 6, T.cardHead(), false);
+            g.drawString(font, Tidepool.fit(font, jobLine(j), w - (town() ? 78 : 94)), x + 7, y + 6, T.cardHead(), false);
             g.drawString(font, have + " / " + need, x + 7, y + 18, have >= need ? 0xFF2F7A3A : T.cardText(), false);
             String pay = town() ? Tidepool.money(j.getInt("Pay")) : Tidepool.tr("voyage.hail.pay_standing", Tidepool.money(j.getInt("Pay")), j.getInt("Standing"));
-            g.drawString(font, Tidepool.fit(font, pay, w - 118), x + 44, y + 18, T.cardMuted(), false);
-            if (!text.isEmpty()) wrap(g, text, x + 2, y + JOB_H + 1, w - 4, T.text(), 7); // a written favour comes alone, with room under it
+            boolean late = j.contains("Left");
+            if (late) pay = Tidepool.tr(j.getInt("Left") == 1 ? "voyage.job.last_day" : "voyage.job.left", j.getInt("Left")) + " · " + pay; // days of play left
+            g.drawString(font, Tidepool.fit(font, pay, w - 118), x + 44, y + 18, late && j.getInt("Left") == 1 ? 0xFFA0402A : T.cardMuted(), false);
+            if (!text.isEmpty() && jobs.size() == 1) wrap(g, text, x + 2, y + JOB_H + 1, w - 4, T.text(), 7); // a written favour comes alone, with room under it
         }
     }
 
@@ -1255,6 +1267,19 @@ public class HailScreen extends Screen {
             int y = top() + i * JOB_H;
             if (mouseX < x || mouseX >= x + w - 66 || mouseY < y || mouseY >= y + JOB_H - 3) continue;
             List<String> clues = ClueLines.of(jobs.get(i));
+            CompoundTag j = jobs.get(i);
+            if (clues.isEmpty() && !j.getString("Text").isEmpty() && jobs.size() > 1) { // a chain's step among others: its words on hover
+                List<String> lines = new ArrayList<>();
+                if (j.contains("Ways")) lines.add(Tidepool.tr("voyage.job.ways", Tidepool.tr("philosophy." + j.getString("Ways"))));
+                if (j.contains("ChainTitle")) lines.add(Tidepool.tr("voyage.job.chain", j.getString("ChainTitle"), j.getInt("ChainStep") + 1, j.getInt("ChainSteps")));
+                for (var l : font.split(Component.literal(j.getString("Text")), 200)) {
+                    StringBuilder b = new StringBuilder();
+                    l.accept((idx, style, cp) -> { b.appendCodePoint(cp); return true; });
+                    lines.add(b.toString());
+                }
+                Tidepool.tooltip(g, font, lines, mouseX, mouseY, width, height);
+                return;
+            }
             if (clues.isEmpty()) return;
             List<String> lines = new ArrayList<>();
             lines.add(Tidepool.tr("voyage.hunt.clues"));

@@ -167,6 +167,7 @@ public final class DeepClient {
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         PlanetSkies.left();
+        ShipClient.exposure(new dev.primordia.neoforge.voyage.VoyagePayloads.Exposure(0, ""));
         system(new CompoundTag());
         course = "";
         warpEnds = 0;

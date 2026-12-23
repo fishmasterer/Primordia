@@ -136,11 +136,6 @@ public final class EmpireHails {
         return forSale(server, place, empireId).isPresent();
     }
 
-    /** The ships flying with a pilot now, as player|empire. */
-    private static long lent(ServerPlayer p) {
-        return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(p.getUUID() + "|")).count();
-    }
-
     /** Why each option is refused now, by the act that asks for it; "" for one that isn't. */
     private static Map<String, String> refusals(ServerPlayer p, UUID town, String place, String empireId, Empire e) {
         MinecraftServer server = p.server;
@@ -156,7 +151,7 @@ public final class EmpireHails {
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "",
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
                 "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 
@@ -171,6 +166,7 @@ public final class EmpireHails {
     /** Does one of the acts above, or hands in a job ({@code arg} is its place in the list). */
     static boolean act(ServerPlayer p, UUID town, String place, String empireId, Empire e, String act, String arg) {
         MinecraftServer server = p.server;
+        if (act.equals("drop")) return !e.core() && JobDeeds.drop(p, town, empireId, index(arg));
         if (act.equals("job")) return !e.core() && Empires.relation(server, town, empireId).stance() != Stance.WAR && Jobs.handIn(p, town, empireId, index(arg));
         if (act.equals("mend")) return EmpireYards.mend(p, empireId, e);
         if (act.equals("refill")) return EmpireYards.refill(p, empireId, e);
@@ -229,9 +225,8 @@ public final class EmpireHails {
                     EmpireShips.sendHome(p, empireId);
                     Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_home", e.name());
                 } else {
-                    d.lent.add(p.getUUID() + "|" + empireId);
+                    EmpireShips.lend(p, empireId, e);
                     Talks.flag(p, true);
-                    Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.ship", e.name());
                 }
             }
         }
@@ -246,9 +241,9 @@ public final class EmpireHails {
         }
     }
 
-    /** A star passes from an empire to a town: {@code how} is bought, given or ceded. */
+    /** A star passes from an empire to a town: {@code how} is bought, given, ceded or won. */
     static void gain(MinecraftServer server, UUID town, String empireId, int star, String how) {
-        EmpireRealms.give(server, star, town);
+        EmpireRealms.give(server, star, town, how.equals("bought"));
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
     }
@@ -276,6 +271,7 @@ public final class EmpireHails {
         d.pacts.remove(key);
         d.embassies.remove(key);
         d.setDirty();
+        StarWars.afresh(server, town, empireId);
     }
 
     // ---- dawn -------------------------------------------------------------------------------------------------
@@ -317,6 +313,7 @@ public final class EmpireHails {
     static void second(ServerPlayer p) {
         Talks.second(p);
         EmpireShips.second(p);
+        EmpireFleets.second(p);
         Star at = Galaxies.orbiting(p).orElse(null);
         var gloam = Empires.core().orElse(null);
         Town town = Voyage.town(p).orElse(null);

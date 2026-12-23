@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-/** The parts of {@code -Pshots=release} that look at money, sieges and boss fights ({@link DevShots} has the rest). */
+/** The parts of {@code -Pshots=release} that look at money, sieges, boss fights and a ship's working rooms ({@link DevShots} has the rest). */
 final class ReleaseShots {
     private ReleaseShots() {}
 
@@ -262,5 +262,91 @@ final class ReleaseShots {
         String now = "phase " + b.phase().now() + ", " + b.brain().lastMove() + " for " + b.brain().lastWhy() + " (move " + b.brain().made() + ")";
         if (!now.equals(said)) LOG.info("Shots: {} at {}: {}", f.name, t, now);
         said = now;
+    }
+
+    /** The pieces with a screen in the working rooms, and the ship each is in: a hull with three rooms holds three of them. */
+    private record Panel(dev.primordia.core.voyage.ship.Rooms.Piece piece, int ship) {}
+
+    private static final List<Panel> PANELS = List.of(new Panel(dev.primordia.core.voyage.ship.Rooms.Piece.CHART_TABLE, 0), new Panel(dev.primordia.core.voyage.ship.Rooms.Piece.STUDY_BENCH, 0),
+            new Panel(dev.primordia.core.voyage.ship.Rooms.Piece.MEDIC, 0), new Panel(dev.primordia.core.voyage.ship.Rooms.Piece.GUN_DESK, 1),
+            new Panel(dev.primordia.core.voyage.ship.Rooms.Piece.ENGINE_BOARD, 1), new Panel(dev.primordia.core.voyage.ship.Rooms.Piece.LARDER, 1));
+    /** The plot of the first of the two ships, after the one {@code rooms} uses. */
+    private static final int PLOT = 2;
+
+    /** The working rooms: each one's screen close by and from across the room, then the galaxy map as the chart table opens it. */
+    static boolean panels(Minecraft mc, ClientPacketListener c, int tick) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) return false;
+        UUID me = mc.player.getUUID();
+        mc.getToasts().clear();
+        int n = Math.floorDiv(tick - 20, 60), t = Math.floorMod(tick - 20, 60);
+        if (n < 0) return false;
+        if (n < PANELS.size()) {
+            Panel panel = PANELS.get(n);
+            var ship = working(panel.ship);
+            int plot = PLOT + panel.ship;
+            if (t == 0 && (n == 0 || PANELS.get(n - 1).ship != panel.ship))
+                server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(me), plot, ship));
+            if (t == 10 || t == 35) {
+                var shell = dev.primordia.core.voyage.ship.Rooms.of(ship);
+                var at = shell.all(panel.piece).stream().findFirst().orElse(null);
+                if (at == null) {
+                    LOG.warn("Shots: no {} in its ship", panel.piece);
+                    return false;
+                }
+                var corner = dev.primordia.core.voyage.ship.Rooms.corner(plot);
+                BlockPos block = new BlockPos(corner.x() + at.x(), corner.y() + at.y(), corner.z() + at.z());
+                boolean near = t == 10;
+                server.execute(() -> {
+                    ServerPlayer p = server.getPlayerList().getPlayer(me);
+                    var state = p.serverLevel().getBlockState(block);
+                    if (!state.hasProperty(dev.primordia.neoforge.voyage.Interiors.PanelBlock.FACING)) {
+                        LOG.warn("Shots: {} is {} at {}", panel.piece, state, block);
+                        return;
+                    }
+                    // Its screen looks back at whoever faces the way it does.
+                    var way = state.getValue(dev.primordia.neoforge.voyage.Interiors.PanelBlock.FACING);
+                    double off = near ? 1.1 : 2.2;
+                    p.teleportTo(p.serverLevel(), block.getX() + 0.5 - way.getStepX() * off, block.getY(), block.getZ() + 0.5 - way.getStepZ() * off, way.toYRot(), near ? 38 : 18);
+                    LOG.info("Shots: {} at {} facing {}", panel.piece, block, way);
+                });
+            }
+            // In flight over the home world, so the screens that need a flying ship have one to show.
+            if (t >= 12) { // each tick, as it is forgotten when the news stops
+                RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), 0, 150, 0, 30, 1,
+                        dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, 0.72f, 0.45f, "", 0, 0, 3000,
+                        net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
+                RideClient.larder(dev.primordia.core.voyage.ship.LarderShelf.of(List.of("minecraft:bread", "minecraft:cooked_beef", "minecraft:apple", "", "", ""), List.of(24, 12, 5, 0, 0, 0)));
+            }
+            mc.options.hideGui = t < 35;
+            if (t == 32) DevShots.shot(mc, "working-" + (n + 1) + "-" + panel.piece.name().toLowerCase(java.util.Locale.ROOT));
+            if (t == 57) DevShots.shot(mc, "working-" + (n + 1) + "-" + panel.piece.name().toLowerCase(java.util.Locale.ROOT) + "-room");
+            return false;
+        }
+        if (n == PANELS.size()) {
+            if (t == 0) server.execute(() -> {
+                ServerPlayer p = server.getPlayerList().getPlayer(me);
+                // A ship that is never put in the world, so the later parts find a player with none.
+                var ship = dev.primordia.neoforge.voyage.Voyage.SHIP.get().create(server.overworld());
+                var chart = dev.primordia.neoforge.voyage.Jumps.chart(p, ship);
+                chart.putBoolean("ReadOnly", true);
+                dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.voyage.VoyagePayloads.Chart(chart));
+            });
+            if (t == 50) {
+                DevShots.shot(mc, "working-7-chart-open");
+                if (!(mc.screen instanceof GalaxyMapScreen)) LOG.warn("Shots: no galaxy map from the chart table but {}", mc.screen);
+            }
+            return false;
+        }
+        c.sendCommand("execute in minecraft:overworld run tp @s 0 150 0");
+        c.sendCommand("gamemode creative");
+        return true;
+    }
+
+    /** The Long Table of {@code rooms} with working rooms where its cabins are. */
+    private static dev.primordia.core.voyage.ship.ShipLayout working(int which) {
+        String rooms = which == 0 ? "chart_room=114;lab=214;sick_bay=215;" : "gunnery=114;engine_room=214;galley=215;";
+        return dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Working Table|-,-|ward_shield|landing_gear=201,205;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;"
+                + "wing=0134,413;hold=313;" + rooms + "bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
     }
 }

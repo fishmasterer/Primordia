@@ -46,8 +46,6 @@ public final class EmpireTurns {
      * dislikes or hates it (the bottom two) think this much less of each other while it holds (Spore: -10 of 20).
      */
     public static final int SHARED_ENEMY = -50;
-    /** What a won raid takes from the victim's treasury, at most. */
-    public static final int LOOT = 60;
 
     /** A raid made at a dawn: settled at the next by strength, unless a player sees it fought. */
     public record Raid(String raider, String victim, int star, long day) {}
@@ -70,7 +68,6 @@ public final class EmpireTurns {
         public final Set<Integer> raw;
         /** What one empire remembers of another, keyed {@link #mind}. */
         public final Map<String, Memories.Bond> minds;
-        public final Map<String, Long> treasury;
         public final Map<String, Means> means;
         public final List<Raid> raids;
         public final RelationLedger ledger;
@@ -90,13 +87,12 @@ public final class EmpireTurns {
         public long now, dayTicks = 24000;
 
         public World(Galaxy galaxy, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, Set<Integer> raw, Map<String, Memories.Bond> minds,
-                     Map<String, Long> treasury, Map<String, Means> means, List<Raid> raids, RelationLedger ledger, long seed) {
+                     Map<String, Means> means, List<Raid> raids, RelationLedger ledger, long seed) {
             this.galaxy = galaxy;
             this.realms = realms;
             this.land = land;
             this.raw = raw;
             this.minds = minds;
-            this.treasury = treasury;
             this.means = means;
             this.raids = raids;
             this.ledger = ledger;
@@ -164,14 +160,6 @@ public final class EmpireTurns {
             }
             return stars.getOrDefault(empire, List.of());
         }
-
-        @Override public long treasury(String empire) {
-            return treasury.computeIfAbsent(empire, k -> (long) means(k).startTreasury());
-        }
-
-        public void spend(String empire, long credits) {
-            treasury.put(empire, Math.max(0, treasury(empire) - credits));
-        }
     }
 
     /** The ledger side of a holder: an empire, or a town. */
@@ -229,8 +217,6 @@ public final class EmpireTurns {
         if (d.choice().isEmpty()) return new Turn(d, out);
         EmpireMind.Choice c = d.choice().get();
         if (EmpireMind.town(c.target())) return new Turn(d, out); // the game does what an act toward a town means
-        MindWeights weights = MindWeights.of(e.trait());
-        w.spend(id, weights.cost(c.act()));
         switch (c.act()) {
             case SETTLE -> {
                 w.land.put(c.star(), id);
@@ -391,13 +377,10 @@ public final class EmpireTurns {
         return new SplittableRandom(salt).nextDouble() < p;
     }
 
-    /** The outcome of a raid: the raider takes what it can, and a won raid leaves the world raw again. */
+    /** The outcome of a raid: a won raid leaves the world raw again. */
     public static EmpirePolitics.Event settleRaid(World w, Raid r, boolean raiderWon, long day) {
         w.raids.remove(r);
         if (!raiderWon || !r.victim().equals(w.land.get(r.star()))) return new EmpirePolitics.Event(EmpirePolitics.Kind.RAID_HELD, r.raider(), r.victim(), EmpireLand.STAR + r.star(), day);
-        long took = Math.min(LOOT, w.treasury(r.victim()));
-        w.spend(r.victim(), took);
-        w.treasury.put(r.raider(), Math.min(Means.TREASURY_MAX, w.treasury(r.raider()) + took));
         w.raw.add(r.star());
         w.touched();
         return new EmpirePolitics.Event(EmpirePolitics.Kind.RAID_WON, r.raider(), r.victim(), EmpireLand.STAR + r.star(), day);
@@ -406,7 +389,7 @@ public final class EmpireTurns {
     // ---- the dawn ---------------------------------------------------------------------------------------------
 
     /**
-     * A dawn's upkeep for the awake empires, before their turns: income, memories of each other fade and their opinions
+     * A dawn's upkeep for the awake empires, before their turns: memories of each other fade and their opinions
      * are written again, raids left from yesterday are settled by strength (those a player watched were settled then),
      * wars end and their winners take ground ({@link EmpirePolitics#wars}, {@link EmpireLand#wars}).
      *
@@ -416,16 +399,12 @@ public final class EmpireTurns {
         return dawn(w, awake, owners, day, true);
     }
 
-    /** As above; {@code upkeep} false for a missed dawn made up at once, which settles raids and wars but adds no income and fades nothing. */
+    /** As above; {@code upkeep} false for a missed dawn made up at once, which settles raids and wars but fades nothing. */
     public static List<EmpirePolitics.Event> dawn(World w, Set<String> awake, Map<String, String> owners, long day, boolean upkeep) {
         List<EmpirePolitics.Event> out = new ArrayList<>();
         Map<String, Empire> all = new TreeMap<>();
         w.realms.forEach((id, r) -> all.put(id, r.empire()));
         all.putAll(w.core);
-        if (upkeep) for (String id : awake) {
-            if (!w.realms.containsKey(id)) continue;
-            w.treasury.put(id, Means.grown(w.treasury(id), w.starsOf(id).size(), w.pacts.getOrDefault(id, 0)));
-        }
         // Raids made before today, nobody saw fought.
         for (Raid r : List.copyOf(w.raids)) {
             if (r.day() >= day || EmpireMind.town(r.victim())) continue;
@@ -478,19 +457,17 @@ public final class EmpireTurns {
     /** Memories of an empire that is gone are dropped. */
     public static void forget(World w, String id) {
         w.minds.keySet().removeIf(k -> k.startsWith(id + ">") || k.endsWith(">" + id));
-        w.treasury.remove(id);
         w.means.remove(id);
         w.raids.removeIf(r -> r.raider().equals(id) || r.victim().equals(id));
     }
 
-    /** For the map and the Ask topic: an empire's strength, means and wealth. */
+    /** For the map and the Ask topic: an empire's strength and means. */
     public static Map<String, Object> describe(World w, String id) {
         Map<String, Object> out = new HashMap<>();
         Means m = w.means(id);
         out.put("quirk", m.quirk().id);
         out.put("arms", m.arms());
         out.put("strength", strength(w, id));
-        out.put("wealth", Means.wealth(w.treasury(id)));
         return out;
     }
 }

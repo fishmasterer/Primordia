@@ -180,10 +180,10 @@ public final class ShipTools {
         return p instanceof ServerPlayer sp ? Voyage.mayPilot(sp) : p.getVehicle() instanceof ShipEntity s && s.able(p);
     }
 
-    /** The seat the belt's rules go by. The engineer has the power to look after and no tools. */
+    /** The seat the belt's rules go by. The engineer has the power to look after and no tools; a seat past the cockpit's stations works nothing. */
     private static int crewSeat(ShipEntity ship, Player p) {
         int seat = ship.seatOf(p);
-        return seat == ship.stationSeat() ? -1 : seat;
+        return seat == ship.stationSeat() || !ship.works(seat) ? -1 : seat;
     }
 
     /** Whether this passenger may use this tool from where they sit. */
@@ -241,12 +241,20 @@ public final class ShipTools {
         });
     }
 
+    /** What one use costs this ship, in hundredths: less with Power Monger, and for a friendly tool with Social Suave. */
+    static int cost(ShipEntity ship, ShipPart part) {
+        int e = ship.design().tool(part).energy();
+        if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return e;
+        var server = level.getServer();
+        return dev.primordia.core.voyage.StagePower.energy(e, part.standing() > 0, Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.POWER_MONGER), Deeds.holds(server, ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE));
+    }
+
     /** One use is paid for and the tool cools down; the whole crew's belts show it. */
     private static void spend(ShipEntity ship, ShipPart part) {
         var t = ship.design().tool(part);
         int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
         if (t.weapon()) cooldown = dev.primordia.core.voyage.fight.AimRules.cooldown(cooldown, Marks.aimOf(ship)); // aimed at a system: 70% of the rate
-        setEnergy(ship, energy(ship) - t.energy());
+        setEnergy(ship, energy(ship) - cost(ship, part));
         dev.primordia.neoforge.voyage.people.PlanetCities.toolUsed(ship);
         long now = ship.level().getGameTime(), ready = now + cooldown;
         for (ShipPart p : ship.design().belt()) {
@@ -321,7 +329,7 @@ public final class ShipTools {
         boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
         // Anything spent since last second (a tool, a hop) starts the quiet spell again.
         if (ship.energyWas >= 0 && had < ship.energyWas) ship.spentAt = ship.tickCount;
-        boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.CHARGE);
+        boolean charge = ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.GENTLE_GENERALIST);
         int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20, charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1);
         // Spore's energy comes back by itself: after a quiet spell the reactor fills the tank, twice as fast with a Star
         // scoop up high (parts-and-flight.md 2.2).
@@ -330,10 +338,11 @@ public final class ShipTools {
                     || dev.primordia.neoforge.voyage.space.Deep.is(level));
             now = Math.min(full, now + StarTravel.recharge(ship.stats().powerMade(), high) * (charge ? dev.primordia.core.voyage.StagePower.CHARGE_TIMES : 1));
         }
+        ship.specimen(ship.owner() != null && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.PRIME_SPECIMEN));
         // Mend: a still ship patches itself up a little, once the fight has been quiet a while. Never a crippled one: only a dock mends that.
         if (!ship.crippled() && ship.tickCount - ship.lastHit >= dev.primordia.core.voyage.StagePower.MEND_QUIET_SECONDS * 20
                 && ship.getHealth() < ship.getMaxHealth() && ship.getDeltaMovement().lengthSqr() < 1e-3 && ship.owner() != null
-                && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.MEND))
+                && Deeds.holds(level.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.SOCIAL_SUAVE))
             ship.heal(ship.getMaxHealth() * dev.primordia.core.voyage.StagePower.MEND_PER_SECOND / 100f);
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
@@ -343,8 +352,8 @@ public final class ShipTools {
             ship.setShieldPool(ship.shieldPool() + Combat.refill(ship.shieldMax(), dev.primordia.core.voyage.ship.PowerRules.share(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD),
                     dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
         }
-        // Knocked-out pips come back, four times as fast with crew at the engine station.
-        ship.mendKnocks(ship.stationSeat() >= 0 && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
+        // Knocked-out pips come back, four times as fast with crew at the engine station, and faster again with an Engine room.
+        ship.mendKnocks(ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()));
         if (ship.wardUp()) {
             double mending = ship.powered().mending();
             int cost = (int) Math.ceil(BeltRules.tool(ShipPart.WARD_SHIELD).energy() / mending);
@@ -476,7 +485,7 @@ public final class ShipTools {
         // The Ward shield can always be lowered, on an empty tank or a cooling switch.
         boolean lowering = part == ShipPart.WARD_SHIELD && ship.wardUp();
         return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship),
-                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L), part == null ? 0 : ship.design().tool(part).energy());
+                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L), part == null ? 0 : cost(ship, part));
     }
 
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
@@ -612,7 +621,7 @@ public final class ShipTools {
         LivingEntity best = null;
         double bestDot = 0.94; // about 20 degrees off the crosshair
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
-                e -> e != ship && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && mayHurt(p, ship, e))) {
+                e -> e != ship && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && mayHurt(p, ship, e) && quarrel(p, e))) {
             Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
             double dot = to.normalize().dot(look);
             if (to.length() <= range && dot > bestDot && p.hasLineOfSight(e)) {
@@ -755,17 +764,18 @@ public final class ShipTools {
 
     /**
      * A Ground bomb goes off: it hurts the creatures and ships in reach that its shooter may hurt. Blocks break only with
-     * the server's {@code shipWeaponsBreakBlocks}, and never on claimed land, whoever owns it.
+     * the server's {@code shipWeaponsBreakBlocks}, and never on claimed land, whoever owns it,
+     * nor in an empire's city.
      */
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
         dev.primordia.neoforge.voyage.people.PlanetCities.struck(level, at.x, at.z, shooter);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e) && quarrel(shooter, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
             if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);
         }
         boolean breaks = forTestsBreakBlocks != null ? forTestsBreakBlocks : PrimordiaConfig.get(PrimordiaConfig.SHIP_WEAPONS_BREAK_BLOCKS);
-        if (!breaks) return;
+        if (!breaks || dev.primordia.neoforge.voyage.people.PlanetCities.empires(level, at.x, at.z)) return;
         level.explode(shooter, null, new ExplosionDamageCalculator() {
             @Override
             public boolean shouldBlockExplode(Explosion ex, BlockGetter g, BlockPos pos, BlockState state, float power) {
@@ -805,6 +815,11 @@ public final class ShipTools {
         return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.HURT_ANIMALS);
     }
 
+    /** Not an empire's ship that has no quarrel with this player: only a shot aimed at one hits it, never a blast or a lock. */
+    static boolean quarrel(ServerPlayer p, LivingEntity e) {
+        return !(e instanceof Voids.CorsairEntity c) || c.hostileTo(p);
+    }
+
     /** A ship left with nobody aboard is safe from other players while nobody of its owner's town is there to answer. */
     static boolean spared(MinecraftServer server, ShipEntity ship, @Nullable Entity by) {
         // While its pilot is inside a prize, no player can hurt their ship: a pilot who is away can't defend it (boarding design 7).
@@ -842,7 +857,7 @@ public final class ShipTools {
         return x.isPresent() && y.isPresent() && TownWars.switchOn() && TownWars.war(server, x.get().id(), y.get().id()).isPresent();
     }
 
-    private static boolean pvp(MinecraftServer server) {
+    static boolean pvp(MinecraftServer server) {
         return forTestsPvp != null ? forTestsPvp : PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && server.isPvpAllowed();
     }
 

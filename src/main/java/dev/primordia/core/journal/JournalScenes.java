@@ -254,6 +254,11 @@ public final class JournalScenes {
                     step("Give the chief food, or drop it by the fire.", "Gifts win them as far as Liked.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), wild(Spot.RIGHT)),
                     step("Do what the chief asks.", "A need met is the best thing you can do.", you(Spot.LEFT), item("minecraft:fern", Spot.MID), wild(Spot.RIGHT)),
                     step("Win every camp over.", "Friendly camps join you as allies.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("planet_cities", List.of(
+                    step("Walk up to the gate unarmed.", "It opens unless the city dislikes you.", you(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),
+                    step("Talk to the chief in the hall.", "Do its requests, and it will think better of you.", you(Spot.LEFT), item("minecraft:bundle", Spot.MID), wild(Spot.RIGHT)),
+                    step("Trade at the market.", "At Liked it sells you its own good.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
+                    step("Win every city over.", "Its people start as your allies in space.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
                     step("Take the Waymarks' marks.", "They open the Kiln on the galaxy map.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
@@ -305,6 +310,10 @@ public final class JournalScenes {
                     step("Ally at 70.", "An ally lends you a ship.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
                     step("Buy a star along a pact.", "Your stars are never taken.", you(Spot.LEFT), item("minecraft:nether_star", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Beat three war parties.", "Then they cede a star.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("star_war", List.of(
+                    step("At war, bomb their cities.", "Until the white flag goes up.", you(Spot.LEFT), item("minecraft:tnt", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Hold your fire 10 seconds.", "Then the city is your town's.", you(Spot.LEFT), item("minecraft:white_banner", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Take every city there.", "The star is your town's.", you(Spot.LEFT), item("minecraft:nether_star", Spot.ABOVE_MID)))),
             new Scene("raiders", List.of(
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
@@ -365,7 +374,7 @@ public final class JournalScenes {
                     step("Charge at your pad.", "Or slowly, in daylight.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("minecraft:daylight_detector", Spot.RIGHT)))),
             new Scene("space_weapons", List.of(
                     step("Shoot down ships, or strip hulks.", "They teach weapon parts for your body.", item("primordia:launch_pad", Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_MID), you(Spot.RIGHT)),
-                    step("Hold [key:ability4], then let go.", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
+                    step("[key:ability4], then attack to fire.", "Blue parts stun and never kill.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability4", Spot.ABOVE_LEFT), glyph("ability_stun", Spot.ABOVE_MID)),
                     step("At 1 health it is knocked out.", "It lies there for a minute.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.05, Spot.ABOVE_RIGHT)),
                     step("Greet it and win it over.", "Displays and food, as usual.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_MID), glyph("rapport", Spot.ABOVE_RIGHT)))),
             new Scene("colonies", List.of(
@@ -406,11 +415,10 @@ public final class JournalScenes {
                     step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),
                     step("Keep it warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
                     step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
-            new Scene("keepsakes", List.of(
-                    step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:keepsake", Spot.ABOVE_RIGHT)),
-                    step("Add it to your journal.", "Learn the whole body.", item("primordia:keepsake", Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
-                    step("Tip a tool with it.", "Smithing table and string.", item("primordia:keepsake", Spot.LEFT), item("minecraft:smithing_table", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
-                    step("Hang it on a Trophy Rack.", "Beside the Totem, for your tribe.", item("primordia:trophy_rack", Spot.LEFT), item("primordia:totem", Spot.RIGHT), kin(Spot.MID)))),
+            new Scene("remains", List.of(
+                    step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
+                    step("Your journal learns it.", "After a clean kill, or from a friend.", you(Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
+                    step("Learn the whole body.", "Then wear its colours.", wild(Spot.LEFT), item("primordia:journal", Spot.RIGHT)))),
             new Scene("territory", List.of(
                     step("Raise a Scent Post.", "Strangers know whose ground it is.", item("primordia:scent_post", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Fly a Species Banner.", "Your colours and your name.", item("primordia:species_banner", Spot.MID), you(Spot.LEFT)),

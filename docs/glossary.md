@@ -67,6 +67,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Micro-swimmer | Any wild life of the Tide Pool: Glimmerfry, Needlemaw, Stingbell, Shellmite, Lurkjaw, Gulper, Kelpcoil, Ringfin, Leechling, Spitfry, Bloatfin, Driftjaw, Linkworm, Popbladder, Nipper, Pebbleshell, Seepling, the Old One (names are placeholders) | cell, microbe |
 | Spark gland, Ink sac, Sucker mouth, Cilia | The Tide Pool's zap, poison-cloud, drain and turning parts; the first two sit on the ability keys in the water | electric organ, poison, proboscis |
 | The Old One | The Tide Pool's optional boss: a giant swimmer that passes as a shadow from step 3 and can be fought from step 4. Leaves the Old One's crest (a swim part) | dragon, boss cell, epic |
+| Remains | The body a creature leaves: take a part from it or feed on it | corpse, carcass |
+| Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
@@ -106,7 +108,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
-| Overheat | A Space shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
+| Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |
+| Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
 | Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
 | Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: close fights. Hand Axe: breaking a rival's Totem. War Spear: thrown | armoury, weapon hut |
@@ -172,12 +175,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Helm, Gunner, Operator, Passenger | The other seats aboard, by what they do | captain, co-pilot |
 | Hardpoint, Tool mount | Modules that each add a tool belt slot | |
 | Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
-| Climate; air, heat, water | A planet's three gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate; air, heat, water | A planet's air and heat, 0 to 100 and best at 50, which set its level, and its water, which follows them; one climate for the whole planet, shared by every team | atmosphere, T-score |
 | Climate device; Air Pump, Air Vent, Heater, Cooler, Water Pump, Drain | A block stood within 48 blocks of a colony that moves air, heat or water by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
+| Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
+| White flag, ruin (an empire's city) | A city bombed enough raises a **white flag**: hold your fire to take it, keep bombing to leave a **ruin** | surrender, capture point |
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
 | Sickness, sick | One species of a planet with life falls ill: destroy six **sick** creatures with ship weapons or the Lift beam within four days, or the species is gone from that planet. Not a blight, which is a colony's | plague, epidemic, eco-disaster |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
@@ -240,6 +246,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Young empire | An empire founded in this world by a planet's people who reached space | new faction |
 | Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
 | Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Request (of a city) | One errand a planet city's chief gives a team: carry goods, bring something, clear a hunter pack, or side with it in a war | quest, mission |
+| Tribute | What a planet city taken by a town's assault pays that town's fund each day a member is on, for ten days | loot, taxes |
 | Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |
 | Scavenger | A wild meat eater of a rich planet that follows hunters' kills and never hunts | vulture, carrion eater |
 | Swarm, garden, night and sea worlds | Generated planets where life is arranged an odd way: one tiny species in crowds, plants and no animals, creatures that come out at dusk, or life in the sea only. Code calls them ecologies | biome type |
@@ -303,12 +311,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
-| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes but the last (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
+| Philosophy | Who your four earlier stages made you, settled on entering Voyage, and changed only by a strong ally's lesson (a job that teaches its ways): Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
-| Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |
+| Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 
 ## Messages
 

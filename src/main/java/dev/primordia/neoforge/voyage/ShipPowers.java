@@ -6,6 +6,8 @@ import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.voyage.EmpirePolitics;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.neoforge.Primordia;
@@ -64,7 +66,7 @@ public final class ShipPowers {
     static final String TAG_CALLED = "PrimordiaCalledRaider";
     /** How far one on your side looks for a fight, and how high over the ground raiders can still be called. */
     static final int FIGHT = 24, LOW = 48;
-    /** A Wanderer this close to their pad is home already. */
+    /** A Warden this close to their pad is home already. */
     static final int HOME = 64;
 
     static void register() {
@@ -92,8 +94,8 @@ public final class ShipPowers {
         boolean fresh = e.getEntity().getLastHurtByMob() == null && !(e.getEntity() instanceof Mob m && m.getTarget() != null);
         // An opening pays as much as First Strike does, and only one of the two counts for a Space weapon.
         if (e.getSource() instanceof dev.primordia.neoforge.entity.Stuns.Weapon && e.getEntity() instanceof CreatureEntity c && c.isOpen()) fresh = false;
-        if (fresh && Deeds.holds(p, dev.primordia.core.voyage.StagePower.FIRST_STRIKE)) amount *= dev.primordia.core.voyage.StagePower.FIRST_STRIKE_TIMES;
-        if (!(p.getVehicle() instanceof ShipEntity) && Deeds.holds(p, dev.primordia.core.voyage.StagePower.CLAWS)) amount += dev.primordia.core.voyage.StagePower.CLAWS_DAMAGE;
+        if (fresh && Deeds.holds(p, dev.primordia.core.voyage.StagePower.POWER_MONGER)) amount *= dev.primordia.core.voyage.StagePower.FIRST_STRIKE_TIMES;
+        if (!(p.getVehicle() instanceof ShipEntity) && Deeds.holds(p, dev.primordia.core.voyage.StagePower.PRIME_SPECIMEN)) amount += dev.primordia.core.voyage.StagePower.CLAWS_DAMAGE;
         e.setAmount(amount);
     }
 
@@ -127,7 +129,7 @@ public final class ShipPowers {
     /** What one on your side fights: monsters, war parties, Corsairs, and anything hunting a player. */
     private static boolean foe(Sway s, LivingEntity e) {
         if (!e.isAlive() || e instanceof Player || sway(e).filter(o -> o.mood != Mood.FRIENDLY).isPresent()) return false;
-        if (e instanceof Voids.CorsairEntity || e instanceof Enemy || party(e)) return true;
+        if (e instanceof Voids.CorsairEntity c && c.corsair() || e instanceof Enemy || party(e)) return true;
         if (e instanceof CreatureEntity c && c.isTame()) return false;
         return e instanceof Mob m && m.getTarget() instanceof Player;
     }
@@ -182,11 +184,12 @@ public final class ShipPowers {
         ServerLevel level = p.serverLevel();
         boolean done = switch (f) {
             case SHEPHERD -> safari(p, level, ship);
-            case WARDEN, WANDERER -> goHome(p, ship);
-            case MERCHANT -> draw(p);
-            case SCHOLAR -> chart(p, ship);
+            case WARDEN -> goHome(p, ship);
+            case WANDERER -> refuse(p, "voyage.power.wanderer_none"); // as in Spore
+            case MERCHANT -> infuse(p);
+            case SCHOLAR -> wave(p, level, ship);
             case CONQUEROR -> callRaiders(p, level, ship);
-            case ZEALOT -> turn(p, level, ship);
+            case ZEALOT -> frenzy(p, level, ship);
             case BARD -> calmAll(p, level, ship);
             case KNIGHT -> escort(p, ship);
             case DIPLOMAT -> cling(p, level, ship);
@@ -232,18 +235,18 @@ public final class ShipPowers {
             taken.merge(species, 1, Integer::sum);
             lifted++;
         }
-        int calmed = calmNear(p, level, ship);
+        int calmed = calmNear(p, level, ship, Philosophy.CALM_SECONDS);
         if (lifted == 0 && calmed == 0) return refuse(p, all.isEmpty() ? "voyage.power.nobody" : "voyage.power.bay_full");
         return did(p, "voyage.power.shepherd", lifted, taken.size(), calmed);
     }
 
     /** Every monster, wild creature and Corsair near stops fighting for a while. How many. */
-    private static int calmNear(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+    private static int calmNear(ServerPlayer p, ServerLevel level, ShipEntity ship, int seconds) {
         var all = near(level, ship, LivingEntity.class, Philosophy.CALM_RANGE,
                 e -> e instanceof Voids.CorsairEntity || e instanceof Mob && e instanceof Enemy || e instanceof CreatureEntity c && !c.isTame());
         for (LivingEntity e : all) {
-            put(p, e, Mood.CALM, Philosophy.CALM_SECONDS * 20L, false);
-            if (e instanceof CreatureEntity c) c.calm(Philosophy.CALM_SECONDS * 20);
+            put(p, e, Mood.CALM, seconds * 20L, false);
+            if (e instanceof CreatureEntity c) c.calm(seconds * 20);
         }
         return all.size();
     }
@@ -307,19 +310,108 @@ public final class ShipPowers {
         return false;
     }
 
-    /** Bard: every monster, wild creature and Corsair near stops fighting. */
+    /**
+     * Bard, Spore's Soothing Song: every empire with a star near the pilot's, that knows the town, thinks better of it for a
+     * while (the {@code song} deed, which fades in days). Ours beside it: every monster, wild creature and Corsair near
+     * stops fighting.
+     */
     private static boolean calmAll(ServerPlayer p, ServerLevel level, ShipEntity ship) {
-        int n = calmNear(p, level, ship);
-        if (n == 0) return refuse(p, "voyage.power.nobody");
-        return did(p, "voyage.power.bard", n, Philosophy.CALM_SECONDS);
+        int heard = song(p);
+        int n = calmNear(p, level, ship, Philosophy.SONG_SECONDS);
+        if (n == 0 && heard == 0) return refuse(p, "voyage.power.nobody");
+        if (heard > 0) did(p, "voyage.power.song", heard);
+        return n == 0 || did(p, "voyage.power.bard", n, Philosophy.SONG_SECONDS);
     }
 
-    /** Merchant: money for every Trade Post they have sold at. */
-    private static boolean draw(ServerPlayer p) {
-        int n = Philosophy.merchantPays(Deeds.posts(p));
-        if (n == 0) return refuse(p, "voyage.power.no_posts");
-        Money.earn(p, n, MoneyRules.SHIP_POWER);
-        return did(p, "voyage.power.merchant", Money.text(n));
+    /** The empires that hear a Bard's song: those the town knows with a star near the pilot's. Returns how many. */
+    private static int song(ServerPlayer p) {
+        Town town = Voyage.town(p).orElse(null);
+        if (town == null) return 0;
+        Star at = Galaxies.at(p);
+        var g = Galaxies.galaxy(p.server);
+        java.util.Set<String> near = new java.util.TreeSet<>();
+        for (var e : EmpireRealms.holders(p.server).entrySet())
+            if (!e.getValue().startsWith(dev.primordia.core.galaxy.EmpireLand.TOWN) && g.star(e.getKey()).map(s -> s.distance(at) <= Philosophy.SONG_RANGE).orElse(false)) near.add(e.getValue());
+        near.retainAll(EmpireRealms.knownTo(p));
+        for (String id : near) Standing.feel(p.server, town.id(), id, dev.primordia.core.voyage.EmpireDeeds.SONG, 1, p);
+        return near.size();
+    }
+
+    /** Spore's broken code: every empire that knows the town hears of it. */
+    private static void codeBroken(ServerPlayer p) {
+        Voyage.town(p).ifPresent(t -> {
+            for (String id : EmpireRealms.knownTo(p)) Standing.feel(p.server, t.id(), id, dev.primordia.core.voyage.EmpireDeeds.CODE_BROKEN, 1, p);
+        });
+    }
+
+    /**
+     * Scholar, Spore's Scientist (Gravitation Wave): every empire building near the ship on this planet is levelled, and
+     * the code is broken. Only an empire's own pavilion goes: the blocks it was built of, its Trade Post and its envoy;
+     * never a block a player placed, and never where another town has a colony or a claim. Its post is gone until the
+     * empire sends another the next day. Where there is no empire building, ours: the stars around are charted.
+     */
+    private static boolean wave(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        List<String> posts = Empires.postsNear(level, ship.blockPosition(), Philosophy.WAVE_RANGE);
+        if (posts.isEmpty()) return chart(p, ship);
+        if (otherTownHere(p)) return refuse(p, "voyage.power.another_town");
+        int n = 0;
+        for (String planet : posts) if (Empires.level(level, planet)) n++;
+        if (n == 0) return chart(p, ship);
+        level.playSound(null, ship.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 2f, 0.6f);
+        codeBroken(p);
+        return did(p, "voyage.power.wave", n);
+    }
+
+    /**
+     * Zealot, Spore's Fanatical Frenzy: the empire star the ship is at turns to the town, with a call, and the code is
+     * broken. Never an empire's home star or the Gloam's, never a star a town holds, and never where another town has a
+     * colony at this star. Where there is no star to turn, ours: the nearest empire's war party fights for the pilot.
+     */
+    /** The key of a town's Frenzy rest among an empire's asks: the day it ends, put back a day for each day the town didn't play. */
+    static final String FRENZY_KEY = "|frenzy";
+
+    private static boolean frenzy(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        Town town = Voyage.town(p).orElse(null);
+        Star at = Galaxies.at(p);
+        String empire = town == null ? null : EmpireRealms.empireAt(p.server, at.address()).orElse(null);
+        if (empire == null) return turn(p, level, ship);
+        var realm = EmpireRealms.realms(p.server).get(empire);
+        if (realm == null || realm.home() == at.address() || Galaxies.galaxy(p.server).gloam(at)) return refuse(p, "voyage.power.frenzy_home");
+        for (Outpost o : Voyage.Data.get(p.server).allOutposts())
+            if (!o.town().equals(town.id()) && EmpireRealms.starOf(p.server, o.planet()).map(s -> s.address() == at.address()).orElse(false))
+                return refuse(p, "voyage.power.another_town");
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        long today = WorldClock.day(p.server);
+        Long rest = d.offers.get(town.id() + FRENZY_KEY);
+        if (rest != null && rest >= today) return refuse(p, "voyage.power.frenzy_rest", rest - today + 1);
+        // Another town's paid progress with this empire stands: its pact's bar toward a star, or an open job at this star.
+        if (StarWars.anothersPact(p.server, town.id(), empire)) return refuse(p, "voyage.power.frenzy_pact");
+        if (StarWars.anothersJob(p.server, town.id(), empire, at.address())) return refuse(p, "voyage.power.frenzy_job");
+        d.offers.put(town.id() + FRENZY_KEY, today + Philosophy.FRENZY_REST_DAYS);
+        d.setDirty();
+        EmpireRealms.give(p.server, at.address(), town.id());
+        Empires.addNews(p.server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_TAKEN, empire, dev.primordia.core.galaxy.EmpireLand.TOWN + town.id(),
+                dev.primordia.core.galaxy.EmpireLand.STAR + at.address(), WorldClock.day(p.server)));
+        Empires.tell(p.server, town.id(), Notify.Tone.NEWS, "voyage.power.frenzy_star", p.getName().getString(), at.name(), Empires.get(empire).map(dev.primordia.core.voyage.Empire::name).orElse("?"));
+        Standing.feel(p.server, town.id(), empire, dev.primordia.core.voyage.EmpireDeeds.TOOK_STAR, 1, p);
+        codeBroken(p);
+        return did(p, "voyage.power.frenzy", at.name());
+    }
+
+    /**
+     * Merchant, Spore's Trader (Cash Infusion): the bar of the town's pact with the empire that holds this star fills at
+     * once, and the empire calls to say a star is for sale. Only the town's own pact, and the star must still be paid for.
+     */
+    private static boolean infuse(ServerPlayer p) {
+        Town town = Voyage.town(p).orElse(null);
+        String empire = town == null ? null : EmpireRealms.empireAt(p.server, Galaxies.at(p).address()).orElse(null);
+        if (empire == null) return refuse(p, "voyage.power.no_pact_here");
+        String name = Empires.get(empire).map(dev.primordia.core.voyage.Empire::name).orElse("?");
+        return switch (EmpireDeals.fill(p.server, town.id(), empire)) {
+            case NO_PACT -> refuse(p, "voyage.power.no_pact", name);
+            case FULL -> refuse(p, "voyage.power.pact_full", name);
+            case FILLED -> did(p, "voyage.power.merchant", name);
+        };
     }
 
     /** Scholar: charts the stars around, without the credit or the badge that going there gives. */
@@ -378,7 +470,7 @@ public final class ShipPowers {
         return did(p, "voyage.power.zealot", n, Philosophy.TURN_SECONDS);
     }
 
-    /** Warden (Spore's Shaman, Return Ticket) and the Wanderer: home over their own pad from any world, any height and any orbit, with everyone aboard. */
+    /** Warden, Spore's Shaman (Return Ticket): home over their own pad from any world, any height and any orbit, with everyone aboard. */
     private static boolean goHome(ServerPlayer p, ShipEntity ship) {
         String home = Jumps.homeDim(p);
         if (!Planets.dim(ship.level()).equals(home)) {
@@ -391,7 +483,7 @@ public final class ShipPowers {
         ServerLevel level = p.serverLevel();
         boolean orbit = Galaxies.leaveOrbit(p);
         BlockPos pad = Voyage.town(p).map(Town::id).flatMap(t -> Voyage.Data.get(p.server).pad(t)).map(Voyage.Site::pos).orElse(level.getSharedSpawnPos());
-        if (pad.distSqr(ship.blockPosition().atY(pad.getY())) <= (double) HOME * HOME) return orbit ? did(p, "voyage.power.wanderer") : refuse(p, "voyage.power.home_already");
+        if (pad.distSqr(ship.blockPosition().atY(pad.getY())) <= (double) HOME * HOME) return orbit ? did(p, "voyage.power.warden") : refuse(p, "voyage.power.home_already");
         Vec3 at = new Vec3(pad.getX() + 0.5, Math.min(pad.getY() + PlanetRules.ARRIVE_ABOVE, level.getMaxBuildHeight() - 16), pad.getZ() + 0.5);
         // As a jump does it: everyone off, moved, and seated again once the clients have caught up.
         List<Entity> riders = new ArrayList<>(ship.getPassengers());
@@ -410,10 +502,15 @@ public final class ShipPowers {
             if (!(level.getEntity(ship.getUUID()) instanceof ShipEntity s)) return;
             for (Entity e : riders) if (level.getEntity(e.getUUID()) == e) e.startRiding(s, true);
         });
-        return did(p, "voyage.power.wanderer");
+        return did(p, "voyage.power.warden");
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------
+
+    /** Forgets a town's Frenzy rest. */
+    public static void forTestsForgetFrenzy(MinecraftServer server, java.util.UUID town) {
+        EmpireRealms.Data.get(server).offers.remove(town + FRENZY_KEY);
+    }
 
     /** Forgets a day's use, so a test can go again. */
     public static void forTestsRested(ServerPlayer p) {

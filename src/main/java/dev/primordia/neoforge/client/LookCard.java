@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A small card at the top of the screen for what the crosshair rests on: a creature's name, whose it is, its health
- * and why it isn't working (its {@link StatusBoard} reason); hold Shift for growth, training and exact health. Mod
+ * A small card at the top of the screen, under the goal lines, for what the crosshair rests on: a creature's name,
+ * whose it is, its health and why it isn't working (its {@link StatusBoard} reason); hold Shift for growth, training and exact health. Mod
  * blocks get their name. It fades in after a short look and lingers a moment after looking away ({@link LookFocus}),
  * so sweeping the view across a herd doesn't flicker.
  *
@@ -285,7 +285,7 @@ public final class LookCard {
         if (!good.isEmpty()) natural = Math.max(natural, dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) + 20);
         int w = Math.max(MIN_W, Math.min(MAX_W, natural));
         int h = height.size(19 + (c != null ? 11 : 0) + lines.size() * 10 + (good.isEmpty() ? 0 : 11) + 5, now);
-        int x = screenW / 2 - w / 2, y = Math.max(3, Hud.bossBottom() + 2);
+        int x = screenW / 2 - w / 2, y = Hud.cardTop();
         int a = Math.max(4, (int) (alpha * 255)) << 24;
         int accent = a | (style.accent & 0xFFFFFF);
         g.pose().pushPose();

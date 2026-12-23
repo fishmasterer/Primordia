@@ -2,11 +2,6 @@
   "turn_chance": 0.33,
   "floor": 1.0,
   "jitter": 0.5,
-  "costs": {
-    "settle": 60,
-    "develop": 40,
-    "raid": 20
-  },
   "acts": {
     "settle": [
       {
@@ -23,6 +18,7 @@
         "allies": 0.2,
         "neutral": -0.3,
         "enemies": -1.2,
+        "stars": -1.0,
         "developed": 0.4
       },
       {
@@ -31,7 +27,7 @@
         "allies": 0.2,
         "neutral": -0.4,
         "enemies": -1.4,
-        "stars": -0.5,
+        "stars": -1.6,
         "developed": 0.3
       }
     ],

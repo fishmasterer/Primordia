@@ -18,7 +18,8 @@ public final class PieceHints {
     /** The pieces that have a line. */
     private static final Set<Rooms.Piece> SPOKEN = EnumSet.of(Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.HELM, Rooms.Piece.DASH,
             Rooms.Piece.SEAT, Rooms.Piece.CONSOLE, Rooms.Piece.BAY, Rooms.Piece.HATCH, Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER,
-            Rooms.Piece.STOVE, Rooms.Piece.BENCH, Rooms.Piece.GUN_DESK);
+            Rooms.Piece.STOVE, Rooms.Piece.BENCH, Rooms.Piece.GUN_DESK,
+            Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.STUDY_BENCH, Rooms.Piece.CHART_TABLE);
 
     /** The pieces a Ship Seat can stand before: it does what they do, so it reads as they do. */
     private static final Set<Rooms.Piece> SEATED = EnumSet.of(Rooms.Piece.HELM, Rooms.Piece.DASH, Rooms.Piece.CONSOLE);

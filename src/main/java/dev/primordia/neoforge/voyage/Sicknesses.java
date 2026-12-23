@@ -200,7 +200,7 @@ public final class Sicknesses {
             if (!online(server, t.id().toString())) continue; // never while nobody can see it
             Set<String> reach = reach(server, t.id());
             long lastStart = d.lastStart.getOrDefault(t.id(), Long.MIN_VALUE / 2);
-            if (!Sickness.mayStart(d.cases.values(), reach, lastStart, day) || !Sickness.today(seed, t.id().toString(), day)) continue;
+            if (!Sickness.mayStart(d.cases.values(), reach, lastStart, day) || !Sickness.today(seed, t.id().toString(), day, Deeds.townHolds(server, t.id(), dev.primordia.core.voyage.StagePower.GREEN_KEEPER) ? dev.primordia.core.voyage.StagePower.RARER : 1)) continue;
             List<String> may = reach.stream().filter(id -> mayFallSick(server, id, t.id())).sorted().toList();
             Optional<String> planet = Sickness.pick(seed, t.id().toString(), day, may);
             if (planet.isEmpty()) continue;

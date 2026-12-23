@@ -44,7 +44,7 @@ import java.util.UUID;
  * Empires with minds in the world (brief I; the rules are {@link EmpireTurns}): at each dawn the empires within reach
  * of an online player's system or of their towns' colonies are awake, and each of those whose day it is takes one
  * turn, one a tick, so a dawn never costs a tick much. With nobody on, the galaxy stands still. Everything a turn moves
- * is kept in {@link EmpireRealms.Data}: the treasuries, each empire's means, raw colonies, raids under way, and what
+ * is kept in {@link EmpireRealms.Data}: each empire's means, raw colonies, raids under way, and what
  * empires remember of each other.
  */
 public final class EmpireMinds {
@@ -70,10 +70,8 @@ public final class EmpireMinds {
             Codec.DOUBLE.optionalFieldOf("turn_chance", -1.0).forGetter(MindWeights::turnChance),
             Codec.DOUBLE.optionalFieldOf("floor", 0.0).forGetter(MindWeights::floor),
             Codec.DOUBLE.optionalFieldOf("jitter", -1.0).forGetter(MindWeights::jitter),
-            Codec.unboundedMap(ACT, Codec.INT).optionalFieldOf("costs", Map.of()).forGetter(MindWeights::costs),
             Codec.unboundedMap(ACT, ROW.listOf()).optionalFieldOf("acts", Map.of()).forGetter(MindWeights::acts)
-    ).apply(i, (chance, floor, jitter, costs, acts) -> new MindWeights(chance, floor, jitter, costs.isEmpty() ? Map.of() : new EnumMap<>(costs),
-            acts.isEmpty() ? Map.of() : new EnumMap<>(acts))));
+    ).apply(i, (chance, floor, jitter, acts) -> new MindWeights(chance, floor, jitter, acts.isEmpty() ? Map.of() : new EnumMap<>(acts))));
 
     /** The empires whose turn is still to come this dawn, in order. */
     private static final ServerScoped<Deque<String>> queue = ServerScoped.of(ArrayDeque::new); // memory-only: a restart drops what is left of a dawn's turns; the next dawn queues afresh
@@ -104,7 +102,7 @@ public final class EmpireMinds {
     static EmpireTurns.World world(MinecraftServer server) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireTurns.World w = new EmpireTurns.World(Galaxies.galaxy(server), EmpireRealms.realms(server), EmpireRealms.land(server), d.raw, d.minds,
-                d.treasury, d.means, d.raids, Relations.ledger(server), Empires.seed(server));
+                d.means, d.raids, Relations.ledger(server), Empires.seed(server));
         Set<Integer> closed = new TreeSet<>(EmpireRealms.townStars(server).keySet());
         EmpireRealms.colonies(server, (star, town) -> closed.add(star));
         w.closed = closed;
@@ -204,6 +202,10 @@ public final class EmpireMinds {
         t.decision().choice().filter(c -> EmpireMind.town(c.target())).ifPresent(c -> towardTown(server, w, id, c));
         EmpireRealms.Data.get(server).setDirty();
         Relations.data(server).setDirty();
+        // A world somebody has been to is raised now; one nobody has seen is, when it is first landed on (Landings.open).
+        for (EmpirePolitics.Event ev : t.events()) if (ev.kind() == EmpirePolitics.Kind.DEVELOPED)
+            EmpireRealms.raisedPlanet(server, EmpireLand.star(ev.planet())).filter(p -> dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, p).isPresent())
+                    .ifPresent(p -> Climates.raise(server, p));
         Empires.happened(server, t.events());
         return t;
     }
@@ -241,10 +243,7 @@ public final class EmpireMinds {
             case DECLARE -> Empires.theyDeclare(server, town, id, e);
             case RAID -> raidColony(server, id, town, c.star());
         };
-        if (done) {
-            w.spend(id, MindWeights.of(e.trait()).cost(c.act()));
-            d.setDirty();
-        }
+        if (done) d.setDirty();
         return done ? step : TowardTown.Step.NOTHING;
     }
 
@@ -255,6 +254,7 @@ public final class EmpireMinds {
      */
     static boolean raidColony(MinecraftServer server, String raider, UUID town, int star) {
         if (EmpireHails.online(server, town).isEmpty() || !PrimordiaConfig.RAIDS.get() || server.getWorldData().getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (Empires.get(raider).filter(e -> dev.primordia.core.voyage.EmpireRules.raidsColonies(e.trait())).isEmpty()) return false;
         long today = WorldClock.day(server);
         var g = Galaxies.galaxy(server);
         for (Outpost o : new TreeMap<>(Voyage.Data.get(server).outposts(town)).values()) {
@@ -286,6 +286,13 @@ public final class EmpireMinds {
         return true;
     }
 
+    /** Every ship of a raid was shot down: it has failed, and is settled now. */
+    static void raidFails(MinecraftServer server, EmpireTurns.Raid raid) {
+        EmpirePolitics.Event e = EmpireTurns.settleRaid(world(server), raid, false, WorldClock.day(server));
+        EmpireRealms.Data.get(server).setDirty();
+        Empires.happened(server, List.of(e));
+    }
+
     /** Whether {@link #raid} would raid this empire's star now (a town's colony star aside), so a price can be refused before it is paid. */
     static boolean raidable(MinecraftServer server, String raider, int star) {
         if (Empires.get(raider).isEmpty()) return false;
@@ -298,7 +305,7 @@ public final class EmpireMinds {
 
     // ---- what is told of them ---------------------------------------------------------------------------------
 
-    /** An empire's quirk, arms, strength and wealth, for the map's card and the Ask topic. */
+    /** An empire's quirk, arms and strength, for the map's card and the Ask topic. */
     static CompoundTag describe(MinecraftServer server, String empireId) {
         CompoundTag t = new CompoundTag();
         if (!EmpireRealms.realms(server).containsKey(empireId)) return t;
@@ -307,7 +314,6 @@ public final class EmpireMinds {
         t.putString("Quirk", m.quirk().id);
         t.putInt("Arms", m.arms());
         t.putInt("Strength", EmpireTurns.strength(w, empireId));
-        t.putString("Wealth", Means.wealth(w.treasury(empireId)));
         return t;
     }
 

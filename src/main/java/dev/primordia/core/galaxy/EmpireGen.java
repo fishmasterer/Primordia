@@ -50,8 +50,9 @@ public final class EmpireGen {
         return s.role() == Star.Role.NONE && s.kind() != Star.Kind.BLACK_HOLE && s.kind() != Star.Kind.YOUNG && !g.gloam(s);
     }
 
-    /** @param written the empires in the data, by id, the Gloam's included or not */
-    public static Map<String, Realm> generate(Galaxy g, long seed, Map<String, Empire> written) {
+    /** The core's empires. @param written the empires in the data, by id, the Gloam's included or not */
+    public static Map<String, Realm> generate(Galaxy galaxy, long seed, Map<String, Empire> written) {
+        Galaxy g = galaxy.core(); // so a world given a Reach keeps the empires it had
         SplittableRandom r = new SplittableRandom(seed ^ 0x3C6EF372FE94F82BL);
         Map<String, Integer> bearings = new TreeMap<>();
         written.forEach((id, e) -> { if (!e.core()) bearings.put(id, e.angle()); });

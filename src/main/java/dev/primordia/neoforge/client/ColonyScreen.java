@@ -102,7 +102,15 @@ public class ColonyScreen extends Screen {
             sanctuary(f, y);
             return;
         }
-        if (tab == PLANET || !data.contains("Spice")) return;
+        if (tab == PLANET) {
+            var turret = TidepoolButton.tide(Component.literal(data.getInt("Turret") == 0 ? Tidepool.tr("voyage.colony.turret_up")
+                    : Tidepool.tr("voyage.colony.turret", data.getInt("Turret"), Tidepool.tr("money.name"))), b -> send("turret", ""))
+                    .bounds(f.right() - 12 - 170, y, 170, Tidepool.BUTTON_H).theme(T).build();
+            turret.active = data.getInt("Turret") > 0;
+            addRenderableWidget(turret);
+            return;
+        }
+        if (!data.contains("Spice")) return;
         int rx = f.x() + 178, rw = f.right() - 12 - rx;
         var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(rx, y, rw, Tidepool.BUTTON_H).theme(T).primary().build();
         take.active = data.getInt("Stored") > 0;

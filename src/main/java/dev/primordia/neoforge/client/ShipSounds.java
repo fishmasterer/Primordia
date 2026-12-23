@@ -25,7 +25,7 @@ import java.util.function.DoubleSupplier;
  * A ship's engines as layers, not one loop (parts-and-flight.md 5b): an idle hum, a burn whose pitch and loudness follow the
  * throttle, a roar on a boost, wind in air with the glass rattling near top speed, the hull's deep hum in the Deep, and the
  * spool's rising tone with a boom at the jump. Aboard they play all round you; from outside a ship is heard where it is, higher
- * coming and lower going. Everything is worked out here from what the ship already sends.
+ * coming and lower going. On a long burn the engines fade out for those aboard, until they rest. Everything is worked out here from what the ship already sends.
  */
 final class ShipSounds {
     private ShipSounds() {}
@@ -36,7 +36,11 @@ final class ShipSounds {
     private static final Map<Integer, List<Layer>> playing = new HashMap<>();
     private static final Map<Integer, float[]> was = new HashMap<>();
 
+    /** How long the engines of the player's own ship have burned without a rest ({@link SpeedFeel#droned}). */
+    private static int droned;
+
     static void tick(Minecraft mc, ShipEntity mine) {
+        droned = SpeedFeel.droned(droned, mine != null && burning(mine));
         if (!PrimordiaConfig.get(PrimordiaClientConfig.SHIP_SOUND)) {
             stopAll();
             return;
@@ -83,17 +87,18 @@ final class ShipSounds {
         DoubleSupplier speed = () -> Math.min(1.35, Math.sqrt(sq(s.going())));
         DoubleSupplier push = () -> throttle(s);
         DoubleSupplier air = () -> Deep.is(s.level()) ? 0 : 1;
-        // From outside, a ship further off is quieter, and one going away lower.
+        // From outside, a ship further off is quieter, and one going away lower. Aboard, a long burn fades out.
         double loud = aboard ? 1 : 2.5;
-        out.add(new Layer(PrimordiaSounds.SHIP_ENGINE_IDLE.get(), s, aboard, () -> loud * SpeedFeel.idle(s.getControllingPassenger() != null, push.getAsDouble()), () -> 1));
-        out.add(new Layer(PrimordiaSounds.SHIP_ENGINE_THRUST.get(), s, aboard, () -> loud * SpeedFeel.thrust(push.getAsDouble()),
+        DoubleSupplier heard = () -> aboard ? SpeedFeel.heard(droned) : loud;
+        out.add(new Layer(PrimordiaSounds.SHIP_ENGINE_IDLE.get(), s, aboard, () -> heard.getAsDouble() * SpeedFeel.idle(s.getControllingPassenger() != null, push.getAsDouble()), () -> 1));
+        out.add(new Layer(PrimordiaSounds.SHIP_ENGINE_THRUST.get(), s, aboard, () -> heard.getAsDouble() * SpeedFeel.thrust(push.getAsDouble()),
                 () -> SpeedFeel.thrustPitch(push.getAsDouble(), speed.getAsDouble())));
         out.add(new Layer(PrimordiaSounds.SHIP_ENGINE_BOOST.get(), s, aboard, () -> s.boosting() ? loud * 0.7 : 0, () -> 0.9));
         if (aboard) {
             boolean inside = mc.options.getCameraType().isFirstPerson();
             out.add(new Layer(PrimordiaSounds.SHIP_WIND.get(), s, true, () -> SpeedFeel.windSound(speed.getAsDouble(), air.getAsDouble() > 0, inside),
                     () -> 0.75 + 0.35 * Math.min(1, speed.getAsDouble())));
-            out.add(new Layer(PrimordiaSounds.SHIP_DEEP_HUM.get(), s, true, () -> air.getAsDouble() > 0 ? 0 : 0.25 + 0.3 * Math.min(1, speed.getAsDouble()),
+            out.add(new Layer(PrimordiaSounds.SHIP_DEEP_HUM.get(), s, true, () -> air.getAsDouble() > 0 ? 0 : heard.getAsDouble() * (0.25 + 0.3 * Math.min(1, speed.getAsDouble())),
                     () -> SpeedFeel.deepPitch(speed.getAsDouble())));
             out.add(new Layer(PrimordiaSounds.SHIP_SPOOL.get(), s, true, () -> s.spool() > 0.01f ? 0.15 + 0.5 * s.spool() : 0, () -> SpeedFeel.spoolPitch(s.spool())));
         }
@@ -110,6 +115,12 @@ final class ShipSounds {
         if (s.getControllingPassenger() == null) return 0;
         double t = s.isControlledByLocalInstance() ? s.throttle() : s.thrust();
         return s.crippled() ? t * 0.4 : t;
+    }
+
+    /** Whether its engines do more than idle. The synced burn of a ship someone else flies is a quarter even as it hovers. */
+    private static boolean burning(ShipEntity s) {
+        if (s.getControllingPassenger() == null) return false;
+        return s.isControlledByLocalInstance() ? Math.abs(s.throttle()) > 0.05 : s.thrust() > 0.3;
     }
 
     /** One layer, following its ship. */

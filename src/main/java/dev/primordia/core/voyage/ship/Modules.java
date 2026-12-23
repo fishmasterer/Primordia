@@ -31,7 +31,7 @@ public final class Modules {
             "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight", "turret",
             "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station", "docking_collar",
             // rooms to live aboard (RoomKind)
-            "quarters", "bunk_room", "galley", "workshop", "gunnery",
+            "quarters", "bunk_room", "galley", "workshop", "gunnery", "sick_bay", "engine_room", "lab", "chart_room",
             // the makers' lines (Makers)
             "exchange_hold", "exchange_deep_hold", "exchange_great_hold", "exchange_ember_engine", "exchange_gale_engine",
             "ascendancy_hardpoint", "ascendancy_plating", "ascendancy_plate", "ascendancy_cockpit", "ascendancy_heavy_gear",

@@ -41,6 +41,8 @@ public final class Calls {
         SUE(7, Say.CALL_SUE),
         /** A pact's bar has filled: a star of theirs is for sale. */
         SALE(3, Say.CALL_SALE),
+        /** A city of theirs is under a white flag, and the town is their ally ({@code arg} is the star's name). */
+        SIEGE(5, Say.CALL_SIEGE),
         /** They have declared war. */
         WAR(6, Say.CALL_WAR),
         /**

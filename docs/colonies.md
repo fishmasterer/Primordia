@@ -27,8 +27,11 @@ sun moves at all.
 | T2 Settled | 20 | 2 | 2 | 8 | +1 | a quarter |
 | T3 Living | 10 | 3 | 3 | 10 | +2 | none |
 
-- The worst of the three gauges, air, heat and water, decides. Air and heat are measured together, water by itself
-  (under 30, 20 and 10 from 50, the same limits).
+- As in Spore, water sets no level. A planet has a water of its own, and what shows is kept in a range worked out from air
+  and heat (`Climate.range`): cold keeps ice, thick cool air is wet, a planet near perfect has some water, and a hot
+  planet with no air has none. Cool a boiled planet and its own water comes back. Spore's code has the sum but not its
+  numbers, so those are ours. Water Pumps, Drains and the two water tools move it only inside that range, and what they
+  change is the sea, the rain and the look of the grass.
 - As in Spore, air and heat count as one distance: the straight line from (air 50, heat 50) to the two gauges, so the
   levels are circles. A save from before this keeps the level it had: its gauges are moved in just far enough.
 - As Spore caps a colony's buildings by its planet's level, a colony may have 4, 6, 8 or all 10 of its plots built.
@@ -50,8 +53,8 @@ sun moves at all.
 - A planet never slips below the climate it began with. One that began mild enough for T1 keeps T1 once it is reached.
 - The climate is shared, so it can slip for a team that is offline while another team there is on. The offline
   team's colonies only sleep.
-- A save from before water keeps every planet's level: water starts at the planet's own, pulled towards 50 only as far as the
-  level needs (`Climate.watered`).
+- A save from before water gets the planet's own (`Climate.watered`). The save holds a planet's own water, not what shows, so
+  saves from when water was a third gauge of the level read as they are; a planet water was holding down rises.
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
 - **The sky shows it.** Once a planet's air, heat or water has moved, its weather follows Spore's grid: cold
@@ -86,10 +89,11 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - About one dawn in 8 a raid or a blight comes, never in a colony's first 3 days, never twice a day, and never while
-  its whole team is offline. If one of the team is in that star system they have 5 minutes to get there and fight it,
-  or 10 if they are at home. Only blights come to a Living planet. If the whole team leaves while one is under way it
+  its whole team is offline. Every member online is told, wherever they are, and so are the players of allied towns
+  (`ColonyThreats.ally`); the star map marks the star. They have 5 minutes to get there if one of the team is flying in that
+  star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. If the whole team leaves while one is under way it
   is called off, on purpose: a crash or a bedtime must never cost spice.
-  Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
+  Otherwise turrets settle it: an eighth of the stored spice is lost at rank 1 and up to a quarter at rank 10, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
 - A raid is Corsair ships with jobs, Spore's raid (brief W1, `core/voyage/fight/RaidRules`, kinds in
   `data/primordia/ships/npc/<kind>.json`): **fighters** go for the team's ships and players, then the watchtowers;
@@ -97,10 +101,13 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   raid ends (no block is ever broken); the **raider** hovers over the Outpost block for 20 seconds, takes the share the
   standing turrets allow (the same cap as above), and runs. Bring it down before it gets 96 blocks away (or 25 seconds)
   and it drops the spice in a case only the robbed town can take from for 5 minutes, then anyone; it lies 10 minutes.
-  Bring every raider down before it takes anything and the rest break off. The size follows the colony's worth (its
-  finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
-  bomber at 8. Blights are still the planet's own creatures gone mad.
+  Bring every raider down before it takes anything and the rest break off. As in Spore the size is drawn
+  between a low and a high number for the player's level, which is the highest rank among the town's members there
+  (`RankScale`): one or two fighters and a raider at rank 1, three or four fighters, a raider and two or three bombers
+  at rank 10. Blights are still the planet's own creatures gone mad.
 - No colony is founded within 64 blocks of a camp's or a city's held ground (`docs/planet-peoples.md`).
+  So no Outpost is placed to take a city's spice vent. Each camp or city Friendly with the colony's town is one more free
+  House's worth of hands to it (`PlanetPeoples.friends`), and a city's wall engines guard the town's ships near it from Corsairs.
 - A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
   of its colonies' blights. If the sickness fails, the colony's planet drops a level.
 
@@ -131,6 +138,20 @@ The rules are in `WaterRules` (pure). None of them moves a block that is there.
 
 Spore's zoo planets, as something a town makes ([young-worlds.md](young-worlds.md)): the last tab of the Outpost
 block's screen on a Living planet.
+
+## Uber Turret
+
+Spore's: bought, placed on your own planet, and nothing that raids it gets past (`neoforge/voyage/UberTurrets`). It is sold
+on the Planet tab of the Outpost block's screen for 48 credits, stands within 48 blocks of the Outpost, one a colony, and
+fires every 2 seconds, for 40, at the nearest raider, Corsair or enemy empire's ship within 96 blocks. A raid nobody answers takes
+nothing from a colony that has one. The range, damage and rate are ours; the price is Spore's 750,000 at the rate of
+`EmpireRules.SPOREBUCKS` (its Embassy cost 500,000 and ours costs 32).
+
+For many players: it fires at players' ships only while their town is at war with its own and the server allows PvP, and
+only then may they break it, five times slower. It never fires at players while nobody of its town is on. It holds a beam on
+a player's ship for 2 seconds first, with a rising tone, and loses the shot if the ship leaves its range or sight; one shot
+takes at most 35% of the ship's full hull, shield first. What it brings down pays nobody and moves no standing. Raiders and explosions never do. Its place is saved in
+`primordia_voyage` under `UberTurrets`, by town and colony.
 
 ## Debug commands (operators)
 

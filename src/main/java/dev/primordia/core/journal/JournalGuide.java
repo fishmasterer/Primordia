@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost");
+            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "look", "cut", "boost", "giveup");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -58,8 +58,8 @@ public final class JournalGuide {
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
-                    "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
-                    "A Quill back looses a fan of quills with the same key, and an Acid sac lobs acid that leaves a pool. Each shot slows you while you wind it up, and a hit can spoil the bigger two.",
+                    "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
+                    "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
@@ -215,7 +215,8 @@ public final class JournalGuide {
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
             new Page("downed", "Going down", List.of(
                     "With a teammate close by, or a Loyal packmate that stands over you, a blow that would kill you knocks you down instead. You have a short while.",
-                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. If not, or if you leave the game, you die.",
+                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. Within 16 blocks of a Nest you may use, you get up by yourself in 10 seconds.",
+                    "If the whole team is down with nobody to help, you all die. Leaving the game while down is a death too. To give up, hold [key:giveup] for two seconds.",
                     "When you die, you come back at your Nest as your species.")),
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
@@ -276,7 +277,7 @@ public final class JournalGuide {
             new Page("galaxy", "The galaxy map and warps", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
-                    "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
+                    "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. Teammates have buttons at the bottom left: press one, then fly there.",
                     "Warp from above the clouds or from space. It takes ten seconds: stay at the helm, or it stops and costs nothing. Going home is free from anywhere. A star an empire holds has a Hail button: see Talking with empires.")),
             new Page("deep", "Flying in space", List.of(
                     "Climb to y 320 and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
@@ -296,6 +297,13 @@ public final class JournalGuide {
                     "The chief stands by the fire with a sign over its head when the camp needs something: food, a beast driven off, a lost young one brought home, a plant from another land, or a peace gift carried to a camp it feuds with.",
                     "Good done to one camp is taken badly by a camp it feuds with. At Liked a camp trades and teaches you its people's part. At Friendly, crouch and use a member to ask it to join you. Win every camp and they are your allies.",
                     "Striking, killing or stealing their young is remembered. Beating the chief takes half their food, and they fear you until they trust you again.")),
+            new Page("planet_cities", "Cities on the planets", List.of(
+                    "Some planets have walled cities. Walk up to a gate with no weapon in your hand and it opens, unless the city dislikes your team. Then the guards keep you out, and a city that hates you attacks.",
+                    "Each city has a mood toward your team. Bombs, floods, lifting its people, taking spice from its vent and a climate tool that makes the planet worse are remembered badly. Gifts, trade and its requests are remembered well.",
+                    "Talk to the chief in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
+                    "At Liked the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Friendly someone joins you, the market buys spice and its engines guard your ships.",
+                    "Friendly with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
+                    "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
@@ -339,16 +347,16 @@ public final class JournalGuide {
             new Page("space_weapons", "Weapon parts from space", List.of(
                     "Ships that fight back sometimes teach you a weapon part when you shoot them down. Stripping a hulk always does, until you know them all. Add them to your creature in the editor like any other part.",
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
-                    "Hold [key:ability4] to aim and let go to fire. Each shot heats the organ: too many in a row and it overheats, so fire in bursts. Blows are your heavy move.",
+                    "Press [key:ability4] for ranged mode, then attack to fire and use to aim. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
                     "Even a kind that hates you can be won over this way, but it takes half as much again. So does an alpha, which gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
-                    "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
+                    "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
-                    "Every planet has three gauges, air, heat and water, best at 50 of each. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
+                    "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
@@ -371,7 +379,7 @@ public final class JournalGuide {
                     "Water moves the sea only in land nobody has seen yet: the coast you know stays. Above 85 it floods colonies on the shore, and they make a quarter less. Fighting over a planet marks it too, up to 2 points a gauge a day for each team.")),
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
-                    "Each post buys three spices, never its own, and refuses the rest. The one its empire craves is always among them and pays most. Prices drift a little each day and drop as you sell. The first sale of each spice pays DNA.",
+                    "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
                     "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.")),
             new Page("hailing", "Talking with empires", List.of(
                     "At a star an empire holds, press Hail on the galaxy map. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
@@ -381,30 +389,39 @@ public final class JournalGuide {
                     "They hail you too: a line waits on your screen until you answer with [key:map], for up to three days. An empire always warns you before it declares war. From afar it is talk only: trade and treaties need their star or post.")),
             new Page("empire_jobs", "Jobs", List.of(
                     "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
-                    "Three jobs are open at once, and a job never runs out: it waits until it is done. The four empires that run the Trade Posts each ask three favours of their own first, one at a time.",
-                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.",
-                    "Empires also ask you to raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship. Lose the ship and you can try again the next day.")),
+                    "Three jobs are open at once. Most wait until done, but a delivery or a round gives 6 days and a defence 2, counted only on days your town plays. Drop one with the cross: it fails, and they mind.",
+                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will. Teammates who flew with you are paid the same.",
+                    "Empires also ask you to raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship. Lose the ship and you can try again the next day.",
+                    "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
+                    "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
-                    "From 40 you can ask to ally: they may say no, and you can ask once a day. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",
+                    "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
+            new Page("star_war", "Taking a star by war", List.of(
+                    "An empire's people live in cities on one world of each star it holds. At war with them, drop Ground bombs on a city until its white flag goes up. Hold your fire for 10 seconds nearby and it is your town's, or bomb on and leave a ruin.",
+                    "Bombs do nothing unless your town is at war with that empire. The city's engines shoot at you; a bomb by a corner knocks one out for half a minute. Left alone for a minute, a city mends. Another town's colony, pact or job can save a star.",
+                    "With every city taken or gone, the star is your town's. Cities you spared pay your town fund each dawn. An empire that has lost enough may give up all its stars at once. A star you buy keeps half its cities.",
+                    "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
-                    "Corsairs are raiders in the sky, more often round far stars. They circle and shoot. Bring them down with your weapons, or fly off until they give up. Your first one leaves its Ward shield for your Shipyard.",
-                    "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is offline. Get there within 5 minutes and keep them off the Outpost block. Two Watchtowers settle it without you.",
+                    "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. All raiders are tougher and pay more the higher your team's best rank there.",
+                    "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is away. Get there in 5 minutes and keep them off the Outpost block. Two Watchtowers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
+                    "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
-                    "You earn them by selling spice, by selling Keepsakes to market keepers, by doing jobs and from some ship powers. You spend them on market goods, spice, licences, ships, embassies and stars.",
+                    "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
-                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
+                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
-                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
+                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
+                    "A strong empire allied with your town may offer to teach its ways through a job. Whoever hands that job in takes its philosophy and ship power; the rest of the town stays as it was. Nobody can teach you to be a Knight or a Wanderer.")),
             new Page("adventures", "Adventures", List.of(
                     "An adventure is a small mission on foot. An empire may ask your town for one under Missions, on a planet it names. Taking the relic of a ruin sometimes starts one close by.",
                     "It begins when you land there. Follow the way on the screen to a site of its own, put up for your party. The bar at the top says what to do and how it goes.",
@@ -441,11 +458,10 @@ public final class JournalGuide {
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
-            new Page("keepsakes", "Keepsakes", List.of(
-                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part: after a clean kill it can be a Keepsake. Sneak and right-click to feed on it.",
-                    "Use a Keepsake to add it to that species' body outline in your journal. Know every part of a body and you can wear its colours in the editor.",
-                    "At a smithing table, with string, a Keepsake tips a tool or armour with a small effect. A Horn Keepsake blows its species' call, which makes them easier to impress for a minute.",
-                    "A Trophy Rack beside your Totem holds up to three Keepsakes, and each gives your tribe a small bonus.")),
+            new Page("remains", "Remains", List.of(
+                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
+                    "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
+                    "Know every part of a body and you can wear its colours in the editor.")),
             new Page("territory", "Marking your ground", List.of(
                     "A Scent Post marks your territory. Strangers who come close are told whose ground it is, you hear that someone came in, and your befriended creatures slowly heal there. It protects no blocks.",
                     "A Species Banner flies your species' colours and name. It keeps the ground in place of your Scent Posts nearby.",
@@ -477,12 +493,12 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
-                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
-            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
+            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal", "catalogue")));
 
     /**

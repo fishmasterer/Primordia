@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "job_failed", "temperament": ["warden"], "lines": ["The living world needed you, and you were not there.", "Every day you left it, something suffered. We will not forget.", "A keeper does not walk away, {player}."]},
     {"say": "no_effect", "temperament": ["warden"], "lines": ["The groves have marked that. They mark no further.", "We have seen it already. It changes nothing for the land.", "Enough of that. It moves us no more."]},
     {"say": "greet_first", "temperament": ["warden"], "lines": ["You come from a living world. Good. We are {empire}, and we keep such worlds. Does {town}?", "A new people. We will judge you by the planets you leave behind you. We are {empire}.", "Greetings. Tread lightly out here, {town}; some of us are watching."]},
     {"say": "greet", "temperament": ["warden"], "mood": ["warm", "pleased"], "lines": ["{player}. The worlds you touch grow greener. Be welcome.", "{town}, friend of living things. Speak.", "It is good to hear from someone who plants more than they cut."]},

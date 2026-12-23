@@ -4,6 +4,7 @@
     "primordia:ability_2": { "button": "controlify:button/east" },
     "primordia:ability_3": { "button": "controlify:button/dpad_down" },
     "primordia:glow": { "button": "controlify:button/dpad_left" },
+    "primordia:give_up": { "button": "controlify:button/dpad_left" },
     "primordia:swap_belt": { "button": "controlify:button/dpad_left" },
     "primordia:orders": { "button": "controlify:button/dpad_up" },
     "primordia:actions": { "button": "controlify:button/back" },

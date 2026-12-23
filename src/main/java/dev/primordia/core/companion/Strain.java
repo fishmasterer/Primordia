@@ -1,11 +1,12 @@
 package dev.primordia.core.companion;
 
 /**
- * How hot a player's Space weapon part has run (Sky, 23 Dec 2026): no wait after each shot, but each heats the organ, and
- * at full heat it <b>overheats</b> and won't fire until it is cold again. Stop before that and it starts to cool by itself
- * after a breath, so short bursts keep it going. Winding up and holding to aim keep the heat in.
+ * How hot a player's shooting part has run (Sky, 23 Dec 2026): there is no recharge after a shot, but each heats the organ,
+ * and at full heat it <b>overheats</b> and won't fire until it is cold again. Stop before that and it starts to cool by
+ * itself after a breath, so short bursts keep it going. Winding up keeps the heat in. How many shots it takes and how long
+ * it cools are the part's {@link FireRule}.
  *
- * <p>Creatures don't run hot: they pace their shots ({@link Shot#cooldownTicks}) to about the same over time.
+ * <p>Creatures don't run hot: they pace their shots ({@link Shot#cooldownTicks}).
  *
  * @param heat 0 to 1, as of {@code coolsFrom}
  * @param coolsFrom when it starts to cool, or {@link #HELD} while a shot is being wound up
@@ -19,31 +20,21 @@ public record Strain(double heat, long coolsFrom, int coolTicks, boolean overhea
     private static final long HELD = Long.MAX_VALUE;
 
     /** How many shots in a row it takes to overheat. */
-    public static int shots(Shot s) {
-        return switch (s) {
-            case BEAM -> 6;
-            case RAIL -> 3;
-            default -> 4;
-        };
-    }
+    public static int shots(Shot s) { return FireRule.of(s).shots(); }
 
     /** From full heat to cold, at the first level of a part, ticks. */
-    public static int coolTicks(Shot s) {
-        return switch (s) {
-            case BEAM -> 210;
-            case RAIL -> 320;
-            case STUN -> 190;
-            default -> 280;
-        };
-    }
+    public static int coolTicks(Shot s) { return FireRule.of(s).coolTicks(); }
 
-    /** The most a whole burst does, in the shooter's attacks: no part goes over 6. */
-    public static double burst(Shot s) { return shots(s) * s.count * s.damage; }
+    /** The most a whole burst does, in the shooter's attacks. */
+    public static double burst(Shot s) { return shots(s) * FireRule.of(s).worth(s); }
 
-    /** Attacks a second from firing {@code shots} in a row and waiting until the part is cold. The most any part gives is 0.3. */
+    /** Attacks a second while firing without a pause. */
+    public static double firing(Shot s) { return 20 * FireRule.of(s).worth(s) / FireRule.of(s).pace(); }
+
+    /** Attacks a second from firing {@code shots} in a row and waiting until the part is cold. */
     public static double rate(Shot s, int shots) {
         double cools = shots >= shots(s) ? coolTicks(s) : BREATH_TICKS + coolTicks(s) * (double) shots / shots(s);
-        return 20 * shots * s.count * s.damage / (shots * (s.tell() + s.after()) + cools);
+        return 20 * shots * FireRule.of(s).worth(s) / (shots * FireRule.of(s).pace() + cools);
     }
 
     public double at(double now) {

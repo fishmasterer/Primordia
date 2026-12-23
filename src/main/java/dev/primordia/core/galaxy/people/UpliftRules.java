@@ -194,7 +194,7 @@ public final class UpliftRules {
         };
         String colour = CityRules.COLOURS.get(r.nextInt(CityRules.COLOURS.size()));
         City city = new City(0, c.x(), c.z(), 0, 0, c.name(), CitySize.VILLAGE, 20, CityRules.garrison(CitySize.VILLAGE), 0, CityRules.WHOLE,
-                City.UNBUILT, 0, c.seen(), c.memories());
+                City.UNBUILT, 0, c.seen(), c.memories(), CityBook.EMPTY);
         List<PlanetPeople.Bond> bonds = p.bonds().stream().filter(b -> !b.has(camp)).toList();
         return new PlanetPeople(p.planet(), p.seed(), p.day(), p.camps(), bonds, p.allies(), p.uplift(),
                 Optional.of(new Cities(List.of(city), List.of(new Cities.Nation(0, colour, trait)), List.of(), List.of(), 0, -1, Cities.Program.NONE)));

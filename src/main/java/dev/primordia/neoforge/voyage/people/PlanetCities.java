@@ -94,6 +94,9 @@ public final class PlanetCities {
     private static final ServerScoped<Map<String, List<UUID>>> engines = ServerScoped.of(HashMap::new); // memory-only: engines shown now, never saved
     private static final ServerScoped<Map<String, Integer>> towers = ServerScoped.of(HashMap::new); // memory-only: how much of a tower was last seen to stand
     private static final ServerScoped<Set<String>> skipped = ServerScoped.of(HashSet::new); // memory-only: a log line each
+    private static final ServerScoped<Map<String, Integer>> alarms = ServerScoped.of(HashMap::new); // memory-only: a day's count, by city|team|day
+    /** Times a day one team's frights send a city indoors. */
+    static final int ALARMS = 3;
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     static void register() {
@@ -104,6 +107,8 @@ public final class PlanetCities {
             engines.get().clear();
             towers.get().clear();
             skipped.get().clear();
+            alarms.get().clear();
+            EmpireCities.clear();
         });
     }
 
@@ -144,10 +149,12 @@ public final class PlanetCities {
             stamp(level, p, c);
             c = now(level.getServer(), p, c.index());
         }
-        if (!c.built() || !PlanetPeoples.on()) {
+        if (!c.built() || !PlanetPeoples.on() || c.book().ruin()) {
             hide(level, p, c);
             return;
         }
+        EmpireCities.second(level, p, c);
+        c = now(level.getServer(), p, c.index());
         for (ServerPlayer pl : level.players()) {
             String team = PlanetPeoples.team(level.getServer(), pl.getUUID());
             if (out(c, pl.getX(), pl.getZ()) > CityRules.SHOW || c.seen().contains(team)) continue;
@@ -157,6 +164,7 @@ public final class PlanetCities {
         }
         ships(level, p, c);
         PlanetCitizens.tick(level, p, now(level.getServer(), p, c.index()), near, moods.get().get(key(p, c)));
+        CityVisits.tick(level, p, now(level.getServer(), p, c.index()), near);
     }
 
     static double nearestPlayer(ServerLevel level, City c) {
@@ -167,6 +175,7 @@ public final class PlanetCities {
 
     private static void hide(PlanetLevel level, PlanetPeople p, City c) {
         PlanetCitizens.hide(level, key(p, c));
+        CityVisits.hide(level, key(p, c));
         lower(level, key(p, c));
         moods.get().remove(key(p, c));
         visits.get().keySet().removeIf(k -> k.startsWith(key(p, c) + "|"));
@@ -217,6 +226,15 @@ public final class PlanetCities {
                     if (skipped.get().add(key(p, c))) LOG.warn("Primordia: city {} of {} is not built: claimed land lies under it (chunk {}, {})", c.index(), p.planet(), ch.x(), ch.z());
                     return;
                 }
+            // An empire's city may come to a world somebody has already built on: it is never laid over that.
+            if (dev.primordia.neoforge.voyage.StarWars.builder(level.getServer(), p.planet()).isPresent() && level.recipe().character().people().isEmpty()) {
+                if (!RivalCityWorld.loaded(level, c.x(), c.z(), held)) return;
+                for (ChunkRef ch : RivalCityWorld.chunks(p.planet(), c.x(), c.z(), held))
+                    if (PlanetChanges.changedHere(level.getChunk(ch.x(), ch.z()))) {
+                        edit(level.getServer(), p.planet(), c.index(), x -> dev.primordia.core.galaxy.people.CityDeals.ruined(x).builtTo(level.getSeaLevel(), City.DONE));
+                        return;
+                    }
+            }
             c = c.builtTo(ground(level, c), 0);
         }
         int from = c.rows(), x0 = c.x() - held;
@@ -236,11 +254,14 @@ public final class PlanetCities {
         City now = c;
         Built b = plans.get().get(key(p, c));
         if (b == null || b.nation() != c.nation())
-            plans.get().put(key(p, c), b = new Built(c.nation(), CityLook.plan(p.cities().orElseThrow().city(c.index(), x -> now), c, level.recipe(), p.seed())));
+        {
+            CityBuilder.Plan plan = CityLook.plan(p.cities().orElseThrow().city(c.index(), x -> now), c, level.recipe(), p.seed());
+            plans.get().put(key(p, c), b = new Built(c.nation(), c.book().ruin() ? CityLook.ruin(plan, p.seed() + c.index()) : plan));
+        }
         int half = b.plan().half;
         int first = Math.max(0, from - (held - half)), last = Math.min(2 * half + 1, to - (held - half));
         if (first < last) RivalCityWorld.stampRows(level, blocks(level, p, c), b.plan(), first, last);
-        if (from <= held && held < to) bell(level, c);
+        if (from <= held && held < to && !c.book().ruin()) bell(level, c);
         for (int r = from; r < to; r++)
             for (int z = c.z() - held; z <= c.z() + held; z++) {
                 BlockPos at = new BlockPos(x0 + r, c.y(), z);
@@ -248,6 +269,12 @@ public final class PlanetCities {
                 if (r == from || ((x0 + r) & 15) == 0) if (z == c.z() - held || (z & 15) == 0) PlanetChanges.changed(level, level.getChunkAt(at));
             }
         done(level, p, c, to);
+    }
+
+    /** A city changed hands or fell while its rows were being laid, or after: they are laid from a new plan. */
+    static void relaid(PlanetLevel level, PlanetPeople p, City c) {
+        plans.get().remove(key(p, c));
+        hide(level, p, c);
     }
 
     private static void done(PlanetLevel level, PlanetPeople p, City c, int rows) {
@@ -311,7 +338,7 @@ public final class PlanetCities {
     @Nullable
     static City at(PlanetPeople p, double x, double z) {
         if (p.cities().isEmpty()) return null;
-        for (City c : p.cities().get().cities()) if (c.started() && CityRules.held(c, x, z)) return c;
+        for (City c : p.cities().get().cities()) if (c.started() && !(c.book().ruin() && c.built()) && CityRules.held(c, x, z)) return c;
         return null;
     }
 
@@ -360,7 +387,7 @@ public final class PlanetCities {
             String team = PlanetPeoples.team(level.getServer(), ship.owner());
             City now = now(level.getServer(), p, c.index());
             // A crippled ship is out of the fight: nothing shoots at it.
-            if (!ship.crippled() && CityRules.welcome(now, trait(p, now), team, WorldClock.day(level.getServer())) == CityRules.Welcome.GUNS
+            if (!ship.crippled() && welcome(level.getServer(), p, now, team) == CityRules.Welcome.GUNS
                     && (foe == null || ship.distanceToSqr(c.x(), c.y(), c.z()) < foe.distanceToSqr(c.x(), c.y(), c.z()))) foe = ship;
         }
         visits.get().keySet().removeIf(k -> k.startsWith(key + "|") && !here.contains(k));
@@ -371,13 +398,18 @@ public final class PlanetCities {
         return p.cities().orElseThrow().nationOf(c).trait();
     }
 
+    /** An empire's city goes by how the empire stands with the team; a people's own by what it remembers. */
+    private static CityRules.Welcome welcome(MinecraftServer server, PlanetPeople p, City c, String team) {
+        return EmpireCities.welcome(server, p, c, team).orElseGet(() -> CityRules.welcome(c, trait(p, c), team, WorldClock.day(server)));
+    }
+
     /** A team's ship has come near a city: the city answers by what it thinks of that team, and remembers the first time. */
     static CityRules.Welcome greet(PlanetLevel level, PlanetPeople p, City c, ShipEntity ship) {
         MinecraftServer server = level.getServer();
         String team = PlanetPeoples.team(server, ship.owner());
         long day = WorldClock.day(server);
         City now = now(server, p, c.index());
-        CityRules.Welcome how = CityRules.welcome(now, trait(p, now), team, day);
+        CityRules.Welcome how = welcome(server, p, now, team);
         if (!now.remembers(team, PeopleMemory.FROM_SKY)) edit(server, p.planet(), c.index(), x -> x.remember(team, PeopleMemory.FROM_SKY, day));
         moods.get().put(key(p, c), new Mood(how, ship.getUUID(), level.getGameTime() + STARES));
         crew(ship, how == CityRules.Welcome.CROWD ? Notify.Tone.NEWS : Notify.Tone.DANGER, switch (how) {
@@ -406,8 +438,19 @@ public final class PlanetCities {
         String team = PlanetPeoples.team(level.getServer(), ship.owner());
         long day = WorldClock.day(level.getServer());
         edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.PANICKED, day));
-        alarm(level, p, c);
+        alarm(level, p, c, team);
         crew(ship, Notify.Tone.DANGER, "voyage.people.city_panic", c);
+    }
+
+    /**
+     * The bells ring and everyone goes in for a while, for a fright a team gave. One team sends a city indoors at most
+     * {@link #ALARMS} times a day, so it can't keep the city hidden from another team: after that it is only remembered.
+     */
+    static void alarm(ServerLevel level, PlanetPeople p, City c, String team) {
+        String k = key(p, c) + "|" + team + "|" + WorldClock.day(level.getServer());
+        int n = alarms.get().merge(k, 1, Integer::sum);
+        if (n > ALARMS) return;
+        alarm(level, p, c);
     }
 
     /** The bells ring and everyone goes in for a while. */
@@ -419,11 +462,12 @@ public final class PlanetCities {
         moods.get().put(key(p, c), new Mood(CityRules.Welcome.INDOORS, null, now + HIDES));
     }
 
-    /** A ship's tool was used: a city it is near takes fright. */
+    /** A ship's tool was used: a city it is near takes fright, and water or lava it lets loose is laid at its team's door. */
     public static void toolUsed(ShipEntity ship) {
         if (!(ship.level() instanceof PlanetLevel level) || ship.owner() == null) return;
         PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
         if (p == null || p.cities().isEmpty()) return;
+        CityVisits.pouredNear(level, PlanetPeoples.team(level.getServer(), ship.owner()), ship.getX(), ship.getZ());
         for (City c : p.cities().get().cities()) if (c.built() && CityRules.held(c, ship.getX(), ship.getZ())) panic(level, p, c, ship);
     }
 
@@ -432,7 +476,16 @@ public final class PlanetCities {
         if (!(in instanceof PlanetLevel level)) return;
         PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
         City c = p == null ? null : at(p, x, z);
-        if (c != null && c.built()) harmed(level, p, c, by);
+        if (c == null || !c.built() || by.gameMode.isCreative() || EmpireCities.bombed(level, p, c, new Vec3(x, 0, z), by)) return;
+        CityVisits.bombed(level, p, c, by);
+        harmed(level, p, c, by);
+    }
+
+    /** Whether this is an empire's city, or one that was: bombs wear it down as a whole, and break no block there. */
+    public static boolean empires(ServerLevel in, double x, double z) {
+        if (!(in instanceof PlanetLevel level)) return false;
+        PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
+        return p != null && at(p, x, z) != null && dev.primordia.neoforge.voyage.StarWars.builder(level.getServer(), p.planet()).isPresent();
     }
 
     static void harmed(ServerLevel level, PlanetPeople p, City c, ServerPlayer by) {
@@ -443,7 +496,7 @@ public final class PlanetCities {
         boolean first = last == null || last.day() != day;
         edit(level.getServer(), p.planet(), c.index(), x -> x.remember(team, PeopleMemory.CITY_HARMED, day));
         if (first) Notify.bar(by, Notify.Tone.DANGER, "voyage.people.city_harmed", c.name());
-        alarm(level, p, c);
+        alarm(level, p, c, team);
     }
 
     // ---- the wall engines -------------------------------------------------------------------------------------
@@ -469,11 +522,14 @@ public final class PlanetCities {
         Cities all = p.cities().orElseThrow();
         List<UUID> up = engines.get().getOrDefault(key, List.of());
         boolean near = nearestPlayer(level, c) <= GUNS_SHOWN && RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityLayout.footprint(c.size()));
-        if (!near || up.size() != c.engines() || up.stream().anyMatch(id -> level.getEntity(id) == null)) {
+        int standing = 0;
+        for (int i = 0; i < c.engines(); i++) if (EmpireCities.stands(level, p, c, i)) standing++;
+        if (!near || up.size() != standing || up.stream().anyMatch(id -> level.getEntity(id) == null)) {
             lower(level, key);
             if (!near) return;
             List<UUID> now = new ArrayList<>();
             for (int i = 0; i < c.engines(); i++) {
+                if (!EmpireCities.stands(level, p, c, i)) continue;
                 SiegeEngineEntity e = CityEngines.ENGINE.get().create(level);
                 if (e == null) continue;
                 Vec3 at = corner(all, c, i);
@@ -490,6 +546,7 @@ public final class PlanetCities {
     static int shoot(PlanetLevel level, PlanetPeople p, City c, LivingEntity at, double range) {
         int shot = 0, beat = (int) (level.getGameTime() / PlanetPeoples.PERIOD);
         for (int i = 0; i < c.engines(); i++) {
+            if (!EmpireCities.stands(level, p, c, i)) continue;
             if ((beat + i) % (EngineRules.Kind.BALLISTA.reload / PlanetPeoples.PERIOD) != 0) continue;
             Vec3 from = muzzle(p.cities().orElseThrow(), c, i, at);
             if (at.distanceToSqr(from) > range * range || !EngineShots.clear(level, from, at)) continue;
@@ -508,7 +565,7 @@ public final class PlanetCities {
 
     /** Points to the nearest city a player's team hasn't seen. Whether there was one. */
     static boolean point(ServerPlayer pl, PlanetLevel level, String team) {
-        Optional<City> next = PlanetPeoples.ensure(level).flatMap(PlanetPeople::cities).flatMap(a -> a.cities().stream().filter(c -> !c.seen().contains(team))
+        Optional<City> next = PlanetPeoples.ensure(level).flatMap(PlanetPeople::cities).flatMap(a -> a.cities().stream().filter(c -> !c.seen().contains(team) && !c.book().ruin())
                 .min(java.util.Comparator.comparingDouble(c -> out(c, pl.getX(), pl.getZ()))));
         if (next.isEmpty()) return false;
         double dx = next.get().x() + 0.5 - pl.getX(), dz = next.get().z() + 0.5 - pl.getZ();

@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "job_failed", "temperament": ["trader"], "lines": ["A broken contract costs more than coin, {player}.", "We had a deal. Our ledgers will not forget who walked away from it.", "Bad business, {town}. Very bad business."]},
     {"say": "no_effect", "temperament": ["trader"], "lines": ["That's on the books already, friend. No more credit for it.", "We've priced that in. It won't move the scale.", "Same goods, same price. Nothing changes."]},
     {"say": "greet_first", "temperament": ["trader"], "lines": ["New customers! We are {empire}. Whatever {town} sells, we buy; whatever you need, we have.", "A new ship means a new market. {empire} is delighted to meet {town}.", "Welcome, welcome. Before anything else: what are you carrying?"]},
     {"say": "greet", "temperament": ["trader"], "mood": ["warm", "pleased"], "lines": ["{player}! Our favourite customer. The scales are ready.", "Ah, {town}. Business has been slow without you.", "Come in, come in. For you, the good prices."]},
@@ -13,6 +14,6 @@
     {"say": "war", "temperament": ["trader"], "lines": ["War is bad for trade. You will find out how bad.", "You have closed every market we run to yourselves. Foolish."]},
     {"say": "refused", "temperament": ["trader"], "lines": ["The numbers do not work, {player}. Not yet.", "No deal. Come back when the terms are better."]},
     {"say": "ask_self", "temperament": ["trader"], "lines": ["We buy, we sell, we carry. A customer is safe with us; we are slow to quarrel with one.", "Coin is our language. We are quick to befriend anyone who speaks it."]},
-    {"say": "topic_trade", "temperament": ["trader"], "lines": ["Now you are talking! The board is up; craved spice pays best.", "Trade. The only talk that matters. Show us your hold."]}
+    {"say": "topic_trade", "temperament": ["trader"], "lines": ["Now you are talking! The board is up; it changes every day.", "Trade. The only talk that matters. Show us your hold."]}
   ]
 }

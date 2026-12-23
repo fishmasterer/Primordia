@@ -106,7 +106,8 @@ public final class PeopleMembers {
     /** The body a planet's people wear. */
     static Optional<Genome> body(PlanetLevel level) {
         return bodies.get().computeIfAbsent(level.dimension().location().toString(), k -> level.recipe().character().people()
-                .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE)));
+                .flatMap(pp -> PeopleLook.of(level.recipe(), pp, PartDataLoader.INSTANCE))
+                .or(() -> dev.primordia.neoforge.voyage.StarWars.body(level)));
     }
 
     static void register() {

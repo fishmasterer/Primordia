@@ -190,6 +190,10 @@ public final class Outposts {
         Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.founded", p.getName().getString(),
                 t.name(), planet.getValue().name(), words(ColonyRules.products(planet.getKey())));
         p.awardRecipesByKey(Terraform.RECIPES); // a colony teaches the climate devices
+        if (Deeds.holds(p, dev.primordia.core.voyage.StagePower.COLONY_CRAZE)) { // Spore's Colony Craze: the kit for less, as iron back
+            p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, dev.primordia.core.voyage.StagePower.CRAZE_IRON));
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.power.colony_craze", dev.primordia.core.voyage.StagePower.CRAZE_IRON);
+        }
         int[] vent = dev.primordia.core.voyage.Vents.nearest(Climates.vents(p.server, o.planet()), pos.getX(), pos.getZ());
         if (vent != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.vent", vent[0], vent[1], dev.primordia.core.voyage.Vents.REACH);
         for (UUID u : RivalCities.members(p.server, t))
@@ -424,12 +428,12 @@ public final class Outposts {
     static int spiceADawn(MinecraftServer server, Outpost o) {
         if (!Climates.awake(server, o)) return 0;
         int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), feast(server, o));
-        return dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.GATHERERS));
+        return dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT));
     }
 
     /** A colony's cheer from its town's Feast stage power. */
     static int feast(MinecraftServer server, Outpost o) {
-        return Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.FEAST) ? dev.primordia.core.voyage.StagePower.FEAST_CHEER : 0;
+        return Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PLEASING_PERFORMANCE) ? dev.primordia.core.voyage.StagePower.PERFORMANCE_CHEER : 0;
     }
 
     /** A dawn at an outpost: lots are made, the route carries what it can to the home pad's depot, and spice is sold. */

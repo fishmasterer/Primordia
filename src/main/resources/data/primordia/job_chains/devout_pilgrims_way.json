@@ -1,0 +1,24 @@
+{
+  "title": "The Pilgrims' Way",
+  "temperament": "devout",
+  "steps": [
+    {
+      "kind": "escort",
+      "text": "Our pilgrims set out for a far star. Guard their ship on the way."
+    },
+    {
+      "kind": "cheer",
+      "text": "The faithful at our post have lost heart. Bring them what they ask, and lift them."
+    },
+    {
+      "kind": "deliver",
+      "text": "An offering is due. Bring spice for the rite."
+    },
+    {
+      "kind": "chart",
+      "text": "There is a star in our scripture we have never found. Chart it for us."
+    }
+  ],
+  "money": 100,
+  "standing": 10
+}

@@ -124,11 +124,6 @@ public final class Voices {
         play(e, Voice.speak(profile(e), u, rng(e)));
     }
 
-    /** {@code at} speaks in the voice of design {@code g}, at normal size: a Horn Keepsake blowing its species' call. */
-    public static void sayAs(LivingEntity at, dev.primordia.core.genome.Genome g, Utterance u) {
-        play(at, Voice.speak(Voice.of(g, PartDataLoader.INSTANCE, 1.0), u, rng(at)));
-    }
-
     /** A wild creature performing the display (or asking for the food) it wants. */
     public static void ask(LivingEntity e, Optional<Display> wish) {
         play(e, Voice.ask(profile(e), wish, rng(e)));

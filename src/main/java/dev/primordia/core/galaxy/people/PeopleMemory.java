@@ -57,6 +57,26 @@ public final class PeopleMemory {
     public static final String PANICKED = "panicked";
     /** A ship or its people hurt the city. */
     public static final String CITY_HARMED = "harmed";
+    /** A bomb burnt one of its buildings (Spore's "building destroyed"). */
+    public static final String DESTROYED = "destroyed";
+    /** Water or lava was let in toward it (Spore's "city flooded"). */
+    public static final String FLOODED = "flooded";
+    /** One of its citizens was lifted away (Spore's "citizen abducted"). */
+    public static final String ABDUCTED = "abducted";
+    /** Spice was taken from the vent it works (Spore's "spice stolen"). */
+    public static final String SPICE_STOLEN = "spice_stolen";
+    /** A climate tool near it pushed the planet toward a better level, or away from it (Spore's good and bad tool use). */
+    public static final String GOOD_TOOL = "good_tool", BAD_TOOL = "bad_tool";
+    /** Ours: its market sold or bought a lot. */
+    public static final String TRADE_DONE = "trade_done";
+    /** Ours: a request of its chief done. */
+    public static final String REQUEST_DONE = "request_done";
+    /** Ours: the team fought beside its nation, or assaulted it. */
+    public static final String FOUGHT_FOR = "fought_for", FOUGHT_AGAINST = "fought_against";
+    /** Ours: terms of peace carried to the end. */
+    public static final String PEACE_MADE = "peace_made";
+    /** Ours: the team took it by assault; remembered when its tribute ends. */
+    public static final String TAKEN = "taken";
 
     /** Each kind's row: base, repeat the same day, lowest, highest, fade a dawn, and a multiplier of the event's size. */
     public static final Map<String, DeedTuning> ROWS;
@@ -82,6 +102,18 @@ public final class PeopleMemory {
         m.put(UPLIFTED, new DeedTuning(30, 0, 0, 30, 0, 1));
         m.put(PANICKED, new DeedTuning(-10, 0, -30, 0, 1, 1));
         m.put(CITY_HARMED, new DeedTuning(-20, 0, -80, 0, 1, 1));
+        m.put(DESTROYED, new DeedTuning(-15, 1, -60, 0, 0.5, 1));
+        m.put(FLOODED, new DeedTuning(-20, 0, -40, 0, 0.5, 1));
+        m.put(ABDUCTED, new DeedTuning(-20, 1, -60, 0, 0.5, 1));
+        m.put(SPICE_STOLEN, new DeedTuning(-10, 0, -30, 0, 0.5, 1));
+        m.put(GOOD_TOOL, new DeedTuning(5, 0, 0, 20, 0.5, 1));
+        m.put(BAD_TOOL, new DeedTuning(-8, 0, -30, 0, 0.5, 1));
+        m.put(TRADE_DONE, new DeedTuning(3, 0.5, 0, 20, 0.5, 1));
+        m.put(REQUEST_DONE, new DeedTuning(15, 1, 0, 45, 0.5, 1));
+        m.put(FOUGHT_FOR, new DeedTuning(20, 1, 0, 40, 0.5, 1));
+        m.put(FOUGHT_AGAINST, new DeedTuning(-30, 1, -60, 0, 0.5, 1));
+        m.put(PEACE_MADE, new DeedTuning(20, 0, 0, 20, 0.25, 1));
+        m.put(TAKEN, new DeedTuning(-40, 0, -60, 0, 0.25, 1));
         ROWS = java.util.Collections.unmodifiableMap(m);
     }
 

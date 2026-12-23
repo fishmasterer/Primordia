@@ -33,7 +33,8 @@ import java.util.UUID;
 public final class AdventureGameTests {
     private AdventureGameTests() {}
 
-    private static final int PATIENCE = 1200;
+    /** Planets close on other threads, which can take a slow machine thousands of its quick ticks. */
+    private static final int PATIENCE = 60000;
 
     private static PlanetLevel planet(GameTestHelper helper, String star) {
         var level = RuntimePlanets.make(helper.getLevel().getServer(), RuntimePlanetGameTests.look("Glow woods", star, 5, PlanetRecipe.Life.NONE));

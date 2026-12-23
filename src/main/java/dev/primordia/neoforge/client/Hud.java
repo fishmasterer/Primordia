@@ -57,11 +57,17 @@ public final class Hud {
     /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
     static int bossBottom() { return bossBottom; }
 
+    /** Bottom of the goal lines this frame, or 0 when none are drawn. */
+    private static int goalsBottom;
+
+    /** Where a card at the top of the screen starts: under the boss bars and the goal lines. */
+    static int cardTop() { return Math.max(3, Math.max(bossBottom, goalsBottom) + 2); }
+
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
-            bossBottom = 0;
+            bossBottom = goalsBottom = 0;
         }
 
         /** The creature HUD draws its DNA bar where the XP bar was. */
@@ -280,16 +286,17 @@ public final class Hud {
 
     /**
      * Spore's mission line: the next goal as one line of text at the top centre, with a pip per step (or a slim bar
-     * for big counts), and no box. It steps aside while a befriending encounter holds the top of the screen. The
-     * other goals and the daily instincts are in the journal; a finished instinct shows a short pop-up.
+     * for big counts), and no box. It steps aside while a befriending encounter or a ship's key
+     * hints hold the top of the screen. The other goals and the daily instincts are in the journal; a finished instinct
+     * shows a short pop-up.
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
         var list = ClientState.hud.goals();
-        if (ClientState.hud.impressId() < 0) {
+        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys()) {
             int y = Math.max(6, bossBottom + 4);
             // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
             HudStatePayload.Goal stage = ClientState.hud.stage();
-            if (stage != null && !stage.text().isEmpty()) y = stageLine(g, font, w, y, stage);
+            if (stage != null && !stage.text().isEmpty()) y = goalsBottom = stageLine(g, font, w, y, stage);
             if (!list.isEmpty()) goalLine(g, font, w, y, list.get(0));
         }
         instinctPopup(g, font, w, Math.max(30, h / 5));
@@ -317,6 +324,7 @@ public final class Hud {
         Tidepool.centred(g, font, text[0], w / 2, y, Tidepool.GILT, true);
         if (!text[1].isEmpty()) Tidepool.centred(g, font, text[1], w / 2, y += 10, Tidepool.GILT, true);
         int n = goal.need(), py = y + 12;
+        goalsBottom = n <= 0 ? py - 2 : py + 8;
         if (n <= 0) return;
         // One animated count per goal: pips light one after another, and finishing the goal glows.
         var count = HudAnim.of("goal:" + goal.text(), Math.min(goal.have(), n) / (double) n);
@@ -509,10 +517,11 @@ public final class Hud {
             // The Spit slot only shows once you have something to spit with, so the bar stays at three for most.
             if (i == ActiveAbility.SPIT.key && !a.availableWith(abilities)) continue;
             boolean usable = a.availableWith(abilities);
-            boolean runsHot = usable && i == ShotClient.KEY && ShotClient.mine() != null;
+            boolean runsHot = usable && i == ShotClient.KEY && ShotClient.mine() != null; // a shot heats up instead
             int left = runsHot ? ShotClient.strain.left(now) : usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
             Tidepool.slot(g, font, x, y, StatusScreen.glyph(i, abilities), key(PlayerFormClient.ABILITY[i]),
                     left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), usable, tint);
+            if (i == ShotClient.KEY && ShotClient.on()) g.renderOutline(x - 2, y - 2, 26, 26, Tidepool.GILT); // ranged mode
             if (KeyLearning.showing(i, now)) slotName(g, font, a.displayName, x, y);
             if (left > 0) {
                 String s = String.valueOf((left + 19) / 20);

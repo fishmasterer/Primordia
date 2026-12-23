@@ -65,7 +65,7 @@ public final class Turrets {
     private static boolean volley(ServerLevel level, ShipEntity ship, long now) {
         // Someone must be at the helm or the gunner's seat: an empty ship's turrets are still.
         ServerPlayer gunner = null, pilot = ship.getControllingPassenger() instanceof ServerPlayer sp ? sp : null;
-        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp && ship.seatOf(sp) == BeltRules.GUNNER && BeltRules.GUNNER != ship.stationSeat() && sp != pilot) gunner = sp;
+        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp && ship.seatOf(sp) == BeltRules.GUNNER && BeltRules.GUNNER != ship.stationSeat() && ship.works(BeltRules.GUNNER) && sp != pilot) gunner = sp;
         ServerPlayer by = gunner != null ? gunner : pilot;
         if (by == null) return false;
         if (ship.power().of(PowerSystem.WEAPONS) > 0 && ship.running().of(PowerSystem.WEAPONS) == 0) return false; // its weapons have no power
@@ -133,7 +133,7 @@ public final class Turrets {
     private static Optional<LivingEntity> target(ServerLevel level, ShipEntity ship, ServerPlayer by, ServerPlayer gunner, long now) {
         if (gunner != null) {
             LivingEntity seen = ShipTools.aim(gunner, ship, mounts(ship).stream().mapToDouble(m -> m.gun().numbers().range()).max().orElse(0) + 8).target();
-            if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity)
+            if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity c && c.hostileTo(by))
                     && ShipTools.mayHurt(by, ship, seen)) return Optional.of(seen);
         }
         if (ship.markOn == null || now > ship.markUntil) return Optional.empty();

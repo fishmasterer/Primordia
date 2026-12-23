@@ -24,7 +24,7 @@ public final class Deals {
 
     /**
      * Prices by tier, in credits. A gift's three sizes; a star's base, per planet and per level of its best planet;
-     * and the base a war's price is worked from.
+     * and the base an empire's sum for peace and its tribute are worked from.
      */
     public record Prices(int giftSmall, int giftFair, int giftGenerous, int starBase, int starPerPlanet, int starPerLevel, int peaceBase) {
         public int gift(int size) {
@@ -155,37 +155,43 @@ public final class Deals {
 
     // ---- peace -------------------------------------------------------------------------------------------------
 
-    /** The five offers for peace, as parts of the war's listed price: "just stop" and four sums. */
-    public static final double[] PEACE_OFFERS = {0, 0.5, 1.0, 1.5, 2.0};
+    /** The five sums offered for peace, before the rank factor: fixed, as Spore's are, whatever the war is worth. */
+    public static final int[] PEACE_OFFERS = {10, 30, 60, 90, 150};
 
-    /** How much more a war costs for each rank of the player's: rank 1 pays the base, rank 10 nearly three times it. */
+    /** How much more a war costs for each rank: rank 1 pays the base, rank 10 nearly three times it. */
     public static double rankFactor(int rank) {
         return 1 + 0.2 * (Math.max(1, Math.min(Ranks.MAX, rank)) - 1);
     }
 
-    /** The war's listed price, for the offers: the tier's base times the rank factor, rounded to tens. */
-    public static int warWorth(int tier, int rank) {
-        return (int) Math.round(prices(tier).peaceBase * rankFactor(rank) / 10.0) * 10;
+    /** One of the five offers at a rank, rounded to tens. */
+    public static int peaceOffer(int index, int rank) {
+        return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank) / 10) * 10;
     }
+
+    /** What each part of a war adds to its price: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
+    static final double PER_DAY = -2, PER_OWN_STAR = 4, PER_THEIR_STAR = 8, PER_STANDING = -0.6, PER_CAPTURE = -10;
+    /** No peace costs less than this, before the rank factor. */
+    public static final int PEACE_LEAST = 10;
 
     /**
-     * The empire's own price for peace: the war's worth, give or take a fifth by its seed, and less for each war party
-     * the town has beaten (down to half).
+     * The empire's own price for peace, as Spore works it out: how long the war has gone on, how many stars each side
+     * holds, how many the town has taken in it and how it feels about the town, times a factor for the player's rank. Spore's code has the sum but not
+     * its numbers: those, and which way each pulls, are ours.
      */
-    public static int warPrice(int worth, int partiesBeaten, long seed) {
-        double beaten = Math.max(0.5, 1 - 0.15 * Math.max(0, partiesBeaten));
-        return (int) Math.round(worth * (0.8 + 0.4 * roll(seed)) * beaten);
+    public static int peacePrice(long days, int ownStars, int theirStars, int captures, int meter, int rank) {
+        double p = PER_DAY * Math.max(0, days) + PER_OWN_STAR * Math.max(0, ownStars) + PER_THEIR_STAR * Math.max(0, theirStars) + PER_CAPTURE * captures + PER_STANDING * meter;
+        return (int) Math.round(Math.max(PEACE_LEAST, p) * rankFactor(rank));
     }
 
-    /** How an offer of peace is taken. */
+    /** How an offer of peace is taken. Whichever it is, the money is theirs. */
     public enum PeaceAnswer {
         /** Accepted with thanks, remembered as a good offer. */
         HONOURED(true),
-        /** Accepted, with a small sour note (a bad offer) left after the slate is wiped. */
+        /** Accepted, and remembered as a poor one. */
         ACCEPTED(true),
-        /** Refused; nothing remembered. */
+        /** Refused, and remembered as a poor one. */
         UNMOVED(false),
-        /** Refused, and remembered as a bad offer. */
+        /** The same, with an insult for an answer. */
         INSULTED(false);
 
         public final boolean peace;
@@ -193,17 +199,15 @@ public final class Deals {
         PeaceAnswer(boolean peace) { this.peace = peace; }
     }
 
-    /**
-     * The answer to an offer of peace. The top offer is always taken; "just stop" (0) is taken once the meter is out
-     * of the cold ({@link RelationRules#PEACE_MIN}), as peace always was; otherwise the sum is weighed against their
-     * price.
-     */
-    public static PeaceAnswer peaceAnswer(int sum, int price, boolean top, int meter) {
-        if (sum >= price * 1.5) return PeaceAnswer.HONOURED;
-        if (sum >= price || top) return PeaceAnswer.ACCEPTED;
-        if (sum == 0 && meter >= RelationRules.PEACE_MIN) return PeaceAnswer.ACCEPTED;
-        if (sum >= price * 0.5) return PeaceAnswer.UNMOVED;
-        return PeaceAnswer.INSULTED;
+    /** How far over their price an offer must be to be a good one, and how far under it is an insult, at rank 1. */
+    static final int GOOD_OVER = 30, INSULT_UNDER = 30;
+
+    /** The answer to an offer of peace: the top offer is always taken, any other is weighed against their price. */
+    public static PeaceAnswer peaceAnswer(int sum, int price, boolean top, int rank) {
+        double over = (sum - price) / rankFactor(rank);
+        if (over > GOOD_OVER) return PeaceAnswer.HONOURED;
+        if (over >= 0 || top) return PeaceAnswer.ACCEPTED;
+        return over > -INSULT_UNDER ? PeaceAnswer.UNMOVED : PeaceAnswer.INSULTED;
     }
 
     /** What an empire offers when it sues for peace, and its chance of suing after each war party past the second. */
@@ -276,24 +280,30 @@ public final class Deals {
 
     /** The most targets an ally offers, and the share of the price that each turret level and each post adds. */
     public static final int STRIKE_TARGETS = 4;
-    public static final double STRIKE_PER_TURRET = 0.25, STRIKE_PER_BUILDING = 0.05;
+    public static final int STRIKE_PER_TURRET = 10, STRIKE_PER_BUILDING = 2, STRIKE_FLAT = 40;
     /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
     public static final double STRIKE_PAID_GRUDGE = 0.5;
 
-    /**
-     * What an ally asks to strike a post: the victim's tier's peace base, times one plus a quarter for each level of
-     * its turrets and a twentieth for each building there, rounded to tens.
-     */
-    public static int strikePrice(int victimTier, int turrets, int buildings) {
-        double p = prices(victimTier).peaceBase() * (1 + STRIKE_PER_TURRET * Math.max(0, turrets) + STRIKE_PER_BUILDING * Math.max(0, buildings));
-        return (int) Math.round(p / 10) * 10;
+    /** How much dearer each strike of an ally's that failed makes its next, until one is won. */
+    public static final double STRIKE_FAILED = 0.25;
+    /** The most failures that count. */
+    public static final int STRIKE_FAILS = 8;
+
+    /** An ally's price after this many of its strikes for the town have failed since the last it won. */
+    public static int strikeAfter(int price, int failed) {
+        return (int) Math.round(price * (1 + STRIKE_FAILED * Math.max(0, Math.min(STRIKE_FAILS, failed))));
+    }
+
+    /** What an ally asks to strike a post: so much for each turret there and each building, and a flat sum. As in Spore, whose it is doesn't matter. */
+    public static int strikePrice(int turrets, int buildings) {
+        return STRIKE_PER_TURRET * Math.max(0, turrets) + STRIKE_PER_BUILDING * Math.max(0, buildings) + STRIKE_FLAT;
     }
 
     // ---- an empire's gift of money (they give) -----------------------------------------------------------------
 
     /** The meter from which an empire may send a town money, and the days between two such gifts. */
     public static final int PURSE_FLOOR = 50, PURSE_DAYS = 10;
-    /** Days played an offer of money waits before it goes back to their treasury. */
+    /** Days played an offer of money waits before it is taken back. */
     public static final int PURSE_WAITS = 7;
 
     /**

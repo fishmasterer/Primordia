@@ -23,6 +23,20 @@ public final class StarReach {
         return star >= 0 && star < n.length ? n[star] : new int[0];
     }
 
+    /** These stars and every one within so many jumps of them, nearest first; a jump is an empire's reach. */
+    public static int[] within(Galaxy g, java.util.Collection<Integer> from, int jumps) {
+        int[][] near = of(g);
+        boolean[] seen = new boolean[near.length];
+        int[] out = new int[near.length];
+        int n = 0;
+        for (int a : from) if (a >= 0 && a < seen.length && !seen[a]) { seen[a] = true; out[n++] = a; }
+        for (int jump = 0, start = 0; jump < jumps; jump++) {
+            int end = n;
+            for (; start < end; start++) for (int x : near[out[start]]) if (!seen[x]) { seen[x] = true; out[n++] = x; }
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
     /** Whether an empire may settle a star: one it may hold, with a planet to live on. */
     public static boolean settleable(Galaxy g, int star) {
         of(g);
@@ -37,10 +51,8 @@ public final class StarReach {
         int[][] near = new int[stars.size()][];
         double reach = EmpireLand.REACH;
         for (int i = 0; i < stars.size(); i++) {
-            int[] buf = new int[stars.size()];
-            int k = 0;
-            for (int j = 0; j < stars.size(); j++) if (i != j && stars.get(i).distance(stars.get(j)) <= reach) buf[k++] = j;
-            near[i] = java.util.Arrays.copyOf(buf, k);
+            int self = i;
+            near[i] = g.near(stars.get(i), reach).stream().mapToInt(Star::address).filter(a -> a != self).toArray();
         }
         boolean[] settle = new boolean[stars.size()];
         for (int i = 0; i < stars.size(); i++) settle[i] = dev.primordia.core.galaxy.EmpireGen.holdable(g, stars.get(i)) && !stars.get(i).planets().isEmpty();

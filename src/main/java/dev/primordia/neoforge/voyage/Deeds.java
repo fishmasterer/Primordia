@@ -73,7 +73,10 @@ public final class Deeds {
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> count(e.getServerPlayer(), e.getDeed(), e.getSubject(), e.getAmount()));
         NeoForge.EVENT_BUS.addListener(Deeds::corsairDown);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) send(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                send(p);
+                changed(p);
+            }
         });
         WorldClock.everyPlayer(EVERY, Deeds::catchUp);
         ShipPowers.register();
@@ -153,6 +156,29 @@ public final class Deeds {
         });
     }
 
+    /** Told once, at the first login after an update that reads the same four lives as another philosophy. */
+    private static void changed(ServerPlayer p) {
+        Data d = Data.get(p.server);
+        Row r = d.peek(p.getUUID()).orElse(null);
+        if (r == null || r.was.isEmpty()) return;
+        Optional<Philosophy> was = Philosophy.byId(r.was), is = Philosophy.byId(r.philosophy);
+        r.was = "";
+        d.setDirty();
+        if (was.isPresent() && is.isPresent()) Notify.chat(p, Notify.Tone.NEWS, "voyage.philosophy.changed", name(was.get()), name(is.get()));
+    }
+
+    /** An ally taught them its ways (Spore's change of archetype): they are this now, and keep the stage powers they have. */
+    static void teach(ServerPlayer p, Philosophy f) {
+        Data d = Data.get(p.server);
+        Row r = d.of(p.getUUID());
+        if (r.philosophy.equals(f.id())) return;
+        r.philosophy = f.id();
+        d.setDirty();
+        send(p);
+        Notify.event(p, "voyage", "voyage.philosophy.taught", name(f));
+        Net.send(p, new RecapPayload(RecapPayload.PHILOSOPHY + f.id(), ""));
+    }
+
     static Component name(Philosophy f) {
         return Component.translatable("primordia.ui.philosophy." + f.id());
     }
@@ -213,9 +239,26 @@ public final class Deeds {
         return Ranks.rank(Data.get(server).peek(who).map(Row::points).orElse(0));
     }
 
-    /** How many allied ships may follow this player: 1 to 4, by rank. */
+    /**
+     * The highest rank among a town's members who are {@code there}, or 1 with nobody there: what Spore reads a
+     * player's level for (how hard raids are, how tough ships are, what is dropped, what a peace costs).
+     */
+    static int topRank(MinecraftServer server, UUID town, java.util.function.Predicate<ServerPlayer> there) {
+        int best = 1;
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (there.test(p) && Voyage.town(p).filter(t -> t.id().equals(town)).isPresent()) best = Math.max(best, rank(p));
+        return best;
+    }
+
+    /** The rank a fight a player is in is set at: the highest of their town's members in the same world, themselves among them. */
+    static int rankAround(ServerPlayer p) {
+        UUID town = Voyage.town(p).map(Town::id).orElse(null);
+        return town == null ? rank(p) : Math.max(rank(p), topRank(p.server, town, q -> q.level() == p.level() && !q.isSpectator()));
+    }
+
+    /** How many allied ships may follow this player: 1 to 5, by their master badges. */
     public static int fleet(ServerPlayer p) {
-        return Ranks.fleet(rank(p));
+        return Ranks.fleet(Data.get(p.server).peek(p.getUUID()).map(Row::masters).orElse(0));
     }
 
     /** Every few seconds: the philosophy of a pilot from before it existed, and the deeds the world keeps. */
@@ -257,15 +300,10 @@ public final class Deeds {
 
     /** A Corsair brought down counts for whoever did it and everyone aboard with them. */
     private static void corsairDown(LivingDeathEvent e) {
-        if (!(e.getEntity() instanceof Voids.CorsairEntity) || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
+        if (!(e.getEntity() instanceof Voids.CorsairEntity c) || !c.corsair() || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
         Set<ServerPlayer> crew = new LinkedHashSet<>(List.of(by));
         if (by.getVehicle() instanceof ShipEntity s) for (Entity r : s.getPassengers()) if (r instanceof ServerPlayer sp) crew.add(sp);
         for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.CORSAIR_BEATEN, ""));
-    }
-
-    /** How many Trade Posts a player has sold at. */
-    static int posts(ServerPlayer p) {
-        return Data.get(p.server).peek(p.getUUID()).map(r -> r.subjects.getOrDefault(DeedEvent.TRADE_POST, Set.of()).size()).orElse(0);
     }
 
     // ---- the Deeds tab -----------------------------------------------------------------------------------------
@@ -282,6 +320,32 @@ public final class Deeds {
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------
+
+    public static void forTestsTeach(ServerPlayer p, Philosophy f) {
+        teach(p, f);
+    }
+
+    /** What a player is after the deeds are saved and read back, or as a world from before Spore's table with this philosophy. Changes nothing. */
+    public static Philosophy forTestsReload(ServerPlayer p, @javax.annotation.Nullable String before) {
+        CompoundTag saved = Data.get(p.server).save(new CompoundTag(), p.server.registryAccess());
+        if (before != null) {
+            saved.putInt(Versioned.TAG, 1);
+            saved.getCompound("Players").getCompound(p.getStringUUID()).putString("Philosophy", before);
+        }
+        return Philosophy.byId(Data.load(saved, p.server.registryAccess()).of(p.getUUID()).philosophy).orElseThrow();
+    }
+
+    /** What a save from before the new table says this player was, once they have logged in with it, and what is left to tell them. */
+    public static List<String> forTestsTold(ServerPlayer p, String before) {
+        CompoundTag saved = Data.get(p.server).save(new CompoundTag(), p.server.registryAccess());
+        saved.putInt(Versioned.TAG, 1);
+        saved.getCompound("Players").getCompound(p.getStringUUID()).putString("Philosophy", before);
+        Row live = Data.get(p.server).of(p.getUUID());
+        live.was = Data.load(saved, p.server.registryAccess()).of(p.getUUID()).was;
+        String told = live.was;
+        changed(p);
+        return List.of(told, live.was);
+    }
 
     public static void forTestsSettle(ServerPlayer p, List<Path> paths) {
         settle(p, paths);
@@ -324,6 +388,8 @@ public final class Deeds {
     /** One player's philosophy and deeds. */
     static final class Row {
         String philosophy = "";
+        /** What an update changed their philosophy from, until they have been told, or empty. */
+        String was = "";
         List<Path> paths = List.of();
         /** The day the ship power was last used, or -1. */
         long powerDay = -1;
@@ -340,6 +406,11 @@ public final class Deeds {
                 return n;
             }
             return b.distinct() ? subjects.getOrDefault(b.id(), Set.of()).size() : sums.getOrDefault(b.id(), 0);
+        }
+
+        /** How many badges are at their top tier. */
+        int masters() {
+            return (int) Badges.ALL.stream().filter(b -> b.tier(count(b)) == Badges.TIERS).count();
         }
 
         /** Points come from the tiers paid, so rank, DNA and toasts always move together. */
@@ -389,6 +460,7 @@ public final class Deeds {
             players.forEach((id, r) -> {
                 CompoundTag t = new CompoundTag();
                 t.putString("Philosophy", r.philosophy);
+                if (!r.was.isEmpty()) t.putString("Was", r.was);
                 t.put("Paths", strings(r.paths.stream().map(Path::name).toList()));
                 t.putLong("PowerDay", r.powerDay);
                 CompoundTag subjects = new CompoundTag();
@@ -411,6 +483,7 @@ public final class Deeds {
                 CompoundTag t = all.getCompound(id);
                 Row r = d.of(UUID.fromString(id));
                 r.philosophy = t.getString("Philosophy");
+                r.was = t.getString("Was");
                 r.paths = t.getList("Paths", Tag.TAG_STRING).stream().map(x -> Path.valueOf(x.getAsString())).toList();
                 r.powerDay = t.getLong("PowerDay");
                 CompoundTag subjects = t.getCompound("Subjects"), sums = t.getCompound("Sums"), paid = t.getCompound("Paid");

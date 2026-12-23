@@ -1,0 +1,24 @@
+{
+  "title": "The Iron Border",
+  "temperament": "warlike",
+  "steps": [
+    {
+      "kind": "corsairs",
+      "text": "Corsairs prowl our lanes. Bring three of them down and we will know you can fight."
+    },
+    {
+      "kind": "defend",
+      "text": "Good. Now a real test: raiders mean to hit one of our posts. Stand there with us on the day."
+    },
+    {
+      "kind": "escort",
+      "text": "Our banner ship goes to the border. Fly beside it. Nothing touches it."
+    },
+    {
+      "kind": "deliver",
+      "text": "War eats spice. Fill our stores before the next season of blades."
+    }
+  ],
+  "money": 120,
+  "standing": 10
+}

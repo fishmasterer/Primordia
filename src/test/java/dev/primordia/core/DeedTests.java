@@ -36,28 +36,30 @@ public final class DeedTests {
         Path[] all = Path.values();
         for (Path a : all) for (Path b : all) for (Path c : all) for (Path d : all) {
             List<Path> four = List.of(a, b, c, d);
-            Philosophy want = Philosophy.WANDERER;
-            for (Path p : List.of(Path.PEACEFUL, Path.MIDDLE, Path.AGGRESSIVE)) {
-                int n = Collections.frequency(four, p);
-                boolean most = true;
-                for (Path o : all) if (o != p && o != Path.NONE && Collections.frequency(four, o) >= n) most = false;
-                if (n == 4) want = p == Path.PEACEFUL ? Philosophy.SHEPHERD : p == Path.MIDDLE ? Philosophy.MERCHANT : Philosophy.CONQUEROR;
-                else if (n >= 2 && most) want = p == Path.PEACEFUL ? Philosophy.WARDEN : p == Path.MIDDLE ? Philosophy.SCHOLAR : Philosophy.ZEALOT;
-            }
-            // Two paths two each: one of the pairings (Spore parity D1).
             int pe = Collections.frequency(four, Path.PEACEFUL), mi = Collections.frequency(four, Path.MIDDLE), ag = Collections.frequency(four, Path.AGGRESSIVE);
-            if (pe == 2 && mi == 2) want = Philosophy.BARD;
-            if (pe == 2 && ag == 2) want = Philosophy.KNIGHT;
-            if (mi == 2 && ag == 2) want = Philosophy.DIPLOMAT;
             Philosophy got = Philosophy.of(four);
             seen[got.ordinal()]++;
+            if (pe + mi + ag < 4) continue; // missing cards have their own checks below
+            Philosophy want = pe >= 3 ? Philosophy.WARDEN : mi >= 3 ? Philosophy.MERCHANT : ag >= 3 ? Philosophy.CONQUEROR
+                    : pe == 2 && ag == 2 ? Philosophy.ZEALOT : pe == 2 && mi == 2 ? Philosophy.DIPLOMAT : mi == 2 && ag == 2 ? Philosophy.SCHOLAR
+                    : pe == 2 ? Philosophy.SHEPHERD : mi == 2 ? Philosophy.BARD : Philosophy.KNIGHT;
             check(four + " makes a " + want + ", not a " + got, got == want);
         }
-        check("each pure philosophy has one way to it", seen[Philosophy.SHEPHERD.ordinal()] == 1 && seen[Philosophy.MERCHANT.ordinal()] == 1 && seen[Philosophy.CONQUEROR.ordinal()] == 1);
         check("every philosophy can be reached", java.util.Arrays.stream(seen).allMatch(n -> n > 0));
         check("no marks at all is a Wanderer", Philosophy.of(List.of()) == Philosophy.WANDERER);
         check("ten philosophies", Philosophy.values().length == 10);
-        check("each pairing has six ways to it", seen[Philosophy.BARD.ordinal()] == 6 && seen[Philosophy.KNIGHT.ordinal()] == 6 && seen[Philosophy.DIPLOMAT.ordinal()] == 6);
+        Path n = Path.NONE, g = Path.PEACEFUL, b = Path.MIDDLE, r = Path.AGGRESSIVE;
+        check("only one who began in Space is a Wanderer", seen[Philosophy.WANDERER.ordinal()] == 1);
+        check("two red from Tribe on is a Warrior", Philosophy.of(List.of(n, n, r, r)) == Philosophy.CONQUEROR);
+        check("so is one red from Civilization", Philosophy.of(List.of(n, n, n, r)) == Philosophy.CONQUEROR);
+        check("two against one goes by the two", Philosophy.of(List.of(g, b, g, n)) == Philosophy.WARDEN && Philosophy.of(List.of(n, b, g, b)) == Philosophy.MERCHANT);
+        check("one each of two is the pair's", Philosophy.of(List.of(n, n, g, r)) == Philosophy.ZEALOT);
+        check("one each of all three goes by the latest", Philosophy.of(List.of(n, g, b, r)) == Philosophy.KNIGHT && Philosophy.of(List.of(r, b, g, n)) == Philosophy.SHEPHERD);
+        VoyageTests.loadTemperaments();
+        Set<Philosophy> taught = new java.util.HashSet<>();
+        for (String t : dev.primordia.core.voyage.Temperament.REGISTRY.all().keySet()) Philosophy.taughtBy(t).ifPresent(taught::add);
+        check("empires teach every way but the Knight's and the Wanderer's", taught.size() == 8 && !taught.contains(Philosophy.KNIGHT) && !taught.contains(Philosophy.WANDERER));
+        check("every way that is taught has a lesson that is offered", taught.stream().allMatch(f -> !f.lessons().isEmpty() && f.lessons().stream().allMatch(k -> k.live && !k.hunt())));
         check("every one but the Wanderer is one of Spore's archetypes", java.util.Arrays.stream(Philosophy.values()).allMatch(f -> f.archetype().isEmpty() == (f == Philosophy.WANDERER))
                 && java.util.Arrays.stream(Philosophy.values()).map(Philosophy::archetype).distinct().count() == 10);
         check("powers that strike never touch another town", !Philosophy.mayStrike(true, false) && !Philosophy.mayStrike(false, true) && Philosophy.mayStrike(false, false));
@@ -78,8 +80,6 @@ public final class DeedTests {
         check("not twice in a day", !Philosophy.ready(4, 4));
         check("ready the next day", Philosophy.ready(4, 5));
         check("ready if the day was set back", Philosophy.ready(9, 5));
-        check("the Merchant is paid by the post", Philosophy.merchantPays(0) == 0 && Philosophy.merchantPays(3) == 3 * Philosophy.POST_PAYS);
-        check("up to a limit", Philosophy.merchantPays(1000) == Philosophy.MOST_PAID);
         VoyageTests.loadTemperaments();
         Set<String> traits = dev.primordia.core.voyage.Temperament.REGISTRY.all().keySet();
         for (Philosophy p : Philosophy.values()) {
@@ -93,7 +93,7 @@ public final class DeedTests {
     }
 
     static void badges() throws Exception {
-        check("32 badges", Badges.ALL.size() == 32);
+        check("34 badges", Badges.ALL.size() == 34);
         Set<String> ids = new HashSet<>();
         for (Badge b : Badges.ALL) {
             check(b.id() + " is there once", ids.add(b.id()) && Badges.get(b.id()).orElse(null) == b);
@@ -136,7 +136,7 @@ public final class DeedTests {
         check("the first tool tier is everyone's", Ranks.allowsTool(1, "plating") && Ranks.allowsTool(1, "not_a_tool"));
         check("the Beam and the Seeker open at rank 3", !Ranks.allowsTool(2, "beam") && Ranks.allowsTool(3, "beam") && Ranks.allowsTool(3, "seeker"));
         check("the Ground Bomb opens at rank 6", !Ranks.allowsTool(5, "ground_bomb") && Ranks.allowsTool(6, "ground_bomb"));
-        check("a fleet grows from one to four", Ranks.fleet(1) == 1 && Ranks.fleet(4) == 2 && Ranks.fleet(7) == 3 && Ranks.fleet(9) == 4 && Ranks.fleet(10) == 4);
+        check("a fleet has one place, then one for every two master badges, and five at most", Ranks.fleet(0) == 1 && Ranks.fleet(3) == 1 && Ranks.fleet(4) == 2 && Ranks.fleet(10) == 5 && Ranks.fleet(34) == 5);
     }
 
     static void names() throws Exception {

@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.CreatureTactics;
+import dev.primordia.core.companion.FireRule;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
@@ -79,24 +80,33 @@ public final class ShotTests {
             check(s + " kicks up and settles", f.kickAt(0) == 0 && f.kickAt(1) == f.kick() && f.kickAt(3) < f.kick() && f.kickAt(f.settle()) == 0 && f.settle() < s.cooldownTicks);
             check(s + "'s streak starts where it left", f.tailAt(0.5) == 0.5 && f.tailAt(100) == f.tail() && f.zoom() > 1);
         }
-        for (Shot s : Shot.values()) if (s.fromSpace()) {
+        // In a player's hands (FireRule): no wind-up but the rail's, a long burst, a short rest.
+        for (Shot s : Shot.values()) {
+            FireRule r = FireRule.of(s);
+            check(s + " fires at once unless it is the rail", (r.charge() == 0) == (s != Shot.RAIL) && r.speed() < 3.9 && r.every() >= 4);
+            check(s + " flies further than a creature's", r.reach() >= 1.8 * s.range && r.left(r.reach() / 2) == 1 && r.left(r.reach()) == (s == Shot.RAIL ? 1 : 0.5));
+            check(s + " gets there before it fades", r.speed() == 0 || r.reach() / r.speed() < FireRule.LIFE_TICKS * 0.8);
             Strain h = Strain.COLD;
             long now = 1000;
-            int n = 0, each = s.tell() + s.after();
+            int n = 0;
             while (!h.overheated()) {
-                h = h.wind(now).shot(s, now + s.tell(), 1);
-                now += each;
+                h = h.wind(now).shot(s, now + r.charge(), 1);
+                now += r.pace();
                 n++;
             }
-            now -= s.after();
+            now -= r.every();
             check(s + " overheats after " + n + " in a row", n == Strain.shots(s) && h.spent(now) && h.left(now) == Strain.coolTicks(s));
             check(s + " fires again once cold", h.spent(now + Strain.coolTicks(s) - 1) && !h.spent(now + Strain.coolTicks(s)));
-            double rate = Strain.rate(s, n), paced = s.damage * s.count / (s.cooldownTicks / 20.0);
-            check(s + " run hot gives a creature's pace: " + rate + " and " + paced, rate > 0.28 && rate <= 0.3 && paced <= 0.305 && Math.abs(rate / paced - 1) < 0.05);
-            check(s + "'s burst is no more than 6", Strain.burst(s) <= 6);
+            double seconds = n * r.pace() / 20.0, rate = Strain.rate(s, n);
+            if (args.length > 0) System.out.printf("%s: %.1f s of fire at %.2f, a burst of %.1f, %.2f over a cycle%n", s, seconds, Strain.firing(s), Strain.burst(s), rate);
+            check(s + " fires for " + seconds + " s before it overheats", seconds >= 4);
+            check(s + " and rests no longer than 11", Strain.coolTicks(s) <= 220);
+            check(s + " while it fires is about a bite a second: " + Strain.firing(s), Strain.firing(s) >= 0.6 && Strain.firing(s) <= 1.6);
+            check(s + " over a cycle is well under biting: " + rate, rate <= 0.56);
+            check(s + "'s burst: " + Strain.burst(s), Strain.burst(s) <= 10);
             for (int k = 1; k < n; k++) check(s + " stopped after " + k + " gives no more than overheating", Strain.rate(s, k) <= rate);
             Strain one = Strain.COLD.wind(0).shot(s, 0, 1);
-            check(s + " cools after a breath, not while held", one.at(Strain.BREATH_TICKS) == one.heat() && one.at(Strain.BREATH_TICKS + 20) < one.heat()
+            check(s + " cools after a breath, not while wound up", one.at(Strain.BREATH_TICKS) == one.heat() && one.at(Strain.BREATH_TICKS + 20) < one.heat()
                     && one.wind(0).at(100000) == one.heat() && Strain.COLD.shot(s, 0, 0.7).coolTicks() < Strain.coolTicks(s));
         }
         int usual = WeaponRules.goal(Reputation.Band.NEUTRAL, false);

@@ -206,7 +206,9 @@ public final class PlanetLife {
     /** Records a first and pays it, once. True if it was new. */
     static boolean first(ServerPlayer p, String planetId, Planet planet, String first) {
         if (!Voyage.Data.get(p.server).addFirst(p.getUUID(), planetId, first)) return false;
-        if (SurveyRules.dna(first) > 0) Progression.giveDna(p, SurveyRules.dna(first), "a first on " + planet.name());
+        int dna = SurveyRules.dna(first);
+        if (dna > 0 && SurveyRules.scan(first) && Labs.helps(p)) dna += SurveyRules.labMore(dna); // a Lab aboard the ship they came in
+        if (dna > 0) Progression.giveDna(p, dna, "a first on " + planet.name());
         return true;
     }
 
@@ -217,7 +219,7 @@ public final class PlanetLife {
         String id = here.get().getKey();
         Planet planet = here.get().getValue();
         if (first(p, id, planet, SurveyRules.LANDED) // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
-                && Deeds.holds(p, dev.primordia.core.voyage.StagePower.KINDRED) && ShipPowers.befriendNear(p) > 0)
+                && Deeds.holds(p, dev.primordia.core.voyage.StagePower.GRACIOUS_GREETING) && ShipPowers.befriendNear(p) > 0)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.stage_power.kindred");
         Planet.Life life = planet.life();
         if (p.level() instanceof PlanetLevel made) reach(p, made, id, planet);
@@ -334,7 +336,8 @@ public final class PlanetLife {
         int n = SurveyRules.surveyed(firsts(p, planetId), ids);
         recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
         if (n >= ids.size() && Voyage.Data.get(p.server).addFirst(p.getUUID(), planetId, SurveyRules.ALL_SPECIES)) {
-            Progression.giveDna(p, SurveyRules.allSpeciesDna(ids.size()), "a first on " + planet.name());
+            int all = SurveyRules.allSpeciesDna(ids.size());
+            Progression.giveDna(p, all + (Labs.helps(p) ? SurveyRules.labMore(all) : 0), "a first on " + planet.name());
             Notify.event(p, "voyage", planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
         }
     }

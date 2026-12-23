@@ -1,0 +1,26 @@
+{
+    Leaned: [],
+    Players: {
+        002dcf10-4a08-44c9-886b-e101df3f0c19: {
+            Paid: {},
+            Paths: [
+                "PEACEFUL",
+                "PEACEFUL",
+                "MIDDLE",
+                "MIDDLE"
+            ],
+            Philosophy: "bard",
+            PowerDay: 3L,
+            Subjects: {},
+            Sums: {}
+        },
+        1945bf49-a4de-4a2e-b1dd-a4fb9146985f: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        }
+    }
+}

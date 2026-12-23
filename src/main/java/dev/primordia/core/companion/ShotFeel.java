@@ -1,8 +1,8 @@
 package dev.primordia.core.companion;
 
 /**
- * How a Space weapon part's shot feels to whoever fires it, after the popular gun mods (TaCZ, MrCrayfish's Gun Mod,
- * Vic's Point Blank): a zoom while the key is held, a kick of the view, and a flash. Looks only: none of it changes what
+ * How a shot feels to whoever fires it, after the popular gun mods (TaCZ, MrCrayfish's Gun Mod,
+ * Vic's Point Blank): a zoom while you aim, a kick of the view, and a flash. Looks only: none of it changes what
  * a shot does or where it goes.
  *
  * @param zoom how much closer the view comes while aiming
@@ -23,9 +23,12 @@ public record ShotFeel(double zoom, double kick, int settle, double flash, doubl
     public static ShotFeel of(Shot s) {
         return switch (s) {
             case RAIL -> new ShotFeel(2.0, 5.5, 12, 0.9, 5, 0xB8C4D0);
-            case STUN -> new ShotFeel(1.3, 2.2, 7, 0.6, 1.2, STUN);
+            case SPIT -> new ShotFeel(1.3, 1.0, 5, 0, 0, 0x9BE07A);
+            case QUILLS -> new ShotFeel(1.25, 2.4, 7, 0, 0, 0xE8DCC0);
+            case ACID -> new ShotFeel(1.2, 1.8, 7, 0, 0, 0xB6E04A);
+            case STUN -> new ShotFeel(1.4, 1.5, 7, 0.6, 1.2, STUN);
             case SPARKS -> new ShotFeel(1.15, 3.0, 8, 0.7, 0.8, STUN);
-            default -> new ShotFeel(1.4, 1.4, 5, 0.45, 3.5, 0xFF6A4A);
+            default -> new ShotFeel(1.5, 0.6, 4, 0.4, 3.5, 0xFF6A4A);
         };
     }
 

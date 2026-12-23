@@ -72,6 +72,7 @@ public final class ShipyardTests {
 
     public static void main(String[] args) throws Exception {
         moduleFiles();
+        crewStations();
         starters();
         oldDesigns();
         shareCodes();
@@ -1332,6 +1333,44 @@ public final class ShipyardTests {
         return Math.hypot(s.x() + 0.5 - e.x(), s.z() + 0.5 - e.z()) <= far && s.y() == (int) e.y();
     }
 
+    /** The sky in a ship's windows turns evenly, though the server's messages come every few ticks and some come late. */
+    static void track() {
+        java.util.Random r = new java.util.Random(5);
+        RideRules.Place first = new RideRules.Place(0, 100, 0, 350);
+        var t = new dev.primordia.core.voyage.ship.RideTrack(first);
+        RideRules.Place from = first, to = first;
+        int age = 0, due = RideRules.EVERY;
+        double turned = 0, straight = 0, jerk = 0, jerkOld = 0, lastOld = 350, last = 350;
+        for (int tick = 1; tick <= 300; tick++) {
+            // Turning at 2 degrees a tick; each message is up to two ticks late.
+            if (tick >= due + r.nextInt(3)) {
+                RideRules.Place next = new RideRules.Place(due, 100, 0, (350 + 2 * due) % 360);
+                from = RideRules.between(from, to, age / (double) RideRules.EVERY);
+                to = next;
+                age = 0;
+                t.tell(next);
+                due += RideRules.EVERY;
+            }
+            age++;
+            t.tick();
+            double old = RideRules.between(from, to, age / (double) RideRules.EVERY).yaw();
+            double stepOld = Math.IEEEremainder(old - lastOld, 360), step = Math.IEEEremainder(t.is().yaw() - last, 360);
+            if (tick > 60) {
+                jerkOld = Math.max(jerkOld, Math.abs(stepOld - straight));
+                jerk = Math.max(jerk, Math.abs(step - turned));
+            }
+            straight = stepOld;
+            turned = step;
+            lastOld = old;
+            last = t.is().yaw();
+        }
+        check("the view turns evenly: " + jerk + " against " + jerkOld, jerk < jerkOld / 2.5);
+        check("and keeps up", Math.abs(t.is().x() - 300) < 14);
+        check("between two ticks it is between them", Math.abs(t.place(0.5f).x() - (t.was().x() + t.is().x()) / 2) < 1e-6);
+        t.tell(new RideRules.Place(9000, 0, 0, 0));
+        check("a jump isn't smoothed", t.place(0).x() == 9000 && t.place(1).x() == 9000);
+    }
+
     /** What is heard, felt and seen inside of the ship's flight. */
     static void ride() {
         steering();
@@ -1348,6 +1387,7 @@ public final class ShipyardTests {
         check("never far", Math.abs(RideRules.lean(180, 9, 0).nose()) <= 12 && Math.abs(RideRules.lean(180, 9, 0).bank()) <= 14);
         check("it gets there bit by bit", RideRules.Lean.NONE.toward(new RideRules.Lean(10, -10), 0.5).equals(new RideRules.Lean(5, -5)));
         check("a jump isn't smoothed", RideRules.between(a, new RideRules.Place(0, 100, 5000, 0), 0.1).z() == 5000);
+        track();
         double loud = -1, high = -1;
         for (double t = 0; t <= 1.5; t += 0.05) {
             check("engines are heard, and more so the harder they push: " + t, RideRules.hum(t) >= loud && RideRules.hum(t) > 0 && RideRules.hum(t) <= 1);
@@ -1605,6 +1645,32 @@ public final class ShipyardTests {
                     .allMatch(d -> gs.facing().containsKey(d) && gs.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
             check(h + ": one Gunnery is the most", FlightCheck.of(withRoom(armed, "gunnery"), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
         }
+
+        // The Sick bay and the Engine room: each one piece facing in, one a ship.
+        for (String[] r : new String[][]{{"sick_bay", "SICK_BAY", "MEDIC", "rank3"}, {"engine_room", "ENGINE_ROOM", "ENGINE_BOARD", "rank3"}, {"lab", "LAB", "STUDY_BENCH", "rank4"}, {"chart_room", "CHART_ROOM", "CHART_TABLE", "rank4"}}) {
+            ModuleVariant v = Modules.get(r[0]).orElseThrow();
+            var kind = dev.primordia.core.voyage.ship.RoomKind.valueOf(r[1]);
+            Rooms.Piece piece = Rooms.Piece.valueOf(r[2]);
+            check(r[0] + " is a cabin room at " + r[3] + " that gives no seat", v.kind() == ModuleKind.CABIN && v.room() == kind && v.gives().seats() == 0 && v.unlock().equals(r[3]));
+            for (Hull h : Hull.values()) {
+                ShipLayout with = withRoom(ShipLayout.starter(h), r[0]);
+                check(h + ": " + r[0] + " works", ShipStats.of(with).has(kind));
+                Rooms.Shell sh = Rooms.of(with);
+                check(h + ": its " + piece + " faces in, with room over it", sh.all(piece).size() == 1 && sh.all(piece).stream()
+                        .allMatch(d -> sh.facing().containsKey(d) && sh.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
+                check(h + ": one " + r[0] + " is the most", FlightCheck.of(withRoom(with, r[0]), Set.of(r[3])).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+            }
+        }
+        // The Lab pays a quarter more for what the lens records, and nothing more for what is fought or made.
+        check("a Lab pays a quarter more, rounded down", dev.primordia.core.voyage.SurveyRules.labMore(25) == 6 && dev.primordia.core.voyage.SurveyRules.labMore(60) == 15);
+        check("for surveys", dev.primordia.core.voyage.SurveyRules.scan("species:x") && dev.primordia.core.voyage.SurveyRules.scan("site:3") && dev.primordia.core.voyage.SurveyRules.scan("apex_seen"));
+        check("not for the apex, the Waymark or a world made living", !dev.primordia.core.voyage.SurveyRules.scan("apex") && !dev.primordia.core.voyage.SurveyRules.scan("waymark") && !dev.primordia.core.voyage.SurveyRules.scan("living"));
+        // The Sick bay mends only out of a fight, slowly, and never past whole.
+        check("the sick bay mends one at rest", dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 10, 30, 2));
+        check("not soon after a hurt", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 9, 30, 2));
+        check("not while the ship is under fire", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 60, 29, 2));
+        check("not faster than every 2 seconds", !dev.primordia.core.voyage.ship.SickBay.mends(10, 20, 60, 60, 1));
+        check("not past whole, nor the dead", !dev.primordia.core.voyage.ship.SickBay.mends(20, 20, 60, 60, 9) && !dev.primordia.core.voyage.ship.SickBay.mends(0, 20, 60, 60, 9));
 
         // A room nobody can walk to does nothing, and the check says so.
         ShipLayout dart = ShipLayout.starter(Hull.DART);
@@ -2023,6 +2089,16 @@ public final class ShipyardTests {
         check("the burn rises with the throttle, and there is no wind in the Deep", dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(1, 1) > dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(0.2, 0.2)
                 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, false, true) == 0 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, true) >= dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, false)
                 && dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(1) < dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(0));
+        int drone = 0;
+        for (int i = 0; i < 200; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double tenSeconds = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 50; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double between = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 10000; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double longest = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 60; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, false);
+        check("a long burn fades to nothing for those aboard, and three seconds' rest brings it back",
+                tenSeconds == 1 && between > 0 && between < 1 && longest == 0 && drone == 0 && dev.primordia.core.voyage.ship.SpeedFeel.heard(drone) == 1);
     }
 
     static void flies() {
@@ -2098,8 +2174,23 @@ public final class ShipyardTests {
         check("messages can't fly it faster than a fifth over: " + went / 2000, went <= 2000 * 1.2 + 48);
     }
 
+    /** A cockpit's stations: the pilot and the first {@code stations - 1} of gunner, operator and engine station work. */
+    static void crewStations() {
+        java.util.function.BiFunction<Integer, Integer, ShipStats> ship = (seats, stations) ->
+                new ShipStats(10, 60, 0, 9, 0, seats, 3, 1, 5, 16, 60, 10, 6, 2, 400, 10, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of(), stations);
+        ShipStats open = ship.apply(5, 0), two = ship.apply(5, 2), three = ship.apply(5, 3), five = ship.apply(5, 5);
+        check("no limit: every seat works", open.works(0, 4) && open.works(1, 4) && open.works(2, 4) && open.works(4, 4) && open.works(3, 4));
+        check("the pilot always flies", two.works(0, 4));
+        check("two: the pilot and the gunner", two.works(1, 4) && !two.works(2, 4) && !two.works(4, 4));
+        check("three: gunner and operator, not the engine station", three.works(1, 4) && three.works(2, 4) && !three.works(4, 4));
+        check("five: all three", five.works(1, 4) && five.works(2, 4) && five.works(4, 4));
+        ShipStats small = ship.apply(3, 2);
+        check("where the station seat is the operator's, it comes after the gunner", small.works(1, 2) && !small.works(2, 2));
+        check("a seat the ship hasn't works nothing", !open.works(7, -1));
+    }
+
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of());
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of(), 0);
     }
 
     private static double off(double[] a, double[] b) {

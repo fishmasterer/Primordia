@@ -311,7 +311,9 @@ takes nothing, because a player's ship is never robbed. Colony raids are in `doc
 ### How they fight (boarding brief B1, step 2)
 
 Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind's file sets its hull and a Ward
-shield pool, raised from the start, both at the owners' strength step 1 and growing to half again at the top step
+shield pool, raised from the start, both growing to half again at the top
+strength step. As in Spore the step follows the player's level: rank 1 is the first and rank 10 the last, by the highest
+rank among the town's members in the same world when the ship comes (`RankScale`), and it sets the money it drops too
 (design 4.7). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
 pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
 hull, shield and systems: **Press**, **Pass** (a fighter's strafing run), **Guard**, **Mend** (shield under a third, or
@@ -325,8 +327,8 @@ takes a pip from their Weapons or Shield one time in three, never their Engines 
 party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
-seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time on the first
-ring and at most two farther out: three fighters beat an average starter pilot at every step, so a lone pilot's pack
+seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
+and 2 and at most two after: three fighters beat an average starter pilot at every step, so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
 one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
 1, a bomber or interceptor 3, a gunship 6, a flagship 12; a lone pilot's budget is 4, each more ship adds 2, 8 at
@@ -371,8 +373,8 @@ terms.
 
 ### Money from downed ships (Spore's drop)
 
-Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by how
-strong its owners are (`core/voyage/fight/DropRules`, `ShipKind`). The money goes to the purse of whoever brought it
+Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by the
+player's level (`core/voyage/fight/DropRules`, `ShipKind`). The money goes to the purse of whoever brought it
 down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchanged.
 
 | Kind | Chance | Class (strongbox at step 0) |
@@ -385,10 +387,10 @@ down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchang
 | Flagship | always | C (24 to 40) |
 | Merchant | never: it drops cargo | B |
 
-A drop is a third of the ship's strongbox, at least 1. The strongbox is a roll in its class's range times the owners'
-strength, 1 at step 0 to 1.5 at step 4: an empire's strength, the ring for Corsairs, the top step for the Gloam. So a
+A drop is a third of the ship's strongbox, at least 1. The strongbox is a roll in its class's range times a
+strength, 1 at step 0 to 1.5 at step 4: by the highest rank there when the ship came, and the top step for the Gloam. So a
 Corsair pays 2 to 5 when it pays at all, under 1 credit a kill on average, beside 10 to 40 for a lot of spice: pocket
-change, as in Spore. Nothing reads the player who fired, their ship, rank or party. Taking a ship whole (boarding, to
+change, as in Spore. Nothing reads who fired last, their ship or how many they are. Taking a ship whole (boarding, to
 come) pays its whole strongbox, so a ship is always worth more taken than destroyed.
 
 What Spore does: a downed ship may drop money, the chance by kind, the size a roll between a least and a most looked up
@@ -427,7 +429,8 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 How many cells a part takes and which sides it joins on are in `PLACES` in the script (`COCKPITS`, `ROOMS` and `HULLS` in
 `tools/ship-parts/hulls.py` for those): each has the footprint, outline and joining sides of the part it answers to, so that
 a ship people know can be laid out the same way. They are judged by eye, not measured, and a part half a cell high still
-takes a whole one. A size can change until the part has been in a release, and never after.
+takes a whole one. A size can change until the part has been in a release, and not after. (The reactors, engines, drives, shields, cells, holds and guns that
+0.33.0 had in one cell each got theirs right after it: ships built with them fly on, and at their next refit whatever no longer joins has to be put right.)
 
 No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
@@ -442,8 +445,10 @@ alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments
 
 `gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield turret` (`turret`: a hardpoint that fires by itself, see Fighting), and four that change how a part works
 against the plain one: a reactor's `mend` (how fast knocked-out pips come back), a drive's `throw` (the mass it carries its
-whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. A cockpit's `stations` is how many of the crew can work a system, with none for no limit (nothing reads
-it yet). A vault or a Baffle has `found` (how often Corsairs find the ship on a planet), a Grounding mesh `em` (how long what an EM weapon
+whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. A cockpit's `stations` is how many of the crew, the pilot among them, can work a system, with none for no limit:
+the crew stations are, in order, the gunner's seat, the operator's and the engine station's, and the first `stations - 1`
+of them work (`ShipStats.works`). A seat past that still carries someone, but its belt and the engine station's power do nothing.
+A vault or a Baffle has `found` (how often Corsairs find the ship on a planet), a Grounding mesh `em` (how long what an EM weapon
 stunned stays out) and its own `refill`, which adds to any shield's, and Chaff pods have `lock` (how long a Seeker takes to lock onto the ship).
 Of each of those three only the best part aboard counts. All but `throw` are in hundredths of the
 plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
@@ -471,7 +476,7 @@ still asks for a `ShipPart`.
 `ShipLayout.encode()` is one line, on the ship's record, on its body and in Copy:
 `m1|name|hull paint,trim paint|tool,tool|module=cells;module=cells`. `decode` also reads every design from before modules.
 A layout with a glow colour or painted sections is written as `m2|name|plates,trim,glow|tools|modules|coats`; one without still as `m1`, and both are read.
-Class C was 7 x 5 x 9 up to 0.32. A layout with a module or a painted section at a cell those codes had no digit for (under -1 or over 8) is written
+Class C was 7 x 5 x 9 up to 0.33. A layout with a module or a painted section at a cell those codes had no digit for (under -1 or over 8) is written
 as `m3`: as `m2`, with `z`, `y`, `x` for -2, -3, -4 and `a`, `b` for 9, 10. No older code reads or looks any different.
 Plans from Walk mode are in `WalkPlans`, by owner, each with the design it was planned on: a tag older saves don't have, so no version step.
 `primordia_voyage` is at version 5: the step from 4 puts each owner's one ship in a hangar, and the one from 3 turns each record's hull and design into a layout. The conversion
@@ -567,6 +572,9 @@ aboard is told once. It stays where it is with everyone and everything aboard: c
 - **Tow** (`Tows`): the pilot presses the ship power key (N) at the helm. After 60 seconds, called off with the same key, the ship and
   everyone aboard are set down on the town's pad, or at an outpost if one is nearer. It is free, once a game day for each ship,
   and still leaves it to mend. With no pad and no outpost there is no tow.
+- **Patched by a teammate** (`Crews.second`, `CrewRules`): a ship flown by someone of the owner's side that stays within 24 blocks
+  for 5 seconds makes it fit again, with a quarter of its hull. It is free, once in 10 minutes for each owner, and a crippled ship
+  can't patch another. A dock mends the rest.
 
 ![A crippled ship and what its pilot reads](ship-crippled.png)
 
@@ -633,10 +641,13 @@ and `shipSound`.
   degrees, scaled by the game's FOV effects.
 - **Bent light, in the Deep.** From 60% of top speed the stars ahead bunch toward the nose and turn blue and those behind
   spread and redden, the way light really does it (`SpeedFeel.seen`, `shift`). On a boost each draws out into a short line.
+  How hard they bend is eased and drawn between ticks, so a turn or a boost never moves the sky in steps.
   As a jump charges, lines run in from the edges of the picture toward its middle. Off with another mod's shaders.
 - **Sound.** Layers, not one loop: an idle hum, a burn whose pitch and loudness follow the throttle, a roar on a boost, wind
   in air (louder from the cockpit), the hull's deep hum in the Deep, the spool's rising tone and a boom at the jump, and
   gear moving. Others hear a ship where it is, higher coming and lower going. The files are made by `tools/sounds/synth.py`.
+  For those aboard, the engines and the Deep's hum fade out between 10 and 15 seconds of steady burn, and three seconds off
+  the throttle bring them back (`SpeedFeel.droned`, `heard`). The boost, the wind and the spool are always heard.
 
 ## Fighting
 

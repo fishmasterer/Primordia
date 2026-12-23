@@ -32,18 +32,47 @@ public final class DeepTests {
         steering();
         speeds();
         asteroids();
+        starsDrift();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
+    /** The faint stars near a ship move as it flies, near ones faster, and none jumps or pops. */
+    static void starsDrift() {
+        double[] a = new double[4], b = new double[4];
+        double before = 1e9;
+        for (int layer = 0; layer < dev.primordia.core.galaxy.StarDrift.WIDE.length; layer++) {
+            double moved = 0, most = 0, pop = 0;
+            int shown = 0;
+            for (int i = 0; i < dev.primordia.core.galaxy.StarDrift.EACH; i++) {
+                boolean was = dev.primordia.core.galaxy.StarDrift.seen(layer, i, 4_000_000, 10, -900_000, a), is = dev.primordia.core.galaxy.StarDrift.seen(layer, i, 4_000_002, 10, -900_000, b);
+                pop = Math.max(pop, Math.abs((was ? a[3] : 0) - (is ? b[3] : 0)));
+                if (!was || !is) continue;
+                shown++;
+                double turn = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
+                moved += turn;
+                most = Math.max(most, turn);
+            }
+            check("about half of a layer shows: " + shown, shown > 120 && shown < 220);
+            check("a nearer layer drifts faster", moved / shown > 0 && moved / shown < before / 2);
+            check("no star jumps or pops: " + most + ", " + pop, most < 0.1 && pop < 0.1);
+            before = moved / shown;
+        }
+    }
+
     static void grid() {
         boolean ok = true;
-        for (int star = 0; star < Galaxy.MAX_SIZE; star++) {
+        for (int star = 0; star < Galaxy.MOST + 2000; star++) {
             double x = SystemLayout.middleX(star), z = SystemLayout.middleZ(star), r = SystemLayout.CELL / 2.0 - 1;
             ok &= SystemLayout.starAt(x, z) == star && SystemLayout.starAt(x - r, z + r) == star && SystemLayout.starAt(x + r, z - r) == star;
         }
         check("every star has a cell of its own", ok);
-        check("off the grid is no star's", SystemLayout.starAt(-1, 5) == -1 && SystemLayout.starAt(5, -1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 40.0 + 1, 5) == -1);
+        check("off the grid is no star's", SystemLayout.starAt(-1, 5) == -1 && SystemLayout.starAt(5, -1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 40.0 + 1, 5) == -1
+                && SystemLayout.starAt(5, SystemLayout.CELL * 25.0 + 1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 256.0 + 1, 5) == -1);
+        // Ships are parked by these numbers: the first thousand stars' cells never move.
+        check("the old cells are where they were", SystemLayout.middleX(41) == 1.5 * 8192 && SystemLayout.middleZ(41) == 1.5 * 8192
+                && SystemLayout.middleX(999) == 39.5 * 8192 && SystemLayout.middleZ(999) == 24.5 * 8192);
+        check("the furthest is well inside the world: " + SystemLayout.middleZ(Galaxy.MOST), SystemLayout.middleZ(Galaxy.MOST) < 5_000_000);
     }
 
     static void everySystemFits() {

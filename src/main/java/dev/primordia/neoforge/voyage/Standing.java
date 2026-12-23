@@ -169,6 +169,9 @@ public final class Standing {
     public static Felt feel(MinecraftServer server, UUID town, String empireId, String kind, double size, @Nullable ServerPlayer by) {
         Empire e = Empires.get(empireId).orElse(null);
         if (e == null || size == 0) return Felt.NONE;
+        // Goodwill (ours, beside Green Keeper): a town's gifts count a quarter more.
+        if ((kind.equals(EmpireDeeds.GIFT) || kind.equals(EmpireDeeds.RARE_GIFT)) && Deeds.townHolds(server, town, dev.primordia.core.voyage.StagePower.GREEN_KEEPER))
+            size = dev.primordia.core.voyage.StagePower.gift(size, true);
         Memories.Bond b = bond(server, town, empireId);
         // A stingy empire takes a gift to heart less, a generous one more (empires with minds).
         if (kind.equals(EmpireDeeds.GIFT) || kind.equals(EmpireDeeds.RARE_GIFT)) size *= EmpireMinds.means(server, empireId).quirk().gifts;
@@ -232,6 +235,8 @@ public final class Standing {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         if (d.marks.remove(Talks.mark("demand", town, empireId)) != null | d.marks.remove(Talks.mark("warn", town, empireId)) != null) d.setDirty();
         EmpireDeals.peace(server, town, empireId);
+        EmpireFleets.peace(town, empireId);
+        StarWars.afresh(server, town, empireId);
         Memories.Bond b = bond(server, town, empireId);
         Memories.peace(b.memories, EmpireDeeds.WAS_AT_WAR, row(EmpireDeeds.WAS_AT_WAR, e), WorldClock.day(server),
                 nature(e) + b.fitOr0(), dev.primordia.core.faction.RelationRules.PEACE_MIN);

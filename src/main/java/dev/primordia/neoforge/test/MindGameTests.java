@@ -62,6 +62,26 @@ public final class MindGameTests {
         return town;
     }
 
+    /** A world an empire has raised is found raised by whoever lands first, and stays so when a town gets the star. */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 200)
+    public static void anEmpiresWorldIsRaised(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        var realm = EmpireRealms.realms(server).values().stream().filter(r -> r.people() > 0 && EmpireRealms.forTestsRaised(server, r.home()).isPresent()).findFirst().orElseThrow();
+        String planet = EmpireRealms.forTestsRaised(server, realm.home()).orElseThrow();
+        var id = dev.primordia.core.galaxy.PlanetId.ofDimension(planet).orElseThrow();
+        var opened = dev.primordia.neoforge.voyage.Landings.open(p, realm.home(), id.index());
+        try {
+            helper.assertTrue(opened.level() != null, "It opens: " + opened);
+            var c = dev.primordia.neoforge.voyage.Climates.climate(server, planet);
+            helper.assertTrue(c.air() == 50 && c.heat() == 65, "Raised to Spore's air and heat: " + c);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Climates.stage(server, planet) == dev.primordia.core.voyage.TerraRules.Stage.SETTLED, "Which is Settled");
+        } finally {
+            dev.primordia.neoforge.worldgen.RuntimePlanets.drop(server, id);
+        }
+        helper.succeed();
+    }
+
     /**
      * A dawn wakes only the empires near where a player is and queues the turns of those whose day it is; each turn is
      * one act, its news is told, and what the turns move outlives a restart.
@@ -78,18 +98,19 @@ public final class MindGameTests {
         List<EmpirePolitics.Event> news = new java.util.ArrayList<>();
         // A fortnight of dawns, each with its turns taken at once.
         EmpireMinds.forTestsQueue(server); // whatever an earlier dawn left
-        Set<String> ever = new java.util.TreeSet<>(awake);
+        Set<String> ever = new java.util.TreeSet<>(awake), acted = new java.util.TreeSet<>();
         for (long d = day + 1; d <= day + 14; d++) {
             news.addAll(Empires.dawn(server, d));
             Set<String> now = EmpireMinds.forTestsAwake(server); // other tests' players and colonies wake their neighbours too
             ever.addAll(now);
             for (String id : EmpireMinds.forTestsQueue(server)) {
+                acted.add(id);
                 helper.assertTrue(now.contains(id), "Only an awake empire takes a turn: " + id);
                 news.addAll(EmpireMinds.forTestsTurn(server, id).events());
             }
         }
         EmpireTurns.World w = EmpireMinds.forTestsWorld(server);
-        helper.assertTrue(awake.stream().allMatch(id -> w.treasury.containsKey(id) && w.means.containsKey(id)), "The awake empires have treasuries and means");
+        helper.assertTrue(!acted.isEmpty() && acted.stream().allMatch(id -> w.means(id) != null && w.means.containsKey(id)), "An empire that takes turns has its means, made when first asked for");
         boolean farStill = true;
         for (var e : before.entrySet()) if (!ever.contains(e.getValue()) && !e.getValue().equals(EmpireRealms.forTestsLand(server).get(e.getKey()))) farStill = false;
         helper.assertTrue(farStill, "Nothing far from the player changes hands");
@@ -151,8 +172,8 @@ public final class MindGameTests {
             String place = EmpireLand.STAR + EmpireRealms.realms(server).get(id).home();
             helper.assertTrue(Empires.act(p, place, "ask", "self", false), "Asked about themselves");
             CompoundTag mind = Empires.screen(p, place).getCompound("Talk").getCompound("Told").getCompound("Mind");
-            helper.assertTrue(mind.getString("Quirk").equals("generous") && mind.getInt("Arms") == was.arms() && mind.getInt("Strength") > 0 && !mind.getString("Wealth").isEmpty(),
-                    "They tell their quirk, arms, strength and wealth: " + mind);
+            helper.assertTrue(mind.getString("Quirk").equals("generous") && mind.getInt("Arms") == was.arms() && mind.getInt("Strength") > 0,
+                    "They tell their quirk, arms and strength: " + mind);
             CompoundTag card = Empires.chart(p).getCompound("Empires").getCompound(id);
             helper.assertTrue(card.getString("Quirk").equals("generous"), "And the map's card shows the quirk once met: " + card);
         } finally {
@@ -237,7 +258,7 @@ public final class MindGameTests {
         helper.succeed();
     }
 
-    /** An empire's raid on a colony is a real raid: a fight if one of the town is in that system, the turrets' affair if not, and nothing at all while the town is away. */
+    /** An empire's raid on a colony is a real raid: a fight if one of the town gets there, the turrets' affair if not, and nothing at all while the town is away. */
     @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
     public static void aWatchedRaidOnAColonyIsAFight(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -259,8 +280,12 @@ public final class MindGameTests {
             int full = Empires.stored(server, town.id(), far);
             helper.assertTrue(EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, far)), "A raid on a colony nobody is near");
             Outpost unseen = Voyage.Data.get(server).outposts(town.id()).get(far);
+            helper.assertTrue(ColonyThreats.forTestsWaiting(unseen), "Waits too: one of the town has a ship to come in from another star");
+            var alarms = dev.primordia.neoforge.voyage.Jumps.forTestsChart(p).getList("Alarms", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(alarms.size() == 2 && alarms.getCompound(1).getString("Planet").equals(far) && alarms.getCompound(1).getInt("Star") == starOf(server, far), "Both are on their star map: " + alarms);
+            ColonyThreats.forTestsLate(server, unseen);
             int now = Empires.stored(server, town.id(), far);
-            helper.assertTrue(!ColonyThreats.forTestsWaiting(unseen) && now >= full - full / 4, "Settled by its turrets at once, a quarter at most lost: " + full + " to " + now);
+            helper.assertTrue(!ColonyThreats.forTestsWaiting(unseen) && now >= full - full / 4, "Nobody came: settled by its turrets, a quarter at most lost: " + full + " to " + now);
             helper.assertTrue(!EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, far)), "And not twice in a day");
             // A town with nobody on: 30 dawns of a hostile neighbour at war, and nothing is taken.
             stand(server, away, id, -90, Stance.WAR);

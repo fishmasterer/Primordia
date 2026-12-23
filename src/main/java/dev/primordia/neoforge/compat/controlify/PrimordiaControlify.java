@@ -13,6 +13,7 @@ import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.EvadeClient;
+import dev.primordia.neoforge.client.GiveUpClient;
 import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.HelmClient;
 import dev.primordia.neoforge.client.ShipPowerClient;
@@ -58,14 +59,15 @@ import java.util.Optional;
  */
 public final class PrimordiaControlify implements ControlifyEntrypoint {
     static InputBindingSupplier editorZoomIn, editorZoomOut, deckUp, deckDown, orders, actions;
-    private static InputBindingSupplier swapBelt, beltBack;
+    private static InputBindingSupplier swapBelt, beltBack, giveUp;
 
-    /** In a crew seat with a tool belt, and anywhere else in the game: one button can do a different job in each. */
-    private static final BindContext CREW = context("crew", true), AFOOT = context("afoot", false);
+    /** In a crew seat with a tool belt, lying downed, and anywhere else in the game: one button can do a different job in each. */
+    private static final BindContext CREW = context("crew", () -> !GiveUpClient.downed() && BeltClient.crewing()),
+            AFOOT = context("afoot", () -> !GiveUpClient.downed() && !BeltClient.crewing()), DOWNED = context("downed", GiveUpClient::downed);
 
-    private static BindContext context(String id, boolean crew) {
+    private static BindContext context(String id, java.util.function.BooleanSupplier here) {
         return new BindContext(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, id),
-                mc -> BindContext.IN_GAME.isApplicable().apply(mc) && BeltClient.crewing() == crew);
+                mc -> BindContext.IN_GAME.isApplicable().apply(mc) && here.getAsBoolean());
     }
 
     @Override
@@ -75,6 +77,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
 
         api.registerBindContext(CREW);
         api.registerBindContext(AFOOT);
+        api.registerBindContext(DOWNED);
 
         icon(api, "ability_lunge");
         icon(api, "ability_roar");
@@ -113,6 +116,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
 
         bind(api, category, "mark", ShipPowerClient.MARK, ResourceLocation.withDefaultNamespace("item/spyglass"), CREW);
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
+        giveUp = bind(api, category, "give_up", GiveUpClient.GIVE_UP, iconId("ability_dash"), DOWNED);
         // Evade takes the left bumper from Controlify's "previous slot" on foot; in a crew seat the bumper keeps that job.
         beltBack = api.registerBinding(b -> b.id(Primordia.MODID, "belt_back")
                 .name(Component.translatable("primordia.ui.voyage.belt.back_one"))
@@ -164,11 +168,15 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
             var inventory = mc.player.getInventory();
             inventory.selected = Math.floorMod(inventory.selected - 1, 9);
         });
-        BeltClient.padSwap = () -> {
-            ControlifyApi controlify = ControlifyApi.get();
-            if (!controlify.currentInputMode().isController()) return Optional.empty();
-            return controlify.getCurrentController().map(c -> swapBelt.on(c)).filter(b -> !b.isUnbound()).map(InputBinding::inputGlyph);
-        };
+        BeltClient.padSwap = () -> glyph(swapBelt);
+        GiveUpClient.padButton = () -> glyph(giveUp);
+    }
+
+    /** The picture of the button a binding is on, while a controller is in use. */
+    private static Optional<Component> glyph(InputBindingSupplier binding) {
+        ControlifyApi controlify = ControlifyApi.get();
+        if (!controlify.currentInputMode().isController()) return Optional.empty();
+        return controlify.getCurrentController().map(c -> binding.on(c)).filter(b -> !b.isUnbound()).map(InputBinding::inputGlyph);
     }
 
     @Override

@@ -22,12 +22,16 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - Every made planet grows one of the seven spices, rolled from the world seed and its address; dearer ones on fewer.
 - A Trade Post also sells 4 lots a day of its own planet's spice.
 - As in Spore, each post buys only three spices, never its own, each at one of ten steps from 0.6 to 3 times its
-  worth, drawn from the world seed and fixed for the world (`SpiceRules.wants`). Shop around for the post that pays
-  three times. On top of Spore: the craved spice is always one of the three, at half as much again; a daily drift of
-  a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
-  quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
-- A colony's route can only be set to a post that buys its spice.
+  worth, and draws all three again every day from the world seed (`SpiceRules.wants`): the same for everyone, so nobody
+  can reroll it. A tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn), which is ours
+  because several towns sell to one post; a quarter more for an ally. A post asks half its spice's worth for its own
+  spice. What an empire craves counts for gifts only.
+- A colony's route may be set to any post but its own spice's. It sells on the dawns that post buys the spice; until
+  then the spice waits in the store.
 - A city of a planet's people works the vent nearest it, within 200 blocks (`docs/planet-peoples.md`, "Cities").
+  A team may buy its spice at the city's market at the source price once the city likes the team, or take a lot by hand
+  from the vent once a day, which the city remembers as stolen. A Friendly city buys the planet's spice at its whole worth
+  (`docs/planet-peoples.md`, "Dealing with a city").
 - **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
   cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
   (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend
@@ -55,7 +59,7 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   listed with who made them. The leader alone (`Act.LEAD`) may pay some out to a
   member who is online, themselves included, so route income can buy ships and licences too. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
   else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
-- **In Civilization** a market keeper sells its goods for credits and pays credits for Keepsakes, and the Fair's buyers pay
+- **In Civilization** a market keeper sells its goods for credits, and the Fair's buyers pay
   the town fund.
 - **Emeralds** change into credits at a Trade Post or a rival city's market keeper, one for one and never back, up to
   `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
@@ -164,10 +168,11 @@ Where each kind is fired today:
 | `declare_war`, `make_peace` | every other empire met hears you started a war or made peace |
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
-| `took_star` | a star ceded to you after three beaten war parties (never decays) |
+| `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
+| `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
 | `raised_us` | the young empire that Monolith made remembers its town (never decays) |
-| `deal_broken` | a lent ship lost |
+| `deal_broken` | an ally's ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
 | `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
@@ -192,7 +197,7 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | Embassy | 32 credits, from the town fund or your purse | standing +1 a day |
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
 | Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
-| Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
+| Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |
 | Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
@@ -220,12 +225,13 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
   refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
   money is only taken on a sale. One offer a day for each star.
-- **Peace has a price.** At war, Diplomacy offers peace for one of five sums, from "just stop" to twice the war's
-  worth (the tier's base times 1 + 0.2 per rank of the player's, rounded to tens). **The sum is paid whether or not it
-  is taken.** Against the empire's price for this war (the worth within a fifth, less 15% for each war party you beat,
-  down to half): 150% and up is honoured (`good_offer`); 100% and up is accepted; under that they are unmoved, and
-  under half insulted (`bad_offer`). The top offer is always taken, and "just stop" is taken once standing is back to
-  -9, as peace always was. Every accepted offer that isn't generous leaves a small `bad_offer` after G's wipe.
+- **Peace has a price.** At war, Diplomacy offers peace for one of five fixed sums, more for each rank. **The sum is
+  paid whether or not it is taken.** The empire's own price is Spore's sum (`Deals.peacePrice`): less the longer the war
+  has gone on, more for each star on either side and for ill will, times 1 + 0.2 a rank. Spore's code has the sum but
+  not its numbers, so those are ours. Well over the price is honoured (`good_offer`), at the price is accepted, under it
+  is refused; the last two leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
+  highest of the town's members who are on, where Spore reads the one player's level. Stars taken in the war count in
+  Spore too: that comes with taking a star by war.
 - **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
   fight), and always by the fifth: a call offering its own sum. Take it, and the war ends, they pay you the sum and a
   tribute of spice, and cede a star; refuse, and the war goes on.
@@ -238,24 +244,24 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   Other temperaments keep the plain warning.
 - **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
   to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
-  has its home or a colony. The price is the victim's tier peace base x (1 + 0.25 x its arms level + 0.05 x its posts
-  at that star), rounded to tens. A post already under raid, or one the ally can't raid, is refused before anything is
+  has its home or a colony. The price is Spore's: 10 for each of its turrets (its arms level), 2 for each of its
+  posts at that star, and a flat 40 (`Deals.strikePrice`; the numbers are ours). Each strike of that ally's that failed since the last it won adds a quarter. A post already under raid, or one the ally can't raid, is refused before anything is
   paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
   dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
   land, no ships fly it.
-- **Money from an empire** (H2). At a dawn with someone of the town on, an empire may offer it money from its own
-  treasury: a generous empire one dawn in four from standing 50, any other one in ten from 70, never at war, at most
+- **Money from an empire** (H2). At a dawn with someone of the town on, an empire may offer it money:
+  a generous empire one dawn in four from standing 50, any other one in ten from 70, never at war, at most
   once in 10 days. The sum is the tier's fair gift times the quirk's gift share. A `PURSE` call that the leader
-  answers: taken, it goes to the town fund and is remembered (`gift_accepted`); declined, it goes back to the
-  treasury. Unanswered for 7 days played, at war, or with the town gone, it goes back too.
+  answers: taken, it goes to the town fund and is remembered (`gift_accepted`). Declined, unanswered for 7 days played, at
+  war, or with the town gone, it is taken back.
 - Not yet: the per-level part of a star's worth (no planet level is read yet), D's Cash infusion toy, the demand's
-  envoy ship, ships flying a paid strike and the allied fleet (they wait for the ship kinds thread), and job
+  envoy ship, ships flying a paid strike, and job
   memories (`job_taken`, `job_failed` need jobs that are taken, brief J).
 
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
-chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job never expires and is replaced only when
-it is done. Your home town offers three too, from the galaxy map at your home star.
+chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job is replaced only when it is done or
+fails. Your home town offers three too, from the galaxy map at your home star; they never fail.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
 empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
@@ -306,6 +312,72 @@ Outrunning the ambush is allowed: a Corsair left behind after a hop counts as go
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
+**Teammates on the star map** (`Crews.chart`, `ColonyThreats.chart`). Each teammate online has their name over the star they are
+at and a button at the bottom left; so has each colony under threat, with the minutes left. A button picks the planet or
+star, and the main button then reads "Fly to" them: the ordinary warp, at its ordinary cost and with its refusals. The map
+shows where they were when it was opened. A star this map doesn't know shows nobody.
+
+**Shared pay** (`Crews`, `CrewRules`). A job pays whoever hands it in, and the same money again to each member of the
+town who flew aboard with them for at least a minute in the last ten. A Round's stops and a chain's reward are shared
+the same way. Each gets the badge, the empire's standing moves once, and a rider who has not moved or looked about for
+5 minutes stops counting. Nothing of this is saved.
+
+**Jobs for two ships** (`EmpireJob.Kind.crew`, `Wings`, numbers in `CrewRules`). An empire asks for these only while two of
+the town who have ships are online. Two ships count, whoever else is in the town; more may come.
+
+| Job | Done when | Pays |
+| --- | --- | --- |
+| Armada (`ARMADA`, a star) | two ships of the town are at that star within 128 blocks of each other, and beat two waves of Corsairs: 2 for each ship, then 3 (one fewer each from four ships). They fight to the end. With nobody of the town left to fight for 20 seconds, or after 7 minutes, the wave draws back and comes again whole after 2 minutes | 36, +8 |
+| Sweep (`SWEEP`, `star\|star\|star`; `base` holds which are done) | at each of the three stars, in any order, two ships stay within 64 blocks of each other for 10 seconds | 28, +7 |
+
+Each wave and each star pays its part (`CrewRules.part`) at once to everyone of the town aboard those ships, and the rest
+comes with handing it in, to all who flew together in the last ten minutes. They have no deadline. Dropping one costs nothing
+while fewer than two of the town can fly. They are no steps of a chain, for the same reason.
+
+### Jobs that fail, six more kinds, and chains (brief J2)
+
+**Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a
+Defend job 2 (the raid comes on the last); the rest have none, and neither do your town's own jobs or the written
+favours. A day counts only at a dawn after someone of the town was online (memory-only: a restart loses at most a
+day's count). The Jobs topic shows the days left, in red on the last. A job out of days fails, and so does one
+dropped with the small cross on its card: it goes, the empire remembers a `job_failed` (twice over for Defend), the
+town hears of it, and the speaker answers a drop with a `job_failed` line in its temperament's voice.
+
+| Job | Offered when | Done when | Pays |
+| --- | --- | --- | --- |
+| Defend (`DEFEND`, `planet\|raider`) | the empire runs a Trade Post, and has an enemy at war with it, else the Gloam | on its last day, someone of the town on that planet meets the raider's war party (`Empires.raise`), and beats it | 12 + 6 a raider, +7 |
+| Strike (`STRIKE`, `planet\|victim`) | another empire's Trade Post, of an empire at war with the giver that the town isn't allied with | on that planet, the victim's garrison turns out once a day; beat it. The giver remembers a `shared_enemy`, the victim a `building_broken` | 30, +7 |
+| Balance (`BALANCE`, planet; `base` holds the parts) | one of their worlds with life | a grazer and a hunter set down there by Lift beam (a creature's diet, or a Minecraft animal's kind) and a plant of the food web dropped there | 30, +6 |
+| Cull (`CULL`, `planet\|species`) | one of their worlds with life | 8 of that species brought down there by the town. Bring down more than 2 past that before handing it in and the species counts as ended there: a `species_ended`, and a Warden fails the job (`base` counts the extra) | 26, +6 |
+| Cheer (`CHEER`, `planet\|ask`) | the empire runs a Trade Post | what the post asks, drawn by seed: a lot of the spice it craves dropped there, 8 small flowers planted there (each spot counts once), or a record played on a jukebox there | 22, +7 |
+| Round (`ROUND`, `spice\|a\|b\|c`) | three Trade Posts exist (theirs first) | a lot of the spice dropped at each in turn; each stop but the last pays a quarter at once, and handing in pays the rest | 48 in all, +6 |
+
+Fair to neighbours: Defend, Strike, Balance and Cull are never offered on a planet where another town has a colony,
+nothing counts for them there if one is founded after the job was taken, and no raid is raised there. A job's raiders
+fight only the job's town: they neither hurt nor can be hurt by anyone else, and beating them moves standing only as
+the table says (no `beat_them`, no peace count). What is kept in memory only: which towns played since the last
+dawn, and which raids and flower spots were already counted, so a restart can bring a Defend raid or a Strike garrison
+twice in one day.
+
+**Chains** (`core/voyage/JobChain`, `data/primordia/job_chains/*.json`: `title`, `temperament`, `steps` of
+`{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,
+each step drawn from what it could ask now and told in the step's words (on hover when other jobs share the board).
+After the last step it pays `money` and remembers a `job_done` of size `standing`. A failed step ends the chain; it
+can be offered again 10 days later (`JobChain.AGAIN`). Six ship: Warlike, Scholar, Trader, Builder, Devout and
+Warden. Datapacks add more; a chain needs 3 to 5 live, non-hunt steps.
+
+| Spore | Primordia | Difference, and why |
+| --- | --- | --- |
+| Missions have time limits and fail | Deliver, Round and Defend have deadlines, counted only on days the town plays | fair to towns that are away |
+| Abandoning a mission costs relations | dropping costs a `job_failed`, and the speaker minds | none |
+| Defend a planet from raiders | defend a post on its raid day | the raid comes to a post, not a home world |
+| Destroy an enemy's turrets | beat its garrison | posts have no turret block to break |
+| Balance an ecosystem | release a grazer and a hunter and drop a plant | none to speak of |
+| Kill a pest species | bring down 8, never all | ending it costs standing, and a Warden fails you |
+| Make a colony happy (music, spice, buildings) | spice, flowers or a record, drawn by seed | there is no Minstrel tool or happiness building yet |
+| Deliver to several planets | Round, paying at each stop | none |
+| Mission chains | written chains by temperament | rewards are money and standing; licences and relic leads are not given yet |
+
 **Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disaster
 mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
 its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
@@ -350,9 +422,9 @@ star where an online player is, or of a colony or star of a town with someone on
 count as its stars here, so the Home Cluster's four wake for a player at home. Each awake empire takes a turn with
 its temperament's chance (`turn_chance`, one dawn in two for Warlike to one in four for Scholar, Warden and Devout),
 seeded by empire and day, and the turns are taken one a tick after the dawn. With nobody on, the galaxy stands still:
-no turns, no income, no fading between empires, no war moving on. A restart drops the turns left of a dawn.
+no turns, no fading between empires, no war moving on. A restart drops the turns left of a dawn.
 
-**The turn.** For every star within reach of its own, and every act that can be done there, the score is a base plus
+**The turn.** For every star within 4 jumps of its own (a jump is a level 2 hop), as in Spore, and every act that can be done there, the score is a base plus
 a weight times each of Spore's ten inputs: the share of stars around it that are its own, its allies', neutral and
 its enemies' (half a star each, at most 1), whether the star's holder is at war with it, its ally, or a players'
 town, its opinion of the holder (-1 to 1), how many stars it holds and how many of those are developed (in tens).
@@ -361,14 +433,14 @@ star belongs to an aggressive (Warlike) empire, the whole turn is given up, whic
 
 | Act | Can be done at | Does |
 | --- | --- | --- |
-| Settle | a free star with a planet, not a town's colony star, not where a player is; under 8 stars | takes it as a raw colony; costs treasury |
-| Develop | its own raw colony, not where a player is | the world is developed; costs treasury |
-| Raid | another holder's developed star, never an ally's | declares war, the victim keeps a `raided` grudge (-20, fading a quarter a day); settled at the next dawn by strength. A won raid leaves the world raw and takes up to 60 from the victim's treasury |
+| Settle | a free star with a planet, not a town's colony star, not where a player is | takes it as a raw colony |
+| Develop | its own raw colony, not where a player is | the world is developed: its first mild planet is raised to air 50 and heat 65, Spore's numbers, which is Settled, and the life there holds it. A planet nobody has landed on is found so; one a town has worked on is left alone. A town that gets the star keeps the raised world |
+| Raid | another holder's developed star, never an ally's | declares war, the victim keeps a `raided` grudge (-20, fading a quarter a day); settled at the next dawn by strength. A won raid leaves the world raw |
 | Ally | another holder's star (toward the holder) | both remember `be_nice`; if the alliance curve on their opinion is over one half (opinion over 25), they ally |
 | War | the same | both remember `be_nasty`; if the actor's opinion is at or under its war line, it declares war |
 
 Weights are data, `data/<ns>/empire_minds/default.json` (three size tiers for each act: under 4 stars, under 8, 8
-and up; costs; `turn_chance`, `floor`, `jitter`) and one file per temperament that replaces the acts it names.
+and up; `turn_chance`, `floor`, `jitter`) and one file per temperament that replaces the acts it names.
 
 **What empires think of each other** is G's memory model in pairs: each remembers the other (`be_nice`, `be_nasty`,
 `raided`, `declared_war`), with the same tuning files, and the pair's meter is the average of the two sides' fixed
@@ -388,13 +460,13 @@ with everyone.
 an ally of long standing gives its star in 5 days, not 10) or **Accident-prone** (a world falls sick about every 6
 days and each cure is worth 50% more; this waits for B3's sickness, and only `Quirk.sickToday` exists yet). Its
 **means** are its arms (1 to 5, one up for a Warlike empire), fighters, bombers, turret damage and health, travel,
-and its own sum and chance to sue for peace, and a **treasury** that starts at 60 + 20 x arms and grows at each dawn
-it is awake by 4 a star and 3 a trade pact, to 2000. **Strength** = 2 x stars + 3 x arms + 4 x allies decides every
+and its own sum and chance to sue for peace. As in Spore an empire has no purse and no limit on its stars: only the
+weights slow a big one down, so that a galaxy played for long still has free stars for towns. **Strength** = 2 x stars + 3 x arms + 4 x allies decides every
 fight nobody watches. The map's card shows the quirk of an empire you have met; asked "about themselves" an empire
-tells its quirk, arms, strength and wealth (a word, never the sum).
+tells its quirk, arms and strength.
 
-**Saved** in `primordia_realms` v4: `Raw`, `Minds` (keyed `who>of`), `Treasury`, `Means`, `Raids`. An older world gets
-every empire's means and treasury from the seed the first time they are asked for, and all its stars count as
+**Saved** in `primordia_realms` v4: `Raw`, `Minds` (keyed `who>of`), `Means`, `Raids`. An older world gets
+every empire's means from the seed the first time they are asked for, and all its stars count as
 developed.
 
 **Toward towns (I2).** A town's colony stars that no empire holds (outside its home system) are the town's in a turn's
@@ -427,6 +499,68 @@ strikes at your enemy at ..."); when such a raid is won with one of your town at
 strikes): at an empire's developed star, as a turn does; at a town's colony star, a raid on the colony.
 
 Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lines in `empire_lines/common.json`.
+
+### Empires' own ships (Spore's interceptors, planet ships and merchants)
+
+`core/voyage/fight/FleetRules` (pure) and `neoforge/voyage/EmpireFleets`. The ships are `CorsairEntity`s of the type
+`empire_ship`: same flight, weapons, boarding and hulks, but they fight only their empire's quarrels.
+
+| Spore does | We do | Why it differs |
+| --- | --- | --- |
+| 3 interceptors rise when you reach a star of an empire hostile to or at war with you | the same, 3, in the star's space | one flight a visit for each town, however many of it come; the visit ends 5 seconds after its last ship leaves |
+| They leave when you are beaten, make peace or leave | the same | crippled ships are left alone |
+| A planet's own ships circle it, defend it, and one is rebuilt every 30 s | the same: 2 to 4 by the highest rank present (our numbers) | never more than 8 ships about one place; each town the planet fights meets a set of its own, by its own rank, and towns at peace share one that fights nobody |
+| They fight those the empire is hostile to, or who shot first | the same | what one town did is never held against another there |
+| Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
+| Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |
+
+Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
+town only. Nothing here is saved.
+
+### Taking a star by war
+
+`core/voyage/fight/StarWar` (pure), `neoforge/voyage/StarWars` (whose stars they are) and
+`neoforge/voyage/people/EmpireCities` (the cities and the bombs). An empire's people live on one world of each of its
+stars (`EmpireLand.raisedPlanet`; for an empire that began in this world, the planet it began on), in cities like a
+planet's own people's (`docs/planet-peoples.md`), laid when someone first comes near.
+
+| Spore does | We do | Why it differs |
+| --- | --- | --- |
+| A city has turrets that fire on your ship | wall engines on its corners fire on the ships of a town the empire is hostile to or at war with; a bomb by a corner knocks one out for 30 s | |
+| You bomb a city until it raises a white flag | the same: 13 to 22 Ground bombs for a walled city, 8 to 13 for a town, by the highest rank of your town there (our numbers); left alone a minute it mends | only a town at war with the empire can hurt it, so one player's stray bomb never starts a war for the rest; each town's bombs are counted apart |
+| Spare it and it is yours, or keep firing and destroy it | hold your fire 10 s with someone near and it is your town's for good, and pays the town fund each dawn; 4 to 6 more bombs leave a ruin | the flag is for the town it was raised to |
+| All cities taken or gone, the system is yours | the same, for the town | never while another town has a colony at the star, a trade pact with that empire whose bar has begun to fill, or an open job of theirs there (as for the Frenzy); jobs any empire gave other towns there are withdrawn with no loss of standing. A town's own cities can't be bombed by anyone, even in a town war |
+| An empire that has lost enough stars may give up, by a roll | when it has lost as many in this war as it has left: the chance is the share lost (our numbers), and all its stars but those with another town's colony or open job are your town's. The clock is in the seed, so each surrender is its own roll | never while another town is allied with it or in a pact with it, unless (for an alliance) the two towns are at war |
+| An empire's home can be taken, and an empire wiped out | the same | the home star not while another town is allied with it, unless the two towns are at war. An allied town is called (`Calls.Kind.SIEGE`) when a white flag goes up at any star of its ally |
+| A star you buy keeps a share of its planets, cities and buildings | half its cities, rounded up (our number); the others are left as ruins | |
+| Star captures in a war change the price of peace | 10 off for each star you took (our number) | |
+
+Cities by star: one town on a raw colony, a walled city and a town on a grown one, and a third at the home star (our
+numbers). No bomb or flag changes a block there: with `shipWeaponsBreakBlocks` on, an empire's city is still left whole. An
+empire never takes a town's star back; its raids go for colonies, and only while someone of the town is on. No War Banner can be planted at an empire's city: it falls from the air. A world
+somebody has built on gets no city over their blocks. Destroying a city that gave up is the deed `city_razed`, felt by its empire and
+that empire's allies. What is saved: the cities (`PlanetPeoplesData`), and in `primordia_realms` who built them
+(`Settled`) and how a star was passed on (`Passed`). A siege is not saved.
+
+**Raids can be seen.** While one empire raids another's star, a paid ally among them, three of its ships are over the
+world its people live on for whoever is there. They leave bystanders alone. Shoot all three down and the raid fails.
+
+The Gloam's stars can't be taken this way: the way through them is the Kiln.
+
+### The allied fleet
+
+`neoforge/voyage/EmpireShips`, `Ranks.fleet`, `FleetRules.friends` and `allyStrength`.
+
+| Spore does | We do | Why it differs |
+| --- | --- | --- |
+| An ally sends a ship by itself when you ally | the same, to every pilot of the town, once an alliance | each pilot flies their own ship |
+| One place for every two master badges, 5 at most | the same, with one place to begin with; a master badge is one at its top tier | |
+| Its strength follows the empire's size | hull and guns at 0.75 to 1.5 of an ordinary ship's by the empire's tier (our numbers) | |
+| In a full fleet a new ship takes the place of the one with the weakest guns | the same | |
+| Losing one costs a little standing, and you ask for another | the same, from the next day | |
+| | the pilots about one place share 8 such ships, one each at least | a crowded server never fills the sky |
+
+They fly on planets and in a star's space. Which allies have sent theirs is saved (`ShipsSent`); the ships never are.
 
 ## Talking with empires
 

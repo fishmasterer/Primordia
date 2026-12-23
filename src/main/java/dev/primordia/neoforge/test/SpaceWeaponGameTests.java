@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.companion.FireRule;
+import dev.primordia.core.companion.Shot;
+import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
@@ -12,6 +15,7 @@ import dev.primordia.neoforge.entity.Stuns;
 import dev.primordia.neoforge.form.ActiveAbilities;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.PlayerShots;
+import dev.primordia.neoforge.form.SpitGlob;
 import dev.primordia.neoforge.progress.SpaceParts;
 import dev.primordia.neoforge.social.ImpressEncounter;
 import dev.primordia.neoforge.social.Social;
@@ -35,6 +39,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Optional;
+import java.util.Set;
 
 /** The Space stage's weapon parts: what stuns, who is knocked out, and winning them over (core.companion.WeaponRules). */
 @GameTestHolder(Primordia.MODID)
@@ -85,8 +90,7 @@ public final class SpaceWeaponGameTests {
         CreatureEntity c = wild(helper);
         c.setHealth(1.5f);
         p.lookAt(EntityAnchorArgument.Anchor.EYES, c.getBoundingBox().getCenter());
-        helper.assertTrue(ActiveAbilities.use(p, 3), "It winds up on the Spit key");
-        PlayerShots.fireForTest(p);
+        helper.assertTrue(ActiveAbilities.use(p, 3), "It fires at once");
         helper.succeedWhen(() -> {
             helper.assertTrue(c.isKnockedOut() && c.getHealth() == 1, "Not out yet: " + c.getHealth());
             helper.assertFalse(hit(c, p.damageSources().generic(), 5), "Nothing but a player harms it now");
@@ -97,52 +101,96 @@ public final class SpaceWeaponGameTests {
         });
     }
 
-    /** Held, a ready shot waits for you to let go; a hit still loses it, and it never waits for ever. */
+    /** The rail spine, the one that winds up: held, it waits for you to let go; a hit loses it, and it never waits for ever. */
     @GameTest(template = "floor", batch = "stuns")
-    public static void aHeldShotWaitsUntilYouLetGo(GameTestHelper helper) {
-        ServerPlayer p = player(helper, "beam_organ");
+    public static void aHeldRailWaitsUntilYouLetGo(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "rail_spine");
         long now = helper.getLevel().getGameTime();
-        int tell = dev.primordia.core.companion.Shot.BEAM.tell();
-        helper.assertTrue(ActiveAbilities.use(p, 3), "It winds up");
-        PlayerShots.hold(p, true);
-        PlayerShots.tick(p, now + tell + 20);
+        int charge = FireRule.of(Shot.RAIL).charge();
+        PlayerShots.trigger(p, true, true, false);
+        helper.assertTrue(PlayerShots.charging(p) && !ActiveAbilities.use(p, 0), "It winds up, and nothing else meanwhile");
+        PlayerShots.tick(p, now + charge + 20);
         helper.assertTrue(bolts(helper, p) == 0 && PlayerShots.busy(p), "Held, it waits");
-        PlayerShots.hold(p, false);
-        PlayerShots.tick(p, now + tell + 21);
+        PlayerShots.trigger(p, false, false, false);
+        PlayerShots.tick(p, now + charge + 21);
         helper.assertTrue(bolts(helper, p) == 1, "Let go, it leaves");
         ActiveAbilities.resetForTest(p);
-        helper.assertTrue(ActiveAbilities.use(p, 3), "Again");
-        PlayerShots.hold(p, true);
-        PlayerShots.tick(p, now + tell + dev.primordia.core.companion.ShotFeel.HOLD_TICKS);
+        PlayerShots.trigger(p, true, true, false);
+        PlayerShots.tick(p, now + charge + ShotFeel.HOLD_TICKS);
         helper.assertTrue(bolts(helper, p) == 2, "It goes by itself in the end");
+        ActiveAbilities.resetForTest(p);
+        PlayerShots.trigger(p, true, true, false);
+        PlayerShots.hurtForTest(p, 1);
+        PlayerShots.fireForTest(p);
+        helper.assertTrue(bolts(helper, p) == 2 && !PlayerShots.charging(p) && PlayerShots.strain(p).heat() > 0, "A hit loses it, heat and all");
         helper.succeed();
     }
 
-    /** Six beams one after another, and then it is too hot until it cools. */
+    /** Held down, the beam fires by itself until it is too hot, and again once it is cold; let go, it stops. */
     @GameTest(template = "floor", batch = "stuns", timeoutTicks = 400)
-    public static void aPartOverheatsAndCools(GameTestHelper helper) {
+    public static void aHeldBeamFiresUntilItOverheats(GameTestHelper helper) {
         ServerPlayer p = player(helper, "beam_organ");
-        int[] fired = {0};
+        p.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition().add(0, 20, 1)); // at nothing
+        FireRule beam = FireRule.of(Shot.BEAM);
+        Set<java.util.UUID> seen = new java.util.HashSet<>();
+        long from = helper.getLevel().getGameTime();
         long[] hotAt = {0};
+        PlayerShots.trigger(p, true, true, false);
+        helper.assertTrue(bolts(helper, p) == 1, "The first leaves at once");
         helper.onEachTick(() -> {
             long now = helper.getLevel().getGameTime();
-            if (hotAt[0] == 0) {
-                if (ActiveAbilities.use(p, 3)) {
-                    PlayerShots.tick(p, now + dev.primordia.core.companion.Shot.BEAM.tell());
-                    fired[0]++;
-                    if (PlayerShots.strain(p).overheated()) hotAt[0] = now;
-                }
-            } else if (now - hotAt[0] == 60) helper.assertFalse(ActiveAbilities.use(p, 3), "Too hot to fire");
+            PlayerShots.tick(p, now);
+            for (var g : helper.getLevel().getEntitiesOfClass(SpitGlob.class, p.getBoundingBox().inflate(12), g -> g.getOwner() == p)) seen.add(g.getUUID());
+            if (hotAt[0] == 0 && PlayerShots.strain(p).overheated()) {
+                hotAt[0] = now;
+                helper.assertTrue(seen.size() == beam.shots(), "After " + seen.size() + " shots");
+                helper.assertTrue(now - from >= (beam.shots() - 1) * beam.every(), "Too fast: " + (now - from));
+            } else if (hotAt[0] > 0 && now - hotAt[0] == 60) helper.assertTrue(seen.size() == beam.shots() && !ActiveAbilities.use(p, 3), "Too hot to fire");
         });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(hotAt[0] > 0 && helper.getLevel().getGameTime() - hotAt[0] > 61 && !PlayerShots.strain(p).spent(helper.getLevel().getGameTime()), "Still hot, or never was: " + fired[0]);
-            helper.assertTrue(fired[0] == dev.primordia.core.companion.Strain.shots(dev.primordia.core.companion.Shot.BEAM), "After " + fired[0] + " shots");
-            helper.assertTrue(ActiveAbilities.use(p, 3), "Cold, it fires again");
+        helper.succeedWhen(() -> helper.assertTrue(hotAt[0] > 0 && seen.size() > beam.shots() && helper.getLevel().getGameTime() - hotAt[0] >= beam.coolTicks(),
+                "Cold, it goes on: " + seen.size()));
+    }
+
+    /** A click a shot, however long it is held; one a moment too soon still counts. Every shot of a burst hurts. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 100)
+    public static void aStunGlandFiresOnceAClick(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "stun_gland");
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(3, 1, 5));
+        golem.setNoAi(true);
+        p.lookAt(EntityAnchorArgument.Anchor.EYES, golem.getBoundingBox().getCenter());
+        long now = helper.getLevel().getGameTime();
+        FireRule rule = FireRule.of(Shot.STUN);
+        double each = rule.hit(Shot.STUN, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+        PlayerShots.trigger(p, true, true, true);
+        PlayerShots.trigger(p, true, true, true); // too soon
+        helper.onEachTick(() -> PlayerShots.tick(p, helper.getLevel().getGameTime()));
+        helper.runAfterDelay(4, () -> PlayerShots.trigger(p, true, true, true));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(Math.abs(golem.getMaxHealth() - golem.getHealth() - 2 * each) < 0.05, "Two of " + each + " land inside one half second: " + (golem.getMaxHealth() - golem.getHealth()));
+            helper.succeed();
         });
     }
 
+    /** The beam reaches what is far beyond a creature's shot. */
+    @GameTest(template = "floor", batch = "stuns")
+    public static void aPlayersShotFliesFar(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "beam_organ");
+        p.moveTo(p.position().add(0, 20, 0)); // clear of the arena's roof
+        p.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition().add(0, 60, 0.5)); // up, where nothing is
+        PlayerShots.trigger(p, false, true, true);
+        SpitGlob g = helper.getLevel().getEntitiesOfClass(SpitGlob.class, p.getBoundingBox().inflate(6), b -> b.getOwner() == p).get(0);
+        double most = 0;
+        for (int i = 0; i < 40 && !g.isRemoved(); i++) {
+            g.tickCount++;
+            g.tick();
+            most = Math.max(most, g.flown());
+        }
+        helper.assertTrue(most > 55 && g.isRemoved(), "Flew " + most);
+        helper.succeed();
+    }
+
     private static int bolts(GameTestHelper helper, ServerPlayer p) {
-        return helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class, p.getBoundingBox().inflate(6), g -> g.getOwner() == p).size();
+        return helper.getLevel().getEntitiesOfClass(SpitGlob.class, p.getBoundingBox().inflate(12), g -> g.getOwner() == p).size();
     }
 
     /** Knocked out, it is won over by the usual displays and food, and joins at half its health. */

@@ -182,7 +182,11 @@ public final class Landings {
         Optional<PlanetRecipe> recipe = recipe(server, id.dimension());
         if (recipe.isEmpty()) return new Opened(null, "voyage.jump.unknown");
         if (!RuntimePlanets.hasRoom(server, id)) return new Opened(null, "voyage.jump.planets_full");
+        boolean first = RuntimePlanets.recipe(server, id.dimension()).isEmpty();
         ServerLevel level = RuntimePlanets.make(server, recipe.get());
+        // The first to land on a world an empire has raised finds it raised.
+        if (level != null && first) star(server, id.dimension()).flatMap(s -> EmpireRealms.raisedPlanet(server, s.address()))
+                .filter(id.dimension()::equals).ifPresent(p -> Climates.raise(server, p));
         return level == null ? new Opened(null, "voyage.jump.closed") : new Opened(level, "");
     }
 

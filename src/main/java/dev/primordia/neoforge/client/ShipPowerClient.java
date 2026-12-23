@@ -103,28 +103,35 @@ public final class ShipPowerClient {
 
     // ---- drawing ----------------------------------------------------------------------------------------------
 
+    /** Whether the keys are on show at the top of the view, just after sitting down: the goal lines wait until they are gone. */
+    static boolean showsKeys() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getVehicle() instanceof ShipEntity && Util.getMillis() - satAt < HINT;
+    }
+
     private static void hud(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !(mc.player.getVehicle() instanceof ShipEntity s)) return;
         if (s.getControllingPassenger() == mc.player && s.docked() == 0) throttle(g, s);
-        boolean hint = Util.getMillis() - satAt < HINT, power = s.engineer(mc.player);
+        boolean hint = showsKeys(), power = s.engineer(mc.player);
         String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
         // The owner has the helm and stays there.
         String keys = hint && s.seatOf(mc.player) != 0 ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";
         if (power) draw(g, name, s.power(), s.powerWanted(), s.stats().powerMade(), picked, java.util.Arrays.stream(PowerSystem.values()).mapToInt(s::knocked).toArray(),
                 hint && s.getControllingPassenger() != mc.player ? Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
                         MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()) : "");
-        if (hint) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.seat.inside", INSIDE.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, g.guiHeight() / 5 + 24, TEXT);
+        int top = Math.max(g.guiHeight() / 5 - 12, Hud.bossBottom() + 4); // four lines, under any boss bars
+        if (hint) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.seat.inside", INSIDE.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, top + 36, TEXT);
         if (hint && s.getControllingPassenger() == mc.player) {
             String fly = Tidepool.tr(dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.STEER_BY_LOOKING) ? "voyage.helm.look" : "voyage.helm.keys",
                     HelmClient.LOOK.getTranslatedKeyMessage().getString(), mc.options.keyJump.getTranslatedKeyMessage().getString(), mc.options.keySprint.getTranslatedKeyMessage().getString());
             String go = Tidepool.tr("voyage.helm.throttle", mc.options.keyUp.getTranslatedKeyMessage().getString(), mc.options.keyDown.getTranslatedKeyMessage().getString(),
                     HelmClient.CUT.getTranslatedKeyMessage().getString(), HelmClient.BOOST.getTranslatedKeyMessage().getString());
-            g.drawCenteredString(Tidepool.font(), go, g.guiWidth() / 2, g.guiHeight() / 5 - 12, TEXT);
+            g.drawCenteredString(Tidepool.font(), go, g.guiWidth() / 2, top, TEXT);
             // The cockpit's dash is where the panel's own hint would be: up here both are over the sky.
             if (power) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
-                    MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, g.guiHeight() / 5 + 12, DIM);
-            g.drawCenteredString(Tidepool.font(), fly, g.guiWidth() / 2, g.guiHeight() / 5, TEXT);
+                    MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, top + 24, DIM);
+            g.drawCenteredString(Tidepool.font(), fly, g.guiWidth() / 2, top + 12, TEXT);
         }
         if (power) return;
         Font font = Tidepool.font();
@@ -157,6 +164,7 @@ public final class ShipPowerClient {
     static String seatName(ShipEntity s, Player p) {
         if (s.getControllingPassenger() == p) return "helm";
         int at = s.seatOf(p);
+        if (at != 0 && !s.works(at)) return "passenger";
         return at == s.stationSeat() ? "engineer" : at == BeltRules.GUNNER ? "gunner" : at == BeltRules.OPERATOR ? "operator" : "passenger";
     }
 

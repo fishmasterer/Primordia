@@ -100,7 +100,7 @@ public final class Primordia {
     /** A Space weapon part's bolt; which one it is, it says itself. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> BOLT = ENTITIES.register("bolt",
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
-                    .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(2).build("bolt"));
+                    .sized(0.25f, 0.25f).clientTrackingRange(7).updateInterval(2).build("bolt"));
 
     /** The earth a worn-down giant throws (core.companion.BossPhases). */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.EarthClod>> EARTH_CLOD = ENTITIES.register("earth_clod",
@@ -365,7 +365,7 @@ public final class Primordia {
         dev.primordia.neoforge.goods.Goods.register(modBus);
         dev.primordia.neoforge.tribe.Pens.register(modBus);
         dev.primordia.neoforge.tribe.TribeTools.register(modBus);
-        dev.primordia.neoforge.remains.Remains.register(modBus);
+        dev.primordia.neoforge.remains.RetiredKeepsakes.register(modBus);
 
         modBus.addListener(Primordia::attributes);
         modBus.addListener(Primordia::payloads);
@@ -438,7 +438,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("10");
+        var r = e.registrar("11");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
@@ -492,14 +492,16 @@ public final class Primordia {
         r.playToServer(dev.primordia.neoforge.network.TeamActionPayload.TYPE, dev.primordia.neoforge.network.TeamActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TeamActionPayload::handle);
         r.playToServer(SaveGenomePayload.TYPE, SaveGenomePayload.STREAM_CODEC, SaveGenomePayload::handle);
-        r.playToServer(dev.primordia.neoforge.network.ShotAimPayload.TYPE, dev.primordia.neoforge.network.ShotAimPayload.STREAM_CODEC,
-                dev.primordia.neoforge.network.ShotAimPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.ShotTriggerPayload.TYPE, dev.primordia.neoforge.network.ShotTriggerPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.ShotTriggerPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StrainPayload.TYPE, dev.primordia.neoforge.network.StrainPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.strain(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.ShotFeedbackPayload.TYPE, dev.primordia.neoforge.network.ShotFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.shotFeedback(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseAbilityPayload.TYPE, dev.primordia.neoforge.network.UseAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.GiveUpPayload.TYPE, dev.primordia.neoforge.network.GiveUpPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.GiveUpPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,

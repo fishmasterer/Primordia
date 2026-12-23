@@ -1121,7 +1121,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 2,
                 "The next day it has stock again, and a Partner city sells a lot for 2");
 
-        // Its keeper changes emeralds and buys Keepsakes, for the purse and never for an item.
+        // Its keeper changes emeralds, for the purse and never for an item.
         p.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
         var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
         helper.getLevel().addFreshEntity(keeper); // tagged once it stands: city folk nobody placed are sent away as they join
@@ -1132,10 +1132,6 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 32 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 30, "And its screen sells a lot");
-        var fang = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
-        int paid = dev.primordia.neoforge.civ.rival.KeeperMarket.buyKeepsake(p, data.get(cityId).orElseThrow(), town, fang);
-        helper.assertTrue(paid > 0 && fang.isEmpty() && dev.primordia.neoforge.money.Money.balance(p) == 30 + paid
-                && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "It pays for a Keepsake: " + paid);
         keeper.discard();
 
         // By day the Martial city's barracks, drill yards and workshop are worked.
@@ -3777,11 +3773,12 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "A teammate in the star system gets to answer it");
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             var raiders = dev.primordia.neoforge.voyage.ColonyThreats.forTestsParty(outpost);
-            helper.assertTrue(raiders.size() == 3, "Three raiders come: " + raiders.size());
-            // Spore's raid: ships with jobs. Two fighters and a raider for a small colony.
+            // Spore's raid: ships with jobs, as many as the town's rank draws. One or two fighters and a raider for a new captain.
             var kinds = raiders.stream().map(r -> ((dev.primordia.neoforge.voyage.Voids.CorsairEntity) r).kind()).sorted().toList();
-            helper.assertTrue(kinds.equals(java.util.List.of(dev.primordia.core.voyage.fight.ShipKind.FIGHTER, dev.primordia.core.voyage.fight.ShipKind.FIGHTER,
-                    dev.primordia.core.voyage.fight.ShipKind.RAIDER)), "Two fighters and a raider: " + kinds);
+            int[] few = dev.primordia.core.voyage.fight.RankScale.fighters(1);
+            long fighters = kinds.stream().filter(k -> k == dev.primordia.core.voyage.fight.ShipKind.FIGHTER).count();
+            helper.assertTrue(fighters >= few[0] && fighters <= few[1] && kinds.size() == fighters + 1 && kinds.contains(dev.primordia.core.voyage.fight.ShipKind.RAIDER),
+                    "A fighter or two and a raider: " + kinds);
             var thief = raiders.stream().map(dev.primordia.neoforge.voyage.Voids.CorsairEntity.class::cast)
                     .filter(r -> r.kind() == dev.primordia.core.voyage.fight.ShipKind.RAIDER).findFirst().orElseThrow();
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
@@ -3795,7 +3792,7 @@ public final class TownGameTests {
                 dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             }
             int took = hadSpice - dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key());
-            helper.assertTrue(took == hadSpice / 4 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
+            helper.assertTrue(took == hadSpice / 8 && thief.carry() == took, "Held over the store, the raider takes the turrets' cap: " + took + " of " + hadSpice);
             thief.hurt(end.damageSources().playerAttack(p), 1000);
             var cased = end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, thief.getBoundingBox().inflate(4), dev.primordia.neoforge.voyage.ColonyThreats::isCase);
             helper.assertTrue(cased.stream().mapToInt(e -> e.getItem().getCount()).sum() == took, "Brought down, it drops what it took in a case");
@@ -3823,7 +3820,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "With its ships unloaded, the raid is over");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 30, "And it took the turrets' cap, not nothing: "
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 35, "And it took the turrets' cap, not nothing: "
                     + dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()));
 
             // It all survives a restart.
@@ -3874,7 +3871,7 @@ public final class TownGameTests {
             helper.assertTrue(owners.size() == 6 && !owners.containsKey("primordia:fallow") && !owners.containsKey("primordia:kiln"), "Each living planet has a post: " + owners);
             String empireId = owners.get(hush);
             var empire = dev.primordia.neoforge.voyage.Empires.get(empireId).orElseThrow();
-            var craved = empire.craved().filter(c -> c != dev.primordia.core.voyage.Spice.MOONSALT).orElseGet(() -> dev.primordia.neoforge.voyage.Empires.wants(server, hush).iterator().next());
+            var craved = dev.primordia.neoforge.voyage.Empires.wants(server, hush).iterator().next(); // one of the three its post buys today
             var townSide = dev.primordia.core.faction.Side.town(town.id());
             var empireSide = dev.primordia.core.voyage.Empire.side(empireId);
 
@@ -4166,6 +4163,7 @@ public final class TownGameTests {
             var now = dev.primordia.neoforge.voyage.Galaxies.Data.get(server);
             helper.assertTrue(back.size() == now.size() && back.charted(town.id()).equals(now.charted(town.id()))
                     && back.charted(town.id()).containsAll(List.of(near, credited)) && back.first(credited).equals(now.first(credited)), "It survives a restart");
+            helper.assertTrue(back.reach() == now.reach() && dev.primordia.neoforge.voyage.Galaxies.Data.forTestsReach(server, 7) == 7, "So do the stars past the core, however few are asked for next time");
             var old = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsOldWorld(town.id());
             helper.assertTrue(old.charted(town.id()).equals(java.util.Set.of(1, 2, 3)) && old.charted(p.getUUID()).isEmpty(), "An old world's pilots know the Home Cluster");
             SaveCorpusWriter.snapshot(server);

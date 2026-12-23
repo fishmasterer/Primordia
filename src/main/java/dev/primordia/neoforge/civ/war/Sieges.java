@@ -551,6 +551,9 @@ public final class Sieges {
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
         Optional<RivalCity> city = cityNear(server, dim, pos);
         if (city.isEmpty()) {
+            // A planet's city: an assault of its own (docs/planet-peoples.md, "Dealing with a city").
+            Optional<Boolean> planetCity = dev.primordia.neoforge.voyage.people.CityVisits.declare(p, pos);
+            if (planetCity.isPresent()) return planetCity.get();
             Notify.bar(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
             return false;
         }
@@ -585,6 +588,7 @@ public final class Sieges {
     /** The banner fell: the siege is over and nothing is kept (4.1). */
     public static void bannerDown(MinecraftServer server, Level level, BlockPos pos) {
         String dim = level.dimension().location().toString();
+        dev.primordia.neoforge.voyage.people.CityVisits.bannerDown(server, dim, pos);
         for (Siege s : Data.get(server).all()) {
             if (!s.dim.equals(dim) || !s.banner.equals(pos)) continue;
             TownSavedData.get(server).get(s.town).ifPresent(t -> {
@@ -869,6 +873,11 @@ public final class Sieges {
 
     /** For tests: drops or lifts a portcullis round a centre at its ground level. */
     public static void forTestsPortcullis(ServerLevel level, BlockPos centre, SiegeRules.Gate gate, boolean shut, int ring) {
+        setGate(level, centre, gate, shut, ring);
+    }
+
+    /** Drops or lifts a gate's portcullis round a centre at its ground level: a planet city's gate. */
+    public static void portcullis(ServerLevel level, BlockPos centre, SiegeRules.Gate gate, boolean shut, int ring) {
         setGate(level, centre, gate, shut, ring);
     }
 

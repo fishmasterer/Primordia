@@ -162,13 +162,14 @@ public final class EmpireGameTests {
             helper.assertTrue(Empires.act(p, home, "demand", "", false) && meter(p, town, id) < 40, "A demand costs standing");
             helper.assertTrue(!Empires.act(p, home, "demand", "", false), "One demand a week");
 
-            // An ally lends a ship. It flies beside its pilot, fights monsters, and goes home when told.
+            // An ally sends a ship. It flies beside its pilot, fights monsters, and goes home when told.
             helper.assertTrue(!Empires.act(p, home, "ship", "", false), "No ship but from an ally");
             stand(p, town, id, 80, Stance.NEUTRAL);
             Empires.forTestsAllyRoll(true);
             helper.assertTrue(Empires.act(p, home, "ally", "", false), "At 80, when the roll comes up, they ally");
             Empires.forTestsAllyRoll(null);
-            helper.assertTrue(Empires.act(p, home, "ship", "", false) && Empires.screen(p, home).getBoolean("Ship"), "And lend a ship");
+            EmpireShips.forTestsSecond(p);
+            helper.assertTrue(Empires.screen(p, home).getBoolean("Ship"), "And send a ship by themselves");
             var ship = EmpireShips.forTestsJoin(p, id).orElseThrow();
             var foe = EntityType.HUSK.create(helper.getLevel());
             foe.moveTo(p.getX() + 3, p.getY() + 1, p.getZ(), 0, 0);
@@ -180,14 +181,20 @@ public final class EmpireGameTests {
             helper.assertTrue(EmpireShips.forTestsFlying(p, id).isPresent() && !ship.hurt(p.damageSources().playerAttack(p), 5), "Its pilot can't harm it");
             helper.assertTrue(Empires.act(p, home, "ship", "", false) && EmpireShips.forTestsFlying(p, id).isEmpty() && ship.isRemoved(), "Sent home, it goes");
 
-            // A new pilot's fleet has room for one: a second ally's ship waits until the first goes home.
+            // A new pilot's fleet has room for one: a second ally's ship takes the first one's place.
             EmpireGen.Realm second = realm(helper, 2);
             String there = EmpireLand.STAR + second.home();
             stand(p, town, id, 80, Stance.ALLIED);
             stand(p, town, second.id(), 80, Stance.ALLIED);
-            helper.assertTrue(dev.primordia.neoforge.voyage.Deeds.fleet(p) == 1 && Empires.act(p, home, "ship", "", false), "One ship at rank 1");
-            helper.assertTrue(!Empires.act(p, there, "ship", "", false), "And no second");
-            helper.assertTrue(Empires.act(p, home, "ship", "", false) && Empires.act(p, there, "ship", "", false) && Empires.act(p, there, "ship", "", false), "Until the first goes home");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Deeds.fleet(p) == 1 && Empires.act(p, home, "ship", "", false), "Room for one ship to begin with");
+            helper.assertTrue(EmpireShips.forTestsFleet(p).equals(List.of(id)), "The first ally's");
+            EmpireShips.forTestsSecond(p);
+            helper.assertTrue(EmpireShips.forTestsFleet(p).equals(List.of(second.id())), "A new ally's takes its place: " + EmpireShips.forTestsFleet(p));
+            EmpireShips.forTestsSecond(p);
+            helper.assertTrue(EmpireShips.forTestsFleet(p).equals(List.of(second.id())), "And neither sends another unasked");
+            var lost = EmpireShips.forTestsJoin(p, second.id()).orElseThrow();
+            lost.die(lost.damageSources().generic());
+            helper.assertTrue(EmpireShips.forTestsFleet(p).isEmpty() && !Empires.act(p, there, "ship", "", false), "Shot down, it is gone, and they send no other today");
 
             // War ends what was agreed, and peace doesn't bring it back.
             stand(p, town, id, 40, Stance.NEUTRAL);
@@ -196,7 +203,8 @@ public final class EmpireGameTests {
             helper.assertTrue(!screen.contains("Pact") && !screen.getBoolean("Embassy"), "The pact and the embassy are gone");
             helper.assertTrue(!Empires.act(p, home, "job", "0", false) && !Empires.act(p, home, "pact", "", false), "No work and no pact for an enemy");
             stand(p, town, id, 0, Stance.WAR);
-            helper.assertTrue(Empires.act(p, home, "peace", "", false) && Empires.relation(server, town.id(), id).stance() == Stance.NEUTRAL, "Peace is made");
+            Money.earn(p, Empires.screen(p, home).getIntArray("PeaceOffers")[4], "test");
+            helper.assertTrue(Empires.act(p, home, "peace", "4", false) && Empires.relation(server, town.id(), id).stance() == Stance.NEUTRAL, "Peace is made");
 
             for (String deed : List.of(DeedEvent.EMPIRE_MET, DeedEvent.SPICE_SOLD, DeedEvent.ALLIANCE, DeedEvent.PEACE_MADE))
                 helper.assertTrue(deeds.contains(deed), "The badges heard of " + deed + ": " + deeds);

@@ -92,7 +92,7 @@ public final class Specimens {
     }
 
     static boolean fits(ShipEntity ship, int slots) {
-        boolean deep = ship.owner() != null && ship.level() instanceof ServerLevel sl && Deeds.holds(sl.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.DEEP_BAY);
+        boolean deep = ship.owner() != null && ship.level() instanceof ServerLevel sl && Deeds.holds(sl.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.SPEED_DEMON);
         return SpecimenRules.fits(ship.stats().rows() * 9 + (deep ? dev.primordia.core.voyage.StagePower.DEEP_BAY_SLOTS : 0), ship.stats().pens(), used(ship), stacks(ship), slots);
     }
 
@@ -395,6 +395,10 @@ public final class Specimens {
 
     public static boolean forTestsTake(ServerPlayer p, ShipEntity ship, Entity e) {
         return mayLift(p, ship, e) && take(p, ship, e);
+    }
+
+    public static String forTestsSpecies(Entity e) {
+        return species(e);
     }
 
     public static boolean forTestsSetDown(ServerPlayer p, ShipEntity ship) {

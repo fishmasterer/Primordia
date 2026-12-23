@@ -12,7 +12,6 @@
     "minecraft:iron_ingot": { "good": "materials", "amount": 8 },
     "minecraft:emerald": { "good": "wealth", "amount": 1, "per": 4 },
     "minecraft:gold_ingot": { "good": "wealth", "amount": 1, "per": 2 },
-    "minecraft:diamond": { "good": "wealth", "amount": 2 },
-    "primordia:keepsake": { "good": "wealth", "amount": 1 }
+    "minecraft:diamond": { "good": "wealth", "amount": 2 }
   }
 }

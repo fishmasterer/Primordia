@@ -19,7 +19,7 @@ import java.util.TreeMap;
 import java.util.function.ToIntFunction;
 
 /**
- * Who holds which star, and what wars do to it each dawn: in a war, a border star changes hands every second day. A home star never changes hands between empires. The Gloam hold their seventh and
+ * Who holds which star, and what wars do to it each dawn: in a war, a border star changes hands every second day. A home star never changes hands between empires, though a town can take it. The Gloam hold their seventh and
  * are never on this map. A holder is an empire id, or {@link #TOWN} and a town's id. Pure: it moves the map it is
  * given and says what happened.
  */
@@ -28,8 +28,6 @@ public final class EmpireLand {
 
     /** How far from a star of its own an empire settles, fights and has neighbours: a level 2 drive's hop. */
     public static final double REACH = DriveRange.of(2);
-    /** An empire this big settles no more, and one this big wins no more in a war. */
-    public static final int SETTLED_MAX = 8, HELD_MAX = 12;
     /** A war moves a star every this many days. */
     public static final int TAKE_DAYS = 2;
     /** What a town's stars are held as, before its id. */
@@ -47,6 +45,12 @@ public final class EmpireLand {
         }
     }
 
+    /** Which of a star's planets an empire lives on and raises: the first that is mild by nature, else the first there is; -1 for none. */
+    public static int raisedPlanet(Star s) {
+        for (Star.Stub stub : s.planets()) if (StarPlanets.climate(s.kind(), stub) == dev.primordia.core.planetgen.RolledPlanet.Climate.MILD) return stub.index();
+        return s.planets().isEmpty() ? -1 : s.planets().get(0).index();
+    }
+
     /** From a star to the nearest of these, or a very long way if there are none. */
     static double gap(Galaxy g, Star s, Collection<Integer> stars) {
         double best = 1e9;
@@ -61,10 +65,10 @@ public final class EmpireLand {
         return land;
     }
 
-    /** Drops holders that are gone (a datapack took an empire away) and gives every empire its home star. */
+    /** Drops holders that are gone (a datapack took an empire away) and gives every empire its home star, unless a town has taken it. */
     public static void mend(Map<String, EmpireGen.Realm> realms, Map<Integer, String> land) {
         land.values().removeIf(h -> !h.startsWith(TOWN) && !realms.containsKey(h));
-        realms.values().forEach(r -> land.put(r.home(), r.id()));
+        realms.values().forEach(r -> land.compute(r.home(), (star, h) -> h != null && h.startsWith(TOWN) ? h : r.id()));
     }
 
     /** The stars one holder has, by address. */
@@ -114,7 +118,6 @@ public final class EmpireLand {
             boolean aWins = new SplittableRandom(seed * 31 + EmpirePolitics.pair(a, b).hashCode() * 1_000_003L + rel.stanceSince()).nextDouble() < (double) pa / (pa + pb);
             String winner = aWins ? a : b, loser = aWins ? b : a;
             List<Integer> mine = of(land, winner);
-            if (mine.size() >= HELD_MAX) continue;
             border(g, land, realms.get(loser), mine).filter(s -> gap(g, g.stars().get(s), mine) <= REACH).ifPresent(s -> {
                 land.put(s, winner);
                 out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_TAKEN, winner, loser, STAR + s, day));
@@ -125,6 +128,6 @@ public final class EmpireLand {
 
     /** Whether a star outside the Gloam's seventh is within a hop of it. */
     public static boolean bordersGloam(Galaxy g, Star s) {
-        return !g.gloam(s) && g.stars().stream().anyMatch(o -> g.gloam(o) && o.distance(s) <= REACH);
+        return !g.gloam(s) && g.near(s, REACH).stream().anyMatch(g::gloam);
     }
 }

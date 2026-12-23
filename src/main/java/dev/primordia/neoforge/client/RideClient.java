@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.voyage.ship.RideRules;
+import dev.primordia.core.voyage.ship.SpeedFeel;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -41,11 +42,13 @@ public final class RideClient {
     private RideClient() {}
 
     private static VoyagePayloads.Ride now;
-    private static RideRules.Place from, to;
+    private static dev.primordia.core.voyage.ship.RideTrack track;
     /** Ticks since the last message, and since the last hit. */
     private static int age, hitAge = 1000;
     private static double jolt, speed, warp;
     private static Loop hum, wind;
+    /** How long the engines have burned without a rest ({@link SpeedFeel#droned}). */
+    private static int droned;
     private static RideRules.Lean leaned = RideRules.Lean.NONE, leans = RideRules.Lean.NONE;
     /** Holds the ship at a lean for a picture. */
     private static RideRules.Lean devLean;
@@ -54,18 +57,18 @@ public final class RideClient {
 
     public static void ride(VoyagePayloads.Ride r) {
         RideRules.Place next = new RideRules.Place(r.x(), r.y(), r.z(), r.yaw());
-        boolean same = now != null && to != null && now.dim().equals(r.dim());
+        boolean same = now != null && track != null && now.dim().equals(r.dim());
+        RideRules.Place to = same ? track.told() : next;
         double[] d = same ? new double[]{next.x() - to.x(), next.y() - to.y(), next.z() - to.z()} : new double[3];
         double far = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
         if (same && far <= RideRules.JUMP) {
-            from = place(0);
+            track.tell(next);
             speed = far / Math.max(1, age);
         } else {
             if (now != null && now.warp() > 0) felt(0.6); // out of the fold
-            from = next;
+            track = new dev.primordia.core.voyage.ship.RideTrack(next);
             speed = 0;
         }
-        to = next;
         now = r;
         age = 0;
         if (r.hit() > 0) {
@@ -108,7 +111,7 @@ public final class RideClient {
 
     /** Where that ship is, this far into the tick. */
     static RideRules.Place place(float partial) {
-        return from == null ? to : RideRules.between(from, to, (age + partial) / RideRules.EVERY);
+        return track == null ? null : track.place(partial);
     }
 
     /** How that ship leans in this frame. */
@@ -124,7 +127,7 @@ public final class RideClient {
     }
 
     private static void leaning() {
-        RideRules.Place a = place(-1), b = place(0);
+        RideRules.Place a = track == null ? null : track.was(), b = track == null ? null : track.is();
         leaned = leans;
         boolean flies = a != null && now != null && !now.is(VoyagePayloads.Ride.GROUND);
         leans = leans.toward(!flies ? RideRules.Lean.NONE : RideRules.lean(Mth.wrapDegrees(b.yaw() - a.yaw()), b.y() - a.y(), Math.hypot(b.x() - a.x(), b.z() - a.z())), RideRules.LEAN);
@@ -142,8 +145,9 @@ public final class RideClient {
 
     private static void forget() {
         now = null;
-        from = to = null;
+        track = null;
         speed = warp = 0;
+        droned = 0;
         leaned = leans = RideRules.Lean.NONE;
     }
 
@@ -162,13 +166,15 @@ public final class RideClient {
         RideOutside.tick();
         hitAge++;
         if (now != null && ++age > RideRules.STALE) forget();
+        if (track != null) track.tick();
         leaning();
         warp = now == null ? 0 : now.warping();
+        droned = SpeedFeel.droned(droned, thrust() > 0.3);
         double shake = now == null ? 0 : RideRules.rumble(now.is(VoyagePayloads.Ride.BOOST), thrust(), warp);
         if (shake > 0 && mc.level.getGameTime() % 3 == 0) CameraShake.start(shake);
         boolean check = mc.level.getGameTime() % 10 == 0;
         if (hum == null || check && hum.over()) mc.getSoundManager().play(hum = new Loop(PrimordiaSounds.SHIP_HUM.get(),
-                () -> now == null ? 0 : RideRules.hum(thrust()), () -> now == null ? 0.55 : RideRules.pitch(thrust(), now.is(VoyagePayloads.Ride.BOOST), warp)));
+                () -> now == null ? 0 : RideRules.hum(thrust()) * (warp > 0 ? 1 : SpeedFeel.heard(droned)), () -> now == null ? 0.55 : RideRules.pitch(thrust(), now.is(VoyagePayloads.Ride.BOOST), warp)));
         if (wind == null || check && wind.over()) mc.getSoundManager().play(wind = new Loop(PrimordiaSounds.SHIP_WIND.get(),
                 () -> now == null ? 0 : RideRules.wind(speed * 20, !now.is(VoyagePayloads.Ride.SPACE)), () -> 0.8));
         if (now == null) return;

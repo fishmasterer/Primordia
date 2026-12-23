@@ -441,10 +441,16 @@ public class ShipEntity extends LivingEntity {
         return true;
     }
 
+    /** One second of mending knocked-out pips, as a player's ship has it with nobody at the engine station. For tests. */
+    public void forTestsMendASecond() {
+        mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false);
+    }
+
     /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). */
-    void mendKnocks(boolean station) {
+    void mendKnocks(boolean engineRoom, boolean station) {
         if (knocks.isEmpty()) return;
-        int step = station ? Combat.STATION_MENDS * 20 - 20 : 0; // a second passes; the station makes it four
+        // A second passes; the station makes it four, an Engine room adds one more, and the two together five.
+        int step = (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
         boolean changed = false;
         for (var list : knocks.values()) {
             if (step > 0) list.replaceAll(t -> t - step);
@@ -498,10 +504,26 @@ public class ShipEntity extends LivingEntity {
         if (PowerRules.allowed(s, wants, stats.powerMade())) entityData.set(DATA_POWER, s.pack());
     }
 
+    /** Whether its captain holds Prime Specimen: hull x1.5 (server; the attribute syncs). */
+    private boolean specimen;
+
+    /** Its captain holds Prime Specimen, or no longer does: the whole hull follows, and what it has left stays. */
+    public void specimen(boolean holds) {
+        if (holds == specimen) return;
+        specimen = holds;
+        applyHull(false);
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    /** The hull its modules give, with Prime Specimen. */
+    public float wholeHull() {
+        return specimen ? stats.hull() * dev.primordia.core.voyage.StagePower.SPECIMEN_PERCENT / 100f : stats.hull();
+    }
+
     private void applyHull(boolean fresh) {
         var hp = getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(stats.hull());
-        if (fresh) setHealth(stats.hull());
+        if (hp != null) hp.setBaseValue(wholeHull());
+        if (fresh) setHealth(wholeHull());
         refreshDimensions();
     }
 
@@ -600,6 +622,7 @@ public class ShipEntity extends LivingEntity {
         tag.putInt("Power", power().pack());
         tag.putBoolean("Crippled", crippled());
         tag.putBoolean("MendPaid", paid);
+        tag.putBoolean("Specimen", specimen);
         tag.putInt("BoostEnds", entityData.get(DATA_BOOST));
         if (beside != null) tag.putLong("Beside", beside.asLong());
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
@@ -622,6 +645,7 @@ public class ShipEntity extends LivingEntity {
         unsettled = true;
         entityData.set(DATA_CRIPPLED, tag.getBoolean("Crippled"));
         paid = tag.getBoolean("MendPaid");
+        specimen = tag.getBoolean("Specimen");
         entityData.set(DATA_BOOST, tag.getInt("BoostEnds"));
         super.readAdditionalSaveData(tag);
         applyHull(false); // the saved maximum goes with the ship as it was: its modules decide
@@ -806,9 +830,14 @@ public class ShipEntity extends LivingEntity {
         return stats.seats() > 1 && !design.of(ModuleKind.STATION).isEmpty() ? stats.seats() - 1 : -1;
     }
 
+    /** Whether whoever sits in this seat works a system: within the cockpit's stations ({@link ShipStats#works}). */
+    public boolean works(int seat) {
+        return stats.works(seat, stationSeat());
+    }
+
     /** Whether someone aboard may share out the power: the pilot, and whoever sits at the engine station. */
     public boolean engineer(Entity passenger) {
-        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat());
+        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat() && works(stationSeat()));
     }
 
     private boolean free(int seat, Entity but) {
@@ -1451,7 +1480,7 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
-            if (owner == null) mendKnocks(false); // a player's ship mends with the rest of its second (ShipTools.second)
+            if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false); // a player's ship mends with the rest of its second (ShipTools.second)
             Marks.second((ServerLevel) level(), this);
             onSecond((ServerLevel) level());
         }
@@ -1692,6 +1721,8 @@ public class ShipEntity extends LivingEntity {
 
     /** Seconds until the tow its pilot asked for comes, or 0. */
     int tow;
+    /** Seconds a friend's ship has been patching it up ({@link Crews}). */
+    int patching;
 
     /** Beaten: nothing goes on fighting it. */
     @Override

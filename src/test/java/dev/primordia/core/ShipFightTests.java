@@ -8,7 +8,11 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
+import dev.primordia.core.voyage.fight.StarWar;
 import dev.primordia.core.voyage.ship.ShipClass;
 
 import java.util.List;
@@ -20,6 +24,8 @@ public final class ShipFightTests {
 
     public static void main(String[] args) {
         kinds();
+        fleets();
+        starWar();
         dropChances();
         dropSizes();
         dropGrowsWithStrengthOnly();
@@ -37,6 +43,56 @@ public final class ShipFightTests {
         boarding();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Taking a star: bombs, the white flag, sparing or destroying a city, and an empire that gives up. */
+    static void starWar() {
+        var town = dev.primordia.core.civ.CitySize.TOWN;
+        var city = dev.primordia.core.civ.CitySize.CITY;
+        StarWar.Siege s = new StarWar.Siege();
+        int n = 0;
+        while (s.bomb("a", town, 1, n) == StarWar.Hit.HURT) n++;
+        check("a town gives up at its last bomb", n + 1 == StarWar.bombs(town, 1) && s.flag().equals("a"));
+        check("not won while the smoke is fresh", !s.won(n + StarWar.HOLD_SECONDS - 1) && s.won(n + StarWar.HOLD_SECONDS));
+        check("nobody else's bombs fall on it then", s.bomb("b", town, 1, n + 1) == StarWar.Hit.ANOTHERS && s.won(n + StarWar.HOLD_SECONDS));
+        check("a bomb under the flag starts the wait again", s.bomb("a", town, 1, n + 5) == StarWar.Hit.UNDER_FLAG && !s.won(n + StarWar.HOLD_SECONDS) && s.won(n + 5 + StarWar.HOLD_SECONDS));
+        for (int i = 2; i < StarWar.razes(town); i++) check("it stands yet", s.bomb("a", town, 1, n + 5 + i) == StarWar.Hit.UNDER_FLAG);
+        check("and then it is destroyed", s.bomb("a", town, 1, n + 12) == StarWar.Hit.DESTROYED);
+
+        StarWar.Siege two = new StarWar.Siege();
+        for (int i = 0; i < 6; i++) { two.bomb("a", town, 1, i); two.bomb("b", town, 1, i); }
+        check("two towns' bombs are counted apart", two.flag().isEmpty() && two.worn("a", town, 1) == 0.75);
+        two.knock(2, 5);
+        check("an engine is out for half a minute", !two.stands(2, 34) && two.stands(2, 35) && two.stands(1, 6));
+        check("left alone, a city mends", !two.quiet(64) && two.quiet(65) && two.worn("a", town, 1) == 0);
+        check("a walled city takes more, and more by rank", StarWar.bombs(city, 1) > StarWar.bombs(town, 1) && StarWar.bombs(city, 10) == 22 && StarWar.bombs(town, 10) == 13);
+        check("half a bought star's cities stay", StarWar.kept(1) == 1 && StarWar.kept(2) == 1 && StarWar.kept(3) == 2);
+        check("an empire gives up only when it has lost as much as it has left", StarWar.givesUp(2, 3) == 0 && StarWar.givesUp(3, 3) == 0.5 && StarWar.givesUp(9, 1) == 0.9 && StarWar.givesUp(4, 0) == 0);
+    }
+
+    /** The empires' own ships: who they fight, how many there are, and the merchants' timetable. */
+    static void fleets() {
+        var band = dev.primordia.core.social.Reputation.Band.HOSTILE;
+        check("at war or hostile, they come", FleetRules.hostile(Stance.WAR, null) && FleetRules.hostile(Stance.NEUTRAL, band));
+        check("nobody else", !FleetRules.hostile(Stance.ALLIED, band) && java.util.Arrays.stream(dev.primordia.core.social.Reputation.Band.values())
+                .filter(b -> b != band).noneMatch(b -> FleetRules.hostile(Stance.NEUTRAL, b)));
+        check("two to four ships circle a planet", RankScale.ownShips(1) == 2 && RankScale.ownShips(5) == 3 && RankScale.ownShips(10) == 4 && RankScale.ownShips(99) == 4);
+        check("pilots share eight allied ships, one each at least", FleetRules.friends(1) == 8 && FleetRules.friends(3) == 2 && FleetRules.friends(20) == 1);
+        check("a larger empire's ship is stronger", FleetRules.allyStrength(1) < FleetRules.allyStrength(2) && FleetRules.allyStrength(4) == 1.5);
+        check("never more than eight about one place", FleetRules.room(3, 6) == 2 && FleetRules.room(3, 8) == 0 && FleetRules.room(3, 20) == 0 && FleetRules.room(3, 0) == 3);
+        check("one lost ship is built again each half minute", FleetRules.rebuilt(29, 2) == 0 && FleetRules.rebuilt(30, 2) == 1 && FleetRules.rebuilt(600, 2) == 2);
+        check("no merchant with one planet", FleetRules.merchant(5, 1, 0).isEmpty());
+        long round = (FleetRules.LEG_TICKS + FleetRules.WAIT_TICKS) * 3;
+        boolean smooth = true, same = true;
+        java.util.Set<Integer> from = new java.util.HashSet<>();
+        for (long t = 0; t < round; t += 20) {
+            var a = FleetRules.merchant(77, 3, t);
+            same &= a.equals(FleetRules.merchant(77, 3, t + round));
+            a.ifPresent(l -> from.add(l.from()));
+            var b = FleetRules.merchant(77, 3, t + 20);
+            if (a.isPresent() && b.isPresent()) smooth &= a.get().to() == b.get().to() && b.get().along() > a.get().along();
+        }
+        check("a merchant calls at each planet in turn, on a timetable", smooth && same && from.size() == 3);
     }
 
     static void kinds() {
@@ -158,17 +214,26 @@ public final class ShipFightTests {
     }
 
     static void raidMix() {
-        check("a small colony sees two fighters and a raider", RaidRules.colonyRaid(0).equals(List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.RAIDER)));
-        check("worth 4 adds a bomber", RaidRules.colonyRaid(4).stream().filter(k -> k == ShipKind.BOMBER).count() == 1 && RaidRules.colonyRaid(3).size() == 3);
-        check("a large colony: three fighters, a raider, two bombers", RaidRules.colonyRaid(20).size() == 6
-                && RaidRules.colonyRaid(20).stream().filter(k -> k == ShipKind.BOMBER).count() == 2 && RaidRules.colonyRaid(20).stream().filter(k -> k == ShipKind.FIGHTER).count() == 3);
-        boolean grows = true, oneRaider = true;
-        for (int w = 1; w < 30; w++) {
-            grows &= RaidRules.colonyRaid(w).size() >= RaidRules.colonyRaid(w - 1).size();
-            oneRaider &= RaidRules.colonyRaid(w).stream().filter(k -> k == ShipKind.RAIDER).count() == 1;
+        java.util.Random r = new java.util.Random(5);
+        boolean oneRaider = true, room = true, inRange = true;
+        int[] least = new int[11], most = new int[11];
+        java.util.Arrays.fill(least, 99);
+        for (int rank = 1; rank <= 10; rank++) for (int i = 0; i < 300; i++) {
+            List<ShipKind> raid = RankScale.colonyRaid(rank, r);
+            long fighters = raid.stream().filter(k -> k == ShipKind.FIGHTER).count(), bombers = raid.stream().filter(k -> k == ShipKind.BOMBER).count();
+            oneRaider &= raid.stream().filter(k -> k == ShipKind.RAIDER).count() == 1;
+            room &= raid.size() <= FleetRules.MOST_SHIPS;
+            inRange &= fighters >= RankScale.fighters(rank)[0] && fighters <= RankScale.fighters(rank)[1] && bombers >= RankScale.bombers(rank)[0] && bombers <= RankScale.bombers(rank)[1];
+            least[rank] = Math.min(least[rank], raid.size());
+            most[rank] = Math.max(most[rank], raid.size());
         }
-        check("a raid never shrinks as a colony grows, and always has one raider", grows && oneRaider);
-        check("worth is the finished buildings, never below 0", RaidRules.worth(5) == 5 && RaidRules.worth(-2) == 0);
+        check("a raid has one raider, and never more ships than there is room for", oneRaider && room && inRange);
+        boolean grows = true;
+        for (int rank = 2; rank <= 10; rank++) grows &= least[rank] >= least[rank - 1] && most[rank] >= most[rank - 1];
+        check("raids grow with rank, from a fighter or two and a raider (" + most[10] + " at the top)", grows && most[1] == 3 && least[1] == 2 && most[10] == 8);
+        check("a beginner's raid has no bomber", RankScale.bombers(1)[1] == 0 && RankScale.bombers(3)[1] == 1);
+        check("strength runs from the first step at rank 1 to the last at 10", RankScale.step(1) == 0 && RankScale.step(10) == DropRules.MAX_STEP && RankScale.step(0) == 0 && RankScale.step(99) == DropRules.MAX_STEP);
+        check("a raid nobody met takes an eighth at first and a quarter at most", RankScale.taken(1) == 0.125 && RankScale.taken(10) == 0.25);
     }
 
     static void flyingPack() {
@@ -180,7 +245,7 @@ public final class ShipFightTests {
         check("heavier kinds take more of the budget", RaidRules.withinBudget(List.of(ShipKind.INTERCEPTOR, ShipKind.FIGHTER, ShipKind.FIGHTER), 4)
                 .equals(List.of(ShipKind.INTERCEPTOR)) && RaidRules.withinBudget(List.of(ShipKind.FIGHTER, ShipKind.RAIDER), 4).size() == 2
                 && RaidRules.withinBudget(List.of(ShipKind.GUNSHIP), 4).isEmpty());
-        check("the pack's size is the ring's, spice or not", RaidRules.flyingPack(2, true).size() == 2 && RaidRules.flyingPack(0, true).isEmpty());
+        check("the pack's size is the same, spice or not", RaidRules.flyingPack(2, true).size() == 2 && RaidRules.flyingPack(0, true).isEmpty());
     }
 
     static void towersAndCases() {

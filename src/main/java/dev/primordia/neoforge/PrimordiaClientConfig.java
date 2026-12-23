@@ -52,7 +52,8 @@ public final class PrimordiaClientConfig {
                 "Turn it off on a slow computer.").define("shipWind", true);
         SHIP_LIGHT = b.comment("In the Deep, bunch and tint the stars ahead of a fast ship and pull the picture ahead as a jump charges.",
                 "Always off while another mod's shaders are on.").define("shipLight", true);
-        SHIP_SOUND = b.comment("Layered engine sound for ships: a hum, a burn that follows the throttle, a roar on a boost, wind, and ships going by.")
+        SHIP_SOUND = b.comment("Layered engine sound for ships: a hum, a burn that follows the throttle, a roar on a boost, wind, and ships going by.",
+                "On a long flight the engines fade out for those aboard.")
                 .define("shipSound", true);
         WALK_DARK = b.comment("Building a ship in first person, fade the world out to a dark yard so the ship stands out. Off: the world as it is.")
                 .define("walkDarkYard", true);
