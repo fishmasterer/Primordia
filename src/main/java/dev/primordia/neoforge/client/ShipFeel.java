@@ -293,7 +293,11 @@ public final class ShipFeel {
         ShipMesh.Frame f = s.model().frame();
         double t = m.time();
         float flick = (float) (0.7 + 0.2 * Math.sin(t * 2.1) + 0.1 * Math.sin(t * 5.3));
-        int alpha = (int) (255 * Math.min(1, k) * 0.22 * flick);
+        // A ring of vapour seen end on is only a disc in the middle of the view: it shows from the side, and fades from behind or ahead.
+        org.joml.Vector3f nose = pose.last().normal().transform(new org.joml.Vector3f(0, 0, 1)).normalize();
+        float look = nose.dot(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector());
+        float side = (float) Math.sqrt(Math.max(0, 1 - look * look));
+        int alpha = (int) (255 * Math.min(1, k) * 0.22 * flick * side * side);
         if (alpha <= 2) return;
         float r = (float) (Math.max(f.hw(), f.high() / 2) * 1.05), y = (float) (f.high() / 2), z0 = (float) (f.hl() - 0.6), z1 = (float) (f.hl() + 1.5 + 2.5 * k);
         VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
