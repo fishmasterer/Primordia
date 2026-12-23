@@ -40,6 +40,11 @@ import java.util.UUID;
 public final class TradeDeals {
     private TradeDeals() {}
 
+    /** Whether the town has kept the city's second contract, the Partnership: its crew then paves toward the town. */
+    public static boolean partnership(MinecraftServer s, UUID city, UUID town) {
+        return (get(s, city, town, TradeContracts.DONE) & TradeContracts.bit(2)) != 0;
+    }
+
     static int get(MinecraftServer s, UUID city, UUID town, String k) {
         return TradeRoutes.get(s, city, town, k);
     }

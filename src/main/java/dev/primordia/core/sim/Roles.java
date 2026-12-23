@@ -11,6 +11,8 @@ public final class Roles {
     public static final String TRADER = "trader";
     /** Defends the camp; earns nothing. Matches the jobs system's id. */
     public static final String GUARD = "guard";
+    /** Paves the town's roads (roads design): a job-board job with the shovel, never on the Totem screen. */
+    public static final String EARTHWORKS = "earthworks";
 
     /** What a member in this job does, for the chief's chat when one takes it up. */
     public static String describe(String role) {
@@ -23,6 +25,7 @@ public final class Roles {
             case "healer" -> "mends the hurt and tends the fire";
             case "hauler" -> "carries what lies about to the stores";
             case "scout" -> "walks the edge of your land, finds places to visit and sees raids sooner";
+            case EARTHWORKS -> "paves the town's roads out along its trade routes";
             default -> "rests by the Totem";
         };
     }

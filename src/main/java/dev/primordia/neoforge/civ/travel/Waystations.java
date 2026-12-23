@@ -5,7 +5,10 @@ import dev.primordia.neoforge.util.Notify;
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.core.civ.rival.RobberyRules;
+import dev.primordia.core.civ.road.WaystationRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Spire;
@@ -83,6 +86,29 @@ public final class Waystations {
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<Spire.Stone, UUID> posts = new LinkedHashMap<>();
+        /** Crates that have passed each post, its stage, and the stage its blocks have been built to (roads design, step 6). */
+        final Map<Spire.Stone, Integer> crates = new java.util.HashMap<>(), stages = new java.util.HashMap<>(), built = new java.util.HashMap<>();
+
+        public int crates(Spire.Stone at) {
+            return crates.getOrDefault(at, 0);
+        }
+
+        public WaystationRules.Stage stage(Spire.Stone at) {
+            return WaystationRules.Stage.of(stages.getOrDefault(at, 0));
+        }
+
+        public int built(Spire.Stone at) {
+            return built.getOrDefault(at, 0);
+        }
+
+        public void markBuilt(Spire.Stone at, int stage) {
+            built.put(at, stage);
+            setDirty();
+        }
+
+        public Map<Spire.Stone, UUID> posts() {
+            return java.util.Collections.unmodifiableMap(posts);
+        }
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_waystations");
@@ -95,7 +121,9 @@ public final class Waystations {
         }
 
         public void forgetTown(UUID town) {
-            if (posts.values().removeIf(town::equals)) setDirty();
+            if (!posts.values().removeIf(town::equals)) return;
+            for (var m : List.of(crates, stages, built)) m.keySet().retainAll(posts.keySet());
+            setDirty();
         }
 
         @Override
@@ -106,6 +134,9 @@ public final class Waystations {
                 e.putString("Dim", at.dim());
                 e.putLong("Pos", at.pos().asLong());
                 e.putUUID("Town", t);
+                e.putInt("Crates", crates.getOrDefault(at, 0));
+                e.putInt("Stage", stages.getOrDefault(at, 0));
+                e.putInt("Built", built.getOrDefault(at, 0));
                 list.add(e);
             });
             tag.put("Posts", list);
@@ -117,7 +148,11 @@ public final class Waystations {
             Data d = new Data();
             for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
-                d.posts.put(new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))), e.getUUID("Town"));
+                Spire.Stone at = new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos")));
+                d.posts.put(at, e.getUUID("Town"));
+                if (e.getInt("Crates") > 0) d.crates.put(at, e.getInt("Crates"));
+                if (e.getInt("Stage") > 0) d.stages.put(at, e.getInt("Stage"));
+                if (e.getInt("Built") > 0) d.built.put(at, e.getInt("Built"));
             }
             return d;
         }
@@ -131,44 +166,75 @@ public final class Waystations {
 
     /** The town's Waystations as seen from the route to {@code c}: how far along it and how far off its line. */
     public static List<RobberyRules.Along> along(MinecraftServer server, Town t, RivalCity c) {
-        return along(server, t, c.dim(), c.x(), c.z());
+        return along(server, t, c.id(), c.dim(), c.x(), c.z());
     }
 
     /** As above, for a road from the Hall to any point: a rival city, or another team's Town Hall. */
-    public static List<RobberyRules.Along> along(MinecraftServer server, Town t, String dim, int x, int z) {
+    public static List<RobberyRules.Along> along(MinecraftServer server, Town t, UUID to, String dim, int x, int z) {
         List<RobberyRules.Along> out = new ArrayList<>();
         if (!dim.equals(t.hall().dim())) return out;
+        Optional<RouteLine> line = Roads.line(server, t.id(), to);
         for (Spire.Stone s : Data.get(server).of(t.id()))
             if (s.dim().equals(t.hall().dim()))
-                out.add(RobberyRules.along(t.hall().x(), t.hall().z(), x, z, s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
+                out.add(alongRoute(t, x, z, line, s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
         return out;
     }
 
-    /** The route's length, from the Hall to the city. */
-    public static double length(Town t, RivalCity c) {
-        return length(t, c.x(), c.z());
+    /**
+     * Where (px, pz) lies on the route to (x, z): measured along the real road once a ride has made its line (roads
+     * design, step 1), along the straight line from the Hall before that.
+     */
+    static RobberyRules.Along alongRoute(Town t, int x, int z, Optional<RouteLine> line, double px, double pz) {
+        if (line.isEmpty()) return RobberyRules.along(t.hall().x(), t.hall().z(), x, z, px, pz);
+        // The line starts at the edge of the town's land: the stretch from the Hall to there comes first.
+        RobberyRules.Along a = line.get().project(px, pz);
+        return new RobberyRules.Along(a.t() + home(t, line.get()), a.off());
     }
 
-    public static double length(Town t, int x, int z) {
-        return Math.hypot(x - t.hall().x(), z - t.hall().z());
+    /** From the Hall to where a road's line starts. */
+    private static double home(Town t, RouteLine line) {
+        var start = line.points().get(0);
+        return Math.hypot(start.x() - t.hall().x(), start.z() - t.hall().z());
+    }
+
+    /** The route's length, from the Hall to the city: along its road once it has a line. */
+    public static double length(MinecraftServer server, Town t, RivalCity c) {
+        return length(server, t, c.id(), c.x(), c.z());
+    }
+
+    public static double length(MinecraftServer server, Town t, UUID to, int x, int z) {
+        return Roads.line(server, t.id(), to).map(l -> home(t, l) + l.length())
+                .orElse(Math.hypot(x - t.hall().x(), z - t.hall().z()));
     }
 
     /** How far along the route to {@code c} the first unguarded stretch's middle lies, or empty when it's guarded. */
     public static OptionalDouble gap(MinecraftServer server, Town t, RivalCity c) {
-        return gap(server, t, c.dim(), c.x(), c.z());
+        return gap(server, t, c.id(), c.dim(), c.x(), c.z());
     }
 
-    public static OptionalDouble gap(MinecraftServer server, Town t, String dim, int x, int z) {
-        return RobberyRules.gap(length(t, x, z), along(server, t, dim, x, z));
+    public static OptionalDouble gap(MinecraftServer server, Town t, UUID to, String dim, int x, int z) {
+        return RobberyRules.gap(length(server, t, to, x, z), along(server, t, to, dim, x, z));
     }
 
-    /** The block column {@code along} blocks out on the route to {@code c}. */
-    public static BlockPos point(Town t, RivalCity c, double along) {
-        return point(t, c.x(), c.z(), along);
+    /** The block column {@code along} blocks out on the route to {@code c}: on its road once it has one. */
+    public static BlockPos point(MinecraftServer server, Town t, RivalCity c, double along) {
+        return point(server, t, c.id(), c.x(), c.z(), along);
     }
 
-    public static BlockPos point(Town t, int x, int z, double along) {
-        double len = Math.max(1, length(t, x, z));
+    public static BlockPos point(MinecraftServer server, Town t, UUID to, int x, int z, double along) {
+        Optional<RouteLine> line = Roads.line(server, t.id(), to);
+        if (line.isPresent()) {
+            var start = line.get().points().get(0);
+            double home = home(t, line.get());
+            if (along >= home) {
+                var p = line.get().at(along - home);
+                return new BlockPos(p.x(), t.hall().y(), p.z());
+            }
+            double f = home < 1 ? 0 : along / home;
+            return new BlockPos((int) Math.round(t.hall().x() + (start.x() - t.hall().x()) * f), t.hall().y(),
+                    (int) Math.round(t.hall().z() + (start.z() - t.hall().z()) * f));
+        }
+        double len = Math.max(1, Math.hypot(x - t.hall().x(), z - t.hall().z()));
         double f = along / len;
         return new BlockPos((int) Math.round(t.hall().x() + (x - t.hall().x()) * f), t.hall().y(),
                 (int) Math.round(t.hall().z() + (z - t.hall().z()) * f));
@@ -207,7 +273,85 @@ public final class Waystations {
     static void removed(Level level, BlockPos pos) {
         if (level.getServer() == null) return;
         Data d = Data.get(level.getServer());
-        if (d.posts.remove(at(level, pos)) != null) d.setDirty();
+        Spire.Stone at = at(level, pos);
+        if (d.posts.remove(at) != null) d.setDirty();
+        d.crates.remove(at);
+        d.stages.remove(at);
+        d.built.remove(at);
+        dev.primordia.neoforge.civ.road.Outposts.removed(level.getServer(), at);
+    }
+
+    // ---- growing (roads design, step 6) -------------------------------------------------------------------------
+
+    /** Whether a post guards the route to {@code c}: near its line, between the town and the city. */
+    static boolean onRoute(MinecraftServer server, Town t, RivalCity c, Spire.Stone s) {
+        if (!s.dim().equals(t.hall().dim()) || !c.dim().equals(t.hall().dim())) return false;
+        RobberyRules.Along a = alongRoute(t, c.x(), c.z(), Roads.line(server, t.id(), c.id()), s.pos().getX() + 0.5, s.pos().getZ() + 0.5);
+        return a.off() <= RobberyRules.LANE && a.t() >= -RobberyRules.REACH && a.t() <= length(server, t, c) + RobberyRules.REACH;
+    }
+
+    /** A crate went along the route to {@code c}: each post on it counts it, and one may grow into a rest stop. */
+    public static void cratePassed(MinecraftServer server, Town t, RivalCity c) {
+        Data d = Data.get(server);
+        for (Spire.Stone s : d.of(t.id())) {
+            if (!onRoute(server, t, c, s)) continue;
+            int n = d.crates(s) + 1;
+            d.crates.put(s, n);
+            WaystationRules.Stage now = d.stage(s), grown = WaystationRules.grown(now, n);
+            if (grown != now) {
+                d.stages.put(s, grown.ordinal());
+                dev.primordia.neoforge.civ.road.Roads.tellTown(server, t, Notify.text("civ.waystations.grew_rest_stop", where(s.pos())));
+            }
+            d.setDirty();
+        }
+    }
+
+    /** The town's rest stops and outposts, where caravans rest at midday. */
+    public static List<BlockPos> restStops(MinecraftServer server, UUID town) {
+        Data d = Data.get(server);
+        List<BlockPos> out = new ArrayList<>();
+        for (Spire.Stone s : d.of(town)) if (d.stage(s).ordinal() >= WaystationRules.Stage.REST_STOP.ordinal()) out.add(s.pos());
+        return out;
+    }
+
+    /** The town's outposts. */
+    public static List<Spire.Stone> outposts(MinecraftServer server, UUID town) {
+        Data d = Data.get(server);
+        List<Spire.Stone> out = new ArrayList<>();
+        for (Spire.Stone s : d.of(town)) if (d.stage(s) == WaystationRules.Stage.OUTPOST) out.add(s);
+        return out;
+    }
+
+    /** The first open route a post stands on: its outpost's stall sells that city's speciality. */
+    public static Optional<RivalCity> routeCity(MinecraftServer server, Town t, Spire.Stone s) {
+        RivalCityData cities = RivalCityData.get(server);
+        for (UUID id : cities.atlas(t.id())) {
+            Optional<RivalCity> c = cities.get(id);
+            if (c.isPresent() && dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.id()) && onRoute(server, t, c.get(), s)) return c;
+        }
+        return Optional.empty();
+    }
+
+    /** Sneak-use: a member pays to raise a busy rest stop into an outpost. */
+    static boolean raise(ServerPlayer p, BlockPos pos) {
+        Data d = Data.get(p.server);
+        Spire.Stone at = at(p.level(), pos);
+        UUID town = d.posts.get(at);
+        Optional<Town> mine = RivalCities.townOf(p.server, p.getUUID());
+        if (town == null || mine.isEmpty() || !mine.get().id().equals(town)) return false;
+        if (!WaystationRules.mayRaiseOutpost(d.stage(at), d.crates(at))) return false;
+        var towns = TownSavedData.get(p.server);
+        var ledger = towns.ledger(town);
+        if (ledger.amount(Resource.MATERIALS) < WaystationRules.OUTPOST_COST) {
+            Notify.chat(p, Notify.Tone.DANGER, "civ.waystations.outpost_poor", WaystationRules.OUTPOST_COST, ledger.amount(Resource.MATERIALS));
+            return true;
+        }
+        towns.putLedger(town, ledger.spend(Map.of(Resource.MATERIALS, (long) WaystationRules.OUTPOST_COST)));
+        d.stages.put(at, WaystationRules.Stage.OUTPOST.ordinal());
+        d.setDirty();
+        p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.WAYSTATION_LIT.get(), SoundSource.BLOCKS, 1, 0.8f);
+        Notify.chat(p, Notify.Tone.NEWS, "civ.waystations.outpost_raised", WaystationRules.OUTPOST_COST, WaystationRules.GUARDS, WaystationRules.GUARD_REACH);
+        return true;
     }
 
     /** Names the routes this post guards, and whether each is guarded end to end. */
@@ -224,13 +368,16 @@ public final class Waystations {
         for (UUID id : cities.atlas(t.get().id())) {
             Optional<RivalCity> c = cities.get(id);
             if (c.isEmpty() || !dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.get().id())) continue;
-            RobberyRules.Along a = RobberyRules.along(t.get().hall().x(), t.get().hall().z(), c.get().x(), c.get().z(), pos.getX() + 0.5, pos.getZ() + 0.5);
-            if (a.off() > RobberyRules.LANE || a.t() < -RobberyRules.REACH || a.t() > length(t.get(), c.get()) + RobberyRules.REACH) continue;
+            RobberyRules.Along a = alongRoute(t.get(), c.get().x(), c.get().z(), Roads.line(server, t.get().id(), id), pos.getX() + 0.5, pos.getZ() + 0.5);
+            if (a.off() > RobberyRules.LANE || a.t() < -RobberyRules.REACH || a.t() > length(server, t.get(), c.get()) + RobberyRules.REACH) continue;
             OptionalDouble gap = gap(server, t.get(), c.get());
-            lines.add(c.get().name() + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(t.get(), c.get(), gap.getAsDouble())) + ")"));
+            lines.add(c.get().name() + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(server, t.get(), c.get(), gap.getAsDouble())) + ")"));
         }
         dev.primordia.neoforge.util.Notify.news(p, Component.literal(lines.isEmpty() ? "This Waystation is on none of your open trade routes yet."
                 : "This Waystation guards the road to " + String.join(", ", lines) + ".").withStyle(ChatFormatting.YELLOW));
+        Data d = Data.get(server);
+        Spire.Stone s = at(p.level(), pos);
+        Notify.chat(p, Notify.Tone.NOTE, "civ.waystations.stage_line", d.stage(s).displayName, d.crates(s), WaystationRules.next(d.stage(s), d.crates(s)));
     }
 
     public static String where(BlockPos at) {
@@ -258,7 +405,7 @@ public final class Waystations {
 
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer p) describe(p, pos);
+            if (player instanceof ServerPlayer p && !(p.isShiftKeyDown() && raise(p, pos))) describe(p, pos);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
@@ -277,4 +424,6 @@ public final class Waystations {
     // ---- tests --------------------------------------------------------------------------------------------------
 
     public static boolean forTestsPlaced(ServerPlayer p, BlockPos pos) { return placed(p, pos); }
+
+    public static boolean forTestsRaise(ServerPlayer p, BlockPos pos) { return raise(p, pos); }
 }
