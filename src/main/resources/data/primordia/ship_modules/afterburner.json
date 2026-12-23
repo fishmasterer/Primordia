@@ -23,8 +23,8 @@
   ],
   "joints": [
     {"side": ["back"], "with": "open", "boxes": [
-      [9.6, 5.6, -19.9, 12.4, 9.4, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}],
-      [3.6, 5.6, -19.9, 6.4, 9.4, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}]
+      [9.6, 5.6, -49.9, 12.4, 9.4, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}],
+      [3.6, 5.6, -49.9, 6.4, 9.4, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}]
     ]}
   ]
 }
