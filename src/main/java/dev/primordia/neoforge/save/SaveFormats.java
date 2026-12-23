@@ -225,6 +225,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_wild_events} (WildEventData): cooldowns by area and kind, events in progress, Starfall Shards. */
+    public static final Migrations<CompoundTag> WILD_EVENTS = Versioned.nbt("wild_events")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())

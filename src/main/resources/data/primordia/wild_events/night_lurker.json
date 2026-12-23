@@ -1,0 +1,11 @@
+{
+  "kind": "night_lurker",
+  "check_minutes": 1,
+  "chance": 0.15,
+  "duration_seconds": 240,
+  "cooldown_days": 1,
+  "time": "night",
+  "where": { "sky": true },
+  "stages": ["creature"],
+  "numbers": { "might_factor": 1.3, "site_distance": 48 }
+}

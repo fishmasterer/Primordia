@@ -170,6 +170,34 @@ public final class WildSpawns {
     static final int DESIGN_TRIES = 24;
 
     /** The design with its mouths swapped for a wild mouth of one of {@code diets} (same placement), if there is one. */
+    /**
+     * A wild event's creature (brief L): one fixed body plan ({@code plan}, a {@link dev.primordia.core.wild.BodyPlan}
+     * name) in the style of the land at {@code pos}, with a meat-eater's mouth, and a swim part when {@code swims}. The
+     * same body every time for one biome and {@code salt}, so a place's Night Lurker always looks the part.
+     */
+    public static Genome designForEvent(ServerLevel level, BlockPos pos, String plan, String salt, boolean swims) {
+        var biome = dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, pos);
+        String biomeId = dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome);
+        long seed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + salt.hashCode() * 0x632BE59BD9B4E019L;
+        List<PartDefinition> common = new ArrayList<>();
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values())
+            if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
+        var climate = climate(biome);
+        var plans = dev.primordia.core.wild.BodyPlan.ALL;
+        int index = -1;
+        for (int i = 0; i < plans.size(); i++) if (plans.get(i).name().equals(plan)) index = i;
+        var natives = nativeParts(biome);
+        Genome g = WildDesigns.generate(new Random(seed), index, climate, common, natives, PartDataLoader.INSTANCE);
+        if (!dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).eatsMeat())
+            g = withDiet(g, List.of("carnivore", "omnivore"), common, natives, seed);
+        if (swims && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
+                .contains(dev.primordia.core.companion.Abilities.SWIM)) {
+            var fin = PartDataLoader.INSTANCE.get("primordia:fin_tail");
+            if (fin.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, fin.get());
+        }
+        return g;
+    }
+
     static Genome withDiet(Genome g, List<String> diets, List<PartDefinition> common, List<PartDefinition> natives, long seed) {
         List<PartDefinition> mouths = new ArrayList<>();
         for (List<PartDefinition> pool : List.of(common, natives))
