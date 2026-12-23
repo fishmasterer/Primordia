@@ -43,19 +43,19 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
         bodies = List.copyOf(bodies);
     }
 
-    public enum Kind { SUN, BLACK_HOLE, HOME, STORY, GENERATED }
+    public enum Kind { SUN, BLACK_HOLE, HOME, STORY, GENERATED, GIANT }
 
     /**
      * One thing in a system: a ball.
      *
      * @param id    a story planet's id, {@link #HOME}, a generated planet's dimension id, or "" for the sun
      * @param index a generated planet's place in its star's list, else -1
-     * @param name  a story planet's name; "" for the rest, which the client names
+     * @param name  a story planet's name, or a giant's; "" for the rest, which the client names
      */
     public record Body(Kind kind, String id, int index, String name, double x, double y, double z, double radius, long seed) {
-        /** How far out its air reaches; a black hole pulls ships in from the same share of its size. A sun has none. */
+        /** How far out its air reaches; a black hole pulls ships in from the same share of its size. A sun has none, and nobody comes down on a giant. */
         public double air() {
-            return kind == Kind.SUN ? radius : radius * AIR;
+            return kind == Kind.SUN || kind == Kind.GIANT ? radius : radius * AIR;
         }
 
         public boolean planet() {
@@ -74,6 +74,8 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
 
     /** A ring of asteroids: how far out its middle is, and how far it reaches to each side and up and down. */
     public record Belt(double radius, double half, double tall) {}
+
+    private static final double BELT = 34;
 
     /** A story planet as its file places it: which orbit it asks for, its bearing in degrees, and its gravity. */
     public record Place(String id, String name, int orbit, int angle, double gravity) {}
@@ -119,37 +121,61 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
             taken.add(1);
             out.add(ball(Kind.HOME, HOME, -1, "", mx, mz, 1, HOME_ANGLE, size(1), mix(seed + 1)));
         }
+        StarSystem system = StarSystem.of(star);
+        if (star.role() != Star.Role.NONE && !system.giants().isEmpty()) taken.add(StarSystem.STORY_ORBIT);
         List<Place> files = new ArrayList<>(story);
         files.sort(Comparator.comparingInt((Place p) -> p.orbit() > 0 ? p.orbit() : ORBITS + 1).thenComparing(Place::id));
         for (Place p : files) {
             int orbit = free(taken, p.orbit() > 0 ? p.orbit() : 1);
             out.add(ball(Kind.STORY, p.id(), -1, p.name(), mx, mz, orbit, p.angle(), size(p.gravity()), mix(seed + p.id().hashCode())));
         }
-        int rubble = 0;
-        for (Star.Stub s : star.planets()) {
-            int orbit = free(taken, s.orbit());
-            if (gone.contains(s.index())) {
-                rubble = orbit;
-                continue;
-            }
-            double r = SMALLEST + (LARGEST - SMALLEST) * unit(mix(s.seed() + 5));
-            out.add(ball(Kind.GENERATED, new PlanetId(Integer.toString(star.address()), s.index()).dimension(), s.index(), "", mx, mz, orbit,
-                    angle(star.address(), s.index()), r, s.seed()));
+        for (StarSystem.World w : system.worlds()) if (!gone.contains(w.stub().index()))
+            out.add(new Body(Kind.GENERATED, new PlanetId(Integer.toString(star.address()), w.stub().index()).dimension(), w.stub().index(), "", mx + w.x(), w.y(), mz + w.z(), w.radius(), w.stub().seed()));
+        for (int i = 0; i < system.giants().size(); i++) {
+            StarSystem.Giant g = system.giants().get(i);
+            out.add(new Body(Kind.GIANT, "", -1, star.name() + " " + StarSystem.letter(i), mx + g.x(), g.y(), mz + g.z(), g.radius(), g.seed()));
         }
+        return new SystemLayout(star.address(), out, belt(star).or(() -> rubble(system, gone)));
+    }
 
-        // Young stars are still in their dust; other suns roll for a belt. It lies between two orbits, clear of both.
-        Optional<Belt> belt = Optional.empty();
-        if (!hole && star.kind() != Star.Kind.CENTRE && (star.kind() == Star.Kind.YOUNG || unit(mix(seed + 2)) < 0.4)) {
-            int inside = 1 + (int) (unit(mix(seed + 3)) * 5);
-            belt = Optional.of(new Belt(orbit(inside) + STEP / 2, 34, 20));
+    /** What is left of a broken planet goes round its sun as a belt. A giant holds on to what was beside it, and a ring that would run into another body is no belt. */
+    private static Optional<Belt> rubble(StarSystem system, Set<Integer> gone) {
+        for (int i = system.worlds().size() - 1; i >= 0; i--) {
+            StarSystem.World w = system.worlds().get(i);
+            if (!gone.contains(w.stub().index()) || w.giant() >= 0) continue;
+            double ring = Math.hypot(w.x(), w.z());
+            boolean clear = system.worlds().stream().allMatch(o -> o == w || gone.contains(o.stub().index()) || clear(ring, o.x(), o.z(), o.radius()))
+                    && system.giants().stream().allMatch(g -> clear(ring, g.x(), g.z(), g.radius()));
+            if (clear) return Optional.of(new Belt(ring, BELT, 20));
         }
-        if (belt.isEmpty() && rubble > 0) belt = Optional.of(new Belt(orbit(rubble), 34, 20));
-        return new SystemLayout(star.address(), out, belt);
+        return Optional.empty();
+    }
+
+    private static boolean clear(double ring, double x, double z, double radius) {
+        return Math.abs(Math.hypot(x, z) - ring) > radius + BELT;
+    }
+
+    /** Young stars are still in their dust; other suns roll for a belt. It lies between two orbits, clear of both. */
+    static Optional<Belt> belt(Star star) {
+        if (star.kind() == Star.Kind.BLACK_HOLE || star.kind() == Star.Kind.CENTRE) return Optional.empty();
+        long seed = seed(star);
+        if (star.kind() != Star.Kind.YOUNG && unit(mix(seed + 2)) >= 0.4) return Optional.empty();
+        int inside = 1 + (int) (unit(mix(seed + 3)) * 5);
+        return Optional.of(new Belt(orbit(inside) + STEP / 2, BELT, 20));
+    }
+
+    /** How big a generated planet's ball is, and how far over or under the plane any planet is. */
+    static double radius(long seed) {
+        return SMALLEST + (LARGEST - SMALLEST) * unit(mix(seed + 5));
+    }
+
+    static double height(long seed) {
+        return (unit(mix(seed + 9)) - 0.5) * 100;
     }
 
     private static Body ball(Kind kind, String id, int index, String name, double mx, double mz, int orbit, int angle, double radius, long seed) {
         double a = StrictMath.toRadians(angle - 90), r = orbit(orbit);
-        return new Body(kind, id, index, name, mx + StrictMath.cos(a) * r, (unit(mix(seed + 9)) - 0.5) * 100, mz + StrictMath.sin(a) * r, radius, seed);
+        return new Body(kind, id, index, name, mx + StrictMath.cos(a) * r, height(seed), mz + StrictMath.sin(a) * r, radius, seed);
     }
 
     /** How far out an orbit is, counting from 1. */
@@ -157,7 +183,7 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
         return ORBIT + STEP * (n - 1);
     }
 
-    /** A generated planet's bearing, on the galaxy map and in the Deep. */
+    /** The bearing of a planet its star's stubs say, on the galaxy map and in the Deep. */
     public static int angle(int star, int index) {
         return (star * 67 + index * 137) % 360;
     }
@@ -166,7 +192,7 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
         return Math.max(SMALLEST, Math.min(LARGEST, 96 + 40 * gravity));
     }
 
-    /** The orbit asked for, or the next empty one out, or in; a ninth planet has to share. */
+    /** The orbit asked for, or the next empty one out, or in; one too many has to share. */
     private static int free(Set<Integer> taken, int wanted) {
         wanted = Math.max(1, Math.min(ORBITS, wanted));
         for (int n = wanted; n <= ORBITS; n++) if (taken.add(n)) return n;
@@ -207,17 +233,23 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
     }
 
     /**
-     * Where a ship arriving from another star comes out: past the last orbit, on the side it came from, and the yaw
+     * Where a ship arriving from another star comes out: past the last planet, on the side it came from, and the yaw
      * that looks at the sun.
      *
      * @param dx,dz the way from this star to the one it left, in any length
      */
     public double[] arrival(double dx, double dz) {
         double last = belt.map(Belt::radius).orElse(ORBIT);
-        for (Body b : bodies) last = Math.max(last, Math.hypot(b.x() - sun().x(), b.z() - sun().z()));
+        for (Body b : bodies) if (b.planet()) last = Math.max(last, Math.hypot(b.x() - sun().x(), b.z() - sun().z()));
         double r = Math.min(EDGE - 60, last + 400), len = Math.hypot(dx, dz);
         double ux = len < 1e-9 ? 0 : dx / len, uz = len < 1e-9 ? 1 : dz / len;
+        while (r < EDGE - 60 && !clear(sun().x() + ux * r, sun().z() + uz * r)) r = Math.min(EDGE - 60, r + 50); // a gas giant may be further out
         return new double[]{sun().x() + ux * r, 0, sun().z() + uz * r, yaw(-ux, -uz)};
+    }
+
+    /** Whether there is room for a ship at a place in the plane. */
+    private boolean clear(double x, double z) {
+        return bodies.stream().allMatch(b -> b.distance(x, 0, z) > b.air() + 60);
     }
 
     /**

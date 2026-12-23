@@ -195,7 +195,7 @@ public final class StoryFlights {
     private static int named(MinecraftServer server) {
         Galaxy g = Galaxies.galaxy(server);
         Map<Integer, String> held = EmpireRealms.land(server);
-        List<Star> all = g.stars().stream().filter(s -> s.role() == Star.Role.NONE && !g.gloam(s) && WorldBreaker.gone(server, s.address()).size() < s.planets().size())
+        List<Star> all = g.stars().stream().filter(s -> s.role() == Star.Role.NONE && !g.gloam(s) && !s.planets().isEmpty() && !WorldBreaker.gone(server, s.address()).containsAll(s.planets().stream().map(Star.Stub::index).toList()))
                 .sorted(Comparator.comparingDouble(g.home()::distance)).toList();
         return all.stream().filter(s -> !held.containsKey(s.address())).findFirst().or(() -> all.stream().findFirst()).map(Star::address).orElse(-1);
     }

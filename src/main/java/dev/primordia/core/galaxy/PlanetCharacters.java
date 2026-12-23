@@ -81,6 +81,18 @@ public final class PlanetCharacters {
     static final double HEAVY = 1.15;
     static final int PRESSURES = 3;
 
+    /** How much further on: of the numbers tried, the one that leaves the fewest neighbours alike (PlanetVarietyTest). */
+    private static final int LATER = 45;
+
+    /**
+     * A planet's place among all counted out from home. The worlds added to stars later ({@link StarSystem}) aren't in
+     * that count, or every planet past them would change: they take cards from further on.
+     */
+    static int turn(Star star, int index) {
+        if (star.turn() < 0) return index < star.planets().size() ? index : Math.floorMod(star.address() * 3, 1_000_000) + index;
+        return star.turn() + index + (index < star.planets().size() ? 0 : LATER);
+    }
+
     /**
      * A planet's card in a deck of {@code size}: its place among all planets counted out from home, from the axis's
      * own start. The planets a pilot meets one after another take the cards one after another.
@@ -94,7 +106,7 @@ public final class PlanetCharacters {
      * (a red star's locked ones) still goes round, and two small decks don't keep step with each other.
      */
     static int card(Star star, int index, int axis, int size, int every) {
-        return (int) Math.floorMod(Math.floorDiv(Math.max(0, star.turn()) + index + axis * 7L, every), size);
+        return (int) Math.floorMod(Math.floorDiv(turn(star, index) + axis * 7L, every), size);
     }
 
     // ---- dealt before life -------------------------------------------------------------------------------------
@@ -133,14 +145,14 @@ public final class PlanetCharacters {
     // ---- dealt once a star's planets are rolled ----------------------------------------------------------------
 
     /** Every planet of a star with its character, in the same order. Called at the end of {@link StarPlanets#roll}. */
-    public static List<PlanetRecipe> deal(Star star, List<PlanetRecipe> planets, Deal deal) {
+    public static List<PlanetRecipe> deal(Star star, StarSystem system, List<PlanetRecipe> planets, Deal deal) {
         Tech tech = deal.empire() || star.role() != Star.Role.NONE ? Tech.WILD : tech(star, deal.peopleShare());
         // At most one peopled planet a star: the living one the deal fell on, unless another has twice its level dry ground.
         int peopled = -1;
         if (tech.peopled()) {
             int most = 0, dealt = dealtTo(star, deal.peopleShare());
             int[] room = new int[planets.size()];
-            for (int i = 0; i < planets.size(); i++) {
+            for (int i = 0; i < star.planets().size(); i++) {
                 if (planets.get(i).life().isNone()) continue;
                 room[i] = PeoplePlaces.room(planets.get(i));
                 if (room[i] > most) {
@@ -153,11 +165,12 @@ public final class PlanetCharacters {
         List<PlanetRecipe> out = new ArrayList<>();
         for (int i = 0; i < planets.size(); i++) {
             PlanetRecipe p = planets.get(i);
-            Star.Stub stub = star.planets().get(i);
+            StarSystem.World world = system.worlds().get(i);
+            Star.Stub stub = world.stub();
             Climate climate = StarPlanets.climate(star.kind(), stub);
             PlanetCharacter c = PlanetCharacter.none(p.life())
                     .withDay(day(star, i))
-                    .withSky(sky(star, i, stub, p.seed()))
+                    .withSky(i < star.planets().size() ? sky(star, i, stub, p.seed()) : sky(star, i, stub, p.seed()).round(world.giant() < 0 ? Optional.empty() : Optional.of(giant(system.giants().get(world.giant())))))
                     .withWeather(weather(star, i, climate, p));
             if (!p.life().isNone()) {
                 Grade grade = GRADES.get(card(star, i, GRADE, GRADES.size()));
@@ -232,7 +245,7 @@ public final class PlanetCharacters {
 
     private static final int[] MOON_COLOURS = {0xD8D4CC, 0xB8B0A4, 0xC9A27A, 0x9FB4C8, 0xE0C890, 0xA89CB8, 0x8C8C8C};
     private static final int[] RING_COLOURS = {0xD8CCB0, 0xB0A8A0, 0xC8B898, 0x98A8B8, 0xE0D0C0};
-    private static final int[][] GIANTS = {{0xD8A870, 0xA86838}, {0x88A8D0, 0x506890}, {0xC8B890, 0x988060}, {0xB088C0, 0x705088}, {0x98C0A8, 0x587868}};
+    static final int[][] GIANTS = {{0xD8A870, 0xA86838}, {0x88A8D0, 0x506890}, {0xC8B890, 0x988060}, {0xB088C0, 0x705088}, {0x98C0A8, 0x587868}};
 
     /** Its moons, ring, second sun and the giant it may circle. Kinds are dealt; sizes and colours are the planet's own. */
     static Sky sky(Star star, int index, Star.Stub stub, long seed) {
@@ -250,6 +263,18 @@ public final class PlanetCharacters {
             giant = Optional.of(new Giant(g[0], g[1], Math.round((0.4 + r.nextDouble() * 0.6) * 100) / 100.0));
         }
         return new Sky(moons, ring, star.kind() == Star.Kind.BINARY, giant);
+    }
+
+    /** A gas giant as its moons see it. */
+    private static Giant giant(StarSystem.Giant g) {
+        int[] c = GIANTS[g.look()];
+        return new Giant(c[0], c[1], Math.round((0.6 + 0.4 * SystemLayout.unit(SystemLayout.mix(g.seed() + 1))) * 100) / 100.0);
+    }
+
+    /** Which of {@link #GIANTS} a giant in a sky is. */
+    static int look(Giant g) {
+        for (int i = 0; i < GIANTS.length; i++) if (GIANTS[i][0] == g.colour()) return i;
+        return 0;
     }
 
     /** Its weather, from Spore's grid of air by heat: none without air, and one airy planet in four clear. */

@@ -121,7 +121,7 @@ public final class Landings {
     public static CompletableFuture<List<PlanetRecipe>> prepare(MinecraftServer server, int star) {
         var galaxy = Galaxies.galaxy(server);
         Optional<Star> s = galaxy.star(star);
-        if (s.isEmpty() || s.get().planets().isEmpty()) return CompletableFuture.completedFuture(List.of());
+        if (s.isEmpty()) return CompletableFuture.completedFuture(List.of());
         PlanetCharacters.Deal deal = deal(server, s.get());
         return rolls.get().computeIfAbsent(star, k -> CompletableFuture.supplyAsync(() -> StarPlanets.roll(galaxy, s.get(), deal), Util.backgroundExecutor()).exceptionally(e -> {
             LOG.error("Primordia could not roll the planets of star {}", star, e);

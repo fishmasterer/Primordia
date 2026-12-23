@@ -25,13 +25,14 @@ public final class StarChart {
      * @param name   "" until the team has charted it; then what follows is known too
      * @param holder the empire or town that holds it, or ""
      * @param link   the black hole this one leads to, or -1
-     * @param orbits its planets' orbits
+     * @param worlds what can be landed on there ({@link StarSystem#packWorlds})
+     * @param giants its gas giants ({@link StarSystem#packGiants})
      * @param by     who charted it first, and {@code day} when; "" if nobody is written down
      * @param people some team has seen a people there
      * @param sick   the sickness a planet there has, or ""
      * @param gone   the planets there that were broken for good, by index
      */
-    public record Row(int address, double x, double y, Star.Kind kind, String role, String name, String holder, int link, int[] orbits, String by, long day,
+    public record Row(int address, double x, double y, Star.Kind kind, String role, String name, String holder, int link, int[] worlds, int[] giants, String by, long day,
                       boolean people, String sick, int[] gone) {
         public boolean charted() {
             return !name.isEmpty();
@@ -59,8 +60,10 @@ public final class StarChart {
                 if (!r.charted()) continue;
                 out.writeUTF(r.name);
                 out.writeInt(r.link);
-                out.writeByte(r.orbits.length);
-                for (int o : r.orbits) out.writeByte(o);
+                for (int[] some : new int[][]{r.worlds, r.giants}) {
+                    out.writeByte(some.length);
+                    for (int o : some) out.writeInt(o);
+                }
                 out.writeInt(words.get(r.by));
                 out.writeLong(r.day);
                 out.writeBoolean(r.people);
@@ -87,20 +90,23 @@ public final class StarChart {
                 String role = words[in.readUnsignedByte()], holder = words[in.readUnsignedShort()];
                 Star.Kind k = Star.Kind.values()[kind & 0x7F];
                 if (kind >= 0) {
-                    out.add(new Row(address, x, y, k, role, "", holder, -1, new int[0], "", 0, false, "", new int[0]));
+                    out.add(new Row(address, x, y, k, role, "", holder, -1, new int[0], new int[0], "", 0, false, "", new int[0]));
                     continue;
                 }
                 String name = in.readUTF();
                 int link = in.readInt();
-                int[] orbits = new int[in.readUnsignedByte()];
-                for (int j = 0; j < orbits.length; j++) orbits[j] = in.readUnsignedByte();
+                int[][] some = new int[2][];
+                for (int which = 0; which < 2; which++) {
+                    some[which] = new int[in.readUnsignedByte()];
+                    for (int j = 0; j < some[which].length; j++) some[which][j] = in.readInt();
+                }
                 String by = words[in.readInt()];
                 long day = in.readLong();
                 boolean people = in.readBoolean();
                 String sick = words[in.readInt()];
                 int[] gone = new int[in.readUnsignedByte()];
                 for (int j = 0; j < gone.length; j++) gone[j] = in.readUnsignedByte();
-                out.add(new Row(address, x, y, k, role, name, holder, link, orbits, by, day, people, sick, gone));
+                out.add(new Row(address, x, y, k, role, name, holder, link, some[0], some[1], by, day, people, sick, gone));
             }
             return out;
         } catch (IOException e) {

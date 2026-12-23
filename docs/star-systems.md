@@ -1,0 +1,45 @@
+# Star systems
+
+What goes round each star: planets, gas giants, moons, belts, comets. The goal is as much as a star of Spore's.
+Rules in `core/galaxy/StarSystem`, places in the Deep in `SystemLayout`, the map in `GalaxyMapScreen`.
+
+| | Spore | Primordia, 42,372 stars |
+|---|---|---|
+| Worlds to land on, a star | [up to 5](https://spore.fandom.com/wiki/Spore_Galaxy) | up to 5 |
+| In all | about 120,000 | about 123,000 |
+| Gas giants, a star | up to 3 | up to 3 |
+| In all | about 30,000 | about 31,000 |
+| Moons to land on | [mostly round giants, a few round planets](https://spore.fandom.com/wiki/Moon) | about 26,000, all round giants |
+| Home | a moon, and a gas giant with none | Hush, and a gas giant with none |
+| Binary stars | not common | about 1 in 12 |
+| Asteroids, comets | in many systems | a belt round 4 stars in 10, a comet at 1 in 3 |
+| Nothing round it | | black holes, young stars still in their dust, the galaxy's centre |
+
+- **Nobody lands on a gas giant.** A ship slides along its clouds and is told to try its moons.
+- **Names.** Planets are numbered (Vega II), giants have a letter (Vega A), and a moon is its giant's (Vega A1).
+- **A moon is a planet** in every rule: it is rolled, landed on, claimed, scanned and kept the same way. Its giant fills its sky,
+  in the colours it has in space.
+- **No two alike, nearly.** The first planets of each star still differ from their neighbours by the measure of `PlanetVarietyTest`.
+  With the added worlds, fewer than one near pair in 100 falls short of it.
+- **A comet** is only a light in the sky of the Deep.
+
+## Old worlds
+
+Nothing here is saved; it is worked out from the star each time. The planets a star already had come first, with the numbers,
+names, places and ground they had. Empires, peoples, hunts and the decks that deal characters still count only those
+(`Star.planets`), so what an old world has made of its stars stays. The rest is added after them (`StarSystem.of`). A planet
+whose sky always had a giant now has that giant beside it.
+
+Changing the numbers in `StarSystem`, the sizes and orbits in `SystemLayout`, `DeepRules.HOT` or the giants dealt to skies
+changes which moons and later planets there are, and a place someone has built on could go missing from its star. A core test
+holds a print of all of them (`DeepTests.PRINT`): once a release has them, that number must stay.
+
+## Not yet
+
+- Moons round rocky planets are only in the sky, as before.
+- Empires don't settle moons, and no people live on the worlds that were added.
+
+## Broken planets
+
+The World breaker takes added planets and moons as it takes the rest. A planet's rubble goes round the sun as a belt where there
+was none, if that ring runs into nothing; what goes round a giant leaves no belt.

@@ -4,7 +4,10 @@ import dev.primordia.core.galaxy.Asteroids;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
@@ -27,6 +30,7 @@ public final class DeepTests {
     public static void main(String[] args) {
         grid();
         everySystemFits();
+        starSystems();
         homeSystem();
         orbitsAreShared();
         groundAndBack();
@@ -86,13 +90,13 @@ public final class DeepTests {
             for (Star s : g.stars()) {
                 SystemLayout l = SystemLayout.of(s, List.of());
                 same &= l.equals(SystemLayout.of(s, List.of()));
-                counts &= l.bodies().size() == 1 + s.planets().size() + (s.role() == Star.Role.HOME ? 1 : 0);
+                counts &= l.bodies().size() == 1 + StarSystem.of(s).worlds().size() + StarSystem.of(s).giants().size() + (s.role() == Star.Role.HOME ? 1 : 0);
                 counts &= (l.sun().kind() == SystemLayout.Kind.BLACK_HOLE) == (s.kind() == Star.Kind.BLACK_HOLE);
                 for (SystemLayout.Body a : l.bodies()) {
                     double out = Math.hypot(a.x() - l.sun().x(), a.z() - l.sun().z());
                     inside &= out + a.air() < SystemLayout.EDGE && Math.abs(a.y()) + a.air() < SystemLayout.HEIGHT || a == l.sun();
                     for (SystemLayout.Body b : l.bodies()) if (a != b) apart &= a.distance(b.x(), b.y(), b.z()) > a.radius() + b.air();
-                    if (a.planet() && l.belt().isPresent()) clear &= Math.abs(out - l.belt().get().radius()) > a.air() + l.belt().get().half();
+                    if ((a.planet() || a.kind() == SystemLayout.Kind.GIANT) && l.belt().isPresent()) clear &= Math.abs(out - l.belt().get().radius()) > a.air() + l.belt().get().half();
                 }
                 for (Star.Stub p : s.planets()) {
                     var b = l.body(new PlanetId(Integer.toString(s.address()), p.index()).dimension());
@@ -109,10 +113,69 @@ public final class DeepTests {
         }
     }
 
+    /** All 42,010 stars' worlds as they were first released. It must not change: a moon someone has built on would go. */
+    private static final int PRINT = 645613769;
+
+    /** Gas giants, moons and the planets added beside the first ones (docs/star-systems.md). */
+    static void starSystems() {
+        Galaxy g = Galaxy.reaching(42, 300, 0, Galaxy.SPORE);
+        int worlds = 0, moons = 0, giants = 0, print = 0;
+        boolean first = true, few = true, near = true, bare = true, packed = true;
+        for (Star s : g.stars()) {
+            StarSystem y = StarSystem.of(s);
+            worlds += y.worlds().size();
+            giants += y.giants().size();
+            for (StarSystem.World w : y.worlds()) print = print * 31 + Long.hashCode(w.stub().seed() * 31 + Math.round(w.x()) * 7 + Math.round(w.z()) + w.giant());
+            few &= y.worlds().size() <= StarSystem.WORLDS && y.giants().size() <= StarSystem.GIANTS;
+            if (s.kind() == Star.Kind.BLACK_HOLE || s.kind() == Star.Kind.YOUNG) bare &= y.worlds().size() == s.planets().size() && y.giants().isEmpty();
+            int[] small = y.packWorlds();
+            for (int i = 0; i < y.worlds().size(); i++) {
+                StarSystem.World w = y.worlds().get(i);
+                packed &= StarSystem.orbit(small[i]) == w.stub().orbit() && StarSystem.giant(small[i]) == w.giant() && StarSystem.moon(small[i]) == w.moon()
+                        && StarSystem.bearing(small[i]) < 360 && StarSystem.packedLabel(small, i).equals(y.label(i));
+                if (i < s.planets().size()) { // as it was before there was anything else
+                    double a = Math.toRadians(SystemLayout.angle(s.address(), i) - 90), far = SystemLayout.orbit(s.planets().get(i).orbit());
+                    first &= w.stub().equals(s.planets().get(i)) && !w.moon() && Math.abs(w.x() - Math.cos(a) * far) < 1e-6 && Math.abs(w.z() - Math.sin(a) * far) < 1e-6
+                            && y.label(i).equals(List.of("I", "II", "III", "IV").get(i));
+                }
+                if (w.moon()) moons++;
+                if (w.giant() >= 0) {
+                    StarSystem.Giant of = y.giants().get(w.giant());
+                    near &= Math.sqrt(Math.pow(w.x() - of.x(), 2) + Math.pow(w.y() - of.y(), 2) + Math.pow(w.z() - of.z(), 2)) < 620;
+                }
+            }
+            int[] big = y.packGiants();
+            for (int i = 0; i < big.length; i++) packed &= StarSystem.orbit(big[i]) == y.giants().get(i).orbit() && StarSystem.packedLook(big[i]) == y.giants().get(i).look();
+        }
+        check("the worlds people may have built on are where they were: " + print, print == PRINT);
+        check("about Spore's 120,000 worlds: " + worlds, worlds > 110_000 && worlds < 135_000);
+        check("and its 30,000 gas giants: " + giants, giants > 27_000 && giants < 34_000);
+        check("with moons to land on: " + moons, moons > 20_000);
+        check("a star's first planets are where and what they were", first);
+        check("five worlds and three giants a star at most", few);
+        check("black holes and young stars have none", bare);
+        check("a moon is beside its giant", near);
+        check("the map is told the same", packed);
+        check("a moon is named after its giant", StarSystem.label(new int[]{-1, 0, -1, 0, 1}, 3).equals("A2") && StarSystem.label(new int[]{-1, 0, -1, 0, 1}, 2).equals("II"));
+        check("home has a gas giant and no moon of its", StarSystem.of(g.home()).giants().size() == 1 && StarSystem.of(g.home()).worlds().isEmpty());
+
+        // A moon's own planet: its giant is in its sky, in the colours it has in space.
+        Star with = g.stars().stream().filter(s -> StarSystem.of(s).worlds().stream().anyMatch(StarSystem.World::moon) && !s.planets().isEmpty()).findFirst().orElseThrow();
+        StarSystem y = StarSystem.of(with);
+        List<PlanetRecipe> rolled = StarPlanets.roll(g, with);
+        boolean sky = rolled.size() == y.worlds().size();
+        for (int i = 0; sky && i < rolled.size(); i++) {
+            var giant = rolled.get(i).character().sky().giant();
+            int over = y.worlds().get(i).giant();
+            sky = giant.isPresent() == over >= 0 && (over < 0 || giant.get().colour() == StarSystem.colours(y.giants().get(over).look())[0]) && rolled.get(i).name().equals(with.name() + " " + y.label(i));
+        }
+        check("a giant's worlds have it in their sky", sky);
+    }
+
     static void homeSystem() {
         Star home = Galaxy.generate(42, 300).home();
         SystemLayout l = SystemLayout.of(home, HOME);
-        check("the home world and its three neighbours", l.bodies().size() == 5 && l.body("home").isPresent() && l.body("primordia:hush").orElseThrow().name().equals("Hush"));
+        check("the home world, its three neighbours and a gas giant", l.bodies().size() == 6 && l.body("home").isPresent() && l.body("primordia:hush").orElseThrow().name().equals("Hush"));
         SystemLayout.Body hush = l.body("primordia:hush").orElseThrow();
         check("Hush is on the second orbit", Math.abs(Math.hypot(hush.x() - l.sun().x(), hush.z() - l.sun().z()) - SystemLayout.orbit(2)) < 1e-6);
         // Bearing 40 on the map is up and to the right; the Deep has east to the right and south down.
@@ -123,10 +186,10 @@ public final class DeepTests {
 
     static void orbitsAreShared() {
         List<SystemLayout.Place> many = new ArrayList<>();
-        for (int i = 0; i < 7; i++) many.add(new SystemLayout.Place("a:p" + i, "P" + i, i < 4 ? 2 : 0, i * 50, 1));
+        for (int i = 0; i < 6; i++) many.add(new SystemLayout.Place("a:p" + i, "P" + i, i < 4 ? 2 : 0, i * 50, 1));
         SystemLayout l = SystemLayout.of(Galaxy.generate(42, 300).home(), many);
         long orbits = l.bodies().stream().filter(SystemLayout.Body::planet).map(b -> Math.round(Math.hypot(b.x() - l.sun().x(), b.z() - l.sun().z()))).distinct().count();
-        check("planets asking for one orbit are given one each: " + orbits, orbits == 8);
+        check("planets asking for one orbit are given one each: " + orbits, orbits == 7);
     }
 
     static void groundAndBack() {
@@ -227,16 +290,30 @@ public final class DeepTests {
         check("a look meets a ball at its near side", Math.abs(WorldBreaking.meets(0, 0, 0, 1, 0, 0, 100, 0, 0, 20) - 80) < 1e-9);
         check("not beside it, behind or from inside", WorldBreaking.meets(0, 0, 0, 1, 0, 0, 100, 30, 0, 20) < 0 && WorldBreaking.meets(0, 0, 0, -1, 0, 0, 100, 0, 0, 20) < 0 && WorldBreaking.meets(100, 0, 0, 1, 0, 0, 100, 0, 0, 20) < 0);
         check("the rubble is always the same and stays where the planet was", WorldBreaking.rubble(24, 5).equals(WorldBreaking.rubble(24, 5)) && WorldBreaking.rubble(24, 5).stream().allMatch(l -> Math.hypot(l.x(), l.z()) <= 25 && Math.abs(l.y()) <= 7));
-        boolean kept = true, belts = true;
-        int bare = 0;
-        for (Star s : Galaxy.generate(42, 300).stars()) for (Star.Stub gone : s.planets()) {
+        boolean kept = true, belts = true, clear = true;
+        int bare = 0, none = 0, moons = 0;
+        for (Star s : Galaxy.generate(42, 300).stars()) for (var broken : dev.primordia.core.galaxy.StarSystem.of(s).worlds()) {
+            Star.Stub gone = broken.stub();
             SystemLayout was = SystemLayout.of(s, List.of()), now = SystemLayout.of(s, List.of(), java.util.Set.of(gone.index()));
             kept &= now.bodies().equals(was.bodies().stream().filter(b -> b.index() != gone.index() || b.kind() != SystemLayout.Kind.GENERATED).toList());
-            belts &= now.belt().isPresent() && (was.belt().isEmpty() || now.belt().equals(was.belt()));
-            if (was.belt().isEmpty()) bare++;
+            if (was.belt().isPresent()) {
+                belts &= now.belt().equals(was.belt());
+                continue;
+            }
+            if (broken.giant() >= 0) {
+                moons++;
+                belts &= now.belt().isEmpty();
+                continue;
+            }
+            bare++;
+            if (now.belt().isEmpty()) none++;
+            else for (SystemLayout.Body b : now.bodies()) if (b.kind() == SystemLayout.Kind.GENERATED || b.kind() == SystemLayout.Kind.GIANT)
+                clear &= Math.abs(Math.hypot(b.x() - now.sun().x(), b.z() - now.sun().z()) - now.belt().get().radius()) > b.radius() + now.belt().get().half();
         }
         check("with a planet gone the others are where they were", kept);
-        check("and its rubble makes a belt where there was none", belts && bare > 0);
+        check("and its rubble makes a belt where there was none and there is room (" + (bare - none) + " of " + bare + ")", belts && bare > 0 && none * 10 <= bare);
+        check("which runs into nothing", clear);
+        check("what goes round a giant leaves none (" + moons + ")", moons > 0);
     }
 
     static void asteroids() {

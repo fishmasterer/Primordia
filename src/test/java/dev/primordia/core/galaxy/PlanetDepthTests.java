@@ -81,7 +81,7 @@ public final class PlanetDepthTests {
                 planets++;
                 check(r.name() + " has a depth", r.deep().isPresent());
                 List<Rise> rises = r.depth().rises();
-                var kind = PlanetRises.kind(star.turn() + k);
+                var kind = PlanetRises.kind(PlanetCharacters.turn(star, StarSystem.of(star).worlds().get(k).stub().index()));
                 check(r.name() + " has what it is dealt", kind.isPresent() || rises.isEmpty());
                 if (kind.isEmpty()) continue;
                 risen++;

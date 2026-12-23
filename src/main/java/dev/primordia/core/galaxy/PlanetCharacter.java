@@ -132,6 +132,11 @@ public record PlanetCharacter(Tech tech, Optional<People> people, Day day, Sky s
             moons = List.copyOf(moons);
             if (moons.size() > MOST_MOONS) throw new IllegalArgumentException(moons.size() + " moons");
         }
+
+        /** The same sky over a world that goes round this giant, or round none. */
+        public Sky round(Optional<Giant> g) {
+            return new Sky(moons, ring, secondSun, g);
+        }
     }
 
     /**

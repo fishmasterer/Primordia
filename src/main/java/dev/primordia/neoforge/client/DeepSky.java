@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarDrift;
+import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetHeavens;
 import dev.primordia.core.galaxy.SystemLayout;
@@ -80,6 +81,7 @@ final class DeepSky extends DimensionSpecialEffects {
         if (s != null) {
             List<SystemLayout.Body> far = new ArrayList<>(s.bodies());
             far.sort(Comparator.comparingDouble((SystemLayout.Body b) -> b.distance(x, y, z)).reversed());
+            glows(b -> comet(b, view, s.sun(), x, y, z));
             for (SystemLayout.Body b : far) body(view, s, b, x, y, z, seconds);
         }
         if (warp > 0) glows(b -> streaks(b, view, warp, seconds));
@@ -190,6 +192,10 @@ final class DeepSky extends DimensionSpecialEffects {
                 int c = GalaxyMapScreen.colour(pair == null ? DeepClient.kind() : pair.primary()) & 0xFFFFFF;
                 yield new Paint(c, c, c);
             }
+            case GIANT -> {
+                int[] c = StarSystem.colours(StarSystem.look(b.seed()));
+                yield new Paint(c[0], c[1], c[0]);
+            }
             case HOME -> new Paint(0x6FC06A, 0x3E86D0, 0x9CD0FF);
             case STORY -> {
                 Planet p = Planets.all().get(b.id());
@@ -253,11 +259,34 @@ final class DeepSky extends DimensionSpecialEffects {
                 double[] light = {sun.x() - b.x(), sun.y() - b.y(), sun.z() - b.z()};
                 glows(g -> glow(g, view, x, y, z, r * 2, p.air, 0.75)); // its air
                 double[] lit = sun.kind() == SystemLayout.Kind.SUN ? light : null;
-                PlanetCharacter.Sky heavens = b.kind() == SystemLayout.Kind.GENERATED ? DeepClient.heavens(b.id()) : null;
+                boolean clouds = b.kind() == SystemLayout.Kind.GIANT;
+                PlanetCharacter.Sky heavens = clouds ? ringed(b) : b.kind() == SystemLayout.Kind.GENERATED ? DeepClient.heavens(b.id()) : null;
                 if (heavens != null) around(view, x, y, z, r, heavens, lit, b.seed(), seconds, false);
-                ball(view, x, y, z, r, p.land, p.sea, lit, b.seed(), 0);
+                ball(view, x, y, z, r, p.land, p.sea, lit, b.seed(), clouds ? seconds / 90 : 0, clouds);
                 if (heavens != null) around(view, x, y, z, r, heavens, lit, b.seed(), seconds, true);
             }
+        }
+    }
+
+    /** One gas giant in three has a ring. The moons round it are bodies of their own. */
+    private static PlanetCharacter.Sky ringed(SystemLayout.Body b) {
+        long m = SpaceDraw.mix(b.seed() + 41);
+        if (Math.floorMod(m, 3) != 0) return null;
+        int[] c = StarSystem.colours(StarSystem.look(b.seed()));
+        return new PlanetCharacter.Sky(List.of(), new PlanetCharacter.Ring((m >>> 8 & 1) == 0 ? PlanetCharacter.RingKind.THIN : PlanetCharacter.RingKind.BROAD,
+                mixed(c[0], 0xE8E0D0, 0.6), (int) (m >>> 12 & 15)), false, java.util.Optional.empty());
+    }
+
+    /** One star in three has a comet: a light far out over its planets, its tail blown away from the sun. */
+    private static void comet(BufferBuilder g, Matrix4f view, SystemLayout.Body sun, double cx, double cy, double cz) {
+        long m = SpaceDraw.mix(sun.seed() + 53);
+        if (sun.kind() != SystemLayout.Kind.SUN || Math.floorMod(m, 3) != 0) return;
+        double a = (m >>> 8 & 1023) / 1023.0 * 2 * Math.PI, out = 1500 + 1900 * (m >>> 20 & 1023) / 1023.0, up = 700 + 600 * (m >>> 32 & 1023) / 1023.0;
+        double hx = Math.cos(a) * out, hz = Math.sin(a) * out, len = Math.sqrt(hx * hx + up * up + hz * hz);
+        for (int i = 0; i < 40; i++) {
+            double far = i * i * 0.75, x = sun.x() + hx + hx / len * far - cx, y = sun.y() + up + up / len * far - cy, z = sun.z() + hz + hz / len * far - cz;
+            double d = Math.max(1, Math.sqrt(x * x + y * y + z * z)), k = SHELL / d;
+            glow(g, view, x * k, y * k, z * k, (i == 0 ? 30 : 16 + i * 2.2) * k, i == 0 ? 0xFFFFFF : 0xA8D8F8, i == 0 ? 1 : 0.5 * (1 - i / 40.0));
         }
     }
 
@@ -313,6 +342,11 @@ final class DeepSky extends DimensionSpecialEffects {
 
     /** A ball of flat patches in two colours, lit from {@code light} (null for one that shines by itself). */
     private static void ball(Matrix4f view, double x, double y, double z, double r, int land, int sea, double[] light, long seed, double spin) {
+        ball(view, x, y, z, r, land, sea, light, seed, spin, false);
+    }
+
+    /** @param clouds banded round, as a gas giant is */
+    private static void ball(Matrix4f view, double x, double y, double z, double r, int land, int sea, double[] light, long seed, double spin, boolean clouds) {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         double len = light == null ? 1 : Math.max(1e-6, Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]));
         for (int j = 0; j < TALL; j++) for (int i = 0; i < ROUND; i++) {
@@ -324,7 +358,7 @@ final class DeepSky extends DimensionSpecialEffects {
                 double lit = Math.max(0, (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) / len);
                 k = 0.2 + 0.8 * Math.round(Math.sqrt(lit) * 6) / 6.0;
             }
-            int argb = SpaceDraw.shade(SpaceDraw.patch(seed, i, j) ? land : sea, k);
+            int argb = SpaceDraw.shade(clouds ? SpaceDraw.cloud(seed, i / (double) ROUND, j / (double) TALL, land, sea) : SpaceDraw.patch(seed, i, j) ? land : sea, k);
             for (int[] c : new int[][]{{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}}) {
                 double[] v = spot(c[0], c[1], spin);
                 b.addVertex(view, (float) (x + v[0] * r), (float) (y + v[1] * r), (float) (z + v[2] * r)).setColor(argb);
