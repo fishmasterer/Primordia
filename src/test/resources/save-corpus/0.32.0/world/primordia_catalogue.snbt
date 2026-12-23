@@ -44,7 +44,8 @@
                 Kind: "ship",
                 Look: "s3|Long walk|ark|far_drive|long_tank|deep_hold|plating,fuel_scoop|seeker,ward_shield,lift_beam|2e3440,d8a23a",
                 Maker: "Dana",
-                Name: "Long walk"
+                Name: "Long walk",
+                Where: ""
             },
             Owner: "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11"
         }
