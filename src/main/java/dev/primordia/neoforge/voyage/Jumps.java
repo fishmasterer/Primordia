@@ -119,6 +119,7 @@ public final class Jumps {
         t.put("Empires", Empires.chart(p));
         t.put("Galaxy", Galaxies.chart(p));
         t.put("Scan", Landings.scan(p));
+        t.put("Waters", Climates.waters(p.server));
         t.put("Hunts", Hunts.chart(p));
         return t;
     }

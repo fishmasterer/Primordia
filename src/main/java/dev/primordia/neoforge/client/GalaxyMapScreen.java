@@ -107,6 +107,8 @@ public class GalaxyMapScreen extends Screen {
     private CompoundTag cover;
     /** What the generated planets show from orbit, by id ({@link dev.primordia.neoforge.voyage.Landings#scan}). */
     private CompoundTag scan = new CompoundTag();
+    /** Planets whose water has moved, as {now, then}. */
+    private CompoundTag waters = new CompoundTag();
     /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
     private int waymarks, waymarksNeeded;
     private boolean kilnLit;
@@ -172,6 +174,7 @@ public class GalaxyMapScreen extends Screen {
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
         readScan(chart.getCompound("Scan"));
+        waters = chart.getCompound("Waters");
         waymarks = chart.getInt("Waymarks");
         waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
@@ -929,6 +932,11 @@ public class GalaxyMapScreen extends Screen {
         int land = w.id.isEmpty() ? 0x6E8198 : w.planet == null ? 0x6FC06A : colour(w.planet) & 0xFFFFFF;
         if (w.read()) land = scan.getCompound(w.id).getInt("Land");
         int sea = w.read() ? scan.getCompound(w.id).getInt("Low") : w.id.isEmpty() ? 0x56677C : w.planet == null ? 0x3E86D0 : Tidepool.darken(colour(w.planet)) & 0xFFFFFF;
+        if (waters.getIntArray(w.id).length == 2) {
+            int[] now = dev.primordia.core.voyage.WaterRules.fromAfar(land, sea, waters.getIntArray(w.id)[0], waters.getIntArray(w.id)[1]);
+            land = now[0];
+            sea = now[1];
+        }
         if (!open && !w.id.isEmpty()) {
             land = SpaceDraw.shade(land, 0.6) & 0xFFFFFF;
             sea = SpaceDraw.shade(sea, 0.6) & 0xFFFFFF;

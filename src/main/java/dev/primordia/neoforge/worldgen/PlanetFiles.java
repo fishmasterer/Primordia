@@ -137,6 +137,23 @@ final class PlanetFiles {
         return Files.exists(file) ? open(info, file) : null;
     }
 
+    /** Every chunk a planet's files hold, by the table at the head of each. */
+    static List<ChunkPos> held(Path folder) throws IOException {
+        List<ChunkPos> out = new ArrayList<>();
+        for (Path file : regions(folder.resolve("region"))) {
+            Matcher m = REGION.matcher(file.getFileName().toString());
+            if (!m.matches()) continue;
+            byte[] head;
+            try (java.io.InputStream in = Files.newInputStream(file)) {
+                head = in.readNBytes(4096);
+            }
+            ChunkPos first = ChunkPos.minFromRegion(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+            for (int i = 0; i + 3 < head.length; i += 4)
+                if ((head[i] | head[i + 1] | head[i + 2] | head[i + 3]) != 0) out.add(new ChunkPos(first.x + (i / 4 & 31), first.z + (i / 4 >> 5)));
+        }
+        return out;
+    }
+
     private static List<Path> regions(Path dir) throws IOException {
         if (!Files.isDirectory(dir)) return List.of();
         try (Stream<Path> files = Files.list(dir)) {

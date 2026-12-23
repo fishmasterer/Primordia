@@ -207,10 +207,11 @@ public final class VoyagePayloads {
     }
 
     /** Server → client: the colours a team gave the world you are in ({@code PlanetTint}); strength 0 for its own. */
-    public record Tint(ResourceLocation dimension, int sky, int water, int strength) implements CustomPacketPayload {
+    public record Tint(ResourceLocation dimension, int sky, int water, int strength, int gauge) implements CustomPacketPayload {
         public static final Type<Tint> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_tint"));
         public static final StreamCodec<ByteBuf, Tint> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, Tint::dimension,
-                ByteBufCodecs.VAR_INT, Tint::sky, ByteBufCodecs.VAR_INT, Tint::water, ByteBufCodecs.VAR_INT, Tint::strength, Tint::new);
+                ByteBufCodecs.VAR_INT, Tint::sky, ByteBufCodecs.VAR_INT, Tint::water, ByteBufCodecs.VAR_INT, Tint::strength,
+                ByteBufCodecs.VAR_INT, Tint::gauge, Tint::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

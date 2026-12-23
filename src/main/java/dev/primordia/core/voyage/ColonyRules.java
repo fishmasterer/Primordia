@@ -100,6 +100,11 @@ public final class ColonyRules {
         return Math.max(1, cheered(o, BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE) + stage.lots));
     }
 
+    /** The same with water standing in its streets or not ({@link WaterRules#floods}). */
+    public static int made(Outpost o, TerraRules.Stage stage, boolean flooded) {
+        return flooded ? Math.max(1, WaterRules.flooded(made(o, stage))) : made(o, stage);
+    }
+
     /** Works close enough to a vent to make spice. */
     public static int fedWorks(Outpost o, List<int[]> vents) {
         int n = 0;
@@ -116,7 +121,7 @@ public final class ColonyRules {
      * Spice a dawn: what the kin gather, and what each Works by a vent makes: 1, and 1 more for each level of the
      * planet and for each House beside it.
      */
-    public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents) {
+    public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents, boolean flooded) {
         int out = SpiceRules.gathers(spice, stage);
         if (out == 0) return 0;
         for (TownBuilding.Placed p : o.buildings()) {
@@ -125,7 +130,7 @@ public final class ColonyRules {
             var next = p.plot().neighbours(RINGS);
             for (TownBuilding.Placed q : o.buildings()) if (q.kind() == TownBuilding.HOUSE && q.done() && next.contains(q.plot())) out++;
         }
-        return cheered(o, out);
+        return flooded ? WaterRules.flooded(cheered(o, out)) : cheered(o, out);
     }
 
     /** Spice the colony's store holds. */
@@ -152,12 +157,13 @@ public final class ColonyRules {
     /**
      * @param stage    the planet's level
      * @param awake    whether the planet can hold this colony now; asleep, it makes nothing, but the route still runs
+     * @param flooded  whether the sea has it, which costs it a quarter
      * @param days     dawns since the outpost last worked (it was unloaded, or the server was off): each one makes
      *                 lots, so being away costs nothing, but the route only runs today
      * @param homeRoom lots the chests at home have room for
      */
-    public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, long days, int shipLots, int homeRoom) {
-        long want = awake ? Math.max(0, days) * made(o, stage) : 0;
+    public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, boolean flooded, long days, int shipLots, int homeRoom) {
+        long want = awake ? Math.max(0, days) * made(o, stage, flooded) : 0;
         int made = (int) Math.min(want, Math.max(0, store(o) - o.waiting()));
         int have = o.waiting() + made;
         int sent = Math.max(0, Math.min(have, Math.min(carries(o, shipLots), homeRoom)));
