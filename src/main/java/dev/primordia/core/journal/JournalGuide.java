@@ -393,8 +393,9 @@ public final class JournalGuide {
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs are raiders in the sky, more often round far stars. They circle and shoot. Bring them down with your weapons, or fly off until they give up. Your first one leaves its Ward shield for your Shipyard.",
-                    "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is offline. Get there within 5 minutes and keep them off the Outpost block. Two Watchtowers settle it without you.",
+                    "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is offline. Get there within 5 minutes and keep them off the Outpost block. Two Watchtowers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
+                    "An empire that hates your town, or is at war with it, sends three interceptors when you reach one of its stars. Its planets have ships of their own, which leave you be unless you shoot first. Fly out, or make peace, and they go.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",

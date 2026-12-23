@@ -88,7 +88,7 @@ public final class UberTurrets {
             return false;
         }
         if (!Money.payForTown(p, o.town(), EmpireRules.UBER_TURRET, MoneyRules.TURRET)) {
-            Notify.bar(p, Notify.Tone.DANGER, "voyage.uber.no_money", EmpireRules.UBER_TURRET);
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.uber.no_money", Money.text(EmpireRules.UBER_TURRET));
             return false;
         }
         p.getInventory().placeItemBackInInventory(new ItemStack(ITEM.get()));
