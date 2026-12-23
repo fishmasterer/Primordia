@@ -33,9 +33,9 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 
   | Class | Cells wide, high, long | Blocks | Reactor makes | Opens at rank |
   | --- | --- | --- | --- | --- |
-  | A | 5 x 3 x 7 | 20 x 6 x 28 | 10 | 1 |
-  | B | 5 x 4 x 9 | 20 x 8 x 36 | 16 | 4 |
-  | C | 9 x 5 x 15 | 36 x 10 x 60 | 22 | 7 |
+  | A | 5 x 5 x 7 | 20 x 10 x 28 | 10 | 1 |
+  | B | 5 x 6 x 9 | 20 x 12 x 36 | 16 | 4 |
+  | C | 9 x 8 x 15 | 36 x 16 x 60 | 22 | 7 |
 
   Nothing else has a limit of its own for each class.
 - Two modules are joined when each lets the other's side snap (`join` in both files). Everything has to be joined, by

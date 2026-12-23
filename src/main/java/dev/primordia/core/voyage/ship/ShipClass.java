@@ -7,7 +7,7 @@ import java.util.Optional;
  * middle column and a floor, so a ship keeps its cells when its class changes. Widths are odd: the mirror needs a middle.
  */
 public enum ShipClass {
-    A(5, 3, 7), B(5, 4, 9), C(9, 5, 15);
+    A(5, 5, 7), B(5, 6, 9), C(9, 8, 15);
 
     /** The build space, in cells. */
     public final int wide, high, length;

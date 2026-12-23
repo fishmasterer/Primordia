@@ -221,35 +221,6 @@ def brace(i, n):
     return k.done()
 
 
-def parlour_nose(i, n):
-    k = Kit('Parlour', (1, 1, 1), [BACK])
-    k.taper(1, 1, 0, 31, 31, 28, 'plain', n=6, dx=.7, top=.55, bot=.25); k.b(-.4, 13, 0, 32.4, 17, 9, 'trim'); k.b(13, 11, 28, 19, 15, 31, 'trim'); k.b(14.5, 12, 31, 17.5, 14, 31.6, 'glow')
-    return k.done()
-
-
-def slope(i, n):
-    k = Kit('Lantern', (1, 1, 1), [BACK, DOWN])
-    k.taper(1, 0, 0, 31, 31, 32, 'plain', n=8, dx=.08, top=1); k.b(4, 31, 0, 6, 32, 3, 'trim'); k.b(26, 31, 0, 28, 32, 3, 'trim')
-    k.b(.4, 1, 1, 1, 4, 28, 'glow'); k.b(31, 1, 1, 31.6, 4, 28, 'glow')
-    return k.done()
-
-
-def lamp_mast(i, n):
-    k = Kit('Works', (1, 1, 1), [DOWN])
-    k.b(9, 0, 9, 23, 4, 23, 'dark'); k.b(12, 4, 12, 20, 6, 20, 'trim'); k.b(14.5, 6, 14.5, 17.5, 25, 17.5, 'plain'); k.b(13, 25, 13, 19, 30, 19, 'glow'); k.b(12, 30, 12, 20, 31.5, 20, 'trim')
-    k.b(8, 18, 15, 14.5, 19.5, 17, 'dark'); k.b(17.5, 18, 15, 24, 19.5, 17, 'dark')
-    return k.done()
-
-
-def pipes(i, n):
-    k = Kit('Works', (1, 1, 1), ['front', BACK, DOWN])
-    k.b(2, 0, 0, 30, 2, 32, 'dark')
-    for x in (4, 13, 22): k.rnd(x, 2, 0, x + 6, 9, 32, 'trim' if x != 13 else 'plain', 1.5)
-    for z in (5, 23): k.b(2.5, 1, z, 29.5, 10, z + 3, 'dark')
-    k.b(14, 9, 13, 18, 14, 17, 'plain'); k.b(12.5, 14, 14, 19.5, 15, 16, 'trim')
-    return k.done()
-
-
 COCKPITS = {'Finch cockpit': finch, 'Curlew cockpit': curlew, 'Kestrel cockpit': kestrel, 'Mantis cockpit': mantis, 'Puffin cockpit': puffin, 'Curlew bridge': curlew_bridge,
             'Puffin bridge': puffin_bridge, 'Finch bridge': finch_bridge, 'Mantis command bridge': mantis_bridge, 'Kestrel bridge': kestrel_bridge, 'Mantis bridge': mantis_long_bridge, 'Heron bridge': heron_bridge}
 # Each room's plain one, which it does the work of, and its mass beside it; then its cells.
@@ -257,7 +228,7 @@ ROOMS = {'Iron quarters': ('quarters', 3, 1, 1), 'Dome quarters': ('quarters', 0
          'Works workshop': ('workshop', 2, 1, 2), 'Dome bunk room': ('bunk_room', 0, 1, 2), 'Lantern bunk room': ('bunk_room', -3, 1, 2)}
 # Hull and mass.
 HULLS = {'Iron cowl': (None, 5, 9), 'Iron keel': (None, 5, 10), 'Iron wing': (None, 5, 10), 'Dome window': (None, 2, 3), 'Dome top fins': (None, 2, 3), 'Dome nose cone': (nose_cone, 4, 6),
-         'Parlour brace': (brace, 4, 7), 'Parlour nose': (parlour_nose, 4, 6), 'Lantern slope': (slope, 3, 5), 'Works lamp mast': (lamp_mast, 2, 3), 'Works pipes': (pipes, 3, 5)}
+         'Parlour brace': (brace, 4, 7), 'Parlour nose': (None, None, None), 'Lantern slope': (None, None, None), 'Works lamp mast': (None, 2, 3), 'Works pipes': (None, 3, 5)}
 SAYS = {
     'Finch cockpit': 'A small round shell with a framed canopy. Light, and yours from the start.',
     'Curlew cockpit': 'Cream and brass round one tall window.',
@@ -277,14 +248,10 @@ SAYS = {
     'Dome bunk room': 'A long round room with two bunks for crew. A ship may have two.', 'Lantern bunk room': 'A slim, lit room with two bunks for crew. A ship may have two.',
     'Iron cowl': 'A full-height bow that slopes down to a blunt lip.', 'Iron keel': 'A deep blade under the hull.', 'Iron wing': 'A thick armoured wing with a mount on its back. Flip it for the other side.',
     'Dome window': 'A round eye of glass for a roof.', 'Dome top fins': 'Cooling fins for the top of the ship.', 'Dome nose cone': 'A round nose for the front of a room.', 'Parlour brace': 'A strut that holds two parts a cell apart.',
-    'Parlour nose': 'A pointed nose banded in brass.', 'Lantern slope': 'A smooth slope from a roof down to a deck.', 'Works lamp mast': 'A lamp on a post, to be seen by.', 'Works pipes': 'Pipework that runs along a roof.',
+    'Parlour nose': 'A long nose banded in brass, two cells from stern to bow. Five makes.', 'Lantern slope': 'A clean slope from a roof down to a deck, three cells wide and two long.', 'Works lamp mast': 'A lamp on a tall splayed frame, two cells high, to be seen by.', 'Works pipes': 'An open rack of pipes that runs along a roof.',
 }
 
-# The rest of the hull shapes, and the other makes of the ones above. Their hull and mass go by how many cells they fill.
-def _makes(first, more): return lambda i, n: more[i - 1]() if i else first(i, n)
-
-
-for line, more in plates.MORE.items(): HULLS[line] = (_makes(HULLS[line][0], more), *HULLS[line][1:])
+# The rest of the hull shapes. Their hull and mass go by how many cells they fill.
 HULLS.update({name: (draw, None, None) for name, (draw, _) in plates.PLATES.items()})
 SAYS.update({name: says for name, (_, says) in plates.PLATES.items()})
 

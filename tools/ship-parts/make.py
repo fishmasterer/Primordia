@@ -15,6 +15,8 @@ import drives
 import engines
 import hulls
 import iron_and_dome
+import parlour_lantern_works
+import stores
 import landers
 import marks as dressing
 from kit import ALL, Shape, grow
@@ -760,8 +762,9 @@ def whole_part(name, design, class_, k):
     if (design, class_) in engines.SERIES: return engines.engine(design, class_, k)
     if name in landers.SERIES: return landers.lander(name)
     if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)
-    if name in iron_and_dome.SHAPES: return iron_and_dome.SHAPES[name]().s
-    return None
+    for of in (iron_and_dome, parlour_lantern_works):
+        if name in of.SHAPES: return of.SHAPES[name]().s
+    return stores.store(name, design, class_, k)
 
 
 def parts():

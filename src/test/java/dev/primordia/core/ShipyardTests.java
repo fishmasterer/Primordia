@@ -507,8 +507,8 @@ public final class ShipyardTests {
         check("a module above the reactor's class is an error at that module", says(small, ALL, Code.CLASS)
                 && FlightCheck.of(small, ALL).stream().anyMatch(i -> i.code() == Code.CLASS && i.where().id().equals("gale_engine") && i.text().contains("class B")));
         check("but not for a ship that has it already", !codes(FlightCheck.of(small.withName("Again"), ALL, small, Aboard.NOTHING)).contains(Code.CLASS));
-        ShipLayout tall = DART.place(new Placed("truss", 2, 2, 2)).place(new Placed("truss", 2, 3, 2));
-        check("a class A ship three cells high is as high as it goes", says(tall, ALL, Code.OUTSIDE) && !codes(FlightCheck.of(tall.place(new Placed("twin_reactor", 2, 1, 2)), ALL)).contains(Code.OUTSIDE));
+        ShipLayout tall = DART.place(new Placed("truss", 2, 2, 2)).place(new Placed("truss", 2, 3, 2)).place(new Placed("truss", 2, 4, 2)).place(new Placed("truss", 2, 5, 2));
+        check("a class A ship five cells high is as high as it goes", says(tall, ALL, Code.OUTSIDE) && !codes(FlightCheck.of(tall.place(new Placed("twin_reactor", 2, 1, 2)), ALL)).contains(Code.OUTSIDE));
         check("what it has outside already is let be", !codes(FlightCheck.of(tall.withName("Again"), ALL, tall, Aboard.NOTHING)).contains(Code.OUTSIDE));
         check("a bigger reactor opens more points", Snap.points(DART.place(new Placed("twin_reactor", 2, 1, 2)), "truss", 0, false).stream().anyMatch(p -> p.z() < 0 || p.y() == 3 || p.z() == 7));
         check("cells before the first go into a code and back", ShipLayout.decode(c.encode()).orElseThrow().equals(c) && c.modules().stream().anyMatch(p -> p.x() == -1) && c.encode().contains("912"));
@@ -846,7 +846,7 @@ public final class ShipyardTests {
     // ---- building ---------------------------------------------------------------------------------------------
 
     static void snapping() {
-        check("an empty build space takes the first module anywhere", Snap.points(ShipLayout.empty("x"), "cockpit", 0, false).size() == 5 * 3 * 7);
+        check("an empty build space takes the first module anywhere", Snap.points(ShipLayout.empty("x"), "cockpit", 0, false).size() == 5 * 5 * 7);
         boolean good = true;
         for (String id : Modules.BUNDLED) for (Placed p : Snap.points(DART, id, 1, false))
             good &= ShipClass.A.holds(p.x(), p.y(), p.z()) && DART.at(p.x(), p.y(), p.z()).isEmpty() && !codes(FlightCheck.of(DART.place(p), ALL)).contains(Code.LOOSE);
@@ -1855,7 +1855,7 @@ public final class ShipyardTests {
 
     /** Class C grew to 9 across and 15 along: a warship and a flagship fit, and nothing about a ship from before is any different. */
     static void bigShips() {
-        check("class C is 9 by 5 by 15 about the same middle", ShipClass.C.wide == 9 && ShipClass.C.high == 5 && ShipClass.C.length == 15 && ShipClass.C.x0 == -2 && ShipClass.C.z0 == -4);
+        check("class C is 9 by 8 by 15 about the same middle", ShipClass.C.wide == 9 && ShipClass.C.high == 8 && ShipClass.C.length == 15 && ShipClass.C.x0 == -2 && ShipClass.C.z0 == -4);
         check("a plot's corner is where it always was", Rooms.CELL_X == -1 && Rooms.CELL_Z == -1 && Rooms.corner(1).equals(new Rooms.Corner(4, 64, 4)));
         // Every cell of the build space has a sign of its own, and the ones there were are written as they were.
         boolean good = true;
@@ -1919,11 +1919,11 @@ public final class ShipyardTests {
     static void counterparts() {
         ShipLayout l = ShipLayout.empty("Wayfarer");
         for (Object[] m : new Object[][]{{"finch_cockpit_1", 2, 1, 6}, {"dome_bunk_room", 2, 1, 4}, {"dome_bunk_room", 2, 1, 2}, {"pulseheart_reactor_1", 2, 1, 1}, {"slipstone_drive_1", 2, 1, 0},
-                {"gourd_cell_2", 1, 1, 2}, {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 1}, {"drawbridge_bay_door", 2, 0, 5},
+                {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 1}, {"drawbridge_bay_door", 2, 0, 5},
                 {"handclasp_collar", 2, 2, 4}, {"glance_ward_shield_1", 2, 2, 2}, {"dome_top_fins", 2, 2, 1}, {"dome_window", 2, 2, 5}, {"pannier_hold_1", 2, 0, 3}, {"pannier_hold_1", 2, 0, 2},
-                {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 1, 0, 2}, {"stilt_gear_1", 3, 0, 2}, {"stilt_gear_1", 2, 0, 4}})
+                {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 2, 0, 0}, {"stilt_gear_1", 2, 0, 1}, {"stilt_gear_1", 2, 0, 4}})
             l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
-        l = l.place(new Placed("pearl_engine_5", 3, 1, 1).mirrored());
+        l = l.place(new Placed("pearl_engine_5", 3, 1, 1).mirrored()).place(new Placed("gourd_cell_2", 3, 1, 2).mirrored());
         check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
         check("its collar on the roof has a hatch", Rooms.of(l).hatch() != null);
         wholeInside(l);

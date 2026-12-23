@@ -1,18 +1,26 @@
 {
   "kind": "structure",
   "name": "Lantern mid cap 1",
-  "description": "A flat lit cap for the middle of a roof, low or high.",
+  "description": "A roof piece with a rounded shoulder, plain or panelled.",
   "class": "A",
   "mass": 3,
   "line": "lantern_mid_cap",
   "gives": {"hull": 2},
   "cost": {"minecraft:iron_ingot": 2},
-  "join": ["front", "back", "down"],
+  "join": ["front", "back", "down", "left"],
   "skin": {"hull": "CED4E2", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},
   "boxes": [
-    [0.3, 0.0, 0.0, 15.7, 9.1, 16.0, "hull"],
-    [0.0, 1.0, 1.0, 16.0, 2.0, 15.0, "glow"],
-    [3.2, 9.1, 1.5, 4.2, 9.45, 14.5, "trim"],
-    [11.8, 9.1, 1.5, 12.8, 9.45, 14.5, "trim"]
+    [0, 0.0, 0, 15.9, 5.49, 16, "hull"],
+    [0, 5.49, 0, 15.5, 9.14, 16, "hull"],
+    [0, 9.14, 0, 14.4, 12.34, 16, "hull"],
+    [0, 12.34, 0, 12.8, 14.4, 16, "hull"],
+    [0, 14.4, 0, 10.6, 16.0, 16, "hull"],
+    [0, 15.73, 3.2, 10.4, 16.23, 3.44, "engine"],
+    [15.8, 0.46, 3.2, 16.04, 5.03, 3.44, "engine"],
+    [0, 15.73, 7.8, 10.4, 16.23, 8.04, "engine"],
+    [15.8, 0.46, 7.8, 16.04, 5.03, 8.04, "engine"],
+    [0, 15.73, 12.4, 10.4, 16.23, 12.64, "engine"],
+    [15.8, 0.46, 12.4, 16.04, 5.03, 12.64, "engine"],
+    [15.8, 2.29, 0.6, 16.1, 3.02, 15.4, "trim"]
   ]
 }
