@@ -1,0 +1,39 @@
+{
+  "kind": "drive",
+  "name": "Heart drive",
+  "description": "Level 5: hops furthest of all, and further than any other in the Gloam's space. Carries 2 energy of its own.",
+  "class": "A",
+  "mass": 50,
+  "power": 2,
+  "gives": {
+    "hull": 4,
+    "ring": 5,
+    "energy": 2
+  },
+  "cost": {
+    "minecraft:ender_eye": 8,
+    "minecraft:netherite_ingot": 1,
+    "primordia:frostclove": 8,
+    "primordia:skyanise": 8
+  },
+  "unlock": "ring5",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [3.5, 3.5, 0.5, 12.5, 12.5, 15.5, "core"],
+    [1.5, 1.5, 2.5, 14.5, 14.5, 4.5, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [1, 1, 7, 15, 15, 9, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}, {"do": "spin", "on": "spool", "to": -32}],
+    [1.5, 1.5, 11.5, 14.5, 14.5, 13.5, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [2.5, 2.5, 0, 13.5, 13.5, 1.5, "trim"],
+    [2.5, 2.5, 14.5, 13.5, 13.5, 16, "trim"],
+    [2, 6, 1.5, 3.5, 10, 14.5, "engine"],
+    [12.5, 6, 1.5, 14, 10, 14.5, "engine"],
+    [6, 14, 5, 10, 16, 11, "core"]
+  ],
+  "joints": [
+    {"side": ["back"], "with": "open", "boxes": [
+      [4.5, 4.5, -0.5, 11.5, 11.5, 0, "engine"],
+      [5.5, 7.25, -0.75, 10.5, 8.75, -0.5, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}]
+    ]}
+  ]
+}

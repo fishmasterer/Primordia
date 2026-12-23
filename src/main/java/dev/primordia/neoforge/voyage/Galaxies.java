@@ -122,7 +122,7 @@ public final class Galaxies {
     /** Whether this pilot's ship makes the hop from a star to a planet's. */
     public static boolean reaches(ServerPlayer p, Star from, Planet planet) {
         Star to = galaxy(p.server).role(planet.starRole());
-        return from.distance(to) <= galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p));
+        return from.distance(to) <= galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p), Jumps.drive(p));
     }
 
     // ---- hopping and charting ---------------------------------------------------------------------------------
@@ -150,7 +150,7 @@ public final class Galaxies {
         Voyage.Data v = Voyage.Data.get(p.server);
         Optional<ShipRecord> rec = Voyage.flown(p);
         Star from = at(p), to = galaxy(p.server).star(address).orElse(null);
-        double reach = to == null ? 0 : galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p));
+        double reach = to == null ? 0 : galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p), Jumps.drive(p));
         Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
                 ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,
                 known(p).getOrDefault(address, Charting.State.UNKNOWN), reach, rec.map(ShipRecord::fuel).orElse(0));
@@ -314,8 +314,6 @@ public final class Galaxies {
         t.putInt("Reach", (int) DriveRange.of(3));
         t.putString("Design", dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).encode());
         t.putString("Here", PlanetRules.HOME);
-        t.putInt("Waymarks", 3);
-        t.putInt("WaymarksNeeded", 5);
         CompoundTag cover = new CompoundTag();
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), e.getValue().hazards().size() > 1 ? 0.5 : 1);
         t.put("Cover", cover);

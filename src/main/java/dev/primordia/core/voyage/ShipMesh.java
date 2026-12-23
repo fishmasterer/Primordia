@@ -811,6 +811,12 @@ public final class ShipMesh {
                 raw(b, -4, 5, -9, 4, 12, -8, Mat.GLOW);
                 raw(b, -1, 13, -5, 1, 15, -3, Mat.CORE);
             }
+            case RIFT_DRIVE, HEART_DRIVE -> {
+                raw(b, -5, 4, -9, 5, 13, 0, Mat.ENGINE);
+                for (int z = -8; z <= -2; z += 3) raw(b, -6, 5, z, 6, 12, z + 1, Mat.TRIM);
+                raw(b, -4, 5, -10, 4, 12, -9, Mat.GLOW);
+                raw(b, -1, 13, -7, 1, p == ShipPart.HEART_DRIVE ? 16 : 14, -2, Mat.CORE);
+            }
             case LONG_TANK -> {
                 rawPair(b, 2, 3, -6, 5, 6, 6, Mat.TRIM);
                 rawPair(b, 2.5f, 3.5f, 6, 4.5f, 5.5f, 8, Mat.ENGINE);
