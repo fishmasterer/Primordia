@@ -1612,6 +1612,11 @@ public class ShipEntity extends LivingEntity {
 
     // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
 
+    /** Its plot in the ships' world, or 0, for tests. */
+    public int forTestsPlot() {
+        return ShipTools.record(this).map(dev.primordia.core.voyage.ShipRecord::plot).orElse(0);
+    }
+
     /** Adrift (B1 step 4): only an AI ship can be. A player's ship never is. */
     public boolean adrift() {
         return false;

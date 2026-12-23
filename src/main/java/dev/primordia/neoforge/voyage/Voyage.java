@@ -1086,6 +1086,11 @@ public final class Voyage {
         }
 
         /** The ship a player has out. */
+        /** The plots of players' ships, for tests. */
+        public java.util.Set<Integer> forTestsPlots() {
+            return java.util.Set.copyOf(plots.keySet());
+        }
+
         public Optional<ShipRecord> ship(UUID player) {
             return Optional.ofNullable(ships.get(player));
         }
