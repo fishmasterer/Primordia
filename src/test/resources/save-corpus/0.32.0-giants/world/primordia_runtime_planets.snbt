@@ -1,0 +1,294 @@
+{
+    DataVersion: 4,
+    planets: [
+        {
+            character: {
+                day: {
+                    length: 32000,
+                    spin: "dusk"
+                },
+                ecology: "night",
+                giant: 1b,
+                grade: "rich",
+                people: {
+                    body: "ape",
+                    coat: 5,
+                    places: [
+                        {
+                            nation: 1,
+                            size: 16,
+                            turn: 2,
+                            x: 240,
+                            z: -180
+                        },
+                        {
+                            size: 16,
+                            x: -310,
+                            z: 90
+                        }
+                    ],
+                    seed: 81234567890L
+                },
+                sky: {
+                    giant: {
+                        bands: 13408614,
+                        colour: 15251019,
+                        size: 0.7d
+                    },
+                    moons: [
+                        {
+                            colour: 13421772,
+                            days: 8,
+                            size: 0.6d
+                        },
+                        {
+                            colour: 11184810,
+                            days: 21,
+                            size: 1.3d
+                        }
+                    ],
+                    ring: {
+                        colour: 14540253,
+                        kind: "thin",
+                        tilt: 18
+                    },
+                    second_sun: 1b
+                },
+                tech: "tribe",
+                weather: {
+                    aurora: 1b,
+                    kind: "snow",
+                    share: 0.35d
+                }
+            },
+            archetype: "cratered_moon",
+            fluid: "minecraft:air",
+            fog_color: 1052696,
+            gravity: 0.3d,
+            ground: {
+                height: 76.0d,
+                hills: 5.0d,
+                rough: 0.25d,
+                swell: 22.0d
+            },
+            hazards: [
+                "no_air"
+            ],
+            id: "primordia:galaxy/gametest-kindle6896/0",
+            name: "Test Moon",
+            palette: {
+                rock: "minecraft:andesite",
+                surface: "minecraft:tuff",
+                under: "minecraft:smooth_basalt"
+            },
+            script: {
+                layers: [
+                    {
+                        bias: 1.4d,
+                        cell: 640,
+                        chance: 0.6d,
+                        kind: "crater",
+                        max_radius: 230.0d,
+                        max_relief: 38.0d,
+                        min_radius: 110.0d,
+                        name: "basins",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.9d,
+                                depth: 3,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:diorite",
+                                cover: 0.7d,
+                                depth: 2,
+                                zone: "rim"
+                            }
+                        ],
+                        relief: 0.18d,
+                        wobble: 0.08d
+                    },
+                    {
+                        bias: 2.0d,
+                        cell: 144,
+                        chance: 0.75d,
+                        kind: "crater",
+                        max_radius: 58.0d,
+                        max_relief: 18.0d,
+                        min_radius: 16.0d,
+                        name: "craters",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.8d,
+                                depth: 2,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.85d,
+                                depth: 2,
+                                zone: "rim"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.45d,
+                                zone: "skirt"
+                            }
+                        ],
+                        relief: 0.34d,
+                        wobble: 0.06d
+                    },
+                    {
+                        bias: 1.3d,
+                        cell: 40,
+                        chance: 0.6d,
+                        field: 0.2d,
+                        field_scale: 300,
+                        kind: "spire",
+                        max_radius: 13.0d,
+                        max_relief: 58.0d,
+                        min_radius: 7.0d,
+                        name: "spires",
+                        paints: [
+                            {
+                                block: "minecraft:diorite",
+                                depth: 60,
+                                zone: "top"
+                            }
+                        ],
+                        relief: 4.2d
+                    }
+                ],
+                pads: [
+                    {
+                        ease: 28,
+                        min_y: 40,
+                        radius: 16,
+                        x: 0,
+                        z: 0
+                    }
+                ]
+            },
+            sea_level: -64,
+            seed: 61L,
+            sky_color: 0
+        },
+        {
+            archetype: "cratered_moon",
+            fluid: "minecraft:air",
+            fog_color: 1052696,
+            gravity: 0.3d,
+            ground: {
+                height: 76.0d,
+                hills: 5.0d,
+                rough: 0.25d,
+                swell: 22.0d
+            },
+            hazards: [
+                "no_air"
+            ],
+            id: "primordia:galaxy/gametest-kindle26896/0",
+            name: "Test Moon",
+            palette: {
+                rock: "minecraft:andesite",
+                surface: "minecraft:tuff",
+                under: "minecraft:smooth_basalt"
+            },
+            script: {
+                layers: [
+                    {
+                        bias: 1.4d,
+                        cell: 640,
+                        chance: 0.6d,
+                        kind: "crater",
+                        max_radius: 230.0d,
+                        max_relief: 38.0d,
+                        min_radius: 110.0d,
+                        name: "basins",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.9d,
+                                depth: 3,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:diorite",
+                                cover: 0.7d,
+                                depth: 2,
+                                zone: "rim"
+                            }
+                        ],
+                        relief: 0.18d,
+                        wobble: 0.08d
+                    },
+                    {
+                        bias: 2.0d,
+                        cell: 144,
+                        chance: 0.75d,
+                        kind: "crater",
+                        max_radius: 58.0d,
+                        max_relief: 18.0d,
+                        min_radius: 16.0d,
+                        name: "craters",
+                        paints: [
+                            {
+                                block: "minecraft:smooth_basalt",
+                                cover: 0.8d,
+                                depth: 2,
+                                zone: "floor"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.85d,
+                                depth: 2,
+                                zone: "rim"
+                            },
+                            {
+                                block: "minecraft:calcite",
+                                cover: 0.45d,
+                                zone: "skirt"
+                            }
+                        ],
+                        relief: 0.34d,
+                        wobble: 0.06d
+                    },
+                    {
+                        bias: 1.3d,
+                        cell: 40,
+                        chance: 0.6d,
+                        field: 0.2d,
+                        field_scale: 300,
+                        kind: "spire",
+                        max_radius: 13.0d,
+                        max_relief: 58.0d,
+                        min_radius: 7.0d,
+                        name: "spires",
+                        paints: [
+                            {
+                                block: "minecraft:diorite",
+                                depth: 60,
+                                zone: "top"
+                            }
+                        ],
+                        relief: 4.2d
+                    }
+                ],
+                pads: [
+                    {
+                        ease: 28,
+                        min_y: 40,
+                        radius: 16,
+                        x: 0,
+                        z: 0
+                    }
+                ]
+            },
+            sea_level: -64,
+            seed: 62L,
+            sky_color: 0
+        }
+    ]
+}

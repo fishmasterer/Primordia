@@ -71,6 +71,7 @@ final class PlanetDresser {
 
     void dress() {
         ground();
+        tracks();
         for (int cx = chunkX - 1; cx <= chunkX + 1; cx++) for (int cz = chunkZ - 1; cz <= chunkZ + 1; cz++) {
             boolean own = cx == chunkX && cz == chunkZ;
             dress.things(cx, cz, ground, (thing, x, z, size, seed) -> {
@@ -113,6 +114,19 @@ final class PlanetDresser {
                 sign.loadCustomOnly(tag, level.registryAccess());
             }
         });
+    }
+
+    /** The prints of the giant that walks this planet: what lies under the ground shows where it has trodden. */
+    private void tracks() {
+        if (recipe == null) return;
+        for (int[] p : dev.primordia.core.wild.GiantLoop.tracks(recipe, chunkX, chunkZ)) {
+            int top = tops[(p[0] & 15) << 4 | p[1] & 15];
+            BlockState there = level.getBlockState(pos.set(p[0], top, p[1]));
+            if (there.isAir() || !there.getFluidState().isEmpty() || there.is(Blocks.BEDROCK) || !level.getFluidState(pos.set(p[0], top + 1, p[1])).isEmpty()) continue;
+            DressingField.Surface s = dress.surface(p[0], p[1], top + 1, 0);
+            String under = s.under().isEmpty() || s.under().equals(Dressing.BANDS) || s.under().equals(s.top()) ? recipe.palette().rock() : s.under();
+            level.setBlock(pos.set(p[0], top, p[1]), state(under), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** Whether a spot is within a site, or {@code more} blocks of one. */
@@ -268,6 +282,11 @@ final class PlanetDresser {
     private void sprout(Thing thing, int x, int z) {
         BlockState plant = state(thing.body());
         pos.set(x, tops[(x & 15) << 4 | z & 15] + 1, z);
-        if (level.getBlockState(pos).isAir() && plant.canSurvive(level, pos)) level.setBlock(pos, plant, Block.UPDATE_CLIENTS);
+        if (!level.getBlockState(pos).isAir() || !plant.canSurvive(level, pos)) return;
+        if (!plant.hasProperty(net.minecraft.world.level.block.DoublePlantBlock.HALF)) {
+            level.setBlock(pos, plant, Block.UPDATE_CLIENTS);
+        } else if (level.getBlockState(pos.above()).isAir()) {
+            net.minecraft.world.level.block.DoublePlantBlock.placeAt(level, plant, pos.immutable(), Block.UPDATE_CLIENTS);
+        }
     }
 }
