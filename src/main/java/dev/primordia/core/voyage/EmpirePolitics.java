@@ -61,8 +61,7 @@ public final class EmpirePolitics {
     public static List<Event> wars(RelationLedger ledger, Map<String, Empire> empires, Map<String, String> owners, Set<String> awake,
                                    ToIntFunction<String> strength, long day, long seed, long now, long dayTicks) {
         List<Event> out = new ArrayList<>();
-        List<String> ids = new ArrayList<>(empires.keySet());
-        ids.sort(null);
+        List<String> ids = dealing(ledger, empires.keySet(), awake);
         for (int i = 0; i < ids.size(); i++) for (int j = i + 1; j < ids.size(); j++) {
             String a = ids.get(i), b = ids.get(j);
             Empire ea = empires.get(a), eb = empires.get(b);
@@ -91,6 +90,21 @@ public final class EmpirePolitics {
                 out.add(new Event(Kind.POST_TAKEN, winner, loser, planet, day));
             }
         }
+        return out;
+    }
+
+    /**
+     * The empires a dawn has to look at, in order: all of the core's, and of the Reach's thousands only those awake and
+     * those somebody awake has met. The rest have no quarrel that could move while nobody is near.
+     */
+    public static List<String> dealing(RelationLedger ledger, Set<String> all, Set<String> awake) {
+        List<String> out = new ArrayList<>(all);
+        if (awake != null) {
+            Set<String> met = new java.util.HashSet<>(awake);
+            for (String a : awake) ledger.relationsOf(Empire.side(a)).keySet().forEach(s -> { if (s.is(Empire.SIDE)) met.add(Empire.idOf(s)); });
+            out.removeIf(id -> id.startsWith(dev.primordia.core.galaxy.EmpireGen.REACH) && !met.contains(id));
+        }
+        out.sort(null);
         return out;
     }
 

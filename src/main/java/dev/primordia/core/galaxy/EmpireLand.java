@@ -82,12 +82,27 @@ public final class EmpireLand {
     /** The pairs of empires that have dealings ({@link EmpirePolitics#pair}): the written ones, and any whose stars are in reach of each other. */
     public static Set<String> neighbours(Galaxy g, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land) {
         Set<String> out = new HashSet<>();
-        for (EmpireGen.Realm a : realms.values()) for (EmpireGen.Realm b : realms.values())
-            if (a.id().compareTo(b.id()) < 0 && a.people() == 0 && b.people() == 0) out.add(EmpirePolitics.pair(a.id(), b.id()));
-        for (var x : land.entrySet()) for (var y : land.entrySet())
-            if (x.getKey() < y.getKey() && !x.getValue().equals(y.getValue()) && realms.containsKey(x.getValue()) && realms.containsKey(y.getValue())
-                    && g.stars().get(x.getKey()).distance(g.stars().get(y.getKey())) <= REACH) out.add(EmpirePolitics.pair(x.getValue(), y.getValue()));
+        List<String> written = realms.values().stream().filter(r -> r.people() == 0).map(EmpireGen.Realm::id).toList();
+        for (String a : written) for (String b : written) if (a.compareTo(b) < 0) out.add(EmpirePolitics.pair(a, b));
+        land.forEach((star, holder) -> { if (realms.containsKey(holder)) beside(g, realms, land, star, holder, out); });
         return out;
+    }
+
+    /** {@link #neighbours(Galaxy, Map, Map)}, only the pairs one empire is in. */
+    public static Set<String> neighbours(Galaxy g, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, String of) {
+        Set<String> out = new HashSet<>();
+        EmpireGen.Realm self = realms.get(of);
+        if (self == null) return out;
+        if (self.people() == 0) realms.values().forEach(r -> { if (r.people() == 0 && !r.id().equals(of)) out.add(EmpirePolitics.pair(of, r.id())); });
+        for (int star : of(land, of)) beside(g, realms, land, star, of, out);
+        return out;
+    }
+
+    private static void beside(Galaxy g, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, int star, String holder, Set<String> out) {
+        for (Star s : g.near(g.stars().get(star), REACH)) {
+            String other = land.get(s.address());
+            if (other != null && !other.equals(holder) && realms.containsKey(other)) out.add(EmpirePolitics.pair(holder, other));
+        }
     }
 
     /** The star of {@code from}'s nearest to a place, its home star aside. */
@@ -107,7 +122,7 @@ public final class EmpireLand {
     public static List<EmpirePolitics.Event> wars(Galaxy g, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, RelationLedger ledger,
                                                   Set<String> awake, ToIntFunction<String> strength, long day, long seed, long now, long dayTicks) {
         List<EmpirePolitics.Event> out = new ArrayList<>();
-        List<String> ids = new ArrayList<>(new TreeMap<>(realms).keySet());
+        List<String> ids = EmpirePolitics.dealing(ledger, realms.keySet(), awake);
         for (int i = 0; i < ids.size(); i++) for (int j = i + 1; j < ids.size(); j++) {
             String a = ids.get(i), b = ids.get(j);
             if (awake != null && !awake.contains(a) && !awake.contains(b)) continue;

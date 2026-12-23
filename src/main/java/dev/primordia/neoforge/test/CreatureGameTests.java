@@ -345,7 +345,8 @@ public final class CreatureGameTests {
         CreatureEntity c = starterFor(helper, owner);
         Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         z.hurt(helper.getLevel().damageSources().mobAttack(c), 1000);
-        int expected = DnaRewards.kill(20, true, true);
+        // Hunting pays more at night, and what ran before this decides the hour.
+        int expected = dev.primordia.core.progress.Instincts.atNight(DnaRewards.kill(20, true, true), dev.primordia.neoforge.progress.DailyInstincts.night(owner));
         helper.assertTrue(Evolution.get(owner).dna() == expected,
                 "Zombie kill should pay " + expected + ", DNA is " + Evolution.get(owner).dna());
         helper.succeed();

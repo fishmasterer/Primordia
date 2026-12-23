@@ -46,19 +46,20 @@ public final class Galaxy {
     private final List<Star> stars;
     private final StarGrid grid;
     private final Galaxy core;
-    private final int shells;
+    /** The address of each shell's first star, and after the last shell the number of stars. */
+    private final List<Integer> shells;
     private final double extent;
 
     private Galaxy(int size, double radius, List<Star> stars) {
-        this(size, radius, List.copyOf(stars), null, 0);
+        this(size, radius, List.copyOf(stars), null, List.of(stars.size()));
     }
 
-    private Galaxy(int size, double radius, List<Star> stars, Galaxy core, int shells) {
+    private Galaxy(int size, double radius, List<Star> stars, Galaxy core, List<Integer> shells) {
         this.size = size;
         this.radius = radius;
         this.stars = stars;
         this.core = core == null ? this : core;
-        this.shells = shells;
+        this.shells = List.copyOf(shells);
         grid = new StarGrid(stars);
         extent = core == null ? radius : Math.max(radius, stars.stream().mapToDouble(s -> Math.hypot(s.x(), s.y())).max().orElse(radius));
     }
@@ -76,7 +77,10 @@ public final class Galaxy {
     public Galaxy core() { return core; }
 
     /** How many shells of the {@link Reach} there are; 0 for a galaxy that is only its core. */
-    public int shells() { return shells; }
+    public int shells() { return shells.size() - 1; }
+
+    /** The stars of one shell of the Reach, from 0, in order of address. */
+    public List<Star> shell(int shell) { return stars.subList(shells.get(shell), shells.get(shell + 1)); }
 
     /** The stars within this far of a place, in order of address. */
     public List<Star> near(double x, double y, double far) { return grid.near(x, y, far); }
@@ -118,7 +122,7 @@ public final class Galaxy {
     }
 
     private Galaxy(Galaxy core, Reach.Made reach) {
-        this(reach.stars().size(), core.radius, List.copyOf(reach.stars()), core, reach.shells());
+        this(reach.stars().size(), core.radius, List.copyOf(reach.stars()), core, reach.from());
     }
 
     /** The core alone. */
