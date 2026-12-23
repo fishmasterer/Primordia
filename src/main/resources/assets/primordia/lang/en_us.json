@@ -3754,7 +3754,7 @@
   "primordia.ui.voyage.chart.title": "Galaxy Map",
   "primordia.ui.voyage.chart.jump": "Jump",
   "primordia.ui.voyage.chart.stay": "Stay",
-  "primordia.ui.voyage.chart.read_only": "Set course at the helm",
+  "primordia.ui.voyage.chart.read_only": "Helm only",
   "primordia.ui.voyage.chart.home": "Home",
   "primordia.ui.voyage.chart.home_blurb": "Your world and your Launch Pad. Going home is always free.",
   "primordia.ui.voyage.chart.fuel": "Energy",

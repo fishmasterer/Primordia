@@ -1,0 +1,148 @@
+{
+    DataVersion: 6,
+    Boards: {},
+    Contacts: {},
+    Dealt: {},
+    Demands: {},
+    Embassies: [],
+    Land: {},
+    Lent: [],
+    Memories: {
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:gloam": {
+            Fit: 0,
+            Rows: [],
+            Synced: -100
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:korrund": {
+            Fit: 0,
+            Rows: [],
+            Synced: -10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:lumen": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_1": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_10": {
+            Fit: 4,
+            Rows: [],
+            Synced: 9
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_11": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_12": {
+            Fit: 0,
+            Rows: [],
+            Synced: 10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_13": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_14": {
+            Fit: 0,
+            Rows: [],
+            Synced: -10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_15": {
+            Fit: 0,
+            Rows: [],
+            Synced: 5
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_16": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_17": {
+            Fit: 0,
+            Rows: [],
+            Synced: 10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_18": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_19": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_2": {
+            Fit: 4,
+            Rows: [],
+            Synced: 9
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_20": {
+            Fit: 0,
+            Rows: [],
+            Synced: -10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_21": {
+            Fit: 4,
+            Rows: [],
+            Synced: 9
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_3": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_4": {
+            Fit: 0,
+            Rows: [],
+            Synced: 10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_5": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_6": {
+            Fit: 0,
+            Rows: [],
+            Synced: -10
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_7": {
+            Fit: 0,
+            Rows: [],
+            Synced: 5
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_8": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:realm_9": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:tessellate": {
+            Fit: 0,
+            Rows: [],
+            Synced: 0
+        },
+        "42ac57f0-3299-4676-aa7e-c88a9f2bae8a|primordia:vashti": {
+            Fit: 0,
+            Rows: [],
+            Synced: 10
+        }
+    },
+    Offers: {},
+    Pacts: {},
+    Raided: {},
+    ShipLost: {},
+    StarGifts: [],
+    Wins: {}
+}
