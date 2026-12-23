@@ -1,0 +1,24 @@
+{
+  "kind": "cabin",
+  "name": "Dome quarters",
+  "description": "The ship's home in a round white shell: the Ship's Nest and two bunks.",
+  "class": "A",
+  "mass": 20,
+  "power": 1,
+  "gives": {"hull": 4},
+  "cost": {"minecraft:white_wool": 6, "minecraft:oak_planks": 8, "minecraft:glass": 2},
+  "room": "quarters",
+  "unlock": "rank2",
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [3.5, 0.5, 0.0, 12.5, 15.5, 16.0, "hull"],
+    [0.5, 3.5, 0.0, 3.5, 12.5, 16.0, "hull"],
+    [12.5, 3.5, 0.0, 15.5, 12.5, 16.0, "hull"],
+    [0.0, 6.5, 3.0, 0.5, 10.5, 8.0, "glass"],
+    [15.5, 6.5, 3.0, 16.0, 10.5, 8.0, "glass"],
+    [-0.2, 5.5, 2.5, 0.3, 6.5, 8.5, "trim"],
+    [15.7, 5.5, 2.5, 16.2, 6.5, 8.5, "trim"],
+    [4.0, 15.5, 2.0, 12.0, 16.0, 14.0, "trim"]
+  ]
+}

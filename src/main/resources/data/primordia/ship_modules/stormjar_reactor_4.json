@@ -9,16 +9,17 @@
   "cost": {"minecraft:iron_ingot": 10, "minecraft:copper_ingot": 10, "minecraft:diamond": 4, "minecraft:lightning_rod": 2},
   "unlock": "rank8",
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "size": [1, 1, 2],
+  "join": ["front", "back", "up", "down"],
   "skin": {"hull": "E2E0D4", "trim": "4A6AB0", "engine": "3E4458", "glow": "9AB8FF"},
   "boxes": [
-    [1.5, 1.5, 1.5, 14.5, 12, 14.5, "engine"],
-    [3, 12, 3, 13, 14, 13, "trim"],
-    [5, 14, 5, 11, 15.8, 11, "hull"],
-    [14.5, 3.5, 4, 15.2, 10.5, 12, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
-    [0.8, 3.5, 4, 1.5, 10.5, 12, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
-    [4, 3.5, 14.5, 12, 10.5, 15.2, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
-    [1, 0, 1, 15, 1.5, 15, "trim"]
+    [1.5, 1.5, 1.5, 14.5, 12, 30.5, "engine"],
+    [3, 12, 3, 13, 14, 29, "trim"],
+    [5, 14, 5, 11, 15.8, 27, "hull"],
+    [14.5, 3.5, 4, 15.2, 10.5, 28, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [0.8, 3.5, 4, 1.5, 10.5, 28, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [4, 3.5, 30.5, 12, 10.5, 31.2, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [1, 0, 1, 15, 1.5, 31, "trim"]
   ],
   "joints": [
     {"side": ["up"], "with": "joined", "hide": [2]},

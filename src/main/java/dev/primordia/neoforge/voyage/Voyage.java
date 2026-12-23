@@ -254,7 +254,7 @@ public final class Voyage {
         r.playToClient(dev.primordia.neoforge.worldgen.PlanetAir.TYPE, dev.primordia.neoforge.worldgen.PlanetAir.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkies.arrive(msg)));
         r.playToClient(VoyagePayloads.Exposure.TYPE, VoyagePayloads.Exposure.STREAM_CODEC,
-                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.exposure(msg)));
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.HazardHud.exposure(msg)));
         r.playToClient(VoyagePayloads.KilnScene.TYPE, VoyagePayloads.KilnScene.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kilnScene(msg)));
         r.playToClient(VoyagePayloads.PlanetPages.TYPE, VoyagePayloads.PlanetPages.STREAM_CODEC,
@@ -676,6 +676,7 @@ public final class Voyage {
         Optional<ShipRecord> rec = d.ship(owner);
         Optional<ShipLayout> wanted = ShipLayout.decode(code);
         boolean mine = owner.equals(p.getUUID());
+        if (code.length() > ShipLayout.MAX_CODE) Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.too_much");
         if (wanted.isEmpty() || !atPad(p, pos) || !mine && (fresh || !Hangars.mayRebuild(p, owner))) return false;
         if (d.jobs.containsKey(owner)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.being_built");
@@ -711,7 +712,7 @@ public final class Voyage {
             Notify.bar(p, Notify.Tone.DANGER, inside.get());
             return false;
         }
-        if (Decks.refused(p, pos, to.shipClass())) return false;
+        if (Decks.refused(p, pos, to)) return false;
         if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
         if (!DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()))) return false;
         Walks.built(p.server, owner); // a plan from Walk mode is done with
@@ -742,7 +743,7 @@ public final class Voyage {
             return false;
         }
         if (refused(p, FlightCheck.of(to, found(p), ShipLayout.empty(to.name()), FlightCheck.Aboard.NOTHING))) return false;
-        if (Decks.refused(p, pos, to.shipClass())) return false;
+        if (Decks.refused(p, pos, to)) return false;
         return DryDock.start(p, p.serverLevel(), pos, p.getUUID(), dev.primordia.core.voyage.ship.ShipJob.fresh(to, p.getUUID()));
     }
 

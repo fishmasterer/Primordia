@@ -26,6 +26,14 @@ public final class DeckRules {
         return side(c) / 2;
     }
 
+    /** Blocks from the pad that have to be clear for a ship that reaches further than class C did before it grew: it stands out over its deck. */
+    public static final int FAR = ShipClass.C.length * ShipLayout.PIXELS / 16 / 2 + 1;
+
+    /** Whether a ship is one of those. */
+    public static boolean far(ShipLayout l) {
+        return l.modules().stream().flatMap(p -> p.cells().stream()).anyMatch(c -> ShipClass.far(c.x(), c.z()));
+    }
+
     /** Plates in a deck; the pad is its middle. */
     public static int plates(ShipClass c) {
         return side(c) * side(c) - 1;
@@ -92,8 +100,10 @@ public final class DeckRules {
         return "Landing deck: " + s.missing + (s.missing == 1 ? " plate" : " plates") + " missing.";
     }
 
-    /** What a class asks for, for the line under it. */
-    public static String why(ShipClass c) {
+    /** What a ship asks for, for the line under it. */
+    public static String why(ShipLayout l) {
+        ShipClass c = l.shipClass();
+        if (far(l)) return "A ship this big is built over " + side(c) + " by " + side(c) + " blocks of deck plates, with " + (2 * FAR + 1) + " by " + (2 * FAR + 1) + " blocks clear round it.";
         return "Class " + c + " is built over " + side(c) + " by " + side(c) + " blocks of deck plates.";
     }
 }

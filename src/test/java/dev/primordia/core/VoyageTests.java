@@ -17,6 +17,7 @@ import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Hazard;
+import dev.primordia.core.voyage.HazardSense;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Outpost;
@@ -88,6 +89,7 @@ public final class VoyageTests {
         flight();
         jumps();
         hazards();
+        hazardSense();
         drives();
         edges();
         voids();
@@ -262,6 +264,31 @@ public final class VoyageTests {
         check("the meter never goes past full", near(PlanetRules.expose(1, 0, false), 1));
         check("a full meter hurts every other second", PlanetRules.hurts(1, 4) && !PlanetRules.hurts(1, 5) && !PlanetRules.hurts(0.9, 4));
         check("every hazard has an id", java.util.Arrays.stream(Hazard.values()).allMatch(h -> Hazard.byId(h.id).isPresent()));
+    }
+
+    /** What the HUD makes of the meter, and that every hazard has its words and pictures. */
+    static void hazardSense() {
+        check("an empty meter leaves every mark whole", HazardSense.mark(0, 0) == HazardSense.Mark.WHOLE && HazardSense.mark(0, 9) == HazardSense.Mark.WHOLE);
+        check("a full one leaves none", HazardSense.mark(1, 0) == HazardSense.Mark.SPENT);
+        check("a mark fails before it goes", HazardSense.mark(0.02, 9) == HazardSense.Mark.WHOLE && HazardSense.mark(0.07, 9) == HazardSense.Mark.GOING
+                && HazardSense.mark(0.1, 9) == HazardSense.Mark.SPENT && HazardSense.mark(0.1, 8) == HazardSense.Mark.WHOLE);
+        check("filling starts, then fails, then is gone", HazardSense.feel(null, 0, 0.02) == HazardSense.Feel.STARTED
+                && HazardSense.feel(HazardSense.Feel.STARTED, 0.49, 0.5) == HazardSense.Feel.FAILING && HazardSense.feel(HazardSense.Feel.FAILING, 0.99, 1) == HazardSense.Feel.GONE);
+        check("shelter eases it until it is over", HazardSense.feel(HazardSense.Feel.GONE, 1, 0.8) == HazardSense.Feel.EASING && HazardSense.feel(HazardSense.Feel.EASING, 0.1, 0) == null);
+        check("a still meter keeps its word", HazardSense.feel(HazardSense.Feel.EASING, 0.4, 0.4) == HazardSense.Feel.EASING);
+        check("the seconds left are the meter's own", HazardSense.secondsLeft(29 / 60.0, 0.5) == 30 && HazardSense.secondsLeft(0.5, 0.4) == -1 && HazardSense.secondsLeft(1, 1) == -1);
+        check("the edge waits, then only grows", HazardSense.edge(0.2) == 0 && HazardSense.edge(0.5) > 0 && HazardSense.edge(1) > HazardSense.edge(0.8) && HazardSense.edge(1) < 1);
+        String lang = "";
+        try { lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json")); }
+        catch (java.io.IOException e) { check("lang file readable", false); }
+        var art = java.nio.file.Path.of("src/main/resources/assets/primordia/textures");
+        for (Hazard h : Hazard.values()) {
+            boolean words = lang.contains("\"primordia.msg.voyage.hazard.half." + h.id + "\""), pictures = java.nio.file.Files.exists(art.resolve("misc/hazard_" + h.id + ".png"));
+            for (var f : HazardSense.Feel.values()) words &= lang.contains("\"primordia.ui.voyage.hazard." + h.id + "." + f.id + "\"");
+            for (var k : HazardSense.Mark.values()) pictures &= java.nio.file.Files.exists(art.resolve("gui/sprites/tidepool/icon_hazard_" + h.id + k.suffix + ".png"));
+            check(h.id + " has its words", words);
+            check(h.id + " has its pictures", pictures);
+        }
     }
 
     static void edges() {

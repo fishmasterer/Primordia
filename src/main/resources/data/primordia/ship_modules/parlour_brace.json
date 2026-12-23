@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Parlour brace",
+  "description": "A strut that holds two parts a cell apart.",
+  "class": "A",
+  "mass": 7,
+  "gives": {"hull": 4},
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["left", "right", "up", "down"],
+  "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
+  "boxes": [
+    [0.0, 5.0, 4.5, 16.0, 11.0, 11.5, "trim"],
+    [4.5, 0.0, 3.5, 11.5, 16.0, 12.5, "hull"],
+    [3.5, 3.0, 2.5, 12.5, 13.0, 13.5, "hull"],
+    [5.0, 4.5, 13.5, 11.0, 11.5, 14.0, "glass"],
+    [5.0, 4.5, 2.0, 11.0, 11.5, 2.5, "glass"],
+    [4.0, 1.5, 3.0, 12.0, 2.5, 13.0, "trim"],
+    [4.0, 13.5, 3.0, 12.0, 14.5, 13.0, "trim"]
+  ]
+}

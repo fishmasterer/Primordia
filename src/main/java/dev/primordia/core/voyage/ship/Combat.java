@@ -108,6 +108,11 @@ public final class Combat {
     /** Ticks a target must stay near the crosshair before a missile locks and goes. */
     public static final int LOCK_TICKS = 40;
 
+    /** As above on a ship that takes this many hundredths of the time to lock onto. */
+    public static int lockTicks(int lock) {
+        return LOCK_TICKS * Math.max(100, lock) / 100;
+    }
+
     // ---- turrets ----------------------------------------------------------------------------------------------
 
     /**
@@ -169,6 +174,11 @@ public final class Combat {
     /** Ticks a knocked-out pip stays out on a ship whose reactor mends at this many hundredths of the plain pace. */
     public static int knockTicks(int mend) {
         return KNOCK_TICKS * 100 / Math.max(25, mend);
+    }
+
+    /** As above for a pip an EM weapon knocked out, on a ship where those stay out this many hundredths of the time. */
+    public static int knockTicks(int mend, int em) {
+        return knockTicks(mend) * Math.max(25, Math.min(100, em)) / 100;
     }
 
     /** Pips one system can lose at a time. */

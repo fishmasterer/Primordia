@@ -44,6 +44,11 @@ public final class VoidRules {
         return 0.05 * ring;
     }
 
+    /** As above for a ship they find this often, in hundredths of the plain chance. */
+    public static double corsairChance(int ring, int found) {
+        return corsairChance(ring) * Math.max(0, Math.min(100, found)) / 100;
+    }
+
     /**
      * The most Corsairs that come for a lone pilot. Three fighters beat an average starter pilot at every strength step
      * (the combat review's FightModel run), so a lone pilot meets at most two until players fly bigger ships (Sky, 23 Dec).

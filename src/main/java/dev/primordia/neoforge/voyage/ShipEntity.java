@@ -423,9 +423,14 @@ public class ShipEntity extends LivingEntity {
 
     /** Knocks a pip out of a system for {@link Combat#knockTicks}, if it has any left to lose (server). */
     public boolean knock(PowerSystem sys) {
+        return knock(sys, false);
+    }
+
+    /** As above; one an EM weapon knocks out is back sooner on a ship that is grounded ({@link ShipStats#em}). */
+    boolean knock(PowerSystem sys, boolean em) {
         var list = knocks.computeIfAbsent(sys, k -> new java.util.ArrayList<>());
         if (list.size() >= Combat.MOST_KNOCKED || power().of(sys) - list.size() <= 0) return false;
-        list.add(tickCount + Combat.knockTicks(stats.mend()));
+        list.add(tickCount + Combat.knockTicks(stats.mend(), em ? stats.em() : 100));
         syncKnocks();
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.8, 0.5, 0.8, 0.2);
@@ -1747,7 +1752,7 @@ public class ShipEntity extends LivingEntity {
         // EM harms no hull and no shield and doesn't count as a hit for mending: it knocks a pip out, the engines' first.
         if (kind == Combat.Kind.EM) {
             if (!(level() instanceof ServerLevel sl)) return false;
-            if (!knock(PowerSystem.ENGINES)) nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(this::knock);
+            if (!knock(PowerSystem.ENGINES, true)) nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(sys -> knock(sys, true));
             ShipTools.lanced(sl, this, source);
             return true;
         }

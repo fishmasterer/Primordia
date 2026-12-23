@@ -7,23 +7,24 @@
   "gives": {"hull": 18},
   "cost": {"minecraft:iron_ingot": 4, "minecraft:copper_ingot": 1},
   "unlock": "rank3",
-  "join": ["back", "front", "left", "up", "down"],
+  "size": [1, 1, 2],
+  "join": ["up"],
   "open": "right",
   "skin": {"hull": "C4C8CC", "trim": "E0A030", "engine": "3E4248", "glow": "FFD040"},
   "boxes": [
-    [0.5, 1, 0, 15.5, 14.0, 16, "hull"],
-    [2, 14.0, 1.5, 14, 15.0, 14.5, "trim"],
-    [15.5, 2, 2.5, 16, 12.5, 13.5, "engine"],
-    [16, 0.5, 3.0, 28.4, 1.6, 13.0, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.6, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [0.5, 1, 0, 15.5, 14.0, 32, "hull"],
+    [2, 14.0, 1.5, 14, 15.0, 30.5, "trim"],
+    [15.5, 2, 2.5, 16, 12.5, 29.5, "engine"],
+    [16, 0.5, 3.0, 28.4, 1.6, 29.0, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.6, 16.0], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
     [15.5, 1, 0.8, 16.8, 13.6, 2.4, "trim"],
-    [15.5, 1, 13.6, 16.8, 13.6, 15.2, "trim"],
-    [15.5, 12.6, 6, 16.6, 13.8, 10, "glow"]
+    [15.5, 1, 29.6, 16.8, 13.6, 31.2, "trim"],
+    [15.5, 12.6, 8.67, 16.6, 13.8, 23.33, "glow"]
   ],
   "joints": [
-    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
-    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 30.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 30.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 30.5, 14, 14.75, 32, "hull"], [6.5, 14.75, 30.5, 9.5, 15.1, 32, "trim"]]},
     {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
-    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 32, 14.5, 12.75, 32.75, "hull"], [3, 6, 32.75, 13, 8.5, 33.4, "trim"]]},
     {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]}
   ]
 }

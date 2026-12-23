@@ -123,6 +123,18 @@ public final class Decks {
         return level.getBlockState(pad).is(Voyage.LAUNCH_PAD.get());
     }
 
+    /** As below for a design: one that stands out over its deck wants clear air there too, on anybody's land. */
+    static Look look(ServerLevel level, BlockPos pad, UUID town, ShipClass c, boolean far) {
+        Look out = look(level, pad, town, c);
+        if (!far) return out;
+        int reach = DeckRules.reach(c), high = DeckRules.clear(c);
+        for (BlockPos b : BlockPos.betweenClosed(pad.offset(-DeckRules.FAR, 1, -DeckRules.FAR), pad.offset(DeckRules.FAR, high, DeckRules.FAR))) {
+            if (Math.max(Math.abs(b.getX() - pad.getX()), Math.abs(b.getZ() - pad.getZ())) <= reach) continue;
+            if (!level.getBlockState(b).getCollisionShape(level, b).isEmpty()) out.blocked.add(b.immutable());
+        }
+        return out;
+    }
+
     static Look look(ServerLevel level, BlockPos pad, UUID town, ShipClass c) {
         Look out = new Look(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         int reach = DeckRules.reach(c), high = DeckRules.clear(c);
@@ -150,19 +162,27 @@ public final class Decks {
      * Whether a ship of this class can't be built at this pad for want of a deck. The player is told why and shown where.
      */
     static boolean refused(ServerPlayer p, BlockPos pad, ShipClass c) {
+        return refused(p, pad, c, false);
+    }
+
+    static boolean refused(ServerPlayer p, BlockPos pad, dev.primordia.core.voyage.ship.ShipLayout l) {
+        return refused(p, pad, l.shipClass(), DeckRules.far(l));
+    }
+
+    private static boolean refused(ServerPlayer p, BlockPos pad, ShipClass c, boolean far) {
         if (!needed(p.level(), pad)) return false;
         UUID town = Voyage.Data.get(p.server).townOfPad(Voyage.dim(p.level()), pad).orElse(null);
         if (town == null) return false;
-        Look l = look(p.serverLevel(), pad, town, c);
+        Look l = look(p.serverLevel(), pad, town, c, far);
         if (l.state().ready()) return false;
-        say(p, c, l.state());
+        say(p, c, l.state(), far);
         show(p, pad, l);
         return true;
     }
 
-    private static void say(ServerPlayer p, ShipClass c, DeckRules.State s) {
+    private static void say(ServerPlayer p, ShipClass c, DeckRules.State s, boolean far) {
         String key = s.away() > 0 ? "voyage.deck.away" : s.blocked() > 0 ? "voyage.deck.blocked" : "voyage.deck.missing";
-        int side = DeckRules.side(c);
+        int side = far && s.away() == 0 && s.blocked() > 0 ? 2 * DeckRules.FAR + 1 : DeckRules.side(c);
         Notify.chat(p, Notify.Tone.NOTE, key, c.name(), side, side, s.away() > 0 ? s.away() : s.blocked() > 0 ? s.blocked() : s.missing());
     }
 
@@ -182,6 +202,8 @@ public final class Decks {
             DeckRules.State s = look(p.serverLevel(), pad, town.get(), c).state();
             out.putIntArray(c.name(), new int[]{s.missing(), s.blocked(), s.away()});
         }
+        DeckRules.State far = look(p.serverLevel(), pad, town.get(), ShipClass.C, true).state();
+        out.putIntArray("Far", new int[]{far.missing(), far.blocked(), far.away()});
         out.putInt("Plates", p.getAbilities().instabuild ? DeckRules.plates(ShipClass.C) : left(d, town.get()) + DryDock.count(p.serverLevel(), pad, p, PLATE_ID));
         return out;
     }
@@ -215,10 +237,10 @@ public final class Decks {
         if (laid > 0) Notify.bar(p, Notify.Tone.NEWS, "voyage.deck.laid", laid);
     }
 
-    /** Shows a player what a deck for this class still wants, out in the world. */
-    static void show(ServerPlayer p, BlockPos pad, ShipClass c) {
+    /** Shows a player what a deck for this class still wants, out in the world, and with {@code far} what stands in the way of a ship that reaches out over it. */
+    static void show(ServerPlayer p, BlockPos pad, ShipClass c, boolean far) {
         Voyage.Data.get(p.server).townOfPad(Voyage.dim(p.level()), pad).filter(t -> needed(p.level(), pad))
-                .ifPresent(t -> show(p, pad, look(p.serverLevel(), pad, t, c)));
+                .ifPresent(t -> show(p, pad, look(p.serverLevel(), pad, t, c, far)));
     }
 
     private static int lay(ServerPlayer p, ServerLevel level, BlockPos pad, UUID town, ShipClass c, boolean onlyFree) {
@@ -302,6 +324,11 @@ public final class Decks {
         for (BlockPos b : BlockPos.betweenClosed(pad.offset(-reach, 0, -reach), pad.offset(reach, 0, reach)))
             if (!b.equals(pad)) level.setBlockAndUpdate(b, PLATE.get().defaultBlockState());
         paint(level, pad, 2);
+    }
+
+    /** As below for a ship that reaches out over the biggest deck. */
+    public static DeckRules.State forTestsFar(ServerPlayer p, BlockPos pad) {
+        return look(p.serverLevel(), pad, Voyage.Data.get(p.server).townOfPad(Voyage.dim(p.level()), pad).orElseThrow(), ShipClass.C, true).state();
     }
 
     public static DeckRules.State forTestsState(ServerPlayer p, BlockPos pad, ShipClass c) {

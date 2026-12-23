@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Works lamp mast",
+  "description": "A lamp on a post, to be seen by.",
+  "class": "A",
+  "mass": 3,
+  "gives": {"hull": 2},
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["down"],
+  "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},
+  "boxes": [
+    [4.5, 0.0, 4.5, 11.5, 2.0, 11.5, "engine"],
+    [6.0, 2.0, 6.0, 10.0, 3.0, 10.0, "trim"],
+    [7.25, 3.0, 7.25, 8.75, 12.5, 8.75, "hull"],
+    [6.5, 12.5, 6.5, 9.5, 15.0, 9.5, "glow"],
+    [6.0, 15.0, 6.0, 10.0, 15.75, 10.0, "trim"],
+    [4.0, 9.0, 7.5, 7.25, 9.75, 8.5, "engine"],
+    [8.75, 9.0, 7.5, 12.0, 9.75, 8.5, "engine"]
+  ]
+}

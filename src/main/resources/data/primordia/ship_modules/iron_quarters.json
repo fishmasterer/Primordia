@@ -1,0 +1,26 @@
+{
+  "kind": "cabin",
+  "name": "Iron quarters",
+  "description": "The ship's home behind armour: the Ship's Nest and two bunks.",
+  "class": "A",
+  "mass": 23,
+  "power": 1,
+  "gives": {"hull": 4},
+  "cost": {"minecraft:white_wool": 6, "minecraft:oak_planks": 8, "minecraft:glass": 2},
+  "room": "quarters",
+  "unlock": "rank2",
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [0.5, 0.5, 0.0, 15.5, 15.5, 16.0, "hull"],
+    [0.0, 4.0, 1.5, 0.5, 12.0, 14.5, "trim"],
+    [15.5, 4.0, 1.5, 16.0, 12.0, 14.5, "trim"],
+    [-0.4, 5.0, 3.0, 0.0, 11.0, 4.5, "engine"],
+    [16.0, 5.0, 3.0, 16.4, 11.0, 4.5, "engine"],
+    [-0.4, 5.0, 7.5, 0.0, 11.0, 9.0, "engine"],
+    [16.0, 5.0, 7.5, 16.4, 11.0, 9.0, "engine"],
+    [-0.4, 5.0, 12.0, 0.0, 11.0, 13.5, "engine"],
+    [16.0, 5.0, 12.0, 16.4, 11.0, 13.5, "engine"],
+    [2.5, 15.5, 2.5, 13.5, 16.0, 13.5, "engine"]
+  ]
+}
