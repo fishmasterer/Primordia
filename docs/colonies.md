@@ -32,6 +32,7 @@ sun moves at all.
 - As Spore caps a colony's buildings by its planet's level, a colony may have 4, 6, 8 or all 10 of its plots built.
   Buildings raised before a planet fell stay; only new plans wait.
 
+- At the home star (Hush, Selke and The End) "Colonies" is for each town: see "Room for newcomers".
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
 - Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards.
 - The Air Pump, Air Vent, Heater and Cooler each move a gauge 2 a dawn, loaded or not. The first 5 that have
@@ -81,6 +82,21 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
+
+## Room for newcomers
+
+`core/voyage/HomeStar`. A first drive reaches the home star only, so towns that came first can't use it up.
+
+- On its three planets each town has the whole number of colonies for itself, 1 to 3 by level, and the number asleep is
+  counted by town too. Every other star is first come, first served. The planets are `Planets` of the star "home".
+- Colonies of different towns stand 96 blocks apart there, so no plant or herd is within reach of both. One town's own
+  keep the usual distance. If the charted land has no such spot left, the Outpost Kit says so and names the other two.
+- One town can't take the planet's level from another. While another town has a colony there, its climate devices can't
+  be broken (`Climates.keepsDevice`; in a war they can while one of them is online, as with a ship's climate tools), and a
+  Lift Beam finds nothing to take in a herd or plants the present level needs (`Climates.holdsLevel`). A town alone on a
+  planet does as it likes.
+- Nothing is saved for this. A colony that slept because an older town filled the planet is awake at its next look.
+- The way out is the home town's jobs: `docs/empires-and-spice.md`, "Jobs".
 
 ## Debug commands (operators)
 

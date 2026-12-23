@@ -239,7 +239,7 @@ public class ColonyScreen extends Screen {
 
         int rx = f.x() + 178, rw = f.right() - 12 - rx, ry = f.y() + 48;
         if (!data.getBoolean("Awake")) {
-            ry = line(g, Tidepool.tr("voyage.colony.asleep", stage().colonies), rx, ry, rw, BAD) + 3;
+            ry = line(g, Tidepool.tr(data.getBoolean("HomeStar") ? "voyage.colony.asleep_home" : "voyage.colony.asleep", stage().colonies), rx, ry, rw, BAD) + 3;
         }
         Spice spice = Spice.byId(data.getString("Spice")).orElse(null);
         if (spice == null) {
@@ -309,7 +309,7 @@ public class ColonyScreen extends Screen {
         }
         y += 27;
         g.drawString(font, Tidepool.tr("voyage.colony.devices", data.getInt("Working"), Climate.MAX_DEVICES), x, y, T.text(), false);
-        Tidepool.right(g, font, Tidepool.tr("voyage.colony.colonies", data.getInt("Colonies"), stage().colonies, stage().buildings), x + w, y, T.text(), false);
+        Tidepool.right(g, font, Tidepool.tr(data.getBoolean("HomeStar") ? "voyage.colony.colonies_home" : "voyage.colony.colonies", data.getInt("Colonies"), stage().colonies, stage().buildings), x + w, y, T.text(), false);
         y += 13;
 
         // The food web: a row for each level, a place in it for each kind of life.

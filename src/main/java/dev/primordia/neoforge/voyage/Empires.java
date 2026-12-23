@@ -289,6 +289,13 @@ public final class Empires {
         return Optional.of(craved.filter(c -> c == all[n]).isPresent() ? all[(n + 1) % (all.length - 1)] : all[n]);
     }
 
+    /** Whether the post on a planet trades with a town now. */
+    static boolean trades(MinecraftServer server, UUID town, String planetId) {
+        // Asked of an empire the town hasn't met, this doesn't make them meet: strangers trade.
+        return postEmpire(server, planetId).filter(id -> !Relations.ledger(server).known(Side.town(town), Empire.side(id))
+                || EmpireRules.trades(Relations.get(server, Side.town(town), Empire.side(id)).stance())).isPresent();
+    }
+
     // ---- towns and empires ------------------------------------------------------------------------------------
 
     /**

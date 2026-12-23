@@ -3688,7 +3688,7 @@ public final class TownGameTests {
                         "A colonist belongs to the town: " + dev.primordia.neoforge.ownership.Ownership.owner(kin));
             }
             helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, end, site.east(40))
-                    .equals(java.util.Optional.of(dev.primordia.core.voyage.ColonyRules.Refusal.FULL)), "A Barren planet holds one colony");
+                    .equals(java.util.Optional.of(dev.primordia.core.voyage.ColonyRules.Refusal.TOWN_FULL)), "A Barren planet of the home star holds one colony of each town");
             helper.assertTrue(V.beacon(p.getUUID(), "minecraft:the_end").orElseThrow().equals(site), "You wake at the outpost");
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.found(p).contains(dev.primordia.core.voyage.ShipRules.OUTPOST_FIND), "The first outpost brings the Hauler");
 

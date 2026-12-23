@@ -259,7 +259,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     }
 
     /** The level that stands without slipping: what the life there holds, and never less than the planet began with. */
-    private int held(int rows) {
+    public int held(int rows) {
         return Math.max(Math.max(rows, rooted), start(airStart, heatStart).level());
     }
 

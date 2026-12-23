@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.HomeStar;
+import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.core.voyage.BeltRules;
@@ -53,6 +55,7 @@ public final class VoyageTests {
         shipDesigns();
         shipParts();
         colonies();
+        homeStar();
         climate();
         sculpting();
         colouring();
@@ -628,6 +631,42 @@ public final class VoyageTests {
         check("a turret halves it and two stop it", Threats.loss(16, 1, false) == 2 && Threats.loss(16, 2, false) == 0 && Threats.loss(16, 2, true) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
         check("full stakes risk the store", Threats.loss(16, 0, true) == 16);
+    }
+
+    /** Room for newcomers: at the home star each town counts for itself, and its jobs pay the way out. */
+    static void homeStar() {
+        UUID first = new UUID(0, 1), later = new UUID(0, 2);
+        String hush = "primordia:hush";
+        var T0 = TerraRules.Stage.BARREN;
+        Outpost a = Outpost.found(first, hush, hush, 0, 64, 0, 1), a2 = Outpost.found(first, hush, hush, 600, 64, 0, 2).withNumber(2), b = Outpost.found(later, hush, hush, 100, 64, 0, 9);
+        List<Outpost> all = List.of(b, a2, a);
+        check("each town's oldest is awake at the home star", HomeStar.awake(all, a, T0, true) && HomeStar.awake(all, b, T0, true) && !HomeStar.awake(all, a2, T0, true));
+        check("anywhere else the oldest of all", HomeStar.awake(all, a, T0, false) && !HomeStar.awake(all, b, T0, false) && !HomeStar.awake(all, b, TerraRules.Stage.SETTLED, false));
+        check("a town doesn't fill a planet for another", HomeStar.refusal(List.of(a), later, T0, 96, 0, 1500).isEmpty());
+        check("but it fills its own room", HomeStar.refusal(List.of(a), first, T0, 700, 0, 1500).equals(Optional.of(ColonyRules.Refusal.TOWN_FULL))
+                && HomeStar.refusal(List.of(a), first, TerraRules.Stage.SETTLED, 700, 0, 1500).isEmpty());
+        check("96 blocks from another town, 256 from your own", HomeStar.refusal(List.of(a), later, T0, 95, 0, 1500).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE))
+                && HomeStar.refusal(List.of(a), first, TerraRules.Stage.SETTLED, 255, 0, 1500).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE)));
+        check("a planet with no ground left says so, and one with no edge never does", HomeStar.refusal(List.of(a), later, T0, 10, 0, 60).equals(Optional.of(ColonyRules.Refusal.NO_GROUND))
+                && HomeStar.refusal(List.of(a), later, T0, 10, 0, 0).equals(Optional.of(ColonyRules.Refusal.TOWN_TOO_CLOSE)));
+        for (TerraRules.Stage s : TerraRules.Stage.values()) check(s.title + " says whose room it is", s == TerraRules.Stage.SHELTERED || s.gives(true).contains("ach town"));
+
+        java.util.Set<String> planets = java.util.Set.of(hush, "primordia:selke", "primordia:the_end");
+        EmpireJob salt = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 8, 16, 5), pepper = new EmpireJob(EmpireJob.Kind.DELIVER, "emberpepper", 8, 24, 5);
+        check("a first drive reaches the home star's spice and life", HomeStar.near(salt, planets) && HomeStar.near(new EmpireJob(EmpireJob.Kind.SURVEY, hush, 2, 16, 6), planets));
+        check("and nothing further", !HomeStar.near(pepper, planets) && !HomeStar.near(new EmpireJob(EmpireJob.Kind.SURVEY, "primordia:scald", 2, 24, 6), planets)
+                && !HomeStar.near(new EmpireJob(EmpireJob.Kind.CHART, "7", 1, 16, 5), planets) && !HomeStar.near(new EmpireJob(EmpireJob.Kind.CORSAIRS, "near", 3, 24, 6), planets));
+        check("a near job pays its least, others what they did", HomeStar.paid(salt, planets).pay() == HomeStar.JOB_PAY && HomeStar.paid(pepper, planets).equals(pepper));
+        EmpireJob begun = new EmpireJob(EmpireJob.Kind.CORSAIRS, "near", 3, 24, 6).counted(2);
+        check("the job with nothing done gives way", HomeStar.givesWay(List.of(pepper, begun)) == 0 && HomeStar.givesWay(List.of(begun, pepper, pepper)) == 2);
+        int dearest = 0;
+        for (long seed = 0; seed < 20; seed++) for (long day = 0; day < 50; day++) for (var s : List.of(dev.primordia.core.voyage.Spice.MOONSALT, dev.primordia.core.voyage.Spice.BRINEPEARL))
+            dearest = Math.max(dearest, dev.primordia.core.voyage.SpiceRules.asks(s, "primordia:" + s.planet, seed, day, true));
+        check("five near jobs, their spice bought at its dearest, pay for a Far drive's parts", 5 * (HomeStar.JOB_PAY - 2 * dearest) >= HomeStar.FAR_DRIVE_PARTS);
+
+        FoodWeb.Census herd = land(1, List.of(count("cow", 4), count("sheep", 5)), List.of(count("wolf", 4)), 0, 1);
+        check("a lift from the smallest herd empties the row, from a bigger one not", FoodWeb.filled(FoodWeb.rows(List.of(herd.without("cow", "")))) == 0
+                && FoodWeb.filled(FoodWeb.rows(List.of(herd.without("sheep", "")))) == 1 && herd.without("", "hunter").stalkers() == 0);
     }
 
     static void colonies() {

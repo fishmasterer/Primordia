@@ -379,7 +379,7 @@ public final class ShipTools {
             if (part == ShipPart.LIFT_BEAM) {
                 h.target = Specimens.under(p, ship);
                 if (h.target == null) {
-                    if (!Specimens.open(p, ship)) Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.nothing");
+                    if (!Specimens.saysWhy(p, ship) && !Specimens.open(p, ship)) Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.nothing");
                     return;
                 }
             }

@@ -258,7 +258,8 @@ public final class JournalGuide {
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
-                    "The gold line at the top of your screen is the stage's goal: take the Waymarks' marks, then rekindle the Kiln. Under it are your next steps. They count for your whole team, so a crew reads the same road.")),
+                    "The gold line at the top of your screen is the stage's goal: take the Waymarks' marks, then rekindle the Kiln. Under it are your next steps. They count for your whole team, so a crew reads the same road.",
+                    "New to space? Your first drive reaches your home star's planets. Land on two of them, colony or not, and you learn the Far drive, which reaches the nearest stars. Your home town's jobs pay for its parts.")),
             new Page("flight", "Flying your ship", List.of(
                     "The ship comes round to where you look. W and S set the throttle, A and D slide, jump climbs and sprint sinks. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
                     "In first person you sit in a real cockpit, with live screens and open glass. In third person you watch from behind the ship. A heavy ship turns slower: more engines, or more power to them, turn it faster.",
@@ -326,7 +327,8 @@ public final class JournalGuide {
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
-                    "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
+                    "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.",
+                    "At your home star that room is for each town, so there is always a place for yours, 96 blocks from another town's colony. Neighbours there can't undo each other's work. At any other star towns share the room: first come, first served.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -351,7 +353,8 @@ public final class JournalGuide {
             new Page("empire_jobs", "Jobs", List.of(
                     "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
                     "Three jobs are open at once, and a job never runs out: it waits until it is done. The four empires that run the Trade Posts each ask three favours of their own first, one at a time.",
-                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.")),
+                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.",
+                    "One of your home town's jobs is always one your first drive can do. Five of them pay for the parts of a Far drive, which the Trade Posts of your home star sell: open Shipyard there.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
                     "At 70 you can ally. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",

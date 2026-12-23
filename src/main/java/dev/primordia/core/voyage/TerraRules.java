@@ -16,13 +16,17 @@ public final class TerraRules {
 
     /** T0 to T3. The ids of old saves' stages are the ordinals, so the order must stay. */
     public enum Stage {
-        BARREN("Barren", 1, 0, 4, 1, "Nothing grows. One colony of 4 buildings can hold on here."),
-        SHELTERED("Sheltered", 1, 0, 6, 0.5, "Soil forms, colonies have room for 6 buildings, and the planet's hazards take twice as long to hurt."),
-        SETTLED("Settled", 2, 1, 8, 0.25, "Grass spreads. The planet holds 2 colonies of 8 buildings, and each makes 1 more lot a day."),
-        LIVING("Living", 3, 2, 10, 0, "The whole planet is alive. It holds 3 colonies, each fills all 10 plots and makes 2 more lots a day, and its hazards are gone.");
+        BARREN("Barren", 1, 0, 4, 1, "Nothing grows. One colony of 4 buildings can hold on here.",
+                "Nothing grows. One colony of each town, with 4 buildings, can hold on here."),
+        SHELTERED("Sheltered", 1, 0, 6, 0.5, "Soil forms, colonies have room for 6 buildings, and the planet's hazards take twice as long to hurt.",
+                "Soil forms, colonies have room for 6 buildings, and the planet's hazards take twice as long to hurt."),
+        SETTLED("Settled", 2, 1, 8, 0.25, "Grass spreads. The planet holds 2 colonies of 8 buildings, and each makes 1 more lot a day.",
+                "Grass spreads. Each town has room for 2 colonies of 8 buildings, and each colony makes 1 more lot a day."),
+        LIVING("Living", 3, 2, 10, 0, "The whole planet is alive. It holds 3 colonies, each fills all 10 plots and makes 2 more lots a day, and its hazards are gone.",
+                "The whole planet is alive. Each town has room for 3 colonies, each colony fills all 10 plots and makes 2 more lots a day, and the hazards are gone.");
 
         public final String title;
-        /** Colonies that can work on the planet at once, counting every team's. The rest sleep. */
+        /** Colonies that can work on the planet at once, counting every team's, or at the home star each town's ({@link HomeStar}). The rest sleep. */
         public final int colonies;
         /** Lots a day, and spice a dawn, it adds to each colony. */
         public final int lots;
@@ -33,15 +37,21 @@ public final class TerraRules {
         public final int buildings;
         /** How fast the planet's hazards fill the exposure meter: 1 is full speed, 0 is not at all. */
         public final double exposure;
-        public final String gives;
+        private final String gives, givesHome;
 
-        Stage(String title, int colonies, int lots, int buildings, double exposure, String gives) {
+        Stage(String title, int colonies, int lots, int buildings, double exposure, String gives, String givesHome) {
             this.title = title;
             this.colonies = colonies;
             this.lots = lots;
             this.buildings = buildings;
             this.exposure = exposure;
             this.gives = gives;
+            this.givesHome = givesHome;
+        }
+
+        /** What the level brings, in words. @param home on a planet of the home star, where each town has room of its own */
+        public String gives(boolean home) {
+            return home ? givesHome : gives;
         }
 
         public Stage next() {
@@ -72,7 +82,7 @@ public final class TerraRules {
     }
 
     /**
-     * Whether the colony at {@code place} (0 is the oldest on the planet) is awake. The rest sleep: they make nothing
+     * Whether the colony at {@code place} (0 is the oldest that shares its room, {@link HomeStar#sharing}) is awake. The rest sleep: they make nothing
      * and lose nothing until the planet can hold them again.
      */
     public static boolean awake(int place, Stage stage) {

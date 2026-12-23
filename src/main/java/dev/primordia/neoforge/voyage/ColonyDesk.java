@@ -118,7 +118,9 @@ public final class ColonyDesk {
         t.putInt("Working", working.size());
 
         t.putBoolean("Awake", Climates.awake(server, o));
-        t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
+        boolean home = Climates.homeStar(o.planet());
+        t.putInt("Colonies", dev.primordia.core.voyage.HomeStar.sharing(Climates.colonies(server, o.planet()), o.town(), home).size());
+        t.putBoolean("HomeStar", home);
         t.putInt("Cheer", ColonyRules.cheer(o));
         t.putInt("Lots", ColonyRules.made(o, stage));
         t.putInt("Waiting", o.waiting());

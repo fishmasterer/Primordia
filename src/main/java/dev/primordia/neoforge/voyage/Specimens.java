@@ -122,6 +122,13 @@ public final class Specimens {
         return Claims.may(p, mob.level().dimension(), mob.blockPosition(), ClaimAction.HURT_ANIMALS);
     }
 
+    /** Says why the beam leaves the creature under it, if it is one a neighbour's planet level stands on. Whether it did. */
+    static boolean saysWhy(ServerPlayer p, ShipEntity ship) {
+        if (under(p, ship, e -> e instanceof LivingEntity l && Climates.holdsLevel(p, l)) == null) return false;
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.neighbours");
+        return true;
+    }
+
     /** How far down the beam works, with the power the tools have now. */
     private static double reach(ShipEntity ship) {
         return SpecimenRules.REACH * ship.powered().range();
@@ -130,12 +137,17 @@ public final class Specimens {
     /** The nearest thing straight under the beam that the beam may take and can see, or null. */
     @Nullable
     static Entity under(ServerPlayer p, ShipEntity ship) {
+        return under(p, ship, e -> !(e instanceof LivingEntity l && Climates.holdsLevel(p, l)));
+    }
+
+    @Nullable
+    private static Entity under(ServerPlayer p, ShipEntity ship, java.util.function.Predicate<Entity> which) {
         double r = SpecimenRules.COLUMN;
         Vec3 from = ship.muzzle(ShipPart.LIFT_BEAM);
         AABB column = new AABB(from.x - r, ship.getY() - reach(ship), from.z - r, from.x + r, ship.getY() + 0.5, from.z + r);
         Entity best = null;
         double near = Double.MAX_VALUE;
-        for (Entity e : ship.level().getEntities(ship, column, e -> !ship.hasPassenger(e) && mayLift(p, ship, e))) {
+        for (Entity e : ship.level().getEntities(ship, column, e -> !ship.hasPassenger(e) && mayLift(p, ship, e) && which.test(e))) {
             double d = e.distanceToSqr(from);
             if (d < near && clear(ship, e)) {
                 near = d;
@@ -150,6 +162,12 @@ public final class Specimens {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ship)).getType() == HitResult.Type.MISS;
     }
 
+    /** What the beam would take hold of now, or null. */
+    @Nullable
+    public static Entity forTestsUnder(ServerPlayer p, ShipEntity ship) {
+        return under(p, ship);
+    }
+
     /** One tick of the beam on what it has hold of. False when it is aboard, gone, or won't fit. */
     static boolean pull(ServerPlayer p, ShipEntity ship, ShipTools.Held h) {
         Entity t = h.target;
@@ -160,6 +178,11 @@ public final class Specimens {
         if (level.getGameTime() % 2 == 0) Voids.trail(level, from, t.getBoundingBox().getCenter(), ShipTools.LIFT_TRAIL);
         if (to.horizontalDistance() < 2 && to.y < t.getBbHeight() + 1.2) {
             h.target = null;
+            if (t instanceof LivingEntity l && Climates.holdsLevel(p, l)) { // another beam took one of its herd meanwhile
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.neighbours");
+                drop(t);
+                return false;
+            }
             take(p, ship, t);
             return false;
         }

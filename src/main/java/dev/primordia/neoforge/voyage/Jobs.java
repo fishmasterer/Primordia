@@ -14,6 +14,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.HomeStar;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
@@ -138,9 +139,21 @@ public final class Jobs {
             }
             return b.open;
         }
-        if (b.open.size() >= EmpireJob.OPEN) return b.open;
+        Set<String> near = giver.equals(TOWN) ? Climates.homePlanets() : Set.of();
+        // The town always has a job a first-drive ship can do. A full board without one is from an older save.
+        boolean wantsNear = !near.isEmpty() && b.open.stream().noneMatch(j -> HomeStar.near(j, near));
+        if (b.open.size() >= EmpireJob.OPEN && !wantsNear) return b.open;
         List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
+        if (wantsNear) {
+            Optional<EmpireJob> first = EmpireJob.next(seed, b.serial, nearChoices(server, town, choices, near), b.open);
+            if (first.isPresent()) {
+                if (b.open.size() >= EmpireJob.OPEN) b.open.remove(HomeStar.givesWay(b.open));
+                b.serial++;
+                b.open.add(started(server, town, giver, first.get()));
+                d.setDirty();
+            }
+        }
         while (b.open.size() < EmpireJob.OPEN) {
             Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open);
             if (next.isEmpty()) break;
@@ -151,7 +164,16 @@ public final class Jobs {
         return b.open;
     }
 
+    /** The jobs a first-drive ship can do now: spice only from a post that trades with the town, if there is one. */
+    private static List<EmpireJob> nearChoices(MinecraftServer server, UUID town, List<EmpireJob> choices, Set<String> planets) {
+        List<EmpireJob> near = choices.stream().filter(j -> HomeStar.near(j, planets)).toList();
+        List<EmpireJob> open = near.stream().filter(j -> j.kind() != EmpireJob.Kind.DELIVER || planets.stream()
+                .anyMatch(id -> Empires.nativeSpice(server, id).filter(s -> s.id.equals(j.target())).isPresent() && Empires.trades(server, town, id))).toList();
+        return open.isEmpty() ? near : open;
+    }
+
     private static EmpireJob started(MinecraftServer server, UUID town, String giver, EmpireJob j) {
+        if (giver.equals(TOWN)) j = HomeStar.paid(j, Climates.homePlanets());
         if (!giver.equals(TOWN)) j = j.paying(EmpireMinds.means(server, giver).quirk().jobPay); // a stingy empire pays less, a generous one more
         return j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? j.withBase(Galaxies.Data.get(server).charted(town).size()) : j;
     }
