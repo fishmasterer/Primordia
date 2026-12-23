@@ -633,6 +633,8 @@ and `shipSound`.
 - **Sound.** Layers, not one loop: an idle hum, a burn whose pitch and loudness follow the throttle, a roar on a boost, wind
   in air (louder from the cockpit), the hull's deep hum in the Deep, the spool's rising tone and a boom at the jump, and
   gear moving. Others hear a ship where it is, higher coming and lower going. The files are made by `tools/sounds/synth.py`.
+  For those aboard, the engines and the Deep's hum fade out between 10 and 15 seconds of steady burn, and three seconds off
+  the throttle bring them back (`SpeedFeel.droned`, `heard`). The boost, the wind and the spool are always heard.
 
 ## Fighting
 

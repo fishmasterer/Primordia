@@ -1922,6 +1922,16 @@ public final class ShipyardTests {
         check("the burn rises with the throttle, and there is no wind in the Deep", dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(1, 1) > dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(0.2, 0.2)
                 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, false, true) == 0 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, true) >= dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, false)
                 && dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(1) < dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(0));
+        int drone = 0;
+        for (int i = 0; i < 200; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double tenSeconds = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 50; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double between = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 10000; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, true);
+        double longest = dev.primordia.core.voyage.ship.SpeedFeel.heard(drone);
+        for (int i = 0; i < 60; i++) drone = dev.primordia.core.voyage.ship.SpeedFeel.droned(drone, false);
+        check("a long burn fades to nothing for those aboard, and three seconds' rest brings it back",
+                tenSeconds == 1 && between > 0 && between < 1 && longest == 0 && drone == 0 && dev.primordia.core.voyage.ship.SpeedFeel.heard(drone) == 1);
     }
 
     static void flies() {
