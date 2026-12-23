@@ -41,9 +41,11 @@ public final class PeopleRules {
     /** Seconds without being struck back after which spears stop. */
     public static final int SPEARS_CALM = 60;
 
-    /** The record for a planet's people, as P1 dealt them; empty when the planet has none or has cities. */
+    /** The record for a planet's people, as P1 dealt them, camps or cities; empty when the planet has none. */
     public static Optional<PlanetPeople> found(PlanetRecipe planet) {
         PlanetCharacter c = planet.character();
+        Optional<Cities> cities = CityRules.found(planet);
+        if (cities.isPresent()) return Optional.of(new PlanetPeople(planet.id().dimension(), c.people().orElseThrow().seed(), -1, List.of(), List.of()).withCities(cities.get()));
         if (c.tech() != PlanetCharacter.Tech.TRIBE || c.people().isEmpty()) return Optional.empty();
         PlanetCharacter.People p = c.people().get();
         List<Camp> camps = new ArrayList<>();

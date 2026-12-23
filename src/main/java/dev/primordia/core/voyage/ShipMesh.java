@@ -522,7 +522,7 @@ public final class ShipMesh {
         List<ShipPart> left = new ArrayList<>(l.belt());
         left.remove(ShipPart.WARD_SHIELD);
         Map<Placed, List<ShipPart>> out = new LinkedHashMap<>();
-        List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT)), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
+        List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT).stream().filter(p -> !ShipMesh.turret(p)).toList()), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
         for (boolean weapon : new boolean[]{true, false}) {
             List<Placed> free = weapon ? guns : mounts;
             for (ShipPart t : List.copyOf(left)) if (BeltRules.tool(t).weapon() == weapon && !free.isEmpty() && left.remove(t)) out.put(free.remove(0), List.of(t));
@@ -531,6 +531,11 @@ public final class ShipMesh {
         while (!left.isEmpty() && !guns.isEmpty()) out.put(guns.remove(0), List.of(left.remove(0)));
         if (!left.isEmpty()) l.of(ModuleKind.COCKPIT).stream().findFirst().ifPresent(c -> out.put(c, left.subList(0, Math.min(2, left.size()))));
         return out;
+    }
+
+    /** Whether a module is a turret: it fires by itself and carries no belt tool. */
+    public static boolean turret(Placed p) {
+        return p.variant().map(v -> v.gives().turret() > 0).orElse(false);
     }
 
     /** Where a tool works from, in blocks of rig space: the front of its hardpoint, or under its mount. */
@@ -882,6 +887,12 @@ public final class ShipMesh {
                 raw(b, -1.5f, 2, -2, 1.5f, 3.5f, 2, Mat.ENGINE);
                 raw(b, -1, 0.5f, -1, 1, 2, 1, Mat.HULL);
                 raw(b, -3.5f, -0.5f, -3, 3.5f, 0.5f, 3, Mat.TRIM);
+            }
+            case PARTICLE_BEAM -> {
+                raw(b, -2, 4.5f, -8, 2, 8.5f, 0, Mat.HULL);
+                raw(b, -1, 5.5f, 0, 1, 7.5f, 4, Mat.TRIM);
+                raw(b, -0.5f, 6, 4, 0.5f, 7, 5, Mat.GLOW);
+                rawPair(b, 2, 5.5f, -6, 3, 7.5f, -2, Mat.CORE);
             }
             case STATIC_LANCE -> {
                 raw(b, -1, 1, -7, 1, 3, 1, Mat.TRIM);

@@ -365,6 +365,11 @@ public final class JournalScenes {
                     step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("planet_peoples", List.of(
+                    step("Some planets have people.", "Look for fires and city lights.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
+                    step("Come in peace.", "A crowd comes out to stare.", item("primordia:launch_pad", Spot.ABOVE_LEFT), wild(Spot.MID), wild(Spot.RIGHT)),
+                    step("Hurt a city and it shoots back.", "For three days, at your team's ships.", item("minecraft:stone_bricks", Spot.LEFT), item("minecraft:arrow", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.ABOVE_RIGHT)),
+                    step("Cities trade, or go to war.", "The one that wins reaches for space.", item("minecraft:red_banner", Spot.LEFT), item("minecraft:iron_sword", Spot.MID), item("minecraft:yellow_banner", Spot.RIGHT)))),
             new Scene("sickness", List.of(
                     step("A planet falls sick.", "The map marks its star.", wild(Spot.LEFT), item("minecraft:slime_ball", Spot.ABOVE_LEFT), item("minecraft:compass", Spot.RIGHT)),
                     step("Find the sick herds.", "They cough green.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:slime_ball", Spot.ABOVE_MID)),
