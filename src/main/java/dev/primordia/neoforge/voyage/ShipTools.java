@@ -582,7 +582,7 @@ public final class ShipTools {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lock_lost");
                 continue;
             }
-            if (level.getGameTime() - e.getValue().since() < Combat.LOCK_TICKS) continue;
+            if (level.getGameTime() - e.getValue().since() < Combat.lockTicks(now instanceof ShipEntity on ? on.stats().lock() : 100)) continue;
             it.remove();
             Optional<BeltRules.Refusal> no = refusal(p, ship, ShipPart.SEEKER);
             if (no.isPresent()) {

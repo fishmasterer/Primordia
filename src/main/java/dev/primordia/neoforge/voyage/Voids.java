@@ -243,7 +243,7 @@ public final class Voids {
         Optional<Planet> planet = Planets.at(p.level());
         if (planet.isEmpty()) return;
         Random r = random(p.serverLevel());
-        if (r.nextDouble() >= VoidRules.corsairChance(planet.get().ring())) return;
+        if (r.nextDouble() >= VoidRules.corsairChance(planet.get().ring(), ship.stats().found())) return;
         Optional<BlockPos> beacon = Voyage.Data.get(p.server).beacon(p.getUUID(), Planets.dim(p.level()));
         if (beacon.isPresent() && beacon.get().distSqr(p.blockPosition()) < (double) VoidRules.BEACON_SAFE * VoidRules.BEACON_SAFE) return;
         // Pilots flying together meet a bigger pack, one more for each more ship (never past four).
@@ -780,7 +780,7 @@ public final class Voids {
             var sys = aim.system().orElse(null);
             if (sys != null && source instanceof ShipShot shot && dev.primordia.core.voyage.ship.Combat.kind(shot.weapon) == dev.primordia.core.voyage.ship.Combat.Kind.EM) {
                 if (isInvulnerableTo(source) || isDeadOrDying() || !(level() instanceof ServerLevel sl)) return false;
-                knock(sys); // EM takes pips only, from the system it is aimed at
+                knock(sys, true); // EM takes pips only, from the system it is aimed at
                 ShipTools.lanced(sl, this, source);
                 return true;
             }

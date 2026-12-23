@@ -106,6 +106,7 @@ public final class ShipyardTests {
         collars();
         bigModules();
         counterparts();
+        equipment();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -1734,6 +1735,29 @@ public final class ShipyardTests {
                 && FlightCheck.of(DART, ALL).stream().noneMatch(i -> i.code() == Code.ROOM));
     }
 
+    /** What the vaults and the small equipment do, and that two of a sort don't add up. */
+    static void equipment() {
+        ShipStats plain = ShipStats.of(DART);
+        check("a ship without them is the plain one", plain.found() == 100 && plain.em() == 100 && plain.lock() == 100 && plain.refill() == 100);
+        java.util.function.Function<String[], ShipStats> with = ids -> {
+            ShipLayout l = DART;
+            for (String id : ids) l = l.place(Snap.points(l, id, 0, false).get(0));
+            return ShipStats.of(l);
+        };
+        check("a Baffle hides a ship", with.apply(new String[]{"baffle_2"}).found() == 70);
+        check("a vault with it hides it no better", with.apply(new String[]{"baffle_2", "barrow_vault"}).found() == 70 && with.apply(new String[]{"barrow_vault"}).found() == 90);
+        check("Corsairs find it as much less", Math.abs(VoidRules.corsairChance(2, 70) - 0.07) < 1e-9 && VoidRules.corsairChance(2, 100) == VoidRules.corsairChance(2));
+        ShipStats net = with.apply(new String[]{"grounding_mesh"});
+        check("a Grounding mesh halves an EM stun, and helps any shield", net.em() == 50 && net.refill() == 110 && Combat.knockTicks(100, net.em()) == Combat.KNOCK_TICKS / 2
+                && Combat.knockTicks(100, 100) == Combat.KNOCK_TICKS);
+        check("Chaff pods slow a lock", Combat.lockTicks(with.apply(new String[]{"chaff_pods"}).lock()) == Combat.LOCK_TICKS * 3 / 2 && Combat.lockTicks(100) == Combat.LOCK_TICKS);
+        check("a Seed reactor makes 2 beside the reactor", with.apply(new String[]{"seed_reactor"}).powerMade() == plain.powerMade() + 2);
+        check("an Outrigger mount is a belt slot", with.apply(new String[]{"outrigger_mount_1"}).belt() == plain.belt() + 1);
+        ShipLayout two = DART;
+        for (int i = 0; i < 2; i++) two = two.place(Snap.points(two, "seed_reactor", 0, false).get(0));
+        check("one Seed reactor a ship", FlightCheck.of(two, Yards.everything()).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+    }
+
     /** The parts sized after another game's build a ship laid out cell for cell like that game's first one, and it can be walked through. */
     static void counterparts() {
         ShipLayout l = ShipLayout.empty("Wayfarer");
@@ -2011,7 +2035,7 @@ public final class ShipyardTests {
     }
 
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, java.util.Set.of());
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of());
     }
 
     private static double off(double[] a, double[] b) {

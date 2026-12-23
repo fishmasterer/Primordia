@@ -441,7 +441,9 @@ alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments
 `gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield turret` (`turret`: a hardpoint that fires by itself, see Fighting), and four that change how a part works
 against the plain one: a reactor's `mend` (how fast knocked-out pips come back), a drive's `throw` (the mass it carries its
 whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. A cockpit's `stations` is how many of the crew can work a system, with none for no limit (nothing reads
-it yet). All but `throw` are in hundredths of the
+it yet). A vault or a Baffle has `found` (how often Corsairs find the ship on a planet), a Grounding mesh `em` (how long what an EM weapon
+stunned stays out) and its own `refill`, which adds to any shield's, and Chaff pods have `lock` (how long a Seeker takes to lock onto the ship).
+Of each of those three only the best part aboard counts. All but `throw` are in hundredths of the
 plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
 needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear`, `ramp` or `gun` for one that moves (`gun`: a barrel, which turns after the pilot's eye and jumps back as it fires). A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.

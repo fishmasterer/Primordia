@@ -27,10 +27,13 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
  * @param thrown      the mass the drive carries its whole range
  * @param spool       how long the drive charges, in hundredths of the plain time
  * @param refill      how fast the shield's pool refills, in hundredths of the plain pace
+ * @param found  how often Corsairs find it, in hundredths of the plain chance: the best part's, they don't add up
+ * @param em     how long a pip an EM weapon knocked out stays out, in hundredths of the plain time
+ * @param lock   how long a missile takes to lock onto it, in hundredths of the plain time
  * @param rooms       the rooms that work: those that can be walked to from a bay door ({@link RoomKind})
  */
 public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int seats, int tank, int ring, int reach, int speed, int turn,
-                        int powerMade, int powerWanted, int belt, int carry, int thrust, int bunks, int mend, int thrown, int spool, int refill, java.util.Set<RoomKind> rooms) {
+                        int powerMade, int powerWanted, int belt, int carry, int thrust, int bunks, int mend, int thrown, int spool, int refill, int found, int em, int lock, java.util.Set<RoomKind> rooms) {
     public ShipStats {
         rooms = rooms.isEmpty() ? java.util.Set.of() : java.util.Collections.unmodifiableSet(java.util.EnumSet.copyOf(rooms));
     }
@@ -58,7 +61,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
 
     public static ShipStats of(ShipLayout l) {
         int mass = 0, thrust = 0, turn = 0, seats = 0, cargo = 0, pens = 0, hull = 0, energy = 0, made = 0, wanted = 0, ring = 0, belt = 0, carry = 0,
-                shield = 0, engines = 0, mend = 0, thrown = 0, spool = 0, refill = 0;
+                shield = 0, engines = 0, mend = 0, thrown = 0, spool = 0, refill = 0, quicker = 0, found = 100, em = 100, lock = 100;
         for (Placed p : l.modules()) {
             ModuleVariant v = p.variant().orElse(null);
             if (v == null) continue;
@@ -84,7 +87,11 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
                 shield = g.shield();
                 refill = g.refill();
             }
+            else if (v.kind() != ModuleKind.SHIELD && g.refill() > 0) quicker += g.refill() - 100; // a part that helps any shield
             mend = Math.max(mend, g.mend());
+            found = Math.min(found, plain(g.found(), 100));
+            em = Math.min(em, plain(g.em(), 100));
+            lock = Math.max(lock, g.lock());
             if (v.kind() == ModuleKind.ENGINE) engines++;
         }
         for (ShipPart tool : l.carried()) mass -= tool.speed * MASS_A_SPEED; // a Pulse cannon is heavy
@@ -103,7 +110,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
         return new ShipStats(mass, clamp(hull, MIN_HULL, MAX_HULL), shield, clamp(cargo, 0, MAX_CARGO), Math.max(0, pens), clamp(seats, 1, MAX_SEATS),
                 clamp(energy, 1, MAX_ENERGY), ring, (int) (mass <= thrown ? range : range * thrown / mass), clamp(speed, MIN_SPEED, MAX_SPEED),
                 clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry, thrust, bunks,
-                plain(mend, 100), thrown, plain(spool, 100), plain(refill, 100), rooms);
+                plain(mend, 100), thrown, plain(spool, 100), plain(refill, 100) + quicker, found, em, lock, rooms);
     }
 
     private static int plain(int v, int or) {

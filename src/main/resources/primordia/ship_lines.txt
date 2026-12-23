@@ -106,6 +106,8 @@ creel_hold_3
 coffer_hold_5
 granary_hold_4
 pantry_hold_4
+barrow_vault
+coffer_vault_2
 handclasp_collar
 reach_collar
 drawbridge_bay_door
@@ -115,6 +117,11 @@ cat_paw_gear
 anvil_gear_3
 sandpiper_gear_3
 pin_gear_2
+baffle_2
+grounding_mesh
+chaff_pods
+seed_reactor
+outrigger_mount_1
 iron_quarters
 works_galley
 works_workshop
