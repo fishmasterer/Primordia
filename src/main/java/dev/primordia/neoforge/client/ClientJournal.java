@@ -62,6 +62,7 @@ public final class ClientJournal {
             case "ability4", "display4" -> PlayerFormClient.GLOW;
             case "style" -> PlayerFormClient.STYLE_ABILITY;
             case "map" -> DeepClient.MAP;
+            case "jump" -> net.minecraft.client.Minecraft.getInstance().options.keyJump;
             case "orders" -> PlayerFormClient.ORDERS;
             case "power" -> PlayerFormClient.SHIP_POWER;
             case "look" -> HelmClient.LOOK;

@@ -108,6 +108,8 @@ public class GalaxyMapScreen extends Screen {
     private CoreSpace core = new CoreSpace(0, 0);
     private String here;
     private CompoundTag cover;
+    /** The hazard of each planet the pilot is worst covered for, by its id. */
+    private CompoundTag lacks;
     /** What the generated planets show from orbit, by id ({@link dev.primordia.neoforge.voyage.Landings#scan}). */
     private CompoundTag scan = new CompoundTag();
     /** Planets whose water has moved, as {now, then}. */
@@ -191,6 +193,7 @@ public class GalaxyMapScreen extends Screen {
         reach = chart.getInt("Reach");
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
+        lacks = chart.getCompound("Lacks");
         readScan(chart.getCompound("Scan"));
         waters = chart.getCompound("Waters");
         waymarks = chart.getInt("Waymarks");
@@ -252,7 +255,10 @@ public class GalaxyMapScreen extends Screen {
 
     private void readScan(CompoundTag planets) {
         scan = planets;
-        for (String id : planets.getAllKeys()) cover.putDouble(id, planets.getCompound(id).getDouble("Cover"));
+        for (String id : planets.getAllKeys()) {
+            cover.putDouble(id, planets.getCompound(id).getDouble("Cover"));
+            lacks.putString(id, planets.getCompound(id).getString("Lacks"));
+        }
     }
 
     /** The planets here have been read from orbit. The one picked stays picked. */
@@ -1359,6 +1365,8 @@ public class GalaxyMapScreen extends Screen {
                 if (cover.contains(world.id)) {
                     int pct = (int) Math.round(cover.getDouble(world.id) * 100);
                     y = wrap(g, Tidepool.tr("voyage.chart.cover", pct), x, y, w, pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);
+                    String lack = lacks.getString(world.id);
+                    if (!lack.isEmpty()) y = wrap(g, Tidepool.tr("voyage.hazard.how." + lack), x, y, w, T.muted());
                 }
             }
             if (p.ring() == 0 && !locked && at != star && route().isPresent())

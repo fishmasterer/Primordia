@@ -184,6 +184,20 @@ public final class Planets {
         return PlanetRules.cover(planet.hazardList(), Forms.abilities(p), worn(p));
     }
 
+    /** The planet's hazard this player is worst covered for, if any gets through. */
+    static Optional<Hazard> lacks(Player p, Planet planet) {
+        if (dev.primordia.neoforge.tidepool.TidePool.data(p).newGeneration()) return Optional.empty();
+        return PlanetRules.lacks(planet.hazardList(), Forms.abilities(p), worn(p));
+    }
+
+    /** Someone landed where a hazard gets through to them: what would cover it, told once for each kind. */
+    static void advise(ServerPlayer p, Planet planet) {
+        Hazard h = lacks(p, planet).orElse(null);
+        if (h == null || dev.primordia.neoforge.data.Journals.get(p).hasLearned("hazard:" + h.id)) return;
+        dev.primordia.neoforge.data.Journals.update(p, j -> j.learn("hazard:" + h.id));
+        Notify.chat(p, Notify.Tone.HINT, "voyage.hazard.how." + h.id, planet.name());
+    }
+
     /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or on a Living planet. */
     public static boolean sheltered(ServerPlayer p) {
         if (p.getVehicle() instanceof ShipEntity) return true;

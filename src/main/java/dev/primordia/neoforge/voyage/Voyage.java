@@ -409,8 +409,24 @@ public final class Voyage {
         p.server.getPlayerList().broadcastSystemMessage(Notify.text("voyage.moment.broadcast", p.getName().getString(), town)
                 .withStyle(net.minecraft.ChatFormatting.GOLD), false);
         p.serverLevel().sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2, p.getZ(), 60, 1.5, 2, 1.5, 0.1);
+        Notify.chat(p, Notify.Tone.HINT, "voyage.moment.goal", PlanetLife.kilnNeeds());
         dev.primordia.neoforge.stage.Transitions.award(p, LAUNCHED);
         Deeds.settle(p);
+    }
+
+    /** What a pilot at the helm, or a surveyor on a planet, is doing, for the prompts that help one who is stuck. */
+    public static Optional<dev.primordia.core.journal.SpacePrompts.Moment> promptMoment(ServerPlayer p) {
+        ShipEntity ship = Jumps.piloting(p).filter(s -> s.docked() == 0).orElse(null);
+        if (ship == null) {
+            boolean waymark = !(p.getVehicle() instanceof ShipEntity) && Planets.at(p.level()).filter(x -> x.life().hasWaymark()).isPresent()
+                    && p.getInventory().contains(s -> s.is(SURVEY_LENS.get())) && PlanetLife.waymarks(p) == 0;
+            return waymark ? Optional.of(new dev.primordia.core.journal.SpacePrompts.Moment(false, false, false, false, false, false, false, false, true)) : Optional.empty();
+        }
+        boolean space = dev.primordia.neoforge.voyage.space.Deep.is(p.level());
+        boolean school = StoryFlights.of(p).flatMap(dev.primordia.core.voyage.FirstFlights.State::at)
+                .filter(s -> s.ordinal() < dev.primordia.core.voyage.FirstFlights.Step.WRECK.ordinal()).isPresent();
+        return Optional.of(new dev.primordia.core.journal.SpacePrompts.Moment(true, ship.onGround(), dev.primordia.neoforge.voyage.space.Deep.leaves(p.level()), space,
+                dev.primordia.neoforge.voyage.space.Deep.courseOf(p).isPresent(), school, Jumps.drive(p) >= 2, Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED) > 0, false));
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */

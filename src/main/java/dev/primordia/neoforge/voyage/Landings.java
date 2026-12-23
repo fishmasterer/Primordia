@@ -231,7 +231,9 @@ public final class Landings {
     }
 
     private static void read(ServerPlayer p, PlanetRecipe r, CompoundTag into) {
-        into.put(r.id().dimension(), read(r, Planets.cover(p, r.planet())));
+        CompoundTag t = read(r, Planets.cover(p, r.planet()));
+        t.putString("Lacks", Planets.lacks(p, r.planet()).map(h -> h.id).orElse(""));
+        into.put(r.id().dimension(), t);
     }
 
     static CompoundTag read(PlanetRecipe r, double cover) {

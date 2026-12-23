@@ -880,6 +880,11 @@ public final class VoyageTests {
     }
 
     static void threats() {
+        java.util.Set<String> bare = java.util.Set.of();
+        java.util.Set<Hazard> nothing = java.util.Set.of();
+        check("Hush's lack is air", PlanetRules.lacks(List.of(Hazard.NO_AIR), bare, nothing).equals(java.util.Optional.of(Hazard.NO_AIR)));
+        check("a shell on the head is enough there", PlanetRules.lacks(List.of(Hazard.NO_AIR), bare, java.util.Set.of(Hazard.NO_AIR)).isEmpty());
+        check("the worst covered first", PlanetRules.lacks(List.of(Hazard.NO_AIR, Hazard.HEAT), java.util.Set.of("primordia:swim"), nothing).equals(java.util.Optional.of(Hazard.HEAT)));
         int[] came = new int[13];
         boolean same = true, calm = true;
         for (int n : new int[]{1, 2, 3, 6, 12}) {

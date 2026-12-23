@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.journal.InstinctPrompts.Prompt;
+import dev.primordia.core.journal.SpacePrompts;
 import dev.primordia.core.journal.DnaSource;
 import dev.primordia.core.journal.Journal;
 import dev.primordia.core.journal.JournalPages;
@@ -53,6 +55,24 @@ public final class JournalTests {
         if (failed > 0) System.exit(1);
     }
 
+    private static java.util.Optional<Prompt> atHelm(boolean grounded, boolean space, boolean course, boolean school, boolean drive, Prompt... done) {
+        return SpacePrompts.stuck(new SpacePrompts.Moment(true, grounded, !space, space, course, school, drive, false, false), java.util.List.of(done)::contains);
+    }
+
+    /** A pilot stuck on the way to space gets the prompt for the next thing, and none for what they have done. */
+    static void spacePrompts() {
+        check("on the ground: how to climb", atHelm(true, false, false, false, false).equals(java.util.Optional.of(Prompt.TAKE_OFF)));
+        check("below space: climb on", atHelm(false, false, false, false, false).equals(java.util.Optional.of(Prompt.CLIMB)));
+        check("not while the first flights keep them over the town", atHelm(false, false, false, true, false).isEmpty());
+        check("adrift in space: pick a planet", atHelm(false, true, false, false, true).equals(java.util.Optional.of(Prompt.PICK)));
+        check("on a course: nothing", atHelm(false, true, true, false, true, Prompt.PICK).isEmpty());
+        check("a drive for the stars: warp", atHelm(false, true, false, false, true, Prompt.PICK).equals(java.util.Optional.of(Prompt.WARP)));
+        check("no word of warping without the drive", atHelm(false, true, false, false, false, Prompt.PICK).isEmpty());
+        check("a lens on a planet: the Waymark", SpacePrompts.stuck(new SpacePrompts.Moment(false, false, false, false, false, false, false, false, true), p -> false)
+                .equals(java.util.Optional.of(Prompt.WAYMARK)));
+        check("the climb's height is where space starts", Prompt.CLIMB.text.contains(" " + dev.primordia.core.galaxy.DeepRules.LEAVE + " "));
+    }
+
     /** Onboarding step 3: every prompt is a key and at most eight words, shows one at a time and retires for good. */
     static void instinctPromptsAreShortAndRetire() {
         var ip = dev.primordia.core.journal.InstinctPrompts.class;
@@ -63,6 +83,7 @@ public final class JournalTests {
             check("prompt " + p.id + " mark", p.mark().equals("prompt:" + p.id));
         }
         long never = Long.MIN_VALUE / 2;
+        spacePrompts();
         check("a fresh prompt may show", dev.primordia.core.journal.InstinctPrompts.mayShow(false, 100, 0, never));
         check("a retired prompt never shows", !dev.primordia.core.journal.InstinctPrompts.mayShow(true, 100, 0, never));
         check("one at a time", !dev.primordia.core.journal.InstinctPrompts.mayShow(false, 100, 150, never));
