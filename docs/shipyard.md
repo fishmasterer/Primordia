@@ -98,6 +98,57 @@ with Build at its end, and the price stands over it once there is something to p
 
 ![The side view](shipyard-side.png)
 
+## Paint
+
+![A section painted its own way](shipyard-paint.png)
+
+A ship has three colours: plates, trim and glow. Paint (J) sets them for the whole ship, or for any modules clicked on
+(Shift adds, and with Mirror on the twin follows), so a section can have its own (`ShipLayout.Coat`, at most 64).
+"Like the ship" takes a section's paint off again. Eight paints can be kept to use again (`ShipPalettes`, saved with what
+the player has learnt of the Shipyard). Test plays the gear, the ramp and the engine light in the view. Ships from before
+keep their two colours.
+
+## Walk mode: building in first person
+
+![Walk mode in the dark yard](shipyard-walk.png)
+
+Tab in the Shipyard, for the ship on the pad: the screen closes and the builder hovers round the real ship, within 24
+blocks of the pad (`WalkRules.RANGE`). Both ways of building change one **plan**, and nothing on the ship changes until
+Build, which is the Shipyard's own Build: flight check, price and the dry dock (`Voyage.build`).
+
+- **Hands**: the hotbar is nine module slots, drawn over the player's own, which is never touched. The face under the
+  crosshair is found by `WalkRules.look`, and the module in hand shows beyond it as a ghost, gold where it may go and red
+  where it may not. Use places, Attack takes off, Pick block takes up what is looked at. R turns, F flips, M is Mirror, Q
+  steps through the modules of that kind. E opens the list, with Build, Overview, Go inside and Leave (keep the plan, or
+  drop it).
+- **The HUD** is laid out as the Overview is: what is planned top left, the flight check top right, the numbers the plan
+  moves bottom left, the keys bottom right.
+- **The dark yard**: the builder's own game hides the sky, darkens the land and draws a grid at the pad's height, so the
+  ship and the plan stand out in full light, by day and by night. B turns it off (`walkDarkYard` in the client settings).
+  Nothing in the world changes and nobody else sees it.
+- **The plan in the world**: everyone who sees the ship sees what the plan adds in blue and what it takes off in red.
+  A plan that is kept waits on the ship and is what the Shipyard opens on next time.
+- **While building** a player can't break, place, use or hurt anything. They can be hurt, and can't start within five
+  seconds of being hurt. Logging out, dying, changing world, going out of range, losing the right, or the ship leaving
+  the pad ends it and keeps the plan. The hover is taken back with a slow fall, and only if Walk mode gave it.
+- **Others in the ship** are not touched by a plan. Build treats them as it always has (see `ship-interiors.md`).
+
+### One plan, many hands (`Walks`)
+
+The server holds the plan (`Voyage.Data.plans`), and it is the only one. Anyone who may rebuild the ship may build it.
+
+- A builder in first person sends what they did (this module here, that one off). The server does it to the plan as it
+  stands at that moment, checks reach, rights and `WalkRules.place`, and tells everyone who sees the ship. Two builders
+  never undo each other.
+- The Overview works on a whole layout. While nobody builds in first person it keeps its layout to itself, as before.
+  While somebody does, it sends its layout after each change with the number of the plan it was made from
+  (`Walks.rev`). The server takes it only if the plan still has that number; otherwise it sends the plan back and the
+  Overview carries on from that, with Undo started again so it can't take off what someone else put on.
+- Build from an Overview that is behind the plan is held back, and that player gets the plan to look over first.
+- A plan belongs to the ship as built. If another ship comes out of the hangar, or the ship is rebuilt some other way, the
+  plan is gone (`Voyage.Data.plan` checks it against the design it was planned on).
+- A player may send 30 messages a second about a plan; more are dropped.
+
 ## Paying
 
 `ShipCost.refit(saved, wanted)` nets the two ships item by item: you pay for what is added and get back, in full, what is
@@ -283,6 +334,8 @@ still asks for a `ShipPart`.
 
 `ShipLayout.encode()` is one line, on the ship's record, on its body and in Copy:
 `m1|name|hull paint,trim paint|tool,tool|module=cells;module=cells`. `decode` also reads every design from before modules.
+A layout with a glow colour or painted sections is written as `m2|name|plates,trim,glow|tools|modules|coats`; one without still as `m1`, and both are read.
+Plans from Walk mode are in `WalkPlans`, by owner, each with the design it was planned on: a tag older saves don't have, so no version step.
 `primordia_voyage` is at version 5: the step from 4 puts each owner's one ship in a hangar, and the one from 3 turns each record's hull and design into a layout. The conversion
 gives the same ship every time, so a body in an unloaded chunk and its record agree.
 
