@@ -363,7 +363,7 @@ public final class Boarding {
     }
 
     /** Owned creatures that turned up in a boarding plot no boarding holds (left by a crash, or by an owner who went some other way). */
-    private static final ServerScoped<Set<dev.primordia.neoforge.entity.CreatureEntity>> strays = ServerScoped.of(HashSet::new);
+    private static final ServerScoped<Set<dev.primordia.neoforge.entity.CreatureEntity>> strays = ServerScoped.of(HashSet::new); // memory-only: found again as they load
 
     private static void sendStraysOut(MinecraftServer server) {
         var found = strays.get();
