@@ -54,6 +54,12 @@ public final class BossStuckGameTests {
                 }
         }
 
+        /** Whether creatures move everywhere on it yet. */
+        boolean awake() {
+            for (int x = -R; x <= R; x += 8) for (int z = -R; z <= R; z += 8) if (!level.isPositionEntityTicking(at(x, 0, z))) return false;
+            return true;
+        }
+
         BlockPos at(int x, int y, int z) { return mid.offset(x, y, z); }
 
         void fill(int x0, int y0, int z0, int x1, int y1, int z1, Block b) {
@@ -102,9 +108,14 @@ public final class BossStuckGameTests {
         }
     }
 
-    @GameTest(template = "floor", batch = "bossRibcage", timeoutTicks = 400)
+    @GameTest(template = "floor", batch = "bossRibcage", timeoutTicks = 4000)
     public static void theRibwalkerWalksOutOfItsRibcage(GameTestHelper helper) {
         Arena a = Arena.make(helper);
+        // Test ticks run as fast as they can, and ground loads in its own time: 400 of them once went by before the arena stirred.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(a.awake(), "Waiting for the arena to load")).thenExecute(() -> walkOut(helper, a));
+    }
+
+    private static void walkOut(GameTestHelper helper, Arena a) {
         // One from an older save, whole on both sides: shut in, until it is opened.
         int r = NetherRules.LAIR_RADIUS;
         CreatureEntity apex = a.boss(Rank.APEX, 0, 0, 0);
