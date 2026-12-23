@@ -20,7 +20,6 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
-import dev.primordia.neoforge.voyage.PlanetLife;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
@@ -150,7 +149,7 @@ public final class Warps {
         if (no.filter("voyage.hop.out_of_range"::equals).isPresent() && (toStar || to.get().role() == Star.Role.CENTRE)) {
             // Past reach: a chain of hops through stars in reach, each spooled in turn.
             Optional<Routes.Route> route = plot(p, from, to.get());
-            if (route.isEmpty()) return refuse(p, "voyage.route.none");
+            if (route.isEmpty()) return refuse(p, Galaxies.galaxy(p.server).coreSpace().bars(from, to.get(), Jumps.drive(p)) ? "voyage.jump.kiln_shut" : "voyage.route.none");
             List<Integer> rest = new ArrayList<>(route.get().stars());
             int first = rest.remove(0);
             Star next = Galaxies.galaxy(p.server).star(first).orElseThrow();
@@ -172,7 +171,7 @@ public final class Warps {
 
     /** The cheapest route from here to a star, through stars this pilot's team knows. */
     public static Optional<Routes.Route> plot(ServerPlayer p, Star from, Star to) {
-        return Routes.plot(Galaxies.galaxy(p.server), from, to, Galaxies.known(p), Jumps.reach(p));
+        return Routes.plot(Galaxies.galaxy(p.server), from, to, Galaxies.known(p), Jumps.reach(p), Jumps.drive(p));
     }
 
     /** Starts the drive spooling for a warp to a star, or one of its bodies. */
@@ -204,7 +203,7 @@ public final class Warps {
         if (PlanetRules.HOME.equals(target)) return Optional.empty();
         if (to.role() != Star.Role.HOME && dev.primordia.neoforge.voyage.StoryFlights.grounded(p)) return Optional.of("voyage.flight.no_drive");
         Planet file = Planets.all().get(target);
-        double reach = Galaxies.galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p));
+        double reach = Galaxies.galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p), Jumps.drive(p));
         Optional<String> no = file != null ? Jumps.tripRefusal(p, target, file, Integer.MAX_VALUE).map(r -> "voyage.jump." + r.name().toLowerCase(Locale.ROOT))
                 : Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), reach, Integer.MAX_VALUE)
                 .map(r -> "voyage.hop." + r.name().toLowerCase(Locale.ROOT));
@@ -338,8 +337,8 @@ public final class Warps {
             List<Integer> rest = new ArrayList<>(e.getValue());
             rest.remove(0);
             routes.get().put(e.getKey(), rest);
-            // The last hop of a route to the centre goes on to the Kiln, if it is open to them.
-            start(p, ship.get(), next.get(), rest.isEmpty() && next.get().role() == Star.Role.CENTRE && PlanetLife.kilnOpen(p) ? kiln() : "");
+            // The last hop of a route to the centre goes on to the Kiln.
+            start(p, ship.get(), next.get(), rest.isEmpty() && next.get().role() == Star.Role.CENTRE ? kiln() : "");
         }
     }
 

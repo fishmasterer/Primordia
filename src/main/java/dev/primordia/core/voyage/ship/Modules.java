@@ -26,7 +26,7 @@ public final class Modules {
 
     /** The mod's own modules that aren't marks of a line. */
     private static final List<String> OWN = List.of("cockpit", "cab", "bridge", "cabin", "bay_door", "hold", "deep_hold", "pen",
-            "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "ember_engine", "twin_ember",
+            "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "rift_drive", "heart_drive", "ember_engine", "twin_ember",
             "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
             "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight", "turret",
             "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station", "docking_collar",

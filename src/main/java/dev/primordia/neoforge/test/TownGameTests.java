@@ -3053,7 +3053,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
             var firsts = dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow);
             helper.assertTrue(firsts.contains(dev.primordia.core.voyage.SurveyRules.LIVING) && firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Living, the Waymark gives its mark: " + firsts);
-            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 1, "And it counts for the Kiln");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 1, "And it counts for the team");
             helper.succeed();
         } finally {
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
@@ -3064,7 +3064,7 @@ public final class TownGameTests {
     }
 
     /**
-     * The ending, on the test world: the planets' marks open the Kiln, its Keeper wears every family and asks for
+     * The ending, on the test world: marks open nothing, the Kiln's Keeper wears every family and asks for
      * every display, the hearth is guarded until the Keeper is dealt with, and rekindling pays its rewards once.
      */
     @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
@@ -3083,14 +3083,9 @@ public final class TownGameTests {
         java.util.List<String> marked = java.util.List.of("primordia:hush", "primordia:selke", "primordia:scald", "primordia:brumal", "primordia:loft");
         try {
             helper.assertTrue(planet.ring() == 0 && planet.reachable() && !planet.silent(), "The Kiln is built, and every voice carries there");
-            int needs = dev.primordia.neoforge.voyage.PlanetLife.kilnNeeds();
-            helper.assertTrue(needs == 5, "Seven planets have a Waymark, so the Kiln asks for five: " + needs);
-            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p), "Shut without the marks");
-            for (int i = 0; i < marked.size(); i++) {
-                helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p), "Shut with " + i + " marks");
-                dev.primordia.neoforge.voyage.PlanetLife.forTestsGiveMark(p, marked.get(i));
-            }
-            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p) && dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 5, "Open with five of the seven");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarkPlanets() == 7, "Seven planets have a Waymark");
+            for (String m : marked) dev.primordia.neoforge.voyage.PlanetLife.forTestsGiveMark(p, m);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 5 && !dev.primordia.neoforge.voyage.Voyage.found(p).contains("ring4"), "Marks give no drive now");
             helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.species(level, planet).isEmpty(), "The Kiln has no species of its own");
 
             // The Keeper wakes at the hearth.
@@ -3136,7 +3131,8 @@ public final class TownGameTests {
             var page = dev.primordia.neoforge.voyage.PlanetLife.page(p).planets().stream().filter(e -> e.id().equals(kiln)).findFirst().orElseThrow();
             helper.assertTrue(page.lines().stream().anyMatch(l -> l.key().equals("rekindle") && l.done())
                     && page.lines().stream().anyMatch(l -> l.key().equals("keeper_calmed") && l.done()), "The journal page reads rekindled");
-            // The Starseed answers its Kindler, and needs water.
+            // The Starseed answers its Kindler, and needs water. Asked from high up, out of reach of the water in other tests' plots.
+            p.moveTo(p.getX(), p.getY() + 100, p.getZ());
             helper.assertTrue(dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p).equals(dev.primordia.core.tidepool.NewGeneration.NO_WATER),
                     "The Starseed needs water: " + dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p));
             helper.succeed();
