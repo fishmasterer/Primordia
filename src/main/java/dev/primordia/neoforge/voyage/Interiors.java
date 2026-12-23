@@ -525,8 +525,8 @@ public final class Interiors {
         if (now.none()) return;
         List<ItemStack> loose = new ArrayList<>();
         if (x.shape().isEmpty()) { // new, or from when every ship had the same one room: whatever is there is taken up
-            Rooms.Corner c = Rooms.corner(plot);
-            for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
+            Rooms.Corner c = Rooms.corner(plot), low = Rooms.low(plot);
+            for (BlockPos at : BlockPos.betweenClosed(low.x(), low.y(), low.z(), low.x() + Rooms.WIDE - 1, low.y() + Rooms.HIGH - 1, low.z() + Rooms.LONG - 1))
                 if (!level.getBlockState(at).isAir() && now.at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z()) == null) clear(level, at, loose);
         }
         for (Rooms.Spot s : was.pieces().keySet()) if (now.at(s.x(), s.y(), s.z()) == null) clear(level, place(plot, s), loose);
@@ -769,7 +769,7 @@ public final class Interiors {
 
     /** Everywhere a plot's rooms can be. */
     static AABB bounds(int plot) {
-        Rooms.Corner c = Rooms.corner(plot);
+        Rooms.Corner c = Rooms.low(plot);
         return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
     }
 
@@ -794,7 +794,7 @@ public final class Interiors {
         if (!dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot) || Voyage.Data.get(server).plots.containsKey(plot))
             throw new IllegalArgumentException("Only a boarding's plot is cleared, never a ship's: " + plot);
         ServerLevel level = level(server);
-        Rooms.Corner c = Rooms.corner(plot);
+        Rooms.Corner c = Rooms.low(plot);
         for (int cx = c.x() >> 4; cx <= (c.x() + Rooms.WIDE - 1) >> 4; cx++)
             for (int cz = c.z() >> 4; cz <= (c.z() + Rooms.LONG - 1) >> 4; cz++) {
                 LevelChunk chunk = level.getChunk(cx, cz);
@@ -823,7 +823,7 @@ public final class Interiors {
         java.nio.file.Path root = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(KEY, server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
         for (int slot = 0; slot < 64; slot++) {
             int plot = dev.primordia.core.voyage.fight.BoardRules.plot(slot);
-            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Corner c = Rooms.low(plot);
             boolean there = false;
             for (int rx = c.x() >> 9; rx <= (c.x() + Rooms.WIDE - 1) >> 9 && !there; rx++)
                 for (int rz = c.z() >> 9; rz <= (c.z() + Rooms.LONG - 1) >> 9 && !there; rz++)
@@ -845,7 +845,7 @@ public final class Interiors {
     /** Whether any block stands in a plot, for tests. */
     public static boolean forTestsAnyBlock(MinecraftServer server, int plot) {
         ServerLevel level = level(server);
-        Rooms.Corner c = Rooms.corner(plot);
+        Rooms.Corner c = Rooms.low(plot);
         for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
             if (!level.getBlockState(at).isAir()) return true;
         return false;

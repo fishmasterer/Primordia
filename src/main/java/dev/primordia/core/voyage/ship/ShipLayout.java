@@ -28,7 +28,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public static final int PIXELS = 32;
     /** Pixels to a sixteenth of a cell, which module files count in. */
     public static final int SCALE = PIXELS / 16;
-    /** The most characters a share code may have: a full build space with a different module in every cell fits. */
+    /** The most characters a share code may have: a ship of some hundreds of modules fits. A design that needs more is refused wherever one is taken. */
     public static final int MAX_CODE = 8000;
 
     /** A paint left alone: white plates, and trim in the owner's species colour. */
@@ -470,11 +470,15 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
      *
      * <p>A ship with glow paint or a section painted its own way is {@code m2}: the paint has a third colour, and a sixth
      * field lists the sections, {@code plates,trim,glow=cells;...}, with {@code -} for a colour the section leaves alone.
-     * Every other ship is still written as {@code m1}, so codes from before read and look the same.
+     *
+     * <p>One that reaches into the cells class C got as it grew is {@code m3}: written as {@code m2}, with {@code a} and {@code b} for the cells
+     * 9 and 10 and {@code z}, {@code y} and {@code x} for the ones 2, 3 and 4 before 0.
+     *
+     * <p>Every other ship is still written as {@code m1} or {@code m2}, so codes from before read and look the same.
      */
     public String encode() {
-        boolean two = paintedMore();
-        StringBuilder b = new StringBuilder(two ? "m2|" : "m1|").append(name).append('|').append(hex(hullPaint)).append(',').append(hex(trimPaint));
+        boolean three = modules.stream().anyMatch(p -> lettered(p.x()) || lettered(p.z())) || coats.stream().anyMatch(c -> lettered(c.x()) || lettered(c.z())), two = three || paintedMore();
+        StringBuilder b = new StringBuilder(three ? "m3|" : two ? "m2|" : "m1|").append(name).append('|').append(hex(hullPaint)).append(',').append(hex(trimPaint));
         if (two) b.append(',').append(hex(glowPaint));
         b.append('|').append(String.join(",", belt.stream().map(p -> p.id).toList())).append('|');
         Set<String> done = new java.util.LinkedHashSet<>();
@@ -485,7 +489,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             String comma = "";
             for (Placed p : modules) {
                 if (!p.id().equals(id)) continue;
-                b.append(comma).append(digit(p.x())).append(digit(p.y())).append(digit(p.z()));
+                b.append(comma).append(sign(p.x())).append(sign(p.y())).append(sign(p.z()));
                 int way = p.turn() + (p.flip() ? 4 : 0);
                 if (way > 0) b.append(way);
                 comma = ",";
@@ -501,7 +505,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
                 b.append(semi).append(e.getKey()).append('=');
                 String comma = "";
                 for (Coat c : e.getValue()) {
-                    b.append(comma).append(digit(c.x())).append(digit(c.y())).append(digit(c.z()));
+                    b.append(comma).append(sign(c.x())).append(sign(c.y())).append(sign(c.z()));
                     comma = ",";
                 }
                 semi = ";";
@@ -518,7 +522,8 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         if (s == null) return Optional.empty();
         s = s.strip();
         if (s.length() > MAX_CODE) return Optional.empty();
-        boolean two = s.startsWith("m2|");
+        boolean three = s.startsWith("m3|"), two = three || s.startsWith("m2|");
+        String at = three ? "[0-9abxyz]{3}" : "[0-9]{3}";
         if (!two && !s.startsWith("m1|")) return ShipDesign.decode(s).map(ShipLayout::from);
         String[] f = s.split("\\|", -1);
         if (f.length != (two ? 6 : 5)) return Optional.empty();
@@ -539,7 +544,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             int eq = group.indexOf('=');
             if (eq <= 0 || !group.substring(0, eq).matches("[a-z0-9_.-]+(:[a-z0-9_./-]+)?")) return Optional.empty();
             for (String cell : group.substring(eq + 1).split(",", -1)) {
-                if (!cell.matches("[0-9]{3}[1-7]?") || !taken.add(cell.substring(0, 3))) return Optional.empty();
+                if (!cell.matches(at + "[1-7]?") || !taken.add(cell.substring(0, 3))) return Optional.empty();
                 int way = cell.length() > 3 ? cell.charAt(3) - '0' : 0;
                 modules.add(new Placed(group.substring(0, eq), number(cell.charAt(0)), number(cell.charAt(1)), number(cell.charAt(2)), way & 3, way >= 4));
             }
@@ -555,7 +560,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
                 Optional<Integer> cp = ShipDesign.unhex(k[0]), ct = ShipDesign.unhex(k[1]), cg = ShipDesign.unhex(k[2]);
                 if (cp.isEmpty() || ct.isEmpty() || cg.isEmpty()) return Optional.empty();
                 for (String cell : group.substring(eq + 1).split(",", -1)) {
-                    if (!cell.matches("[0-9]{3}") || !painted.add(cell) || coats.size() >= MAX_COATS) return Optional.empty();
+                    if (!cell.matches(at) || !painted.add(cell) || coats.size() >= MAX_COATS) return Optional.empty();
                     coats.add(new Coat(number(cell.charAt(0)), number(cell.charAt(1)), number(cell.charAt(2)), cp.get(), ct.get(), cg.get()));
                 }
             }
@@ -563,12 +568,21 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return Optional.of(new ShipLayout(f[1], modules, belt, hp.get(), tp.get(), gp.get(), coats));
     }
 
-    private static int digit(int at) {
-        return Math.floorMod(at, 10);
+    /** The cells from {@link #FIRST} on, as a share code writes them. Never change what one stands for. */
+    private static final String SIGNS = "xyz9012345678ab";
+    private static final int FIRST = -4;
+
+    /** Whether a share code from before class C grew has no sign for it. */
+    private static boolean lettered(int at) {
+        return at < -1 || at > 8;
+    }
+
+    private static char sign(int at) {
+        return SIGNS.charAt(Math.floorMod(at - FIRST, SIGNS.length()));
     }
 
     private static int number(char c) {
-        return c == '9' ? -1 : c - '0';
+        return SIGNS.indexOf(c) + FIRST;
     }
 
     private static String hex(int paint) {

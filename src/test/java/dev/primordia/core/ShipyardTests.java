@@ -108,6 +108,7 @@ public final class ShipyardTests {
         counterparts();
         equipment();
         powerIsShort();
+        bigShips();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -1437,7 +1438,7 @@ public final class ShipyardTests {
         // An eye in the rooms looks out from the same place on the hull.
         ShipLayout ship = ShipLayout.starter(Hull.DART);
         for (Placed p : ship.modules()) for (Placed q : ship.modules()) {
-            double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - ShipClass.C.x0) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - ShipClass.C.z0) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
+            double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - Rooms.CELL_X) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - Rooms.CELL_Z) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
             check("the middle of a room is the middle of its module", Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) < 1e-4);
         }
     }
@@ -1452,7 +1453,7 @@ public final class ShipyardTests {
         for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {
             Rooms.Corner c = Rooms.corner(plot);
             check("plot " + plot + " is its own", seen.add(c));
-            for (int d : new int[]{0, Rooms.LONG, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
+            for (int d : new int[]{0, Rooms.LOW_X, Rooms.LOW_Z, Rooms.LONG, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
         }
         check("nowhere is no plot", Rooms.plotAt(-600, 0) == 0 && Rooms.plotAt(0, -600) == 0 && Rooms.plotAt(1000 * Rooms.APART, 0) == 0);
         List<ShipLayout> ships = new java.util.ArrayList<>();
@@ -1527,7 +1528,7 @@ public final class ShipyardTests {
         }
         check(s.name() + ": the shell has no holes", !leak);
         check(s.name() + ": every room is reached", r.pieces().keySet().containsAll(r.facing().keySet()) && been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
-        check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= 0 && p.y() >= 0 && p.z() >= 0 && p.x() < Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LONG));
+        check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= Rooms.LOW_X && p.y() >= 0 && p.z() >= Rooms.LOW_Z && p.x() < Rooms.LOW_X + Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LOW_Z + Rooms.LONG));
         for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
     }
 
@@ -1759,6 +1760,43 @@ public final class ShipyardTests {
         }
     }
 
+    /** Class C grew to 9 across and 15 along: a warship and a flagship fit, and nothing about a ship from before is any different. */
+    static void bigShips() {
+        check("class C is 9 by 5 by 15 about the same middle", ShipClass.C.wide == 9 && ShipClass.C.high == 5 && ShipClass.C.length == 15 && ShipClass.C.x0 == -2 && ShipClass.C.z0 == -4);
+        check("a plot's corner is where it always was", Rooms.CELL_X == -1 && Rooms.CELL_Z == -1 && Rooms.corner(1).equals(new Rooms.Corner(4, 64, 4)));
+        // Every cell of the build space has a sign of its own, and the ones there were are written as they were.
+        boolean good = true;
+        Set<String> seen = new HashSet<>();
+        for (int x = ShipClass.C.x0; x < ShipClass.C.x0 + 9; x++) for (int z = ShipClass.C.z0; z < ShipClass.C.z0 + 15; z++) {
+            ShipLayout one = ShipLayout.empty("x").place(new Placed("hold", x, 1, z, 1, true));
+            String code = one.encode();
+            good &= seen.add(code) && ShipLayout.decode(code).orElseThrow().equals(one) && code.startsWith(x < -1 || z < -1 || z > 8 ? "m3|" : "m1|");
+            ShipLayout coat = one.withCoats(List.of(new ShipLayout.Coat(x, 1, z, 0x102030, -1, -1)));
+            good &= coat.coats().size() == 1 && ShipLayout.decode(coat.encode()).orElseThrow().equals(coat);
+        }
+        check("every cell reads back", good);
+        check("the last cells are a and b, the first z, y and x", ShipLayout.empty("x").place(new Placed("hold", -2, 0, 10)).encode().equals("m3|x|-,-,-||hold=z0b|")
+                && ShipLayout.decode("m3|x|-,-,-||hold=30x,309|").orElseThrow().modules().stream().map(Placed::z).sorted().toList().equals(List.of(-4, -1)));
+        for (String bad : new String[]{"m1|x|-,-||hold=z0b", "m2|x|-,-,-||hold=z0b|", "m3|x|-,-,-||hold=c0b|", "m3|x|-,-||hold=z0b", "m3|x|-,-,-||hold=z0b,z0b|"})
+            check("refused: " + bad, ShipLayout.decode(bad).isEmpty());
+        // A flagship from end to end: a line of holds down the middle, a wing of them to each side.
+        ShipLayout flag = classC();
+        String before = flag.encode();
+        Rooms.Shell was = Rooms.of(flag);
+        for (int z = ShipClass.C.z0; z < ShipClass.C.z0 + 15; z++) if (flag.at(2, 2, z).isEmpty()) flag = flag.place(new Placed("hold", 2, 2, z));
+        for (int x = ShipClass.C.x0; x < ShipClass.C.x0 + 9; x++) if (flag.at(x, 2, -4).isEmpty()) flag = flag.place(new Placed("hold", x, 2, -4));
+        check("it is all inside class C: " + FlightCheck.of(flag, ALL), !codes(FlightCheck.of(flag, ALL)).contains(Code.OUTSIDE) && !codes(FlightCheck.of(flag, ALL)).contains(Code.LOOSE));
+        wholeInside(flag.withName("Flagship"));
+        check("its code is read back", ShipLayout.decode(flag.encode()).orElseThrow().equals(flag) && flag.encode().startsWith("m3|"));
+        Rooms.Shell now = Rooms.of(flag);
+        check("adding on doesn't move the rooms there were", now.entry().equals(was.entry()) && now.posts().helm().equals(was.posts().helm())
+                && was.pieces().keySet().stream().allMatch(q -> now.at(q.x(), q.y(), q.z()) != null) && !before.startsWith("m3|"));
+        check("a ship that reaches out over its deck wants room, and one from before doesn't", dev.primordia.core.voyage.ship.DeckRules.far(flag) && !dev.primordia.core.voyage.ship.DeckRules.far(classC())
+                && dev.primordia.core.voyage.ship.DeckRules.FAR == 16);
+        ShipLayout outside = classC().place(new Placed("hold", 2, 2, 11));
+        check("a cell further is outside", codes(FlightCheck.of(outside, ALL)).contains(Code.OUTSIDE));
+    }
+
     /** What the vaults and the small equipment do, and that two of a sort don't add up. */
     static void equipment() {
         ShipStats plain = ShipStats.of(DART);
@@ -1892,11 +1930,11 @@ public final class ShipyardTests {
             wholeInside(ship);
             wholeInside(ship.place(new Placed("docking_collar", 0, 1, 4, 0, true)));
             check("one helm, in the middle of the bridge", in.pieces().values().stream().filter(p -> p == Rooms.Piece.HELM).count() == 1
-                    && (int) ((in.posts().helm().x()) / Rooms.ACROSS) == 2 - ShipClass.C.x0);
+                    && (int) ((in.posts().helm().x()) / Rooms.ACROSS) == 2 - Rooms.CELL_X);
             check("a room for every cell", in.rooms() >= 3 + 6 + 2 + 6);
             for (Placed p : ship.modules()) for (Placed q : ship.modules()) {
                 Placed h = q.heart();
-                double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((h.x() - ShipClass.C.x0) * Rooms.ACROSS + 3, h.y() * Rooms.UP + 2.5, (h.z() - ShipClass.C.z0) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
+                double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((h.x() - Rooms.CELL_X) * Rooms.ACROSS + 3, h.y() * Rooms.UP + 2.5, (h.z() - Rooms.CELL_Z) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
                 if (Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) > 1e-4) check("the middle of " + q + " is where its room is", false);
             }
             check("it has a model", ShipMesh.model(ship).faces().size() > ShipMesh.model(DART).faces().size() / 2);

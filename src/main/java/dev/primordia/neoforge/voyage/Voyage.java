@@ -695,7 +695,7 @@ public final class Voyage {
             Notify.bar(p, Notify.Tone.DANGER, inside.get());
             return false;
         }
-        if (Decks.refused(p, pos, to.shipClass())) return false;
+        if (Decks.refused(p, pos, to)) return false;
         if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
         if (!DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()))) return false;
         Walks.built(p.server, owner); // a plan from Walk mode is done with
@@ -726,7 +726,7 @@ public final class Voyage {
             return false;
         }
         if (refused(p, FlightCheck.of(to, found(p), ShipLayout.empty(to.name()), FlightCheck.Aboard.NOTHING))) return false;
-        if (Decks.refused(p, pos, to.shipClass())) return false;
+        if (Decks.refused(p, pos, to)) return false;
         return DryDock.start(p, p.serverLevel(), pos, p.getUUID(), dev.primordia.core.voyage.ship.ShipJob.fresh(to, p.getUUID()));
     }
 

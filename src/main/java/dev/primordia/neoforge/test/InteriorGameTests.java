@@ -83,7 +83,7 @@ public class InteriorGameTests {
             ServerLevel in = rooms(p);
             Rooms.Corner c = Rooms.corner(plot);
             Rooms.Shell shell = Rooms.of(s.design());
-            for (int x = -1; x <= Rooms.WIDE; x++) for (int yy = -1; yy <= Rooms.HIGH; yy++) for (int z = -1; z <= Rooms.LONG; z++) {
+            for (int x = Rooms.LOW_X - 1; x <= Rooms.LOW_X + Rooms.WIDE; x++) for (int yy = -1; yy <= Rooms.HIGH; yy++) for (int z = Rooms.LOW_Z - 1; z <= Rooms.LOW_Z + Rooms.LONG; z++) {
                 Rooms.Piece piece = shell.at(x, yy, z);
                 helper.assertTrue(in.getBlockState(new BlockPos(c.x() + x, c.y() + yy, c.z() + z)).isAir() == (piece == null || piece == Rooms.Piece.FREE), "The shell is whole: " + piece + " at " + x + " " + yy + " " + z);
             }
@@ -859,6 +859,47 @@ public class InteriorGameTests {
             helper.assertTrue(Interiors.forTestsLeftInside(p.server, plot).filter("voyage.inside.lockers_full"::equals).isPresent(), "A ship with a full locker isn't scrapped");
             Voyage.Data.get(p.server).rooms(plot).locker(p.getUUID()).set(0, ItemStack.EMPTY);
         } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A class C ship grown to the ends of its build space keeps what stands in its rooms where it stands, and its new rooms are drawn before the plot's corner. */
+    @GameTest(template = "floor", batch = "inside_flagship", timeoutTicks = 200, skyAccess = true)
+    public static void aShipThatGrowsKeepsItsRoomsWhereTheyWere(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            ShipLayout haven = ShipyardGameTests.HAVEN, grown = haven;
+            for (int z = ShipClass.C.z0; z < ShipClass.C.z0 + ShipClass.C.length; z++) if (grown.at(2, 2, z).isEmpty()) grown = grown.place(new ShipLayout.Placed("hold", 2, 2, z));
+            for (int x = ShipClass.C.x0; x < ShipClass.C.x0 + ShipClass.C.wide; x++) if (grown.at(x, 2, -4).isEmpty()) grown = grown.place(new ShipLayout.Placed("hold", x, 2, -4));
+            var d = Voyage.Data.get(p.server);
+            d.putShip(record(p).withDesign(haven));
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            Rooms.Corner c = Rooms.corner(plot);
+            BlockPos chest = spot(p, plot);
+            in.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            d.putShip(record(p).withDesign(grown));
+            Interiors.forTestsSecond(p);
+            Rooms.Shell now = Rooms.of(grown);
+            helper.assertTrue(in.getBlockState(chest).is(Blocks.CHEST) && Interiors.pieceAt(p.server, chest) == Rooms.Piece.FREE, "The chest is where it was");
+            helper.assertTrue(now.pieces().keySet().stream().anyMatch(s -> s.x() < 0) && now.pieces().keySet().stream().anyMatch(s -> s.z() < 0), "Rooms before the corner");
+            now.pieces().forEach((at, piece) -> {
+                BlockPos b = new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z());
+                helper.assertTrue(b.equals(chest) || in.getBlockState(b).isAir() == (piece == Rooms.Piece.FREE), "Drawn: " + piece + " at " + at);
+            });
+            Rooms.Spot far = now.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE && e.getKey().x() < 0 && e.getKey().z() < 0).map(java.util.Map.Entry::getKey).findFirst().orElseThrow();
+            p.teleportTo(in, c.x() + far.x() + 0.5, c.y() + far.y(), c.z() + far.z() + 0.5, 0, 0);
+            helper.assertTrue(Interiors.plotOf(p) == plot, "Still in this ship at its far corner");
+            in.removeBlock(chest, false);
+            d.putShip(record(p).withDesign(haven));
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(in.getBlockState(new BlockPos(c.x() + far.x(), c.y() + far.y() - 1, c.z() + far.z())).isAir(), "Made smaller, nothing is left out there");
+            helper.assertTrue(Interiors.pieceAt(p.server, BlockPos.containing(p.position())) != null, "And they are brought in");
+        } finally {
+            Interiors.leave(p, true);
             y.cleanUp();
         }
         helper.succeed();

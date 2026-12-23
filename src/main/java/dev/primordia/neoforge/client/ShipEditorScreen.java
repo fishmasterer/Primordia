@@ -815,7 +815,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private String why(Issue i) {
-        return i.code() == FlightCheck.Code.DECK ? dev.primordia.core.voyage.ship.DeckRules.why(design.shipClass()) : ShipFixes.why(i);
+        return i.code() == FlightCheck.Code.DECK ? dev.primordia.core.voyage.ship.DeckRules.why(design) : ShipFixes.why(i);
     }
 
     private boolean layRows(boolean why) {
@@ -1097,7 +1097,7 @@ public class ShipEditorScreen extends Screen {
 
     /** How the landing deck at this pad stands for the ship's class; ready where none is needed. */
     private dev.primordia.core.voyage.ship.DeckRules.State deckState() {
-        int[] n = yard.getCompound("Deck").getIntArray(design.shipClass().name());
+        int[] n = yard.getCompound("Deck").getIntArray(dev.primordia.core.voyage.ship.DeckRules.far(design) ? "Far" : design.shipClass().name());
         return n.length < 3 ? dev.primordia.core.voyage.ship.DeckRules.State.READY : new dev.primordia.core.voyage.ship.DeckRules.State(n[0], n[1], n[2]);
     }
 
@@ -1114,7 +1114,7 @@ public class ShipEditorScreen extends Screen {
         boolean lay = stands.blocked() + stands.away() == 0 && yard.getCompound("Deck").getInt("Plates") > 0;
         String key = lay ? "voyage.editor.deck.lay" : "voyage.editor.deck.show";
         return tb(Tidepool.tr(key), b -> {
-            act("lay", design.shipClass().name(), lay ? 1 : 0);
+            act("lay", design.shipClass().name() + (dev.primordia.core.voyage.ship.DeckRules.far(design) ? "+" : ""), lay ? 1 : 0);
             if (!lay) onClose();
         }).bounds(x, y, adviceW(), 14).tooltip(tip(key + ".tip")).build();
     }
