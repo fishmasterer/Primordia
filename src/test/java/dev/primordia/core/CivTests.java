@@ -1166,6 +1166,8 @@ public final class CivTests {
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> unknown = i -> i < 20 ? new dev.primordia.core.civ.road.RoadRules.Ground(64, false) : null;
         var u = dev.primordia.core.civ.road.RoadRules.plan(80, unknown, java.util.Set.of());
         check("road plan: unsurveyed ground waits, but is no project", u.reach() == 20 && !u.stop().get().project());
+        check("road line: a detour over twice the way is no road", dev.primordia.core.civ.road.RoadRules.direct(900, 500)
+                && !dev.primordia.core.civ.road.RoadRules.direct(1100, 500));
         // Step 4: the caravan's timetable.
         var R2 = dev.primordia.core.civ.road.RoadRules.class;
         check("caravan: off the road before it leaves and after it arrives", dev.primordia.core.civ.road.RoadRules.caravanAt(500, 400, 200).isEmpty()

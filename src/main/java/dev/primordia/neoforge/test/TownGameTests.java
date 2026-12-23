@@ -1052,6 +1052,8 @@ public final class TownGameTests {
         for (int x = 0; x < 7; x++) helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(x, 0, 3));
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(cityId);
 
+        TownSavedData.get(server).putLedger(town.id(), TownSavedData.get(server).ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 10));
+        long stock = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
         var ours = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), cityId, line);
         dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(ours, 7);
         dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
@@ -1062,6 +1064,36 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.road.RoadLayer.forTestsNextDay(ours);
         dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
         helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(3, 0, 3));
+        helper.assertTrue(TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == stock - 1, "Mending it took a material");
+        // A player's planks over the road stay as they are, with nothing filled in under them.
+        helper.setBlock(new BlockPos(3, 0, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.OAK_PLANKS);
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsNextDay(ours);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 0, 3));
+        dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(town.id());
+
+        // A rise too steep to follow: the marker is put back when broken, and one payment pays for one stop.
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++)
+            helper.setBlock(new BlockPos(x, y, z), y == 0 || y <= 5 && x >= 4 ? Blocks.GRASS_BLOCK : Blocks.AIR);
+        var steep = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), cityId, line);
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(steep, steep.plan().reach());
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, steep, 100);
+        BlockPos marker = dev.primordia.neoforge.civ.road.Roads.forTestsMarker(steep).orElseThrow();
+        var markerBlock = dev.primordia.neoforge.civ.road.RoadBlocks.ROAD_MARKER.get();
+        helper.assertTrue(level.getBlockState(marker).is(markerBlock), "A marker stands");
+        level.setBlockAndUpdate(marker, Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, steep, 100);
+        marker = dev.primordia.neoforge.civ.road.Roads.forTestsMarker(steep).orElseThrow();
+        helper.assertTrue(level.getBlockState(marker).is(markerBlock), "Broken, it is put back");
+        TownSavedData.get(server).putLedger(town.id(), TownSavedData.get(server).ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 200));
+        stock = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        dev.primordia.neoforge.civ.road.Roads.forTestsMarkerUsed(p, marker);
+        long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        dev.primordia.neoforge.civ.road.Roads.forTestsMarkerUsed(p, marker);
+        helper.assertTrue(after < stock && after == TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS),
+                "Paid once: " + stock + ", " + after);
+        helper.assertTrue(!level.getBlockState(marker).is(markerBlock) && steep.plan().reach() == 7, "The marker goes and the crew can cut through");
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(town.id());
 
         // A ride draws a line; one broken by a jump far off draws none.

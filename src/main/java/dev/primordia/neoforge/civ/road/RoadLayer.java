@@ -113,7 +113,7 @@ public final class RoadLayer {
         RoadRules.Plan plan = r.plan();
         int n = r.length();
         // A stretch paved by hand (or by another road sharing it) at the road head counts, free.
-        while (r.laid == r.progress && r.progress < plan.reach() && (handPaved(level, cols.get(r.progress)) || Roads.laidByAnother(server, r, cols.get(r.progress).key()))) {
+        while (r.laid == r.progress && r.progress < plan.reach() && (handPaved(level, cols.get(r.progress)) || Roads.laidByAnother(server, level, r, cols.get(r.progress)))) {
             r.progress++;
             r.laid++;
             changed = true;
@@ -127,7 +127,7 @@ public final class RoadLayer {
             laidNow++;
             changed = true;
         }
-        changed |= repair(server, level, r, plan, tier);
+        repair(server, level, builderTown, r, plan, tier); // what was looked over today is not saved
         if (builderTown.isEmpty()) {
             if (!r.finished && r.laid >= n && n > 0) { r.finished = true; changed = true; }
             return changed;
@@ -215,6 +215,11 @@ public final class RoadLayer {
         return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
     }
 
+    /** Soft natural ground, and nothing laid as a street: gravel and stone bricks may be a player's. */
+    static boolean wild(String id) {
+        return TownStreets.replaces(id, 3) && TownStreets.tierOf(id) < 0;
+    }
+
     static BlockState block(String id) {
         return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)).defaultBlockState();
     }
@@ -246,7 +251,7 @@ public final class RoadLayer {
                 RouteLine.Point p = RouteLine.side(cols, i, s);
                 BlockPos rail = new BlockPos(p.x(), cell.y() + 1, p.z());
                 BlockPos under = rail.below();
-                if (level.getBlockState(under).isAir() || level.getBlockState(under).is(Blocks.WATER) || TownStreets.replaces(id(level.getBlockState(under)), 3))
+                if (level.getBlockState(under).isAir() || level.getBlockState(under).is(Blocks.WATER) || wild(id(level.getBlockState(under))))
                     set(level, under, block(deck(cell, tier)));
                 if (level.getBlockState(rail).isAir()) set(level, rail, rail(cell, tier));
             }
@@ -455,6 +460,22 @@ public final class RoadLayer {
         r.camp = Long.MIN_VALUE;
     }
 
+    /** A marker stands no further than this from the road's head. */
+    static final int MARKER_REACH = 12;
+
+    /** Where a stop's marker can stand: beside the road on the near bank, or a little way back or further out. */
+    static Optional<BlockPos> markerSpot(ServerLevel level, Roads.Road r, RoadRules.Stop s) {
+        for (int back = 1; back <= 8; back++) for (int side : new int[]{STAKE_SIDE, -STAKE_SIDE, STAKE_SIDE + 1, -STAKE_SIDE - 1}) {
+            RouteLine.Point p = RouteLine.side(r.columns(), Math.max(0, s.index() - back), side);
+            Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
+            if (g.isEmpty() || g.get().water()) continue;
+            BlockPos at = new BlockPos(p.x(), g.get().y() + 1, p.z());
+            BlockState here = level.getBlockState(at);
+            if (may.test(at) && (here.isAir() || here.canBeReplaced() && here.getFluidState().isEmpty())) return Optional.of(at);
+        }
+        return Optional.empty();
+    }
+
     /**
      * Projects: a marker where the crew waits, taken down once the stop is solved; and a sign with a name at each
      * paid bridge, cutting or tunnel once the road is across it.
@@ -462,34 +483,31 @@ public final class RoadLayer {
     static boolean projects(MinecraftServer server, ServerLevel level, Town town, Roads.Road r, RoadRules.Plan plan) {
         boolean changed = false;
         Optional<RoadRules.Stop> stop = plan.stop().filter(RoadRules.Stop::project).filter(s -> r.progress >= plan.reach());
-        long want = Long.MIN_VALUE;
+        boolean loaded = r.marker != Long.MIN_VALUE && level.isLoaded(BlockPos.of(r.marker));
+        BlockState now = loaded ? level.getBlockState(BlockPos.of(r.marker)) : null;
+        boolean stands = loaded && now.is(RoadBlocks.ROAD_MARKER.get());
         if (stop.isPresent()) {
-            RoadRules.Stop s = stop.get();
-            int bank = Math.max(0, s.index() - 1);
-            RouteLine.Point p = RouteLine.side(r.columns(), bank, STAKE_SIDE);
-            Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
-            if (g.isPresent() && !g.get().water()) want = new BlockPos(p.x(), g.get().y() + 1, p.z()).asLong();
-            else if (g.isEmpty() && r.marker != Long.MIN_VALUE) want = r.marker; // not loaded: leave it be
-        }
-        if (r.marker != want) {
-            if (r.marker != Long.MIN_VALUE) {
-                BlockPos old = BlockPos.of(r.marker);
-                if (level.isLoaded(old) && level.getBlockState(old).is(RoadBlocks.ROAD_MARKER.get())) set(level, old, Blocks.AIR.defaultBlockState());
+            RoadBlocks.Marker kind = switch (stop.get().kind()) {
+                case CUTTING -> RoadBlocks.Marker.CUTTING;
+                case TUNNEL -> RoadBlocks.Marker.TUNNEL;
+                default -> RoadBlocks.Marker.BRIDGE_SITE;
+            };
+            RouteLine.Point head = r.columns().get(Math.max(0, stop.get().index() - 1));
+            boolean here = r.marker != Long.MIN_VALUE
+                    && Math.hypot(BlockPos.of(r.marker).getX() - head.x(), BlockPos.of(r.marker).getZ() - head.z()) <= MARKER_REACH;
+            // Standing where it should, or out of sight: left be. Broken, or for an older stop: a new one goes up.
+            if (!here || loaded && !(stands && now.getValue(RoadBlocks.KIND) == kind)) {
+                if (stands) set(level, BlockPos.of(r.marker), Blocks.AIR.defaultBlockState());
+                Optional<BlockPos> spot = markerSpot(level, r, stop.get());
+                long to = spot.map(BlockPos::asLong).orElse(Long.MIN_VALUE);
+                spot.ifPresent(at -> set(level, at, RoadBlocks.ROAD_MARKER.get().defaultBlockState().setValue(RoadBlocks.KIND, kind)));
+                changed |= r.marker != to;
+                r.marker = to;
             }
+        } else if (r.marker != Long.MIN_VALUE) {
+            if (stands) set(level, BlockPos.of(r.marker), Blocks.AIR.defaultBlockState());
             r.marker = Long.MIN_VALUE;
             changed = true;
-            if (want != Long.MIN_VALUE) {
-                BlockPos at = BlockPos.of(want);
-                if (level.getBlockState(at).isAir() || level.getBlockState(at).canBeReplaced()) {
-                    RoadBlocks.Marker kind = switch (stop.get().kind()) {
-                        case CUTTING -> RoadBlocks.Marker.CUTTING;
-                        case TUNNEL -> RoadBlocks.Marker.TUNNEL;
-                        default -> RoadBlocks.Marker.BRIDGE_SITE;
-                    };
-                    set(level, at, RoadBlocks.ROAD_MARKER.get().defaultBlockState().setValue(RoadBlocks.KIND, kind));
-                    r.marker = want;
-                }
-            }
         }
         for (int at : r.paid) {
             if (r.named.contains(at) || at >= plan.reach() || r.laid < Math.min(plan.reach(), at + 1)) continue;
@@ -524,41 +542,58 @@ public final class RoadLayer {
     /** Columns of a paved road looked over for holes together. */
     static final int REPAIR_SPAN = 16;
 
-    /** Once a day, holes in each loaded stretch of the paved road are filled: a creeper crater heals by the next morning. */
-    static boolean repair(MinecraftServer server, ServerLevel level, Roads.Road r, RoadRules.Plan plan, int tier) {
+    /**
+     * Once a day, holes in each loaded stretch of the paved road are filled: a creeper crater heals by the next morning.
+     * A town pays for it as for paving, on a day somebody of it is on; a city's crew mends its own roads.
+     */
+    static void repair(MinecraftServer server, ServerLevel level, Optional<Town> town, Roads.Road r, RoadRules.Plan plan, int tier) {
         long day = WorldClock.day(server);
         List<RouteLine.Point> cols = r.columns();
         int end = Math.min(r.laid, plan.reach());
+        if (town.isPresent() && !Roads.online(server, town.get())) return;
         for (int from = 0; from < end; from += REPAIR_SPAN) {
             int to = Math.min(end, from + REPAIR_SPAN);
             if (r.repaired.getOrDefault(from, -1L) == day || !loaded(level, cols, from) || !loaded(level, cols, to - 1)) continue;
             r.repaired.put(from, day);
-            repair(level, cols, plan, tier, from, to);
+            long stock = town.map(t -> TownSavedData.get(server).ledger(t.id()).amount(dev.primordia.core.sim.Resource.MATERIALS)).orElse(Long.MAX_VALUE / 8);
+            int mended = 0;
+            for (int i = from; i < to && mended < stock * 4; i++) if (mend(level, cols, i, plan.cells().get(i), tier)) mended++;
+            if (mended == 0 || town.isEmpty()) continue;
+            var towns = TownSavedData.get(server);
+            towns.putLedger(town.get().id(), towns.ledger(town.get().id()).spend(Map.of(dev.primordia.core.sim.Resource.MATERIALS, (mended + 3) / 4L)));
         }
-        return false; // what was looked over today is not saved
     }
 
-    private static void repair(ServerLevel level, List<RouteLine.Point> cols, RoadRules.Plan plan, int tier, int from, int to) {
-        for (int i = from; i < to; i++) {
-            RoadRules.Cell c = plan.cells().get(i);
-            for (int s = -RoadRules.HALF_WIDTH; s <= RoadRules.HALF_WIDTH; s++) {
-                RouteLine.Point p = RouteLine.side(cols, i, s);
-                BlockState at = level.getBlockState(new BlockPos(p.x(), c.y(), p.z()));
-                if (at.isAir() || at.is(Blocks.WATER) || !c.deck() && TownStreets.replaces(id(at), tier) && TownStreets.tierOf(id(at)) < 0) {
-                    BlockPos below = new BlockPos(p.x(), c.y() - 1, p.z());
-                    if (!c.deck()) for (int y = c.y() - 1; y > c.y() - 8 && (level.getBlockState(below).isAir() || level.getBlockState(below).is(Blocks.WATER)); y--) {
-                        set(level, below, block(TownStreets.fill(tier)));
-                        below = below.below();
-                    }
-                    set(level, new BlockPos(p.x(), c.y(), p.z()), block(c.deck() ? deck(c, tier) : TownStreets.block(tier)));
-                }
+    /** Fills the holes in one column of road. Returns whether it had any. */
+    private static boolean mend(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Cell c, int tier) {
+        boolean any = false;
+        for (int s = -RoadRules.HALF_WIDTH; s <= RoadRules.HALF_WIDTH; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            BlockPos spot = new BlockPos(p.x(), c.y(), p.z());
+            BlockState at = level.getBlockState(spot);
+            if (!may.test(spot) || !(at.isAir() || at.is(Blocks.WATER) || !c.deck() && TownStreets.replaces(id(at), tier) && TownStreets.tierOf(id(at)) < 0)) continue;
+            // As when it was laid: nothing goes on top of, under or inside what a player built there.
+            Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
+            if (g.isEmpty()) continue;
+            String top = id(level.getBlockState(new BlockPos(p.x(), g.get().y(), p.z())));
+            if (!g.get().water() && !TownStreets.natural(top) && !(g.get().y() == c.y() - 1 && top.equals(TownStreets.fill(tier)))) continue;
+            BlockPos below = spot.below();
+            if (!c.deck()) for (int y = c.y() - 1; y > c.y() - 8 && (level.getBlockState(below).isAir() || level.getBlockState(below).is(Blocks.WATER)); y--) {
+                set(level, below, block(TownStreets.fill(tier)));
+                below = below.below();
             }
+            set(level, spot, block(c.deck() ? deck(c, tier) : TownStreets.block(tier)));
+            any = true;
         }
+        return any;
     }
 
     // ---- the crew at work ---------------------------------------------------------------------------------------
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<String, List<CreatureEntity>>> crews = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: crews shown now, made again when someone is near
+
+    /** The day each road's shown crew last lost somebody: no new one comes out until the next. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<String, Long>> beaten = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: at worst a crew is seen again after a restart
 
     /**
      * By day, while a member of the town is near the road head, its Earthworks citizens are seen there with
@@ -576,6 +611,7 @@ public final class RoadLayer {
             List<CreatureEntity> have = crews.get().get(r.key());
             BlockPos head = headPos(server, r).orElse(null);
             if (head == null) continue;
+            if (have == null && beaten.get().getOrDefault(r.key(), -1L) == WorldClock.day(server)) continue;
             if (have == null) { crews.get().put(r.key(), spawnCrew(server, r, head)); continue; }
             for (CreatureEntity c : have) {
                 if (!c.isAlive()) continue;
@@ -627,15 +663,22 @@ public final class RoadLayer {
             e.addTag(CREW_TAG);
             e.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(r.builder));
             e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SHOVEL));
+            e.setDropChance(EquipmentSlot.MAINHAND, 0);
             e.setCustomName(Component.translatable("primordia.ui.road.crew_name"));
-            if (level.addFreshEntity(e)) out.add(e);
+            if (!level.addFreshEntity(e)) continue;
+            e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
+            out.add(e);
         }
         return out;
     }
 
     static void dismiss(String key) {
         List<CreatureEntity> l = crews.get().remove(key);
-        if (l != null) for (CreatureEntity c : l) if (!c.isRemoved()) c.discard();
+        if (l == null) return;
+        for (CreatureEntity c : l) {
+            if (c.isDeadOrDying()) beaten.get().put(key, WorldClock.day(c.level().getServer()));
+            if (!c.isRemoved()) c.discard();
+        }
     }
 
     /** Whether an entity is a road crew shown at a road head (never saved: it goes when the chunk unloads). */

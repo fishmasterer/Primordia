@@ -5,7 +5,8 @@ Tests: `CivTests`, and in `TownGameTests` `earthworksPaveTheRouteLineAndDeckAStr
 `roadCrewsLeaveClaimsAloneAndMendHoles` and `waystationsGrowAndCaravansWalkTheRoad`.
 
 - **The line.** The first ride from a town's land to a city with an open route is kept as the road's line, a point every
-  16 blocks, with the ground surveyed on the way. `Waystations` and `Robbery` measure along it through `Roads.line`; a
+  16 blocks, with the ground surveyed on the way. A ride
+  over twice the straight way draws none, and a shorter ride replaces the line until paving starts. `Waystations` and `Robbery` measure along it through `Roads.line`; a
   route without one (and every route to another team's town) is a straight line, as before.
 - **The crew.** Citizens with the Earthworks job (a shovel on a job board, 4 at most) pave 24 columns each at dawn,
   1 material for 4 columns. The books move at dawn; the blocks go down when that land is loaded (`RoadLayer`). A
@@ -15,7 +16,7 @@ Tests: `CivTests`, and in `TownGameTests` `earthworksPaveTheRouteLineAndDeckAStr
   the Shaper's Hall is built.
 - **Only natural ground changes**, on wild land or the town's own, never on another owner's claim: every block
   goes through `RoadLayer.set`, which asks `mayWork`. A city's crew never changes a player town's land.
-- **Holes** are filled once a day, each stretch of 16 columns on its own when it is loaded.
+- **Holes** are filled once a day, each stretch of 16 columns on its own when it is loaded, for a material per 4 columns.
 - **Offline towns** pave nothing and spend nothing: a dawn counts only with a member on.
 - **Shown, never saved.** The crew at the road head, the day's caravan and outpost guards are made when a player is near
   and dropped if they are ever saved with a chunk (`Roads.register`).

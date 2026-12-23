@@ -129,7 +129,11 @@ public final class Outposts {
             put(level, p.offset(2, 0, 3), Blocks.CAMPFIRE.defaultBlockState());
             // A well: a ring of cobblestone round a block of water.
             for (int x = -3; x <= -1; x++) for (int z = 2; z <= 4; z++)
-                put(level, p.offset(x, 0, z), x == -2 && z == 3 ? Blocks.WATER.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState());
+                if (x != -2 || z != 3) put(level, p.offset(x, 0, z), Blocks.COBBLESTONE.defaultBlockState());
+            BlockPos water = p.offset(-2, 0, 3);
+            boolean ringed = level.getBlockState(water.below()).isSolid();
+            for (Direction side : Direction.Plane.HORIZONTAL) ringed &= level.getBlockState(water.relative(side)).isSolid();
+            if (ringed) put(level, water, Blocks.WATER.defaultBlockState()); // a gap in the ring (the road, a neighbour's land): a dry well
             put(level, p.offset(-3, 1, 2), Blocks.OAK_FENCE.defaultBlockState());
             put(level, p.offset(-1, 1, 4), Blocks.OAK_FENCE.defaultBlockState());
             // A hitching rail.
@@ -179,7 +183,7 @@ public final class Outposts {
         if (!may.test(at)) return;
         BlockState s = level.getBlockState(at);
         String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
-        if (free(level, at) || TownStreets.replaces(id, 3) && !s.is(Blocks.DIRT_PATH)) level.setBlock(at, state, 3);
+        if (free(level, at) || RoadLayer.wild(id)) level.setBlock(at, state, 3);
     }
 
     // ---- the stall ----------------------------------------------------------------------------------------------
@@ -231,7 +235,9 @@ public final class Outposts {
                 g.addTag(GUARD_TAG);
                 g.addTag(GUARD_TAG + ":" + town.id());
                 g.setCustomName(Component.translatable("primordia.ui.road.guard_name"));
-                if (level.addFreshEntity(g)) out.add(g);
+                if (!level.addFreshEntity(g)) continue;
+                g.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
+                out.add(g);
             }
         }
     }

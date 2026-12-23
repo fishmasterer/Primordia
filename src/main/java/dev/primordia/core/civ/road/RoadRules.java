@@ -150,6 +150,11 @@ public final class RoadRules {
         return w;
     }
 
+    /** Whether a ride of {@code length} went straight enough to be a road between ends {@code apart} blocks apart. */
+    public static boolean direct(double length, double apart) {
+        return length <= 2 * apart;
+    }
+
     // ---- the day's work -----------------------------------------------------------------------------------------
 
     /** Quarter-materials a column costs to pave. */

@@ -50,6 +50,9 @@ public final class RivalRoads {
             }
         for (Roads.Road r : d.all()) {
             if (TownSavedData.get(server).get(r.builder).isPresent() || r.finished) continue;
+            // A partner's half goes on only while the Partnership's route does.
+            if (TownSavedData.get(server).get(r.target).isPresent() && !(TradeDeals.partnership(server, r.builder, r.target)
+                    && dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, r.builder, r.target))) continue;
             r.progress = Math.min(r.length(), r.progress + PACE);
         }
         d.setDirty();

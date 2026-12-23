@@ -344,16 +344,24 @@ public final class Roads {
     /** A rider reached a city's land with its route open: the first good ride becomes the road's line. */
     public static void arrived(ServerPlayer p, Town town, UUID city, String cityName) {
         Walk w = walks.get().remove(p.getUUID());
-        if (w == null || !w.unbroken(p)) return;
+        if (w == null || !w.unbroken(p) || !w.dim().equals(town.hall().dim())) return;
         step(p, w, true);
         Data d = Data.get(p.server);
         Optional<Road> had = d.get(town.id(), city);
         RouteLine line = new RouteLine(w.points());
-        if (!line.usable() || had.isPresent() && had.get().line.usable()) return;
+        if (!line.usable()) return;
+        // A shorter way takes over while nothing is paved yet.
+        if (had.isPresent() && had.get().line.usable() && (had.get().progress > 0 || line.length() > had.get().line.length() * 0.9)) return;
+        RouteLine.Point from = w.points().get(0), to = w.points().get(w.points().size() - 1);
+        if (!RoadRules.direct(line.length(), from.dist(to))) {
+            Notify.chat(p, Notify.Tone.HINT, "civ.roads.line_roundabout", cityName);
+            return;
+        }
+        d.roads.remove(city + " " + town.id()); // a partner city's half follows the new line from its next dawn
         Road r = d.put(town.id(), city, line);
         r.survey.putAll(w.survey());
         d.setDirty();
-        Notify.chat(p, Notify.Tone.NEWS, "civ.roads.line_kept", cityName, r.length(), RoadRules.days(r.length(), RoadRules.MAX_CREW));
+        tell(p.server, town, Notify.text("civ.roads.line_kept", cityName, r.length(), RoadRules.days(r.length(), RoadRules.MAX_CREW)));
     }
 
     /** Puts a road's line straight in, surveying what is loaded (tests and the rival roads). */
@@ -368,7 +376,7 @@ public final class Roads {
     // ---- the Survey Flag ----------------------------------------------------------------------------------------
 
     /** A flag walk: the road it moves, the point it started from, and the walk so far. */
-    record Flag(String road, int from, Walk walk) {}
+    record Flag(String road, RouteLine.Point from, Walk walk) {}
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Flag>> flags = dev.primordia.neoforge.util.ServerScoped.perPlayer(HashMap::new); // memory-only: a flag walk in progress
     /** The flag must be used this close to a point of the line. */
@@ -416,13 +424,19 @@ public final class Roads {
             }
             RouteLine.Point at = near.get().getKey().line.points().get(near.get().getValue());
             Walk w = new Walk(dim(p), new ArrayList<>(List.of(at)), new HashMap<>());
-            flags.get().put(p.getUUID(), new Flag(near.get().getKey().key(), near.get().getValue(), w));
+            flags.get().put(p.getUUID(), new Flag(near.get().getKey().key(), at, w));
             p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
             Notify.chat(p, Notify.Tone.HINT, "civ.roads.flag_started");
             return;
         }
         Road r = Data.get(p.server).roads.get(f.road());
-        if (r == null || near.isEmpty() || near.get().getKey() != r || near.get().getValue() == f.from()) {
+        int from = r == null ? -1 : r.line.points().indexOf(f.from());
+        if (from < 0) { // the road, or that stretch of it, was moved meanwhile
+            flags.get().remove(p.getUUID());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.roads.flag_broken");
+            return;
+        }
+        if (near.isEmpty() || near.get().getKey() != r || near.get().getValue() == from) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.roads.flag_end_stake", FLAG_REACH);
             return;
         }
@@ -432,7 +446,8 @@ public final class Roads {
         List<RouteLine.Point> walked = new ArrayList<>(f.walk().points());
         for (RouteLine.Point c : RouteLine.segment(walked.get(walked.size() - 1), end)) survey(p.serverLevel(), c, f.walk().survey());
         walked.remove(0);
-        reline(r, r.line.splice(f.from(), to, walked), f.walk().survey(), Math.min(f.from(), to));
+        reline(r, r.line.splice(from, to, walked), f.walk().survey(), Math.min(from, to));
+        Data.get(p.server).roads.remove(r.target + " " + r.builder); // a partner city's half follows the new line from its next dawn
         Data.get(p.server).setDirty();
         p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.chat(p, Notify.Tone.NEWS, "civ.roads.flag_done", r.length());
@@ -449,6 +464,7 @@ public final class Roads {
         r.laid = Math.min(r.laid, keep);
         r.paid.removeIf(i -> i >= keep);
         r.staked.removeIf(i -> i >= keep);
+        r.named.removeIf(i -> i >= keep);
         r.told = -1;
         r.finished = false;
     }
@@ -468,7 +484,7 @@ public final class Roads {
      */
     public static void dawn(MinecraftServer server, Town town) {
         // A crew spends the stockpile only on a day somebody of the town is there for.
-        if (!enabled() || RivalCities.members(server, town).stream().noneMatch(m -> server.getPlayerList().getPlayer(m) != null)) return;
+        if (!enabled() || !online(server, town)) return;
         int crew = crew(server, town.id());
         Data d = Data.get(server);
         for (Road r : d.of(town.id())) {
@@ -527,10 +543,22 @@ public final class Roads {
         return RivalCityData.get(server).get(r.builder).map(c -> dev.primordia.core.civ.TownStreets.tier(c.size())).orElse(0);
     }
 
-    /** Whether another road has paved this column: a road sharing it (a merged rival road, a partner's half) takes it as done. */
-    static boolean laidByAnother(MinecraftServer server, Road self, long key) {
-        for (Road r : Data.get(server).roads.values()) if (r != self && r.at(key) < r.laid) return true;
+    /**
+     * Whether another road has paved this column: a road sharing it (a merged rival road, a partner's half) takes it as
+     * done. Not on the road's own town land, which others' crews pass over without paving.
+     */
+    static boolean laidByAnother(MinecraftServer server, ServerLevel level, Road self, RouteLine.Point c) {
+        for (Road r : Data.get(server).roads.values())
+            if (r != self && r.at(c.key()) < r.laid) {
+                var owner = dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), new BlockPos(c.x(), 0, c.z()));
+                if (owner.isEmpty() || !owner.get().id().equals(self.builder) || r.builder.equals(self.builder)) return true;
+            }
         return false;
+    }
+
+    /** Whether anyone of the town is on. */
+    static boolean online(MinecraftServer server, Town town) {
+        return RivalCities.members(server, town).stream().anyMatch(m -> server.getPlayerList().getPlayer(m) != null);
     }
 
     static int tier(MinecraftServer server, Town town) {
@@ -624,7 +652,7 @@ public final class Roads {
         }
         Road r = found.get();
         RoadRules.Plan plan = r.plan();
-        if (plan.stop().isEmpty() || !plan.stop().get().project()) {
+        if (plan.stop().isEmpty() || !plan.stop().get().project() || r.progress < plan.reach()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.roads.marker_stale");
             return;
         }
@@ -649,6 +677,9 @@ public final class Roads {
         TownSavedData.get(p.server).putLedger(r.builder, ledger.spend(Map.of(Resource.MATERIALS, (long) (int) price.get())));
         r.paid.add(s.index());
         r.changed();
+        // The marker goes with the payment, so a held or second click can't pay for the next stop along the road.
+        r.marker = Long.MIN_VALUE;
+        p.serverLevel().removeBlock(pos, false);
         Data.get(p.server).setDirty();
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.TRADE_DEAL.get(), SoundSource.BLOCKS, 1, 1);
         Notify.chat(p, Notify.Tone.NEWS, "civ.roads.marker_paid", price.get(), to);
@@ -656,6 +687,16 @@ public final class Roads {
 
     /** Tests set the Earthworks crew directly (-1: count the town's citizens). */
     public static int forTestsCrew = -1;
+
+    /** Where a road's marker stands (tests). */
+    public static Optional<BlockPos> forTestsMarker(Road r) {
+        return r.marker == Long.MIN_VALUE ? Optional.empty() : Optional.of(BlockPos.of(r.marker));
+    }
+
+    /** Sneak-uses a marker (tests). */
+    public static void forTestsMarkerUsed(ServerPlayer p, BlockPos pos) {
+        markerUsed(p, pos, true);
+    }
 
     /** Pays for a road's current stop without the marker (tests). */
     public static boolean forTestsPay(MinecraftServer server, UUID town, UUID city) {

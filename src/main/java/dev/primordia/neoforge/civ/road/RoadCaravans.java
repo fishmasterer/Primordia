@@ -55,7 +55,7 @@ public final class RoadCaravans {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<String, Long>> beaten = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: at worst a caravan is seen again after a restart
 
     static void register() {
-        // The pack llama is the caravan's: nobody rides it off, opens its chest or takes its lead.
+        // The pack llama is the caravan's: nobody rides it off, opens its chest or leads it away.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (e.getTarget() instanceof Llama && isCaravan(e.getTarget())) e.setCanceled(true);
         });
@@ -173,7 +173,7 @@ public final class RoadCaravans {
         pack.setInvulnerable(true);
         if (!r.level().addFreshEntity(leader)) return;
         if (!r.level().addFreshEntity(pack)) { leader.discard(); return; }
-        pack.setLeashedTo(leader, true);
+        leader.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
         shown.get().put(r.road().key(), new Shown(r.road().key(), leader, pack));
     }
 
@@ -181,6 +181,8 @@ public final class RoadCaravans {
     static void walk(Run r, Shown s) {
         BlockPos at = r.where().get();
         CreatureEntity c = s.leader();
+        // Not on a lead, which would drop one whenever it snapped: the llama walks after its trader.
+        if (s.pack().distanceToSqr(c) > 9) s.pack().getNavigation().moveTo(c, 1.2);
         double d = Math.hypot(c.getX() - at.getX(), c.getZ() - at.getZ());
         if (d > 32) {
             c.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
