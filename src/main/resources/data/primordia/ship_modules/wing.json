@@ -12,9 +12,10 @@
   },
   "join": ["left"],
   "boxes": [
-    [0, 6, 1, 12, 8, 14, "hull"],
+    [0, 6, 4, 12, 8, 14, "hull"],
     [12, 6, 0, 16, 8, 10, "trim"],
-    [14, 8, 1, 16, 13, 7, "trim"]
+    [14, 8, 1, 16, 13, 7, "trim"],
+    [0.5, 6.3, 1, 11.5, 7.7, 4, "hull", {"do": "swing", "on": "climb", "axis": "x", "at": [6, 7, 4], "to": 18}, {"do": "swing", "on": "turn", "axis": "x", "at": [6, 7, 4], "to": -16, "sided": true}]
   ],
   "joints": [
     {"side": ["left"], "with": "joined", "boxes": [

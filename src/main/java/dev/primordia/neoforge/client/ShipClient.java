@@ -462,7 +462,7 @@ public final class ShipClient {
                 if (m.lit() && !moving.isEmpty()) rgb = dim(rgb, at.bright(moving));
                 int argb = alpha << 24 | rgb;
                 ShipMesh.Moves moves = f.box().moves();
-                float up = moves == ShipMesh.Moves.STILL ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
+                float up = moves == ShipMesh.Moves.STILL || ShipMesh.hinged(f.box()) ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
                 System.arraycopy(normal(f.side()), 0, n, 0, 3);
                 if (!moving.isEmpty()) at.turn(moving, n);
