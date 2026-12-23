@@ -716,6 +716,35 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** Ship goods (spice, freight, relics) travel in the hold or in pockets: a chest aboard hands them back as it is closed. */
+    @GameTest(template = "floor", batch = "inside_goods", timeoutTicks = 100, skyAccess = true)
+    public static void shipGoodsStayOutOfChestsAboard(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            BlockPos at = spot(p, plot);
+            ServerLevel in = rooms(p);
+            in.setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) in.getBlockEntity(at);
+            var spice = dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.MOONSALT);
+            chest.setItem(0, new ItemStack(spice, 8));
+            chest.setItem(1, new ItemStack(Items.BREAD, 3));
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.openMenu(chest);
+            p.closeContainer();
+            helper.assertTrue(chest.getItem(0).isEmpty() && p.getInventory().countItem(spice) == 8, "The spice comes back to the pocket");
+            helper.assertTrue(chest.getItem(1).is(Items.BREAD), "Bread stays in the chest");
+            in.removeBlock(at, false);
+            Interiors.leave(p, true);
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** A design with one more module, put in the first place where its room can be walked to. */
     private static ShipLayout with(ShipLayout d, String module, Rooms.Piece piece) {
         for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {

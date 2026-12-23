@@ -3846,16 +3846,22 @@ public final class TownGameTests {
             // Selling: the day's price, straight into the purse, a glut after, DNA once.
             dev.primordia.neoforge.voyage.Empires.forTestsClearGlut(server, hush);
             p.getInventory().clearContent();
+            // As in Spore, spice sells out of the ship's hold: none in pockets sells, the same in the hold does.
             p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Empires.item(craved), 14));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "No ship near, nothing sells");
+            TestCargo.ship(p);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false) && dev.primordia.neoforge.money.Money.balance(p) == 0, "Spice in pockets doesn't sell");
+            p.getInventory().clearContent();
+            TestCargo.load(p, dev.primordia.neoforge.voyage.Empires.item(craved), 14);
             int price = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, craved);
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "A lot is sold");
             helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == price, "It pays the day's price: " + price);
-            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(craved)) == 10, "One lot of four left the pack");
+            helper.assertTrue(TestCargo.held(p, dev.primordia.neoforge.voyage.Empires.item(craved)) == 10, "One lot of four left the hold");
             helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.SpiceRules.FIRST_SALE_DNA, "The first sale of a spice pays DNA");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.glut(server, hush, craved) == 1 && dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, craved) <= price, "The post is a little glutted");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "sellall", craved.id, false), "Every whole lot is sold");
-            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(craved)) == 2 && dev.primordia.neoforge.voyage.Empires.glut(server, hush, craved) == 3, "Two lots more, the odd two kept");
+            helper.assertTrue(TestCargo.held(p, dev.primordia.neoforge.voyage.Empires.item(craved)) == 2 && dev.primordia.neoforge.voyage.Empires.glut(server, hush, craved) == 3, "Two lots more, the odd two kept");
             helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.SpiceRules.FIRST_SALE_DNA, "Later sales pay no DNA");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "Less than a lot can't be sold");
 
@@ -3867,9 +3873,18 @@ public final class TownGameTests {
             p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false) && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 64, "No money, no spice, and emeralds aren't money");
             dev.primordia.neoforge.money.Money.earn(p, ask * 5, "test");
+            // What is bought goes into the hold; a full hold is refused, and no credits move.
+            var bay = TestCargo.ship(p).bay();
+            java.util.List<net.minecraft.world.item.ItemStack> was = new java.util.ArrayList<>();
+            for (int i = 0; i < bay.getContainerSize(); i++) {
+                was.add(bay.getItem(i).copy());
+                if (bay.getItem(i).isEmpty()) bay.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+            }
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false) && dev.primordia.neoforge.money.Money.balance(p) == ask * 5, "A full hold buys nothing and pays nothing");
+            for (int i = 0; i < bay.getContainerSize(); i++) bay.setItem(i, was.get(i));
             for (int i = 0; i < 4; i++) helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false), "Lot " + i + " is bought");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false) && dev.primordia.neoforge.voyage.Empires.stockLeft(server, town.id(), hush) == 0, "Four lots a day");
-            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(moon)) == 16 && dev.primordia.neoforge.money.Money.balance(p) == ask, "Sixteen Moonsalt for four lots' price");
+            helper.assertTrue(TestCargo.held(p, dev.primordia.neoforge.voyage.Empires.item(moon)) == 16 && dev.primordia.neoforge.money.Money.balance(p) == ask, "Sixteen Moonsalt for four lots' price, in the hold");
 
             // Gifts, then an alliance once the meter allows it.
             int before = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter();
@@ -3896,7 +3911,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "War is declared");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.WAR, "At war");
             if (devout != null) helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), devout).meter() < devoutBefore, "The devout empire thinks less of a war-maker");
-            p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.DUSTROOT), 4));
+            TestCargo.load(p, dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.DUSTROOT), 4);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", "dustroot", false) && !dev.primordia.neoforge.voyage.Empires.act(p, hush, "gift", "dustroot", false),
                     "A post at war neither trades nor takes gifts");
 
@@ -3914,9 +3929,10 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Empires.forTestsAgeStore(server, town.id(), hush, 100);
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == dev.primordia.core.voyage.SpiceRules.STORE, "The store fills and rests");
             p.getInventory().clearContent();
+            int inHold = TestCargo.held(p, dev.primordia.neoforge.voyage.Empires.item(moon));
             dev.primordia.neoforge.voyage.Empires.forTestsCollect(p, dev.primordia.neoforge.voyage.Voyage.Data.get(server).outposts(town.id()).get(hush));
-            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(moon)) == dev.primordia.core.voyage.SpiceRules.STORE
-                    && dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == 0, "A teammate collects it");
+            helper.assertTrue(TestCargo.held(p, dev.primordia.neoforge.voyage.Empires.item(moon)) == inHold + dev.primordia.core.voyage.SpiceRules.STORE
+                    && dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == 0, "A teammate collects it, into the hold of their ship near by");
 
             // The chart and the envoy's screen carry what the client draws.
             var chart = dev.primordia.neoforge.voyage.Empires.chart(p);

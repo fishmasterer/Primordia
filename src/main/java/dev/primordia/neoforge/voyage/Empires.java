@@ -538,14 +538,17 @@ public final class Empires {
                 if (s == null) break;
                 if (!EmpireRules.trades(r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_trade", e.name()); break; }
                 if (pays(server, town.id(), planetId, s) == 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.not_wanted", Component.translatable(item(s).getDescriptionId())); break; }
-                int lots = Math.min(count(p, item(s)) / SpiceRules.LOT, act.equals("sell") ? 1 : 64), paid = 0, sold = 0;
+                // As in Spore, spice is sold out of the ship's hold, never from pockets.
+                ShipEntity hold = Cargo.shipOf(p).orElse(null);
+                if (hold == null) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.bring_ship"); break; }
+                int lots = Math.min(Cargo.count(hold, item(s)) / SpiceRules.LOT, act.equals("sell") ? 1 : 64), paid = 0, sold = 0;
                 for (int i = 0; i < lots; i++) {
                     paid += pays(server, town.id(), planetId, s);
                     d.glut.put(key(planetId, s.id), new long[]{SpiceRules.glutAfterSale(glut(server, planetId, s), 1), WorldClock.day(server)});
                     sold++;
                 }
-                if (sold == 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_lot", SpiceRules.LOT); break; }
-                take(p, item(s), sold * SpiceRules.LOT);
+                if (sold == 0) { Notify.bar(p, Notify.Tone.NOTE, count(p, item(s)) >= SpiceRules.LOT ? "voyage.empire.load_hold" : "voyage.empire.no_lot_hold", SpiceRules.LOT); break; }
+                Cargo.take(hold, item(s), sold * SpiceRules.LOT);
                 Money.earn(p, paid, MoneyRules.SPICE_SOLD);
                 d.setDirty();
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
@@ -565,8 +568,12 @@ public final class Empires {
                 if (!EmpireRules.trades(r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_trade", e.name()); break; }
                 int left = stockLeft(server, town.id(), planetId), price = asks(server, town.id(), planetId).orElse(0);
                 if (left <= 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.sold_out"); break; }
+                // What is bought goes into the ship's hold; with no room there, nothing is bought and no credits move.
+                ShipEntity hold = Cargo.shipOf(p).orElse(null);
+                if (hold == null) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.bring_ship"); break; }
+                if (!Cargo.fits(hold, item(s), SpiceRules.LOT)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.hold_full"); break; }
                 if (!Money.pay(p, price, MoneyRules.SPICE_BOUGHT)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(price)); break; }
-                give(p, item(s), SpiceRules.LOT);
+                Cargo.put(hold, item(s), SpiceRules.LOT);
                 d.stock.put(key(town.id(), planetId), new long[]{WorldClock.day(server), SpiceRules.STOCK_PER_DAY - left + 1});
                 d.setDirty();
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.bought", SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(price));
@@ -577,8 +584,10 @@ public final class Empires {
                 Spice s = Spice.byId(arg).orElse(null);
                 if (s == null) break;
                 if (!EmpireRules.takesGifts(e, r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_gifts", e.name()); break; }
-                if (count(p, item(s)) < SpiceRules.LOT) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_lot", SpiceRules.LOT); break; }
-                take(p, item(s), SpiceRules.LOT);
+                ShipEntity hold = Cargo.shipOf(p).orElse(null);
+                if (hold == null) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.bring_ship"); break; }
+                if (Cargo.count(hold, item(s)) < SpiceRules.LOT) { Notify.bar(p, Notify.Tone.NOTE, count(p, item(s)) >= SpiceRules.LOT ? "voyage.empire.load_hold" : "voyage.empire.no_lot_hold", SpiceRules.LOT); break; }
+                Cargo.take(hold, item(s), SpiceRules.LOT);
                 // A gift is worth its spice; each further one today is worth less, and gifts can only move them so far.
                 var felt = Standing.feel(server, town.id(), empireId, EmpireDeeds.GIFT, EmpireRules.giftWorth(s, 1, e), p);
                 if (s.base >= EmpireDeeds.RARE_BASE && felt.delta() > 0) Standing.feel(server, town.id(), empireId, EmpireDeeds.RARE_GIFT, 1, p);
@@ -686,11 +695,13 @@ public final class Empires {
         t.putString("TownName", Voyage.town(p).map(Town::name).orElse(""));
         t.putInt("Beaten", Data.get(server).beaten.getOrDefault(key(town, empireId), 0));
         ListTag rows = new ListTag();
+        ShipEntity hold = Cargo.shipOf(p).orElse(null);
+        t.putBoolean("HoldNear", hold != null); // spice trades through the hold: with no ship near, the rows say to bring it
         for (Spice s : Spice.values()) {
             CompoundTag row = new CompoundTag();
             row.putString("Spice", s.id);
             row.putInt("Pays", pays(server, town, planetId, s));
-            row.putInt("Held", count(p, item(s)));
+            row.putInt("Held", hold == null ? 0 : Cargo.count(hold, item(s)));
             row.putInt("Glut", glut(server, planetId, s));
             rows.add(row);
         }
@@ -1068,7 +1079,9 @@ public final class Empires {
         int n = stored(p.server, o.town(), o.key());
         if (s.isEmpty() || n <= 0) return;
         setStored(p.server, o, 0);
-        give(p, item(s.get()), n);
+        // Into the hold of their ship near by, as far as it fits; the rest to their pockets, since carrying is not selling.
+        int left = Cargo.shipOf(p).map(ship -> Cargo.put(ship, item(s.get()), n)).orElse(n);
+        give(p, item(s.get()), left);
         Notify.bar(p, Notify.Tone.NEWS, "voyage.spice.collected", n, Component.translatable(item(s.get()).getDescriptionId()));
     }
 

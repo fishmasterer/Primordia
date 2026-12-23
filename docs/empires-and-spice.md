@@ -27,6 +27,17 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
   quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
 - A colony's route can only be set to a post that buys its spice.
+- **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
+  cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
+  (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend
+  flying the owner's ship trades from that ship's hold. A purchase that won't fit is refused ("No room in the hold") and no
+  credits move; each stack is held to the game's own 64. With no ship near, the screen's rows say "Bring your ship".
+  Gifts of spice and jobs that ask for spice take it from the hold too. Collecting at the Outpost block fills the hold of
+  a ship near by, and the rest goes to pockets, since carrying is not selling. Spice can still be carried in pockets, to
+  load and unload by hand; it just isn't sold from there.
+- Spice, job freight and relics are **ship goods** (the item tag `primordia:ship_goods`). Inside a ship, any container but
+  the ship's own hold hands them back as it is closed: to the player's pockets, then the hold, then by the door. So no room
+  of chests stands in for holds.
 - The first sale of each spice pays 40 DNA. Later sales pay credits only.
 
 ## Credits
