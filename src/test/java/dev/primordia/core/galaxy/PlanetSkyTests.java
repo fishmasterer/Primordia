@@ -28,6 +28,8 @@ public final class PlanetSkyTests {
         rings();
         giants();
         packing();
+        storms();
+        weatherKinds();
         System.out.println("Planet sky tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -176,5 +178,69 @@ public final class PlanetSkyTests {
         check("a sky comes back as it was sent", PlanetHeavens.unpack(PlanetHeavens.pack(full)).equals(full));
         check("an empty one too", PlanetHeavens.unpack(PlanetHeavens.pack(Sky.EMPTY)).equals(Sky.EMPTY));
         check("nonsense reads as an empty sky", PlanetHeavens.unpack(new int[]{3, 1}).equals(Sky.EMPTY));
+    }
+
+    private static void storms() {
+        long seed = 4242;
+        double share = 0.4, edge = 1000;
+        check("the same cells for two callers", PlanetWeather.cells(seed, share, 123_456, edge).equals(PlanetWeather.cells(seed, share, 123_456, edge)));
+        check("no share, no storms", PlanetWeather.cells(seed, 0, 5000, edge).isEmpty());
+        int samples = 20_000, stormy = 0, most = 0;
+        boolean sizes = true, inside = true;
+        for (int i = 0; i < samples; i++) {
+            var cells = PlanetWeather.cells(seed, share, i * 997L, edge);
+            if (!cells.isEmpty()) stormy++;
+            most = Math.max(most, cells.size());
+            for (var c : cells) {
+                sizes &= c.radius() >= PlanetWeather.LEAST && c.radius() <= PlanetWeather.MOST;
+                inside &= Math.abs(c.x()) < edge * 1.3 && Math.abs(c.z()) < edge * 1.3;
+            }
+        }
+        check("a storm is somewhere on the map about its share of the time: " + stormy / (double) samples, Math.abs(stormy / (double) samples - share) < 0.04);
+        check("at most two cells", most <= PlanetWeather.SLOTS);
+        check("each cell 150 to 300 blocks across", sizes);
+        check("cells stay round the charted area", inside);
+        // drift: find a cell and follow it
+        long t = 0;
+        while (PlanetWeather.cells(seed, share, t, edge).isEmpty()) t += 200;
+        var a = PlanetWeather.cells(seed, share, t + 1000, edge).get(0);
+        var b = PlanetWeather.cells(seed, share, t + 2000, edge).stream().filter(c -> c.slot() == a.slot()).findFirst();
+        check("a cell drifts", b.isPresent() && Math.hypot(b.get().x() - a.x(), b.get().z() - a.z()) > 10 && Math.hypot(b.get().x() - a.x(), b.get().z() - a.z()) < 120);
+        var c = new PlanetWeather.Cell(0, 0, 0, 100, 1);
+        check("it storms inside a cell and not outside", c.at(0, 0) == 1 && c.at(150, 0) == 0);
+        check("the rim fades", c.at(90, 0) > 0 && c.at(90, 0) < 1);
+        boolean fades = true;
+        for (long g = 0; g < 200_000; g += 50) for (var x : PlanetWeather.cells(seed, share, g, edge)) fades &= x.strength() >= 0 && x.strength() <= 1;
+        check("a cell comes in and goes out", fades);
+    }
+
+    private static void weatherKinds() {
+        check("cold gives snow", PlanetWeather.kind(50, 10, true, false) == PlanetCharacter.WeatherKind.SNOW);
+        check("dry and hot gives dust", PlanetWeather.kind(50, 75, false, false) == PlanetCharacter.WeatherKind.DUST);
+        check("hotter still, ash", PlanetWeather.kind(50, 95, false, false) == PlanetCharacter.WeatherKind.ASH);
+        check("wet and mild gives rain", PlanetWeather.kind(50, 50, true, false) == PlanetCharacter.WeatherKind.RAIN);
+        check("thick wet air gives thunder", PlanetWeather.kind(85, 50, true, false) == PlanetCharacter.WeatherKind.THUNDER);
+        check("dry and mild gives fog", PlanetWeather.kind(50, 50, false, false) == PlanetCharacter.WeatherKind.FOG);
+        check("thin air carries nothing", PlanetWeather.kind(5, 50, true, false) == PlanetCharacter.WeatherKind.CLEAR);
+        boolean neverDry = true;
+        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) for (boolean sea : new boolean[]{false, true}) {
+            var k = PlanetWeather.kind(air, heat, sea, true);
+            neverDry &= k != PlanetCharacter.WeatherKind.ASH && k != PlanetCharacter.WeatherKind.DUST;
+        }
+        check("a Living planet is never ash or dust", neverDry);
+        var dealt = new PlanetCharacter.Weather(PlanetCharacter.WeatherKind.DUST, 0.3, false);
+        check("untouched, a planet keeps what it was dealt", PlanetWeather.now(dealt, null, false, false, false, true).equals(dealt)
+                && PlanetWeather.now(dealt, new int[]{40, 70, 50, 40, 70, 50}, false, false, false, true).equals(dealt));
+        check("moved, it follows the grid", PlanetWeather.now(dealt, new int[]{50, 50, 50, 40, 70, 50}, true, false, false, true).kind() == PlanetCharacter.WeatherKind.RAIN);
+        var wet = PlanetWeather.now(dealt, new int[]{50, 50, 90, 50, 50, 50}, false, false, false, true);
+        check("a planet made wet rains often, sea or no sea", wet.kind() == PlanetCharacter.WeatherKind.RAIN && wet.share() == PlanetCharacter.Weather.MOST);
+        boolean dry = true;
+        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) {
+            var k = PlanetWeather.now(dealt, new int[]{air, heat, 20, 50, 50, 50}, true, false, false, true).kind();
+            dry &= k != PlanetCharacter.WeatherKind.RAIN && k != PlanetCharacter.WeatherKind.THUNDER;
+        }
+        check("one made dry never has rain or thunder", dry);
+        check("weather off: clear", PlanetWeather.now(dealt, null, false, false, false, false).kind() == PlanetCharacter.WeatherKind.CLEAR);
+        check("no air: clear", PlanetWeather.now(dealt, null, false, false, true, true).kind() == PlanetCharacter.WeatherKind.CLEAR);
     }
 }

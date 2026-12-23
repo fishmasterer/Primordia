@@ -10,7 +10,7 @@ public final class WaterRules {
 
     // ---- rain -------------------------------------------------------------------------------------------------
 
-    /** Above this it rains often, and under {@link #NO_RAIN} never. Between them a planet has the world's own weather. */
+    /** Above this it rains often, and under {@link #NO_RAIN} never. Between them a planet has the weather it would have had. */
     public static final int RAINS = 70, NO_RAIN = 25;
     /** Too little air to hold a cloud. */
     private static final int CLOUDLESS = 20;
@@ -18,7 +18,7 @@ public final class WaterRules {
     public static final int SPELL = 4000;
 
     /**
-     * Whether it rains on a planet now.
+     * Whether it rains on a story planet now. A generated one has storms of its own ({@code PlanetWeather}).
      *
      * @param world whether it rains by the world's own weather
      * @param seed  the planet's
@@ -27,8 +27,12 @@ public final class WaterRules {
     public static boolean raining(Climate c, boolean world, long seed, long time) {
         if (c.water() < NO_RAIN || c.air() < CLOUDLESS) return false;
         if (c.water() <= RAINS) return world;
-        int often = 50 + (c.water() - RAINS); // out of 100: half the time, and up to four parts in five
-        return world || Math.floorMod(SpiceRules.mix(seed + Math.floorDiv(time, SPELL)), 100L) < often;
+        return world || Math.floorMod(SpiceRules.mix(seed + Math.floorDiv(time, SPELL)), 100L) < often(c.water());
+    }
+
+    /** How often it rains on a planet over {@link #RAINS}, out of 100: half the time, and up to four parts in five. */
+    public static int often(int water) {
+        return 50 + (water - RAINS);
     }
 
     // ---- looks ------------------------------------------------------------------------------------------------

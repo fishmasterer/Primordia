@@ -142,6 +142,7 @@ Where each kind is fired today:
 | `compliment`, `insult` | new choices on the Diplomacy topic, once a day each |
 | `spoke`, `visit` | the first dealing in a day: a hail (answered or made), or a landing at their post |
 | `ignored_hail` | a call of theirs that lapses unanswered (not a greeting) |
+| `sanctuary` | the town's sanctuary planet reached 5, 10 or 20 species, once each; Wardens feel it most, then Scholars |
 | `gift`, `rare_gift`, `trade_done` | a gift of spice (sized by its worth), a rare one, a lot bought or sold |
 | `job_done` | a job handed in, sized by its standing |
 | `embassy` | each dawn while the embassy stands and you are not at war (max 20) |
@@ -238,7 +239,7 @@ of a run is saved; a restart or leaving the ship calls it off and the job waits 
 mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
 its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
 sick there already, and never within 3 days of the last. Colony worlds can fall sick too, but only for a town with a
-colony there, so no town's colony is put at stake by another's roll. Every town with a colony there is told, any of
+colony there, so no town's colony is put at stake by another's roll. A sanctuary (`docs/young-worlds.md`) never falls sick. Every town with a colony there is told, any of
 them may cure it, and a day counts only once someone of each has been online. Their blights are separate
 (`docs/colonies.md`). One species is ill, and the town hears of it (brief H makes this an incoming call from whoever
 holds the star). While anyone is on that planet its sick creatures come out in herds of 2 to 4 a short walk away, every

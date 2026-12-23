@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Every world shares the overworld's weather. A planet's rain follows its water gauge too ({@link PlanetRain}): asked
+ * Every world shares the overworld's weather. A story planet's rain follows its water gauge too ({@link PlanetRain}): asked
  * where the game turns the shared answer into this world's own rain, so clients, crops and creatures all follow.
  */
 @Mixin(ServerLevel.class)

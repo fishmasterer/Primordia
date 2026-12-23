@@ -178,6 +178,12 @@ public final class Climates {
         return Planets.entryAt(level).map(e -> stage(level.getServer(), e.getKey())).orElse(TerraRules.Stage.BARREN);
     }
 
+    /** A planet's climate if anyone has worked on it, without making a record of it as {@link #climate} does. */
+    public static Optional<Climate> worked(MinecraftServer server, String planetId) {
+        World w = Voyage.Data.get(server).climates.get(planetId);
+        return w == null ? Optional.empty() : Optional.of(w.climate);
+    }
+
     public static Climate climate(MinecraftServer server, String planetId) {
         return world(server, planetId).climate;
     }

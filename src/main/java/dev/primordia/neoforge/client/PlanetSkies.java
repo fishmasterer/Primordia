@@ -75,7 +75,7 @@ public final class PlanetSkies {
     private record Plants(Optional<Integer> grass, Optional<Integer> leaves) {}
 
     private static final java.util.Map<net.minecraft.world.level.biome.BiomeSpecialEffects, Plants> GREEN = new java.util.IdentityHashMap<>();
-    /** The biomes of a planet so wet that rain falls on it, whatever its land was made for. Never changed once set: chunks are drawn on other threads. */
+    /** The biomes of a story planet so wet that rain falls on it, whatever its land was made for. Never changed once set: chunks are drawn on other threads. */
     private static volatile Set<Biome> wet = Set.of();
 
     /** Whether this client sees rain in a biome that has none of its own. */
@@ -110,7 +110,8 @@ public final class PlanetSkies {
         wet = Set.of();
         if (tint == null || mc.level == null || !mc.level.dimension().location().equals(tint.dimension())) return false;
         double dry = dryness(tint.gauge());
-        boolean rains = tint.gauge() > WaterRules.RAINS;
+        // A generated planet's storms are drawn by PlanetWeatherClient, inside their cells only.
+        boolean rains = tint.gauge() > WaterRules.RAINS && dev.primordia.core.galaxy.PlanetId.ofDimension(tint.dimension().toString()).isEmpty();
         if (tint.strength() == 0 && dry == 0 && !rains) return false;
         Set<Biome> rainy = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         var colours = new dev.primordia.core.voyage.PlanetTint(tint.sky(), tint.water(), tint.strength());

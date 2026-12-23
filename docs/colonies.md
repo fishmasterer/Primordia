@@ -54,6 +54,11 @@ sun moves at all.
   level needs (`Climate.watered`).
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
+- **The sky shows it.** Once a planet's air, heat or water has moved, its weather follows Spore's grid: cold
+  gives snow, hot and dry dust or ash, mild and wet rain, thick air thunder, and a Living planet is never ash or dust
+  ([A planet's sky, day and weather](planet-sky.md), "Weather"). Weather never lays snow or lets lightning burn within a
+  colony's reach.
+
 ## Rows
 
 8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter, growing or living within 48
@@ -93,9 +98,11 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 
 The rules are in `WaterRules` (pure). None of them moves a block that is there.
 
-- **Rain** (`PlanetRain`): above 70 it rains half the time and up to four fifths, in spells of 4,000 ticks; under 25, or with air
-  under 20, never. Between them a planet has the world's own weather. With `doWeatherCycle` off nothing differs. On a planet
-  over 70 the client draws rain even in land made without any.
+- **Rain**: on a generated planet water joins the weather grid ([A planet's sky, day and weather](planet-sky.md), "Weather"): above
+  70 the planet counts as having a sea and storms half the time and up to three fifths; under 25 it never rains or thunders.
+  The story planets have no storm cells, so there `PlanetRain` decides: above 70 it rains that often in spells of 4,000 ticks,
+  under 25 or with air under 20 never, and between them they have the world's own weather. With `doWeatherCycle` off nothing
+  differs. On a story planet over 70 the client draws rain even in land made without any.
 - **Dry grass**: under 40, grass and leaves turn towards straw on every client there (`PlanetSkies`).
 - **From afar**: on the galaxy map and in the Deep a planet turns bluer and cloudier, or dustier, by how far its water has moved.
 - **Floods**: above 85, a colony whose Outpost block is within 3 blocks of the sea's height makes a quarter less goods and spice, and
@@ -109,6 +116,11 @@ The rules are in `WaterRules` (pure). None of them moves a block that is there.
   - Chunks within reach of a landing zone, Waymark, find, camp or city always have the planet's own sea: those were placed to be dry.
   - Only planets whose sea is water have this. Lava and ice stay as they are.
   - Anything that needs the sea's height at a spot on a planet asks `Seas.level`, not the generator.
+
+## Sanctuary
+
+Spore's zoo planets, as something a town makes ([young-worlds.md](young-worlds.md)): the last tab of the Outpost
+block's screen on a Living planet.
 
 ## Debug commands (operators)
 

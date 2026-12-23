@@ -9,6 +9,7 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.voyage.WaterRules;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Empire;
@@ -275,20 +276,19 @@ public final class PlanetToolGameTests {
     /** A planet's rain is its own: none on a dry one whatever the world's weather, and spells of it on a wet one. */
     @GameTest(template = "floor", batch = "planet_tools_rain", timeoutTicks = 400, skyAccess = true)
     public static void rainFollowsAPlanetsWater(GameTestHelper helper) {
-        PlanetRecipe m = TestPlanets.moon(new PlanetId("gametest-rain" + helper.getLevel().getGameTime(), 0), 57);
         var server = helper.getLevel().getServer();
-        String id = m.id().dimension();
-        ServerLevel level = RuntimePlanets.make(server, m);
+        String id = "primordia:selke";
         try {
             Climates.forTestsSet(server, id, 50, 50, 3);
-            helper.assertTrue(PlanetRain.forTestsRains(level, true) && !PlanetRain.forTestsRains(level, false), "At 50 it has the world's weather");
+            helper.assertTrue(PlanetRain.forTestsRains(server, id, true, 0) && !PlanetRain.forTestsRains(server, id, false, 0), "At 50 it has the world's weather");
             Climates.forTestsWater(server, id, 20);
-            helper.assertTrue(!PlanetRain.forTestsRains(level, true), "A dry planet has no rain");
+            helper.assertTrue(!PlanetRain.forTestsRains(server, id, true, 0), "A dry planet has no rain");
             Climates.forTestsWater(server, id, 100);
-            helper.assertTrue(PlanetRain.forTestsRains(level, false) == PlanetRain.forTestsRule(level, false) && PlanetRain.forTestsRains(level, true), "A wet one has its own");
+            int often = 0;
+            for (int i = 0; i < 100; i++) if (PlanetRain.forTestsRains(server, id, false, (long) i * WaterRules.SPELL)) often++;
+            helper.assertTrue(often > 60 && often < 95, "A wet one has its own, four parts in five: " + often);
         } finally {
             Climates.forTestsForget(server, id);
-            RuntimePlanets.drop(server, m.id());
         }
         helper.succeed();
     }
