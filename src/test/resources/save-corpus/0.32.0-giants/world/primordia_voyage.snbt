@@ -1,0 +1,15 @@
+{
+    DataVersion: 7,
+    TeamFinds: [
+        {
+            Done: [
+                "giant_fed:41"
+            ],
+            Planet: "primordia:galaxy/12/1",
+            Team: [I; 707754878, 1959412567, -1840574970, -102525230]
+        }
+    ],
+    GiantsFell: {
+        "primordia:galaxy/12/1": 41L
+    }
+}

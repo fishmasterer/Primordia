@@ -53,6 +53,7 @@ public final class ShipFixes {
             case LOOSE -> go(i, "Move it so that its gold faces meet the ship's, or take it off.");
             case OUTSIDE -> go(i, "Move it closer in, or take it off.");
             case BLOCKED -> go(i, "Clear the space at its open side.");
+            case ROOM -> go(i, "Join it to a room you can walk to from the bay door.");
             case DECK -> Optional.empty(); // the Shipyard has its own button for it
             case LOCKED, UNKNOWN -> i.where() == null ? Optional.empty() : go(i, "Take it off, or put another in its place.");
         };
@@ -85,6 +86,7 @@ public final class ShipFixes {
             case BLOCKED -> "It needs open space in front to work.";
             case SHIELD -> "It flies, but every hit lands on the hull.";
             case CARGO -> "Empty it first, or add a hold.";
+            case ROOM -> "A room works only when you can walk to it from the bay door.";
         };
     }
 
@@ -104,7 +106,7 @@ public final class ShipFixes {
     /** The modules of a kind the pilot can build for a ship of at most this class, cheapest first. */
     private static List<String> yours(ModuleKind k, ShipClass most, Set<String> found) {
         List<String> out = new ArrayList<>();
-        for (String id : Modules.ids()) Modules.get(id).filter(v -> v.kind() == k && v.shipClass().compareTo(most) <= 0 && FlightCheck.available(v, found)).ifPresent(v -> out.add(id));
+        for (String id : Modules.ids()) Modules.get(id).filter(v -> v.kind() == k && v.room() == null && v.shipClass().compareTo(most) <= 0 && FlightCheck.available(v, found)).ifPresent(v -> out.add(id));
         out.sort(Comparator.comparingInt(ShipFixes::price).thenComparingInt(id -> Modules.get(id).orElseThrow().mass()).thenComparing(id -> id));
         return out;
     }
