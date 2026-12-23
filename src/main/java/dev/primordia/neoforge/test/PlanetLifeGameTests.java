@@ -183,6 +183,7 @@ public final class PlanetLifeGameTests {
         PlanetRecipe dark = recipe("Glow woods", "night", Grade.FAIR, false, Ecology.NIGHT), rich = recipe("Glow woods", "kills", Grade.RICH, false, Ecology.PLAIN);
         PlanetLevel night = make(helper, dark), day = make(helper, rich);
         ServerPlayer a = at(helper, night, 8, 8), b = at(helper, day, 8, 8);
+        b.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // by night a meat eater goes for whoever stands beside it, and lets the kill be
         hold(night, 8, 8, 2, true);
         hold(day, 8, 8, 2, true);
         CreatureEntity[] who = new CreatureEntity[3];

@@ -82,8 +82,10 @@ public final class FoodChains {
 
     /** A scavenger on its way to a kill, and eating there. */
     private static void feast(CreatureEntity c, State s, long now) {
-        if (now >= s.carrionUntil || c.getTarget() != null || s.threat != null) {
+        if (now >= s.carrionUntil) {
             s.carrion = null;
+        } else if (c.getTarget() != null || s.threat != null) {
+            return; // a fight or a fright first
         } else if (c.position().distanceToSqr(s.carrion) > 3 * 3) {
             c.getNavigation().moveTo(s.carrion.x, s.carrion.y, s.carrion.z, 1.1);
         } else {
