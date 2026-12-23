@@ -198,6 +198,7 @@ public final class CoreTests {
         LookTests.run();
         VoiceTests.run();
         RemainsTests.run();
+        WildEventTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
