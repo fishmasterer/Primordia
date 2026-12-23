@@ -133,6 +133,8 @@ public final class SiegeCamp {
         if (!assembles(d)) return Optional.of(Notify.text("civ.siege_camp.not_for_war"));
         if (Sieges.party(p.serverLevel(), s) >= SiegeHooks.WAR_PARTY_VEHICLES) return Optional.of(Notify.text("civ.sieges.party_full", SiegeHooks.WAR_PARTY_VEHICLES));
         if (Vehicles.unpaidToday(p.server, s.town)) return Optional.of(Notify.text("civ.siege_camp.upkeep_short"));
+        Optional<net.minecraft.network.chat.MutableComponent> full = Vehicles.full(p.server, s.town, d);
+        if (full.isPresent()) return Optional.of(full.get());
         boolean free = p.getAbilities().instabuild;
         if (!free) {
             Map<String, Integer> cost = VehicleRules.cost(d);

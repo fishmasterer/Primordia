@@ -104,6 +104,14 @@ public record CityStanding(UUID city, UUID town, boolean met, int loyalty, Bars 
         return new CityStanding(city, town, met, loyalty, bars, held, lastGainDay, lastVisitDay, lastDecayDay, noVisitorsUntil, attacked, treaty, cutSince, e, progress);
     }
 
+    /** As {@link #logged}, but added to the newest line if that is about the same thing on the same day: for what comes in little by little. */
+    public CityStanding tallied(long day, int amount, String what) {
+        if (events.isEmpty() || events.get(0).relation() || events.get(0).day() != day || !events.get(0).what().equals(what)) return logged(day, amount, what, false);
+        List<Event> e = new ArrayList<>(events);
+        e.set(0, new Event(day, e.get(0).amount() + amount, what, false));
+        return new CityStanding(city, town, met, loyalty, bars, held, lastGainDay, lastVisitDay, lastDecayDay, noVisitorsUntil, attacked, treaty, cutSince, e, progress);
+    }
+
     public CityStanding withLoyalty(int l) {
         return new CityStanding(city, town, met, l, bars, held, lastGainDay, lastVisitDay, lastDecayDay, noVisitorsUntil, attacked, treaty, cutSince, events, progress);
     }

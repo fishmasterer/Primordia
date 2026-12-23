@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Lyre",
-  "description": "Parked within 64 blocks of a city, +1 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "description": "Parked within 24 blocks of a rival city with someone aboard, it wins over the people there. Nobody listens to it on an armed vehicle.",
   "mass": 3,
   "cost": {"minecraft:stick": 3, "minecraft:string": 4},
   "join": ["down"],

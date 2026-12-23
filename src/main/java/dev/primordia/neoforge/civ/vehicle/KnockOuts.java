@@ -78,6 +78,11 @@ public final class KnockOuts {
     }
 
     static void tow(ServerLevel level, VehicleEntity v) {
+        tow(level, v, "civ.vehicles.towed_home");
+    }
+
+    /** Takes a vehicle back to where it belongs, and tells its town so in these words. */
+    static void tow(ServerLevel level, VehicleEntity v, String says) {
         GlobalPos home = home(level.getServer(), v).orElse(null);
         ServerLevel to = home == null ? null : level.getServer().getLevel(home.dimension());
         if (to == null) return;
@@ -91,7 +96,7 @@ public final class KnockOuts {
             z = home.pos().getZ();
             y = home.pos().getY() + 1;
         }
-        tell(level.getServer(), v, "civ.vehicles.towed_home");
+        tell(level.getServer(), v, says);
         Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
         if (to == level) v.teleportTo(at.x, at.y, at.z);
         else v.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, v.getYRot(), 0, DimensionTransition.DO_NOTHING));
