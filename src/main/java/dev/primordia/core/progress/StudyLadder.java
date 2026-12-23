@@ -20,7 +20,7 @@ public final class StudyLadder {
         DEFEAT("Defeat", "defeated", 20),
         BOND("Bond", "bonded with", 0),
         ALPHA("Beat its alpha", "beat the alpha of", 40),
-        /** A Keepsake of every part of its body (creature loot, step 2). */
+        /** You know every part of its body (creature loot, step 2). */
         KNOW_BODY("Know its body", "learned the whole body of", 30);
 
         public final String title, verb;

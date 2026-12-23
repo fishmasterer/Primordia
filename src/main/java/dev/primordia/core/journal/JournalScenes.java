@@ -411,11 +411,10 @@ public final class JournalScenes {
                     step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),
                     step("Keep it warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
                     step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
-            new Scene("keepsakes", List.of(
-                    step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:keepsake", Spot.ABOVE_RIGHT)),
-                    step("Add it to your journal.", "Learn the whole body.", item("primordia:keepsake", Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
-                    step("Tip a tool with it.", "Smithing table and string.", item("primordia:keepsake", Spot.LEFT), item("minecraft:smithing_table", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
-                    step("Hang it on a Trophy Rack.", "Beside the Totem, for your tribe.", item("primordia:trophy_rack", Spot.LEFT), item("primordia:totem", Spot.RIGHT), kin(Spot.MID)))),
+            new Scene("remains", List.of(
+                    step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:bone", Spot.ABOVE_RIGHT)),
+                    step("Your journal learns it.", "After a clean kill, or from a friend.", you(Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
+                    step("Learn the whole body.", "Then wear its colours.", wild(Spot.LEFT), item("primordia:journal", Spot.RIGHT)))),
             new Scene("territory", List.of(
                     step("Raise a Scent Post.", "Strangers know whose ground it is.", item("primordia:scent_post", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Fly a Species Banner.", "Your colours and your name.", item("primordia:species_banner", Spot.MID), you(Spot.LEFT)),

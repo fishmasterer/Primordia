@@ -23,12 +23,6 @@ public final class PrimordiaClient {
         dev.primordia.neoforge.nest.PackSkills.clientSkill = id -> ClientState.hud.pack().stream().filter(m -> m.entityId() == id && m.near() && !m.downed())
                 .findFirst().map(m -> dev.primordia.core.companion.FieldSkills.Skill.of(m.skill())).orElse(dev.primordia.core.companion.FieldSkills.Skill.NONE);
         dev.primordia.neoforge.util.Tooltips.shiftDown = net.minecraft.client.gui.screens.Screen::hasShiftDown;
-        // A Keepsake's icon is its part's family (creature loot, step 2).
-        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(dev.primordia.neoforge.remains.Remains.KEEPSAKE.get(),
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "family"), (stack, level, entity, seed) -> {
-                    var d = dev.primordia.neoforge.remains.KeepsakeItem.data(stack);
-                    return d == null ? 0 : d.family().ordinal() / 8f;
-                }));
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Primordia.MIGRATION_SCENT.get(),
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace("angle"),
                 new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> {
@@ -52,7 +46,6 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Interiors.PANEL.get(), PanelRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
-        event.registerBlockEntityRenderer(dev.primordia.neoforge.remains.Remains.TROPHY_RACK_ENTITY.get(), TrophyRackRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Voyage.RELIC_CASE_ENTITY.get(), RelicCaseRenderer::new);
     }
 

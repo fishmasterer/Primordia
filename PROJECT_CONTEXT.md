@@ -195,6 +195,14 @@ recap card at each stage change.
   Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
 - Space weapon parts and knocking creatures out: `docs/space-weapon-parts.md` (`core/companion/WeaponRules`, `neoforge/entity/Stuns`).
 
+### No creature-part items (Sky's rule, 23 Dec 2026)
+
+Creatures never drop or give their parts as items. Keepsakes, Trophy Racks and Keepsake tool tips were removed, and nothing
+like them may be added back. A part taken from remains gives vanilla items (bone, leather, feathers) and may unlock that
+part in the editor; what you learn of a body is written straight into the journal (`BodyStudy`). The one exception is the Genetic
+Sample a player gets before they hatch, which unlocks a part later (`Samples`). `RetiredKeepsakes` only
+keeps old saves loading. Ship and wreck parts from Space (`SpaceParts`) are a different thing and stay.
+
 ## Multiplayer model
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and
 synced only to that player. Part definitions are synced to all clients on login and /reload. Saves are checked
