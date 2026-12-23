@@ -126,6 +126,11 @@ public final class EmpireHails {
         return EmpireRealms.starOf(server, place).filter(s -> empireId.equals(EmpireRealms.land(server).get(s.address())));
     }
 
+    /** The star at this place the empire would sell: one it holds that isn't its home. */
+    static Optional<Star> forSaleHere(MinecraftServer server, String place, String empireId) {
+        return forSale(server, place, empireId).filter(s -> !home(server, empireId, s));
+    }
+
     /** Whether an empire holds the star of this place, which is where its Shipyard is open. */
     static boolean holds(MinecraftServer server, String place, String empireId) {
         return forSale(server, place, empireId).isPresent();
@@ -146,12 +151,21 @@ public final class EmpireHails {
         Optional<Star> sale = forSale(server, place, empireId);
         Long asked = d.demands.get(key);
         return Map.of(
-                "pact", EmpireRules.pactRefusal(e, r.stance(), r.meter(), d.pacts.containsKey(key)).orElse(""),
+                "pact", EmpireRules.pactRefusal(e, r.stance(), r.meter(), d.pacts.containsKey(key))
+                        .or(() -> dev.primordia.core.voyage.Deals.pactRoom(EmpireDeals.pactsHeld(server, town), Deeds.rank(p))).orElse(""),
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
-                "star", sale.isEmpty() || r.stance() == Stance.WAR ? "not_offered" : EmpireRules.buyRefusal(d.pacts.containsKey(key), d.pacts.getOrDefault(key, 0),
-                        home(server, empireId, sale.get()), money, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "");
+                "star", starRefusal(server, town, empireId, e, r, sale, money),
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "",
+                "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
+    }
+
+    /** Why no offer can be made for the star here, or "": a pact whose bar is full, a star not their home, the purse for the least offer. */
+    private static String starRefusal(MinecraftServer server, UUID town, String empireId, Empire e, Relation r, Optional<Star> sale, int money) {
+        if (sale.isEmpty() || r.stance() == Stance.WAR || !pact(server, town, empireId)) return "not_offered";
+        if (home(server, empireId, sale.get())) return "home_star";
+        if (EmpireDeals.bar(server, town, empireId) < dev.primordia.core.voyage.Deals.BAR_FULL) return "bar_filling";
+        return money < EmpireDeals.starOffers(server, empireId, e, sale.get())[0] ? "no_money" : "";
     }
 
     /** Does one of the acts above, or hands in a job ({@code arg} is its place in the list). */
@@ -174,7 +188,7 @@ public final class EmpireHails {
         switch (act) {
             case "pact" -> {
                 d.pacts.put(key, 0);
-                Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.pact", e.name(), EmpireRules.LOTS_FOR_STAR);
+                Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.pact", e.name());
             }
             case "embassy" -> {
                 if (!Money.payForTown(p, town, EmpireRules.EMBASSY_PRICE, MoneyRules.EMBASSY)) return false;
@@ -201,9 +215,15 @@ public final class EmpireHails {
             }
             case "star" -> {
                 Star s = forSale(server, place, empireId).orElseThrow();
-                if (!Money.payForTown(p, town, EmpireRules.starPrice(s.planets().size()), MoneyRules.STAR)) return false;
-                d.pacts.put(key, d.pacts.get(key) - EmpireRules.LOTS_FOR_STAR);
-                gain(server, town, empireId, s.address(), "bought");
+                Optional<String> said = EmpireDeals.star(p, town, empireId, e, s, index(arg));
+                if (said.isEmpty()) return false;
+                Talks.said(p, said.get());
+                return true; // answered, sold or not
+            }
+            case "monolith" -> {
+                if (!Money.payForTown(p, town, EmpireRules.MONOLITH_PRICE, MoneyRules.MONOLITH)) return false;
+                Empires.give(p, Voyage.MONOLITH_ITEM.get(), 1);
+                Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.monolith", e.name());
             }
             default -> {
                 if (d.lent.remove(p.getUUID() + "|" + empireId)) {
@@ -228,7 +248,7 @@ public final class EmpireHails {
     }
 
     /** A star passes from an empire to a town: {@code how} is bought, given or ceded. */
-    private static void gain(MinecraftServer server, UUID town, String empireId, int star, String how) {
+    static void gain(MinecraftServer server, UUID town, String empireId, int star, String how) {
         EmpireRealms.give(server, star, town);
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
@@ -329,10 +349,10 @@ public final class EmpireHails {
         CompoundTag no = new CompoundTag();
         refusals(p, town, place, empireId, e).forEach(no::putString);
         t.put("No", no);
-        if (d.pacts.containsKey(key)) t.putInt("Pact", d.pacts.get(key));
+        if (d.pacts.containsKey(key)) t.putInt("Pact", EmpireDeals.bar(server, town, empireId)); // the bar toward a star, 0 to 100
         t.putBoolean("Embassy", d.embassies.contains(key));
         t.putBoolean("Ship", d.lent.contains(p.getUUID() + "|" + empireId));
-        forSale(server, place, empireId).filter(s -> !home(server, empireId, s)).ifPresent(s -> t.putInt("StarPrice", EmpireRules.starPrice(s.planets().size())));
+        EmpireDeals.screen(t, p, town, place, empireId, e);
         if (!e.core()) {
             t.put("Jobs", Jobs.rows(p, town, empireId));
             t.put("Yard", EmpireYards.screen(p, town, place, empireId, e));
@@ -425,11 +445,17 @@ public final class EmpireHails {
         asks.putString("ALLY", "too_cold");
         t.put("No", no);
         t.put("Asks?", asks);
-        t.putInt("Pact", 12);
-        t.putInt("StarPrice", EmpireRules.starPrice(at.planets().size()));
+        t.putInt("Pact", 40);
+        t.put("StarOffers", new net.minecraft.nbt.IntArrayTag(new int[]{80, 120, 160, 200, 240}));
+        t.put("GiftMoney", new net.minecraft.nbt.IntArrayTag(new int[]{15, 38, 90}));
+        t.put("GiftLeft", new net.minecraft.nbt.IntArrayTag(new int[]{6, 2, 1}));
+        t.putString("AllyChance", "even");
+        t.putInt("PactsHeld", 1);
+        t.putInt("PactCap", 2);
+        t.putInt("Spend", 64);
         ListTag jobs = new ListTag();
         jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, "emberpepper", 8, 40, 5), "", 5));
-        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, 18, 6), g.role(Star.Role.NEAR).name(), 3));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, Jobs.CORSAIR_JOB_PAY + 6, 6), g.role(Star.Role.NEAR).name(), 3));
         jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CONTACT, "primordia:lumen", 1, 20, 6), Empires.all().get("primordia:lumen").name(), 0));
         t.put("Jobs", jobs);
         String maker = EmpireYards.maker(e);

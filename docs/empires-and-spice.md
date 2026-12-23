@@ -27,6 +27,18 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
   quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
 - A colony's route can only be set to a post that buys its spice.
+- A city of a planet's people works the vent nearest it, within 200 blocks (`docs/planet-peoples.md`, "Cities").
+- **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
+  cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
+  (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend
+  flying the owner's ship trades from that ship's hold. A purchase that won't fit is refused ("No room in the hold") and no
+  credits move; each stack is held to the game's own 64. With no ship near, the screen's rows say "Bring your ship".
+  Gifts of spice and jobs that ask for spice take it from the hold too. Collecting at the Outpost block fills the hold of
+  a ship near by, and the rest goes to pockets, since carrying is not selling. Spice can still be carried in pockets, to
+  load and unload by hand; it just isn't sold from there.
+- Spice, job freight and relics are **ship goods** (the item tag `primordia:ship_goods`). Inside a ship, any container but
+  the ship's own hold hands them back as it is closed: to the player's pockets, then the hold, then by the door. So no room
+  of chests stands in for holds.
 - The first sale of each spice pays 40 DNA. Later sales pay credits only.
 
 ## Credits
@@ -81,7 +93,8 @@ The four written ones, nearest to home. The rest are in "The galaxy's empires".
 `core/galaxy/EmpireGen` makes one empire for every 12 stars from the world seed, the written four among them, so
 the same world always has the same ones: name, colour, temperament, craved spice, a people from the species
 generator, a home star outside the Home Cluster and the Gloam's seventh, and 1 to 4 stars to begin with. Nothing of
-this is saved. What is saved (`primordia_realms`) is who holds which star now and each town's dealings.
+this is saved. Peoples of planets who reach space found empires of their own, which are saved (`docs/planet-peoples.md`, "Reaching space").
+What else is saved (`primordia_realms`) is who holds which star now and each town's dealings.
 
 | Temperament | Nature | A gift is worth | Goes to war at | Feels most |
 | --- | --- | --- | --- | --- |
@@ -152,11 +165,13 @@ Where each kind is fired today:
 | `beat_them`, `shared_enemy` | a war party of theirs beaten; one of an empire they are at war with |
 | `ally_of_enemy`, `gloam_ally`, `sided`, `sided_against` | as the old fixed numbers were |
 | `took_star` | a star ceded to you after three beaten war parties (never decays) |
+| `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
+| `raised_us` | the young empire that Monolith made remembers its town (never decays) |
 | `deal_broken` | a lent ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
 | `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
-| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `uplifted`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
 
 The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
 meeting are gone: repeats, fading and fit do their work.
@@ -172,15 +187,70 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 
 | Ask | Needs | Does |
 | --- | --- | --- |
-| Trade, gift | not at war | as at a Trade Post |
-| Trade pact | standing 20 | pays a tenth more, and counts lots |
+| Trade, gift | not at war | as at a Trade Post; or a gift of credits, small, fair or generous (below) |
+| Trade pact | standing 20, and room: a town holds 1 to 6 pacts in all, by rank | pays a tenth more; a bar toward buying a star fills each day the route runs |
 | Embassy | 32 credits, from the town fund or your purse | standing +1 a day |
-| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 credits and 16 a planet, from the town fund or your purse |
-| Alliance | standing 70 | as below; after 10 days they give a border star, once |
+| Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
+| Alliance | standing 40, and the day's roll (below) | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
 | Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
-| War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
+| War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
+
+### Deals and demands (brief H)
+
+Spore's comm screen, button for button (`core/voyage/Deals`, `voyage/EmpireDeals`). Every price comes from one table by
+the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6, 7 and up; core empires are 4):
+`Deals.PRICES`.
+
+- **Gifts of credits** in three sizes (small, fair, generous; 10/25/60 credits at tier 1 up to 30/75/180 at tier 4),
+  from your purse. Each is one `gift` memory of size 1, 2.5 or 6, so G's cap makes gifts stop working; the button
+  says how many more of that size would still be taken to heart. Spice gifts stay on the trade board.
+- **Alliance** is asked for and can be refused. The chance is 0 below 40, 60% at 70 and 95% at 90 and up, shown as a
+  word (none, unlikely, even, likely, near certain), never a number. One ask a day, and the day's roll is seeded by
+  town, empire and day, so reopening the screen can't reroll (Spore lets you ask again at once; we don't, so the
+  button can't be spammed). A yes makes the alliance even below 70. **Breaking an alliance** asks for a second press;
+  their own allies hear of it (`deal_broken`, half size).
+- **A pact's bar.** Each dawn a pact runs while someone of the town is on, it adds `10 / (1 + 0.15 x jumps)` to a bar
+  of 100 (jumps between your home and theirs, first-drive hops), clamped to between 100/60 and 100/10, so a near route
+  fills it in 10 days and a far one in up to 60. Each day's trade is also a `trade_done` memory. When the bar fills,
+  the empire calls to say a star is for sale. Old pacts carry their lots over as that share of the bar (realms v4).
+- **Buying a star** is an offer: five sums, 50% to 150% of its worth (the tier's base, plus a sum per planet). The
+  empire weighs it against its own price, within a fifth of the worth and the same every time for that star: 20%
+  over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
+  refused and remembered as a `bad_offer`. The top offer always sells. **Any refusal sets the bar back to empty**, and
+  money is only taken on a sale. One offer a day for each star.
+- **Peace has a price.** At war, Diplomacy offers peace for one of five sums, from "just stop" to twice the war's
+  worth (the tier's base times 1 + 0.2 per rank of the player's, rounded to tens). **The sum is paid whether or not it
+  is taken.** Against the empire's price for this war (the worth within a fifth, less 15% for each war party you beat,
+  down to half): 150% and up is honoured (`good_offer`); 100% and up is accepted; under that they are unmoved, and
+  under half insulted (`bad_offer`). The top offer is always taken, and "just stop" is taken once standing is back to
+  -9, as peace always was. Every accepted offer that isn't generous leaves a small `bad_offer` after G's wipe.
+- **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
+  fight), and always by the fifth: a call offering its own sum. Take it, and the war ends, they pay you the sum and a
+  tribute of spice, and cede a star; refuse, and the war goes on.
+- **Tribute** (H2). When an empire's turn would warn a town it doesn't like (brief I's `TowardTown`), a war-minded
+  temperament (`demands: true`: Warlike, Hoarder) demands tribute instead, once until a peace or until things mend: a
+  `DEMAND` call with a sum (twice the tier's peace base) and 3 days to answer, counted only at dawns when someone of
+  the town is on. The screen shows the sum and the days, on the call and at any hail. The leader pays (purse or town
+  fund; `tribute_paid`, +10 fading 1 a day) or withholds (`tribute_withheld`). Let run out, it is withheld. Withheld
+  counts as their warning: the empire's next turn may declare war from the next day if standing is under its line.
+  Other temperaments keep the plain warning.
+- **An ally's strike** (H2). Allies only, the leader, one a day for each town and ally: "Ask them to strike" lists up
+  to four posts of empires neither of you is allied with, nearest the ally's home first, never a star where any town
+  has its home or a colony. The price is the victim's tier peace base x (1 + 0.25 x its arms level + 0.05 x its posts
+  at that star), rounded to tens. A post already under raid, or one the ally can't raid, is refused before anything is
+  paid. Paying makes a real raid of the ally's on that star (I's `EmpireMinds.raid`), settled by strength at the next
+  dawn, and the victim keeps a lighter grudge against the town that paid (`raided`, half size). Until the ship kinds
+  land, no ships fly it.
+- **Money from an empire** (H2). At a dawn with someone of the town on, an empire may offer it money from its own
+  treasury: a generous empire one dawn in four from standing 50, any other one in ten from 70, never at war, at most
+  once in 10 days. The sum is the tier's fair gift times the quirk's gift share. A `PURSE` call that the leader
+  answers: taken, it goes to the town fund and is remembered (`gift_accepted`); declined, it goes back to the
+  treasury. Unanswered for 7 days played, at war, or with the town gone, it goes back too.
+- Not yet: the per-level part of a star's worth (no planet level is read yet), D's Cash infusion toy, the demand's
+  envoy ship, ships flying a paid strike and the allied fleet (they wait for the ship kinds thread), and job
+  memories (`job_taken`, `job_failed` need jobs that are taken, brief J).
 
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
@@ -230,6 +300,7 @@ Empires (not your town) also ask for four more:
 | Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 24, +7 |
 | Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
 | Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
+| Passenger | always, to the nearest of the stars an escort could go to | one of their envoys takes a free seat when a pilot flies at their home star (never on a full ship; a pilot is told once). The seat is kept for them, so no player can sit there, until the ship reaches the star and the job is done. Leaving the ship, a logout or a restart sends the envoy home and the job waits (`Ferries`, memory only) | 16, +5 |
 
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
@@ -459,7 +530,7 @@ hail before can still be done, by the same acts and the same server checks; the 
 - It gives the town the **Kindling**: a belt tool every member may then fit, with 42 charges for the town, never
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
-  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: both gauges to 50 and every row of life counted, so it
+  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
   holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.

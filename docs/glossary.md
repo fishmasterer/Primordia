@@ -99,12 +99,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
-| Shot | What a ranged part looses: spit, quills or acid. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
+| Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
+| Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
+| Overheat | A Space shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
+| Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
 | Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: close fights. Hand Axe: breaking a rival's Totem. War Spear: thrown | armoury, weapon hut |
 | Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
@@ -149,7 +152,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Crippled; Tow | A player's ship with no hull left: slow and out of the fight until a dock mends it, with everything aboard. A tow brings it to one | wrecked, destroyed |
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
+| Boarding; Prize | Going aboard an adrift AI ship, whose rooms are drawn in a hostile plot while it lasts; the ship being boarded | raid, capture |
+| Adrift; Terms | An AI ship with its engines out and its shield empty: it stops and waits, and will hand over its strongbox and half its cargo for passage | disabled, surrender |
+| Strike colours | An AI ship that is beaten stops fighting and will hear terms | surrender, yield |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
+| Mark; Aimed fire | The ship your pilot has picked out, and stepping the aim to one of its systems to knock pips out instead of breaking the hull | lock, target |
+| Fighter, Bomber, Raider | The kinds of Corsair ship, after Spore's raids: fighters hunt ships, bombers hit buildings, raiders steal spice | drone, thief |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Ship door | The bay door, hatch or helm you go through between a ship and its rooms; the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
@@ -164,8 +172,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Helm, Gunner, Operator, Passenger | The other seats aboard, by what they do | captain, co-pilot |
 | Hardpoint, Tool mount | Modules that each add a tool belt slot | |
 | Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
-| Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
-| Climate device; Air Pump, Air Vent, Heater, Cooler | A block stood within 48 blocks of a colony that moves air or heat by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
+| Climate; air, heat, water | A planet's three gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate device; Air Pump, Air Vent, Heater, Cooler, Water Pump, Drain | A block stood within 48 blocks of a colony that moves air, heat or water by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
@@ -182,7 +190,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
 | Escort, convoy | A job: fly beside an empire's ship (its **convoy**) from its home star to another; Corsairs come for it once | protect, guard mission |
-| Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet | A ship tool that **pushes** a planet's air or heat by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
+| Passenger, envoy | A job: carry an empire's **envoy** in a free seat from its home star to another | ferry, taxi mission |
+| Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet, Rain bringer, Dry wind | A ship tool that **pushes** a planet's air, heat or water by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
+| Mark (on a climate) | What a shot, a tool or a falling ship does to a planet's gauges: thousandths of a point that add up and are laid on at dawn | pollution, side effect |
+| Flooded | A colony on the shore of a planet with water over 85: it makes a quarter less | drowned |
 | Shaper | The ship tool that raises, lowers, levels or smooths the ground under it (name is a placeholder) | terraformer, brush |
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
@@ -223,10 +234,19 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Tide pool, sandbar (Selke), arch, catch ledge (Loft) | What stands round the Waymark on those two planets: water and dry spots to beach Undertow on, and cover from Highwing's dive with a ledge below the edge for whoever is thrown off | lagoon, platform |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
+| Camp (of a planet's people) | Where some of a tribe world's people live: huts round a signal fire, on ground nobody but its people may change (name is a placeholder) | village, settlement, base |
+| City (of a planet's people), nation | A walled city on a generated planet, and the people who hold one or more of them there under one colour. Not a rival city of the home world (names are placeholders) | faction, NPC town |
+| Monolith | A dark slab three blocks tall, bought from Scholar and Builder empires, that brings a planet's people to space and makes them your town's allies | uplift device, obelisk |
+| Young empire | An empire founded in this world by a planet's people who reached space | new faction |
+| Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
+| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |
+| Scavenger | A wild meat eater of a rich planet that follows hunters' kills and never hunts | vulture, carrion eater |
+| Swarm, garden, night and sea worlds | Generated planets where life is arranged an odd way: one tiny species in crowds, plants and no animals, creatures that come out at dusk, or life in the sea only. Code calls them ecologies | biome type |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
-| Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Double star | A star with two suns, one of six pairs of blue giant, yellow sun and red dwarf; its planets see the second trail the first. On screen, "Twin stars" | binary |
 | Storm cell | A drifting circle 150 to 300 blocks across where a planet's weather falls; clear outside it | weather zone, storm front |
 | Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
@@ -262,7 +282,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
 | Lost Cargo; Ship's Log | What a hunt brings back: from a sealed case on a planet, or from a drifting ship in the Deep. Sealed to the town that hunts it | quest item, loot |
-| Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
+| Trade pact | An agreement that an empire pays a tenth more, and whose bar, filling each day, lets you make an offer for a star | treaty |
+| Offer | A sum you name for a star or for peace, one of five; an empire weighs it against its own price | bid |
+| Tribute | A sum a war-minded empire demands of a town before war; paid or withheld within 3 days played | ransom, protection money |
 | Embassy | Bought with credits; raises your standing with an empire by one a day, up to 20 | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
@@ -273,12 +295,17 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
+| Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
+| Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
+| Catalogue; card | The journal tab with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
+| Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |
 | Relic Case | The block that shows one relic | display case |
 | Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
-| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |
+| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes but the last (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
+| Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |

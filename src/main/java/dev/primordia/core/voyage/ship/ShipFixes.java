@@ -52,7 +52,9 @@ public final class ShipFixes {
                     "Take off the " + title(p) + ": it wants " + p.variant().map(ModuleVariant::power).orElse(0) + " power.")));
             case LOOSE -> go(i, "Move it so that its gold faces meet the ship's, or take it off.");
             case OUTSIDE -> go(i, "Move it closer in, or take it off.");
+            case OVERLAP -> go(i, "Move it, or take one of them off.");
             case BLOCKED -> go(i, "Clear the space at its open side.");
+            case ROOM -> go(i, "Join it to a room you can walk to from the bay door.");
             case DECK -> Optional.empty(); // the Shipyard has its own button for it
             case LOCKED, UNKNOWN -> i.where() == null ? Optional.empty() : go(i, "Take it off, or put another in its place.");
         };
@@ -68,12 +70,14 @@ public final class ShipFixes {
                 case DRIVE -> "It takes you to other planets and stars.";
                 case ENGINE -> "Nothing moves without one. Put it at the back.";
                 case CELL -> "It holds the energy that hops and tools use.";
+                case COLLAR -> "Every ship docks with one. Join one to a room, facing out.";
                 default -> "The ship doesn't fly without one.";
             };
             case TOO_MANY -> "Only one works at a time. Take the extra off.";
             case CLASS -> "The reactor sets how big a module the ship can run.";
             case LOOSE -> "It would fall off. Everything has to join up with the cockpit.";
             case OUTSIDE -> "A bigger class of reactor allows a bigger ship.";
+            case OVERLAP -> "Each needs all of its cells to itself.";
             case GEAR -> "Too heavy to stand on its legs. Add gear, or take mass off.";
             case ENERGY -> "You could be stranded out there. Add an energy cell.";
             case LOCKED -> "You can fit it once you have found it.";
@@ -85,6 +89,7 @@ public final class ShipFixes {
             case BLOCKED -> "It needs open space in front to work.";
             case SHIELD -> "It flies, but every hit lands on the hull.";
             case CARGO -> "Empty it first, or add a hold.";
+            case ROOM -> "A room works only when you can walk to it from the bay door.";
         };
     }
 
@@ -104,7 +109,7 @@ public final class ShipFixes {
     /** The modules of a kind the pilot can build for a ship of at most this class, cheapest first. */
     private static List<String> yours(ModuleKind k, ShipClass most, Set<String> found) {
         List<String> out = new ArrayList<>();
-        for (String id : Modules.ids()) Modules.get(id).filter(v -> v.kind() == k && v.shipClass().compareTo(most) <= 0 && FlightCheck.available(v, found)).ifPresent(v -> out.add(id));
+        for (String id : Modules.ids()) Modules.get(id).filter(v -> v.kind() == k && v.room() == null && v.gives().turret() == 0 && v.shipClass().compareTo(most) <= 0 && FlightCheck.available(v, found)).ifPresent(v -> out.add(id));
         out.sort(Comparator.comparingInt(ShipFixes::price).thenComparingInt(id -> Modules.get(id).orElseThrow().mass()).thenComparing(id -> id));
         return out;
     }
@@ -129,7 +134,8 @@ public final class ShipFixes {
         Set<Code> errors = codes(l, found, now);
         for (String id : yours(ModuleKind.REACTOR, ShipClass.C, found)) {
             if (id.equals(old.id()) || Modules.get(id).orElseThrow().shipClass().compareTo(least) < 0) continue;
-            ShipLayout next = l.place(new Placed(id, old.x(), old.y(), old.z(), old.turn(), old.flip()));
+            ShipLayout next = l.swap(old, id).orElse(null);
+            if (next == null) continue;
             if (FlightCheck.of(next, found, now, FlightCheck.Aboard.NOTHING).stream().anyMatch(o -> o.code() == i.code() || o.error() && !errors.contains(o.code()))) continue;
             return Optional.of(new Fix(How.FIX, id, old, next, "Puts the " + Modules.get(id).orElseThrow().name() + " in place of the " + title(old) + "."));
         }

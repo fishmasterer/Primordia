@@ -19,6 +19,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
     public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
     public static final ModConfigSpec.BooleanValue RAIDS;
+    public static final ModConfigSpec.BooleanValue BOARDING;
+    public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
@@ -27,6 +29,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_PEOPLES;
+    public static final ModConfigSpec.BooleanValue PEOPLES_REACH_SPACE;
     public static final ModConfigSpec.DoubleValue PEOPLE_SHARE;
     public static final ModConfigSpec.BooleanValue UPGRADE_SAVED_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_HAZARDS;
@@ -48,6 +51,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
+    public static final ModConfigSpec.BooleanValue SHARED_SHELF;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
@@ -83,6 +87,10 @@ public final class PrimordiaConfig {
                 "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
                 .define("raids", true);
+        BOARDING = b.comment("Boarding AI ships that are adrift. Off: an adrift ship only offers terms (cargo for passage).")
+                .define("boarding", true);
+        BOARDINGS = b.comment("Boardings that can be on at once. Each draws an adrift ship's rooms in a plot of its own until it ends.")
+                .defineInRange("boardings", 4, 1, 64);
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
@@ -100,6 +108,8 @@ public final class PrimordiaConfig {
                 .defineInRange("openPlanets", 6, 1, 64);
         PLANET_PEOPLES = b.comment("Generated planets may have people: tribes, a city or warring nations. Off: no planet nobody has landed on gets any.")
                 .define("planetPeoples", true);
+        PEOPLES_REACH_SPACE = b.comment("A planet of warring nations that has come under one of them begins a space program after 20 days somebody was there for. Off: it never does by itself.")
+                .define("peoplesReachSpace", true);
         PEOPLE_SHARE = b.comment("How many living generated planets have people, 1 being the usual (about one in four). 2 doubles it, 0.5 halves it.",
                 "A planet already landed on keeps its people, and a star already marked on the map as peopled stays marked.")
                 .defineInRange("peopleShare", 1.0, 0.0, 4.0);
@@ -159,6 +169,8 @@ public final class PrimordiaConfig {
                 "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
         CLUE_HELP = b.comment("The galaxy map dims the stars a hunt's clues rule out, from what your team has charted.",
                 "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
+        SHARED_SHELF = b.comment("The journal's Catalogue has a shared shelf: creature, vehicle and ship designs players chose to share, for others to copy.",
+                "Off: nothing can be shared and the shelf is not shown. What is on it is kept.").define("sharedShelf", true);
         SPEC = b.build();
     }
 

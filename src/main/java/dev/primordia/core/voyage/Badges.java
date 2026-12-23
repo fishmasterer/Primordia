@@ -62,6 +62,8 @@ public final class Badges {
             sum("gift_given", 5, 25, 100),
             once("alliance", 1, 3, 8),
             sum("peace_made", 1, 3, 8),
+            once("people_won", 1, 3, 8),
+            once("people_raised", 1, 2, 4),
             // Battle
             sum("war_party_beaten", 1, 5, 20),
             sum("gloam_beaten", 1, 5, 15),
@@ -70,6 +72,8 @@ public final class Badges {
             sum("hulk_stripped", 1, 6, 20),
             // Relics
             once("relic_set", 1, 4, 10),
+            // Adventures
+            once("adventure_done", 1, 4, 10),
             // The hidden home: one world to a galaxy, so a badge of its first tier only
             once("hidden_home", 1, 2, 3),
             // Every badge you hold at least one tier of

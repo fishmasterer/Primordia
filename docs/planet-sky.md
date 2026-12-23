@@ -63,12 +63,34 @@ giant a moon circles, and the storms that drift over the land.
 | Yellow | Home's |
 | Red dwarf | Nearly twice as big, dull red; warm fog |
 | Blue giant | Small, white-blue; cold, hard fog |
-| Double star | Home's, and a second, smaller orange sun 26° behind it: it rises and sets later |
+| Double star | Its two suns: the brighter as that kind's sun, the other 26° behind it in its own colour at a little over half its own size |
 | Young | A little bigger, pale gold |
 
-The sunrise glow and the fog take the sun's colour too.
+The sunrise glow and the fog take the sun's colour too. A planet whose own sky was dealt a second sun at a star that
+is not double keeps the small orange one.
+
+### Double stars
+
+Spore has six kinds of double star (`eStarType.h`): every pairing of a blue giant, a yellow sun and a red dwarf. Ours
+are the same six (`core/galaxy/StarPairs`). Which pair a double star is comes from its address and its place on the
+map, so it is the same for every player and nothing is saved, and the same address differs from world to world. The
+brighter sun comes first: blue, then yellow, then red.
+
+| Where | What shows |
+| --- | --- |
+| A planet's sky | The pair's two suns (`PlanetSkyMsg` carries the pair in the star's byte, `PlanetHeavens.packStar`) |
+| The galaxy map | The star in its brighter sun's colour, its second sun beside it in its own; the name reads "Twin stars: a blue giant and a red dwarf" |
+| The Deep | The second sun stands beside the first, in its own colour and size (`Deep.write` sends `Pair`) |
+| Its planets | Half a double red dwarf's planets are locked, as half a red star's are (`PlanetCharacters.day`); a planet already landed on keeps its day |
+
+Spore does: six double kinds, a look on the map and in the sky. We do: the same six and the same look, seen from the
+ground, the cockpit and the map, plus the lock on a double red dwarf's planets. Differences: no rule of play hangs on
+the pair, and its planets' warmth by orbit still follows the double star as one kind (`StarPlanets`), so no saved
+planet's land changes.
 
 ![A double star](planet-sky-double-sun.png)
+
+![A blue giant and a red dwarf at dusk](planet-sky-blue-red-pair.png)
 
 ## Moons, ring and giant
 
@@ -119,10 +141,11 @@ fills the meter half again as fast (`PlanetWeathers.hazardPace`, used by `Planet
 
 **Aurora.** On a cold world dealt one, three green curtains sway low in the northern sky at night.
 
-**Colonies move it.** Once a team's devices have moved a planet's air or heat from where they started, its kind
+**Colonies move it.** Once a team has moved a planet's air, heat or water from where they started, its kind
 follows Spore's grid (`PlanetWeather.kind`): thin air (under 15) carries nothing; heat under 30 gives snow; over 90
 ash, over 65 dust (thunder with a sea); mild with a sea gives rain, without one fog; air over 70 turns either to
-thunder. A Living planet is never ash or dust: thunder instead. A planet dealt no storms that gets one this way has
+thunder. Water over 70 counts as a sea, and storms come 50% of the time and up to 60%; under 25 there is no rain or
+thunder at all, whatever the sea. A Living planet is never ash or dust: thunder instead. A planet dealt no storms that gets one this way has
 them 30% of the time. The aurora stays only while the planet is cold. Worked out every 10 seconds, sent when it
 changes.
 

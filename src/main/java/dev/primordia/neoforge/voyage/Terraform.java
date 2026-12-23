@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The climate devices, in the world ({@link Climate}): the Air Pump, Air Vent, Heater and Cooler. Stood within reach of
+ * The climate devices, in the world ({@link Climate}): the Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Stood within reach of
  * one of your town's colonies, each moves its gauge for the whole planet every dawn, whether or not anyone is there.
  * The Emitter they replaced still works, on whichever gauge is further out.
  */
@@ -47,11 +47,15 @@ public final class Terraform {
     public static final DeferredBlock<DeviceBlock> AIR_VENT = device(Climate.Device.AIR_VENT, MapColor.COLOR_LIGHT_GRAY);
     public static final DeferredBlock<DeviceBlock> HEATER = device(Climate.Device.HEATER, MapColor.COLOR_ORANGE);
     public static final DeferredBlock<DeviceBlock> COOLER = device(Climate.Device.COOLER, MapColor.ICE);
+    public static final DeferredBlock<DeviceBlock> WATER_PUMP = device(Climate.Device.WATER_PUMP, MapColor.WATER);
+    public static final DeferredBlock<DeviceBlock> DRAIN = device(Climate.Device.DRAIN, MapColor.SAND);
     public static final DeferredItem<BlockItem> EMITTER_ITEM = item(Climate.Device.EMITTER, EMITTER);
     public static final DeferredItem<BlockItem> AIR_PUMP_ITEM = item(Climate.Device.AIR_PUMP, AIR_PUMP);
     public static final DeferredItem<BlockItem> AIR_VENT_ITEM = item(Climate.Device.AIR_VENT, AIR_VENT);
     public static final DeferredItem<BlockItem> HEATER_ITEM = item(Climate.Device.HEATER, HEATER);
     public static final DeferredItem<BlockItem> COOLER_ITEM = item(Climate.Device.COOLER, COOLER);
+    public static final DeferredItem<BlockItem> WATER_PUMP_ITEM = item(Climate.Device.WATER_PUMP, WATER_PUMP);
+    public static final DeferredItem<BlockItem> DRAIN_ITEM = item(Climate.Device.DRAIN, DRAIN);
 
     private static DeferredBlock<DeviceBlock> device(Climate.Device kind, MapColor colour) {
         return Voyage.BLOCKS.register(kind.id, () -> new DeviceBlock(kind, BlockBehaviour.Properties.of().mapColor(colour).strength(3f, 1200f)
@@ -63,7 +67,8 @@ public final class Terraform {
     }
 
     /** The recipes a pilot learns when their town founds a colony. */
-    static final List<ResourceLocation> RECIPES = List.of(Climate.Device.AIR_PUMP, Climate.Device.AIR_VENT, Climate.Device.HEATER, Climate.Device.COOLER)
+    static final List<ResourceLocation> RECIPES = List.of(Climate.Device.AIR_PUMP, Climate.Device.AIR_VENT, Climate.Device.HEATER, Climate.Device.COOLER,
+                    Climate.Device.WATER_PUMP, Climate.Device.DRAIN)
             .stream().map(d -> ResourceLocation.fromNamespaceAndPath(Primordia.MODID, d.id)).toList();
 
     static void register() {
@@ -111,9 +116,9 @@ public final class Terraform {
         }
         int[] by = w.climate.push(w.devices.get(at).kind());
         if (w.climate.working(w.kinds()).contains(at))
-            Notify.bar(p, Notify.Tone.NEWS, by[0] != 0 ? "voyage.terra.moves_air" : "voyage.terra.moves_heat", Climates.name(w.planet),
-                    by[0] != 0 ? w.climate.air() : w.climate.heat(), Climate.STEP);
-        else if (by[0] == 0 && by[1] == 0) Notify.bar(p, Notify.Tone.NOTE, "voyage.terra.rests");
+            Notify.bar(p, Notify.Tone.NEWS, by[0] != 0 ? "voyage.terra.moves_air" : by[1] != 0 ? "voyage.terra.moves_heat" : "voyage.terra.moves_water", Climates.name(w.planet),
+                    by[0] != 0 ? w.climate.air() : by[1] != 0 ? w.climate.heat() : w.climate.water(), Climate.STEP);
+        else if (by[0] == 0 && by[1] == 0 && by[2] == 0) Notify.bar(p, Notify.Tone.NOTE, "voyage.terra.rests");
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.terra.spare", Climate.MAX_DEVICES);
     }
 
@@ -162,7 +167,8 @@ public final class Terraform {
         public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource r) {
             if (r.nextInt(3) != 0) return;
             var what = kind == Climate.Device.HEATER ? ParticleTypes.SMALL_FLAME : kind == Climate.Device.COOLER ? ParticleTypes.SNOWFLAKE
-                    : kind == Climate.Device.EMITTER ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.CLOUD;
+                    : kind == Climate.Device.EMITTER ? ParticleTypes.HAPPY_VILLAGER : kind == Climate.Device.WATER_PUMP ? ParticleTypes.FALLING_WATER
+                    : kind == Climate.Device.DRAIN ? ParticleTypes.DRIPPING_WATER : ParticleTypes.CLOUD;
             level.addParticle(what, pos.getX() + r.nextDouble(), pos.getY() + 1.1, pos.getZ() + r.nextDouble(), 0, kind == Climate.Device.AIR_VENT ? 0.12 : 0.04, 0);
         }
 

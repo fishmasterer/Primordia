@@ -40,12 +40,13 @@ public final class BeltRules {
             case WARD_SHIELD -> new Tool(false, false, 2, 20, 0, 0);
             case LIFT_BEAM -> new Tool(false, true, 3, 10, SpecimenRules.REACH, 0);
             case SURVEY_SCANNER -> new Tool(false, false, 5, 20, VoidRules.SCANNER_RANGE, 0);
-            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> new Tool(false, false, 80, 100, 0, 0);
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> new Tool(false, false, 80, 100, 0, 0);
             case KINDLING -> new Tool(false, false, 90, 200, 0, 0);
             // These are paid for by the column ({@link Sculpt#energy}); this is the least a tank needs to start.
             case SHAPER, TINTER -> new Tool(false, true, 1, 1, 0, 0);
             case REPAIR_PACK -> new Tool(false, false, 90, 2400, 0, 0);
             case STATIC_LANCE -> new Tool(true, false, 30, 80, 32, 0);
+            case PARTICLE_BEAM -> new Tool(true, true, 9, 16, 56, 6f);
             case RIVER_LINE -> new Tool(false, false, 1, 10, Sculpt.RIVER_MAX, 0);
             default -> throw new IllegalArgumentException(p.id + " is not a belt tool");
         };
@@ -100,9 +101,14 @@ public final class BeltRules {
      * @param readyAt the tick the tool may be used again
      */
     public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, long now, long readyAt) {
+        return refusal(p, seated, energy, now, readyAt, p == null || p.slot != ShipPart.Slot.BELT ? 0 : tool(p).energy());
+    }
+
+    /** As above for a tool that costs this much energy on its ship. */
+    public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, long now, long readyAt, int cost) {
         if (p == null || p.slot != ShipPart.Slot.BELT) return Optional.of(Refusal.NO_TOOL);
         if (!seated) return Optional.of(Refusal.WRONG_SEAT);
-        if (energy < tool(p).energy()) return Optional.of(Refusal.NO_ENERGY);
+        if (energy < cost) return Optional.of(Refusal.NO_ENERGY);
         if (now < readyAt) return Optional.of(Refusal.COOLING);
         return Optional.empty();
     }
@@ -120,9 +126,17 @@ public final class BeltRules {
      * @param second   a running count of seconds
      */
     public static int recharge(int energy, int full, boolean port, boolean daylight, long second) {
+        return recharge(energy, full, port, daylight, second, 1);
+    }
+
+    /** As above, with sunlight filling it {@code times} as fast (the Charge stage power). */
+    public static int recharge(int energy, int full, boolean port, boolean daylight, long second, int times) {
         if (energy >= full) return Math.max(0, energy);
         if (port) return full;
-        return daylight && second % DAYLIGHT_SECONDS == 0 ? energy + 1 : energy;
+        if (!daylight) return energy;
+        if (times <= 1) return second % DAYLIGHT_SECONDS == 0 ? energy + 1 : energy;
+        long gain = (second + 1) * times / DAYLIGHT_SECONDS - second * times / DAYLIGHT_SECONDS; // times as many in the same seconds
+        return (int) Math.min(full, energy + gain);
     }
 
     // ---- damage -----------------------------------------------------------------------------------------------

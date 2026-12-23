@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Kindling;
 import dev.primordia.core.voyage.Philosophy;
@@ -29,6 +30,7 @@ public final class ParityTests {
         relicLang();
         hiddenHome();
         hiddenHomeCamp();
+        stagePowers();
         System.out.println("Parity tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -213,6 +215,27 @@ public final class ParityTests {
         var planet = new dev.primordia.core.voyage.Planet("P", 3, 0, "primordia:p", true, 1, java.util.List.of(), java.util.List.of(java.util.List.of(0, 0)), 1000, "", dev.primordia.core.voyage.Planet.Life.NONE, "", 0);
         java.util.function.Function<java.util.Set<String>, Boolean> line = f -> dev.primordia.core.voyage.SurveyRules.page("p", planet, java.util.List.of(), f, 0).lines().stream().anyMatch(l -> l.key().equals("home"));
         check("a Journal line once found, and no hint before", line.apply(java.util.Set.of(dev.primordia.core.galaxy.HiddenHome.FIRST)) && !line.apply(java.util.Set.of()));
+    }
+
+    // ---- D1 ----------------------------------------------------------------------------------------------------
+
+    static void stagePowers() {
+        var P = dev.primordia.core.lineage.Path.PEACEFUL; var M = dev.primordia.core.lineage.Path.MIDDLE; var A = dev.primordia.core.lineage.Path.AGGRESSIVE; var N = dev.primordia.core.lineage.Path.NONE;
+        check("twelve stage powers", dev.primordia.core.voyage.StagePower.values().length == 12);
+        for (String stage : Philosophy.STAGES) for (var path : List.of(P, M, A))
+            check(stage + " " + path + " gives a power", dev.primordia.core.voyage.StagePower.of(stage, path).filter(x -> x.stage.equals(stage) && x.path == path).isPresent());
+        check("no mark, no power", dev.primordia.core.voyage.StagePower.of(Philosophy.STAGES.get(0), N).isEmpty());
+        var held = dev.primordia.core.voyage.StagePower.of(List.of(P, M, A, N));
+        check("four held, one for each stage, a blank where there's no mark", held.size() == 4 && held.get(0).get() == dev.primordia.core.voyage.StagePower.MEND
+                && held.get(1).get() == dev.primordia.core.voyage.StagePower.DEEP_BAY && held.get(2).get() == dev.primordia.core.voyage.StagePower.WATCHTOWERS && held.get(3).isEmpty());
+        check("a short list is blanks to the end", dev.primordia.core.voyage.StagePower.of(List.of(A)).stream().skip(1).allMatch(java.util.Optional::isEmpty));
+        check("holds", dev.primordia.core.voyage.StagePower.holds(List.of(P, P, P, P), dev.primordia.core.voyage.StagePower.GOODWILL) && !dev.primordia.core.voyage.StagePower.holds(List.of(P, P, P, P), dev.primordia.core.voyage.StagePower.DREAD));
+        check("Gatherers: a fifth more, never less", dev.primordia.core.voyage.StagePower.gathered(10, true) == 12 && dev.primordia.core.voyage.StagePower.gathered(3, true) >= 3 && dev.primordia.core.voyage.StagePower.gathered(10, false) == 10);
+        check("Haggler: a tenth more for a route's lot, at least one, and nothing on buying", dev.primordia.core.voyage.StagePower.haggled(50, true, true) == 55
+                && dev.primordia.core.voyage.StagePower.haggled(5, true, true) == 6 && dev.primordia.core.voyage.StagePower.haggled(50, false, true) == 50 && dev.primordia.core.voyage.StagePower.haggled(50, true, false) == 50);
+        check("Dread: one smaller, never none", dev.primordia.core.voyage.StagePower.party(4, true) == 3 && dev.primordia.core.voyage.StagePower.party(1, true) == 1 && dev.primordia.core.voyage.StagePower.party(4, false) == 4);
+        check("Charge fills twice as fast", java.util.stream.LongStream.range(0, 600).filter(t -> BeltRules.recharge(0, 100, false, true, t, 2) == 1).count()
+                == 2 * java.util.stream.LongStream.range(0, 600).filter(t -> BeltRules.recharge(0, 100, false, true, t, 1) == 1).count());
     }
 
     static void check(String what, boolean ok) {

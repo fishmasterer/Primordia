@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * A colony's screen, opened at its Outpost block. One tab is the colony: its plots, its cheer, the spice in its store
- * and where the route sells it. The other is the planet, shared by every team: its air and heat, and the rows of life
+ * and where the route sells it. The other is the planet, shared by every team: its air, heat and water, and the rows of life
  * that hold its level. A Living planet has two more: the colours of its sky and
  * water, and whether it is the town's sanctuary and what lives there. Every button sends one act; the server checks it and sends the screen again.
  */
@@ -387,14 +387,14 @@ public class ColonyScreen extends Screen {
         List<String> tip = List.of();
         int x = f.x() + 12, w = f.w() - 24, y = f.y() + 48;
         int[] gauges = data.getIntArray("Gauges");
-        for (int i = 0; i < 2 && gauges.length == 2; i++) {
-            int gx = x + i * (w / 2 + 4), gw = w / 2 - 4;
-            g.drawString(font, Tidepool.tr(i == 0 ? "voyage.colony.air" : "voyage.colony.heat"), gx, y, T.text(), false);
+        for (int i = 0; i < 3 && gauges.length == 3; i++) {
+            int gw = (w - 16) / 3, gx = x + i * (gw + 8);
+            g.drawString(font, Tidepool.tr(i == 0 ? "voyage.colony.air" : i == 1 ? "voyage.colony.heat" : "voyage.colony.water"), gx, y, T.text(), false);
             Tidepool.right(g, font, Tidepool.tr("voyage.colony.gauge", gauges[i]), gx + gw, y, T.muted(), false);
             gauge(g, gx, y + 11, gw, gauges[i]);
-            if (over(mx, my, gx, y, gw, 22)) tip = List.of(Tidepool.tr("voyage.colony.gauge_tip"), Tidepool.tr("voyage.colony.gauge_tip2"),
-                    Tidepool.tr(gauges[i] < Climate.BEST ? i == 0 ? "voyage.colony.want_pump" : "voyage.colony.want_heater"
-                            : gauges[i] > Climate.BEST ? i == 0 ? "voyage.colony.want_vent" : "voyage.colony.want_cooler" : "voyage.colony.want_none"));
+            if (over(mx, my, gx, y, gw, 22)) tip = List.of(Tidepool.tr("voyage.colony.gauge_tip"), Tidepool.tr(i == 2 ? "voyage.colony.gauge_tip3" : "voyage.colony.gauge_tip2"),
+                    Tidepool.tr(gauges[i] < Climate.BEST ? i == 0 ? "voyage.colony.want_pump" : i == 1 ? "voyage.colony.want_heater" : "voyage.colony.want_water_pump"
+                            : gauges[i] > Climate.BEST ? i == 0 ? "voyage.colony.want_vent" : i == 1 ? "voyage.colony.want_cooler" : "voyage.colony.want_drain" : "voyage.colony.want_none"));
         }
         y += 27;
         g.drawString(font, Tidepool.tr("voyage.colony.devices", data.getInt("Working"), Climate.MAX_DEVICES), x, y, T.text(), false);
@@ -427,7 +427,22 @@ public class ColonyScreen extends Screen {
         }
         y += 1;
         line(g, advice(), x, y, w, data.getBoolean("Slipping") ? BAD : T.text());
+        // Beside the button: what the sea and the fighting are doing to the place.
+        String word = data.getBoolean("Flooded") ? Tidepool.tr("voyage.colony.flooded") : marked();
+        if (!word.isEmpty()) line(g, word, f.x() + 94, f.bottom() - 27, f.right() - 12 - f.x() - 94, data.getBoolean("Flooded") ? BAD : WARN);
         return tip;
+    }
+
+    /** What fighting here did to the gauges at the last dawn, or "". */
+    private String marked() {
+        int[] by = data.getIntArray("Marked");
+        List<String> said = new java.util.ArrayList<>();
+        if (by.length == 3) {
+            if (by[1] != 0) said.add(Tidepool.tr(by[1] > 0 ? "voyage.colony.marked_warmer" : "voyage.colony.marked_colder", Math.abs(by[1])));
+            if (by[0] != 0) said.add(Tidepool.tr(by[0] > 0 ? "voyage.colony.marked_thicker" : "voyage.colony.marked_thinner", Math.abs(by[0])));
+            if (by[2] != 0) said.add(Tidepool.tr(by[2] > 0 ? "voyage.colony.marked_wetter" : "voyage.colony.marked_drier", Math.abs(by[2])));
+        }
+        return said.isEmpty() ? "" : Tidepool.tr("voyage.colony.marked", String.join(", ", said));
     }
 
     /** The one thing to do next. */

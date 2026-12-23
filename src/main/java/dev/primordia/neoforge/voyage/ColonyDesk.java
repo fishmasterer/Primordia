@@ -106,7 +106,9 @@ public final class ColonyDesk {
         t.putLong("Pos", Outposts.pos(o).asLong());
         t.putString("Planet", Climates.name(o.planet()));
         t.putInt("Level", stage.ordinal());
-        t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat()});
+        t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.water()});
+        t.putIntArray("Marked", w.marks.last());
+        t.putBoolean("Flooded", Climates.flooded(server, o));
         t.putInt("ClimateLevel", w.climate.level());
         t.putInt("Unfilled", w.climate.unfilled());
         t.putInt("Rooted", w.climate.rooted());
@@ -132,8 +134,8 @@ public final class ColonyDesk {
 
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
-        t.putInt("Cheer", ColonyRules.cheer(o));
-        t.putInt("Lots", ColonyRules.made(o, stage));
+        t.putInt("Cheer", ColonyRules.cheer(o, Outposts.feast(server, o)));
+        t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), Outposts.feast(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));

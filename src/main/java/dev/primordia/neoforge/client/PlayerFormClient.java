@@ -182,6 +182,7 @@ public final class PlayerFormClient {
         public static void tick(ClientTickEvent.Post e) {
             ClientForms.tick();
             Minecraft mc = Minecraft.getInstance();
+            ShotClient.tick(mc, ABILITY[ShotClient.KEY].isDown());
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
             while (SHIP_POWER.consumeClick()) useShipPower();
@@ -221,9 +222,11 @@ public final class PlayerFormClient {
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
                     if (ability.availableWith(selfAbilities()) && !ability.effect.equals(ActiveAbility.DASH.effect) // a Dash costs stamina instead
+                            && !(i == ShotClient.KEY && ShotClient.mine() != null) // and a Space part runs hot instead
                             && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
                     if (ability.availableWith(selfAbilities())) KeyLearning.pressed(i, now);
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));
+                    if (i == ShotClient.KEY) ShotClient.pressed();
                 }
             }
         }
@@ -238,6 +241,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             ClientNews.clear();
+            JournalCatalogue.forget();
             MoneyClient.clear();
         }
 
@@ -258,7 +262,13 @@ public final class PlayerFormClient {
         PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
     }
 
+    /** The one power key: aboard a ship its power, and on foot the helper you wear. */
     static void useShipPower() {
+        var me = Minecraft.getInstance().player;
+        if (me != null && !me.isPassenger() && GearClient.helper()) {
+            GearClient.useHelper();
+            return;
+        }
         PacketDistributor.sendToServer(dev.primordia.neoforge.voyage.DeedPayloads.UsePower.INSTANCE);
     }
 

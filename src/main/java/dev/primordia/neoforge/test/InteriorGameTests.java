@@ -339,7 +339,7 @@ public class InteriorGameTests {
     }
 
     private static ShipLayout collared() {
-        return ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).place(new ShipLayout.Placed("docking_collar", 3, 2, 3));
+        return ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
     }
 
     /** Two pilots, side by side on the ground, each in a ship with a collar. */
@@ -615,6 +615,7 @@ public class InteriorGameTests {
             ServerLevel in = rooms(w.p);
             // One of every room there is.
             ShipLayout all = with(with(collared(), "engine_station", Rooms.Piece.CONSOLE), "hold", Rooms.Piece.BAY);
+            for (String[] room : new String[][]{{"quarters", "NEST"}, {"galley", "LARDER"}, {"bunk_room", "BUNK"}, {"workshop", "BENCH"}}) all = with(all, room[0], Rooms.Piece.valueOf(room[1]));
             Interiors.forTestsRoom(w.p, record(w.p).plot(), all);
             Rooms.Shell shell = Rooms.of(all);
             Rooms.Corner c = Rooms.corner(record(w.p).plot());
@@ -634,7 +635,8 @@ public class InteriorGameTests {
                     }
                 }
                 String who = "A body " + body[1] + " high";
-                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.CONSOLE, Rooms.Piece.BAY}) {
+                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.CONSOLE, Rooms.Piece.BAY,
+                        Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH}) {
                     helper.assertTrue(shell.pieces().entrySet().stream().filter(e -> e.getValue() == piece).anyMatch(e -> {
                         Vec3 mid = Vec3.atCenterOf(new BlockPos(c.x() + e.getKey().x(), c.y() + e.getKey().y(), c.z() + e.getKey().z()));
                         return been.stream().anyMatch(b -> Vec3.atBottomCenterOf(b).add(0, body[1] * 0.85, 0).distanceTo(mid) < 3);
@@ -646,6 +648,281 @@ public class InteriorGameTests {
             }
         } finally {
             w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The rooms of a home aboard (interiors brief R1): the Galley feeds, the bench crafts, and the Workshop mends a little for iron. */
+    @GameTest(template = "floor", batch = "inside_home", timeoutTicks = 100, skyAccess = true)
+    public static void theRoomsOfAHomeAboardWork(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout home = with(with(with(collared(), "quarters", Rooms.Piece.NEST), "galley", Rooms.Piece.LARDER), "workshop", Rooms.Piece.BENCH);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), home.withName("Hearth"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.GALLEY) && s.stats().bunks() == 2, "The rooms work");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = record(p).plot();
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Shell shell = Rooms.of(home);
+            ServerLevel in = rooms(p);
+            for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH})
+                for (Rooms.Spot at : shell.all(piece)) helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())) == piece
+                        && !in.getBlockState(new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())).isAir(), "The " + piece + " is drawn");
+
+            // Food eaten aboard a ship with a Galley fills a fifth more.
+            p.getFoodData().setFoodLevel(4);
+            p.getFoodData().setSaturation(0);
+            ItemStack bread = new ItemStack(Items.BREAD);
+            float fills = bread.getFoodProperties(p).saturation();
+            ItemStack left = bread.copy().finishUsingItem(in, p);
+            net.neoforged.neoforge.event.EventHooks.onItemUseFinish(p, bread, 0, left);
+            helper.assertTrue(Math.abs(p.getFoodData().getSaturationLevel() - fills * 1.2f) < 0.01f, "Bread fills " + fills * 1.2f + ", not " + p.getFoodData().getSaturationLevel());
+
+            // The Fitter's bench is a crafting grid.
+            Interiors.forTestsUse(p, Rooms.Piece.BENCH);
+            helper.assertTrue(p.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu, "The bench opens a crafting grid");
+            p.closeContainer();
+
+            // Near the bench, out of a fight, the hull mends 1% for an ingot from the hold, every three seconds, up to 60%.
+            Rooms.Spot b = shell.all(Rooms.Piece.BENCH).get(0);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            BlockPos near = BlockPos.withinManhattanStream(new BlockPos(c.x() + b.x(), c.y() + b.y(), c.z() + b.z()), 2, 0, 2)
+                    .filter(at -> Interiors.pieceAt(p.server, at) == Rooms.Piece.FREE && Interiors.pieceAt(p.server, at.above()) == Rooms.Piece.FREE).findFirst().orElseThrow().immutable();
+            p.teleportTo(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
+            s.bay().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+            float max = s.getMaxHealth();
+            s.setHealth(max * 0.3f);
+            s.forTestsUnhit();
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(Math.abs(s.getHealth() - max * 0.31f) < 0.01f && s.bay().getItem(0).getCount() == 1, "It mends 1% for an ingot: " + s.getHealth() / max);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(Math.abs(s.getHealth() - max * 0.31f) < 0.01f, "Not again for three seconds");
+            s.forTestsUnhit();
+            s.setHealth(max * 0.6f);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(s.getHealth() == max * 0.6f && s.bay().getItem(0).getCount() == 1, "Never past 60%, and nothing is paid");
+            s.setHealth(max * 0.3f);
+            s.forTestsUnhit();
+            s.hurt(p.damageSources().generic(), 1);
+            Interiors.forTestsSecond(p);
+            helper.assertTrue(s.getHealth() <= max * 0.3f && s.bay().getItem(0).getCount() == 1, "Not just after a hit");
+            Interiors.leave(p, true);
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Gunnery (Gunner station): its desk seats whoever uses it in the gunner's seat. */
+    @GameTest(template = "floor", batch = "inside_guns", timeoutTicks = 100, skyAccess = true)
+    public static void theGunnersDeskSeatsYouAtTheGuns(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout armed = with(collared(), "gunnery", Rooms.Piece.GUN_DESK);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), armed.withName("Bastion"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.GUNNERY) && s.stats().seats() >= 2, "The Gunnery works and gives a seat");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = record(p).plot();
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Spot d = Rooms.of(armed).all(Rooms.Piece.GUN_DESK).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.GUN_DESK, "The desk is drawn");
+            Interiors.forTestsUse(p, Rooms.Piece.GUN_DESK);
+            Jumps.forTestsRemountNow(p.server);
+            helper.assertTrue(p.getVehicle() == s && s.seatOf(p) == dev.primordia.core.voyage.BeltRules.GUNNER, "The desk seats you at the guns");
+            helper.assertTrue(dev.primordia.neoforge.voyage.ShipTools.mayUse(p, s, dev.primordia.core.voyage.ShipPart.PULSE_CANNON), "Where a weapon may be fired");
+        } finally {
+            p.stopRiding();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Sick bay mends a player aboard out of a fight, slowly; its station is drawn and answers to Use. */
+    @GameTest(template = "floor", batch = "inside_sick_bay", timeoutTicks = 100, skyAccess = true)
+    public static void theSickBayMendsYouAtRest(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout cared = with(collared(), "sick_bay", Rooms.Piece.MEDIC);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), cared.withName("Mercy"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY), "The Sick bay works");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot d = Rooms.of(cared).all(Rooms.Piece.MEDIC).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.MEDIC, "The station is drawn");
+            p.setHealth(10);
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11, "One health mended: " + p.getHealth());
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11, "Not again within 2 seconds");
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsHurtNow(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11, "Not just after a hurt");
+            Interiors.forTestsUse(p, Rooms.Piece.MEDIC); // says the rule, and nothing breaks
+        } finally {
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The Engine room: a knocked-out system comes back twice as fast. */
+    @GameTest(template = "floor", batch = "inside_engine_room", timeoutTicks = 100, skyAccess = true)
+    public static void theEngineRoomMendsSystemsTwiceAsFast(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout plain = collared(), roomed = with(plain, "engine_room", Rooms.Piece.ENGINE_BOARD);
+            ShipEntity a = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), plain.withName("Plain"));
+            ShipEntity b = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(2), roomed.withName("Roomed"));
+            helper.assertTrue(b.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM) && !a.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), "Only one has the room");
+            var sys = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            helper.assertTrue(a.knock(sys) && b.knock(sys), "Both knocked");
+            int knock = dev.primordia.core.voyage.ship.Combat.knockTicks(b.stats().mend()) / 20;
+            // No game time passes here, so only the room's extra second each second counts: over a knock's length of seconds
+            // it brings the pip back by itself, which in play is half the time, with the clock giving the other half.
+            for (int i = 0; i < knock; i++) {
+                a.forTestsMendASecond();
+                b.forTestsMendASecond();
+            }
+            helper.assertTrue(b.knocked(sys) == 0, "The Engine room adds a second of mending each second");
+            helper.assertTrue(a.knocked(sys) == 1, "Still out without it");
+            a.discard();
+            b.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Ship goods (spice, freight, relics) travel in the hold or in pockets: a chest aboard hands them back as it is closed. */
+    @GameTest(template = "floor", batch = "inside_goods", timeoutTicks = 100, skyAccess = true)
+    public static void shipGoodsStayOutOfChestsAboard(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            BlockPos at = spot(p, plot);
+            ServerLevel in = rooms(p);
+            in.setBlockAndUpdate(at, Blocks.CHEST.defaultBlockState());
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) in.getBlockEntity(at);
+            var spice = dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.MOONSALT);
+            chest.setItem(0, new ItemStack(spice, 8));
+            chest.setItem(1, new ItemStack(Items.BREAD, 3));
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.openMenu(chest);
+            p.closeContainer();
+            helper.assertTrue(chest.getItem(0).isEmpty() && p.getInventory().countItem(spice) == 8, "The spice comes back to the pocket");
+            helper.assertTrue(chest.getItem(1).is(Items.BREAD), "Bread stays in the chest");
+            in.removeBlock(at, false);
+            Interiors.leave(p, true);
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Furnishing is a right (interiors brief R1): a guest can't place, break or open a chest aboard; once named, they can.
+     * Each player's locker is their own, the same in every locker of the ship; a full locker keeps the ship from being
+     * scrapped; a right taken back returns the locker, to the pockets aboard or as a bundle only they can take.
+     */
+    @GameTest(template = "floor", batch = "inside_rights", timeoutTicks = 200, skyAccess = true)
+    public static void furnishingIsARightAndLockersAreYourOwn(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, guest = TestPlayers.mock(helper);
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            java.util.List<BlockPos> free = new java.util.ArrayList<>();
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.of(record(p).design()).pieces().forEach((q, piece) -> {
+                BlockPos at = new BlockPos(c.x() + q.x(), c.y() + q.y(), c.z() + q.z());
+                if (piece == Rooms.Piece.FREE && Interiors.pieceAt(p.server, at.below()) != Rooms.Piece.FREE && Interiors.pieceAt(p.server, at.below()) != null) free.add(at);
+            });
+            helper.assertTrue(free.size() >= 5, "Room for five things: " + free.size());
+            BlockPos chestAt = free.get(0), stoneAt = free.get(1), lockerAt = free.get(2), placeAt = free.get(3);
+            in.setBlockAndUpdate(chestAt, Blocks.CHEST.defaultBlockState());
+            in.setBlockAndUpdate(stoneAt, Blocks.STONE.defaultBlockState());
+            in.setBlockAndUpdate(lockerAt, dev.primordia.neoforge.voyage.Lockers.LOCKER.get().defaultBlockState());
+            guest.teleportTo(in, free.get(4).getX() + 0.5, free.get(4).getY(), free.get(4).getZ() + 0.5, 0, 0);
+            guest.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            helper.assertTrue(Interiors.plotOf(guest) == plot, "The guest stands aboard");
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            java.util.function.BiFunction<ServerPlayer, BlockPos, Boolean> use = (who, at) -> {
+                who.closeContainer();
+                who.gameMode.useItemOn(who, in, who.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+                return who.containerMenu != who.inventoryMenu;
+            };
+
+            helper.assertTrue(!guest.gameMode.destroyBlock(stoneAt) && in.getBlockState(stoneAt).is(Blocks.STONE), "A guest breaks nothing");
+            guest.setItemInHand(hand, new ItemStack(Items.OAK_PLANKS, 4));
+            guest.gameMode.useItemOn(guest, in, guest.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(placeAt), net.minecraft.core.Direction.UP, placeAt.below(), false));
+            helper.assertTrue(in.getBlockState(placeAt).isAir() || !in.getBlockState(placeAt).is(Blocks.OAK_PLANKS), "A guest places nothing");
+            guest.setItemInHand(hand, ItemStack.EMPTY);
+            helper.assertTrue(!use.apply(guest, chestAt), "A guest opens no chest aboard");
+            helper.assertTrue(!use.apply(guest, lockerAt), "Nor a locker");
+
+            helper.assertTrue(p.gameMode.destroyBlock(stoneAt) && in.getBlockState(stoneAt).isAir(), "The owner breaks what they like");
+            var log = Voyage.Data.get(p.server).rooms(plot).log();
+            helper.assertTrue(!log.isEmpty() && log.get(log.size() - 1).who().equals(p.getUUID()) && !log.get(log.size() - 1).placed()
+                    && log.get(log.size() - 1).block().equals("minecraft:stone"), "And it is written down: " + log);
+
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE.withFurnish(dev.primordia.core.voyage.ship.CrewRights.Access.NAMED).with(guest.getUUID(), "guest"));
+            helper.assertTrue(use.apply(guest, chestAt), "Named, the guest opens the chest");
+            helper.assertTrue(use.apply(p, lockerAt) && p.containerMenu.slots.get(0).container.getContainerSize() == 18, "The owner's locker has 18 slots");
+            p.containerMenu.slots.get(0).set(new ItemStack(Items.BREAD, 7));
+            p.closeContainer();
+            helper.assertTrue(use.apply(guest, lockerAt) && guest.containerMenu.slots.get(0).getItem().isEmpty(), "The guest sees their own locker, not the owner's");
+            guest.containerMenu.slots.get(1).set(new ItemStack(Items.IRON_INGOT, 3));
+            guest.closeContainer();
+            helper.assertTrue(use.apply(p, lockerAt) && p.containerMenu.slots.get(0).getItem().is(Items.BREAD) && p.containerMenu.slots.get(1).getItem().isEmpty(), "Each keeps their own");
+            p.closeContainer();
+            Voyage.Data again = Voyage.forTestsReload(p.server);
+            helper.assertTrue(again.rooms(plot).locker(guest.getUUID()).get(1).is(Items.IRON_INGOT) && again.rooms(plot).locker(p.getUUID()).get(0).getCount() == 7
+                    && again.rooms(plot).log().size() == log.size(), "Lockers and the log are saved");
+
+            guest.getInventory().clearContent();
+            helper.assertTrue(use.apply(guest, lockerAt), "The guest has their locker open");
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE);
+            helper.assertTrue(guest.containerMenu == guest.inventoryMenu, "A right taken back shuts the open locker");
+            helper.assertTrue(guest.getInventory().countItem(Items.IRON_INGOT) == 3, "And returns it to the pockets, once");
+            helper.assertTrue(Voyage.Data.get(p.server).rooms(plot).locker(guest.getUUID()).stream().allMatch(ItemStack::isEmpty), "Leaving it empty");
+
+            java.util.UUID away = new java.util.UUID(77, 78);
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE.withFurnish(dev.primordia.core.voyage.ship.CrewRights.Access.NAMED).with(away, "away"));
+            Voyage.Data.get(p.server).rooms(plot).locker(away).set(0, new ItemStack(Items.DIAMOND, 2));
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE);
+            helper.assertTrue(p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), e -> e.getItem().is(Items.DIAMOND)).isEmpty()
+                    && p.getInventory().countItem(Items.DIAMOND) == 0, "Someone away has nothing left lying where others could take it");
+            helper.assertTrue(Voyage.forTestsReload(p.server).returns(away).stream().anyMatch(st -> st.is(Items.DIAMOND) && st.getCount() == 2), "It waits for them, saved");
+            Voyage.Data.get(p.server).returns(away).clear();
+
+            Voyage.Data.get(p.server).rooms(plot).larder().set(0, new ItemStack(Items.BREAD));
+            helper.assertTrue(Interiors.forTestsRefitRefusal(p.server, plot, ShipLayout.starter(Hull.DART)).filter("voyage.inside.clear_larder"::equals).isPresent(), "A refit without a Galley waits for the larder to be emptied");
+            Voyage.Data.get(p.server).rooms(plot).larder().set(0, ItemStack.EMPTY);
+
+            helper.assertTrue(Voyage.Data.get(p.server).rooms(plot).lockersHoldAnything(), "The owner's bread is still in the locker");
+            Interiors.leave(p, true);
+            guest.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 6.5, 0, 0);
+            helper.assertTrue(Interiors.forTestsLeftInside(p.server, plot).filter("voyage.inside.lockers_full"::equals).isPresent(), "A ship with a full locker isn't scrapped");
+            Voyage.Data.get(p.server).rooms(plot).locker(p.getUUID()).set(0, ItemStack.EMPTY);
+        } finally {
+            y.cleanUp();
         }
         helper.succeed();
     }

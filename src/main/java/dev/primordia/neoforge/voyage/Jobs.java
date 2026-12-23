@@ -46,6 +46,9 @@ import java.util.UUID;
  * keeps (charts, surveys, contacts); only Corsairs brought down at a star are counted here.
  */
 public final class Jobs {
+    /** A Corsair job's base pay before 6 a ring: a lone fighter takes about half a minute since ship fights (design 4.8). */
+    static final int CORSAIR_JOB_PAY = 18;
+
     private Jobs() {}
 
     /** Who offers your own town's jobs, in place of an empire's id, and the hail screen's place for them. */
@@ -196,6 +199,11 @@ public final class Jobs {
         change(server, town, giver, j -> j.kind() == EmpireJob.Kind.ESCORT && j.target().equals(star), j -> j.counted(1));
     }
 
+    /** An envoy reached its star. */
+    static void ferried(MinecraftServer server, UUID town, String giver, String star) {
+        change(server, town, giver, j -> j.kind() == EmpireJob.Kind.FERRY && j.target().equals(star), j -> j.counted(1));
+    }
+
     /** An escort was lost: it can start again tomorrow. */
     static void escortLost(MinecraftServer server, UUID town, String giver, String star) {
         long tomorrow = WorldClock.day(server) + 1;
@@ -211,7 +219,7 @@ public final class Jobs {
         });
     }
 
-    private static void change(MinecraftServer server, UUID town, String giver, java.util.function.Predicate<EmpireJob> which, java.util.function.UnaryOperator<EmpireJob> how) {
+    static void change(MinecraftServer server, UUID town, String giver, java.util.function.Predicate<EmpireJob> which, java.util.function.UnaryOperator<EmpireJob> how) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireRealms.Board b = d.boards.get(Empires.key(town, giver));
         if (b == null) return;
@@ -274,6 +282,14 @@ public final class Jobs {
      * player, from the giver's home star.
      */
     static List<EmpireJob> open(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here) {
+        return open(server, town, giver, here, null);
+    }
+
+    /**
+     * As above, refilling the place of a job just {@code finished}: the same job (same kind and target) is never drawn
+     * straight back, or a hunt's key would look open again the moment it was handed in.
+     */
+    private static List<EmpireJob> open(MinecraftServer server, UUID town, String giver, @javax.annotation.Nullable Star here, @javax.annotation.Nullable EmpireJob finished) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
         // A sickness cured by someone else takes its Cure job with it (a failed one tells: cureFailed).
@@ -289,6 +305,7 @@ public final class Jobs {
         }
         if (b.open.size() >= EmpireJob.OPEN) return b.open;
         List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
+        if (finished != null) choices = choices.stream().filter(c -> c.kind() != finished.kind() || !c.target().equals(finished.target())).toList();
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
         // A chain's next step takes a place first, if one is due.
         JobDeeds.chainStep(server, town, giver, b, choices, seed).ifPresent(j -> {
@@ -320,6 +337,7 @@ public final class Jobs {
         EmpireGen.Realm realm = EmpireRealms.realms(server).get(giver);
         Star from = realm == null ? g.home() : g.star(realm.home()).orElseThrow();
         out.addAll(Hunts.choices(server, town, giver, here == null ? from : here, serial));
+        out.addAll(Adventures.choices(server, town, giver, from, serial));
         for (Spice s : Spice.values()) {
             if (s == Spice.DUSTROOT) continue; // only a living Fallow grows it: too much to ask
             out.add(new EmpireJob(EmpireJob.Kind.DELIVER, s.id, 2 * SpiceRules.LOT, 4 * s.base, 5));
@@ -335,7 +353,7 @@ public final class Jobs {
                 .filter(s -> s.role() == Star.Role.NONE).sorted(Comparator.comparingDouble(from::distance)).limit(6)
                 .forEach(s -> out.add(new EmpireJob(EmpireJob.Kind.CHART, String.valueOf(s.address()), 1, 16, 5)));
         for (Star.Role r : List.of(Star.Role.NEAR, Star.Role.FAR)) // where planets with Corsairs over them are, until others can be landed on
-            out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, 12 + 6 * r.ring, 6));
+            out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, CORSAIR_JOB_PAY + 6 * r.ring, 6));
         EmpireRealms.realms(server).values().stream().filter(r -> !r.id().equals(giver) && EmpireRealms.Data.get(server).contact(town, r.id()).isEmpty())
                 .sorted(Comparator.comparingDouble(r -> from.distance(g.star(r.home()).orElseThrow()))).limit(3)
                 .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 20, 6)));
@@ -392,6 +410,8 @@ public final class Jobs {
         if (to.isEmpty()) to = charted.stream().filter(a -> a != home.address()).map(a -> g.star(a).orElseThrow())
                 .filter(s -> s.role() != Star.Role.CENTRE).sorted(Comparator.comparingDouble(home::distance)).limit(1).toList();
         for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
+        // An envoy to carry to the nearest of them, in a seat of the ship.
+        if (!to.isEmpty()) out.add(new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to.get(0).address()), 1, 16, 5));
         Empires.get(giver).ifPresent(e -> JobDeeds.offer(server, town, giver, e, planets, out));
     }
 
@@ -428,11 +448,12 @@ public final class Jobs {
         return RivalCities.members(server, t).stream().mapToInt(m -> SurveyRules.surveyed(Voyage.Data.get(server).firsts(m, planetId), ids)).max().orElse(0);
     }
 
-    /** How much of a job is done, up to what it needs. Spice counts what the player carries. */
+    /** How much of a job is done, up to what it needs. Spice counts what the hold of their ship carries (Spore's cargo). */
     static int progress(ServerPlayer p, UUID town, String giver, EmpireJob j) {
         MinecraftServer server = p.server;
         int n = switch (j.kind()) {
-            case DELIVER -> Spice.byId(j.target()).map(s -> Empires.count(p, Empires.item(s))).orElse(0);
+            // Spore's cargo: delivered spice is counted in the hold of the ship the player trades from.
+            case DELIVER -> Spice.byId(j.target()).map(s -> Cargo.shipOf(p).map(ship -> Cargo.count(ship, Empires.item(s))).orElse(0)).orElse(0);
             case SURVEY -> Planets.get(j.target()).map(planet -> surveyed(server, town, j.target(), planet)).orElse(0);
             case CHART -> {
                 Set<Integer> charted = Galaxies.Data.get(server).charted(town);
@@ -470,7 +491,7 @@ public final class Jobs {
     private static boolean pay(ServerPlayer p, UUID town, String giver, int index) {
         List<EmpireJob> open = open(p.server, town, giver);
         EmpireJob j = open.get(index);
-        if (j.kind() == EmpireJob.Kind.DELIVER) Empires.take(p, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need());
+        if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
         if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
         Money.earn(p, j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.pay(), MoneyRules.JOB); // a round paid its stops on the way
         open.remove(index);
@@ -479,7 +500,7 @@ public final class Jobs {
         d.setDirty();
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
         if (!j.chain().isEmpty()) JobDeeds.chainDone(p, town, giver, j);
-        open(p.server, town, giver, Galaxies.at(p));
+        open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));
         return true;
@@ -499,6 +520,7 @@ public final class Jobs {
                         : fetchWhat(j); // the screen names the plant or spice in the player's language
                 case DEFEND, STRIKE, BALANCE, CULL, CHEER -> planetName(JobDeeds.part(j.target(), 0));
                 case ROUND -> JobDeeds.part(j.target(), 0); // the screen names the spice
+                case ADVENTURE -> Adventures.name(j);
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
             CompoundTag row = row(j, name, progress(p, town, giver, j));
@@ -519,7 +541,8 @@ public final class Jobs {
                         planetName(JobDeeds.part(j.target(), 3)))));
                 default -> { }
             }
-            if (j.kind() == EmpireJob.Kind.ESCORT) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
+            if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));
+            if (j.kind() == EmpireJob.Kind.ESCORT || j.kind() == EmpireJob.Kind.FERRY) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
                     .flatMap(r -> Galaxies.galaxy(p.server).star(r.home())).map(Star::name).orElse(""));
             out.add(row);
         }

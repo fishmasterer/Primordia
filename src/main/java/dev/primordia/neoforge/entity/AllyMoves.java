@@ -101,7 +101,8 @@ final class AllyMoves {
                 dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
                 standGuard(t);
             }
-            case SPIT, QUILL_FAN, ACID_LOB -> {}
+            case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN -> {}
+            case CLEAVE, HAMMER, STUN_JAB, STUN_SWEEP -> c.partMoves().area(s.kind);
             case ROAR -> {
                 c.moves().roar();
                 if (live && t instanceof CreatureEntity big)

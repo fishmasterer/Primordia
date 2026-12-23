@@ -1,0 +1,157 @@
+{
+    DataVersion: 4,
+    peoples: {
+        "primordia:galaxy/31/2": {
+            cities: {
+                calm: 0,
+                cities: [
+                {
+                    engines: 4,
+                    founder: 0,
+                    garrison: 12,
+                    index: 0,
+                    memories: {
+                        "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a": [
+                            {
+                                by: "",
+                                day: 40L,
+                                kind: "from_sky",
+                                times: 1,
+                                value: 10.0d
+                            },
+                            {
+                                by: "",
+                                day: 41L,
+                                kind: "panicked",
+                                times: 1,
+                                value: -10.0d
+                            },
+                            {
+                                by: "",
+                                day: 43L,
+                                kind: "harmed",
+                                times: 1,
+                                value: -20.0d
+                            }
+                        ]
+                    },
+                    name: "Oruvi",
+                    nation: 0,
+                    rows: -1,
+                    seen: [
+                        "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a"
+                    ],
+                    size: "CITY",
+                    wall: 100,
+                    wealth: 64,
+                    x: 310,
+                    y: 71,
+                    z: -40
+                },
+                {
+                    engines: 1,
+                    founder: 1,
+                    garrison: 3,
+                    index: 1,
+                    name: "Tessen",
+                    nation: 0,
+                    rows: 38,
+                    seen: [
+                        "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a"
+                    ],
+                    size: "TOWN",
+                    wall: 50,
+                    wealth: 12,
+                    x: 640,
+                    y: 69,
+                    z: 60
+                },
+                {
+                    engines: 2,
+                    founder: 2,
+                    garrison: 9,
+                    index: 2,
+                    name: "Halm",
+                    nation: 2,
+                    rows: 0,
+                    size: "CITY",
+                    wall: 70,
+                    wealth: 41,
+                    x: 960,
+                    y: -2147483648,
+                    z: -20
+                }
+                ],
+                marches: [
+                    {day: 44L, from: 0, nation: 0, to: 2, vehicles: 4}
+                ],
+                nations: [
+                {
+                    colour: "red",
+                    index: 0,
+                    trait: "MARTIAL"
+                },
+                {
+                    colour: "lime",
+                    index: 1,
+                    trait: "MERCHANT"
+                },
+                {
+                    colour: "white",
+                    index: 2,
+                    trait: "HERMIT"
+                }
+                ],
+                pacts: [
+                    {a: 0, b: 1, state: "WAR"},
+                    {a: 0, b: 2, state: "WAR"},
+                    {a: 1, b: 2, state: "TRADE"}
+                ],
+                program: {dawns: 0, stage: "NONE"},
+                united: -1
+            },
+            day: 44L,
+            planet: "primordia:galaxy/31/2",
+            seed: 7119L,
+            uplift: {away: 0, camp: -1, city: -1, dawns: 0, done: 0b, lapsed: "", team: "", x: 0, y: 0, z: 0}
+        },
+        "primordia:galaxy/12/4": {
+            cities: {
+                calm: 0,
+                cities: [
+                {
+                    engines: 4,
+                    founder: 0,
+                    garrison: 12,
+                    index: 0,
+                    name: "Vashti",
+                    nation: 0,
+                    rows: -1,
+                    seen: [
+                        "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a"
+                    ],
+                    size: "CITY",
+                    wall: 100,
+                    wealth: 100,
+                    x: -280,
+                    y: 80,
+                    z: 55
+                }
+                ],
+                nations: [
+                {
+                    colour: "yellow",
+                    index: 0,
+                    trait: "BUILDER"
+                }
+                ],
+                program: {dawns: 7, stage: "BUILDING"},
+                united: 0
+            },
+            day: 90L,
+            planet: "primordia:galaxy/12/4",
+            seed: -8L,
+            uplift: {away: 3, camp: -1, city: 0, dawns: 2, done: 0b, lapsed: "", team: "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a", x: -230, y: 82, z: 60}
+        }
+    }
+}

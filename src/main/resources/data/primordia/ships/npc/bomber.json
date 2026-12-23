@@ -1,0 +1,11 @@
+{
+  "kind": "bomber",
+  "hull": 160,
+  "shield": 120,
+  "speed": 0.6,
+  "weapon": { "damage": 2, "every": 80, "accuracy": 0.6 },
+  "targets": ["buildings", "turrets"],
+  "charge": { "every": 6, "hits": 1 },
+  "runAt": 0.25,
+  "strikes": true
+}

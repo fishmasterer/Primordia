@@ -78,6 +78,7 @@ public final class EmpireYards {
         Set<String> found = Voyage.found(p);
         int money = Money.balance(p);
         Optional<ShipPart> tool = ShipPart.byId(arg).filter(Yards.tools(e.trait())::contains);
+        if (act.equals("licence") && arg.startsWith("gear:")) return CaptainGear.buy(p, town, place, empireId, e);
         if (act.equals("licence") && tool.isPresent()) {
             if (refused(p, e, tool(p, town, place, empireId, tool.get(), found, money)) || !Money.pay(p, Yards.TOOL_LICENCE, MoneyRules.LICENCE)) return false;
             Voyage.Data.get(p.server).addDrive(p.getUUID(), ShipRules.licence(tool.get()));
@@ -183,7 +184,14 @@ public final class EmpireYards {
             m.putString("No", money < refillPrice(s) ? "no_money" : "");
             t.put("Refill", m);
         });
+        if (dev.primordia.core.voyage.EmpireRules.sellsMonoliths(e.trait())) {
+            CompoundTag m = new CompoundTag();
+            m.putInt("Price", dev.primordia.core.voyage.EmpireRules.MONOLITH_PRICE);
+            m.putString("No", dev.primordia.core.voyage.EmpireRules.monolithRefusal(e, Empires.relation(p.server, town, empireId).stance(), dev.primordia.neoforge.money.Money.reach(p, town)).orElse(""));
+            t.put("Monolith", m);
+        }
         t.put("Tools", tools(e.trait(), part -> tool(p, town, place, empireId, part, found, money).orElse("")));
+        t.put("Gear", CaptainGear.goods(p, town, place, empireId, e));
         return t;
     }
 

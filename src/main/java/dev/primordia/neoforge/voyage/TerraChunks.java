@@ -223,7 +223,8 @@ public final class TerraChunks {
         return level.getUncachedNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()));
     }
 
-    private static void used(net.minecraft.world.level.LevelAccessor in, BlockPos pos) {
+    /** Marks a column of a planet as somebody's: a colony's turning ground and a ship's sculpting leave it as it is. */
+    public static void used(net.minecraft.world.level.LevelAccessor in, BlockPos pos) {
         if (!(in instanceof ServerLevel level) || Planets.entryAt(level).isEmpty() || !level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return;
         LevelChunk chunk = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         chunk.getData(TURNED.get()).use(column(pos.getX(), pos.getZ()));

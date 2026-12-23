@@ -207,10 +207,11 @@ public final class VoyagePayloads {
     }
 
     /** Server → client: the colours a team gave the world you are in ({@code PlanetTint}); strength 0 for its own. */
-    public record Tint(ResourceLocation dimension, int sky, int water, int strength) implements CustomPacketPayload {
+    public record Tint(ResourceLocation dimension, int sky, int water, int strength, int gauge) implements CustomPacketPayload {
         public static final Type<Tint> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_tint"));
         public static final StreamCodec<ByteBuf, Tint> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, Tint::dimension,
-                ByteBufCodecs.VAR_INT, Tint::sky, ByteBufCodecs.VAR_INT, Tint::water, ByteBufCodecs.VAR_INT, Tint::strength, Tint::new);
+                ByteBufCodecs.VAR_INT, Tint::sky, ByteBufCodecs.VAR_INT, Tint::water, ByteBufCodecs.VAR_INT, Tint::strength,
+                ByteBufCodecs.VAR_INT, Tint::gauge, Tint::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -424,6 +425,20 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: what the Larder of the ship you are inside shows on its door ({@link dev.primordia.neoforge.voyage.LarderShown}). */
+    public record Larder(dev.primordia.core.voyage.ship.LarderShelf shelf) implements CustomPacketPayload {
+        public static final Type<Larder> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_larder"));
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.LarderShelf.Row> ROW = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.LarderShelf.NAME), dev.primordia.core.voyage.ship.LarderShelf.Row::item,
+                ByteBufCodecs.VAR_INT, dev.primordia.core.voyage.ship.LarderShelf.Row::count, dev.primordia.core.voyage.ship.LarderShelf.Row::new);
+        public static final StreamCodec<ByteBuf, Larder> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, l -> l.shelf().used(), ByteBufCodecs.VAR_INT, l -> l.shelf().slots(),
+                ROW.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.LarderShelf.ROWS)), l -> l.shelf().rows(),
+                (used, slots, rows) -> new Larder(new dev.primordia.core.voyage.ship.LarderShelf(used, slots, rows)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: the places the consoles of the ship you are in point to ({@link dev.primordia.neoforge.voyage.Charted}), in the world it is in. */
     public record Charted(ResourceLocation dim, java.util.List<dev.primordia.core.voyage.ship.Places.Poi> places) implements CustomPacketPayload {
         public static final Type<Charted> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_charted"));
@@ -443,6 +458,15 @@ public final class VoyagePayloads {
     }
 
     /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
+    /** Client → server: the pilot pressed the mark key (the server finds what is on their line). */
+    public record Mark() implements CustomPacketPayload {
+        public static final Type<Mark> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_mark"));
+        public static final StreamCodec<ByteBuf, Mark> STREAM_CODEC = StreamCodec.unit(new Mark());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public record AskDock() implements CustomPacketPayload {
         public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));
         public static final StreamCodec<ByteBuf, AskDock> STREAM_CODEC = StreamCodec.unit(new AskDock());

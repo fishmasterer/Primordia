@@ -17,7 +17,12 @@ public final class ShipGoals {
     private ShipGoals() {}
 
     public enum Goal {
-        FASTER, TOUGHER, CARGO, FARTHER, CREW, FIGHT;
+        FASTER, TOUGHER, CARGO, FARTHER, CREW, FIGHT,
+        /** Rooms to live aboard, in the order they help most: a home, food, beds for crew, a bench. */
+        LIVE;
+
+        /** The rooms {@link #LIVE} offers, first the most wanted. */
+        static final java.util.List<RoomKind> HOME = java.util.List.of(RoomKind.QUARTERS, RoomKind.GALLEY, RoomKind.BUNKS, RoomKind.WORKSHOP);
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -62,10 +67,23 @@ public final class ShipGoals {
     private static ShipLayout fitted(ShipLayout l, String id, ModuleVariant v) {
         if (v.kind().single && !l.of(v.kind()).isEmpty()) return swap(l, id).orElse(null);
         if (v.limit() > 0 && l.countAll(Modules.base(id)) >= v.limit()) return null;
+        if (v.room() != null) {
+            // A room works only where it can be walked to: beside one that can, and never past its cap.
+            if (l.modules().stream().filter(p -> p.variant().map(o -> o.room() == v.room()).orElse(false)).count() >= v.room().cap) return null;
+            for (Placed p : Rooms.walked(l, true)) for (ShipLayout.Cell of : p.cells()) for (Side s : Side.values()) {
+                int x = of.x() + s.x, y = of.y() + s.y, z = of.z() + s.z;
+                if (!p.joins(s) || !ShipClass.C.holds(x, y, z) || l.at(x, y, z).isPresent()) continue;
+                Placed at = new Placed(id, x, y, z);
+                if (!l.free(at, null)) continue;
+                ShipLayout with = l.place(at);
+                if (ShipStats.of(with).has(v.room())) return with;
+            }
+            return null;
+        }
         // Its place changes none of the numbers, so any free cell does.
         ShipClass c = ShipClass.C;
         for (int y = 0; y < c.high; y++) for (int x = c.x0; x < c.x0 + c.wide; x++) for (int z = c.z0; z < c.z0 + c.length; z++)
-            if (l.at(x, y, z).isEmpty()) return l.place(new Placed(id, x, y, z));
+            if (l.free(new Placed(id, x, y, z), null)) return l.place(new Placed(id, x, y, z));
         return null;
     }
 
@@ -74,7 +92,7 @@ public final class ShipGoals {
         ModuleVariant v = Modules.get(id).orElseThrow();
         if (!v.kind().single || l.of(v.kind()).isEmpty()) return java.util.Optional.empty();
         Placed old = l.of(v.kind()).get(0);
-        return old.id().equals(id) ? java.util.Optional.empty() : java.util.Optional.of(l.place(new Placed(id, old.x(), old.y(), old.z(), old.turn(), old.flip())));
+        return old.id().equals(id) ? java.util.Optional.empty() : l.swap(old, id);
     }
 
     private static double gain(Goal goal, ModuleVariant v, ShipStats now, ShipStats then) {
@@ -87,6 +105,9 @@ public final class ShipGoals {
             case FARTHER -> (then.reach() - now.reach()) * 10 + Math.max(0, then.tank() - now.tank());
             case CREW -> then.seats() - now.seats();
             case FIGHT -> then.belt() - now.belt();
+            // Only a room the ship can still have: one that would be over its cap would never work.
+            case LIVE -> v.room() != null && Goal.HOME.contains(v.room()) && then.has(v.room()) && (!now.has(v.room()) || then.bunks() > now.bunks())
+                    ? Goal.HOME.size() - Goal.HOME.indexOf(v.room()) + (now.has(v.room()) ? 0.5 - Goal.HOME.size() : 0) : 0;
         };
     }
 
@@ -111,6 +132,10 @@ public final class ShipGoals {
             }
             case CREW -> add(out, b.seats() - a.seats(), b.seats() - a.seats() == 1 ? "seat" : "seats");
             case FIGHT -> add(out, b.belt() - a.belt(), b.belt() - a.belt() == 1 ? "belt slot" : "belt slots");
+            case LIVE -> {
+                for (RoomKind r : Goal.HOME) if (b.has(r) && !a.has(r)) out.add("a " + r.title + ": " + r.does);
+                add(out, b.bunks() - a.bunks(), b.bunks() - a.bunks() == 1 ? "bunk" : "bunks");
+            }
         }
         return String.join(", ", out);
     }

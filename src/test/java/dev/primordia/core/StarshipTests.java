@@ -139,6 +139,25 @@ public final class StarshipTests {
         check("nothing through the shield, nothing knocked", Combat.knockChance(Combat.Kind.BALLISTIC, 0, 100) == 0);
         check("knocked pips are taken off, never below none", Combat.running(3, 1) == 2 && Combat.running(1, 3) == 0);
         check("engines that lost all they want are stopped", Combat.stopped(2, 2) && !Combat.stopped(2, 1) && Combat.stopped(0, 1));
+
+        // The particle beam: the late weapon, long and even-handed.
+        var pb = BeltRules.tool(ShipPart.PARTICLE_BEAM);
+        check("the particle beam is as hard on shields as on hulls", Combat.kind(ShipPart.PARTICLE_BEAM) == Combat.Kind.PARTICLE
+                && Combat.hit(10, Combat.Kind.PARTICLE, 40).shield() == 10 && Combat.hit(10, Combat.Kind.PARTICLE, 0).hull() == 10);
+        check("it reaches furthest of all weapons, and is the thirstiest", java.util.Arrays.stream(ShipPart.values()).filter(p -> p.slot == ShipPart.Slot.BELT && p != ShipPart.PARTICLE_BEAM)
+                .filter(p -> BeltRules.tool(p).weapon()).allMatch(p -> BeltRules.tool(p).range() < pb.range() && (double) BeltRules.tool(p).energy() / BeltRules.tool(p).cooldown() < (double) pb.energy() / pb.cooldown() || !BeltRules.tool(p).held()));
+        check("it does less a second than the Beam up close", pb.damage() / pb.cooldown() < BeltRules.tool(ShipPart.BEAM).damage() / BeltRules.tool(ShipPart.BEAM).cooldown());
+        check("it opens late", dev.primordia.core.voyage.Ranks.toolRank("particle_beam") == 6);
+
+        // Turrets.
+        check("a turret sees all round and overhead", Combat.turretSees(10, 0, 0) && Combat.turretSees(-10, 0, 0) && Combat.turretSees(0, 20, 0) && Combat.turretSees(0, 0, -15));
+        check("but not down through its deck, nor past its reach", !Combat.turretSees(5, -10, 0) && Combat.turretSees(10, -2, 0) && !Combat.turretSees(40, 0, 0) && !Combat.turretSees(0, 0, 0));
+        check("a volley adds up its turrets", Combat.volley(3) == 3 * Combat.TURRET_DAMAGE && Combat.volley(0) == 0);
+        check("three turrets do less than one pulse cannon in the same time", Combat.volley(3) / Combat.TURRET_COOLDOWN < BeltRules.tool(ShipPart.PULSE_CANNON).damage() / BeltRules.tool(ShipPart.PULSE_CANNON).cooldown());
+        var turret = dev.primordia.core.voyage.ship.Modules.get("turret").orElseThrow();
+        check("a turret is a hardpoint with no belt slot", turret.kind() == dev.primordia.core.voyage.ship.ModuleKind.HARDPOINT && turret.gives().turret() == 1 && turret.gives().belt() == 0);
+        check("only modules called turrets are", dev.primordia.core.voyage.ship.Modules.ids().stream().filter(id -> !id.contains("turret"))
+                .allMatch(id -> dev.primordia.core.voyage.ship.Modules.get(id).orElseThrow().gives().turret() == 0));
     }
 
     static void check(String name, boolean ok) {

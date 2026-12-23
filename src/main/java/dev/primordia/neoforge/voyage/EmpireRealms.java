@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.part.PartDefinition;
@@ -78,6 +79,7 @@ public final class EmpireRealms {
             Codec.INT.optionalFieldOf("declares_at", -60).forGetter(Temperament::declaresAt),
             Codec.BOOL.optionalFieldOf("fights", false).forGetter(Temperament::fights),
             Codec.BOOL.optionalFieldOf("brokers", false).forGetter(Temperament::brokers),
+            Codec.BOOL.optionalFieldOf("demands", false).forGetter(Temperament::demands),
             Codec.INT.optionalFieldOf("bored_after", 0).forGetter(Temperament::boredAfter),
             Codec.STRING.listOf().optionalFieldOf("cools", List.of()).forGetter(Temperament::cools),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("likes", Map.of()).forGetter(Temperament::likes),
@@ -102,7 +104,8 @@ public final class EmpireRealms {
     ).apply(i, Bands::new));
 
     /** Everything worked out from the seed and the data, and the data it came from (a reload makes it again). */
-    private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all) {}
+    private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all,
+                        List<YoungEmpire> young) {}
 
     private static final ServerScoped<Map<String, Made>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed (one entry)
     private static final ServerScoped<Map<String, Genome>> people = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
@@ -134,12 +137,15 @@ public final class EmpireRealms {
     private static Made made(MinecraftServer server) {
         Map<String, Empire> written = Empires.REGISTRY.all();
         Map<String, Temperament> temperaments = Temperament.REGISTRY.all();
+        List<YoungEmpire> young = Data.get(server).young;
         Made m = made.get().get("");
-        if (m == null || m.empires != written || m.temperaments != temperaments) {
-            Map<String, EmpireGen.Realm> realms = EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written);
+        if (m == null || m.empires != written || m.temperaments != temperaments || m.young != young) {
+            Map<String, EmpireGen.Realm> realms = new LinkedHashMap<>(EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written));
+            // Empires that began in this world come after the ones it was made with.
+            young.forEach(y -> realms.put(y.id(), y.realm()));
             Map<String, Empire> all = new LinkedHashMap<>(written);
             realms.forEach((id, r) -> all.put(id, r.empire()));
-            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all));
+            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all), young);
             made.get().put("", m);
             people.get().clear();
         }
@@ -159,14 +165,14 @@ public final class EmpireRealms {
     /** An empire made from the seed, on a running server. */
     static Optional<Empire> made(String id) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        return server == null || !id.startsWith(EmpireGen.ID) ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
+        return server == null || !id.startsWith(EmpireGen.ID) && !YoungEmpire.is(id) ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
     }
 
     /** The body an empire's people have: the written ones' own design, or one from the species generator in its colour. */
     public static Genome body(ServerLevel level, String id) {
         Empire e = everyone(level.getServer()).get(id);
         if (!e.body().isEmpty()) return ApexDesigns.load(level, ResourceLocation.parse(e.body()));
-        return people.get().computeIfAbsent(id, k -> people(e, realms(level.getServer()).get(id).people()));
+        return people.get().computeIfAbsent(id, k -> YoungEmpires.body(level.getServer(), id).orElseGet(() -> people(e, realms(level.getServer()).get(id).people())));
     }
 
     private static Genome people(Empire e, long seed) {
@@ -341,8 +347,13 @@ public final class EmpireRealms {
         private Map<String, EmpireGen.Realm> mended;
         /** The first player of a town to meet each empire, and the first of anyone (keyed by the empire alone). */
         final Map<String, Contact> contacts = new TreeMap<>();
-        /** Lots sold along each trade pact; a pact is there while its key is. */
+        /**
+         * Each trade pact's bar toward buying a star, in hundredths of {@link dev.primordia.core.voyage.Deals#BAR_FULL}
+         * (0 to 10000); a pact is there while its key is. Before brief H this was lots sold (realms v4 turns it).
+         */
         final Map<String, Integer> pacts = new TreeMap<>();
+        /** The day of a town's last ask of a kind, by town|empire|kind (ally, star|address, sale): one a day. */
+        final Map<String, Long> offers = new TreeMap<>();
         final Set<String> embassies = new java.util.TreeSet<>();
         /** The allies whose gift of a star has been given. */
         final Set<String> starGifts = new java.util.TreeSet<>();
@@ -369,6 +380,16 @@ public final class EmpireRealms {
         final Map<String, Long> treasury = new TreeMap<>();
         final Map<String, dev.primordia.core.voyage.mind.Means> means = new TreeMap<>();
         final List<dev.primordia.core.voyage.mind.EmpireTurns.Raid> raids = new ArrayList<>();
+
+        /** Empires that began in this world, the oldest first; a new list each time one does ({@link EmpireRealms#made}). */
+        List<YoungEmpire> young = List.of();
+
+        void began(YoungEmpire y) {
+            List<YoungEmpire> all = new ArrayList<>(young);
+            all.add(y);
+            young = List.copyOf(all);
+            setDirty();
+        }
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -437,6 +458,7 @@ public final class EmpireRealms {
             tag.put("StarGifts", strings(starGifts));
             tag.put("Demands", longs(demands));
             tag.put("Dealt", longs(dealt));
+            tag.put("Offers", longs(offers));
             tag.put("Wins", ints(wins));
             tag.put("Lent", strings(lent));
             tag.put("ShipLost", longs(shipLost));
@@ -493,6 +515,20 @@ public final class EmpireRealms {
             if (!treasury.isEmpty()) tag.put("Treasury", longs(treasury));
             if (!me.isEmpty()) tag.put("Means", me);
             if (!ra.isEmpty()) tag.put("Raids", ra);
+            ListTag yo = new ListTag();
+            for (YoungEmpire y : young) {
+                CompoundTag e = new CompoundTag();
+                e.putString("Planet", y.planet());
+                e.putString("Name", y.name());
+                e.putString("Trait", y.trait());
+                e.putInt("Colour", y.colour());
+                e.putString("Craves", y.craves());
+                e.putInt("Home", y.home());
+                if (!y.raised().isEmpty()) e.putString("Raised", y.raised());
+                e.putLong("Day", y.day());
+                yo.add(e);
+            }
+            if (!yo.isEmpty()) tag.put("Young", yo);
             return Versioned.stamp(tag, SaveFormats.REALMS);
         }
 
@@ -560,6 +596,7 @@ public final class EmpireRealms {
             for (Tag t : tag.getList("StarGifts", Tag.TAG_STRING)) d.starGifts.add(t.getAsString());
             longs(tag.getCompound("Demands"), d.demands);
             longs(tag.getCompound("Dealt"), d.dealt);
+            longs(tag.getCompound("Offers"), d.offers);
             ints(tag.getCompound("Wins"), d.wins);
             longs(tag.getCompound("ShipLost"), d.shipLost);
             longs(tag.getCompound("Raided"), d.raided);
@@ -589,6 +626,12 @@ public final class EmpireRealms {
                 CompoundTag e = (CompoundTag) t;
                 d.raids.add(new dev.primordia.core.voyage.mind.EmpireTurns.Raid(e.getString("Raider"), e.getString("Victim"), e.getInt("Star"), e.getLong("Day")));
             }
+            for (Tag t : tag.getList("Young", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.began(new YoungEmpire(e.getString("Planet"), e.getString("Name"), e.getString("Trait"), e.getInt("Colour"), e.getString("Craves"), e.getInt("Home"),
+                        e.getString("Raised"), e.getLong("Day")));
+            }
+            d.setDirty(false);
             for (String k : tl.getAllKeys()) {
                 Set<Integer> stars = new java.util.TreeSet<>();
                 for (int a : tl.getIntArray(k)) stars.add(a);
@@ -604,6 +647,10 @@ public final class EmpireRealms {
             Map<String, Object> kept = new TreeMap<>();
             bonds.forEach((k, b) -> kept.put(k, b.fit + "/" + b.synced + "/" + b.asked + "/" + b.memories));
             return kept + " " + waits + " " + marks + " " + told;
+        }
+
+        public List<YoungEmpire> forTestsYoung() {
+            return young;
         }
 
         /** Everything kept of empires with minds, in one line, to compare before and after a restart. */
@@ -653,7 +700,7 @@ public final class EmpireRealms {
     public static void forTestsForget(MinecraftServer server, UUID town, UUID player, String holder) {
         Data d = Data.get(server);
         String t = town.toString();
-        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards);
+        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.wins, d.boards, d.offers);
         maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
         d.embassies.removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));
@@ -665,6 +712,17 @@ public final class EmpireRealms {
         d.marks.keySet().removeIf(k -> k.contains("|" + t + "|"));
         d.told.remove(t);
         land(server).replaceAll((star, h) -> h.equals(EmpireLand.TOWN + town) ? holder : h);
+        d.setDirty();
+    }
+
+    /** Tests: how many raids are under way, and those made since a count dropped. */
+    public static int forTestsRaids(MinecraftServer server) {
+        return Data.get(server).raids.size();
+    }
+
+    public static void forTestsDropRaids(MinecraftServer server, int keep) {
+        Data d = Data.get(server);
+        while (d.raids.size() > keep) d.raids.remove(d.raids.size() - 1);
         d.setDirty();
     }
 

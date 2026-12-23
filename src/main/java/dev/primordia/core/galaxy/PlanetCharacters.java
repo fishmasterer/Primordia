@@ -67,7 +67,12 @@ public final class PlanetCharacters {
     static final int GIANT_MOONS = 7, GIANT_ORBIT = 3;
     /** One airy planet in this many is clear. */
     static final int CLEAR_SKIES = 4;
-    static final List<Grade> GRADES = List.of(Grade.POOR, Grade.FAIR, Grade.RICH, Grade.FAIR);
+    /**
+     * A quarter of the living planets are poor, a quarter rich and the rest fair. The order is one that keeps near
+     * planets with little else to tell them apart (no air, clear skies) off the same grade.
+     */
+    static final List<Grade> GRADES = List.of(Grade.FAIR, Grade.POOR, Grade.FAIR, Grade.POOR, Grade.FAIR, Grade.RICH, Grade.POOR, Grade.RICH, Grade.FAIR, Grade.RICH,
+            Grade.FAIR, Grade.FAIR, Grade.POOR, Grade.FAIR, Grade.RICH, Grade.POOR, Grade.FAIR, Grade.FAIR, Grade.FAIR, Grade.RICH);
     /** One living planet in this many has a roaming giant. */
     static final int ROAMERS = 10;
     static final List<Ecology> ECOLOGIES = List.of(Ecology.PLAIN, Ecology.SWARM, Ecology.PLAIN, Ecology.PLAIN, Ecology.GARDEN,
@@ -94,9 +99,12 @@ public final class PlanetCharacters {
 
     // ---- dealt before life -------------------------------------------------------------------------------------
 
-    /** A planet's day. Half a red star's planets are locked, its sun standing at dusk or behind it for good. */
+    /**
+     * A planet's day. Half a red star's planets are locked, its sun standing at dusk or behind it for good; so are half
+     * of a double red dwarf's.
+     */
     public static Day day(Star star, int index) {
-        if (star.kind() == Star.Kind.RED && card(star, index, LOCK, 2) == 0)
+        if (StarPairs.lightOf(star) == Star.Kind.RED && card(star, index, LOCK, 2) == 0)
             return new Day(Day.HOME, LOCKED.get(card(star, index, SPIN, LOCKED.size(), 2)));
         return new Day(DAYS.get(card(star, index, DAY, DAYS.size())), Spin.TURNING);
     }
@@ -151,20 +159,26 @@ public final class PlanetCharacters {
                     .withDay(day(star, i))
                     .withSky(sky(star, i, stub, p.seed()))
                     .withWeather(weather(star, i, climate, p));
-            if (i == peopled) c = people(c, p, tech, p.seed() ^ 0x7137449123EF65CDL);
             if (!p.life().isNone()) {
                 Grade grade = GRADES.get(card(star, i, GRADE, GRADES.size()));
-                boolean giant = card(star, i, ROAMER, ROAMERS) == 0 && !p.life().apex() && !c.tech().peopled();
                 Ecology e = ECOLOGIES.get(card(star, i, ECOLOGY, ECOLOGIES.size()));
                 boolean fits = switch (e) {
-                    case SEA -> p.sea();
+                    case SEA -> p.life().homes().contains(PlanetNatives.SEA);
                     case NIGHT -> !c.day().locked();
-                    case GARDEN -> !c.tech().peopled();
+                    case GARDEN -> i != peopled && !p.life().apex(); // no animals at all
                     default -> true;
                 };
-                c = c.withLife(grade, giant, fits ? e : Ecology.PLAIN);
+                c = c.withLife(grade, false, fits ? e : Ecology.PLAIN);
+                // Its people come after its life: they wear a body and a coat that none of its species does.
+                if (i == peopled) c = people(c, p.withCharacter(c), tech, p.seed() ^ 0x7137449123EF65CDL);
+                // A giant is one of the land's plant eaters.
+                boolean giant = card(star, i, ROAMER, ROAMERS) == 0 && !p.life().apex() && !c.tech().peopled()
+                        && c.ecology() != Ecology.GARDEN && c.ecology() != Ecology.SEA;
+                c = c.withLife(c.grade(), giant, c.ecology());
             }
-            out.add(p.withCharacter(c));
+            PlanetRecipe dealt = p.withCharacter(c);
+            if (c.ecology() == Ecology.GARDEN) dealt = PlanetGarden.grow(dealt);
+            out.add(p.life().homes().isEmpty() ? dealt : dealt.withLife(p.life().with(PlanetNatives.of(dealt).size())));
         }
         return out;
     }

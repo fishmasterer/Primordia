@@ -2,6 +2,7 @@ package dev.primordia.core.galaxy;
 
 import dev.primordia.core.galaxy.PlanetCharacter.Weather;
 import dev.primordia.core.galaxy.PlanetCharacter.WeatherKind;
+import dev.primordia.core.voyage.WaterRules;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,16 +106,21 @@ public final class PlanetWeather {
     }
 
     /**
-     * The weather a planet has now: what it was dealt, until a team's devices have moved its air or heat, when it
-     * follows the grid. None with weather turned off or without air.
+     * The weather a planet has now: what it was dealt, until a team has moved its air, heat or water, when it
+     * follows the grid. A planet made wet ({@link WaterRules#RAINS}) has weather as if it had a sea, and more of it; one made
+     * dry ({@link WaterRules#NO_RAIN}) never has rain or thunder. None with weather turned off or without air.
      *
-     * @param gauges the planet's air and heat now and where they started, or null if nobody has worked on it
+     * @param gauges the planet's air, heat and water now, then where the three started, or null if nobody has worked on it
      */
     public static Weather now(Weather dealt, int[] gauges, boolean sea, boolean living, boolean airless, boolean enabled) {
         if (!enabled || airless) return new Weather(PlanetCharacter.WeatherKind.CLEAR, 0, dealt.aurora());
-        if (gauges == null || gauges[0] == gauges[2] && gauges[1] == gauges[3]) return dealt;
-        WeatherKind k = kind(gauges[0], gauges[1], sea, living);
+        if (gauges == null || gauges[0] == gauges[3] && gauges[1] == gauges[4] && gauges[2] == gauges[5]) return dealt;
+        int water = gauges[2];
+        boolean soaked = water > WaterRules.RAINS, parched = water < WaterRules.NO_RAIN;
+        WeatherKind k = kind(gauges[0], gauges[1], (sea || soaked) && !parched, living);
+        if (parched && (k == WeatherKind.RAIN || k == WeatherKind.THUNDER)) k = WeatherKind.CLEAR;
         double share = k == WeatherKind.CLEAR ? 0 : dealt.share() > 0 ? dealt.share() : MOVED_SHARE;
+        if (soaked && k != WeatherKind.CLEAR) share = Math.max(share, Math.min(Weather.MOST, WaterRules.often(water) / 100.0));
         return new Weather(k, share, dealt.aurora() && gauges[1] < 30);
     }
 }

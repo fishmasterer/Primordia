@@ -114,6 +114,7 @@ public final class RivalCamps {
      * the only way in.
      */
     public static boolean unwonMember(Entity e) {
+        if (dev.primordia.neoforge.voyage.people.PeopleMembers.isMember(e)) return true; // a planet's people answer to their camp (P5)
         Optional<UUID> id = rivalOf(e);
         if (id.isEmpty() || e.getServer() == null) return false;
         return RivalSavedData.get(e.getServer()).get(id.get()).map(r -> !r.won()).orElse(false);
@@ -121,6 +122,10 @@ public final class RivalCamps {
 
     /** Tells a player why a rival member won't be befriended, and how its tribe is won instead. */
     public static void refuseBefriend(net.minecraft.server.level.ServerPlayer p, Entity e) {
+        if (dev.primordia.neoforge.voyage.people.PeopleMembers.isMember(e)) {
+            p.displayClientMessage(Notify.text(dev.primordia.neoforge.voyage.people.PlanetCitizens.isCitizen(e) ? "voyage.people.answers_to_city" : "voyage.people.answers_to_camp", dev.primordia.neoforge.voyage.people.PlanetPeoples.campName(e)), true);
+            return;
+        }
         String tribe = rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id)).map(r -> r.name()).orElse("rival tribe");
         p.displayClientMessage(Notify.text("tribe.rival_camps.member_answers_to_chief", tribe), true);
     }

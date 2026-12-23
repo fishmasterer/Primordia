@@ -243,14 +243,19 @@ public final class Outlook {
         });
     }
 
+    /** The sea at a spot, which on some planets is not the same everywhere. */
+    private static int sea(ChunkGenerator generator, int x, int z) {
+        return dev.primordia.neoforge.worldgen.Seas.level(generator, x, z);
+    }
+
     private static Guess guess(ChunkGenerator generator, RandomState random, LevelHeightAccessor heights, int x, int z, int near) {
         int y;
         MapColor fluid = null;
         if (generator instanceof NoiseBasedChunkGenerator noise) {
             y = surface(random.router().finalDensity(), heights, x, z, near);
             BlockState sea = noise.generatorSettings().value().defaultFluid();
-            if (y < generator.getSeaLevel() && !sea.getFluidState().isEmpty()) {
-                y = generator.getSeaLevel();
+            if (y < sea(generator, x, z) && !sea.getFluidState().isEmpty()) {
+                y = sea(generator, x, z);
                 fluid = sea.getMapColor(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
             }
         } else if ((y = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random)) <= generator.getSeaLevel() && y > heights.getMinBuildHeight()) {

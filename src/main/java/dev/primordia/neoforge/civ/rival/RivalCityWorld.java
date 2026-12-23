@@ -293,6 +293,20 @@ public final class RivalCityWorld {
         level.setBlockAndUpdate(hall.above(), Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.FLOOR));
     }
 
+    /**
+     * Where a city's blocks go: any city's on any level, a rival city's or that of a people on another planet. The
+     * builder passes know nothing else about whose city it is.
+     *
+     * @param x     the middle of the square, whose ground is at {@code y}
+     * @param mine  whether a column is the city's to build on
+     * @param top   what covers bare ground, and {@code under} what lies below it
+     */
+    public record Ground(int x, int y, int z, java.util.function.BiPredicate<Integer, Integer> mine, BlockState top, BlockState under) {}
+
+    static Ground ground(ServerLevel level, RivalCity c) {
+        return new Ground(c.x(), c.y(), c.z(), (x, z) -> ours(level, c, x, z), Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState());
+    }
+
     // ---- building a city whole (city-design spec) ----------------------------------------------------------------
 
     /**
@@ -347,12 +361,13 @@ public final class RivalCityWorld {
         int x0 = c.x() - plan.half + done;
         if (!loaded(level, x0, c.z(), 0) || !loaded(level, c.x() - plan.half + stop - 1, c.z(), plan.half)) return;
         if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
-        stampRows(level, c, plan, done, stop);
+        stampRows(level, ground(level, c), plan, done, stop);
+        if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());
         if (stop >= rows) {
             // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest). It waits
             // for that ring of ground to load.
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) { data.setShown(c.id(), rows, s[1]); return; }
-            taper(level, c, plan.half);
+            taper(level, ground(level, c), plan.half);
             data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
             plans.get().remove(c.id());
             planned.get().remove(c.id());
@@ -364,14 +379,14 @@ public final class RivalCityWorld {
      * land's own: a raised city gets a grassy bank, a city cut into a hill a slope down to it. Never on someone else's
      * claim, and never into water.
      */
-    static void taper(ServerLevel level, RivalCity c, int half) {
+    public static void taper(ServerLevel level, Ground c, int half) {
         int y = c.y();
         for (int dx = -half - RivalCityLayout.TAPER; dx <= half + RivalCityLayout.TAPER; dx++)
             for (int dz = -half - RivalCityLayout.TAPER; dz <= half + RivalCityLayout.TAPER; dz++) {
                 int d = Math.max(Math.abs(dx), Math.abs(dz)) - half;
                 if (d <= 0) continue;
                 int x = c.x() + dx, z = c.z() + dz;
-                if (!ours(level, c, x, z)) continue;
+                if (!c.mine().test(x, z)) continue;
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
                 BlockState s = level.getBlockState(new BlockPos(x, top, z));
                 for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++) s = level.getBlockState(new BlockPos(x, --top, z));
@@ -387,15 +402,15 @@ public final class RivalCityWorld {
                     if (!level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) continue; // too deep
                     int target = RivalCityLayout.taperHeight(y, bed, d);
                     if (target <= surface) continue; // under water: leave the lake as it is
-                    for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    level.setBlock(new BlockPos(x, target, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), c.under(), Block.UPDATE_CLIENTS);
+                    level.setBlock(new BlockPos(x, target, z), c.top(), Block.UPDATE_CLIENTS);
                     clearAbove(level, x, target, z);
                     continue;
                 }
                 int target = RivalCityLayout.taperHeight(y, top, d);
                 if (target == top) continue;
-                BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
-                BlockState fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : Blocks.DIRT.defaultBlockState();
+                BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : c.top();
+                BlockState fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : c.under();
                 if (target > top) {
                     for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
                     clearAbove(level, x, target, z);
@@ -409,7 +424,7 @@ public final class RivalCityWorld {
 
     /** Grades the ring round a city now (tests). */
     public static void forTestsTaper(ServerLevel level, RivalCity c, int half) {
-        taper(level, c, half);
+        taper(level, ground(level, c), half);
     }
 
     /** Clears plants, trunks and leaves standing over a graded column, so nothing is left buried or floating. */
@@ -437,15 +452,15 @@ public final class RivalCityWorld {
     }
 
     /** Stamps rows {@code from} to {@code to} (west to east) of a plan: each column levelled to its ground, then what stands on it. */
-    static void stampRows(ServerLevel level, RivalCity c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to) {
+    public static void stampRows(ServerLevel level, Ground c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to) {
         int h = plan.half;
         List<Object[]> up = new ArrayList<>();
         plan.forEach((x, y, z, b) -> {
             int row = x + h;
-            if (row < from || row >= to || !ours(level, c, c.x() + x, c.z() + z)) return;
+            if (row < from || row >= to || !c.mine().test(c.x() + x, c.z() + z)) return;
             if (y == 0) {
                 Optional<BlockState> st = Building.stateOf(b);
-                if (st.isPresent()) levelColumn(level, c.x() + x, c.y(), c.z() + z, st.get());
+                if (st.isPresent()) levelColumn(level, c.x() + x, c.y(), c.z() + z, st.get(), c.under());
             } else up.add(new Object[] {x, y, z, b});
         });
         for (Object[] o : up) {
@@ -454,7 +469,6 @@ public final class RivalCityWorld {
             BlockPos at = new BlockPos(c.x() + (int) o[0], c.y() + (int) o[1], c.z() + (int) o[2]);
             level.setBlock(at, st.get(), Block.UPDATE_CLIENTS);
         }
-        if (from <= h && h < to) placeHall(level, c.x(), c.y(), c.z());
     }
 
     /**
@@ -463,6 +477,11 @@ public final class RivalCityWorld {
      * instead of floating.
      */
     public static void levelColumn(ServerLevel level, int x, int y, int z, BlockState top) {
+        levelColumn(level, x, y, z, top, Blocks.DIRT.defaultBlockState());
+    }
+
+    /** As above, a dip filled with {@code under}. */
+    public static void levelColumn(ServerLevel level, int x, int y, int z, BlockState top, BlockState under) {
         for (int dy = 1; dy <= 10; dy++) {
             BlockPos at = new BlockPos(x, y + dy, z);
             if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -485,7 +504,7 @@ public final class RivalCityWorld {
             BlockPos at = new BlockPos(x, y - dy, z);
             BlockState here = level.getBlockState(at);
             if (!here.canBeReplaced() && here.getFluidState().isEmpty()) break;
-            level.setBlock(at, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(at, under, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -729,29 +748,69 @@ public final class RivalCityWorld {
      * the morning, spends the day at the square or on its own street, walks home at dusk and goes in.
      */
     static void townsfolk(ServerLevel level, RivalCity c, List<UUID> list) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
-        CitySize built = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null);
-        List<int[]> doors = built == null ? List.of() : dev.primordia.core.civ.CityBuilder.doors(look, built);
-        long time = level.getDayTime();
+        townsfolk(level, new Streets() {
+            public int x() { return c.x(); }
+            public int y() { return c.y(); }
+            public int z() { return c.z(); }
+            public int citizens() { return c.citizens(); }
+            public dev.primordia.core.civ.CityKit.Look look() { return dev.primordia.core.civ.CityKit.Look.of(c.founded()); }
+            public CitySize built() { return builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null); }
+
+            public Map<Integer, CreatureEntity> out() {
+                Map<Integer, CreatureEntity> by = new HashMap<>();
+                for (UUID id : list)
+                    if (find(level.getServer(), id) instanceof CreatureEntity e && CITIZEN.equals(e.getPersistentData().getString(TAG_ROLE)))
+                        by.put(e.getPersistentData().getInt(TAG_INDEX), e);
+                return by;
+            }
+
+            public CreatureEntity comeOut(int index, BlockPos at) {
+                CreatureEntity e = spawn(level, c, CITIZEN, at);
+                if (e != null) e.getPersistentData().putInt(TAG_INDEX, index);
+                return e;
+            }
+
+            public void goIn(CreatureEntity e) { send(level.getServer(), c.id(), e); }
+        }, level.getDayTime());
+    }
+
+    /** A city whose people keep the townsfolk's day: where it is, what stands, and how one of them is shown and sent in. */
+    public interface Streets {
+        int x();
+        int y();
+        int z();
+        int citizens();
+        dev.primordia.core.civ.CityKit.Look look();
+        /** The size that stands, whose houses they live in; null while nothing does. */
+        @Nullable CitySize built();
+        /** The citizens out now, by index. */
+        Map<Integer, CreatureEntity> out();
+        /** Shows a citizen at a spot; null if it can't be. */
+        @Nullable CreatureEntity comeOut(int index, BlockPos at);
+        /** Takes a shown citizen out of the world: gone indoors, or no longer wanted. */
+        void goIn(CreatureEntity e);
+    }
+
+    /** The day of any city's townsfolk, at a time of day there. */
+    public static void townsfolk(ServerLevel level, Streets c, long time) {
+        CitySize built = c.built();
+        List<int[]> doors = built == null ? List.of() : dev.primordia.core.civ.CityBuilder.doors(c.look(), built);
         int want = Math.min(dev.primordia.core.civ.rival.CityRoutine.shown(c.citizens()), Math.max(1, c.citizens()));
-        Map<Integer, CreatureEntity> by = new HashMap<>();
-        for (UUID id : list)
-            if (find(level.getServer(), id) instanceof CreatureEntity e && CITIZEN.equals(e.getPersistentData().getString(TAG_ROLE)))
-                by.put(e.getPersistentData().getInt(TAG_INDEX), e);
+        Map<Integer, CreatureEntity> by = c.out();
         RandomSource rng = level.getRandom();
         for (int i = 0; i < want || by.keySet().stream().anyMatch(k -> k >= want); i++) {
             CreatureEntity e = by.get(i);
-            if (i >= want) { if (e != null) send(level.getServer(), c.id(), e); continue; }
+            if (i >= want) { if (e != null) c.goIn(e); continue; }
             int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
             BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
             var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i, level.isRaining());
             switch (phase) {
-                case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
+                case HOME -> { if (e != null) c.goIn(e); }
                 case GOING_HOME -> {
                     if (e == null) continue;
                     if (e.position().distanceTo(Vec3.atBottomCenterOf(door)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
                         level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
-                        send(level.getServer(), c.id(), e); // gone in for the night
+                        c.goIn(e); // gone in for the night
                         continue;
                     }
                     e.restrictTo(door, 1);
@@ -770,9 +829,8 @@ public final class RivalCityWorld {
                             level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
                         } else at = target.offset(rng.nextInt(2 * roam + 1) - roam, 0, rng.nextInt(2 * roam + 1) - roam);
                         at = new BlockPos(at.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), at.getZ());
-                        e = spawn(level, c, CITIZEN, at);
+                        e = c.comeOut(i, at);
                         if (e == null) break;
-                        e.getPersistentData().putInt(TAG_INDEX, i);
                     }
                     e.restrictTo(target, roam);
                     if (e.position().distanceTo(Vec3.atBottomCenterOf(target)) > roam + 2 && e.getNavigation().isDone())

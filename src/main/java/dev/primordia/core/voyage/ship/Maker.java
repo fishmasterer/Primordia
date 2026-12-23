@@ -42,10 +42,15 @@ public record Maker(String name, String blurb, boolean sold, int standing, boole
             JsonObject o = json.getAsJsonObject(), s = o.getAsJsonObject("skin");
             return new Maker(o.get("name").getAsString(), o.get("blurb").getAsString(), !o.has("sold") || o.get("sold").getAsBoolean(), o.get("standing").getAsInt(),
                     o.has("allies") && o.get("allies").getAsBoolean(), strings(o.getAsJsonArray("temperaments")), o.has("rest") && o.get("rest").getAsBoolean(),
-                    new Skin(rgb(s, "hull"), rgb(s, "trim"), rgb(s, "engine"), rgb(s, "glow")), strings(o.getAsJsonArray("ships")));
+                    skin(s), strings(o.getAsJsonArray("ships")));
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | NumberFormatException e) {
             throw new IllegalArgumentException("a field is missing or of the wrong sort: " + e.getMessage());
         }
+    }
+
+    /** Four tints from a file. */
+    static Skin skin(JsonObject s) {
+        return new Skin(rgb(s, "hull"), rgb(s, "trim"), rgb(s, "engine"), rgb(s, "glow"));
     }
 
     private static int rgb(JsonObject o, String key) {

@@ -17,7 +17,7 @@ public final class Ranks {
     /** Tools above the first tier, by ship part id. One that isn't here is open to everyone. */
     private static final Map<String, Integer> TOOL_TIER = Map.ofEntries(Map.entry("beam", 2), Map.entry("seeker", 2), Map.entry("ground_bomb", 3),
             Map.entry("cloud_seeder", 2), Map.entry("vaporiser", 2), Map.entry("ember_strike", 2), Map.entry("frost_comet", 2), Map.entry("shaper", 2), Map.entry("river_line", 2),
-            Map.entry("tinter", 2), Map.entry("repair_pack", 2), Map.entry("static_lance", 2));
+            Map.entry("tinter", 2), Map.entry("repair_pack", 2), Map.entry("static_lance", 2), Map.entry("particle_beam", 3), Map.entry("rain_bringer", 2), Map.entry("dry_wind", 2));
 
     /** The rank these points reach, 1 to 10. */
     public static int rank(int points) {

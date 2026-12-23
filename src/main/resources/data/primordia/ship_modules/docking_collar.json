@@ -3,10 +3,8 @@
   "name": "Docking collar",
   "description": "Joins your ship to a friend's, so that both crews can walk across.",
   "class": "A",
-  "mass": 12,
-  "gives": {
-    "hull": 6
-  },
+  "mass": 4,
+  "gives": {},
   "cost": {
     "minecraft:iron_ingot": 6,
     "minecraft:copper_ingot": 4

@@ -57,10 +57,15 @@ public final class DeepClient {
 
     private static SystemLayout layout;
     private static Star.Kind kind = Star.Kind.YELLOW;
+    /** A double star's two suns, or null. */
+    @javax.annotation.Nullable
+    private static dev.primordia.core.galaxy.StarPairs.Pair pair;
     private static String name = "", course = "", warpTo = "";
     private static int[] sky = {}, ships = {};
     private static final Map<String, Integer> airs = new HashMap<>();
     private static final Map<String, dev.primordia.core.galaxy.PlanetCharacter.Sky> heavens = new HashMap<>();
+    /** Planets whose water has moved, as {now, then}. */
+    private static final Map<String, int[]> waters = new HashMap<>();
     private static long shipsAt, warpFrom, warpEnds, flash = -10000;
     /** The ship's way, for screenshots taken with no world open; null in play. */
     private static double[] shotWay;
@@ -70,6 +75,7 @@ public final class DeepClient {
     public static void system(CompoundTag t) {
         airs.clear();
         heavens.clear();
+        waters.clear();
         ships = new int[0];
         if (t.isEmpty()) {
             layout = null;
@@ -78,10 +84,12 @@ public final class DeepClient {
         }
         layout = Deep.read(t);
         kind = Star.Kind.byId(t.getString("Kind"));
+        pair = dev.primordia.core.galaxy.StarPairs.Pair.byId(t.getString("Pair")).orElse(null);
         name = t.getString("Name");
         sky = t.getIntArray("Sky");
         for (Tag b : t.getList("Bodies", Tag.TAG_COMPOUND)) {
             if (b instanceof CompoundTag c && c.contains("Air")) airs.put(c.getString("Id"), c.getInt("Air") & 0xFFFFFF);
+            if (b instanceof CompoundTag c && c.getIntArray("Water").length == 2) waters.put(c.getString("Id"), c.getIntArray("Water"));
             if (b instanceof CompoundTag c && c.contains("Heavens")) heavens.put(c.getString("Id"), dev.primordia.core.galaxy.PlanetHeavens.unpack(c.getIntArray("Heavens")));
         }
     }
@@ -108,10 +116,16 @@ public final class DeepClient {
 
     static Star.Kind kind() { return kind; }
 
+    @javax.annotation.Nullable
+    static dev.primordia.core.galaxy.StarPairs.Pair pair() { return pair; }
+
     static int[] sky() { return sky; }
 
     /** A made planet's own colour, or -1. */
     static int air(String id) { return airs.getOrDefault(id, -1); }
+
+    /** A planet's water now and where it began, or null where it hasn't moved. */
+    static int[] water(String id) { return waters.get(id); }
 
     /** A made planet's moons and ring, or null. */
     static dev.primordia.core.galaxy.PlanetCharacter.Sky heavens(String id) { return heavens.get(id); }

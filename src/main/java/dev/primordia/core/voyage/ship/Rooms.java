@@ -65,6 +65,20 @@ public final class Rooms {
         HATCH,
         /** In the reactor's room. For looks. */
         CORE,
+        /** In the Quarters: the Ship's Nest. Says the ship's name and where it is. */
+        NEST,
+        /** A bunk for crew, in the Quarters and the Bunk room: two, one over the other. */
+        BUNK,
+        /** In the Galley: where the crew's food is kept, and the stove beside it. */
+        LARDER, STOVE,
+        /** In the Workshop: the Fitter's bench, a crafting grid; near it the hull is mended from iron. */
+        BENCH,
+        /** In the Gunnery: the gunner's desk, which seats whoever uses it at the guns. */
+        GUN_DESK,
+        /** In the Sick bay: the medic's station, whose screen shows how you mend aboard. */
+        MEDIC,
+        /** In the Engine room: the engine board, whose screen reads the drive's spool, the energy and the hull. */
+        ENGINE_BOARD,
         /** Where players put blocks of their own. */
         FREE;
 
@@ -110,6 +124,11 @@ public final class Rooms {
         public boolean none() {
             return pieces.isEmpty();
         }
+
+        /** Every place a piece of this kind is, in no set order. */
+        public List<Spot> all(Piece piece) {
+            return pieces.entrySet().stream().filter(e -> e.getValue() == piece).map(Map.Entry::getKey).toList();
+        }
     }
 
     /** Where whoever sits at the helm, beside it and at the engine station is seen, looking ahead. Any of them may be missing. */
@@ -118,9 +137,15 @@ public final class Rooms {
     /** How high the pad of a seat is. */
     private static final double PAD = 5 / 16.0;
 
-    private record Cell(Placed module, ModuleKind kind) {
+    /** One cell of a module: {@code heart} for the one with what the room is for in it. */
+    private record Cell(Placed module, ModuleKind kind, RoomKind room, int x, int y, int z, boolean heart) {
+        /** Whether it is one room with another beside it: the same kind, and the same room for a cabin. */
+        boolean same(Cell o) {
+            return o.kind == kind && o.room == room;
+        }
+
         Spot spot() {
-            return new Spot(module.x(), module.y(), module.z());
+            return new Spot(x, y, z);
         }
 
         /** Whether it is no room, only a way between two. */
@@ -134,7 +159,7 @@ public final class Rooms {
         }
 
         Spot at(int dx, int dy, int dz) {
-            return new Spot((module.x() - ShipClass.C.x0) * ACROSS + dx, module.y() * UP + dy, (module.z() - ShipClass.C.z0) * ACROSS + dz);
+            return new Spot((x - ShipClass.C.x0) * ACROSS + dx, y * UP + dy, (z - ShipClass.C.z0) * ACROSS + dz);
         }
 
         /** Someone at a wall of it, a step back and looking at it, {@code up} from the floor. */
@@ -163,9 +188,8 @@ public final class Rooms {
     /** The inside of a ship. The same modules in the same cells always give the same one. */
     public static Shell of(ShipLayout ship) {
         Map<Spot, Cell> every = new LinkedHashMap<>();
-        for (Placed p : ship.modules()) p.variant().ifPresent(v -> every.put(new Spot(p.x(), p.y(), p.z()), new Cell(p, v.kind())));
-        List<Cell> doors = every.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR).toList();
-        Map<Spot, Cell> all = walked(every, doors), cells = all;
+        Map<Spot, Cell> all = walked(ship), cells = all;
+        List<Cell> doors = all.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR && c.heart).toList();
         Map<Spot, Piece> out = new HashMap<>();
         for (Cell c : cells.values())
             for (int x = 0; x <= ACROSS; x++) for (int y = 0; y <= UP; y++) for (int z = 0; z <= ACROSS; z++) {
@@ -183,20 +207,20 @@ public final class Rooms {
             for (Side s : FLAT) {
                 Cell n = joined(all, c, s);
                 if (n != null) {
-                    boolean one = n.kind == c.kind && !c.passage();
+                    boolean one = n.same(c) && !c.passage();
                     if (c.narrow(all)) for (int in = 1; in <= 3; in++) for (int along = 2; along <= 3; along++) for (int up = 1; up < UP; up++) out.put(c.by(s, in, along, up), Piece.FREE);
                     for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.FREE);
-                } else if (GLASS.contains(c.kind) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
+                } else if (GLASS.contains(c.kind) && ship.at(c.x + s.x, c.y, c.z + s.z).isEmpty())
                     // From the floor up, so that the smallest body sees out; the whole wall ahead of the helm.
                     for (int along = s == ahead ? 1 : 2; along <= (s == ahead ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.WINDOW);
             }
             // Where four cells of one room meet no post is left standing.
             Cell right = joined(all, c, Side.RIGHT), front = joined(all, c, Side.FRONT);
-            if (!c.passage() && right != null && front != null && right.kind == c.kind && front.kind == c.kind
-                    && joined(all, right, Side.FRONT) instanceof Cell far && far.kind == c.kind && joined(all, front, Side.RIGHT) == far)
+            if (!c.passage() && right != null && front != null && right.same(c) && front.same(c)
+                    && joined(all, right, Side.FRONT) instanceof Cell far && far.same(c) && joined(all, front, Side.RIGHT) == far)
                 for (int up = 1; up < UP; up++) out.put(c.at(ACROSS, up, ACROSS), Piece.FREE);
             if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
-            switch (c.kind) {
+            if (c.heart) switch (c.kind) {
                 case COCKPIT -> {
                     panel(out, facing, c, ahead == null ? Side.LEFT : ahead, ahead == null ? 1 : 2, Piece.HELM);
                     // To each side of the two there is room to walk up to the glass: the smallest body can't see over them.
@@ -214,6 +238,9 @@ public final class Rooms {
                 }
                 case HOLD -> out.put(c.at(1, 1, 1), Piece.BAY);
                 case REACTOR -> out.put(c.at(1, 1, 1), Piece.CORE);
+                case CABIN -> {
+                    if (c.room != null) furnish(out, facing, all, c);
+                }
                 default -> {}
             }
         }
@@ -225,8 +252,53 @@ public final class Rooms {
             if (entry == null) entry = in;
         }
         Entry hatch = null;
-        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
+        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
         return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
+    }
+
+    /**
+     * A room's pieces, at the middle of its back wall (a wall with no way through), facing in: the first where the Helm would
+     * be, the rest beside it. Bunks go two high. With every wall open they go in the corners, clear of the doorways.
+     */
+    private static void furnish(Map<Spot, Piece> out, Map<Spot, Side> facing, Map<Spot, Cell> all, Cell c) {
+        Side wall = bare(all, c);
+        List<int[]> spots = new ArrayList<>(); // along, up
+        int[] order = wall == null ? new int[]{1, 4} : new int[]{2, 3, 1, 4};
+        for (int along : order) {
+            spots.add(new int[]{along, 1});
+            spots.add(new int[]{along, 2});
+        }
+        Side to = wall == null ? Side.LEFT : wall;
+        int next = 0;
+        for (int i = 0; i < c.room.pieces.size(); i++) {
+            Piece piece = c.room.pieces.get(i);
+            while (next < spots.size()) {
+                int[] at = spots.get(next++);
+                Spot s = c.by(to, 1, at[0], at[1]);
+                // Only a bunk goes over another bunk; nothing else is put up high.
+                boolean high = at[1] == 2;
+                if (high && (piece != Piece.BUNK || out.get(c.by(to, 1, at[0], 1)) != Piece.BUNK)) continue;
+                if (!high && out.get(c.by(to, 1, at[0], 2)) != Piece.FREE) continue;
+                if (out.get(s) != Piece.FREE) continue;
+                out.put(s, piece);
+                facing.put(s, to);
+                break;
+            }
+        }
+    }
+
+    /** The modules that can be walked to from a bay door, passages through trusses and the like with them. */
+    public static List<Placed> walked(ShipLayout ship, boolean roomsOnly) {
+        return walked(ship).values().stream().filter(c -> !roomsOnly || !c.passage()).map(Cell::module).distinct().toList();
+    }
+
+    private static Map<Spot, Cell> walked(ShipLayout ship) {
+        Map<Spot, Cell> every = new LinkedHashMap<>();
+        for (Placed p : ship.modules()) p.variant().ifPresent(v -> {
+            Placed h = p.heart();
+            for (ShipLayout.Cell c : p.cells()) every.put(new Spot(c.x(), c.y(), c.z()), new Cell(p, v.kind(), v.room(), c.x(), c.y(), c.z(), c.x() == h.x() && c.y() == h.y() && c.z() == h.z()));
+        });
+        return walked(every, every.values().stream().filter(c -> c.kind == ModuleKind.BAY_DOOR).toList());
     }
 
     /**
@@ -291,8 +363,8 @@ public final class Rooms {
 
     /** The room on a side of a room that it has a way into, or null: both modules must join there. */
     private static Cell joined(Map<Spot, Cell> all, Cell c, Side s) {
-        Cell n = all.get(new Spot(c.module.x() + s.x, c.module.y() + s.y, c.module.z() + s.z));
-        return n != null && c.module.joins(s) && n.module.joins(s.opposite()) ? n : null;
+        Cell n = all.get(new Spot(c.x + s.x, c.y + s.y, c.z + s.z));
+        return n != null && n.module == c.module ? n : n != null && c.module.joins(s) && n.module.joins(s.opposite()) ? n : null;
     }
 
     /** A wall of a room with no way through it, or null. */

@@ -212,7 +212,8 @@ public final class Land {
      */
     public record Frame(double[] room, double[] hull, double flat, double up) {
         /** @param middle the middle of a module on the ship, in blocks from its foot */
-        public static Frame of(ShipLayout.Placed p, double[] middle) {
+        public static Frame of(ShipLayout.Placed of, double[] middle) {
+            ShipLayout.Placed p = of.heart(); // as ShipMesh.middle
             double cell = ShipLayout.PIXELS / 16.0;
             return new Frame(new double[]{(p.x() - ShipClass.C.x0 + 0.5) * Rooms.ACROSS + 0.5, (p.y() + 0.5) * Rooms.UP + 0.5, (p.z() - ShipClass.C.z0 + 0.5) * Rooms.ACROSS + 0.5},
                     middle, cell / Rooms.ACROSS, cell / Rooms.UP);

@@ -1,0 +1,19 @@
+{
+  "name": "The Quiet Ship",
+  "text": "A ship drifted for years and came down here. Its log is still at the helm. Go in by the Bay door and bring the log out.",
+  "site": "derelict",
+  "dna": 80,
+  "pay": 26,
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "carry",
+      "who": "the ship's log",
+      "distance": 24,
+      "strength": 4,
+      "foes": 2
+    }
+  ]
+}

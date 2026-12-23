@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param length    ticks from dawn to dawn
  * @param spin      {@link PlanetCharacter.Spin}, by place
  * @param slept     game ticks skipped there by sleeping
- * @param star      {@link Star.Kind} of its sun, by place
+ * @param star      {@link Star.Kind} of its sun and a double star's pair ({@link PlanetHeavens#packStar})
  * @param sky       its moons, ring, second sun and giant ({@link PlanetHeavens#pack})
  */
 public record PlanetSkyMsg(ResourceLocation dimension, long seed, int length, int spin, long slept, int star, int[] sky) implements CustomPacketPayload {
@@ -39,7 +39,7 @@ public record PlanetSkyMsg(ResourceLocation dimension, long seed, int length, in
         long seed = b.readLong();
         int length = b.readInt(), spin = b.readByte();
         long slept = b.readLong();
-        int star = b.readByte(), n = Math.min(64, ByteBufCodecs.VAR_INT.decode(b));
+        int star = b.readUnsignedByte(), n = Math.min(64, ByteBufCodecs.VAR_INT.decode(b));
         int[] sky = new int[n];
         for (int i = 0; i < n; i++) sky[i] = b.readInt();
         return new PlanetSkyMsg(dim, seed, length, spin, slept, star, sky);
@@ -56,8 +56,17 @@ public record PlanetSkyMsg(ResourceLocation dimension, long seed, int length, in
     }
 
     public Star.Kind starKind() {
-        Star.Kind[] kinds = Star.Kind.values();
-        return kinds[Math.floorMod(star, kinds.length)];
+        return PlanetHeavens.kindOf(star);
+    }
+
+    /** A double star's two suns, if its star is one. */
+    public java.util.Optional<dev.primordia.core.galaxy.StarPairs.Pair> pair() {
+        return PlanetHeavens.pairOf(star);
+    }
+
+    /** The planet's suns. */
+    public PlanetHeavens.Sun sun() {
+        return PlanetHeavens.sun(starKind(), heavens().secondSun(), pair());
     }
 
     /** The planet's time of day, in the game's units, at a game time. */

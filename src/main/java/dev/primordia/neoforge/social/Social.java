@@ -79,7 +79,7 @@ public final class Social {
      * stays the shortcut, and the HUD medallion flipping shows it. False if nothing was opened.
      */
     public static boolean greet(ServerPlayer p, CreatureEntity c) {
-        if (c.isTame() || c.isDowned() || p.isSpectator() || Forms.isDowned(p)) return false;
+        if (c.isTame() || c.isDowned() && !c.isKnockedOut() || p.isSpectator() || Forms.isDowned(p)) return false;
         if (c.getTarget() == p) {
             p.displayClientMessage(Notify.text("social.social.in_no_mood_be", c.getName().getString()), true);
             return false;

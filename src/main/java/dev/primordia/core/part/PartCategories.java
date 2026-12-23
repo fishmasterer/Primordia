@@ -67,7 +67,7 @@ public final class PartCategories {
 
     /** Whether a part can only be found on other planets, so it isn't listed until the player is in the Space stage or has it. */
     public static boolean fromSpace(PartDefinition d) {
-        return d.unlock().type().id().equals("alien") || PLANETS.contains(d.unlock().where());
+        return d.unlock().type().id().equals("alien") || d.unlock().type().id().equals("space") || PLANETS.contains(d.unlock().where());
     }
 
     /**

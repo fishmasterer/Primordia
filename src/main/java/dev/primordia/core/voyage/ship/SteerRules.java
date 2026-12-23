@@ -98,6 +98,9 @@ public final class SteerRules {
 
     /** What part of their size a body is drawn at in a seat, so it fits under the glass. */
     public static double seated(double wide, double high, double length) {
-        return Math.min(Math.min(1, 1.5 / Math.max(0.1, length)), Math.min(1.2 / Math.max(0.1, high), 1.1 / Math.max(0.1, wide)));
+        return Math.min(Math.min(1, LONG / Math.max(0.1, length)), Math.min(HIGH / Math.max(0.1, high), WIDE / Math.max(0.1, wide)));
     }
+
+    /** The most a seated body is drawn, in blocks: the room under a class A cockpit's glass. */
+    public static final double LONG = 0.9, HIGH = 1.0, WIDE = 0.9;
 }

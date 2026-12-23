@@ -421,11 +421,11 @@ public class ShipEntity extends LivingEntity {
     /** When each knocked-out pip comes back, by system, in ticks of this body's life (server). */
     private final java.util.Map<PowerSystem, java.util.List<Integer>> knocks = new java.util.EnumMap<>(PowerSystem.class);
 
-    /** Knocks a pip out of a system for {@link Combat#KNOCK_TICKS}, if it has any left to lose (server). */
+    /** Knocks a pip out of a system for {@link Combat#knockTicks}, if it has any left to lose (server). */
     public boolean knock(PowerSystem sys) {
         var list = knocks.computeIfAbsent(sys, k -> new java.util.ArrayList<>());
         if (list.size() >= Combat.MOST_KNOCKED || power().of(sys) - list.size() <= 0) return false;
-        list.add(tickCount + Combat.KNOCK_TICKS);
+        list.add(tickCount + Combat.knockTicks(stats.mend()));
         syncKnocks();
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.8, 0.5, 0.8, 0.2);
@@ -436,10 +436,16 @@ public class ShipEntity extends LivingEntity {
         return true;
     }
 
+    /** One second of mending knocked-out pips, as a player's ship has it with nobody at the engine station. For tests. */
+    public void forTestsMendASecond() {
+        mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false);
+    }
+
     /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). */
-    void mendKnocks(boolean station) {
+    void mendKnocks(boolean engineRoom, boolean station) {
         if (knocks.isEmpty()) return;
-        int step = station ? Combat.STATION_MENDS * 20 - 20 : 0; // a second passes; the station makes it four
+        // A second passes; the station makes it four, an Engine room adds one more, and the two together five.
+        int step = (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
         boolean changed = false;
         for (var list : knocks.values()) {
             if (step > 0) list.replaceAll(t -> t - step);
@@ -453,6 +459,21 @@ public class ShipEntity extends LivingEntity {
         int packed = 0;
         for (var e : knocks.entrySet()) packed |= Math.min(7, e.getValue().size()) << 3 * e.getKey().ordinal();
         entityData.set(DATA_KNOCKED, packed);
+    }
+
+    /** Holds every knocked-out pip out for this many more ticks (server): an AI ship under fire doesn't mend. */
+    void delayKnocks(int ticks) {
+        for (var list : knocks.values()) list.replaceAll(t -> t + ticks);
+    }
+
+    /** Where in the world a system's first module is, for the ring aimed fire shows; empty if it has none. */
+    public java.util.Optional<Vec3> systemAt(PowerSystem sys) {
+        for (var placed : design.modules()) {
+            if (!placed.variant().flatMap(PowerSystem::of).filter(sys::equals).isPresent()) continue;
+            double[] m = ShipMesh.middle(design, placed);
+            return java.util.Optional.of(position().add(new Vec3(m[0], m[1], m[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)));
+        }
+        return java.util.Optional.empty();
     }
 
     /** The system whose module is nearest a point in the world, of those that draw power; empty for a ship with none. */
@@ -726,7 +747,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return work == null && getPassengers().size() < stats.seats();
+        return work == null && getPassengers().size() + guests < stats.seats();
     }
 
     /** The pilot: whoever has the seat at the helm and is allowed to fly. Anyone else aboard only rides. */
@@ -786,9 +807,14 @@ public class ShipEntity extends LivingEntity {
         return stats.seats() > 1 && !design.of(ModuleKind.STATION).isEmpty() ? stats.seats() - 1 : -1;
     }
 
+    /** Whether whoever sits in this seat works a system: within the cockpit's stations ({@link ShipStats#works}). */
+    public boolean works(int seat) {
+        return stats.works(seat, stationSeat());
+    }
+
     /** Whether someone aboard may share out the power: the pilot, and whoever sits at the engine station. */
     public boolean engineer(Entity passenger) {
-        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat());
+        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat() && works(stationSeat()));
     }
 
     private boolean free(int seat, Entity but) {
@@ -1431,7 +1457,8 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) {
-            if (owner == null) mendKnocks(false); // a player's ship mends with the rest of its second (ShipTools.second)
+            if (owner == null) mendKnocks(stats.has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), false); // a player's ship mends with the rest of its second (ShipTools.second)
+            Marks.second((ServerLevel) level(), this);
             onSecond((ServerLevel) level());
         }
     }
@@ -1513,6 +1540,10 @@ public class ShipEntity extends LivingEntity {
         anim.tell(ShipAnim.On.SHIELD, wardUp() ? 1 : 0);
         anim.tell(ShipAnim.On.HIT, hurtTime / 10.0);
         anim.tell(ShipAnim.On.ENERGY, energyShown() / (100.0 * Math.max(1, stats.tank())));
+        // Its tools look where its pilot does, which every game already knows: a rider's head turns for all to see.
+        Entity eye = getControllingPassenger();
+        anim.tell(ShipAnim.On.AIM, eye == null ? 0 : net.minecraft.util.Mth.wrapDegrees(eye.getYHeadRot() - getYRot()) / 180.0);
+        anim.tell(ShipAnim.On.TILT, eye == null ? 0 : (eye.getXRot() + nose) / 90.0);
         if (onGround() && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
         down = onGround();
         sideWas = g[0];
@@ -1581,8 +1612,42 @@ public class ShipEntity extends LivingEntity {
 
     /** The tick of the last hit taken (the Ward shield mends only after a quiet spell). */
     int lastHit = -1000;
+    /** The tick the Workshop last mended it. */
+    int benchAt = -1000;
+    /** Seats kept for someone who isn't a player: an envoy carried for a job (Ferries). Memory only. */
+    int guests;
+
+    public int guests() {
+        return guests;
+    }
+
+    /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
+    java.util.UUID markOn;
+    long markUntil, turretsReady;
+    /** Which kind of turret fires next, where there is more than one. */
+    int turretTurn;
+
+    /** As if it had not been hit for a long while, and the Workshop had not mended it lately. */
+    public void forTestsUnhit() {
+        lastHit = tickCount - 20 * 60;
+        benchAt = -1000;
+    }
+
+    public void forTestsHit() {
+        lastHit = tickCount;
+    }
 
     // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
+
+    /** Its plot in the ships' world, or 0, for tests. */
+    public int forTestsPlot() {
+        return ShipTools.record(this).map(dev.primordia.core.voyage.ShipRecord::plot).orElse(0);
+    }
+
+    /** Adrift (B1 step 4): only an AI ship can be. A player's ship never is. */
+    public boolean adrift() {
+        return false;
+    }
 
     /** Whether its hull was shot away and no dock has mended enough of it yet: it limps, can't fight and can't be hurt. */
     public boolean crippled() {
@@ -1724,6 +1789,7 @@ public class ShipEntity extends LivingEntity {
                 return;
             }
             spillBay();
+            if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer by) ClimateTools.wrecked(by, sl, blockPosition());
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 4, 0.8, 0.4, 0.8, 0);
         }
         super.die(source);

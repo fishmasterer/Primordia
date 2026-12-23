@@ -48,6 +48,8 @@ public final class DevShots {
     static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
     static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=catalogue}: a card of each kind on the journal's Catalogue tab, from the title screen. */
+    static final boolean CATALOGUE = "catalogue".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deep}: flying in the Deep, drawn from the title screen: beside home, coming to a planet, a warp and a black hole. */
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
@@ -63,7 +65,7 @@ public final class DevShots {
     static final boolean FLY = java.util.Set.of("fly", "smooth", "hull").contains(System.getProperty("primordia.shots", ""));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || PAINT || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -93,6 +95,13 @@ public final class DevShots {
         }
         if (DEEP) {
             deep(mc);
+            return;
+        }
+        if (CATALOGUE) {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) mc.setScreen(new TitleScreen());
+            else if (tick >= 0 || mc.screen instanceof TitleScreen) {
+                if (CatalogueShots.run(mc, ++tick)) mc.stop();
+            }
             return;
         }
         if (DEEDS) {
@@ -142,6 +151,7 @@ public final class DevShots {
                 case 5 -> first(mc);
                 case 6 -> { if (ReleaseShots.screens(mc, c, tick)) releaseNext(mc); }
                 case 7 -> { if (ReleaseShots.fights(mc, c, tick)) releaseNext(mc); }
+                case 9 -> { if (CatalogueShots.run(mc, tick)) releaseNext(mc); }
                 default -> rooms(mc, c);
             }
             return;
@@ -546,7 +556,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {7, 0, 1, 2, 3, 4, 5, 6, 8};
+    private static final int[] RELEASE_ORDER = {7, 0, 1, 2, 3, 4, 5, 6, 9, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
@@ -1130,10 +1140,10 @@ public final class DevShots {
 
     private static final dev.primordia.core.voyage.ship.ShipLayout GUNSHIP = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon,seeker,lift_beam|heavy_gear=201,205;"
             + "tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;"
-            + "ward_shield=223;engine_station=224;fin=231").orElseThrow();
+            + "ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
     private static final dev.primordia.core.voyage.ship.ShipLayout HAVEN = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Haven|-,-|ward_shield,pulse_cannon,seeker,lift_beam|heavy_gear=101,301,206;tool_mount=204;"
             + "nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;pen=114;bay_door=314;hardpoint=116,316;"
-            + "bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234").orElseThrow();
+            + "bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234;docking_collar=0144").orElseThrow();
 
     /** What the pilot of a Gunship sees of it, on a plain sky: the ship from behind with its gear and ramp up, its belt and its power. No world is open here. */
     private static final class FlightShot extends net.minecraft.client.gui.screens.Screen {
@@ -1181,7 +1191,7 @@ public final class DevShots {
         if (server == null) return;
         // The class B starter's bigger sister: a door, a hold, a reactor, three cabins, an engine station above and a cockpit.
         var ship = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Long Table|-,-|ward_shield|landing_gear=201,205;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;"
-                + "wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+                + "wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
         var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
         String in = "execute in primordia:aboard run ";
         // A cell's corner in the world.
@@ -1236,7 +1246,7 @@ public final class DevShots {
             case 300 -> server.execute(() -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
-                var left = dart.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 3, 2, 3)).withPaint(0xE8E4DA, 0xD8942E);
+                var left = dart.withPaint(0xE8E4DA, 0xD8942E);
                 var a = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), new net.minecraft.core.BlockPos(18, 200, 0), left);
                 var b = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), new net.minecraft.core.BlockPos(2, 200, 3), left.withPaint(0x5A6C84, 0x35B8A6));
                 b.setYRot(180);
@@ -1325,7 +1335,7 @@ public final class DevShots {
             tick += 29 - t % 30;
             return;
         }
-        var hatched = ship.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 0, 1, 4, 2, false));
+        var hatched = ship;
         boolean overLand = v.name.startsWith("land") || v.name.equals("paint") || v.name.equals("dash");
         var at = v.deep ? shotAt : overLand ? landAt.add(0, v.up, 0) : new net.minecraft.world.phys.Vec3(0, 150, 0);
         RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
@@ -1342,7 +1352,7 @@ public final class DevShots {
             var seen = new java.util.ArrayList<dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen>();
             if (v.others == 2) {
                 // Its collar six blocks from ours, over the cabin's side.
-                var other = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 3, 2, 3));
+                var other = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
                 double[] a = dev.primordia.core.voyage.ShipMesh.collar(hatched).orElseThrow()[0], b = dev.primordia.core.voyage.ShipMesh.collar(other).orElseThrow()[0];
                 RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(4, other.encode(), 0xD8942E));
                 seen.add(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen(4, at.x + a[0] - 6 - b[0], at.y + a[1] - b[1], at.z + a[2] - b[2], 0, false));
@@ -1704,7 +1714,7 @@ public final class DevShots {
         var me = mc.player.getUUID();
         var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
         var table = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Long Table|-,-|ward_shield|landing_gear=201,205;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;"
-                + "wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+                + "wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
         int part = tick < 300 ? 0 : 1, t = (tick - 60) % 240;
         if (tick < 60) return;
         if (t == 0) server.execute(() -> {

@@ -29,9 +29,18 @@ public class ThrownSpear extends ThrowableItemProjectile {
 
     /** Thrown by {@code by} at {@code at}, doing {@code damage}. */
     public static void launch(LivingEntity by, LivingEntity at, double damage) {
+        launch(by, at, (float) Math.max(1, damage));
+    }
+
+    /** Thrown at something it can't harm (a ship): it clatters off and does nothing. */
+    public static void harmless(LivingEntity by, LivingEntity at) {
+        launch(by, at, 0f);
+    }
+
+    private static void launch(LivingEntity by, LivingEntity at, float damage) {
         ThrownSpear s = new ThrownSpear(TribeTools.THROWN_SPEAR.get(), by.level());
         s.setOwner(by);
-        s.damage = (float) Math.max(1, damage);
+        s.damage = damage;
         Vec3 eye = by.getEyePosition();
         Vec3 aim = at.position().add(0, at.getBbHeight() * 0.6, 0);
         Vec3 to = aim.subtract(eye);
@@ -60,7 +69,7 @@ public class ThrownSpear extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult r) {
         super.onHitEntity(r);
         Entity owner = getOwner();
-        r.getEntity().hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), damage);
+        if (damage > 0) r.getEntity().hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity l ? l : null), damage);
     }
 
     @Override

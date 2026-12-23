@@ -9,7 +9,12 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.fight.AdriftRules;
 import dev.primordia.core.voyage.fight.DropRules;
+import dev.primordia.core.voyage.fight.NpcShip;
+import dev.primordia.core.voyage.fight.NpcShips;
+import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
@@ -241,7 +246,12 @@ public final class Voids {
         if (r.nextDouble() >= VoidRules.corsairChance(planet.get().ring())) return;
         Optional<BlockPos> beacon = Voyage.Data.get(p.server).beacon(p.getUUID(), Planets.dim(p.level()));
         if (beacon.isPresent() && beacon.get().distSqr(p.blockPosition()) < (double) VoidRules.BEACON_SAFE * VoidRules.BEACON_SAFE) return;
-        spawnCorsairs(p, VoidRules.corsairPack(planet.get().ring(), r));
+        // Pilots flying together meet a bigger pack, one more for each more ship (never past four).
+        java.util.Set<ShipEntity> ships = new java.util.HashSet<>();
+        for (ServerPlayer o : p.serverLevel().players())
+            if (o.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && !s.crippled() && o.distanceTo(p) <= VoidRules.GROUP_RANGE) ships.add(s);
+        int n = Math.max(1, ships.size());
+        corsairs(p, VoidRules.corsairPack(planet.get().ring(), n, r), false, null, RaidRules.budget(n));
     }
 
     /** Corsairs come out of the sky behind a player. */
@@ -256,10 +266,17 @@ public final class Voids {
 
     /** Corsairs come out of the sky behind a player, and go for this first if it is given. */
     static List<CorsairEntity> corsairs(ServerPlayer p, int n, boolean gloam, @Nullable Entity quarry) {
+        return corsairs(p, n, gloam, quarry, Integer.MAX_VALUE);
+    }
+
+    /** As above, within a threat budget ({@link RaidRules#budget}): heavier kinds take more of it. */
+    static List<CorsairEntity> corsairs(ServerPlayer p, int n, boolean gloam, @Nullable Entity quarry, int budget) {
         ServerLevel level = p.serverLevel();
         Random r = random(level);
         List<CorsairEntity> out = new java.util.ArrayList<>();
         int made = 0;
+        List<ShipKind> kinds = RaidRules.withinBudget(gloam ? RaidRules.flyingPack(n, false) : RaidRules.flyingPack(n, carriesSpice(p)), budget);
+        n = kinds.size();
         for (int i = 0; i < n; i++) {
             CorsairEntity c = CORSAIR.get().create(level);
             if (c == null) continue;
@@ -267,13 +284,19 @@ public final class Voids {
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
             if (quarry != null) c.quarry = quarry.getUUID();
-            c.fly(gloam, r);
+            c.fly(gloam, kinds.get(i), r);
             level.addFreshEntity(c);
             out.add(c);
             made++;
         }
         if (made > 0) Notify.title(p, Notify.text("voyage.corsair.title"), Notify.text("voyage.corsair.sub"));
         return out;
+    }
+
+    /** Whether a player has spice on them, which brings a raider among the Corsairs that find them. */
+    static boolean carriesSpice(ServerPlayer p) {
+        for (dev.primordia.core.voyage.Spice s : dev.primordia.core.voyage.Spice.values()) if (p.getInventory().countItem(Empires.item(s)) > 0) return true;
+        return false;
     }
 
     /** A pulse: a straight line of light from one to the other, and the hit. */
@@ -294,6 +317,7 @@ public final class Voids {
         }
     }
 
+    static final DustParticleOptions CHARGE_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.85f, 0.3f), 0.6f);
     static final DustParticleOptions CORSAIR_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.25f, 0.2f), 1.2f);
 
     /**
@@ -314,6 +338,8 @@ public final class Voids {
         private boolean gloam;
         /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
         private boolean gaveUp;
+        /** It has fired at somebody: only a ship that fights teaches a weapon part ({@link dev.primordia.neoforge.progress.SpaceParts}). */
+        private boolean fought;
 
         /** Its engines are stopped: it drops what it carries, as if brought down, and leaves the fight. Once. */
         void giveUp(@Nullable ServerPlayer by) {
@@ -322,6 +348,8 @@ public final class Voids {
             prey = null;
             quarry = null;
             for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+            if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown); // a raider gives up its stolen spice too
+            carry = 0;
             sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.HOSTILE, 1f, 0.6f);
             if (by != null) Notify.bar(by, Notify.Tone.NEWS, "voyage.corsair.gave_up");
         }
@@ -330,18 +358,250 @@ public final class Voids {
             return gaveUp;
         }
 
-        /** Its kind, for Spore's money drop. Corsairs met while flying are fighters (brief W). */
+        // ---- Adrift, the claim and terms (B1 step 4). None of it is saved: a ship met again later has mended. ----
+
+        /** The tick it went adrift, or -1. */
+        private int adriftAt = -1;
+        /** It took terms: nothing can hit it until this tick, while it leaves; -1 if it hasn't. */
+        private int passageUntil = -1;
+        /** Whether it has offered terms for this time adrift or struck. */
+        private boolean offered;
+        /** Who holds the claim on it (B2 reads it), by team: a town's id, or a player's with no town. */
+        final AdriftRules.Claim claim = new AdriftRules.Claim();
+        final AdriftRules.Terms terms = new AdriftRules.Terms();
+        /** The last player who hit it, who hears its terms. */
+        @Nullable private java.util.UUID lastBy;
+
+        /** Whether it can be disabled: never while a colony raid owns it (it gives up its cargo instead). The Gloam's can (design 4.9). */
+        public boolean canDisable() {
+            return !raiding;
+        }
+
+        @Override
+        public boolean adrift() {
+            return adriftAt >= 0;
+        }
+
+        /** It struck its colours (its kind strikes, hull under 40%, shield down): it will hear terms. */
+        public boolean struck() {
+            return stance == ShipMind.Stance.STRIKE;
+        }
+
+        /** It took terms and is leaving, and can't be hit. */
+        public boolean leaving() {
+            return passageUntil >= 0;
+        }
+
+        /** The team that holds the claim on it now, if any. */
+        public Optional<String> claimHolder() {
+            return claim.holder(level().getGameTime());
+        }
+
+        boolean enginesOut() {
+            return dev.primordia.core.voyage.ship.Combat.stopped(powerWanted().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES),
+                    knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES));
+        }
+
+        /** Goes adrift if its engines are out and its shield is empty (4.4), and tells who marked it. Returns whether it is. */
+        boolean checkAdrift(@Nullable ServerPlayer by) {
+            if (adrift()) return true;
+            if (!(level() instanceof ServerLevel sl) || leaving() || gaveUp || isDeadOrDying()
+                    || !AdriftRules.adrift(canDisable(), enginesOut(), wardUp() ? shieldPool() : 0, getHealth())) return false;
+            adriftAt = tickCount;
+            stance = ShipMind.Stance.STRIKE;
+            charging = 0;
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
+            sl.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2f, 0.7f);
+            offerTerms(sl, by, "voyage.adrift.now");
+            return true;
+        }
+
+        /** Tells who marked it, who hit it last and the one who stopped it that it will hear terms, with the buttons. */
+        void offerTerms(ServerLevel sl, @Nullable ServerPlayer by, String key) {
+            if (offered || terms.taken()) return;
+            offered = true;
+            java.util.Set<ServerPlayer> to = new java.util.LinkedHashSet<>(Marks.markedBy(sl, this));
+            if (by != null) to.add(by);
+            if (lastBy != null && sl.getPlayerByUUID(lastBy) instanceof ServerPlayer last) to.add(last);
+            for (ServerPlayer p : to) {
+                if (p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) continue;
+                Notify.chat(p, Notify.Tone.NEWS, key, getDisplayName());
+                p.sendSystemMessage(Component.empty()
+                        .append(termsButton("voyage.terms.take", "/terms " + getUUID() + " take", "voyage.terms.take_hover"))
+                        .append(Component.literal("  "))
+                        .append(termsButton("voyage.terms.leave", "/terms " + getUUID() + " leave", "voyage.terms.leave_hover")));
+            }
+        }
+
+        /**
+         * Cargo for passage (4.6): it pays its whole strongbox to the player's purse, and drops half its cargo in a case
+         * only their team may open for a while (W's case rule). Then it leaves, and can't be hit while it does. Once.
+         */
+        public boolean takeTerms(ServerPlayer p) {
+            if (!(level() instanceof ServerLevel sl)) return false;
+            if (terms.taken() || leaving() || boarded() || !isAlive() || !(adrift() || struck()) || p.level() != level() || distanceTo(p) > AdriftRules.TERMS_RANGE) {
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.none");
+                return false;
+            }
+            if (!claim.mayTake(team(p), sl.getGameTime())) {
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.claimed");
+                return false;
+            }
+            if (!terms.take()) return false;
+            int box = DropRules.strongbox(kind, step(), random(sl));
+            // Split between the claiming team's players near the ship (design 4.9), the taker first in line.
+            String team = team(p);
+            List<ServerPlayer> crew = new ArrayList<>(List.of(p));
+            for (ServerPlayer o : sl.players())
+                if (o != p && o.isAlive() && distanceTo(o) <= AdriftRules.SHARE_RANGE && team(o).equals(team)) crew.add(o);
+            int[] shares = AdriftRules.split(box, crew.size());
+            for (int i = 0; i < crew.size(); i++) {
+                if (shares[i] > 0) Money.earn(crew.get(i), shares[i], TERMS_REASON);
+                if (crew.get(i) != p) Notify.bar(crew.get(i), Notify.Tone.NEWS, "voyage.terms.share", getDisplayName(), Money.text(shares[i]));
+            }
+            java.util.UUID town = dev.primordia.neoforge.civ.Towns.teamTown(p).map(t -> t.id()).orElse(null);
+            for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet())
+                ColonyThreats.dropCase(sl, position(), stack(e.getKey(), 1).getItem(), AdriftRules.handed(e.getValue()), town);
+            if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, AdriftRules.handed(carry), caseTown);
+            carry = 0;
+            gaveUp = true; // nothing more to drop, and it fights no more
+            prey = null;
+            quarry = null;
+            adriftAt = -1;
+            passageUntil = tickCount + AdriftRules.PASSAGE_SECONDS * 20;
+            Notify.chat(p, Notify.Tone.NEWS, "voyage.terms.taken", getDisplayName(), Money.text(box));
+            sl.playSound(null, blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.HOSTILE, 1f, 0.6f);
+            return true;
+        }
+
+        /** The team that does system damage, for the claim: the player's town, else the player. */
+        static String team(ServerPlayer p) {
+            return dev.primordia.neoforge.civ.Towns.teamTown(p).map(t -> t.id().toString()).orElse(p.getUUID().toString());
+        }
+
+        @Override
+        public boolean isInvulnerableTo(DamageSource source) {
+            return leaving() || boardedBy != null || super.isInvulnerableTo(source); // nobody destroys a ship people are inside
+        }
+
+        // ---- Boarding (B2). Memory-only, as the ship is. ----
+
+        /** The team boarding it now, or null. */
+        @Nullable private String boardedBy;
+        /** Teams whose boarding it threw back: they can't board it again. */
+        private final java.util.Set<String> repelledTeams = new java.util.HashSet<>();
+
+        /** A boarding started: its adrift clock waits and nothing can hit it. */
+        void boardedBy(String team) {
+            boardedBy = team;
+        }
+
+        /** A boarding ended. Thrown back, it mends and leaves, and that team can't board it again. */
+        void boardingEnded(String team, boolean repelled) {
+            boardedBy = null;
+            if (!repelled || !(level() instanceof ServerLevel sl)) return;
+            repelledTeams.add(team);
+            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
+            discard();
+        }
+
+        /** Whether a team's boarding of it was thrown back. */
+        public boolean repelled(String team) {
+            return repelledTeams.contains(team);
+        }
+
+        /** Whether a boarding of it is on. */
+        public boolean boarded() {
+            return boardedBy != null;
+        }
+
+        /** Its kind and numbers, from the kind's data file (brief W). Corsairs met while flying are fighters. */
         private ShipKind kind = ShipKind.FIGHTER;
+        private NpcShip spec = NpcShips.of(ShipKind.FIGHTER);
+        /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
+        @Nullable Vec3 goal;
+        /** The ring its owners' strength is read from, for its hull and the money drop; -1 for the planet it is over. */
+        int ring = -1;
+        /** Ticks its heavy gun has charged for the next shot. */
+        int charging;
+        /** What its mind chose last (boarding design 4.3), and how far its spool has come while it runs, in seconds. */
+        ShipMind.Stance stance = ShipMind.Stance.PRESS;
+        int spooled;
+        /** Set while a colony raid owns it: the raid decides when it goes, not boredom. */
+        boolean raiding;
+        /** Spice it stole, which it drops in a case if it is brought down. */
+        int carry;
+        @Nullable net.minecraft.world.item.Item carryItem;
+        /** The town whose spice it carries, who alone may open the case for a while. */
+        @Nullable java.util.UUID caseTown;
 
         public ShipKind kind() {
             return kind;
         }
 
-        /** Picks the ship it flies. */
+        public NpcShip spec() {
+            return spec;
+        }
+
+        public ShipMind.Stance stance() {
+            return stance;
+        }
+
+        /** The spice it carries, stolen from a colony. */
+        public int carry() {
+            return carry;
+        }
+
+        /** Picks the ship it flies, as a fighter. */
         void fly(boolean gloam, Random r) {
+            fly(gloam, ShipKind.FIGHTER, r);
+        }
+
+        /** Picks the ship it flies, for a kind. */
+        void fly(boolean gloam, ShipKind kind, Random r) {
+            this.kind = kind;
+            this.spec = NpcShips.of(kind);
             this.gloam = gloam;
             dress(gloam ? dev.primordia.core.voyage.ship.Yards.gloam(r) : dev.primordia.core.voyage.ship.Yards.corsair(r));
             if (gloam) setCustomName(Notify.text("voyage.corsair.gloam"));
+            else if (kind != ShipKind.FIGHTER) setCustomName(Notify.text("voyage.ship_kind." + kind.id));
+            arm();
+        }
+
+        /** Its hull and its raised Ward shield, by its kind and its owners' strength. */
+        void arm() {
+            var hp = getAttribute(Attributes.MAX_HEALTH);
+            if (hp != null) {
+                hp.setBaseValue(kindHull());
+                setHealth(kindHull());
+            }
+            setWard(spec.shield() > 0);
+            if (!level().isClientSide) setShieldPool(shieldMax());
+        }
+
+        /** Its owners' strength step: the Gloam's top step, else the ring it was met on. */
+        public int step() {
+            if (gloam) return DropRules.MAX_STEP;
+            return ring >= 0 ? ring : Planets.at(level()).map(Planet::ring).orElse(1);
+        }
+
+        /** Its Ward shield's pool: its kind's, by strength, not the module's share of its hull. */
+        @Override
+        public float shieldMax() {
+            return spec == null ? 0 : spec.shieldAt(step());
+        }
+
+        /** A raider met in flight shadows its prey's cargo, which it can't take: a player's ship is never robbed. */
+        @Nullable
+        Entity shadowed() {
+            if (kind != ShipKind.RAIDER || raiding || goal != null || prey == null || !(level() instanceof ServerLevel sl)) return null;
+            Entity e = sl.getEntity(prey);
+            return e != null && e.isAlive() && e.level() == level() && distanceTo(e) < VoidRules.CORSAIR_LEASH ? e : null;
+        }
+
+        /** Its hull, by its kind and its owners' strength. */
+        public float kindHull() {
+            return spec.hullAt(step());
         }
 
         public CorsairEntity(EntityType<? extends ShipEntity> type, Level level) {
@@ -353,10 +613,7 @@ public final class Voids {
         public void onAddedToLevel() {
             super.onAddedToLevel();
             var hp = getAttribute(Attributes.MAX_HEALTH);
-            if (hp != null && hp.getBaseValue() != VoidRules.CORSAIR_HULL) {
-                hp.setBaseValue(VoidRules.CORSAIR_HULL);
-                setHealth(VoidRules.CORSAIR_HULL);
-            }
+            if (hp != null && hp.getBaseValue() != kindHull()) arm();
         }
 
         @Override
@@ -366,7 +623,9 @@ public final class Voids {
 
         @Override
         public InteractionResult interact(Player player, InteractionHand hand) {
-            return InteractionResult.PASS;
+            if (level().isClientSide) return adrift() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            // An adrift ship is boarded by holding use on it (B2): its bay door on the ground, by hand in the Deep or the air.
+            return hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp && Boarding.use(sp, this) ? InteractionResult.CONSUME : InteractionResult.PASS;
         }
 
         @Nullable
@@ -383,7 +642,7 @@ public final class Voids {
         /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
         @Nullable
         LivingEntity target() {
-            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp) return null;
+            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp || adrift() || !spec.goesFor(NpcShip.Target.SHIPS)) return null;
             if (quarry != null) {
                 Entity q = sl.getEntity(quarry);
                 if (q instanceof LivingEntity l && l.isAlive() && distanceTo(q) <= VoidRules.CORSAIR_LEASH) return l;
@@ -407,14 +666,43 @@ public final class Voids {
         @Override
         public void travel(Vec3 input) {
             if (level().isClientSide || !isAlive()) return;
+            if (adrift() || leaving()) {
+                // Adrift it stops; over a planet it settles as a hulk does, in the Deep it hangs where it is (4.4).
+                // With terms taken it climbs away under its own power.
+                Vec3 d = leaving() ? new Vec3(0, 0.5, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.4))
+                        : Planets.at(level()).isPresent() && !onGround() ? new Vec3(0, -0.15, 0) : Vec3.ZERO;
+                setDeltaMovement(getDeltaMovement().lerp(d, 0.1));
+                move(MoverType.SELF, getDeltaMovement());
+                return;
+            }
             LivingEntity t = target();
             Vec3 want;
-            if (t == null) want = new Vec3(0, 0.4, 0); // nothing to hunt: climb away
+            // Knocked-out engines slow it, and with them all out it drifts where it is (P4).
+            double fast = 0.55 * spec.speed() * Math.max(0, powered().speed());
+            if (dev.primordia.core.voyage.ship.Combat.stopped(powerWanted().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES), knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES)))
+                fast = 0;
+            if (t != null && !raiding && (stance == ShipMind.Stance.RUN || stance == ShipMind.Stance.MEND || stance == ShipMind.Stance.STRIKE)) {
+                Vec3 away = position().subtract(t.position());
+                double far = stance == ShipMind.Stance.MEND ? ShipMind.MEND_RANGE : stance == ShipMind.Stance.RUN ? 200 : 0;
+                Vec3 d = away.length() < far ? away.normalize().scale(fast).add(0, stance == ShipMind.Stance.RUN ? 0.2 : 0, 0) : Vec3.ZERO;
+                setDeltaMovement(getDeltaMovement().lerp(d, 0.1));
+                move(MoverType.SELF, getDeltaMovement());
+                return;
+            }
+            Entity shadowed = t == null ? shadowed() : null;
+            Vec3 shadow = shadowed == null ? null : shadowed.position().add(8, 10, 8);
+            Vec3 to = goal != null ? goal : shadow;
+            if (t == null && to != null) {
+                Vec3 d = to.subtract(position());
+                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
+            } else if (t == null) want = new Vec3(0, fast > 0 ? 0.4 : 0, 0); // nothing to hunt: climb away, unless its engines are stopped
             else {
-                orbit += 0.03;
-                Vec3 spot = t.position().add(Math.cos(orbit) * VoidRules.CORSAIR_ORBIT, 6, Math.sin(orbit) * VoidRules.CORSAIR_ORBIT);
+                boolean pass = stance == ShipMind.Stance.PASS; // a fighter's strafing run: wider and faster
+                orbit += pass ? 0.05 : 0.03;
+                double r = VoidRules.CORSAIR_ORBIT * (pass ? 1.5 : 1);
+                Vec3 spot = t.position().add(Math.cos(orbit) * r, 6, Math.sin(orbit) * r);
                 Vec3 d = spot.subtract(position());
-                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(0.55, d.length() * 0.1));
+                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
                 Vec3 face = t.position().subtract(position());
                 setYRot((float) (Math.toDegrees(Math.atan2(-face.x, face.z))));
                 yBodyRot = getYRot();
@@ -429,19 +717,145 @@ public final class Voids {
             super.tick();
             if (level().isClientSide || !(level() instanceof ServerLevel sl)) return;
             LivingEntity t = target();
-            if (t != null && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
-                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
+            boolean armed = running().of(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) > 0 || power().of(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) == 0;
+            boolean can = t != null && armed && ShipMind.fires(stance) && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
+                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty();
+            // A heavy gun charges where all can see before it fires, so a pilot can break away (design 4.8).
+            if (!can) charging = 0;
+            else if (spec.windupTicks() > 0 && charging < spec.windupTicks()) {
+                if (charging++ % 4 == 0) {
+                    trail(sl, position().add(0, 0.6, 0), t.position().add(0, t.getBbHeight() / 2, 0), CHARGE_TRAIL);
+                    if (charging == 1) sl.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.2f, 1.4f);
+                }
+                can = false;
+            }
+            if (can) {
+                charging = 0;
+                fought = true;
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
-                readyAt = sl.getGameTime() + VoidRules.CORSAIR_FIRE_TICKS;
-                if (random.nextDouble() < VoidRules.CORSAIR_ACCURACY)
-                    pulse(sl, this, t, CORSAIR_TRAIL, sl.damageSources().mobAttack(this), VoidRules.CORSAIR_DAMAGE);
-                else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
+                readyAt = sl.getGameTime() + spec.fireTicks() - spec.windupTicks(); // the charge is part of the time between shots, as the kind's file and FightModel count it
+                if (random.nextDouble() < spec.accuracy()) {
+                    float before = t.getHealth();
+                    pulse(sl, this, t, CORSAIR_TRAIL, new ShipShot(sl.damageSources().mobAttack(this), ShipPart.PULSE_CANNON), spec.damage());
+                    // A hit that got past the shield may take a pip from the Weapons or the Shield, never the Engines or Drive.
+                    if (t instanceof ShipEntity ship && t.getHealth() < before && random.nextDouble() < ShipMind.AIM_CHANCE)
+                        ship.knock(ShipMind.aimAt(Voids.random(sl)));
+                } else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
             }
         }
 
         @Override
+        public boolean hurt(DamageSource source, float amount) {
+            int was = knockedPips();
+            boolean hit = fight(source, amount);
+            if (hit && source.getEntity() instanceof ServerPlayer by) {
+                lastBy = by.getUUID();
+                int now = knockedPips();
+                if (now > was) claim.hit(team(by), now - was, level().getGameTime()); // the claim counts system damage
+                checkAdrift(by);
+            }
+            return hit;
+        }
+
+        private int knockedPips() {
+            int n = 0;
+            for (var sys : dev.primordia.core.voyage.ship.PowerSystem.values()) n += knocked(sys);
+            return n;
+        }
+
+        /** When each player's last hit landed, so two players' shots both count (vanilla drops a second hit within 10 ticks). */
+        private final Map<java.util.UUID, Integer> hitAt = new HashMap<>();
+
+        private boolean fight(DamageSource source, float amount) {
+            // Hit immunity is each shooter's own: a hit from a player who hasn't hit it in 10 ticks is never dropped
+            // because someone else just did. One shooter still can't hit faster than vanilla allows.
+            if (source instanceof ShipShot && source.getEntity() instanceof ServerPlayer by && !level().isClientSide) {
+                Integer last = hitAt.get(by.getUUID());
+                if (last == null || tickCount - last >= 10) invulnerableTime = 0;
+                hitAt.put(by.getUUID(), tickCount);
+                if (hitAt.size() > 16) hitAt.values().removeIf(t -> tickCount - t > 200);
+            }
+            // Aimed fire (4.2): at a system, a hit past the shield always takes a pip from it and does half to the hull.
+            var aim = Marks.aimOf(source.getEntity(), this);
+            var sys = aim.system().orElse(null);
+            if (sys != null && source instanceof ShipShot shot && dev.primordia.core.voyage.ship.Combat.kind(shot.weapon) == dev.primordia.core.voyage.ship.Combat.Kind.EM) {
+                if (isInvulnerableTo(source) || isDeadOrDying() || !(level() instanceof ServerLevel sl)) return false;
+                knock(sys); // EM takes pips only, from the system it is aimed at
+                ShipTools.lanced(sl, this, source);
+                return true;
+            }
+            float was = getHealth();
+            boolean hit = super.hurt(source, sys == null ? amount : dev.primordia.core.voyage.fight.AimRules.hull(amount, aim));
+            if (hit && sys != null && getHealth() < was && isAlive()) knock(sys);
+            if (hit && stance == ShipMind.Stance.RUN) spooled = ShipMind.spoolAfterHit(spooled); // a hit sets a spool back by half (P3)
+            return hit;
+        }
+
+        /** An AI ship mends a knocked pip only once it has been quiet a while (4.2). */
+        @Override
+        void mendKnocks(boolean engineRoom, boolean station) {
+            if (adrift()) delayKnocks(20); // adrift, nothing mends until its time is up
+            else if (tickCount - lastHit < dev.primordia.core.voyage.fight.AimRules.QUIET_SECONDS * 20) delayKnocks(20);
+            else super.mendKnocks(engineRoom, station);
+        }
+
+        /** Its mind: a stance every two seconds, pips to what the stance wants, a raised shield that refills, a run. */
+        void think(ServerLevel level) {
+            var SH = dev.primordia.core.voyage.ship.PowerSystem.SHIELD;
+            var WE = dev.primordia.core.voyage.ship.PowerSystem.WEAPONS;
+            var DR = dev.primordia.core.voyage.ship.PowerSystem.DRIVE;
+            if (leaving() && tickCount >= passageUntil || adrift() && !boarded() && AdriftRules.over(tickCount - adriftAt)) {
+                // Its passage is over, or its time adrift: it mends and jumps away.
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
+                discard();
+                return;
+            }
+            if (adrift()) {
+                if (boarded()) adriftAt += 20; // while it is boarded its adrift clock waits
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 6, 1, 0.5, 1, 0.2);
+                return;
+            }
+            if (leaving()) return;
+            // A raised shield refills once it has been quiet, if its Shield system has a pip (4.2).
+            if (wardUp() && tickCount - lastHit >= dev.primordia.core.voyage.ship.Combat.SHIELD_CALM_SECONDS * 20 && running().of(SH) > 0 && shieldPool() < shieldMax())
+                setShieldPool(shieldPool() + dev.primordia.core.voyage.ship.Combat.refill(shieldMax(), 1, 0));
+            if (stance == ShipMind.Stance.RUN && running().of(DR) > 0 && ++spooled >= ShipMind.SPOOL_SECONDS) {
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1, getZ(), 40, 1, 0.6, 1, 0.2);
+                discard(); // it jumped away, with its loot
+                return;
+            }
+            if ((tickCount + getId()) / 20 % ShipMind.THINK_SECONDS != 0) return;
+            LivingEntity t = target();
+            boolean friends = !level.getEntitiesOfClass(CorsairEntity.class, getBoundingBox().inflate(32), c -> c != this && c.isAlive()).isEmpty();
+            var seen = new ShipMind.Seen(getHealth() / getMaxHealth(), shieldMax() <= 0 ? 1 : shieldPool() / shieldMax(), shieldMax() > 0,
+                    power().of(WE) > 0 && running().of(WE) == 0, running().of(DR) == 0, t != null, friends, false);
+            ShipMind.Stance next = ShipMind.stance(spec, seen);
+            if (raiding && (next == ShipMind.Stance.RUN || next == ShipMind.Stance.STRIKE)) next = ShipMind.Stance.PRESS; // a colony raid decides when its ships go
+            else if (stance == ShipMind.Stance.STRIKE) next = ShipMind.Stance.STRIKE; // colours once struck stay struck: its shield refilling doesn't send it back into the fight
+            if (next != ShipMind.Stance.RUN) spooled = 0;
+            stance = next;
+            favour(ShipMind.favours(next));
+            if (next == ShipMind.Stance.STRIKE) offerTerms(level, null, "voyage.adrift.struck"); // struck: it will hear terms
+        }
+
+        /** Moves one spare pip to a system, from whichever has the most, if the ship can have that sharing. */
+        void favour(dev.primordia.core.voyage.ship.PowerSystem to) {
+            var s = power();
+            dev.primordia.core.voyage.ship.PowerSystem from = null;
+            for (var sys : dev.primordia.core.voyage.ship.PowerSystem.values())
+                if (sys != to && s.of(sys) > 0 && (from == null || s.of(sys) > s.of(from))) from = sys;
+            if (from != null && powerWanted().of(to) > s.of(to)) sharePower(s.with(from, s.of(from) - 1).with(to, s.of(to) + 1));
+        }
+
+        @Override
         protected void onSecond(ServerLevel level) {
-            if (target() == null) {
+            checkAdrift(null);
+            think(level);
+            if (isRemoved()) return;
+            // Its reactor keeps its gun fed: a long fight (a flagship's is five minutes) never runs its tank dry.
+            energy = Math.min(2 * BeltRules.UNIT, energy + BeltRules.tool(ShipPart.PULSE_CANNON).energy());
+            if (raiding || adrift() || leaving()) bored = 0;
+            else if (target() == null && shadowed() == null) {
                 if (++bored > VoidRules.CORSAIR_PATIENCE) discard();
             } else bored = 0;
         }
@@ -451,10 +865,12 @@ public final class Voids {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
                 if (!gaveUp) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
+                if (carry > 0 && carryItem != null) ColonyThreats.dropCase(sl, position(), carryItem, carry, caseTown);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (by != null) {
                     downed(by);
-                    dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : Planets.at(sl).map(Planet::ring).orElse(1), by);
+                    dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : ring >= 0 ? ring : Planets.at(sl).map(Planet::ring).orElse(1), by);
+                    if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
                 }
             }
@@ -466,6 +882,45 @@ public final class Voids {
 
         @Override
         public void readAdditionalSaveData(CompoundTag tag) {}
+    }
+
+    /** The purse reason for a strongbox handed over for passage. */
+    public static final String TERMS_REASON = "ship_terms";
+
+    /** A small clickable word in chat that runs a command. */
+    static net.minecraft.network.chat.MutableComponent termsButton(String key, String command, String hoverKey) {
+        return Component.literal("[").append(Notify.text(key)).append("]").withStyle(net.minecraft.network.chat.Style.EMPTY
+                .withColor(net.minecraft.ChatFormatting.AQUA)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, command))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Notify.text(hoverKey))));
+    }
+
+    /** {@code /terms <ship> take|leave}: what the buttons on an adrift or struck ship's offer run. Any player. */
+    static int terms(ServerPlayer p, String id, boolean take) {
+        java.util.UUID u;
+        try {
+            u = java.util.UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+        if (!(p.serverLevel().getEntity(u) instanceof CorsairEntity c) || !c.isAlive()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.gone");
+            return 0;
+        }
+        if (!take) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.terms.left");
+            return 1;
+        }
+        return c.takeTerms(p) ? 1 : 0;
+    }
+
+    /** Whether boarding is on (B2 reads it); off, an adrift ship only offers terms. */
+    public static boolean boarding() {
+        try {
+            return dev.primordia.neoforge.PrimordiaConfig.BOARDING.get();
+        } catch (IllegalStateException e) {
+            return true; // the config isn't loaded (tests)
+        }
     }
 
     /** Set by tests in place of each kind's chance of a money drop, or null. */
@@ -609,6 +1064,9 @@ public final class Voids {
             new String[]{"space help", "this list"});
 
     static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("terms").then(Commands.argument("ship", StringArgumentType.word())
+                .then(Commands.literal("take").executes(c -> terms(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "ship"), true)))
+                .then(Commands.literal("leave").executes(c -> terms(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "ship"), false)))));
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("space")
                         .then(Commands.literal("help").executes(c -> {
@@ -803,8 +1261,50 @@ public final class Voids {
     }
 
     public static CorsairEntity forTestsCorsair(ServerLevel level, BlockPos at) {
+        return forTestsShip(level, at, ShipKind.FIGHTER);
+    }
+
+    /** Empties a ship's shield pool. */
+    public static void forTestsEmptyShield(ShipEntity s) {
+        s.setShieldPool(0);
+    }
+
+    /** Puts a ship in a colony raid, which can't be disabled: it gives up instead of going adrift. */
+    public static void forTestsRaiding(CorsairEntity c) {
+        c.raiding = true;
+    }
+
+    /** One second of its life: adrift checks, then its mind. */
+    public static void forTestsSecond(CorsairEntity c) {
+        c.tickCount += 20;
+        c.onSecond((ServerLevel) c.level());
+    }
+
+    /** One second of a ship's mind, as its tick would run it. */
+    public static void forTestsThink(CorsairEntity c, int seconds) {
+        for (int i = 0; i < seconds && !c.isRemoved(); i++) {
+            c.tickCount += 20;
+            c.think((ServerLevel) c.level());
+        }
+    }
+
+    public static CorsairEntity forTestsShip(ServerLevel level, BlockPos at, ShipKind kind) {
         CorsairEntity c = CORSAIR.get().create(level);
-        c.fly(false, random(level));
+        c.fly(false, kind, random(level));
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    /** A Corsair's design, for tests. */
+    public static dev.primordia.core.voyage.ship.ShipLayout forTestsCorsairDesign(ServerLevel level) {
+        return dev.primordia.core.voyage.ship.Yards.corsair(random(level));
+    }
+
+    /** A Gloam ship, for tests. */
+    public static CorsairEntity forTestsGloam(ServerLevel level, BlockPos at) {
+        CorsairEntity c = CORSAIR.get().create(level);
+        c.fly(true, ShipKind.FIGHTER, random(level));
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         level.addFreshEntity(c);
         return c;

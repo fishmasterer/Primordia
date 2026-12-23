@@ -1,0 +1,712 @@
+group,line,name,phase,class,rank,numbers
+Weapons: ballistic,Longthorn,Longthorn cannon 1,1,A,1,tool=pulse_cannon;range=48;power=1;mass=9;hull=1;cooldown=20;damage=8.5;energy=3;style=cannon
+Weapons: ballistic,Longthorn,Longthorn cannon 2,2,A,6,tool=pulse_cannon;range=48;power=1;mass=12;hull=1;cooldown=20;damage=10.0;energy=3;style=cannon
+Weapons: ballistic,Longthorn,Longthorn repeater 1,2,A,1,tool=pulse_cannon;range=46;power=1;mass=9;hull=1;cooldown=10;damage=4.3;energy=1;style=auto
+Weapons: ballistic,Longthorn,Longthorn repeater 2,2,A,6,tool=pulse_cannon;range=46;power=1;mass=12;hull=1;cooldown=10;damage=5.0;energy=2;style=auto
+Weapons: ballistic,Longthorn,Longthorn cannon 3,2,B,4,tool=pulse_cannon;range=50;power=2;mass=18;hull=3;cooldown=20;damage=9.5;energy=3;style=cannon
+Weapons: ballistic,Longthorn,Longthorn cannon 4,2,B,9,tool=pulse_cannon;range=50;power=2;mass=21;hull=3;cooldown=20;damage=11.2;energy=4;style=cannon
+Weapons: ballistic,Longthorn,Longthorn repeater 3,1,B,4,tool=pulse_cannon;range=48;power=2;mass=18;hull=3;cooldown=10;damage=4.8;energy=2;style=auto
+Weapons: ballistic,Longthorn,Longthorn repeater 4,2,B,9,tool=pulse_cannon;range=48;power=2;mass=21;hull=3;cooldown=10;damage=5.6;energy=2;style=auto
+Weapons: ballistic,Longthorn,Longthorn turret 1,1,B,4,tool=pulse_cannon;range=40;power=3;mass=18;hull=3;cooldown=30;damage=2.5;energy=2;style=turret
+Weapons: ballistic,Longthorn,Longthorn rail 1,1,C,7,tool=pulse_cannon;range=63;power=3;mass=29;hull=5;cooldown=30;damage=12.1;energy=5;style=rail
+Weapons: ballistic,Longthorn,Longthorn rail 2,2,C,10,tool=pulse_cannon;range=63;power=3;mass=32;hull=5;cooldown=30;damage=14.4;energy=6;style=rail
+Weapons: ballistic,Longthorn,Longthorn rapid rail 1,2,C,7,tool=pulse_cannon;range=55;power=3;mass=29;hull=5;cooldown=12;damage=6.3;energy=2;style=rapid
+Weapons: ballistic,Longthorn,Longthorn rapid rail 2,2,C,10,tool=pulse_cannon;range=55;power=3;mass=32;hull=5;cooldown=12;damage=7.5;energy=3;style=rapid
+Weapons: ballistic,Hammerfall,Hammerfall cannon 1,2,A,1,tool=pulse_cannon;range=32;power=1;mass=9;hull=1;cooldown=20;damage=10.2;energy=3;style=cannon
+Weapons: ballistic,Hammerfall,Hammerfall cannon 2,2,A,6,tool=pulse_cannon;range=32;power=1;mass=13;hull=1;cooldown=20;damage=12.0;energy=3;style=cannon
+Weapons: ballistic,Hammerfall,Hammerfall repeater 1,1,A,1,tool=pulse_cannon;range=30;power=1;mass=9;hull=1;cooldown=10;damage=5.1;energy=1;style=auto
+Weapons: ballistic,Hammerfall,Hammerfall repeater 2,2,A,6,tool=pulse_cannon;range=30;power=1;mass=13;hull=1;cooldown=10;damage=6.0;energy=2;style=auto
+Weapons: ballistic,Hammerfall,Hammerfall cannon 3,1,B,4,tool=pulse_cannon;range=34;power=2;mass=18;hull=3;cooldown=20;damage=11.4;energy=3;style=cannon
+Weapons: ballistic,Hammerfall,Hammerfall cannon 4,2,B,9,tool=pulse_cannon;range=34;power=2;mass=22;hull=3;cooldown=20;damage=13.4;energy=4;style=cannon
+Weapons: ballistic,Hammerfall,Hammerfall repeater 3,2,B,4,tool=pulse_cannon;range=32;power=2;mass=18;hull=3;cooldown=10;damage=5.7;energy=2;style=auto
+Weapons: ballistic,Hammerfall,Hammerfall repeater 4,2,B,9,tool=pulse_cannon;range=32;power=2;mass=22;hull=3;cooldown=10;damage=6.7;energy=2;style=auto
+Weapons: ballistic,Hammerfall,Hammerfall scattergun 1,1,B,4,tool=pulse_cannon;range=17;power=2;mass=18;hull=3;cooldown=24;damage=14.4;energy=4;style=shot
+Weapons: ballistic,Hammerfall,Hammerfall turret 1,2,B,4,tool=pulse_cannon;range=27;power=3;mass=18;hull=3;cooldown=30;damage=2.5;energy=2;style=turret
+Weapons: ballistic,Hammerfall,Hammerfall rail 1,2,C,7,tool=pulse_cannon;range=42;power=3;mass=30;hull=5;cooldown=30;damage=14.5;energy=6;style=rail
+Weapons: ballistic,Hammerfall,Hammerfall rail 2,1,C,10,tool=pulse_cannon;range=42;power=3;mass=33;hull=5;cooldown=30;damage=17.3;energy=7;style=rail
+Weapons: ballistic,Hammerfall,Hammerfall rapid rail 1,1,C,7,tool=pulse_cannon;range=37;power=3;mass=30;hull=5;cooldown=12;damage=7.6;energy=2;style=rapid
+Weapons: ballistic,Hammerfall,Hammerfall rapid rail 2,2,C,10,tool=pulse_cannon;range=37;power=3;mass=33;hull=5;cooldown=12;damage=9.0;energy=3;style=rapid
+Weapons: ballistic,Hammerfall,Hammerfall turret 2,1,C,7,tool=pulse_cannon;range=28;power=4;mass=30;hull=5;cooldown=30;damage=2.5;energy=2;style=turret
+Weapons: ballistic,Burr,Burr cannon 1,2,A,1,tool=pulse_cannon;range=38;power=1;mass=8;hull=1;cooldown=20;damage=9.4;energy=3;style=cannon
+Weapons: ballistic,Burr,Burr cannon 2,1,A,6,tool=pulse_cannon;range=38;power=1;mass=11;hull=1;cooldown=20;damage=11.1;energy=3;style=cannon
+Weapons: ballistic,Burr,Burr repeater 1,2,A,1,tool=pulse_cannon;range=36;power=1;mass=8;hull=1;cooldown=10;damage=4.7;energy=1;style=auto
+Weapons: ballistic,Burr,Burr repeater 2,1,A,6,tool=pulse_cannon;range=36;power=1;mass=11;hull=1;cooldown=10;damage=5.6;energy=2;style=auto
+Weapons: ballistic,Burr,Burr rail 1,2,B,4,tool=pulse_cannon;range=48;power=2;mass=16;hull=3;cooldown=30;damage=12.2;energy=5;style=rail
+Weapons: ballistic,Burr,Burr rail 2,2,B,9,tool=pulse_cannon;range=48;power=2;mass=19;hull=3;cooldown=30;damage=14.3;energy=6;style=rail
+Weapons: ballistic,Burr,Burr rapid rail 1,2,B,4,tool=pulse_cannon;range=42;power=2;mass=16;hull=3;cooldown=12;damage=6.3;energy=2;style=rapid
+Weapons: ballistic,Burr,Burr rapid rail 2,1,B,9,tool=pulse_cannon;range=42;power=2;mass=19;hull=3;cooldown=12;damage=7.5;energy=2;style=rapid
+Weapons: ballistic,Burr,Burr turret 1,2,B,4,tool=pulse_cannon;range=32;power=3;mass=16;hull=3;cooldown=30;damage=2.5;energy=2;style=turret
+Weapons: ballistic,Burr,Burr rail 3,2,C,7,tool=pulse_cannon;range=50;power=3;mass=26;hull=5;cooldown=30;damage=14.7;energy=6;style=rail
+Weapons: ballistic,Burr,Burr rapid rail 3,2,C,7,tool=pulse_cannon;range=44;power=3;mass=26;hull=5;cooldown=12;damage=7.7;energy=3;style=rapid
+Weapons: ballistic,Burr,Burr turret 2,2,C,7,tool=pulse_cannon;range=33;power=4;mass=26;hull=5;cooldown=30;damage=2.5;energy=2;style=turret
+Weapons: ballistic,Vigil,Vigil repeater 1,1,B,4,tool=pulse_cannon;range=40;power=2;mass=18;hull=3;cooldown=10;damage=5.8;energy=2;style=auto
+Weapons: laser,Cinder,Cinder lance 1,1,A,3,tool=beam;range=15;power=1;mass=8;hull=1;cooldown=16;damage=7.6;energy=7;style=lance
+Weapons: laser,Cinder,Cinder lance 2,2,A,6,tool=beam;range=15;power=1;mass=11;hull=1;cooldown=16;damage=8.9;energy=8;style=lance
+Weapons: laser,Cinder,Cinder flicker 1,2,A,3,tool=beam;range=14;power=1;mass=8;hull=1;cooldown=10;damage=4.8;energy=4;style=flicker
+Weapons: laser,Cinder,Cinder flicker 2,2,A,6,tool=beam;range=14;power=1;mass=11;hull=1;cooldown=10;damage=5.7;energy=4;style=flicker
+Weapons: laser,Cinder,Cinder lance 3,2,B,4,tool=beam;range=16;power=2;mass=16;hull=3;cooldown=16;damage=8.5;energy=8;style=lance
+Weapons: laser,Cinder,Cinder lance 4,2,B,9,tool=beam;range=16;power=2;mass=19;hull=3;cooldown=16;damage=10.0;energy=9;style=lance
+Weapons: laser,Cinder,Cinder flicker 3,1,B,4,tool=beam;range=15;power=2;mass=16;hull=3;cooldown=10;damage=5.4;energy=4;style=flicker
+Weapons: laser,Cinder,Cinder flicker 4,2,B,9,tool=beam;range=15;power=2;mass=19;hull=3;cooldown=10;damage=6.4;energy=5;style=flicker
+Weapons: laser,Cinder,Cinder turret 1,1,B,4,tool=beam;range=23;power=3;mass=16;hull=3;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Cinder,Cinder lance 5,1,C,7,tool=beam;range=17;power=3;mass=26;hull=5;cooldown=16;damage=10.3;energy=9;style=lance
+Weapons: laser,Cinder,Cinder flicker 5,2,C,7,tool=beam;range=15;power=3;mass=26;hull=5;cooldown=10;damage=6.6;energy=5;style=flicker
+Weapons: laser,Cinder,Cinder turret 2,2,C,7,tool=beam;range=24;power=4;mass=26;hull=5;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Farlight,Farlight lance 1,2,A,3,tool=beam;range=19;power=1;mass=8;hull=1;cooldown=16;damage=6.8;energy=7;style=lance
+Weapons: laser,Farlight,Farlight lance 2,2,A,6,tool=beam;range=19;power=1;mass=12;hull=1;cooldown=16;damage=8.0;energy=8;style=lance
+Weapons: laser,Farlight,Farlight flicker 1,2,A,3,tool=beam;range=18;power=1;mass=8;hull=1;cooldown=10;damage=4.4;energy=4;style=flicker
+Weapons: laser,Farlight,Farlight flicker 2,2,A,6,tool=beam;range=18;power=1;mass=12;hull=1;cooldown=10;damage=5.1;energy=5;style=flicker
+Weapons: laser,Farlight,Farlight lance 3,1,B,4,tool=beam;range=20;power=2;mass=17;hull=3;cooldown=16;damage=7.6;energy=8;style=lance
+Weapons: laser,Farlight,Farlight lance 4,2,B,9,tool=beam;range=20;power=2;mass=20;hull=3;cooldown=16;damage=9.0;energy=9;style=lance
+Weapons: laser,Farlight,Farlight flicker 3,2,B,4,tool=beam;range=18;power=2;mass=17;hull=3;cooldown=10;damage=4.9;energy=4;style=flicker
+Weapons: laser,Farlight,Farlight flicker 4,2,B,9,tool=beam;range=18;power=2;mass=20;hull=3;cooldown=10;damage=5.7;energy=5;style=flicker
+Weapons: laser,Farlight,Farlight turret 1,2,B,4,tool=beam;range=29;power=3;mass=17;hull=3;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Farlight,Farlight turret 2,2,B,9,tool=beam;range=29;power=3;mass=20;hull=3;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Farlight,Farlight lance 5,2,C,7,tool=beam;range=21;power=3;mass=27;hull=5;cooldown=16;damage=9.2;energy=10;style=lance
+Weapons: laser,Farlight,Farlight flicker 5,1,C,7,tool=beam;range=19;power=3;mass=27;hull=5;cooldown=10;damage=5.9;energy=5;style=flicker
+Weapons: laser,Farlight,Farlight turret 3,1,C,7,tool=beam;range=30;power=4;mass=27;hull=5;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Quickglass,Quickglass lance 1,2,A,3,tool=beam;range=13;power=1;mass=7;hull=1;cooldown=16;damage=8.0;energy=6;style=lance
+Weapons: laser,Quickglass,Quickglass lance 2,2,A,6,tool=beam;range=13;power=1;mass=10;hull=1;cooldown=16;damage=9.5;energy=7;style=lance
+Weapons: laser,Quickglass,Quickglass flicker 1,1,A,3,tool=beam;range=12;power=1;mass=7;hull=1;cooldown=10;damage=5.1;energy=3;style=flicker
+Weapons: laser,Quickglass,Quickglass flicker 2,2,A,6,tool=beam;range=12;power=1;mass=10;hull=1;cooldown=10;damage=6.0;energy=4;style=flicker
+Weapons: laser,Quickglass,Quickglass lance 3,2,B,4,tool=beam;range=14;power=2;mass=14;hull=3;cooldown=16;damage=9.0;energy=7;style=lance
+Weapons: laser,Quickglass,Quickglass lance 4,1,B,9,tool=beam;range=14;power=2;mass=17;hull=3;cooldown=16;damage=10.6;energy=8;style=lance
+Weapons: laser,Quickglass,Quickglass flicker 3,2,B,4,tool=beam;range=12;power=2;mass=14;hull=3;cooldown=10;damage=5.7;energy=4;style=flicker
+Weapons: laser,Quickglass,Quickglass flicker 4,2,B,9,tool=beam;range=12;power=2;mass=17;hull=3;cooldown=10;damage=6.8;energy=5;style=flicker
+Weapons: laser,Quickglass,Quickglass turret 1,2,B,4,tool=beam;range=20;power=3;mass=14;hull=3;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Quickglass,Quickglass lance 5,2,C,7,tool=beam;range=14;power=3;mass=23;hull=5;cooldown=16;damage=10.9;energy=8;style=lance
+Weapons: laser,Quickglass,Quickglass flicker 5,2,C,7,tool=beam;range=13;power=3;mass=23;hull=5;cooldown=10;damage=6.9;energy=5;style=flicker
+Weapons: laser,Quickglass,Quickglass turret 2,2,C,7,tool=beam;range=21;power=4;mass=23;hull=5;cooldown=30;damage=2.5;energy=3;style=turret
+Weapons: laser,Vigil,Vigil flicker 1,1,C,7,tool=beam;range=15;power=3;mass=29;hull=5;cooldown=10;damage=6.6;energy=6;style=flicker
+Weapons: particle,Undertow,Undertow beam 1,1,A,6,tool=particle_beam;range=62;power=1;mass=8;hull=1;cooldown=24;damage=6.7;energy=11;style=beam
+Weapons: particle,Undertow,Undertow beam 2,2,A,6,tool=particle_beam;range=62;power=1;mass=11;hull=1;cooldown=24;damage=7.9;energy=13;style=beam
+Weapons: particle,Undertow,Undertow stream 1,2,A,6,tool=particle_beam;range=59;power=1;mass=8;hull=1;cooldown=12;damage=3.2;energy=5;style=stream
+Weapons: particle,Undertow,Undertow stream 2,2,A,6,tool=particle_beam;range=59;power=1;mass=11;hull=1;cooldown=12;damage=3.8;energy=6;style=stream
+Weapons: particle,Undertow,Undertow beam 3,2,B,6,tool=particle_beam;range=64;power=2;mass=16;hull=3;cooldown=24;damage=7.5;energy=13;style=beam
+Weapons: particle,Undertow,Undertow beam 4,2,B,9,tool=particle_beam;range=64;power=2;mass=19;hull=3;cooldown=24;damage=8.9;energy=15;style=beam
+Weapons: particle,Undertow,Undertow stream 3,2,B,6,tool=particle_beam;range=61;power=2;mass=16;hull=3;cooldown=12;damage=3.6;energy=6;style=stream
+Weapons: particle,Undertow,Undertow stream 4,1,B,9,tool=particle_beam;range=61;power=2;mass=19;hull=3;cooldown=12;damage=4.2;energy=7;style=stream
+Weapons: particle,Undertow,Undertow turret 1,1,B,6,tool=particle_beam;range=52;power=3;mass=16;hull=3;cooldown=30;damage=2.0;energy=4;style=turret
+Weapons: particle,Undertow,Undertow beam 5,2,C,7,tool=particle_beam;range=64;power=3;mass=26;hull=5;cooldown=24;damage=9.1;energy=15;style=beam
+Weapons: particle,Undertow,Undertow stream 5,2,C,7,tool=particle_beam;range=64;power=3;mass=26;hull=5;cooldown=12;damage=4.3;energy=7;style=stream
+Weapons: particle,Undertow,Undertow turret 2,2,C,7,tool=particle_beam;range=54;power=4;mass=26;hull=5;cooldown=30;damage=2.0;energy=4;style=turret
+Weapons: particle,Ghostwire,Ghostwire beam 1,2,A,6,tool=particle_beam;range=53;power=1;mass=8;hull=1;cooldown=24;damage=7.7;energy=11;style=beam
+Weapons: particle,Ghostwire,Ghostwire beam 2,2,A,6,tool=particle_beam;range=53;power=1;mass=11;hull=1;cooldown=24;damage=9.0;energy=13;style=beam
+Weapons: particle,Ghostwire,Ghostwire stream 1,1,A,6,tool=particle_beam;range=51;power=1;mass=8;hull=1;cooldown=12;damage=3.6;energy=5;style=stream
+Weapons: particle,Ghostwire,Ghostwire stream 2,2,A,6,tool=particle_beam;range=51;power=1;mass=11;hull=1;cooldown=12;damage=4.0;energy=6;style=stream
+Weapons: particle,Ghostwire,Ghostwire stream 3,2,A,6,tool=particle_beam;range=51;power=1;mass=14;hull=1;cooldown=12;damage=4.3;energy=6;style=stream
+Weapons: particle,Ghostwire,Ghostwire beam 3,1,B,6,tool=particle_beam;range=56;power=2;mass=16;hull=3;cooldown=24;damage=8.6;energy=12;style=beam
+Weapons: particle,Ghostwire,Ghostwire beam 4,2,B,9,tool=particle_beam;range=56;power=2;mass=19;hull=3;cooldown=24;damage=10.1;energy=14;style=beam
+Weapons: particle,Ghostwire,Ghostwire stream 4,2,B,6,tool=particle_beam;range=53;power=2;mass=16;hull=3;cooldown=12;damage=4.1;energy=6;style=stream
+Weapons: particle,Ghostwire,Ghostwire stream 5,2,B,9,tool=particle_beam;range=53;power=2;mass=19;hull=3;cooldown=12;damage=4.8;energy=7;style=stream
+Weapons: particle,Ghostwire,Ghostwire turret 1,2,B,6,tool=particle_beam;range=45;power=3;mass=16;hull=3;cooldown=30;damage=2.0;energy=4;style=turret
+Weapons: particle,Ghostwire,Ghostwire beam 5,2,C,7,tool=particle_beam;range=59;power=3;mass=26;hull=5;cooldown=24;damage=10.3;energy=14;style=beam
+Weapons: particle,Ghostwire,Ghostwire stream 6,1,C,7,tool=particle_beam;range=56;power=3;mass=26;hull=5;cooldown=12;damage=4.9;energy=7;style=stream
+Weapons: particle,Ghostwire,Ghostwire turret 2,2,C,7,tool=particle_beam;range=47;power=4;mass=26;hull=5;cooldown=30;damage=2.0;energy=4;style=turret
+Weapons: particle,Riptide,Riptide beam 1,2,A,6,tool=particle_beam;range=48;power=1;mass=9;hull=1;cooldown=24;damage=8.7;energy=12;style=beam
+Weapons: particle,Riptide,Riptide beam 2,2,A,6,tool=particle_beam;range=48;power=1;mass=12;hull=1;cooldown=24;damage=10.3;energy=15;style=beam
+Weapons: particle,Riptide,Riptide stream 1,2,A,6,tool=particle_beam;range=45;power=1;mass=9;hull=1;cooldown=12;damage=4.1;energy=6;style=stream
+Weapons: particle,Riptide,Riptide stream 2,2,A,6,tool=particle_beam;range=45;power=1;mass=12;hull=1;cooldown=12;damage=4.9;energy=7;style=stream
+Weapons: particle,Riptide,Riptide beam 3,2,B,6,tool=particle_beam;range=50;power=2;mass=18;hull=3;cooldown=24;damage=9.7;energy=14;style=beam
+Weapons: particle,Riptide,Riptide beam 4,2,B,9,tool=particle_beam;range=50;power=2;mass=21;hull=3;cooldown=24;damage=11.5;energy=16;style=beam
+Weapons: particle,Riptide,Riptide stream 3,1,B,6,tool=particle_beam;range=47;power=2;mass=18;hull=3;cooldown=12;damage=4.6;energy=7;style=stream
+Weapons: particle,Riptide,Riptide stream 4,2,B,9,tool=particle_beam;range=47;power=2;mass=21;hull=3;cooldown=12;damage=5.5;energy=8;style=stream
+Weapons: particle,Riptide,Riptide turret 1,1,B,6,tool=particle_beam;range=40;power=3;mass=18;hull=3;cooldown=30;damage=2.0;energy=4;style=turret
+Weapons: particle,Riptide,Riptide beam 5,1,C,7,tool=particle_beam;range=52;power=3;mass=29;hull=5;cooldown=24;damage=11.8;energy=17;style=beam
+Weapons: particle,Riptide,Riptide stream 5,2,C,7,tool=particle_beam;range=50;power=3;mass=29;hull=5;cooldown=12;damage=5.6;energy=8;style=stream
+Weapons: particle,Vigil,Vigil stream 1,2,A,6,tool=particle_beam;range=53;power=1;mass=9;hull=1;cooldown=12;damage=4.0;energy=6;style=stream
+Weapons: particle,Vigil,Vigil beam 1,1,C,7,tool=particle_beam;range=62;power=3;mass=29;hull=5;cooldown=24;damage=10.3;energy=17;style=beam
+Weapons: missile,Longwing,Longwing launcher 1,1,A,3,tool=seeker;range=48;power=1;mass=10;hull=1;cooldown=100;damage=14.4;energy=20;style=launcher
+Weapons: missile,Longwing,Longwing launcher 2,2,A,6,tool=seeker;range=48;power=1;mass=13;hull=1;cooldown=100;damage=16.9;energy=23;style=launcher
+Weapons: missile,Longwing,Longwing launcher 3,1,B,4,tool=seeker;range=50;power=2;mass=19;hull=3;cooldown=100;damage=16.1;energy=22;style=launcher
+Weapons: missile,Longwing,Longwing launcher 4,2,B,6,tool=seeker;range=50;power=2;mass=23;hull=3;cooldown=100;damage=17.5;energy=24;style=launcher
+Weapons: missile,Longwing,Longwing launcher 5,2,B,9,tool=seeker;range=50;power=2;mass=26;hull=3;cooldown=100;damage=19.0;energy=26;style=launcher
+Weapons: missile,Longwing,Longwing launcher 6,2,C,7,tool=seeker;range=53;power=3;mass=31;hull=5;cooldown=100;damage=17.8;energy=24;style=launcher
+Weapons: missile,Longwing,Longwing launcher 7,1,C,10,tool=seeker;range=53;power=3;mass=35;hull=5;cooldown=100;damage=21.2;energy=29;style=launcher
+Weapons: missile,Wasp,Wasp launcher 1,2,A,3,tool=seeker;range=48;power=1;mass=8;hull=1;cooldown=100;damage=12.5;energy=17;style=launcher
+Weapons: missile,Wasp,Wasp launcher 2,1,A,6,tool=seeker;range=48;power=1;mass=11;hull=1;cooldown=100;damage=14.7;energy=20;style=launcher
+Weapons: missile,Wasp,Wasp launcher 3,2,B,4,tool=seeker;range=50;power=2;mass=16;hull=3;cooldown=100;damage=14.0;energy=19;style=launcher
+Weapons: missile,Wasp,Wasp launcher 4,2,B,9,tool=seeker;range=50;power=2;mass=19;hull=3;cooldown=100;damage=16.5;energy=22;style=launcher
+Weapons: missile,Wasp,Wasp launcher 5,1,C,7,tool=seeker;range=53;power=3;mass=26;hull=5;cooldown=100;damage=15.5;energy=21;style=launcher
+Weapons: missile,Wasp,Wasp launcher 6,2,C,10,tool=seeker;range=53;power=3;mass=29;hull=5;cooldown=100;damage=18.4;energy=25;style=launcher
+Weapons: missile,Lurker,Lurker launcher 1,1,A,3,tool=seeker;range=43;power=1;mass=7;hull=1;cooldown=100;damage=11.5;energy=14;style=launcher
+Weapons: missile,Lurker,Lurker launcher 2,2,A,6,tool=seeker;range=43;power=1;mass=9;hull=1;cooldown=100;damage=13.5;energy=16;style=launcher
+Weapons: missile,Lurker,Lurker launcher 3,2,B,4,tool=seeker;range=45;power=2;mass=14;hull=3;cooldown=100;damage=12.9;energy=15;style=launcher
+Weapons: missile,Lurker,Lurker launcher 4,1,B,9,tool=seeker;range=45;power=2;mass=16;hull=3;cooldown=100;damage=15.2;energy=18;style=launcher
+Weapons: missile,Lurker,Lurker launcher 5,2,C,7,tool=seeker;range=48;power=3;mass=22;hull=5;cooldown=100;damage=15.6;energy=18;style=launcher
+Weapons: missile,Barb,Barb launcher 1,2,A,3,tool=seeker;range=50;power=1;mass=8;hull=1;cooldown=100;damage=12.3;energy=17;style=launcher
+Weapons: missile,Barb,Barb launcher 2,2,A,6,tool=seeker;range=50;power=1;mass=11;hull=1;cooldown=100;damage=14.4;energy=20;style=launcher
+Weapons: missile,Barb,Barb launcher 3,1,B,4,tool=seeker;range=53;power=2;mass=16;hull=3;cooldown=100;damage=13.7;energy=19;style=launcher
+Weapons: missile,Barb,Barb launcher 4,2,B,9,tool=seeker;range=53;power=2;mass=19;hull=3;cooldown=100;damage=16.2;energy=22;style=launcher
+Weapons: missile,Barb,Barb launcher 5,2,C,7,tool=seeker;range=55;power=3;mass=26;hull=5;cooldown=100;damage=15.1;energy=21;style=launcher
+Weapons: missile,Barb,Barb launcher 6,2,C,10,tool=seeker;range=55;power=3;mass=29;hull=5;cooldown=100;damage=18.0;energy=25;style=launcher
+Weapons: missile,Vigil,Vigil launcher 1,1,A,3,tool=seeker;range=48;power=1;mass=9;hull=1;cooldown=100;damage=13.6;energy=20;style=launcher
+Weapons: em,Hush,Hush static lance 1,1,A,3,tool=static_lance;range=32;power=1;mass=8;hull=1;cooldown=80;damage=0;energy=30;style=bolt
+Weapons: em,Hush,Hush static lance 2,2,A,6,tool=static_lance;range=32;power=1;mass=11;hull=1;cooldown=77;damage=0;energy=29;style=bolt
+Weapons: em,Hush,Hush static lance 3,2,B,4,tool=static_lance;range=34;power=2;mass=16;hull=3;cooldown=70;damage=0;energy=26;style=bolt
+Weapons: em,Hush,Hush static lance 4,1,C,7,tool=static_lance;range=35;power=3;mass=26;hull=5;cooldown=60;damage=0;energy=22;style=bolt
+Weapons: em,Numbfin,Numbfin static lance 1,1,A,3,tool=static_lance;range=35;power=1;mass=8;hull=1;cooldown=80;damage=0;energy=33;style=bolt
+Weapons: em,Numbfin,Numbfin static lance 2,2,A,6,tool=static_lance;range=35;power=1;mass=11;hull=1;cooldown=77;damage=0;energy=32;style=bolt
+Weapons: em,Numbfin,Numbfin static lance 3,1,B,4,tool=static_lance;range=37;power=2;mass=16;hull=3;cooldown=70;damage=0;energy=29;style=bolt
+Weapons: em,Numbfin,Numbfin static lance 4,2,C,7,tool=static_lance;range=39;power=3;mass=26;hull=5;cooldown=60;damage=0;energy=25;style=bolt
+Weapons: em,Stillwater,Stillwater static lance 1,2,A,3,tool=static_lance;range=29;power=1;mass=7;hull=1;cooldown=80;damage=0;energy=27;style=bolt
+Weapons: em,Stillwater,Stillwater static lance 2,1,A,6,tool=static_lance;range=29;power=1;mass=10;hull=1;cooldown=77;damage=0;energy=26;style=bolt
+Weapons: em,Stillwater,Stillwater static lance 3,2,B,4,tool=static_lance;range=30;power=2;mass=14;hull=3;cooldown=70;damage=0;energy=24;style=bolt
+Weapons: em,Stillwater,Stillwater static lance 4,2,C,7,tool=static_lance;range=32;power=3;mass=23;hull=5;cooldown=60;damage=0;energy=20;style=bolt
+Weapons: em,Stillwater,Stillwater static lance 5,1,C,10,tool=static_lance;range=32;power=3;mass=26;hull=5;cooldown=57;damage=0;energy=19;style=bolt
+Reactors,Pulseheart,Pulseheart reactor 1,1,A,1,make=10;mend=100;hull=8;energy=1;mass=20
+Reactors,Pulseheart,Pulseheart reactor 2,3,A,2,make=11;mend=108;hull=9;energy=1;mass=25
+Reactors,Pulseheart,Pulseheart reactor 3,3,A,3,make=12;mend=116;hull=10;energy=1;mass=30
+Reactors,Pulseheart,Pulseheart reactor 4,3,A,4,make=13;mend=124;hull=10;energy=1;mass=34
+Reactors,Pulseheart,Pulseheart reactor 5,3,A,5,make=14;mend=132;hull=11;energy=1;mass=39
+Reactors,Pulseheart,Pulseheart reactor 6,3,A,6,make=15;mend=140;hull=12;energy=1;mass=44
+Reactors,Knot,Knot reactor 1,3,A,1,make=9;mend=130;hull=8;energy=1;mass=17
+Reactors,Knot,Knot reactor 2,3,A,2,make=10;mend=140;hull=9;energy=1;mass=21
+Reactors,Knot,Knot reactor 3,3,A,3,make=11;mend=151;hull=10;energy=1;mass=25
+Reactors,Knot,Knot reactor 4,1,A,4,make=12;mend=161;hull=10;energy=1;mass=29
+Reactors,Knot,Knot reactor 5,3,A,5,make=13;mend=172;hull=11;energy=1;mass=33
+Reactors,Knot,Knot reactor 6,3,A,6,make=14;mend=182;hull=12;energy=1;mass=37
+Reactors,Lanternwell,Lanternwell reactor 1,3,A,1,make=10;mend=100;hull=11;energy=1;mass=22
+Reactors,Lanternwell,Lanternwell reactor 2,3,A,2,make=11;mend=107;hull=12;energy=1;mass=26
+Reactors,Lanternwell,Lanternwell reactor 3,3,A,3,make=12;mend=113;hull=13;energy=1;mass=31
+Reactors,Lanternwell,Lanternwell reactor 4,3,A,4,make=12;mend=120;hull=14;energy=1;mass=35
+Reactors,Lanternwell,Lanternwell reactor 5,3,A,4,make=13;mend=127;hull=15;energy=1;mass=40
+Reactors,Lanternwell,Lanternwell reactor 6,3,A,5,make=14;mend=133;hull=16;energy=1;mass=44
+Reactors,Lanternwell,Lanternwell reactor 7,1,A,6,make=15;mend=140;hull=17;energy=1;mass=48
+Reactors,Brightseed,Brightseed reactor 1,3,A,1,make=11;mend=70;hull=8;energy=1;mass=23
+Reactors,Brightseed,Brightseed reactor 2,3,A,6,make=16;mend=98;hull=12;energy=1;mass=51
+Reactors,Pinlock,Pinlock reactor 1,1,B,4,make=15;mend=130;hull=10;energy=1;mass=36
+Reactors,Pinlock,Pinlock reactor 2,3,B,6,make=17;mend=147;hull=12;energy=1;mass=46
+Reactors,Pinlock,Pinlock reactor 3,3,B,7,make=19;mend=165;hull=13;energy=1;mass=56
+Reactors,Pinlock,Pinlock reactor 4,3,B,9,make=21;mend=182;hull=15;energy=1;mass=66
+Reactors,Brightseed,Brightseed reactor 3,3,B,4,make=16;mend=70;hull=10;energy=1;mass=44
+Reactors,Brightseed,Brightseed reactor 4,3,B,6,make=19;mend=84;hull=12;energy=1;mass=62
+Reactors,Brightseed,Brightseed reactor 5,1,B,9,make=22;mend=98;hull=15;energy=1;mass=80
+Reactors,Longcoil,Longcoil reactor 1,3,B,4,make=14;mend=100;hull=10;energy=1;mass=30
+Reactors,Longcoil,Longcoil reactor 2,1,B,6,make=17;mend=120;hull=12;energy=1;mass=43
+Reactors,Longcoil,Longcoil reactor 3,3,B,9,make=20;mend=140;hull=15;energy=1;mass=56
+Reactors,Stormjar,Stormjar reactor 1,3,B,4,make=15;mend=100;hull=15;energy=1;mass=41
+Reactors,Stormjar,Stormjar reactor 2,3,B,5,make=16;mend=110;hull=17;energy=1;mass=50
+Reactors,Stormjar,Stormjar reactor 3,3,B,6,make=18;mend=120;hull=19;energy=1;mass=58
+Reactors,Stormjar,Stormjar reactor 4,1,B,8,make=20;mend=130;hull=21;energy=1;mass=67
+Reactors,Stormjar,Stormjar reactor 5,3,B,9,make=21;mend=140;hull=22;energy=1;mass=76
+Reactors,Brightseed,Brightseed reactor 6,3,C,7,make=22;mend=70;hull=14;energy=1;mass=69
+Reactors,Brightseed,Brightseed reactor 7,3,C,8,make=25;mend=84;hull=18;energy=1;mass=91
+Reactors,Brightseed,Brightseed reactor 8,3,C,10,make=29;mend=98;hull=21;energy=1;mass=112
+Reactors,Vice,Vice reactor 1,1,C,7,make=20;mend=100;hull=14;energy=1;mass=53
+Reactors,Vice,Vice reactor 2,3,C,8,make=22;mend=110;hull=16;energy=1;mass=61
+Reactors,Vice,Vice reactor 3,3,C,8,make=23;mend=120;hull=18;energy=1;mass=69
+Reactors,Vice,Vice reactor 4,3,C,9,make=25;mend=130;hull=19;energy=1;mass=77
+Reactors,Vice,Vice reactor 5,3,C,10,make=27;mend=140;hull=21;energy=1;mass=85
+Reactors,Shearwater,Shearwater reactor 1,3,C,7,make=21;mend=140;hull=14;energy=1;mass=62
+Reactors,Shearwater,Shearwater reactor 2,3,C,8,make=23;mend=159;hull=16;energy=1;mass=75
+Reactors,Shearwater,Shearwater reactor 3,1,C,9,make=26;mend=177;hull=19;energy=1;mass=87
+Reactors,Shearwater,Shearwater reactor 4,3,C,10,make=28;mend=196;hull=21;energy=1;mass=100
+Reactors,Vice Heavy,Vice Heavy reactor 1,3,C,7,make=21;mend=100;hull=22;energy=1;mass=68
+Reactors,Vice Heavy,Vice Heavy reactor 2,3,C,8,make=23;mend=113;hull=26;energy=1;mass=82
+Reactors,Vice Heavy,Vice Heavy reactor 3,3,C,9,make=26;mend=127;hull=30;energy=1;mass=96
+Reactors,Vice Heavy,Vice Heavy reactor 4,1,C,10,make=28;mend=140;hull=34;energy=1;mass=110
+Engines,Skimmer,Skimmer engine 1,1,A,1,thrust=5;turn=2;hull=4;mass=28;power=1
+Engines,Skimmer,Skimmer engine 2,3,A,2,thrust=5;turn=4;hull=4;mass=31;power=1
+Engines,Skimmer,Skimmer engine 3,3,A,3,thrust=6;turn=6;hull=5;mass=34;power=1
+Engines,Skimmer,Skimmer engine 4,3,A,4,thrust=7;turn=8;hull=5;mass=37;power=1
+Engines,Skimmer,Skimmer engine 5,3,A,4,thrust=7;turn=10;hull=5;mass=40;power=2
+Engines,Skimmer,Skimmer engine 6,3,A,5,thrust=7;turn=12;hull=5;mass=43;power=2
+Engines,Skimmer,Skimmer engine 7,3,A,6,thrust=8;turn=14;hull=6;mass=46;power=2
+Engines,Marlin,Marlin engine 1,3,A,1,thrust=6;turn=6;hull=4;mass=32;power=2
+Engines,Marlin,Marlin engine 2,3,A,2,thrust=7;turn=8;hull=4;mass=35;power=2
+Engines,Marlin,Marlin engine 3,1,A,3,thrust=7;turn=10;hull=5;mass=39;power=2
+Engines,Marlin,Marlin engine 4,3,A,4,thrust=8;turn=12;hull=5;mass=43;power=2
+Engines,Marlin,Marlin engine 5,3,A,5,thrust=8;turn=14;hull=5;mass=47;power=3
+Engines,Marlin,Marlin engine 6,3,A,6,thrust=9;turn=16;hull=6;mass=50;power=3
+Engines,Dayfly,Dayfly engine 1,3,A,1,thrust=5;turn=10;hull=3;mass=27;power=1
+Engines,Dayfly,Dayfly engine 2,1,A,4,thrust=7;turn=12;hull=3;mass=35;power=1
+Engines,Dayfly,Dayfly engine 3,3,A,6,thrust=8;turn=14;hull=4;mass=43;power=2
+Engines,Pearl,Pearl engine 1,3,A,1,thrust=6;turn=0;hull=6;mass=32;power=1
+Engines,Pearl,Pearl engine 2,3,A,1,thrust=6;turn=0;hull=6;mass=34;power=1
+Engines,Pearl,Pearl engine 3,3,A,2,thrust=7;turn=0;hull=6;mass=36;power=1
+Engines,Pearl,Pearl engine 4,3,A,2,thrust=7;turn=0;hull=7;mass=38;power=1
+Engines,Pearl,Pearl engine 5,1,A,3,thrust=7;turn=0;hull=7;mass=39;power=1
+Engines,Pearl,Pearl engine 6,3,A,3,thrust=7;turn=0;hull=7;mass=41;power=1
+Engines,Pearl,Pearl engine 7,3,A,4,thrust=8;turn=0;hull=7;mass=43;power=1
+Engines,Pearl,Pearl engine 8,3,A,4,thrust=8;turn=0;hull=8;mass=45;power=2
+Engines,Pearl,Pearl engine 9,3,A,5,thrust=8;turn=0;hull=8;mass=47;power=2
+Engines,Pearl,Pearl engine 10,3,A,5,thrust=8;turn=0;hull=8;mass=48;power=2
+Engines,Pearl,Pearl engine 11,3,A,6,thrust=9;turn=0;hull=8;mass=50;power=2
+Engines,Pearl,Pearl engine 12,3,A,6,thrust=9;turn=0;hull=8;mass=52;power=2
+Engines,Skimmer,Skimmer engine 8,3,B,4,thrust=8;turn=2;hull=6;mass=44;power=2
+Engines,Skimmer,Skimmer engine 9,3,B,5,thrust=9;turn=4;hull=6;mass=48;power=2
+Engines,Skimmer,Skimmer engine 10,1,B,6,thrust=10;turn=6;hull=7;mass=53;power=2
+Engines,Skimmer,Skimmer engine 11,3,B,6,thrust=11;turn=8;hull=7;mass=57;power=2
+Engines,Skimmer,Skimmer engine 12,3,B,7,thrust=11;turn=10;hull=8;mass=61;power=3
+Engines,Skimmer,Skimmer engine 13,3,B,8,thrust=12;turn=12;hull=8;mass=66;power=3
+Engines,Skimmer,Skimmer engine 14,3,B,9,thrust=13;turn=14;hull=8;mass=70;power=3
+Engines,Marlin,Marlin engine 7,3,B,4,thrust=9;turn=5;hull=6;mass=48;power=3
+Engines,Marlin,Marlin engine 8,3,B,5,thrust=10;turn=7;hull=6;mass=54;power=3
+Engines,Marlin,Marlin engine 9,3,B,6,thrust=11;turn=9;hull=7;mass=60;power=3
+Engines,Marlin,Marlin engine 10,3,B,7,thrust=12;turn=11;hull=7;mass=66;power=3
+Engines,Marlin,Marlin engine 11,3,B,8,thrust=13;turn=13;hull=8;mass=72;power=4
+Engines,Marlin,Marlin engine 12,3,B,9,thrust=14;turn=15;hull=8;mass=78;power=4
+Engines,Pearl,Pearl engine 13,1,B,4,thrust=9;turn=0;hull=9;mass=50;power=2
+Engines,Pearl,Pearl engine 14,3,B,5,thrust=10;turn=0;hull=10;mass=56;power=2
+Engines,Pearl,Pearl engine 15,3,B,6,thrust=11;turn=0;hull=10;mass=62;power=2
+Engines,Pearl,Pearl engine 16,3,B,7,thrust=12;turn=0;hull=11;mass=68;power=2
+Engines,Pearl,Pearl engine 17,3,B,8,thrust=13;turn=0;hull=12;mass=74;power=3
+Engines,Pearl,Pearl engine 18,3,B,9,thrust=14;turn=0;hull=13;mass=80;power=3
+Engines,Dayfly,Dayfly engine 4,3,B,4,thrust=8;turn=8;hull=4;mass=41;power=2
+Engines,Dayfly,Dayfly engine 5,3,B,5,thrust=9;turn=10;hull=5;mass=46;power=2
+Engines,Dayfly,Dayfly engine 6,3,B,6,thrust=10;turn=12;hull=5;mass=51;power=2
+Engines,Dayfly,Dayfly engine 7,3,B,7,thrust=11;turn=14;hull=5;mass=57;power=2
+Engines,Dayfly,Dayfly engine 8,3,B,8,thrust=12;turn=16;hull=6;mass=62;power=3
+Engines,Dayfly,Dayfly engine 9,1,B,9,thrust=13;turn=18;hull=6;mass=67;power=3
+Engines,Skimmer,Skimmer engine 15,3,C,7,thrust=13;turn=2;hull=10;mass=66;power=4
+Engines,Skimmer,Skimmer engine 16,3,C,8,thrust=16;turn=4;hull=12;mass=83;power=4
+Engines,Skimmer,Skimmer engine 17,3,C,10,thrust=19;turn=6;hull=14;mass=99;power=5
+Engines,Marlin,Marlin engine 13,3,C,7,thrust=14;turn=5;hull=10;mass=74;power=5
+Engines,Marlin,Marlin engine 14,3,C,8,thrust=17;turn=7;hull=12;mass=91;power=5
+Engines,Marlin,Marlin engine 15,1,C,10,thrust=20;turn=9;hull=14;mass=109;power=6
+Engines,Dayfly,Dayfly engine 10,3,C,7,thrust=13;turn=8;hull=7;mass=63;power=4
+Engines,Dayfly,Dayfly engine 11,3,C,8,thrust=15;turn=10;hull=8;mass=73;power=4
+Engines,Dayfly,Dayfly engine 12,3,C,9,thrust=17;turn=12;hull=9;mass=83;power=5
+Engines,Dayfly,Dayfly engine 13,3,C,10,thrust=19;turn=14;hull=10;mass=94;power=5
+Engines,Pearl,Pearl engine 19,3,C,7,thrust=14;turn=0;hull=15;mass=76;power=4
+Engines,Pearl,Pearl engine 20,1,C,8,thrust=17;turn=0;hull=18;mass=94;power=4
+Engines,Pearl,Pearl engine 21,3,C,10,thrust=20;turn=0;hull=21;mass=112;power=5
+Engines,Harrier,Harrier engine 1,1,B,4,thrust=10;turn=7;hull=6;mass=52;power=3
+Engines,Harrier,Harrier engine 2,3,B,6,thrust=13;turn=9;hull=7;mass=67;power=3
+Engines,Harrier,Harrier engine 3,3,B,9,thrust=15;turn=11;hull=8;mass=83;power=4
+Engines,Marlin,Marlin engine 16,3,A,1,thrust=7;turn=8;hull=4;mass=34;power=2
+Engines,Marlin,Marlin engine 17,3,A,4,thrust=9;turn=10;hull=5;mass=45;power=2
+Engines,Marlin,Marlin engine 18,3,A,6,thrust=10;turn=12;hull=6;mass=55;power=3
+Star drives,Slipstone,Slipstone drive 1,1,A,1,ring=1;throw=455;spool=90;hull=4;mass=20;power=2
+Star drives,Slipstone,Slipstone drive 2,3,A,3,ring=1;throw=475;spool=87;hull=5;mass=23;power=2
+Star drives,Slipstone,Slipstone drive 3,3,A,4,ring=2;throw=490;spool=85;hull=5;mass=25;power=2;needs=ring2
+Star drives,Slipstone,Slipstone drive 4,3,A,6,ring=2;throw=510;spool=82;hull=6;mass=28;power=2;needs=ring2
+Star drives,Farstep,Farstep drive 1,3,A,1,ring=1;throw=480;spool=104;hull=6;mass=20;power=2
+Star drives,Farstep,Farstep drive 2,3,A,4,ring=2;throw=510;spool=100;hull=7;mass=24;power=2;needs=ring2
+Star drives,Farstep,Farstep drive 3,3,A,6,ring=2;throw=540;spool=96;hull=8;mass=28;power=2;needs=ring2
+Star drives,Bellows,Bellows drive 1,3,A,1,ring=1;throw=520;spool=100;hull=4;mass=24;power=2
+Star drives,Bellows,Bellows drive 2,3,A,3,ring=1;throw=540;spool=97;hull=5;mass=27;power=2
+Star drives,Bellows,Bellows drive 3,1,A,4,ring=2;throw=560;spool=95;hull=5;mass=30;power=2;needs=ring2
+Star drives,Bellows,Bellows drive 4,3,A,6,ring=2;throw=580;spool=92;hull=6;mass=34;power=2;needs=ring2
+Star drives,Thimble,Thimble drive 1,3,A,1,ring=1;throw=440;spool=100;hull=4;mass=15;power=2
+Star drives,Thimble,Thimble drive 2,3,A,3,ring=1;throw=460;spool=97;hull=5;mass=17;power=2
+Star drives,Thimble,Thimble drive 3,3,A,4,ring=2;throw=475;spool=95;hull=5;mass=19;power=2;needs=ring2
+Star drives,Thimble,Thimble drive 4,3,A,6,ring=2;throw=495;spool=92;hull=6;mass=21;power=2;needs=ring2
+Star drives,Vigil,Vigil drive 1,1,A,1,ring=2;throw=535;spool=90;hull=5;mass=28;power=2;needs=ring2
+Star drives,Slipstone,Slipstone drive 5,3,B,4,ring=2;throw=530;spool=90;hull=7;mass=34;power=3;needs=ring2
+Star drives,Slipstone,Slipstone drive 6,3,B,6,ring=3;throw=565;spool=86;hull=8;mass=41;power=3;needs=ring3
+Star drives,Slipstone,Slipstone drive 7,3,B,9,ring=3;throw=595;spool=82;hull=10;mass=48;power=3;needs=ring3
+Star drives,Farstep,Farstep drive 4,3,B,4,ring=2;throw=560;spool=104;hull=10;mass=34;power=3;needs=ring2
+Star drives,Farstep,Farstep drive 5,1,B,6,ring=3;throw=595;spool=100;hull=12;mass=41;power=3;needs=ring3
+Star drives,Farstep,Farstep drive 6,3,B,9,ring=3;throw=625;spool=96;hull=14;mass=48;power=3;needs=ring3
+Star drives,Bellows,Bellows drive 5,3,B,4,ring=2;throw=605;spool=100;hull=7;mass=41;power=3;needs=ring2
+Star drives,Bellows,Bellows drive 6,3,B,6,ring=3;throw=640;spool=96;hull=8;mass=49;power=3;needs=ring3
+Star drives,Bellows,Bellows drive 7,1,B,9,ring=3;throw=675;spool=92;hull=10;mass=57;power=3;needs=ring3
+Star drives,Thimble,Thimble drive 5,1,B,4,ring=2;throw=515;spool=100;hull=7;mass=26;power=3;needs=ring2
+Star drives,Thimble,Thimble drive 6,3,B,6,ring=3;throw=545;spool=96;hull=8;mass=31;power=3;needs=ring3
+Star drives,Thimble,Thimble drive 7,3,B,9,ring=3;throw=575;spool=92;hull=10;mass=36;power=3;needs=ring3
+Star drives,Slipstone,Slipstone drive 8,3,C,7,ring=3;throw=625;spool=90;hull=11;mass=52;power=4;needs=ring3
+Star drives,Slipstone,Slipstone drive 9,3,C,8,ring=3;throw=665;spool=86;hull=13;mass=62;power=4;needs=ring3
+Star drives,Slipstone,Slipstone drive 10,1,C,10,ring=3;throw=700;spool=82;hull=15;mass=73;power=4;needs=ring3
+Star drives,Farstep,Farstep drive 7,1,C,7,ring=3;throw=660;spool=104;hull=15;mass=52;power=4;needs=ring3
+Star drives,Farstep,Farstep drive 8,3,C,8,ring=3;throw=700;spool=100;hull=18;mass=62;power=4;needs=ring3
+Star drives,Farstep,Farstep drive 9,3,C,10,ring=3;throw=740;spool=96;hull=22;mass=73;power=4;needs=ring3
+Star drives,Bellows,Bellows drive 8,3,C,7,ring=3;throw=715;spool=100;hull=11;mass=62;power=4;needs=ring3
+Star drives,Bellows,Bellows drive 9,3,C,8,ring=3;throw=755;spool=96;hull=13;mass=75;power=4;needs=ring3
+Star drives,Bellows,Bellows drive 10,3,C,10,ring=3;throw=800;spool=92;hull=15;mass=87;power=4;needs=ring3
+Star drives,Thimble,Thimble drive 8,3,C,7,ring=3;throw=605;spool=100;hull=11;mass=39;power=4;needs=ring3
+Star drives,Thimble,Thimble drive 9,3,C,8,ring=3;throw=645;spool=96;hull=13;mass=47;power=4;needs=ring3
+Star drives,Thimble,Thimble drive 10,3,C,10,ring=3;throw=680;spool=92;hull=15;mass=55;power=4;needs=ring3
+Energy cells,Gourd,Gourd cell 1,4,A,1,energy=1;mass=13;hull=2;power=0
+Energy cells,Gourd,Gourd cell 2,1,A,3,energy=2;mass=24;hull=3;power=0
+Energy cells,Gourd,Gourd cell 3,4,A,4,energy=3;mass=34;hull=3;power=0
+Energy cells,Gourd,Gourd cell 4,4,A,6,energy=4;mass=42;hull=4;power=0
+Energy cells,Cistern,Cistern cell 1,4,A,1,energy=3;mass=41;hull=5;power=0
+Energy cells,Cistern,Cistern cell 2,4,A,2,energy=4;mass=51;hull=6;power=0
+Energy cells,Cistern,Cistern cell 3,4,A,4,energy=4;mass=49;hull=8;power=0
+Energy cells,Cistern,Cistern cell 4,4,A,5,energy=5;mass=58;hull=9;power=0
+Energy cells,Cistern,Cistern cell 5,1,A,6,energy=6;mass=66;hull=10;power=0
+Energy cells,Flask,Flask cell 1,4,A,1,energy=1;mass=10;hull=1;power=1
+Energy cells,Flask,Flask cell 2,4,A,3,energy=2;mass=18;hull=1;power=1
+Energy cells,Flask,Flask cell 3,1,A,4,energy=2;mass=17;hull=2;power=1
+Energy cells,Flask,Flask cell 4,4,A,6,energy=3;mass=24;hull=2;power=1
+Energy cells,Waterskin,Waterskin cell 1,1,A,1,energy=1;mass=12;hull=1;power=0
+Energy cells,Waterskin,Waterskin cell 2,4,A,2,energy=2;mass=24;hull=1;power=0
+Energy cells,Waterskin,Waterskin cell 3,4,A,4,energy=3;mass=34;hull=2;power=0
+Energy cells,Waterskin,Waterskin cell 4,4,A,5,energy=4;mass=43;hull=2;power=0
+Energy cells,Waterskin,Waterskin cell 5,4,A,6,energy=5;mass=50;hull=2;power=0
+Energy cells,Great gourd,Great gourd cell 1,4,A,1,energy=2;mass=24;hull=4;power=1
+Energy cells,Great gourd,Great gourd cell 2,1,A,4,energy=3;mass=32;hull=6;power=1
+Energy cells,Great gourd,Great gourd cell 3,4,A,6,energy=4;mass=39;hull=8;power=1
+Ward shields,Palisade,Palisade ward shield 1,3,A,1,shield=44;refill=100;hull=0;mass=4;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 2,3,A,2,shield=46;refill=102;hull=0;mass=6;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 3,1,A,3,shield=48;refill=103;hull=0;mass=9;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 4,3,A,4,shield=50;refill=105;hull=0;mass=11;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 5,3,A,5,shield=52;refill=106;hull=0;mass=14;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 6,3,A,6,shield=54;refill=108;hull=0;mass=16;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 1,3,A,1,shield=50;refill=80;hull=0;mass=5;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 2,1,A,2,shield=52;refill=82;hull=0;mass=8;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 3,3,A,4,shield=55;refill=83;hull=0;mass=12;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 4,3,A,5,shield=58;refill=85;hull=0;mass=16;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 5,3,A,6,shield=60;refill=86;hull=0;mass=19;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 1,1,A,1,shield=40;refill=125;hull=0;mass=3;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 2,3,A,2,shield=42;refill=127;hull=0;mass=5;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 3,3,A,3,shield=44;refill=129;hull=0;mass=7;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 4,3,A,4,shield=46;refill=131;hull=0;mass=10;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 5,3,A,5,shield=48;refill=133;hull=0;mass=12;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 6,3,A,6,shield=50;refill=135;hull=0;mass=14;power=2;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 1,3,A,1,shield=46;refill=100;hull=0;mass=4;power=3;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 2,3,A,3,shield=49;refill=103;hull=0;mass=8;power=3;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 3,3,A,4,shield=53;refill=105;hull=0;mass=12;power=3;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 4,3,A,6,shield=56;refill=108;hull=0;mass=16;power=3;needs=corsair
+Ward shields,Greenshell,Greenshell ward shield 1,3,A,1,shield=49;refill=104;hull=8;mass=13;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 7,3,B,4,shield=50;refill=100;hull=0;mass=14;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 8,3,B,5,shield=52;refill=102;hull=0;mass=18;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 9,3,B,6,shield=55;refill=104;hull=0;mass=22;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 10,3,B,8,shield=58;refill=106;hull=0;mass=26;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 11,1,B,9,shield=60;refill=108;hull=0;mass=30;power=3;needs=corsair
+Ward shields,Greenshell,Greenshell ward shield 2,1,B,4,shield=50;refill=100;hull=10;mass=18;power=3;needs=corsair
+Ward shields,Greenshell,Greenshell ward shield 3,3,B,9,shield=60;refill=108;hull=10;mass=39;power=3;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 6,3,B,4,shield=53;refill=80;hull=0;mass=17;power=3;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 7,3,B,6,shield=58;refill=83;hull=0;mass=26;power=3;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 8,3,B,9,shield=63;refill=86;hull=0;mass=36;power=3;needs=corsair
+Ward shields,Vigil,Vigil ward shield 1,1,B,4,shield=58;refill=104;hull=0;mass=33;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 7,3,B,4,shield=46;refill=125;hull=0;mass=12;power=3;needs=corsair
+Ward shields,Glance,Glance ward shield 8,3,B,6,shield=49;refill=128;hull=0;mass=16;power=3;needs=corsair
+Ward shields,Glance,Glance ward shield 9,1,B,7,shield=53;refill=132;hull=0;mass=21;power=3;needs=corsair
+Ward shields,Glance,Glance ward shield 10,3,B,9,shield=56;refill=135;hull=0;mass=26;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 12,3,C,7,shield=54;refill=100;hull=0;mass=28;power=4;needs=corsair
+Ward shields,Palisade,Palisade ward shield 13,3,C,8,shield=57;refill=103;hull=0;mass=35;power=4;needs=corsair
+Ward shields,Palisade,Palisade ward shield 14,3,C,9,shield=59;refill=105;hull=0;mass=43;power=4;needs=corsair
+Ward shields,Palisade,Palisade ward shield 15,3,C,10,shield=62;refill=108;hull=0;mass=50;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 11,3,C,7,shield=50;refill=125;hull=0;mass=24;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 12,3,C,8,shield=53;refill=128;hull=0;mass=30;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 13,3,C,9,shield=55;refill=132;hull=0;mass=36;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 14,3,C,10,shield=58;refill=135;hull=0;mass=42;power=4;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 9,3,C,7,shield=57;refill=80;hull=0;mass=34;power=4;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 10,3,C,8,shield=61;refill=83;hull=0;mass=47;power=4;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 11,1,C,10,shield=65;refill=86;hull=0;mass=60;power=4;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 5,1,C,7,shield=56;refill=100;hull=0;mass=28;power=5;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 6,3,C,8,shield=60;refill=104;hull=0;mass=39;power=5;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 7,3,C,10,shield=64;refill=108;hull=0;mass=50;power=5;needs=corsair
+Cockpits,Finch,Finch cockpit 1,1,A,1,seats=2;hull=8;belt=2;mass=17;cargo=0
+Cockpits,Finch,Finch cockpit 2,4,A,2,seats=2;hull=9;belt=2;mass=20;cargo=0
+Cockpits,Finch,Finch cockpit 3,4,A,4,seats=2;hull=10;belt=2;mass=22;cargo=0
+Cockpits,Finch,Finch cockpit 4,4,A,5,seats=2;hull=12;belt=2;mass=25;cargo=0
+Cockpits,Finch,Finch cockpit 5,4,A,6,seats=3;hull=13;belt=2;mass=27;cargo=0
+Cockpits,Curlew,Curlew cockpit 1,1,A,1,seats=2;hull=10;belt=2;mass=20;cargo=0
+Cockpits,Curlew,Curlew cockpit 2,4,A,2,seats=2;hull=12;belt=2;mass=23;cargo=0
+Cockpits,Curlew,Curlew cockpit 3,4,A,4,seats=2;hull=13;belt=2;mass=26;cargo=0
+Cockpits,Curlew,Curlew cockpit 4,4,A,5,seats=2;hull=14;belt=2;mass=29;cargo=0
+Cockpits,Curlew,Curlew cockpit 5,4,A,6,seats=3;hull=16;belt=2;mass=32;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 1,4,A,1,seats=2;hull=14;belt=2;mass=25;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 2,4,A,2,seats=2;hull=16;belt=2;mass=28;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 3,4,A,3,seats=2;hull=17;belt=2;mass=31;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 4,4,A,4,seats=2;hull=19;belt=2;mass=34;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 5,4,A,5,seats=2;hull=21;belt=2;mass=37;cargo=0
+Cockpits,Kestrel,Kestrel cockpit 6,1,A,6,seats=3;hull=22;belt=2;mass=40;cargo=0
+Cockpits,Mantis,Mantis cockpit 1,4,A,1,seats=2;hull=12;belt=2;mass=22;cargo=0
+Cockpits,Mantis,Mantis cockpit 2,1,A,2,seats=2;hull=13;belt=2;mass=25;cargo=0
+Cockpits,Mantis,Mantis cockpit 3,4,A,3,seats=2;hull=15;belt=2;mass=27;cargo=0
+Cockpits,Mantis,Mantis cockpit 4,4,A,4,seats=2;hull=16;belt=2;mass=30;cargo=0
+Cockpits,Mantis,Mantis cockpit 5,4,A,5,seats=2;hull=18;belt=2;mass=33;cargo=0
+Cockpits,Mantis,Mantis cockpit 6,4,A,6,seats=3;hull=19;belt=2;mass=35;cargo=0
+Cockpits,Puffin,Puffin cockpit 1,4,A,1,seats=3;hull=10;belt=2;mass=27;cargo=0
+Cockpits,Puffin,Puffin cockpit 2,4,A,2,seats=3;hull=12;belt=2;mass=31;cargo=0
+Cockpits,Puffin,Puffin cockpit 3,1,A,4,seats=3;hull=13;belt=2;mass=35;cargo=0
+Cockpits,Puffin,Puffin cockpit 4,4,A,5,seats=3;hull=14;belt=2;mass=39;cargo=0
+Cockpits,Puffin,Puffin cockpit 5,4,A,6,seats=4;hull=16;belt=2;mass=43;cargo=0
+Cockpits,Curlew,Curlew bridge 1,4,B,4,seats=3;hull=24;belt=2;mass=42;cargo=0
+Cockpits,Curlew,Curlew bridge 2,1,B,6,seats=3;hull=31;belt=2;mass=55;cargo=0
+Cockpits,Curlew,Curlew bridge 3,4,B,9,seats=4;hull=38;belt=2;mass=67;cargo=0
+Cockpits,Kestrel,Kestrel bridge 1,4,B,4,seats=3;hull=34;belt=2;mass=50;cargo=0
+Cockpits,Kestrel,Kestrel bridge 2,4,B,6,seats=3;hull=41;belt=2;mass=60;cargo=0
+Cockpits,Kestrel,Kestrel bridge 3,4,B,7,seats=3;hull=48;belt=2;mass=70;cargo=0
+Cockpits,Kestrel,Kestrel bridge 4,4,B,9,seats=4;hull=54;belt=2;mass=80;cargo=0
+Cockpits,Puffin,Puffin bridge 1,4,B,4,seats=4;hull=22;belt=2;mass=48;cargo=0
+Cockpits,Puffin,Puffin bridge 2,4,B,5,seats=4;hull=25;belt=2;mass=55;cargo=0
+Cockpits,Puffin,Puffin bridge 3,4,B,6,seats=4;hull=29;belt=2;mass=62;cargo=0
+Cockpits,Puffin,Puffin bridge 4,4,B,8,seats=4;hull=32;belt=2;mass=70;cargo=0
+Cockpits,Puffin,Puffin bridge 5,1,B,9,seats=5;hull=35;belt=2;mass=77;cargo=0
+Cockpits,Finch,Finch bridge 1,1,B,4,seats=3;hull=28;belt=2;mass=42;cargo=0
+Cockpits,Finch,Finch bridge 2,4,B,6,seats=3;hull=36;belt=2;mass=55;cargo=0
+Cockpits,Finch,Finch bridge 3,4,B,9,seats=4;hull=45;belt=2;mass=67;cargo=0
+Cockpits,Mantis,Mantis bridge 1,4,C,7,seats=4;hull=30;belt=2;mass=60;cargo=0
+Cockpits,Mantis,Mantis bridge 2,4,C,10,seats=5;hull=48;belt=2;mass=96;cargo=0
+Cockpits,Mantis,Mantis command bridge 1,1,C,7,seats=5;hull=32;belt=2;mass=66;cargo=0
+Cockpits,Heron,Heron bridge 1,4,C,7,seats=4;hull=26;belt=2;mass=56;cargo=0
+Cockpits,Heron,Heron bridge 2,1,C,10,seats=5;hull=42;belt=2;mass=90;cargo=0
+Holds,Pannier,Pannier hold 1,1,A,1,cargo=9;mass=16;hull=8;power=0
+Holds,Pannier,Pannier hold 2,4,A,3,cargo=18;mass=27;hull=8;power=0
+Holds,Pannier,Pannier hold 3,4,A,4,cargo=27;mass=38;hull=8;power=0
+Holds,Pannier,Pannier hold 4,4,A,6,cargo=36;mass=50;hull=8;power=0
+Holds,Barrow,Barrow hold 1,4,A,1,cargo=9;mass=13;hull=2;power=0
+Holds,Barrow,Barrow hold 2,1,A,3,cargo=18;mass=24;hull=2;power=0
+Holds,Barrow,Barrow hold 3,4,A,4,cargo=27;mass=34;hull=2;power=0
+Holds,Barrow,Barrow hold 4,4,A,6,cargo=36;mass=45;hull=2;power=0
+Holds,Creel,Creel hold 1,4,A,1,cargo=9;mass=14;hull=5;power=0
+Holds,Creel,Creel hold 2,4,A,3,cargo=18;mass=25;hull=5;power=0
+Holds,Creel,Creel hold 3,1,A,4,cargo=27;mass=36;hull=5;power=0
+Holds,Creel,Creel hold 4,4,A,6,cargo=36;mass=48;hull=5;power=0
+Holds,Coffer,Coffer hold 1,4,A,1,cargo=9;mass=12;hull=4;power=1
+Holds,Coffer,Coffer hold 2,4,A,4,cargo=18;mass=22;hull=4;power=1
+Holds,Coffer,Coffer hold 3,4,A,6,cargo=27;mass=32;hull=4;power=1
+Holds,Granary,Granary hold 1,4,B,4,cargo=27;mass=33;hull=8;power=0
+Holds,Granary,Granary hold 2,4,B,6,cargo=36;mass=44;hull=8;power=0
+Holds,Granary,Granary hold 3,4,B,7,cargo=45;mass=56;hull=8;power=0
+Holds,Granary,Granary hold 4,1,B,9,cargo=54;mass=70;hull=8;power=0
+Holds,Coffer,Coffer hold 4,4,B,4,cargo=27;mass=31;hull=4;power=1
+Holds,Coffer,Coffer hold 5,1,B,6,cargo=36;mass=41;hull=4;power=1
+Holds,Coffer,Coffer hold 6,4,B,7,cargo=45;mass=52;hull=4;power=1
+Holds,Coffer,Coffer hold 7,4,B,9,cargo=54;mass=65;hull=4;power=1
+Holds,Pantry,Pantry hold 1,4,A,1,cargo=9;mass=15;hull=6;power=0
+Holds,Pantry,Pantry hold 2,4,A,2,cargo=9;mass=14;hull=6;power=0
+Holds,Pantry,Pantry hold 3,4,A,4,cargo=18;mass=24;hull=6;power=0
+Holds,Pantry,Pantry hold 4,1,A,5,cargo=27;mass=35;hull=6;power=0
+Holds,Pantry,Pantry hold 5,4,A,6,cargo=36;mass=46;hull=6;power=0
+Holds,Pantry,Pantry hold 6,4,B,4,cargo=36;mass=42;hull=6;power=0
+Holds,Pantry,Pantry hold 7,4,B,9,cargo=54;mass=63;hull=6;power=0
+Holds,Pannier,Pannier vault 1,4,A,1,cargo=9;mass=24;hull=4;power=0;hidden=9
+Holds,Pannier,Pannier vault 2,4,A,6,cargo=18;mass=42;hull=4;power=0;hidden=18
+Holds,Barrow,Barrow vault 1,1,A,1,cargo=9;mass=21;hull=4;power=0;hidden=9
+Holds,Creel,Creel vault 1,4,A,1,cargo=9;mass=22;hull=4;power=0;hidden=9
+Holds,Creel,Creel vault 2,4,A,6,cargo=18;mass=40;hull=4;power=0;hidden=18
+Holds,Coffer,Coffer vault 1,4,A,1,cargo=9;mass=20;hull=4;power=1;hidden=9
+Holds,Coffer,Coffer vault 2,1,A,6,cargo=18;mass=36;hull=4;power=1;hidden=18
+Docking collars,Handclasp,Handclasp collar,1,A,1,hull=6;mass=12
+Docking collars,Handclasp slim,Handclasp slim collar,4,A,1,hull=3;mass=7
+Docking collars,Crossing,Crossing collar,4,A,3,hull=8;mass=15
+Docking collars,Reach,Reach collar,1,A,3,hull=5;mass=11
+Docking collars,Anvil,Anvil collar,4,A,3,hull=12;mass=20
+Bay doors,Drawbridge,Drawbridge bay door,1,A,1,hull=10;mass=10
+Bay doors,Long tongue,Long tongue bay door,4,A,1,hull=8;mass=8
+Bay doors,Broad step,Broad step bay door,4,A,3,hull=14;mass=15
+Bay doors,Foreman,Foreman bay door,1,A,3,hull=18;mass=20
+Bay doors,Velvet,Velvet bay door,4,A,3,hull=12;mass=12
+Landing gear,Stilt,Stilt gear 1,1,A,1,carry=150;mass=9;hull=2
+Landing gear,Stilt,Stilt gear 2,4,A,2,carry=180;mass=12;hull=3
+Landing gear,Stilt,Stilt gear 3,4,B,5,carry=260;mass=19;hull=4
+Landing gear,Cat paw,Cat paw gear 1,1,A,1,carry=200;mass=14;hull=2
+Landing gear,Anvil,Anvil gear 1,4,A,1,carry=165;mass=12;hull=5
+Landing gear,Anvil,Anvil gear 2,4,B,4,carry=300;mass=24;hull=8
+Landing gear,Anvil,Anvil gear 3,1,C,7,carry=520;mass=42;hull=12
+Landing gear,Sandpiper,Sandpiper gear 1,4,A,1,carry=160;mass=10;hull=2
+Landing gear,Sandpiper,Sandpiper gear 2,4,A,2,carry=210;mass=15;hull=3
+Landing gear,Sandpiper,Sandpiper gear 3,1,B,5,carry=330;mass=25;hull=5
+Landing gear,Sandpiper,Sandpiper gear 4,4,B,6,carry=420;mass=33;hull=6
+Landing gear,Pin,Pin gear 1,4,A,1,carry=140;mass=8;hull=1
+Landing gear,Pin,Pin gear 2,1,B,4,carry=280;mass=20;hull=3
+Landing gear,Pin,Pin gear 3,4,C,7,carry=460;mass=35;hull=5
+Equipment,Equipment,Baffle 1,4,A,2,found=-15% Corsair finds;mass=5;hull=3
+Equipment,Equipment,Baffle 2,1,A,4,found=-30% Corsair finds;mass=6;hull=4
+Equipment,Equipment,Baffle 3,4,A,7,found=-50% Corsair finds;mass=7;hull=5
+Equipment,Equipment,Hunch,4,A,6,lock=-25% lock time;mass=4
+Equipment,Equipment,Grounding mesh,1,A,6,em=half EM pip loss;refill=+10%;mass=8;power=1
+Equipment,Equipment,Quiet bell,4,A,8,"use=drops raised AI shields within 24 blocks by a quarter, every 90 s;mass=16;power=2"
+Equipment,Equipment,Chaff pods,1,A,5,lock=locks on this ship take 50% longer;mass=8
+Equipment,Equipment,Mirror scale,4,A,8,use=a light hit on a raised shield does 15% less;mass=10;power=1
+Equipment,Equipment,Shy skin,4,A,7,use=AI ships hit 10% less while no weapon was fired for 10 s;mass=12;power=1
+Equipment,Equipment,Seed reactor,1,A,5,make=2;mass=14
+Equipment,Equipment,Float bladders,4,A,4,mass=-12;hull=-6
+Equipment,Equipment,Hollow ribs,4,A,7,mass=-25;hull=-15
+Equipment,Equipment,Mender crabs,4,A,6,"use=mends 1% hull each 10 s when unhit for 30 s, to half hull;mass=12;power=1"
+Equipment,Equipment,Wide ear,4,A,5,scan=+20% scanner range;mass=7
+Equipment,Equipment,Small ear,4,A,2,scan=+10% scanner range;mass=4
+Equipment,Equipment,Star ear,4,A,7,"scan=+20% scanner range, +10% survey DNA;mass=10"
+Equipment,Equipment,Outrigger mount 1,1,A,1,belt=1;mass=5;hull=2
+Equipment,Equipment,Outrigger mount 2,4,A,3,belt=1;mass=7;hull=5
+Rooms,Iron,Iron berth,5,A,2,"does=quarters;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron quarters,1,A,2,"does=quarters;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron bunk room,5,A,2,"does=bunk room;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron galley,5,A,2,"does=galley;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron workshop,5,A,2,"does=workshop;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron lab,5,A,2,"does=lab (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron sick bay,5,A,2,"does=sick bay (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron engine room,5,A,2,"does=engine room (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron chart room,5,A,2,"does=chart room (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron helm room,5,A,2,"does=engine station;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron gunnery room,5,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron armoury,5,A,2,"does=armoury (F2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron pen,5,A,2,"does=specimen pen;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron store,5,A,2,"does=hold you walk in;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron cargo hall,5,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron stair,5,A,2,"does=ladder well;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=armoured, dark"
+Rooms,Works,Works berth,5,A,2,does=quarters;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works quarters,5,A,2,does=quarters;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works bunk room,5,A,2,does=bunk room;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works galley,1,A,2,does=galley;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works workshop,1,A,2,does=workshop;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works lab,5,A,2,does=lab (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works sick bay,5,A,2,does=sick bay (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works engine room,5,A,2,does=engine room (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works chart room,5,A,2,does=chart room (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works helm room,5,A,2,does=engine station;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works gunnery room,5,A,2,does=gunner station (P4b);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works armoury,5,A,2,does=armoury (F2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works pen,5,A,2,does=specimen pen;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works store,5,A,2,does=hold you walk in;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works cargo hall,5,A,2,does=deep hold you walk in;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works stair,5,A,2,does=ladder well;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=pipes and rails"
+Rooms,Dome,Dome berth,5,A,2,"does=quarters;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome quarters,1,A,2,"does=quarters;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome bunk room,1,A,2,"does=bunk room;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome galley,5,A,2,"does=galley;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome workshop,5,A,2,"does=workshop;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome lab,5,A,2,"does=lab (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome sick bay,5,A,2,"does=sick bay (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome engine room,5,A,2,"does=engine room (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome chart room,5,A,2,"does=chart room (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome helm room,5,A,2,"does=engine station;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome gunnery room,5,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome armoury,5,A,2,"does=armoury (F2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome pen,5,A,2,"does=specimen pen;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome store,5,A,2,"does=hold you walk in;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome cargo hall,5,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome stair,5,A,2,"does=ladder well;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=round, white"
+Rooms,Parlour,Parlour berth,5,A,2,does=quarters;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour quarters,1,A,2,does=quarters;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour bunk room,5,A,2,does=bunk room;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour galley,1,A,2,does=galley;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour workshop,5,A,2,does=workshop;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour lab,5,A,2,does=lab (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour sick bay,5,A,2,does=sick bay (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour engine room,5,A,2,does=engine room (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour chart room,5,A,2,does=chart room (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour helm room,5,A,2,does=engine station;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour gunnery room,5,A,2,does=gunner station (P4b);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour armoury,5,A,2,does=armoury (F2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour pen,5,A,2,does=specimen pen;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour store,5,A,2,does=hold you walk in;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour cargo hall,5,A,2,does=deep hold you walk in;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour stair,5,A,2,does=ladder well;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=wood and brass"
+Rooms,Lantern,Lantern berth,5,A,2,"does=quarters;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern quarters,5,A,2,"does=quarters;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern bunk room,1,A,2,"does=bunk room;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern galley,5,A,2,"does=galley;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern workshop,5,A,2,"does=workshop;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern lab,5,A,2,"does=lab (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern sick bay,5,A,2,"does=sick bay (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern engine room,5,A,2,"does=engine room (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern chart room,5,A,2,"does=chart room (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern helm room,5,A,2,"does=engine station;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern gunnery room,5,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern armoury,5,A,2,"does=armoury (F2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern pen,5,A,2,"does=specimen pen;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern store,5,A,2,"does=hold you walk in;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern cargo hall,5,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern stair,5,A,2,"does=ladder well;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Loft,Loft 2x2,5,B,5,"does=cabin, two floors in one"
+Rooms,Loft,Loft 3x1,5,B,5,"does=cabin, two floors in one"
+Rooms,Loft,Loft 2x1,5,B,5,"does=cabin, two floors in one"
+Rooms,Dome,Dome frontier cabin,5,A,1,does=cabin
+Structure,Iron,Iron belly,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron belly end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bow top,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bow foot,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron brace,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron retro,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bumper,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bumper run,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bumper end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron cowl,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron slab,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron fins,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron skid,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron keel,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 3,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 4,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 5,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 6,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron spine 7,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron tail,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 1 end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 3,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 4,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 4 end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 5,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron wing 5 end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome window,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome brace,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome retro,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low cowl,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low side cowl,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low side run,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome low side end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high side cowl,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high side run,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high side end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high cowl,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high run,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome high end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome struts,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome side fins,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome top fins,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome fins,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome jets,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome wing,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome nose cone,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Dome,Dome great nose,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour retro,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cap fore,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cap aft,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour side cap,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour tail cap,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cowl 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cowl 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour cowl 3,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour engine brace 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour engine brace 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour engine mount,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour brace,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 3,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 4,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Parlour,Parlour nose 5,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern service plate,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern retro,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern side retro,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern cowl,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern cowl end,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern end cap,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern feelers,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern mid cap 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern mid cap 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern nose,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern tail cap,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern side cap 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern side cap 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern slope,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern spine 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Lantern,Lantern spine 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works bumper,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap fore,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap mid,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap aft,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cap 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works lamp mast,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works nose 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works nose 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works pipes fore,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works pipes 1,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works pipes 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works fins,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works riser 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works riser 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works cross brace,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Works,Works spine,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale mast,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale armour 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale armour 2,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale cowl 1,5,A,1,hull=2 to 5;mass=3 to 10
+Structure,Scale,Scale cowl 2,5,A,1,hull=2 to 5;mass=3 to 10

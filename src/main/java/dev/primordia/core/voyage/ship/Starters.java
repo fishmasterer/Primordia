@@ -57,10 +57,12 @@ final class Starters {
         return new Plan(List.copyOf(all), drive, tank, bay, a, b, ward);
     }
 
+    /** The ship as it is built now: with the docking collar that every new ship needs, right of the Dart's cockpit or left of the others' hold. */
     static ShipLayout of(Hull h) {
-        return from(ShipDesign.starter(h));
+        return from(ShipDesign.starter(h)).place(h == Hull.DART ? m("docking_collar", 3, 1, 4) : new Placed("docking_collar", 0, 1, 2, 0, true));
     }
 
+    /** The ship a design from before modules becomes. It has no docking collar, as it had none: it flies on, and its next refit asks for one. */
     static ShipLayout from(ShipDesign d) {
         Plan p = switch (d.hull()) {
             case DART -> DART;

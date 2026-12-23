@@ -92,7 +92,8 @@ public final class Specimens {
     }
 
     static boolean fits(ShipEntity ship, int slots) {
-        return SpecimenRules.fits(ship.stats().rows() * 9, ship.stats().pens(), used(ship), stacks(ship), slots);
+        boolean deep = ship.owner() != null && ship.level() instanceof ServerLevel sl && Deeds.holds(sl.getServer(), ship.owner(), dev.primordia.core.voyage.StagePower.DEEP_BAY);
+        return SpecimenRules.fits(ship.stats().rows() * 9 + (deep ? dev.primordia.core.voyage.StagePower.DEEP_BAY_SLOTS : 0), ship.stats().pens(), used(ship), stacks(ship), slots);
     }
 
     @Nullable
@@ -113,7 +114,9 @@ public final class Specimens {
         if (!Sanctuaries.mayLift(p, e)) return false;
         if (!(e instanceof Mob mob) || mob.getType().is(Tags.EntityTypes.BOSSES)) return false;
         if (mob instanceof CreatureEntity c) {
-            if (c.groupOwner().isPresent() || c.isApex() || c.isDowned()) return false;
+            // One of a planet's people may be lifted (Spore's abduction); their camp remembers who did it.
+            if (dev.primordia.neoforge.voyage.people.PeopleMembers.isMember(c)) return dev.primordia.neoforge.voyage.people.PlanetPeoples.liftable(c, p) && !c.isDowned();
+            if (c.groupOwner().isPresent() || c.isApex() || c.roams() || c.isDowned()) return false;
         } else if (mob instanceof AbstractVillager) {
             if (!(forTestsVillagers != null ? forTestsVillagers : PrimordiaConfig.get(PrimordiaConfig.SHIP_LIFTS_VILLAGERS))) return false;
         } else if (!(mob instanceof Animal || mob instanceof WaterAnimal || mob instanceof AmbientCreature)) return false;

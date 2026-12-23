@@ -109,7 +109,7 @@ public final class PlanetNests {
         if (!(level.getBlockEntity(Outposts.pos(o).below()) instanceof NestBlockEntity nest)) return o;
         List<UUID> list = new ArrayList<>(o.colonists());
         for (Resident r : nest.residents().values()) {
-            if (list.size() >= ColonyRules.colonists(o)) break;
+            if (list.size() >= ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(level.getServer(), o.dim(), o.town()))) break;
             if (!r.working().equals(Roles.BUILDER) || !(level.getEntity(r.id()) instanceof CreatureEntity c) || !NestJobs.lives(c)) continue;
             c.getPersistentData().putString(Outposts.TAG, o.town() + "|" + o.key());
             list.add(r.id());

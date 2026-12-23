@@ -50,6 +50,11 @@ public final class SaveFormats {
             .step(2, SaveFormats::journalChronicle)
             .build();
 
+    /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
+    public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
     public static final Migrations<Dynamic<?>> NEST_PROGRESS = Versioned.dynamic("nest_progress")
             .step(0, Versioned.introduced())
@@ -150,6 +155,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_adventures} (Adventures.Data): the adventures on now, the ground to put back, and who has finished what. */
+    public static final Migrations<CompoundTag> ADVENTURES = Versioned.nbt("adventures")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_catalogue} (Catalogues.Data): the cards each player wrote down, their favourites, and the shared shelf. */
+    public static final Migrations<CompoundTag> CATALOGUE = Versioned.nbt("catalogue")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -194,7 +209,21 @@ public final class SaveFormats {
             .step(1, tag -> tag)
             .step(2, SaveFormats::realmsMemories)
             .step(3, SaveFormats::realmsMinds)
+            .step(4, SaveFormats::realmsPactBars)
+            .step(5, SaveFormats::realmsYoung)
             .build();
+
+    /**
+     * v4 (deals and demands): a pact's number was lots sold toward a star ({@code 30} bought one); it is now a bar that
+     * fills a little each day, in hundredths. What was sold carries over as that share of the bar, full at most.
+     */
+    static CompoundTag realmsPactBars(CompoundTag in) {
+        CompoundTag pacts = in.getCompound("Pacts"), out = new CompoundTag();
+        for (String k : pacts.getAllKeys())
+            out.putInt(k, (int) Math.max(0, Math.min(10000, Math.round(pacts.getInt(k) * 10000.0 / dev.primordia.core.voyage.EmpireRules.LOTS_FOR_STAR))));
+        if (in.contains("Pacts")) in.put("Pacts", out);
+        return in;
+    }
 
     /**
      * v3 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
@@ -217,6 +246,11 @@ public final class SaveFormats {
      * step changes nothing.
      */
     static CompoundTag realmsMinds(CompoundTag in) {
+        return in;
+    }
+
+    /** v6 (Monoliths): optional {@code Young}, the empires that began in this world. An older world has none, so the step changes nothing. */
+    static CompoundTag realmsYoung(CompoundTag in) {
         return in;
     }
 
@@ -257,6 +291,8 @@ public final class SaveFormats {
             .step(7, SaveFormats::voyageTints)
             .step(8, SaveFormats::voyageCrippled)
             .step(9, SaveFormats::voyageRelics)
+            .step(10, SaveFormats::voyageWater)
+            .step(11, SaveFormats::voyageRooms)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -365,6 +401,44 @@ public final class SaveFormats {
         return in;
     }
 
+    /**
+     * v11 (water): a planet's gauges gain water, now and where it began. It starts at its best and the record is marked
+     * not {@code Wet}, so that the first look at the planet, which knows what kind of planet it is, gives it its own water
+     * without taking a level from it ({@code Climate.watered}). {@code Owed}, {@code Marks} and {@code Marked} are what
+     * fighting has done to the gauges: what waits, each team's day, and the last dawn's.
+     */
+    /**
+     * v12 (interiors brief R1): each ship's inside keeps lockers, a larder and a log of changes ({@code Rooms}, by plot), lockers
+     * taken back wait for their players ({@code Returns}), and
+     * its crew rights gain who may furnish it and berth crew. Older saves have none of either: no rooms kept, and furnishing
+     * and crew for the owner's team, which is what a missing right reads as.
+     */
+    static CompoundTag voyageRooms(CompoundTag in) {
+        if (!in.contains("Rooms")) in.put("Rooms", new net.minecraft.nbt.ListTag());
+        if (!in.contains("Returns")) in.put("Returns", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    static CompoundTag voyageWater(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            int[] g = c.getIntArray("Gauges");
+            if (g.length == 4) c.putIntArray("Gauges", new int[]{g[0], g[1], 50, g[2], g[3], 50});
+            c.putBoolean("Wet", false);
+            c.put("Owed", doubles(new double[3]));
+            c.put("Marks", new net.minecraft.nbt.ListTag());
+            c.putIntArray("Marked", new int[3]);
+        }
+        return in;
+    }
+
+    /** Numbers as a list, which is how the game's own data keeps doubles. */
+    public static net.minecraft.nbt.ListTag doubles(double[] of) {
+        net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+        for (double d : of) out.add(net.minecraft.nbt.DoubleTag.valueOf(d));
+        return out;
+    }
+
     /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
     static CompoundTag voyageTints(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
@@ -465,11 +539,122 @@ public final class SaveFormats {
      * v3 (land forms): a recipe's {@code land} may carry {@code form} (a rift, a basin...). A recipe without one is plain
      * ground, as before. Nothing changes on disk: the version is there so that a release from before forms warns before
      * it saves a v3 file, which would drop the form and make the planet's new chunks plain beside the ones already made.
+     * v4 (life in grades): a character's {@code grade}, {@code giant} and {@code ecology} now decide what lives on the
+     * planet. Until v4 they were dealt and saved but read by nothing, so a kept planet has been fair and plain with no
+     * giant, and the step takes the three out for it to stay so.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .step(1, Versioned.introduced())
             .step(2, Versioned.introduced())
+            .step(3, SaveFormats::planetsKeepTheirLife)
+            .build();
+
+    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps and city world's cities, by planet (0.31.x, P5-a). Version 3 may hold cities (P6-a), which an older one would drop. */
+    public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
+            .step(0, Versioned.introduced())
+            .step(1, SaveFormats::campsRememberByKind)
+            .step(2, Versioned.introduced())
+            .step(3, SaveFormats::monolithsAtWork)
+            .build();
+
+    /** v4 (Monoliths): {@code uplift} says which camp or city a Monolith raises, where it stands and how far it is. Nothing ever wrote the shape from before. */
+    static CompoundTag monolithsAtWork(CompoundTag in) {
+        CompoundTag peoples = in.getCompound("peoples");
+        for (String planet : peoples.getAllKeys()) {
+            CompoundTag none = new CompoundTag();
+            none.putString("team", "");
+            none.putInt("camp", -1);
+            none.putInt("city", -1);
+            for (String zero : new String[]{"x", "y", "z", "dawns"}) none.putInt(zero, 0);
+            none.putBoolean("done", false);
+            none.putInt("away", 0);
+            none.putString("lapsed", "");
+            peoples.getCompound(planet).put("uplift", none);
+        }
+        return in;
+    }
+
+    /**
+     * P5-b: a camp keeps one memory a kind for each team, as brief G's engine does, where P5-a kept a list of events.
+     * Events of a kind are summed into one, and {@code weight} becomes {@code value}.
+     */
+    static CompoundTag campsRememberByKind(CompoundTag in) {
+        CompoundTag peoples = in.getCompound("peoples");
+        for (String planet : peoples.getAllKeys()) {
+            CompoundTag people = peoples.getCompound(planet);
+            // Nobody is uplifting a people yet.
+            if (!people.contains("uplift")) {
+                CompoundTag up = new CompoundTag();
+                up.putString("team", "");
+                up.putLong("day", -1);
+                people.put("uplift", up);
+            }
+            net.minecraft.nbt.ListTag camps = people.getList("camps", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (net.minecraft.nbt.Tag ct : camps) {
+                if (!(ct instanceof CompoundTag camp)) continue;
+                // No young counted apart, no harm, and no need yet.
+                if (!camp.contains("life")) {
+                    CompoundTag need = new CompoundTag();
+                    need.putString("kind", "NONE");
+                    need.putLong("since", 0);
+                    need.putInt("other", -1);
+                    need.putString("item", "");
+                    need.putInt("progress", 0);
+                    need.putLong("met_day", -1);
+                    need.put("paid", new net.minecraft.nbt.ListTag());
+                    CompoundTag life = new CompoundTag();
+                    life.putInt("young", 0);
+                    life.putInt("harm", 0);
+                    life.put("need", need);
+                    camp.put("life", life);
+                }
+                if (!camp.contains("teams", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
+                CompoundTag memories = camp.getCompound("teams").getCompound("memories");
+                for (String team : memories.getAllKeys()) {
+                    java.util.Map<String, CompoundTag> byKind = new java.util.LinkedHashMap<>();
+                    for (net.minecraft.nbt.Tag mt : memories.getList(team, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                        if (!(mt instanceof CompoundTag m)) continue;
+                        String kind = m.getString("kind");
+                        double value = m.contains("value") ? m.getDouble("value") : m.getInt("weight");
+                        CompoundTag into = byKind.computeIfAbsent(kind, k -> {
+                            CompoundTag t = new CompoundTag();
+                            t.putString("kind", k);
+                            t.putDouble("value", 0);
+                            t.putLong("day", 0);
+                            t.putInt("times", 1);
+                            t.putString("by", "");
+                            return t;
+                        });
+                        into.putDouble("value", into.getDouble("value") + value);
+                        into.putLong("day", Math.max(into.getLong("day"), m.getLong("day")));
+                    }
+                    net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+                    for (CompoundTag t : byKind.values()) {
+                        // Within the kind's caps, as the engine keeps it.
+                        var row = dev.primordia.core.galaxy.people.PeopleMemory.row(t.getString("kind"));
+                        t.putDouble("value", Math.max(row.min(), Math.min(row.max(), t.getDouble("value"))));
+                        if (t.getDouble("value") != 0) out.add(t);
+                    }
+                    memories.put(team, out);
+                }
+            }
+        }
+        return in;
+    }
+
+    static CompoundTag planetsKeepTheirLife(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("planets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag planet) || !planet.contains("character", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
+            CompoundTag character = planet.getCompound("character");
+            for (String unread : java.util.List.of("grade", "giant", "ecology")) character.remove(unread);
+        }
+        return in;
+    }
+
+    /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
+    public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
+            .step(0, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */

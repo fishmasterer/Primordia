@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'deck', 'first', 'release', 'paint', 'walk'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'deck', 'first', 'release', 'paint', 'walk'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -228,6 +228,13 @@ tasks.register('starshipTests', JavaExec) {
     mainClass = 'dev.primordia.core.StarshipTests'
 }
 tasks.named('check') { dependsOn 'starshipTests' }
+tasks.register('pieceLookTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the line read while looking at a piece of a ship\'s rooms.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PieceLookTests'
+}
+tasks.named('check') { dependsOn 'pieceLookTests' }
 tasks.register('shipFightTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free ship fight tests: the money drop, and later the ship mind, aimed fire and adrift.'
@@ -277,6 +284,13 @@ tasks.register('talkTests', JavaExec) {
     mainClass = 'dev.primordia.core.TalkTests'
 }
 tasks.named('check') { dependsOn 'talkTests' }
+tasks.register('dealTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the comm screen deals: prices, the alliance roll, offers and the pact cap.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DealTests'
+}
+tasks.named('check') { dependsOn 'dealTests' }
 tasks.register('memoryTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of standing made of memories: caps, repeats, fading, peace and old worlds.'
@@ -327,6 +341,13 @@ tasks.register('characterTests', JavaExec) {
     mainClass = 'dev.primordia.core.galaxy.PlanetCharacterTests'
 }
 tasks.named('check') { dependsOn 'characterTests' }
+tasks.register('planetLifeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of life in grades, the odd ecologies and the roaming giant.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.wild.PlanetLifeTests'
+}
+tasks.named('check') { dependsOn 'planetLifeTests' }
 tasks.register('planetSkyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet sky tests: time of day, sleeping, night light, sun, moons, rings and giants.'
@@ -341,6 +362,20 @@ tasks.register('planetVarietyTest', JavaExec) {
     mainClass = 'dev.primordia.core.PlanetVarietyTest'
 }
 tasks.named('check') { dependsOn 'planetVarietyTest' }
+tasks.register('peopleCityTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet city tests: founding, moods, trade, wars, a city changing hands, and the way to space.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.people.PlanetCityTests'
+}
+tasks.named('check') { dependsOn 'peopleCityTests' }
+tasks.register('peopleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet people tests: the camp record, dawns, raids, the floor, first meetings and catch-up.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.people.PlanetPeopleTests'
+}
+tasks.named('check') { dependsOn 'peopleTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'
@@ -418,6 +453,27 @@ tasks.register('influenceTests', JavaExec) {
     mainClass = 'dev.primordia.core.InfluenceTests'
 }
 tasks.named('check') { dependsOn 'influenceTests' }
+tasks.register('adventureTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free adventure tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.AdventureTests'
+}
+tasks.named('check') { dependsOn 'adventureTests' }
+tasks.register('gearTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free captain\'s gear tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GearTests'
+}
+tasks.named('check') { dependsOn 'gearTests' }
+tasks.register('catalogueTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free journal Catalogue tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CatalogueTests'
+}
+tasks.named('check') { dependsOn 'catalogueTests' }
 tasks.register('jobTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free job system tests.'

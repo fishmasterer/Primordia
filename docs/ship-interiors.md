@@ -47,6 +47,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Docking Hatch | docking collar | go over to the ship you are docked to |
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
 | Reactor Core, lamps | | look at |
+| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid |
 
 The walls have a dark skirting and cornice, the ceilings are dark, and the deck differs by the kind of room: cockpit, cabin and pen,
 hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the textures and models. Ships from before this get the new
@@ -65,6 +66,57 @@ rooms as they are.
 
 Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
 
+### Rooms to live aboard
+
+A cabin's module file may name a `room` (`RoomKind`, interiors brief R1). Each room is a cabin with one fixed piece at the middle
+of its back wall, facing in; the rest of the cell is free for the player. A room works only when it can be walked to from the
+bay door, and each kind is capped for each ship, so stacking rooms gives nothing. Over the cap is a flight check error; a room
+nobody can walk to is a warning ("does nothing until it is joined"). The Crew number in the Shipyard says what each room does.
+Neighbouring rooms of different kinds have a doorway between them, as any two kinds do. Old ships have none and fly as before.
+
+| Room | Cap | Opens | Pieces | What it does |
+| --- | --- | --- | --- | --- |
+| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for crew. The Ship's Nest says the ship's name and where it is; it becomes the ship's home with crew later |
+| Bunk room | 2 | the pad | two bunks | 2 bunks for crew each |
+| Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
+| Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
+| Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
+| Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. Its screen shows your health and the rule |
+| Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen reads the drive's spool, the energy and the hull. It makes no energy and adds no reach |
+
+Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
+Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
+
+| Spore | Ours | Differences |
+| --- | --- | --- |
+| No ship interior: the ship is one object with an inventory | rooms that each serve one of Spore's loops | a room informs, carries, mends or seats; it never acts at a distance, and never does a loop for the player |
+| Nothing mends a ship in flight but a Repair pack (`cSPEnergyRepairToolStrategy`) | the Workshop mends 1% for an iron ingot every 3 seconds, only after 30 seconds unhit, never past 60% and never a crippled ship | a slow patch after a scrape; a dock is still the only way back from a beating |
+| No food aboard | the Galley's 20% | a small comfort for living aboard; the crew's meals come with the Ship's Nest |
+
+### Who may furnish, and storage aboard
+
+The crew screen in the Shipyard (`ShipCrewScreen`) sets four rights for each ship, each Only me, Team or Named. The owner always
+may do all four.
+
+| Right | At first | What it lets someone do |
+| --- | --- | --- |
+| Fly | only me | sit at the helm and fly |
+| Rebuild | only me | change the ship in the Shipyard |
+| Furnish | team | place and break in the rooms' free space, open chests placed there, open a Locker, use the Larder |
+| Crew | team | berth creatures of their own aboard and set the crew's jobs (comes with the crew, brief R3) |
+
+Ships from before these rights were saved get Team for Furnish and Crew. **Lock furnishing** turns furnishing off for everyone
+but the owner, whatever Furnish says. Someone without the right who tries is told so once for each ship. The last 200 blocks placed
+or broken aboard are kept with the ship (who, what, when) for the ship's tab that comes later.
+
+- **Locker** (crafted from a chest in a ring of iron): every player has 18 slots of their own on each ship, the same in every
+  Locker of it, kept with the ship and not in the block. Nobody sees or takes another's. Placed outside a ship it is only furniture.
+- **Larder**: the Galley's Larder keeps 9 slots of food for the ship; anything else put in comes back on closing.
+- A ship isn't scrapped while a Locker or the Larder holds anything, as it isn't while blocks are left aboard.
+- When the Furnish right is taken from someone, their locker comes back to their pockets if they are aboard, or else lies at the
+  owner's feet (at the pad, where rights are changed) with their name on it, for them alone to pick up. It doesn't despawn.
+- Ship goods (spice, job freight, relics) live in the Hold or in pockets only: a chest or Locker aboard hands them back on closing.
+
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Sneaking in a seat high up does the same. Whoever may board may go in, also when every seat is taken.
@@ -74,6 +126,17 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
 
 ## How it feels to be aboard
+
+- **What Use does, on the look card.** Looking at a piece of a ship's rooms puts one line under its name on the look
+  card: what Use does there, with the key (`PieceHints` for the words, `PieceLook` for the client side). A seat set
+  before a Helm, Dashboard or Engine Console reads as that station. Pieces where Use does nothing stay quiet.
+- **The Gunner's Desk has a display like the cockpit's.** It is a panel as the Helm is (`Interiors.PanelBlock`, drawn by
+  `PanelRenderer.guns`): a sight with the ships near this one, nose up, how far off the nearest is, and the hull.
+  It reads what the client already has of the ride, so nothing new is sent.
+- **The Larder shows its food on its door.** A smaller display of the same kind, flat in the door: how many slots are in
+  use, the four foods there are most of, and a bar of how full it is. The server tells each player inside a ship what
+  that ship's Larder holds (`LarderShown`, packet `ship_larder`): names and counts only (`LarderShelf`), to those inside
+  that ship, checked once a second and sent only when it has changed.
 
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 
@@ -132,13 +195,45 @@ page depends on it, and nothing of it is saved.
   presses the key (O), the other presses it within 30 seconds to agree. A ship with nobody at the helm can be docked to by
   someone its owner lets fly it.
 - Each pilot must be allowed aboard the other's ship, and whoever uses the hatch aboard the one they go to. There is no
-  boarding by force.
+  boarding by force between players' ships: only an adrift AI ship is ever boarded (below).
 - Neither ship moves, warps, hops or is refitted while docked. A tube is drawn between the collars, for looks: you cross by
   the hatch inside.
 - Either pilot undocks with the same key. It also happens by itself when one ship is gone, in the dry dock or farther off.
 - Nothing of it is saved. After a restart the ships are apart, and a guest leaves the ship they are in by its bay door.
 
 ![Two ships docked](ship-docked.png)
+
+### Boarding an adrift AI ship (boarding brief B2, step 1)
+
+`Boarding` (memory-only, beside the ship entity). An AI ship that is adrift (`docs/shipyard.md`, "Adrift and terms") can
+be boarded by the team that holds its claim. Hold use on it: 6 seconds at its bay door once it has settled on the ground,
+8 seconds by hand in the Deep or the air, or 4 seconds by collar (below). The action bar counts it up, and letting go starts it again. Then its rooms are
+drawn from its design by the same `Rooms.of`, in a plot of their own flagged **hostile**, from a range of plots players'
+ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes in by using the ship too.
+
+- A player's ship, crippled or not, is never boarded, and its plot is never hostile. The flag is set only on a boarding's
+  plot, and nothing in it is in the saved plots.
+- While a boarding is on, nobody can hit the prize and its adrift clock waits. No player can hurt the ship of a pilot who is
+  inside a prize.
+- The party: 4 players in a class A ship, 6 in B, 8 in C, all of the team that opened it. Another team can't come in.
+- Companions cross with their boarder: up to 2 of theirs that travel with them and are within 16 blocks, 4 in the whole
+  party. One too big for a doorway (2 wide, 3 high) stays behind, and the boarder is told. Berthed crew never cross.
+  Companions go back out with their owner, and when the boarding ends every one is brought out, as it is (a downed one
+  stays downed); none is ever cleared away. One that loads into a prize's rooms with no boarding open (after a crash, or
+  an owner who left some other way) is sent to its owner, else where they came in, else spawn. A companion left outside
+  never teleports in after its owner.
+- Aboard a prize nobody places or breaks a block and nothing opens. Players never hurt players there.
+- A boarder who would fall is thrown out at half health, with all they carry: into their own ship's rooms if it is near,
+  else where they came in. Each may go back once. Logging out puts them out too.
+- Its door leads back out. With nobody of the party inside for 10 seconds, or after 10 minutes, the boarding is repelled:
+  the ship mends and gets away, and that team can't board it again. Its plot is cleared a minute later, and at once when
+  the server stops. At most 4 boardings are on at once (server option `boardings`); another prize's hatch is sealed.
+- **By collar.** A pilot whose ship has a docking collar holds within 10 blocks of an adrift prize, at under a fifth of its
+  speed, for 4 seconds: the collar joins the prize's door (AI ships have no collar of their own). Its crew cross by their own
+  hatch and come back the same way. If the ship goes, the collar breaks and those aboard leave by the prize's door.
+- As the server starts, any boarding plot a stop it didn't live through left drawn is cleared, so no walkable prize outlasts
+  its boarding.
+- Step 1 has no crew: the rooms are empty. Crew, the captain and taking the ship come in the next steps.
 
 ## When things go wrong
 

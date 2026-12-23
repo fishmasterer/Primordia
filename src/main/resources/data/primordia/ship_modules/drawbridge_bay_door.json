@@ -1,0 +1,28 @@
+{
+  "kind": "bay_door",
+  "name": "Drawbridge bay door",
+  "description": "A door on chains. The plain way in.",
+  "class": "A",
+  "mass": 10,
+  "gives": {"hull": 10},
+  "cost": {"minecraft:iron_ingot": 3, "minecraft:copper_ingot": 1},
+  "join": ["back", "front", "left", "up", "down"],
+  "open": "right",
+  "skin": {"hull": "D8CFC0", "trim": "7A5638", "engine": "4A4038", "glow": "FFC87A"},
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 14, 15.0, 14.5, "trim"],
+    [15.5, 2, 3, 16, 12.5, 13, "engine"],
+    [16, 0.5, 3.5, 28.3, 1.6, 12.5, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.6, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [15.5, 12.5, 2, 16.6, 13.6, 14, "trim"],
+    [16, 9, 3.2, 16.4, 12.4, 3.8, "trim"],
+    [16, 9, 12.2, 16.4, 12.4, 12.8, "trim"]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]}
+  ]
+}

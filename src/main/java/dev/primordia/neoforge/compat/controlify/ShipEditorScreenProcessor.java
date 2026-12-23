@@ -69,7 +69,7 @@ final class ShipEditorScreenProcessor extends ScreenProcessor<ShipEditorScreen> 
             }
             return true;
         }
-        if (dy != 0 && screen.padRow(dy)) {
+        if (dy != 0 && screen.padRow(dy) || dx != 0 && screen.padMark(dx)) {
             steps.onNavigate();
             playFocusChangeSound();
             return true;

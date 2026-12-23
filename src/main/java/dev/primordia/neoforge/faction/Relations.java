@@ -70,8 +70,13 @@ public final class Relations {
     }
 
     public static RelationLedger.StanceResult setStance(MinecraftServer server, Side a, Side b, Stance stance) {
+        return setStance(server, a, b, stance, false);
+    }
+
+    /** As above; {@code agreed} lets a stance the other side has already said yes to past the meter's bands. */
+    public static RelationLedger.StanceResult setStance(MinecraftServer server, Side a, Side b, Stance stance, boolean agreed) {
         RelationsData d = data(server);
-        RelationLedger.StanceResult r = d.ledger.setStance(a, b, stance, now(server));
+        RelationLedger.StanceResult r = d.ledger.setStance(a, b, stance, now(server), agreed);
         if (r == RelationLedger.StanceResult.CHANGED) d.setDirty();
         return r;
     }

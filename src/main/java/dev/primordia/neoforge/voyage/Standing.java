@@ -201,8 +201,12 @@ public final class Standing {
      * to standing is a memory, recorded by whoever changed it.
      */
     static RelationLedger.StanceResult setStance(MinecraftServer server, UUID town, String empireId, Stance to) {
+        return setStance(server, town, empireId, to, false);
+    }
+
+    static RelationLedger.StanceResult setStance(MinecraftServer server, UUID town, String empireId, Stance to, boolean agreed) {
         Memories.Bond b = bond(server, town, empireId);
-        RelationLedger.StanceResult res = Relations.setStance(server, Side.town(town), Empire.side(empireId), to);
+        RelationLedger.StanceResult res = Relations.setStance(server, Side.town(town), Empire.side(empireId), to, agreed);
         if (res == RelationLedger.StanceResult.CHANGED) sync(server, town, empireId, b);
         return res;
     }
@@ -227,6 +231,7 @@ public final class Standing {
         // A war's warnings and demands end with it: the next war needs fresh ones.
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         if (d.marks.remove(Talks.mark("demand", town, empireId)) != null | d.marks.remove(Talks.mark("warn", town, empireId)) != null) d.setDirty();
+        EmpireDeals.peace(server, town, empireId);
         Memories.Bond b = bond(server, town, empireId);
         Memories.peace(b.memories, EmpireDeeds.WAS_AT_WAR, row(EmpireDeeds.WAS_AT_WAR, e), WorldClock.day(server),
                 nature(e) + b.fitOr0(), dev.primordia.core.faction.RelationRules.PEACE_MIN);
@@ -374,6 +379,12 @@ public final class Standing {
 
     public static Map<String, Memory> forTestsMemories(MinecraftServer server, UUID town, String empireId) {
         return Map.copyOf(bond(server, town, empireId).memories);
+    }
+
+    public static void forTestsForgetMemories(MinecraftServer server, UUID town, String empireId) {
+        Memories.Bond b = bond(server, town, empireId);
+        b.memories.clear();
+        EmpireRealms.Data.get(server).setDirty();
     }
 
     public static int forTestsTotal(MinecraftServer server, UUID town, String empireId) {

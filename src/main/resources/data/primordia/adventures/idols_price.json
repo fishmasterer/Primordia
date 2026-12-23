@@ -1,0 +1,25 @@
+{
+  "name": "The Idol's Price",
+  "text": "The head in the ground is said to answer anyone who stands before it long enough, and to send something after them.",
+  "site": "idol",
+  "relic": true,
+  "dna": 110,
+  "pay": 32,
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "defend",
+      "who": "the idol",
+      "seconds": 60,
+      "foes": 2,
+      "strength": 45
+    },
+    {
+      "act": "defeat",
+      "who": "the Answer",
+      "foes": 0
+    }
+  ]
+}

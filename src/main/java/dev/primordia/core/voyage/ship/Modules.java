@@ -24,18 +24,26 @@ public final class Modules {
 
     private static final String NAMESPACE = "primordia:";
 
-    /** The mod's own module files, in the order the Shipyard lists them. */
-    public static final List<String> BUNDLED = List.of("cockpit", "cab", "bridge", "cabin", "bay_door", "hold", "deep_hold", "pen",
+    /** The mod's own modules that aren't marks of a line. */
+    private static final List<String> OWN = List.of("cockpit", "cab", "bridge", "cabin", "bay_door", "hold", "deep_hold", "pen",
             "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "ember_engine", "twin_ember",
             "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
-            "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight",
+            "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight", "turret",
             "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station", "docking_collar",
+            // rooms to live aboard (RoomKind)
+            "quarters", "bunk_room", "galley", "workshop", "gunnery", "sick_bay", "engine_room",
             // the makers' lines (Makers)
             "exchange_hold", "exchange_deep_hold", "exchange_great_hold", "exchange_ember_engine", "exchange_gale_engine",
             "ascendancy_hardpoint", "ascendancy_plating", "ascendancy_plate", "ascendancy_cockpit", "ascendancy_heavy_gear",
             "choir_ward_shield", "choir_tank", "choir_light_tank", "choir_long_tank", "choir_cabin",
             "tessellate_reactor", "tessellate_twin_reactor", "tessellate_great_reactor", "tessellate_truss", "tessellate_landing_gear",
             "gloam_hold", "gloam_ember_engine", "gloam_reactor", "gloam_ward_shield", "gloam_plating", "gloam_tank");
+
+    /** The marks of every line ({@link Lines}), a line's from its first to its last. {@code tools/ship-parts/make.py} writes them and this list of them. */
+    private static final String LINES = "/primordia/ship_lines.txt";
+
+    /** The mod's own module files, in the order the Shipyard lists them. */
+    public static final List<String> BUNDLED = java.util.stream.Stream.concat(OWN.stream(), marks().stream()).toList();
 
     public static final ContentRegistry<ModuleVariant> REGISTRY = new ContentRegistry<>("ship_modules");
     private static final AtomicInteger VERSION = new AtomicInteger();
@@ -45,10 +53,31 @@ public final class Modules {
         REGISTRY.onChange(r -> VERSION.incrementAndGet());
     }
 
+    private static List<String> marks() {
+        try (InputStream in = Modules.class.getResourceAsStream(LINES)) {
+            if (in == null) throw new IllegalStateException("No list of the ship modules' lines");
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().map(String::strip).filter(s -> !s.isEmpty() && !s.startsWith("#")).toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static ModuleVariant bundled(String id) {
+        return ModuleVariant.read(file(id));
+    }
+
+    /**
+     * Whether a file's text is the very one the mod comes with. A client has that one already, so it isn't sent: hundreds of
+     * modules would make the message every joining player gets too big.
+     */
+    public static boolean isBundled(String id, String text) {
+        return BUNDLED.contains(shortId(id)) && file(shortId(id)).toString().equals(text);
+    }
+
+    private static com.google.gson.JsonElement file(String id) {
         try (InputStream in = Modules.class.getResourceAsStream("/data/primordia/ship_modules/" + id + ".json")) {
             if (in == null) throw new IllegalStateException("No ship module file for " + id);
-            return ModuleVariant.read(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

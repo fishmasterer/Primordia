@@ -359,7 +359,11 @@ public final class RuntimePlanets {
     private static void file(MinecraftServer server, PlanetId id, Then then) {
         if (then == Then.KEEP) return;
         Path folder = DimensionType.getStorageFolder(key(id), server.getWorldPath(LevelResource.ROOT));
-        if (then == Then.DROP) RuntimePlanetData.KIND.get(server).remove(id);
+        if (then == Then.DROP) {
+            RuntimePlanetData.KIND.get(server).remove(id);
+            Seas.forget(server, id.dimension());
+            dev.primordia.neoforge.voyage.Adventures.forget(server, id.dimension());
+        }
         Set<Long> claimed = claimed(server, id);
         RegionStorageInfo info = new RegionStorageInfo(server.storageSource.getLevelId(), key(id), "chunk");
         if (then == Then.PRUNE) prunedOn.get().put(id, WorldClock.day(server));

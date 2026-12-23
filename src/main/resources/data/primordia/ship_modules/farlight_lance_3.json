@@ -1,0 +1,24 @@
+{
+  "kind": "hardpoint",
+  "name": "Farlight lance",
+  "description": "Hold attack to burn with one strong ray. Reaches farther than other lasers, a little weaker.",
+  "class": "B",
+  "mass": 17,
+  "line": "farlight_lance",
+  "power": 2,
+  "gives": {"hull": 3, "belt": 1},
+  "gun": {"tool": "beam", "energy": 8, "cooldown": 16, "range": 20, "damage": 7.6},
+  "cost": {"minecraft:iron_ingot": 16, "minecraft:diamond": 1, "minecraft:amethyst_shard": 12, "minecraft:redstone": 12},
+  "unlock": "rank4",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "F0F0F4", "trim": "5A7AC8", "engine": "444C62", "glow": "8AB8FF"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [4.0, 4, 0.5, 12.0, 10, 11, "hull"],
+    [3.0, 5.5, 1.5, 13.0, 8.5, 9, "trim"],
+    [6.55, 5.55, 9, 9.45, 8.45, 16.1, "glass", "gun"],
+    [7.5, 6.5, 9, 8.5, 7.5, 15.7, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [5.65, 4.65, 11.5, 10.35, 9.35, 12.7, "trim", "gun"]
+  ]
+}

@@ -105,6 +105,15 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> BAY = Voyage.BLOCKS.register("ship_bay", () -> new PieceBlock(Rooms.Piece.BAY, shell()));
 
     public static final DeferredBlock<PieceBlock> HATCH = Voyage.BLOCKS.register("ship_hatch", () -> new PieceBlock(Rooms.Piece.HATCH, shell().lightLevel(s -> 5)));
+    /** The rooms' pieces ({@link dev.primordia.core.voyage.ship.RoomKind}): each looks into its room from the back wall. */
+    public static final DeferredBlock<PieceBlock> NEST = Voyage.BLOCKS.register("ship_nest", () -> new FurnitureBlock(Rooms.Piece.NEST, shell().noOcclusion().lightLevel(s -> 7), 1, 0, 2, 15, 14, 14));
+    public static final DeferredBlock<PieceBlock> BUNK = Voyage.BLOCKS.register("ship_bunk", () -> new FurnitureBlock(Rooms.Piece.BUNK, shell().sound(SoundType.WOOL).noOcclusion(), 0, 0, 0, 16, 9, 16));
+    public static final DeferredBlock<PieceBlock> LARDER = Voyage.BLOCKS.register("ship_larder", () -> new ScreenBlock(Rooms.Piece.LARDER, shell().noOcclusion(), 1, 0, 1, 15, 16, 15));
+    public static final DeferredBlock<PieceBlock> STOVE = Voyage.BLOCKS.register("ship_stove", () -> new FurnitureBlock(Rooms.Piece.STOVE, shell().noOcclusion().lightLevel(s -> 6), 1, 0, 1, 15, 14, 15));
+    public static final DeferredBlock<PieceBlock> BENCH = Voyage.BLOCKS.register("ship_bench", () -> new FurnitureBlock(Rooms.Piece.BENCH, shell().noOcclusion(), 0, 0, 1, 16, 14, 15));
+    public static final DeferredBlock<PieceBlock> GUN_DESK = Voyage.BLOCKS.register("ship_gun_desk", () -> new PanelBlock(Rooms.Piece.GUN_DESK, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> MEDIC = Voyage.BLOCKS.register("ship_medic", () -> new PanelBlock(Rooms.Piece.MEDIC, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> ENGINE_BOARD = Voyage.BLOCKS.register("ship_engine_board", () -> new PanelBlock(Rooms.Piece.ENGINE_BOARD, shell().noOcclusion().lightLevel(s -> 5)));
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
@@ -114,7 +123,7 @@ public final class Interiors {
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
-            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get()).build(null));
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get(), MEDIC.get(), ENGINE_BOARD.get()).build(null));
 
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
@@ -123,7 +132,10 @@ public final class Interiors {
             Map.entry(Rooms.Piece.DECK_ENGINE, DECK_ENGINE.get()), Map.entry(Rooms.Piece.DASH, DASH.get()), Map.entry(Rooms.Piece.SEAT, SEAT.get()),
             Map.entry(Rooms.Piece.LADDER, LADDER.get()), Map.entry(Rooms.Piece.DOOR, DOOR.get()), Map.entry(Rooms.Piece.DISPLAY, DISPLAY.get()),
             Map.entry(Rooms.Piece.HELM, HELM.get()), Map.entry(Rooms.Piece.CONSOLE, CONSOLE.get()), Map.entry(Rooms.Piece.BAY, BAY.get()),
-            Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()))));
+            Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()), Map.entry(Rooms.Piece.NEST, NEST.get()),
+            Map.entry(Rooms.Piece.BUNK, BUNK.get()), Map.entry(Rooms.Piece.LARDER, LARDER.get()), Map.entry(Rooms.Piece.STOVE, STOVE.get()),
+            Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()),
+            Map.entry(Rooms.Piece.MEDIC, MEDIC.get()), Map.entry(Rooms.Piece.ENGINE_BOARD, ENGINE_BOARD.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -170,10 +182,14 @@ public final class Interiors {
 
     static void register(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> clearLeftBoardings(e.getServer()));
+        Lockers.register();
         Docking.register();
+        Boarding.register();
         Rides.register();
         Outlook.register();
         Charted.register();
+        LarderShown.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
@@ -181,8 +197,25 @@ public final class Interiors {
         // The game sends every player the overworld's border, wherever they are.
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> border(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> border(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Lockers.welcome(p);
+        });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (is(e.getEntity().level()) && e.getEntity() instanceof Player && e.getSource().getEntity() instanceof Player by && by != e.getEntity()) e.setCanceled(true);
+        });
+        // A Galley aboard: food eaten inside fills a little more.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && is(p.level()) && galley(p)) {
+                var food = e.getItem().getFoodProperties(p);
+                if (food != null) {
+                    var f = p.getFoodData();
+                    f.setSaturation(Math.min(f.getFoodLevel(), f.getSaturationLevel() + food.saturation() * (float) dev.primordia.core.voyage.ship.RoomKind.GALLEY_FILLS));
+                }
+            }
+        });
+        // Ship goods (spice, job freight, relics) go in the hold or in pockets only: a chest aboard hands them back.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && is(p.level())) handBack(p, e.getContainer());
         });
         NeoForge.EVENT_BUS.addListener((PlayerSetSpawnEvent e) -> {
             if (e.getSpawnLevel() == KEY) e.setCanceled(true);
@@ -199,22 +232,79 @@ public final class Interiors {
         });
         // The shell stays whole even for a player in creative.
         NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
-            if (e.getLevel() instanceof Level l && is(l) && isShell(e.getState())) e.setCanceled(true);
+            if (!(e.getLevel() instanceof Level l) || !is(l)) return;
+            if (isShell(e.getState()) || Boarding.hostile(Rooms.plotAt(e.getPos().getX(), e.getPos().getZ()))) e.setCanceled(true); // nothing is broken aboard a prize
+            // Only whoever may furnish the ship breaks what is in its rooms (interiors brief R1).
+            else if (e.getPlayer() instanceof ServerPlayer p && !furnishes(p, e.getPos())) e.setCanceled(true);
+            else if (e.getPlayer() instanceof ServerPlayer p) note(p, e.getPos(), e.getState(), false);
         });
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
             if (!(e.getLevel() instanceof Level l) || !is(l)) return;
             BlockPos at = e.getPos();
-            if (l.getServer() != null && pieceAt(l.getServer(), at) == Rooms.Piece.FREE && !(e.getPlacedBlock().getBlock() instanceof TownHallBlock)) return;
+            if (Boarding.hostile(Rooms.plotAt(at.getX(), at.getZ()))) { // nothing is placed aboard a prize
+                e.setCanceled(true);
+                if (e.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.not_here");
+                return;
+            }
+            if (l.getServer() != null && pieceAt(l.getServer(), at) == Rooms.Piece.FREE && !(e.getPlacedBlock().getBlock() instanceof TownHallBlock)) {
+                if (!(e.getEntity() instanceof ServerPlayer p)) return;
+                if (furnishes(p, at)) {
+                    note(p, at, e.getPlacedBlock(), true);
+                    return;
+                }
+                e.setCanceled(true);
+                return;
+            }
             e.setCanceled(true);
             if (e.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.not_here");
         });
+        // What is placed in a ship's rooms opens only for whoever may furnish it: a guest opens no container.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
+            BlockState st = p.level().getBlockState(e.getPos());
+            if (Boarding.hostile(plotOf(p))) { // aboard a prize no item is used on anything: no eggs, frames, stands or blocks
+                e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+                if (!isShell(st)) e.setCanceled(true);
+                return;
+            }
+            if (isShell(st)) return; // the helm, seats and room pieces ask for themselves
+            boolean store = p.level().getBlockEntity(e.getPos()) != null, holding = !e.getItemStack().isEmpty();
+            if (!store && !holding) return; // a guest may still use a door or a button
+            if (furnishes(p, e.getPos())) return;
+            if (store) e.setCanceled(true);
+            else e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE); // places, pours and spawns nothing
+        });
+        // Nor buckets, frames, stands or carts: what isn't a block is guarded too.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
+            var it = e.getItemStack().getItem();
+            boolean pours = it instanceof net.minecraft.world.item.BucketItem || it instanceof net.minecraft.world.item.BoatItem || it instanceof net.minecraft.world.item.SpawnEggItem;
+            if (!(e.getEntity() instanceof ServerPlayer p) || !is(p.level())) return;
+            if (Boarding.hostile(plotOf(p)) && !(it.components().has(net.minecraft.core.component.DataComponents.FOOD))) e.setCanceled(true); // aboard a prize: eat, nothing else
+            else if (pours && !furnishes(p, p.blockPosition())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && guarded(p, e.getTarget())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && guarded(p, e.getTarget())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && guarded(p, e.getTarget())) e.setCanceled(true);
+        });
+    }
+
+    /** Whether a thing aboard (a frame, a stand, a cart, not a creature) is kept from someone who may not furnish. */
+    private static boolean guarded(ServerPlayer p, net.minecraft.world.entity.Entity target) {
+        if (!is(p.level())) return false;
+        if (target instanceof net.minecraft.world.entity.LivingEntity && !(target instanceof net.minecraft.world.entity.decoration.ArmorStand)) return false;
+        return !furnishes(p, target.blockPosition());
     }
 
     private static boolean isShell(BlockState s) {
         return PIECES.get().containsValue(s.getBlock());
     }
 
-    /** The last few insides worked out, by design. The same design always has the same one. */
+    /** The last few insides worked out, by the modules loaded and the design. The same design always has the same one while the modules are. */
     private static final ServerScoped<Map<String, Rooms.Shell>> shells = ServerScoped.of(() -> new java.util.LinkedHashMap<>(64, 0.75f, true) { // memory-only: worked out again
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Rooms.Shell> e) {
@@ -222,12 +312,14 @@ public final class Interiors {
         }
     });
 
-    private static Rooms.Shell shellOf(String design) {
-        return shells.get().computeIfAbsent(design, k -> Rooms.of(ShipLayout.decode(k).orElseGet(() -> ShipLayout.empty("?"))));
+    static Rooms.Shell shellOf(String design) {
+        return shells.get().computeIfAbsent(dev.primordia.core.voyage.ship.Modules.version() + " " + design, k -> Rooms.of(ShipLayout.decode(design).orElseGet(() -> ShipLayout.empty("?"))));
     }
 
     /** The rooms of a plot as they stand. */
     private static Rooms.Shell shellOf(MinecraftServer server, int plot) {
+        String prize = Boarding.design(plot);
+        if (prize != null) return shellOf(prize); // a boarding's: never in the saved plots
         Plot x = Voyage.Data.get(server).plots.get(plot);
         return shellOf(x == null ? "" : x.shape());
     }
@@ -258,7 +350,7 @@ public final class Interiors {
         return level != null && level.dimension() == KEY;
     }
 
-    private static ServerLevel level(MinecraftServer server) {
+    static ServerLevel level(MinecraftServer server) {
         return java.util.Objects.requireNonNull(server.getLevel(KEY), "The ships' insides aren't open");
     }
 
@@ -286,6 +378,7 @@ public final class Interiors {
 
     /** Whether the ship round someone inside is in this world: then it has to stay open. */
     public static boolean shipIn(ServerLevel level) {
+        if (Boarding.prizeIn(level)) return true; // a prize with its party inside it
         Voyage.Data d = null;
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
             int n = plotOf(p);
@@ -295,6 +388,11 @@ public final class Interiors {
             if (x != null && x.dim().equals(Voyage.dim(level)) && ship(d, n).isPresent()) return true;
         }
         return false;
+    }
+
+    /** The body of the ship round a plot, if it is out in the world and loaded. */
+    static Optional<ShipEntity> shipAt(MinecraftServer server, int plot) {
+        return ship(Voyage.Data.get(server), plot).flatMap(r -> Voyage.findBody(server, r));
     }
 
     /** The ship round a plot, if it is out in the world and whole. */
@@ -334,6 +432,7 @@ public final class Interiors {
             return false;
         }
         int plot = prepare(p.server, ship, rec.get());
+        Lockers.handBack(p.server, rec.get().owner(), plot); // whoever left the team since gets their locker back
         Docking.forget(p);
         // On foot they go on looking the way they did. From a seat they stand up behind it, or come in by the door if it has no room.
         boolean seated = p.isPassenger();
@@ -366,7 +465,7 @@ public final class Interiors {
     /** Gives a ship its plot if it has none yet and draws its rooms as they should be. Returns the plot. */
     static int prepare(MinecraftServer server, ShipEntity ship, ShipRecord r) {
         Voyage.Data d = Voyage.Data.get(server);
-        if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
+        if (r.plot() == 0) d.putShip(r = r.withPlot(d.lastPlot = dev.primordia.core.voyage.fight.BoardRules.nextShipPlot(d.lastPlot))); // never a boarding's plot
         seen(d, r.plot(), r.owner(), ship);
         draw(server, r.plot(), r.design());
         return r.plot();
@@ -496,13 +595,25 @@ public final class Interiors {
     static Optional<String> leftInside(MinecraftServer server, int plot) {
         if (plot == 0) return Optional.empty();
         if (anyone(server, plot)) return Optional.of("voyage.inside.someone");
+        if (Voyage.Data.get(server).rooms(plot).lockersHoldAnything()) return Optional.of("voyage.inside.lockers_full");
         return left(server, plot, free(server, plot), "voyage.inside.not_empty");
+    }
+
+    public static Optional<String> forTestsRefitRefusal(MinecraftServer server, int plot, ShipLayout to) {
+        return refitRefusal(server, plot, to);
+    }
+
+    public static Optional<String> forTestsLeftInside(MinecraftServer server, int plot) {
+        return leftInside(server, plot);
     }
 
     /** Why a ship can't be refitted to this yet: something of a player's stands where a room, or a way through, would go. */
     static Optional<String> refitRefusal(MinecraftServer server, int plot, ShipLayout to) {
         if (plot == 0) return Optional.empty();
         Rooms.Shell now = shellOf(to.encode());
+        RoomStore kept = Voyage.Data.get(server).rooms.get(plot);
+        if (kept != null && kept.larder().stream().anyMatch(st -> !st.isEmpty()) && !now.pieces().containsValue(Rooms.Piece.LARDER))
+            return Optional.of("voyage.inside.clear_larder"); // its food would have nowhere to be
         return left(server, plot, free(server, plot).stream().filter(s -> now.at(s.x(), s.y(), s.z()) != Rooms.Piece.FREE).toList(), "voyage.inside.clear_room");
     }
 
@@ -573,7 +684,7 @@ public final class Interiors {
 
     /** Why nobody can sit down in a seat of the ship from inside, as a message: this seat, or any free one with -1. */
     private static Optional<String> noSeat(ShipEntity ship, int seat) {
-        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) >= ship.stats().seats()
+        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) + ship.guests() >= ship.stats().seats()
                 || seat >= 0 && ship.getPassengers().stream().anyMatch(e -> ship.seatOf(e) == seat);
         return taken || ship.work() != null ? Optional.of(seat < 0 ? "voyage.inside.no_seat" : "voyage.inside.seat_taken") : Optional.empty();
     }
@@ -618,6 +729,10 @@ public final class Interiors {
     private static void second(ServerPlayer p) {
         int plot = plotOf(p);
         if (!is(p.level()) || !p.isAlive()) return;
+        if (dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot)) {
+            Boarding.inside(p, plot); // a prize's rooms: none of a player's ship's rules
+            return;
+        }
         Voyage.Data d = Voyage.Data.get(p.server);
         Optional<ShipRecord> r = ship(d, plot);
         if (r.isEmpty()) {
@@ -635,6 +750,17 @@ public final class Interiors {
         if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || drawn.get().add(plot)) draw(p.server, plot, r.get().design());
         Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
         if (!p.isSpectator() && (at == null || !at.open())) toDoor(p, plot);
+        if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
+            Voyage.findBody(p.server, r.get()).ifPresent(s -> workshop(p, s));
+        if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
+            Voyage.findBody(p.server, r.get()).ifPresent(s -> {
+                SickBays.tend(s, p);
+                // Creatures in the rooms mend too: once a second for the plot, whoever of its players comes first.
+                if (SickBays.firstThisSecond(p.server, plot))
+                    for (net.minecraft.world.entity.LivingEntity c : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, bounds(plot),
+                            c -> !(c instanceof Player) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)))
+                        SickBays.tend(s, c);
+            });
         sweep(p.serverLevel(), plot);
     }
 
@@ -655,9 +781,87 @@ public final class Interiors {
     }
 
     /** Everywhere a plot's rooms can be. */
-    private static AABB bounds(int plot) {
+    static AABB bounds(int plot) {
         Rooms.Corner c = Rooms.corner(plot);
         return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
+    }
+
+    // ---- boarding (B2) ----------------------------------------------------------------------------------------
+
+    /** Draws a boarding's rooms in its hostile plot from the prize's design. Nothing of it goes in the saved plots. */
+    static void drawHostile(MinecraftServer server, int plot, ShipLayout design) {
+        ServerLevel level = level(server);
+        clearPlot(server, plot);
+        Rooms.Shell now = shellOf(design.encode());
+        now.pieces().forEach((s, piece) -> {
+            Block want = PIECES.get().get(piece);
+            if (want == null) return;
+            BlockState as = want.defaultBlockState();
+            if (now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side) as = as.setValue(PanelBlock.FACING, net.minecraft.core.Direction.getNearest(side.x, 0, side.z));
+            level.setBlock(place(plot, s), as, QUIET);
+        });
+    }
+
+    /** Clears a plot to nothing, and takes away all but players in it. Only ever a boarding's. */
+    static void clearPlot(MinecraftServer server, int plot) {
+        if (!dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot) || Voyage.Data.get(server).plots.containsKey(plot))
+            throw new IllegalArgumentException("Only a boarding's plot is cleared, never a ship's: " + plot);
+        ServerLevel level = level(server);
+        Rooms.Corner c = Rooms.corner(plot);
+        for (int cx = c.x() >> 4; cx <= (c.x() + Rooms.WIDE - 1) >> 4; cx++)
+            for (int cz = c.z() >> 4; cz <= (c.z() + Rooms.LONG - 1) >> 4; cz++) {
+                LevelChunk chunk = level.getChunk(cx, cz);
+                boolean empty = true;
+                for (int y = c.y(); y < c.y() + Rooms.HIGH && empty; y += 16) empty = chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir();
+                if (empty) continue; // nothing drawn here: skip it
+                int x0 = Math.max(c.x(), cx << 4), x1 = Math.min(c.x() + Rooms.WIDE - 1, (cx << 4) + 15);
+                int z0 = Math.max(c.z(), cz << 4), z1 = Math.min(c.z() + Rooms.LONG - 1, (cz << 4) + 15);
+                for (BlockPos at : BlockPos.betweenClosed(x0, c.y(), z0, x1, c.y() + Rooms.HIGH - 1, z1))
+                    if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+            }
+        for (Entity e : level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player)
+                && !(e instanceof dev.primordia.neoforge.entity.CreatureEntity owned && owned.getOwnerUUID() != null))) e.discard(); // a companion is never cleared away
+    }
+
+    /**
+     * As the server starts: clears every boarding plot that a stop it didn't live through left drawn, so no walkable
+     * prize outlasts its boarding. Only plots whose region file is on disk are looked at.
+     */
+    static void clearLeftBoardings(MinecraftServer server) {
+        clearLeftBoardings(server, false);
+    }
+
+    /** As above; with {@code always}, every boarding plot not in use, whether a region file is there or not (tests). */
+    public static void clearLeftBoardings(MinecraftServer server, boolean always) {
+        java.nio.file.Path root = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(KEY, server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
+        for (int slot = 0; slot < 64; slot++) {
+            int plot = dev.primordia.core.voyage.fight.BoardRules.plot(slot);
+            Rooms.Corner c = Rooms.corner(plot);
+            boolean there = false;
+            for (int rx = c.x() >> 9; rx <= (c.x() + Rooms.WIDE - 1) >> 9 && !there; rx++)
+                for (int rz = c.z() >> 9; rz <= (c.z() + Rooms.LONG - 1) >> 9 && !there; rz++)
+                    there = java.nio.file.Files.exists(root.resolve("region").resolve("r." + rx + "." + rz + ".mca"));
+            if ((there || always) && !Boarding.hostile(plot) && !Voyage.Data.get(server).plots.containsKey(plot)) clearPlot(server, plot);
+        }
+    }
+
+    /** Puts a boarder in a prize's rooms, by its way in. */
+    static void toHostile(ServerPlayer p, int plot) {
+        toDoor(p, plot);
+    }
+
+    /** Draws a design's rooms in a boarding plot with no boarding, as a stop the server didn't live through leaves them. */
+    public static void forTestsDrawLeft(MinecraftServer server, int plot, ShipLayout design) {
+        drawHostile(server, plot, design);
+    }
+
+    /** Whether any block stands in a plot, for tests. */
+    public static boolean forTestsAnyBlock(MinecraftServer server, int plot) {
+        ServerLevel level = level(server);
+        Rooms.Corner c = Rooms.corner(plot);
+        for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
+            if (!level.getBlockState(at).isAir()) return true;
+        return false;
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
@@ -704,6 +908,12 @@ public final class Interiors {
     /** Someone clicked a piece. What takes them somewhere is a door, and the picture goes dark first; the rest happens at once. */
     private static void click(ServerPlayer p, Rooms.Piece piece) {
         int plot = plotOf(p);
+        if (Boarding.hostile(plot)) { // a prize's door leads back out; the rest of its pieces aren't ours (yet)
+            if (piece == Rooms.Piece.DOOR || piece == Rooms.Piece.HATCH) Boarding.leave(p, plot);
+            else Notify.bar(p, Notify.Tone.NOTE, "voyage.board.not_ours");
+            return;
+        }
+        if (piece == Rooms.Piece.HATCH && Boarding.throughHatch(p, plot)) return; // its collar is joined to a prize
         if (piece != Rooms.Piece.DOOR && piece != Rooms.Piece.HATCH && piece != Rooms.Piece.HELM && piece != Rooms.Piece.DASH && piece != Rooms.Piece.CONSOLE) {
             use(p, piece);
             return;
@@ -733,6 +943,8 @@ public final class Interiors {
      */
     private static Optional<Integer> seatFor(ServerPlayer p, ShipEntity ship, Rooms.Piece piece) {
         if (piece == Rooms.Piece.CONSOLE) return Optional.of(ship.stationSeat()).filter(s -> s > 0 && noSeat(ship, s).isEmpty());
+        if (piece == Rooms.Piece.GUN_DESK) return Optional.of(dev.primordia.core.voyage.BeltRules.GUNNER)
+                .filter(s -> s < ship.stats().seats() && s != ship.stationSeat() && noSeat(ship, s).isEmpty());
         boolean flies = Voyage.mayPilot(p) && Hangars.mayFly(p, ship) && noSeat(ship, 0).isEmpty();
         if (flies && piece == Rooms.Piece.HELM) return Optional.of(0);
         for (int seat = 1; seat < ship.stats().seats(); seat++) if (seat != ship.stationSeat() && noSeat(ship, seat).isEmpty()) return Optional.of(seat);
@@ -756,11 +968,23 @@ public final class Interiors {
         }
         switch (piece) {
             case DISPLAY -> Notify.bar(p, Notify.Tone.NOTE, where(ship).key(), where(ship).place());
+            // The Ship's Nest opens nothing until the crew can live aboard: for now it says what the ship is and where.
+            case NEST -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.nest", ship.getName().getString(), where(ship).place());
+            case BUNK -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.bunk", ship.stats().bunks());
+            case LARDER -> {
+                if (furnishes(p, p.blockPosition())) Lockers.openLarder(p, plot);
+            }
+            case STOVE -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.galley", Math.round(dev.primordia.core.voyage.ship.RoomKind.GALLEY_FILLS * 100));
+            case BENCH -> bench(p, plot);
+            case MEDIC -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY) ? "voyage.inside.sick_bay" : "voyage.inside.room_cut",
+                    dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS, dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS);
+            case ENGINE_BOARD -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM) ? "voyage.inside.engine_room" : "voyage.inside.room_cut",
+                    dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS);
             case BAY -> {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             }
-            case HELM, DASH, CONSOLE -> {
+            case HELM, DASH, CONSOLE, GUN_DESK -> {
                 Optional<Integer> seat = seatFor(p, ship, piece);
                 if (seat.isPresent()) {
                     // Whoever wanted the helm hears who has it.
@@ -769,12 +993,134 @@ public final class Interiors {
                     toSeat(p, ship, seat.get());
                     return;
                 }
-                int wanted = piece == Rooms.Piece.CONSOLE ? ship.stationSeat() : 0;
+                int wanted = piece == Rooms.Piece.CONSOLE ? ship.stationSeat() : piece == Rooms.Piece.GUN_DESK ? dev.primordia.core.voyage.BeltRules.GUNNER : 0;
                 String who = ship.getPassengers().stream().filter(e -> ship.seatOf(e) == wanted).findFirst().map(e -> e.getName().getString()).orElse(null);
-                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.CONSOLE ? "voyage.inside.has_station" : "voyage.inside.has_helm", who);
+                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.CONSOLE ? "voyage.inside.has_station" : piece == Rooms.Piece.GUN_DESK ? "voyage.inside.has_guns" : "voyage.inside.has_helm", who);
+                else if (piece == Rooms.Piece.GUN_DESK) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.no_gun_seat");
                 else Notify.bar(p, Notify.Tone.NOTE, wanted == 0 && !(Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) ? "voyage.inside.may_not_fly" : "voyage.inside.no_seat");
             }
             default -> {}
+        }
+    }
+
+    // ---- the rooms ----------------------------------------------------------------------------------------------
+
+    // ---- who may furnish --------------------------------------------------------------------------------------
+
+    /** Players told this session that a ship's rooms aren't theirs to furnish, by plot: they hear it once. */
+    private static final ServerScoped<Map<UUID, java.util.Set<Integer>> > toldFurnish = ServerScoped.perPlayer(HashMap::new); // memory-only: told again after a restart
+
+    /** Whether a player may furnish the rooms a place is in: the owner, or whoever the owner lets, unless furnishing is locked. */
+    static boolean furnishes(ServerPlayer p, BlockPos at) {
+        int plot = Rooms.plotAt(at.getX(), at.getZ());
+        Plot x = plot == 0 ? null : Voyage.Data.get(p.server).plots.get(plot);
+        if (x == null || Hangars.mayFurnish(p.server, p.getUUID(), x.owner())) return true;
+        if (toldFurnish.get().computeIfAbsent(p.getUUID(), k -> new HashSet<>()).add(plot)) Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.not_yours");
+        return false;
+    }
+
+    /** Writes a placed or broken block in the plot's log, for the owner. */
+    private static void note(ServerPlayer p, BlockPos at, BlockState block, boolean placed) {
+        int plot = Rooms.plotAt(at.getX(), at.getZ());
+        if (plot == 0) return;
+        Voyage.Data d = Voyage.Data.get(p.server);
+        d.rooms(plot).note(new RoomStore.Change(p.getUUID(), p.getGameProfile().getName(),
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString(), placed, p.level().getGameTime()));
+        d.setDirty();
+    }
+
+    /** What counts as ship goods: carried in the hold or in pockets, never stored in a chest aboard. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SHIP_GOODS = net.minecraft.tags.TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_goods"));
+
+    /**
+     * A player inside closed a container: any ship goods in it, but for the ship's own hold, go to their pockets, then to the
+     * hold, and what is left lies by the door. So no room of chests stands in for holds.
+     */
+    private static void handBack(ServerPlayer p, net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        int plot = plotOf(p);
+        if (plot == 0) return;
+        ShipEntity ship = shipAt(p.server, plot).orElse(null);
+        java.util.Set<net.minecraft.world.Container> seen = new HashSet<>();
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+            net.minecraft.world.Container c = slot.container;
+            if (c == p.getInventory() || ship != null && c == ship.bay() || c instanceof net.minecraft.world.inventory.ResultContainer || !seen.add(c)) continue;
+            for (int i = 0; i < c.getContainerSize(); i++) {
+                ItemStack st = c.getItem(i);
+                if (st.isEmpty() || !st.is(SHIP_GOODS)) continue;
+                ItemStack moved = c.removeItemNoUpdate(i);
+                if (!p.getInventory().add(moved) && ship != null) moved.setCount(Cargo.put(ship, moved.getItem(), moved.getCount()));
+                if (!moved.isEmpty()) {
+                    Rooms.Corner k = Rooms.corner(plot);
+                    Rooms.Entry door = shellOf(p.server, plot).entry();
+                    p.serverLevel().addFreshEntity(new ItemEntity(p.serverLevel(), k.x() + door.x(), k.y() + door.y() + 0.3, k.z() + door.z(), moved, 0, 0, 0));
+                }
+                c.setChanged();
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.goods_back");
+            }
+        }
+    }
+
+    /** Whether the ship round a player inside has a Galley that can be walked to. */
+    private static boolean galley(ServerPlayer p) {
+        return ship(Voyage.Data.get(p.server), plotOf(p)).map(r -> r.stats().has(dev.primordia.core.voyage.ship.RoomKind.GALLEY)).orElse(false);
+    }
+
+    /** Whether a player inside is at the Workshop's bench: working it, or within a few blocks. */
+    private static boolean atBench(ServerPlayer p, int plot) {
+        if (p.containerMenu instanceof BenchMenu b && b.plot == plot) return true;
+        Rooms.Corner c = Rooms.corner(plot);
+        for (Rooms.Spot s : shellOf(p.server, plot).all(Rooms.Piece.BENCH))
+            if (p.distanceToSqr(c.x() + s.x() + 0.5, c.y() + s.y() + 0.5, c.z() + s.z() + 0.5) <= dev.primordia.core.voyage.ship.Workshop.NEAR * dev.primordia.core.voyage.ship.Workshop.NEAR + 1)
+                return true;
+        return false;
+    }
+
+    /**
+     * Someone at the bench: every few seconds the hull mends a little, for an iron ingot from the hold. However many stand there,
+     * it is one mend at a time.
+     */
+    private static void workshop(ServerPlayer p, ShipEntity ship) {
+        if (ship.tickCount - ship.benchAt < dev.primordia.core.voyage.ship.Workshop.EVERY_SECONDS * 20) return;
+        net.minecraft.world.SimpleContainer hold = ship.bay();
+        int iron = -1;
+        for (int i = 0; i < hold.getContainerSize(); i++) if (hold.getItem(i).is(net.minecraft.world.item.Items.IRON_INGOT)) {
+            iron = i;
+            break;
+        }
+        var mended = dev.primordia.core.voyage.ship.Workshop.mend(ship.getHealth(), ship.getMaxHealth(), ship.crippled(), (ship.tickCount - ship.lastHit) / 20, iron >= 0);
+        if (mended.isEmpty()) return;
+        ship.benchAt = ship.tickCount;
+        hold.removeItem(iron, 1);
+        ship.setHealth((float) mended.getAsDouble());
+        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.4f);
+    }
+
+    /** The Fitter's bench: a crafting grid, for as long as its user stays in the room. */
+    private static void bench(ServerPlayer p, int plot) {
+        p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, who) -> new BenchMenu(id, inv, plot),
+                net.minecraft.network.chat.Component.translatable("primordia.ui.voyage.inside.bench")));
+    }
+
+    /** A crafting grid that stays open while its user is inside the ship it belongs to. */
+    static final class BenchMenu extends net.minecraft.world.inventory.CraftingMenu {
+        final int plot;
+
+        BenchMenu(int id, net.minecraft.world.entity.player.Inventory inv, int plot) {
+            super(id, inv, net.minecraft.world.inventory.ContainerLevelAccess.NULL);
+            this.plot = plot;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return plotOf(player) == plot;
+        }
+
+        @Override
+        public void removed(Player player) {
+            super.removed(player);
+            // With no place in the world, what is left on the grid goes back to its owner.
+            if (player instanceof ServerPlayer) clearContainer(player, getSlot(1).container); // slot 0 is the result, 1 to 9 the grid
         }
     }
 
@@ -876,6 +1222,39 @@ public final class Interiors {
         @Override
         Rooms.Piece piece(BlockState state, Level level, BlockPos pos) {
             return level.getBlockState(pos.relative(state.getValue(PanelBlock.FACING))).getBlock() instanceof PanelBlock before ? ((PieceBlock) before).piece : Rooms.Piece.SEAT;
+        }
+    }
+
+    /** A room's piece: a block that looks into its room, with a shape smaller than a whole block. */
+    public static class FurnitureBlock extends PieceBlock {
+        private final Map<net.minecraft.core.Direction, VoxelShape> shape;
+
+        FurnitureBlock(Rooms.Piece piece, Properties props, double x0, double y0, double z0, double x1, double y1, double z1) {
+            super(piece, props);
+            shape = turned(x0, y0, z0, x1, y1, z1);
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(PanelBlock.FACING);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return shape.get(s.getValue(PanelBlock.FACING));
+        }
+    }
+
+    /** A room's piece with a display on it, which {@code PanelRenderer} draws. */
+    public static class ScreenBlock extends FurnitureBlock implements net.minecraft.world.level.block.EntityBlock {
+        ScreenBlock(Rooms.Piece piece, Properties props, double x0, double y0, double z0, double x1, double y1, double z1) {
+            super(piece, props, x0, y0, z0, x1, y1, z1);
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos at, BlockState s) {
+            return new PanelBlockEntity(at, s);
         }
     }
 

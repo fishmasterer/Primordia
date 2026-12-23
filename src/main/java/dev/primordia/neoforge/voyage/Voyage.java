@@ -131,6 +131,12 @@ public final class Voyage {
     public static final DeferredItem<BlockItem> RELIC_CASE_ITEM = ITEMS.register("relic_case", () -> new BlockItem(RELIC_CASE.get(), new Item.Properties()));
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<RelicCaseBlock.Entity>> RELIC_CASE_ENTITY =
             BLOCK_ENTITIES.register("relic_case", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(RelicCaseBlock.Entity::new, RELIC_CASE.get()).build(null));
+    /** The Monolith ({@link dev.primordia.neoforge.voyage.people.Monoliths}): set down by a planet's people, it carries them to space. */
+    public static final DeferredBlock<dev.primordia.neoforge.voyage.people.MonolithBlock> MONOLITH = BLOCKS.register("monolith",
+            () -> new dev.primordia.neoforge.voyage.people.MonolithBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(20f, 3600000f)
+                    .sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> 6)));
+    public static final DeferredItem<dev.primordia.neoforge.voyage.people.MonolithBlock.Item> MONOLITH_ITEM = ITEMS.register("monolith",
+            () -> new dev.primordia.neoforge.voyage.people.MonolithBlock.Item(MONOLITH.get(), new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));
     static final ResourceLocation LENS_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "survey_lens");
 
     /** The recipe a player learns when they take the Star Core. */
@@ -167,6 +173,8 @@ public final class Voyage {
         ColonyThreats.register();
         Sicknesses.register();
         Escorts.register();
+        Ferries.register();
+        SickBays.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         DryDock.register();
@@ -175,8 +183,13 @@ public final class Voyage {
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         Landings.register();
         PlanetLife.register();
+        dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
+        PlanetGiants.register();
         Finds.register();
         Deeds.register(modBus);
+        Catalogues.register(modBus);
+        CaptainGear.register(modBus);
+        Adventures.register();
         dev.primordia.neoforge.money.Money.register(modBus);
         // Whoever is in a seat has the ship's air, wherever it is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
@@ -189,7 +202,8 @@ public final class Voyage {
                 e.accept(Decks.PLATE_ITEM.get());
                 e.accept(DockPanel.ITEM.get());
                 e.accept(Outposts.KIT.get());
-                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
+                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM,
+                        Terraform.WATER_PUMP_ITEM, Terraform.DRAIN_ITEM)) e.accept(d.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(SURVEY_LENS.get());
@@ -199,6 +213,8 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(KILN_FIRE_ITEM.get());
                 e.accept(RELIC_CASE_ITEM.get());
+                e.accept(MONOLITH_ITEM.get());
+                e.accept(Lockers.LOCKER_ITEM.get());
             }
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
@@ -443,6 +459,8 @@ public final class Voyage {
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
             }
         });
+        // A sick planet the town may cure comes first, wherever the pilot is.
+        Sicknesses.forTown(p).ifPresent(s -> out.add(0, dev.primordia.core.voyage.VoyageGuide.sickStep(s)));
         return out;
     }
 
@@ -954,6 +972,20 @@ public final class Voyage {
         return Optional.empty();
     }
 
+    /** A ship of this design in the air: this player's, with its record, or nobody's (null). */
+    public static ShipEntity forTestsShip(ServerLevel level, @Nullable ServerPlayer owner, ShipLayout design, BlockPos at) {
+        ShipEntity s = SHIP.get().create(level);
+        if (owner != null) {
+            ShipRecord r = ShipRecord.fresh(owner.getUUID(), design).withBody(s.getUUID());
+            Data.get(level.getServer()).putShip(r);
+            s.setUp(design, r.owner(), r.generation());
+        } else s.setUp(design, null, 0);
+        s.setNoGravity(true);
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(s);
+        return s;
+    }
+
     public static void forTestsSecond(ServerLevel level, ShipEntity ship) {
         secondTick(level, ship);
     }
@@ -1037,6 +1069,21 @@ public final class Voyage {
         final Map<UUID, Map<String, BlockPos>> beacons = new HashMap<>();
         /** Every plot with a ship's inside: whose ship it is, and where that ship was last seen. */
         final Map<Integer, Interiors.Plot> plots = new java.util.TreeMap<>();
+        /** What each plot's rooms keep beside their blocks: lockers, the larder, the log of changes (RoomStore). */
+        final Map<Integer, RoomStore> rooms = new java.util.TreeMap<>();
+
+        /** What came back from a locker its player could no longer open, waiting for them to be online (Lockers.handBack). */
+        final Map<UUID, java.util.List<ItemStack>> returns = new LinkedHashMap<>();
+
+        /** What waits for a player whose locker was taken back while they were away. */
+        public java.util.List<ItemStack> returns(UUID who) {
+            return returns.getOrDefault(who, new java.util.ArrayList<>());
+        }
+
+        /** A plot's room store, made the first time it is asked for. */
+        public RoomStore rooms(int plot) {
+            return rooms.computeIfAbsent(plot, k -> new RoomStore());
+        }
         /** The last plot given out. They are never used again. */
         int lastPlot;
         /** The Kiln once it is lit, and each team's Kindling (Spore parity C1). */
@@ -1067,6 +1114,11 @@ public final class Voyage {
         }
 
         /** The ship a player has out. */
+        /** The plots of players' ships, for tests. */
+        public java.util.Set<Integer> forTestsPlots() {
+            return java.util.Set.copyOf(plots.keySet());
+        }
+
         public Optional<ShipRecord> ship(UUID player) {
             return Optional.ofNullable(ships.get(player));
         }
@@ -1260,6 +1312,21 @@ public final class Voyage {
             setDirty();
         }
 
+        /** The world day the roaming giant of a planet last fell, by planet id ({@link PlanetGiants}). A save from before they roamed has none. */
+        final Map<String, Long> giantsFell = new HashMap<>();
+
+        /** The day a planet's giant last fell, or -1. */
+        public long giantFellOn(String planet) {
+            return giantsFell.getOrDefault(planet, -1L);
+        }
+
+        /** @param day the world day, or below zero to forget that it fell */
+        void giantFell(String planet, long day) {
+            if (day < 0) giantsFell.remove(planet);
+            else giantsFell.put(planet, day);
+            setDirty();
+        }
+
         public Optional<Site> waymark(String planet) {
             return Optional.ofNullable(waymarks.get(planet));
         }
@@ -1321,6 +1388,9 @@ public final class Voyage {
                 lit.add(e);
             }));
             tag.put("FindsLit", lit);
+            CompoundTag gf = new CompoundTag();
+            giantsFell.forEach(gf::putLong);
+            tag.put("GiantsFell", gf);
             CompoundTag wm = new CompoundTag();
             waymarks.forEach((planet, site) -> {
                 CompoundTag e = new CompoundTag();
@@ -1393,6 +1463,22 @@ public final class Voyage {
             ListTag pl = new ListTag();
             plots.forEach((n, x) -> pl.add(x.write(n)));
             tag.put("Plots", pl);
+            ListTag rs = new ListTag();
+            rooms.forEach((n, x) -> {
+                if (!x.empty()) rs.add(x.write(n, reg));
+            });
+            tag.put("Rooms", rs);
+            ListTag back = new ListTag();
+            returns.forEach((who, items) -> {
+                ListTag is = new ListTag();
+                for (ItemStack st : items) if (!st.isEmpty()) is.add(st.save(reg));
+                if (is.isEmpty()) return;
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Who", who);
+                e.put("Items", is);
+                back.add(e);
+            });
+            tag.put("Returns", back);
             tag.put("Kiln", kiln.write());
             tag.put("Relics", relics.write());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
@@ -1446,6 +1532,14 @@ public final class Voyage {
             CompoundTag free = tag.getCompound("Plates");
             for (String k : free.getAllKeys()) d.plates.put(UUID.fromString(k), free.getInt(k));
             for (Tag t : tag.getList("Plots", Tag.TAG_COMPOUND)) d.plots.put(((CompoundTag) t).getInt("Plot"), Interiors.Plot.read((CompoundTag) t));
+            for (Tag t : tag.getList("Rooms", Tag.TAG_COMPOUND)) d.rooms.put(((CompoundTag) t).getInt("Plot"), RoomStore.read((CompoundTag) t, reg));
+            for (Tag t : tag.getList("Returns", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                if (!e.hasUUID("Who")) continue;
+                java.util.List<ItemStack> items = new java.util.ArrayList<>();
+                for (Tag x : e.getList("Items", Tag.TAG_COMPOUND)) ItemStack.parse(reg, x).ifPresent(items::add);
+                if (!items.isEmpty()) d.returns.put(e.getUUID("Who"), items);
+            }
             d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
             CompoundTag known = tag.getCompound("Learnt");
             for (String k : known.getAllKeys()) {
@@ -1476,6 +1570,8 @@ public final class Voyage {
                 CompoundTag e = (CompoundTag) t;
                 d.findsLit.computeIfAbsent(e.getUUID("Team"), k -> new HashMap<>()).put(e.getString("Planet"), e.getLong("Until"));
             }
+            CompoundTag gf = tag.getCompound("GiantsFell");
+            for (String k : gf.getAllKeys()) d.giantsFell.put(k, gf.getLong(k));
             CompoundTag wm = tag.getCompound("Waymarks");
             for (String k : wm.getAllKeys()) d.waymarks.put(k, new Site(wm.getCompound(k).getString("Dim"), BlockPos.of(wm.getCompound(k).getLong("Pos"))));
             for (Tag t : tag.getList("Beacons", Tag.TAG_COMPOUND)) {

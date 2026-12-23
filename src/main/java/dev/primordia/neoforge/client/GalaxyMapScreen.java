@@ -107,6 +107,8 @@ public class GalaxyMapScreen extends Screen {
     private CompoundTag cover;
     /** What the generated planets show from orbit, by id ({@link dev.primordia.neoforge.voyage.Landings#scan}). */
     private CompoundTag scan = new CompoundTag();
+    /** Planets whose water has moved, as {now, then}. */
+    private CompoundTag waters = new CompoundTag();
     /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
     private int waymarks, waymarksNeeded;
     private boolean kilnLit;
@@ -172,6 +174,7 @@ public class GalaxyMapScreen extends Screen {
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
         readScan(chart.getCompound("Scan"));
+        waters = chart.getCompound("Waters");
         waymarks = chart.getInt("Waymarks");
         waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
@@ -807,6 +810,10 @@ public class GalaxyMapScreen extends Screen {
     }
 
     private static String kindName(Dot d) {
+        if (d.kind == Star.Kind.BINARY && !d.role.equals(Star.Role.HOME.id)) {
+            var pair = dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y);
+            return Tidepool.tr("voyage.star.pair", Tidepool.tr("voyage.star.sun." + pair.primary().id), Tidepool.tr("voyage.star.sun." + pair.companion().id));
+        }
         return Tidepool.tr("voyage.star." + (d.role.equals(Star.Role.HOME.id) ? d.role : d.kind.id));
     }
 
@@ -852,7 +859,8 @@ public class GalaxyMapScreen extends Screen {
             double r = Math.max(d.charted() ? 1.25 : 0.85, Math.min(real, 2.6 + (real - 2.6) * close));
             boolean inReach = from.distance(d) <= reach;
             double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6) * (dimmed.contains(d.address) ? 0.2 : 1);
-            int c = colour(d.kind) & 0xFFFFFF;
+            var pair = d.kind == Star.Kind.BINARY ? dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y) : null;
+            int c = colour(pair == null ? d.kind : pair.primary()) & 0xFFFFFF;
             if (d.kind == Star.Kind.CENTRE) {
                 double beat = 1 + 0.08 * Math.sin(blink * 1.7) + 0.05 * Math.sin(blink * 4.1);
                 space.glow(x, y, r * 7 * beat, kilnLit ? 0xFFC24A : 0xE0501A, 0.55 * k);
@@ -870,9 +878,11 @@ public class GalaxyMapScreen extends Screen {
             // A people seen there: a small warm spark below the star, like a fire seen from far off.
             if (d.people) space.glow(x + r * 2.2, y + r * 2.2, Math.max(1.1, r * 0.7), PEOPLE_SPARK, bright);
             if (!d.sick.isEmpty()) space.glow(x + r * 2.6, y - r * 2.6, 2.2, SICK, 0.6 + 0.4 * Math.sin(blink * 3)); // a planet there is sick
-            if (d.kind == Star.Kind.BINARY && r > 1.6) {
-                space.glow(x + r * 1.9, y - r * 0.9, r * 1.7, 0xF08A6A, bright);
-                space.glow(x + r * 1.9, y - r * 0.9, r * 0.8, 0xFFFFFF, bright);
+            if (pair != null && r > 1.6) { // its second sun, in its own colour
+                int second = colour(pair.companion()) & 0xFFFFFF;
+                double big = pair.companion() == Star.Kind.RED ? 1.9 : pair.companion() == Star.Kind.BLUE ? 1.3 : 1.6;
+                space.glow(x + r * 1.9, y - r * 0.9, r * big, second, bright);
+                space.glow(x + r * 1.9, y - r * 0.9, r * big * 0.47, 0xFFFFFF, bright);
             }
         }
         space.flush();
@@ -929,6 +939,11 @@ public class GalaxyMapScreen extends Screen {
         int land = w.id.isEmpty() ? 0x6E8198 : w.planet == null ? 0x6FC06A : colour(w.planet) & 0xFFFFFF;
         if (w.read()) land = scan.getCompound(w.id).getInt("Land");
         int sea = w.read() ? scan.getCompound(w.id).getInt("Low") : w.id.isEmpty() ? 0x56677C : w.planet == null ? 0x3E86D0 : Tidepool.darken(colour(w.planet)) & 0xFFFFFF;
+        if (waters.getIntArray(w.id).length == 2) {
+            int[] now = dev.primordia.core.voyage.WaterRules.fromAfar(land, sea, waters.getIntArray(w.id)[0], waters.getIntArray(w.id)[1]);
+            land = now[0];
+            sea = now[1];
+        }
         if (!open && !w.id.isEmpty()) {
             land = SpaceDraw.shade(land, 0.6) & 0xFFFFFF;
             sea = SpaceDraw.shade(sea, 0.6) & 0xFFFFFF;

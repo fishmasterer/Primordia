@@ -103,9 +103,9 @@ public final class WalkRules {
         Optional<Placed> p = plan.at(x, y, z);
         if (p.isEmpty()) return Optional.empty();
         ShipLayout out = plan.remove(p.get());
-        if (mirror && p.get().x() != ShipLayout.MIDDLE) {
-            Placed twin = p.get().mirrored();
-            Optional<Placed> there = out.at(twin.x(), twin.y(), twin.z()).filter(q -> q.id().equals(twin.id()));
+        Placed twin = p.get().mirrored();
+        if (mirror && !p.get().over(twin)) {
+            Optional<Placed> there = out.at(twin.x(), twin.y(), twin.z()).filter(q -> q.id().equals(twin.id()) && q.x() == twin.x() && q.y() == twin.y() && q.z() == twin.z());
             if (there.isPresent()) out = out.remove(there.get());
         }
         return Optional.of(out);
@@ -148,7 +148,7 @@ public final class WalkRules {
     /** A first hotbar: the first module of each of {@link #HOTBAR}'s kinds the builder may use, or "" where there is none. */
     public static List<String> hotbar(Set<String> found, ShipLayout built) {
         List<String> out = new ArrayList<>();
-        for (ModuleKind k : HOTBAR) out.add(ofKind(k, found, built).stream().findFirst().orElse(""));
+        for (ModuleKind k : HOTBAR) out.add(rows(k, found, built, java.util.Map.of()).stream().findFirst().orElse(""));
         return out;
     }
 
@@ -162,11 +162,22 @@ public final class WalkRules {
         return out;
     }
 
-    /** The next module of the same kind as {@code id} the builder may use, round to the first; itself when it is the only one. */
+    /** As above with one mark for each line: the one it was last turned to, else the best the builder may use ({@link Lines}). */
+    public static List<String> rows(ModuleKind k, Set<String> found, ShipLayout built, java.util.Map<String, String> picked) {
+        return Lines.folded(ofKind(k, found, built), picked, id -> true, built.shipClass());
+    }
+
+    /** The mark {@code by} along a module's line of those the builder may use, stopping at the ends. */
+    public static String mark(String id, int by, Set<String> found, ShipLayout built) {
+        List<String> all = Lines.marks(id).stream().filter(o -> o.equals(id) || mayUse(o, found, built)).toList();
+        return all.get(Math.max(0, Math.min(all.size() - 1, all.indexOf(id) + by)));
+    }
+
+    /** The next module of the same kind as {@code id} the builder may use, a line counting as one, round to the first; itself when it is the only one. */
     public static String next(String id, Set<String> found, ShipLayout built) {
         Optional<ModuleVariant> v = Modules.get(id);
         if (v.isEmpty()) return id;
-        List<String> all = ofKind(v.get().kind(), found, built);
+        List<String> all = rows(v.get().kind(), found, built, java.util.Map.of(Lines.of(id), id));
         if (all.isEmpty()) return id;
         int at = all.indexOf(id);
         return all.get((at + 1) % all.size());

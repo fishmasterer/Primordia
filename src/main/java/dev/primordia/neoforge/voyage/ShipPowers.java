@@ -75,10 +75,26 @@ public final class ShipPowers {
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getSource().getEntity() instanceof LivingEntity by && !by.level().isClientSide && spares(by, e.getEntity())) e.setCanceled(true);
         });
+        NeoForge.EVENT_BUS.addListener(ShipPowers::stageStrikes);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(TAG_CALLED)
                     && !swayed.get().containsKey(c.getUUID())) e.setCanceled(true);
         });
+    }
+
+    /**
+     * Two stage powers in a fight: First Strike, the first blow on something that isn't fighting yet, from the ship or
+     * on foot; and Claws, every blow on foot. Never on a player: nothing here makes one player hit another harder.
+     */
+    private static void stageStrikes(LivingIncomingDamageEvent e) {
+        if (!(e.getSource().getEntity() instanceof ServerPlayer p) || e.getEntity() instanceof Player || e.getEntity().level().isClientSide) return;
+        float amount = e.getAmount();
+        boolean fresh = e.getEntity().getLastHurtByMob() == null && !(e.getEntity() instanceof Mob m && m.getTarget() != null);
+        // An opening pays as much as First Strike does, and only one of the two counts for a Space weapon.
+        if (e.getSource() instanceof dev.primordia.neoforge.entity.Stuns.Weapon && e.getEntity() instanceof CreatureEntity c && c.isOpen()) fresh = false;
+        if (fresh && Deeds.holds(p, dev.primordia.core.voyage.StagePower.FIRST_STRIKE)) amount *= dev.primordia.core.voyage.StagePower.FIRST_STRIKE_TIMES;
+        if (!(p.getVehicle() instanceof ShipEntity) && Deeds.holds(p, dev.primordia.core.voyage.StagePower.CLAWS)) amount += dev.primordia.core.voyage.StagePower.CLAWS_DAMAGE;
+        e.setAmount(amount);
     }
 
     // ---- swayed creatures --------------------------------------------------------------------------------------
@@ -165,13 +181,15 @@ public final class ShipPowers {
         if (!Philosophy.ready(d.of(p.getUUID()).powerDay, day)) return refuse(p, "voyage.power.used");
         ServerLevel level = p.serverLevel();
         boolean done = switch (f) {
-            case SHEPHERD -> calmAll(p, level, ship);
-            case WARDEN -> befriend(p, level, ship);
+            case SHEPHERD -> safari(p, level, ship);
+            case WARDEN, WANDERER -> goHome(p, ship);
             case MERCHANT -> draw(p);
             case SCHOLAR -> chart(p, ship);
             case CONQUEROR -> callRaiders(p, level, ship);
             case ZEALOT -> turn(p, level, ship);
-            case WANDERER -> goHome(p, ship);
+            case BARD -> calmAll(p, level, ship);
+            case KNIGHT -> escort(p, ship);
+            case DIPLOMAT -> cling(p, level, ship);
         };
         if (!done) return false;
         d.of(p.getUUID()).powerDay = day;
@@ -195,31 +213,105 @@ public final class ShipPowers {
         return level.getEntitiesOfClass(type, ship.getBoundingBox().inflate(range), e -> e.isAlive() && e.distanceToSqr(ship) <= (double) range * range && which.test(e));
     }
 
-    /** Shepherd: every monster, wild creature and Corsair near stops fighting. */
-    private static boolean calmAll(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+    /**
+     * Shepherd, Spore's Ecologist (Safari Vacuum): a pair of every species near comes up into the bay at once, as far
+     * as there is room, and every hostile creature left near is calmed (ours, beside it).
+     */
+    private static boolean safari(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        Map<String, Integer> taken = new HashMap<>();
+        int lifted = 0;
+        List<Mob> all = near(level, ship, Mob.class, Philosophy.SAFARI_RANGE, m -> Specimens.mayLift(p, ship, m)
+                && !(m instanceof CreatureEntity c && (c.isTame() || c.isGiant() || party(c) || c.getPersistentData().contains(Empires.TAG_ENVOY) || c.getPersistentData().contains(TAG_CALLED))));
+        all.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(ship)));
+        for (Mob m : all) {
+            String species = Specimens.species(m);
+            if (taken.getOrDefault(species, 0) >= Philosophy.SAFARI_PAIR) continue;
+            if (!Specimens.fits(ship, dev.primordia.core.voyage.SpecimenRules.slots(m.getBbWidth(), m.getBbHeight()))) continue;
+            level.sendParticles(ParticleTypes.END_ROD, m.getX(), m.getY() + m.getBbHeight() / 2, m.getZ(), 10, 0.3, 0.6, 0.3, 0.05);
+            if (!Specimens.take(p, ship, m)) continue;
+            taken.merge(species, 1, Integer::sum);
+            lifted++;
+        }
+        int calmed = calmNear(p, level, ship);
+        if (lifted == 0 && calmed == 0) return refuse(p, all.isEmpty() ? "voyage.power.nobody" : "voyage.power.bay_full");
+        return did(p, "voyage.power.shepherd", lifted, taken.size(), calmed);
+    }
+
+    /** Every monster, wild creature and Corsair near stops fighting for a while. How many. */
+    private static int calmNear(ServerPlayer p, ServerLevel level, ShipEntity ship) {
         var all = near(level, ship, LivingEntity.class, Philosophy.CALM_RANGE,
                 e -> e instanceof Voids.CorsairEntity || e instanceof Mob && e instanceof Enemy || e instanceof CreatureEntity c && !c.isTame());
-        if (all.isEmpty()) return refuse(p, "voyage.power.nobody");
         for (LivingEntity e : all) {
             put(p, e, Mood.CALM, Philosophy.CALM_SECONDS * 20L, false);
             if (e instanceof CreatureEntity c) c.calm(Philosophy.CALM_SECONDS * 20);
         }
-        return did(p, "voyage.power.shepherd", all.size(), Philosophy.CALM_SECONDS);
+        return all.size();
     }
 
     /**
-     * Warden: the wild creatures near are friendly to every player for a game day. The empires' people, apexes and
-     * giants aren't swayed. Once the Lift Beam is here this becomes lifting the whole herd (design, phase 8).
+     * Knight, Spore's Summon Mini-U ({@code kToolCallForBackup}): one more ship joins the pilot beside them, over the
+     * fleet's limit if need be, for a few minutes.
      */
-    private static boolean befriend(ServerPlayer p, ServerLevel level, ShipEntity ship) {
-        var all = near(level, ship, CreatureEntity.class, Philosophy.FRIEND_RANGE,
-                c -> !c.isTame() && !c.isApex() && !c.isGiant() && !party(c) && !c.getPersistentData().contains(Empires.TAG_ENVOY));
-        if (all.isEmpty()) return refuse(p, "voyage.power.nobody");
+    private static boolean escort(ServerPlayer p, ShipEntity ship) {
+        if (EmpireShips.escorted(p)) return refuse(p, "voyage.power.escort_out");
+        if (EmpireShips.escort(p, ship, Philosophy.ESCORT_SECONDS * 20).isEmpty()) return refuse(p, "voyage.power.not_here");
+        return did(p, "voyage.power.knight", Philosophy.ESCORT_SECONDS / 60);
+    }
+
+    /**
+     * Diplomat, Spore's Static Cling: the turrets and ships near stop where they are for a while. Here that is war
+     * parties, Corsairs and empire ships near the pilot: held still and harmless. Never a player's, and never on a
+     * planet where another town has a colony or a claim.
+     */
+    private static boolean cling(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        if (otherTownHere(p)) return refuse(p, "voyage.power.another_town");
+        var all = near(level, ship, LivingEntity.class, Philosophy.CLING_RANGE, e -> e instanceof Voids.CorsairEntity || party(e));
+        if (all.isEmpty()) return refuse(p, "voyage.power.no_party");
+        int ticks = Philosophy.CLING_SECONDS * 20;
+        for (LivingEntity e : all) {
+            put(p, e, Mood.CALM, ticks, false);
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 9, false, true));
+            e.setDeltaMovement(Vec3.ZERO);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.4, 0.4, 0.4, 0.05);
+        }
+        return did(p, "voyage.power.diplomat", all.size(), Philosophy.CLING_SECONDS);
+    }
+
+    /**
+     * The Kindred stage power, on a player's first landing on a planet: the wild creatures near are friendly to every
+     * player for a game day. The empires' people, apexes and giants aren't swayed. How many.
+     */
+    static int befriendNear(ServerPlayer p) {
+        var all = p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(Philosophy.FRIEND_RANGE),
+                c -> c.isAlive() && !c.isTame() && !c.isApex() && !c.isGiant() && !party(c) && !c.getPersistentData().contains(Empires.TAG_ENVOY) && !c.getPersistentData().contains(TAG_CALLED));
         for (CreatureEntity c : all) {
             put(p, c, Mood.FRIENDLY, 24000, false);
             c.calm(24000);
         }
-        return did(p, "voyage.power.warden", all.size());
+        return all.size();
+    }
+
+    /** Whether another town has a colony or a claim on the planet the pilot is at. */
+    static boolean otherTownHere(ServerPlayer p) {
+        var here = Planets.entryAt(p.level());
+        if (here.isEmpty()) return false;
+        UUID mine = Voyage.town(p).map(Town::id).orElse(null);
+        for (dev.primordia.core.voyage.Outpost o : Voyage.Data.get(p.server).allOutposts())
+            if (o.planet().equals(here.get().getKey()) && !o.town().equals(mine)) return true;
+        var claims = dev.primordia.neoforge.claim.Claims.map(p.server).snapshot().getOrDefault(p.level().dimension().location().toString(), Map.of());
+        for (var c : claims.values()) {
+            boolean players = c.kind().equals(dev.primordia.core.claim.Claimant.PLAYER) || c.kind().equals(dev.primordia.core.claim.Claimant.TEAM)
+                    || c.kind().equals(dev.primordia.core.claim.Claimant.SETTLEMENT);
+            if (players && !c.id().equals(mine) && !c.id().equals(p.getUUID())) return true;
+        }
+        return false;
+    }
+
+    /** Bard: every monster, wild creature and Corsair near stops fighting. */
+    private static boolean calmAll(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        int n = calmNear(p, level, ship);
+        if (n == 0) return refuse(p, "voyage.power.nobody");
+        return did(p, "voyage.power.bard", n, Philosophy.CALM_SECONDS);
     }
 
     /** Merchant: money for every Trade Post they have sold at. */
@@ -243,8 +335,9 @@ public final class ShipPowers {
         return did(p, "voyage.power.scholar", n);
     }
 
-    /** Conqueror: raiders of their own species drop in below the ship and fight for a minute. */
+    /** Conqueror, Spore's Warrior (Raider Rally): raiders of their own species drop in below the ship and fight for a minute. */
     private static boolean callRaiders(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        if (otherTownHere(p)) return refuse(p, "voyage.power.another_town");
         Genome body = Forms.genome(p).orElse(null);
         int made = 0;
         for (int i = 0; body != null && i < Philosophy.RAIDERS; i++) {
@@ -268,8 +361,9 @@ public final class ShipPowers {
         return did(p, "voyage.power.conqueror", made, Philosophy.RAIDER_SECONDS);
     }
 
-    /** Zealot: the nearest empire's war party fights for them. */
+    /** Zealot: the nearest empire's war party fights for them. Spore's Fanatical Frenzy (a star changes hands) comes with standing that fades (brief G). */
     private static boolean turn(ServerPlayer p, ServerLevel level, ShipEntity ship) {
+        if (otherTownHere(p)) return refuse(p, "voyage.power.another_town");
         var all = near(level, ship, CreatureEntity.class, Philosophy.TURN_RANGE, ShipPowers::party);
         CreatureEntity first = null;
         for (CreatureEntity c : all) if (first == null || c.distanceToSqr(ship) < first.distanceToSqr(ship)) first = c;
@@ -284,7 +378,7 @@ public final class ShipPowers {
         return did(p, "voyage.power.zealot", n, Philosophy.TURN_SECONDS);
     }
 
-    /** Wanderer: home over their own pad from any world, any height and any orbit, with everyone aboard. */
+    /** Warden (Spore's Shaman, Return Ticket) and the Wanderer: home over their own pad from any world, any height and any orbit, with everyone aboard. */
     private static boolean goHome(ServerPlayer p, ShipEntity ship) {
         String home = Jumps.homeDim(p);
         if (!Planets.dim(ship.level()).equals(home)) {

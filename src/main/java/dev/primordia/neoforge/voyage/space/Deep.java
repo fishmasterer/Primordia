@@ -636,7 +636,9 @@ public final class Deep {
         t.putInt("Star", l.star());
         t.putString("Name", star.name());
         t.putString("Kind", star.kind().id);
+        dev.primordia.core.galaxy.StarPairs.of(star).ifPresent(p -> t.putString("Pair", p.id()));
         ListTag list = new ListTag();
+        CompoundTag waters = server == null ? new CompoundTag() : dev.primordia.neoforge.voyage.Climates.waters(server);
         for (SystemLayout.Body b : l.bodies()) {
             CompoundTag e = new CompoundTag();
             e.putString("Kind", b.kind().name());
@@ -648,6 +650,7 @@ public final class Deep {
             e.putDouble("Z", b.z());
             e.putDouble("Radius", b.radius());
             e.putLong("Seed", b.seed());
+            if (waters.contains(b.id())) e.putIntArray("Water", waters.getIntArray(b.id()));
             // Named and coloured as on the map; until its star's planets are rolled, by its seed.
             if (b.kind() == SystemLayout.Kind.GENERATED && server != null)
                 Landings.rolled(server, b.id()).ifPresent(r -> {

@@ -243,6 +243,14 @@ public final class Landings {
         return t;
     }
 
+    /** A generated planet's land and low ground, as "land,low" in hex, or "" for one with a file of its own. */
+    static String colours(MinecraftServer server, String planet) {
+        return RuntimePlanets.recipe(server, planet).map(r -> {
+            CompoundTag t = read(r, 0);
+            return Integer.toHexString(t.getInt("Land")) + "," + Integer.toHexString(t.getInt("Low"));
+        }).orElse("");
+    }
+
     /** A block's colour on a vanilla map. */
     private static int colour(String block) {
         ResourceLocation id = ResourceLocation.tryParse(block);

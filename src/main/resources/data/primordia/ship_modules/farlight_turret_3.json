@@ -1,0 +1,24 @@
+{
+  "kind": "hardpoint",
+  "name": "Farlight turret",
+  "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. Reaches farther than other lasers, a little weaker.",
+  "class": "C",
+  "mass": 27,
+  "line": "farlight_turret",
+  "power": 4,
+  "gives": {"hull": 5, "turret": 1},
+  "gun": {"tool": "beam", "energy": 3, "cooldown": 30, "range": 30, "damage": 2.5},
+  "cost": {"minecraft:iron_block": 6, "minecraft:diamond": 3, "minecraft:amethyst_shard": 16, "minecraft:redstone": 16, "minecraft:observer": 1},
+  "unlock": "rank7",
+  "join": ["down", "back", "left", "right", "front"],
+  "open": "up",
+  "skin": {"hull": "F0F0F4", "trim": "5A7AC8", "engine": "444C62", "glow": "8AB8FF"},
+  "boxes": [
+    [1.0, 0, 1.0, 15.0, 3, 15.0, "hull"],
+    [3.4, 3, 3.4, 12.6, 4, 12.6, "trim"],
+    [4, 4, 4, 12, 9, 12, "hull"],
+    [5, 9, 5, 11, 10.4, 10, "trim"],
+    [7, 5.8, 11.5, 9, 7.8, 16, "glass"],
+    [7.5, 6.3, 16, 8.5, 7.3, 16.8, "glow"]
+  ]
+}

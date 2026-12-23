@@ -43,7 +43,9 @@ public final class ShipPowerClient {
 
     public static final KeyMapping LEFT = key("power_left", GLFW.GLFW_KEY_LEFT), RIGHT = key("power_right", GLFW.GLFW_KEY_RIGHT),
             MORE = key("power_more", GLFW.GLFW_KEY_UP), LESS = key("power_less", GLFW.GLFW_KEY_DOWN), SEAT = key("next_seat", GLFW.GLFW_KEY_B),
-            INSIDE = key("go_inside", GLFW.GLFW_KEY_I), DOCK = key("dock", GLFW.GLFW_KEY_O);
+            INSIDE = key("go_inside", GLFW.GLFW_KEY_I), DOCK = key("dock", GLFW.GLFW_KEY_O),
+            /** Marks the ship on the pilot's line; again, steps the aim through its hull and systems. Turrets fire at the mark too. */
+            MARK = key("mark", GLFW.GLFW_KEY_V);
 
     private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A, KNOCKED = 0xFFE05A4A;
     private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
@@ -57,7 +59,7 @@ public final class ShipPowerClient {
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
-        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT, INSIDE, DOCK}) e.register(k);
+        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT, INSIDE, DOCK, MARK}) e.register(k);
     }
 
     @SubscribeEvent
@@ -78,13 +80,15 @@ public final class ShipPowerClient {
         while (RIGHT.consumeClick()) side++;
         while (MORE.consumeClick()) pips++;
         while (LESS.consumeClick()) pips--;
-        boolean move = false, inside = false, dock = false;
+        boolean move = false, inside = false, dock = false, mark = false;
+        while (MARK.consumeClick()) mark = true;
         while (SEAT.consumeClick()) move = true;
         while (INSIDE.consumeClick()) inside = true;
         while (DOCK.consumeClick()) dock = true;
         if (now == null) return;
         if (inside) PacketDistributor.sendToServer(new VoyagePayloads.GoInside());
         if (dock) PacketDistributor.sendToServer(new VoyagePayloads.AskDock());
+        if (mark && now.getControllingPassenger() == p) PacketDistributor.sendToServer(new VoyagePayloads.Mark());
         if (move) PacketDistributor.sendToServer(new VoyagePayloads.NextSeat());
         if (!now.engineer(p)) return;
         picked = Math.floorMod(picked + side, PowerSystem.values().length);
@@ -153,6 +157,7 @@ public final class ShipPowerClient {
     static String seatName(ShipEntity s, Player p) {
         if (s.getControllingPassenger() == p) return "helm";
         int at = s.seatOf(p);
+        if (at != 0 && !s.works(at)) return "passenger";
         return at == s.stationSeat() ? "engineer" : at == BeltRules.GUNNER ? "gunner" : at == BeltRules.OPERATOR ? "operator" : "passenger";
     }
 

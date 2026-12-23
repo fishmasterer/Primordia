@@ -1,0 +1,22 @@
+{
+  "kind": "drive",
+  "name": "Thimble drive",
+  "description": "As small as a drive gets, for a light ship.",
+  "class": "B",
+  "mass": 26,
+  "line": "thimble_drive",
+  "power": 3,
+  "gives": {"hull": 7, "ring": 2, "throw": 515},
+  "cost": {"minecraft:ender_pearl": 4, "minecraft:diamond": 2, "minecraft:iron_ingot": 6},
+  "unlock": "ring2+rank4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "F0EEE8", "trim": "5AA880", "engine": "4A5852", "glow": "9AFFC8"},
+  "boxes": [
+    [3.5, 2, 3.5, 12.5, 4, 12.5, "engine"],
+    [4.3, 4, 4.3, 11.7, 11, 11.7, "hull"],
+    [4.0, 6, 4.0, 12.0, 7.6, 12.0, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [5.3, 11, 5.3, 10.7, 12.5, 10.7, "trim"],
+    [4, 0, 4, 12, 2, 12, "trim"]
+  ]
+}
