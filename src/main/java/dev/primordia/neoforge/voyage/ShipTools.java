@@ -629,11 +629,17 @@ public final class ShipTools {
         for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.DANGER, "voyage.tool.ward_broke");
     }
 
-    /** A Static lance struck a ship: sparks, and a Corsair with its engines stopped gives up its cargo. */
+    /**
+     * A Static lance struck a ship: sparks. A Corsair with its engines stopped limps while its shield holds and is adrift
+     * once the shield is down too, for terms (B1 step 4); one that can't be disabled (a colony raid's, the Gloam's) gives
+     * up its cargo as before.
+     */
     static void lanced(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, ship.getX(), ship.getY() + 1, ship.getZ(), 20, 1, 0.6, 1, 0.3);
-        if (ship instanceof Voids.CorsairEntity c && Combat.stopped(ship.powerWanted().engines(), ship.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES)))
-            c.giveUp(by.getEntity() instanceof ServerPlayer sp ? sp : null);
+        if (!(ship instanceof Voids.CorsairEntity c) || !c.enginesOut()) return;
+        ServerPlayer sp = by.getEntity() instanceof ServerPlayer p ? p : null;
+        if (c.canDisable()) c.checkAdrift(sp);
+        else c.giveUp(sp);
     }
 
     private static boolean bomb(ServerPlayer p, ShipEntity ship) {
