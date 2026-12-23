@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "side": "primordia:block/ship_dash_side",
-    "top": "primordia:block/ship_dash_top",
+    "side": "primordia:block/ship_study_bench_side",
+    "top": "primordia:block/ship_study_bench_top",
     "screen": "primordia:block/ship_dash_screen",
     "dark": "primordia:block/ship_deck_cockpit",
-    "particle": "primordia:block/ship_dash_side"
+    "particle": "primordia:block/ship_study_bench_side"
   },
   "elements": [
     {
