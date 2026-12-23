@@ -312,6 +312,24 @@ public final class Voids {
         private double orbit;
 
         private boolean gloam;
+        /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
+        private boolean gaveUp;
+
+        /** Its engines are stopped: it drops what it carries, as if brought down, and leaves the fight. Once. */
+        void giveUp(@Nullable ServerPlayer by) {
+            if (gaveUp || !(level() instanceof ServerLevel sl)) return;
+            gaveUp = true;
+            prey = null;
+            quarry = null;
+            for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+            sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.HOSTILE, 1f, 0.6f);
+            if (by != null) Notify.bar(by, Notify.Tone.NEWS, "voyage.corsair.gave_up");
+        }
+
+        public boolean gaveUp() {
+            return gaveUp;
+        }
+
         /** Its kind, for Spore's money drop. Corsairs met while flying are fighters (brief W). */
         private ShipKind kind = ShipKind.FIGHTER;
 
@@ -365,7 +383,7 @@ public final class Voids {
         /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
         @Nullable
         LivingEntity target() {
-            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this)) return null;
+            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this) || gaveUp) return null;
             if (quarry != null) {
                 Entity q = sl.getEntity(quarry);
                 if (q instanceof LivingEntity l && l.isAlive() && distanceTo(q) <= VoidRules.CORSAIR_LEASH) return l;
@@ -432,7 +450,7 @@ public final class Voids {
         public void die(DamageSource source) {
             if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
-                for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+                if (!gaveUp) for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f); // a Corsair that gave up has nothing left
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (by != null) {
                     downed(by);

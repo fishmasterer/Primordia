@@ -492,7 +492,6 @@ glow, pulse, flicker, spin, swing, slide or stretch. So a maker's module moves w
 - Engines burn with a flame that grows with the throttle and flares on a boost, drawn see-through and glowing after the hull.
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
-- The small jets puff on the side away from a slide, a climb, a brake or a hard turn (`ShipMesh.jets`).
 - The ship gives on its legs when it touches down, harder the harder it lands, and shakes a little on a boost and before a jump.
 
 ## Speed you can feel
@@ -503,14 +502,29 @@ and `shipSound`.
 
 - **Wind, in air.** From 40% of top speed streaks run past the glass, thicker and longer with speed, bluer in rain.
   Vapour comes off the wing tips in a hard turn or a steep climb, and a wake through cloud height. Within 6 blocks of the
-  ground the ship blows up dust from the block below, snow, spray off water or leaves. At top speed and on a boost a pale
-  cone flickers at the nose. The view widens up to 8 degrees, scaled by the game's FOV effects.
+  ground the ship blows up dust from the block below, snow, spray off water or leaves. The view widens up to 8
+  degrees, scaled by the game's FOV effects.
 - **Bent light, in the Deep.** From 60% of top speed the stars ahead bunch toward the nose and turn blue and those behind
   spread and redden, the way light really does it (`SpeedFeel.seen`, `shift`). On a boost each draws out into a short line.
   As a jump charges, lines run in from the edges of the picture toward its middle. Off with another mod's shaders.
 - **Sound.** Layers, not one loop: an idle hum, a burn whose pitch and loudness follow the throttle, a roar on a boost, wind
   in air (louder from the cockpit), the hull's deep hum in the Deep, the spool's rising tone and a boom at the jump, and
   gear moving. Others hear a ship where it is, higher coming and lower going. The files are made by `tools/sounds/synth.py`.
+
+## Fighting
+
+Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/shipyard-parts/parts-and-flight.md`, section 3).
+
+| Rule | What Spore does | What we do | Difference |
+| --- | --- | --- | --- |
+| Shield | a belt tool that soaks damage while it drains energy | the Ward shield is still a belt tool that drains energy, but while up it holds a **pool** of its module's `shield` in hundredths of the hull (50 on the plain Ward). Hits take the pool first; what it can't hold reaches the hull. After 6 quiet seconds it refills at 8% a second, scaled by the SHIELD pips (half with none, +25% for each boost pip). The belt shows how full it is | from a share off each hit to a pool (Starfield's shield generator) |
+| Weapon kinds | the laser and pulse lines and the proton missile | each belt weapon has a kind: the Beam is light (1.5 on shields, 0.85 on hulls), the Pulse cannon and Ground bomb are slugs (0.6, 1.15), the Seeker a missile (1, 1.1) | ours |
+| Missiles | the proton missile homes | the Seeker locks first: keep the target near the crosshair for 2 seconds and it launches, paid only then. Losing the target loses the lock. `ShipTools.shakeLocks` breaks every lock on a ship (for the boost) | ours |
+| System damage | none | a hit that reaches the hull may knock a pip out of the system nearest the shooter (10%, more for big hits, never over half) for 20 seconds; crew at the engine station mend them four times as fast. Up to 3 pips a system. Knocked pips are taken off the power the system runs on, so the ship is slower, its spool longer, its shield refill slower | ours |
+| EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield but always knocks a pip, out of the engines first. A Corsair whose engines lose all they want (at most 3) gives up its cargo and limps away, and has nothing more to drop | ours |
+| Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
+
+Later in this track: turrets on hardpoints, three weapon groups on three keys, a long-range particle weapon and a Gunner station.
 
 ## Power in flight
 
