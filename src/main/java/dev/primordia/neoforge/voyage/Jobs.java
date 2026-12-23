@@ -46,6 +46,9 @@ import java.util.UUID;
  * keeps (charts, surveys, contacts); only Corsairs brought down at a star are counted here.
  */
 public final class Jobs {
+    /** A Corsair job's base pay before 6 a ring: a lone fighter takes about half a minute since ship fights (design 4.8). */
+    static final int CORSAIR_JOB_PAY = 18;
+
     private Jobs() {}
 
     /** Who offers your own town's jobs, in place of an empire's id, and the hail screen's place for them. */
@@ -326,7 +329,7 @@ public final class Jobs {
                 .filter(s -> s.role() == Star.Role.NONE).sorted(Comparator.comparingDouble(from::distance)).limit(6)
                 .forEach(s -> out.add(new EmpireJob(EmpireJob.Kind.CHART, String.valueOf(s.address()), 1, 16, 5)));
         for (Star.Role r : List.of(Star.Role.NEAR, Star.Role.FAR)) // where planets with Corsairs over them are, until others can be landed on
-            out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, 12 + 6 * r.ring, 6));
+            out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, CORSAIR_JOB_PAY + 6 * r.ring, 6));
         EmpireRealms.realms(server).values().stream().filter(r -> !r.id().equals(giver) && EmpireRealms.Data.get(server).contact(town, r.id()).isEmpty())
                 .sorted(Comparator.comparingDouble(r -> from.distance(g.star(r.home()).orElseThrow()))).limit(3)
                 .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 20, 6)));

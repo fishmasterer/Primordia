@@ -745,6 +745,98 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /**
+     * Furnishing is a right (interiors brief R1): a guest can't place, break or open a chest aboard; once named, they can.
+     * Each player's locker is their own, the same in every locker of the ship; a full locker keeps the ship from being
+     * scrapped; a right taken back returns the locker, to the pockets aboard or as a bundle only they can take.
+     */
+    @GameTest(template = "floor", batch = "inside_rights", timeoutTicks = 200, skyAccess = true)
+    public static void furnishingIsARightAndLockersAreYourOwn(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p, guest = TestPlayers.mock(helper);
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            java.util.List<BlockPos> free = new java.util.ArrayList<>();
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.of(record(p).design()).pieces().forEach((q, piece) -> {
+                BlockPos at = new BlockPos(c.x() + q.x(), c.y() + q.y(), c.z() + q.z());
+                if (piece == Rooms.Piece.FREE && Interiors.pieceAt(p.server, at.below()) != Rooms.Piece.FREE && Interiors.pieceAt(p.server, at.below()) != null) free.add(at);
+            });
+            helper.assertTrue(free.size() >= 5, "Room for five things: " + free.size());
+            BlockPos chestAt = free.get(0), stoneAt = free.get(1), lockerAt = free.get(2), placeAt = free.get(3);
+            in.setBlockAndUpdate(chestAt, Blocks.CHEST.defaultBlockState());
+            in.setBlockAndUpdate(stoneAt, Blocks.STONE.defaultBlockState());
+            in.setBlockAndUpdate(lockerAt, dev.primordia.neoforge.voyage.Lockers.LOCKER.get().defaultBlockState());
+            guest.teleportTo(in, free.get(4).getX() + 0.5, free.get(4).getY(), free.get(4).getZ() + 0.5, 0, 0);
+            guest.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            helper.assertTrue(Interiors.plotOf(guest) == plot, "The guest stands aboard");
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            java.util.function.BiFunction<ServerPlayer, BlockPos, Boolean> use = (who, at) -> {
+                who.closeContainer();
+                who.gameMode.useItemOn(who, in, who.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+                return who.containerMenu != who.inventoryMenu;
+            };
+
+            helper.assertTrue(!guest.gameMode.destroyBlock(stoneAt) && in.getBlockState(stoneAt).is(Blocks.STONE), "A guest breaks nothing");
+            guest.setItemInHand(hand, new ItemStack(Items.OAK_PLANKS, 4));
+            guest.gameMode.useItemOn(guest, in, guest.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(placeAt), net.minecraft.core.Direction.UP, placeAt.below(), false));
+            helper.assertTrue(in.getBlockState(placeAt).isAir() || !in.getBlockState(placeAt).is(Blocks.OAK_PLANKS), "A guest places nothing");
+            guest.setItemInHand(hand, ItemStack.EMPTY);
+            helper.assertTrue(!use.apply(guest, chestAt), "A guest opens no chest aboard");
+            helper.assertTrue(!use.apply(guest, lockerAt), "Nor a locker");
+
+            helper.assertTrue(p.gameMode.destroyBlock(stoneAt) && in.getBlockState(stoneAt).isAir(), "The owner breaks what they like");
+            var log = Voyage.Data.get(p.server).rooms(plot).log();
+            helper.assertTrue(!log.isEmpty() && log.get(log.size() - 1).who().equals(p.getUUID()) && !log.get(log.size() - 1).placed()
+                    && log.get(log.size() - 1).block().equals("minecraft:stone"), "And it is written down: " + log);
+
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE.withFurnish(dev.primordia.core.voyage.ship.CrewRights.Access.NAMED).with(guest.getUUID(), "guest"));
+            helper.assertTrue(use.apply(guest, chestAt), "Named, the guest opens the chest");
+            helper.assertTrue(use.apply(p, lockerAt) && p.containerMenu.slots.get(0).container.getContainerSize() == 18, "The owner's locker has 18 slots");
+            p.containerMenu.slots.get(0).set(new ItemStack(Items.BREAD, 7));
+            p.closeContainer();
+            helper.assertTrue(use.apply(guest, lockerAt) && guest.containerMenu.slots.get(0).getItem().isEmpty(), "The guest sees their own locker, not the owner's");
+            guest.containerMenu.slots.get(1).set(new ItemStack(Items.IRON_INGOT, 3));
+            guest.closeContainer();
+            helper.assertTrue(use.apply(p, lockerAt) && p.containerMenu.slots.get(0).getItem().is(Items.BREAD) && p.containerMenu.slots.get(1).getItem().isEmpty(), "Each keeps their own");
+            p.closeContainer();
+            Voyage.Data again = Voyage.forTestsReload(p.server);
+            helper.assertTrue(again.rooms(plot).locker(guest.getUUID()).get(1).is(Items.IRON_INGOT) && again.rooms(plot).locker(p.getUUID()).get(0).getCount() == 7
+                    && again.rooms(plot).log().size() == log.size(), "Lockers and the log are saved");
+
+            guest.getInventory().clearContent();
+            helper.assertTrue(use.apply(guest, lockerAt), "The guest has their locker open");
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE);
+            helper.assertTrue(guest.containerMenu == guest.inventoryMenu, "A right taken back shuts the open locker");
+            helper.assertTrue(guest.getInventory().countItem(Items.IRON_INGOT) == 3, "And returns it to the pockets, once");
+            helper.assertTrue(Voyage.Data.get(p.server).rooms(plot).locker(guest.getUUID()).stream().allMatch(ItemStack::isEmpty), "Leaving it empty");
+
+            java.util.UUID away = new java.util.UUID(77, 78);
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE.withFurnish(dev.primordia.core.voyage.ship.CrewRights.Access.NAMED).with(away, "away"));
+            Voyage.Data.get(p.server).rooms(plot).locker(away).set(0, new ItemStack(Items.DIAMOND, 2));
+            Hangars.setCrew(p, dev.primordia.core.voyage.ship.CrewRights.MINE);
+            helper.assertTrue(p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), e -> e.getItem().is(Items.DIAMOND)).isEmpty()
+                    && p.getInventory().countItem(Items.DIAMOND) == 0, "Someone away has nothing left lying where others could take it");
+            helper.assertTrue(Voyage.forTestsReload(p.server).returns(away).stream().anyMatch(st -> st.is(Items.DIAMOND) && st.getCount() == 2), "It waits for them, saved");
+            Voyage.Data.get(p.server).returns(away).clear();
+
+            Voyage.Data.get(p.server).rooms(plot).larder().set(0, new ItemStack(Items.BREAD));
+            helper.assertTrue(Interiors.forTestsRefitRefusal(p.server, plot, ShipLayout.starter(Hull.DART)).filter("voyage.inside.clear_larder"::equals).isPresent(), "A refit without a Galley waits for the larder to be emptied");
+            Voyage.Data.get(p.server).rooms(plot).larder().set(0, ItemStack.EMPTY);
+
+            helper.assertTrue(Voyage.Data.get(p.server).rooms(plot).lockersHoldAnything(), "The owner's bread is still in the locker");
+            Interiors.leave(p, true);
+            guest.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 6.5, 0, 0);
+            helper.assertTrue(Interiors.forTestsLeftInside(p.server, plot).filter("voyage.inside.lockers_full"::equals).isPresent(), "A ship with a full locker isn't scrapped");
+            Voyage.Data.get(p.server).rooms(plot).locker(p.getUUID()).set(0, ItemStack.EMPTY);
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** A design with one more module, put in the first place where its room can be walked to. */
     private static ShipLayout with(ShipLayout d, String module, Rooms.Piece piece) {
         for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {

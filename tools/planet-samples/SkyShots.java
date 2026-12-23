@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.PlanetCharacter.Sky;
 import dev.primordia.core.galaxy.PlanetCharacter.Spin;
 import dev.primordia.core.galaxy.PlanetClock;
 import dev.primordia.core.galaxy.PlanetHeavens;
+import dev.primordia.core.galaxy.StarPairs;
 import dev.primordia.core.galaxy.Star;
 
 import java.awt.Color;
@@ -31,7 +32,12 @@ public final class SkyShots {
     private static final int WIDE = 1280, HIGH = 720;
 
     record Shot(String file, String title, Star.Kind star, Sky sky, Day day, long seed, long time, double z, double yaw, double pitch, double fov,
-                int skyColour, int ground) {}
+                int skyColour, int ground, Optional<StarPairs.Pair> pair) {
+        Shot(String file, String title, Star.Kind star, Sky sky, Day day, long seed, long time, double z, double yaw, double pitch, double fov,
+             int skyColour, int ground) {
+            this(file, title, star, sky, day, seed, time, z, yaw, pitch, fov, skyColour, ground, Optional.empty());
+        }
+    }
 
     public static void main(String[] args) throws Exception {
         File out = new File(args.length > 0 ? args[0] : "build/sky-shots");
@@ -58,7 +64,11 @@ public final class SkyShots {
                         new Day(24_000, Spin.TURNING), 3, 24_000 * 9 + 2_600, 0, -90, 30, 100, 0x78A7FF, 0x6E8F4A),
                 new Shot("planet-sky-blue-giant.png", "A blue giant's small hard sun at noon",
                         Star.Kind.BLUE, new Sky(List.of(), Ring.NONE, false, Optional.empty()),
-                        new Day(24_000, Spin.NOON), 3, 0, 0, 0, 62, 100, 0x6CA0FF, 0x6E8F4A));
+                        new Day(24_000, Spin.NOON), 3, 0, 0, 0, 62, 100, 0x6CA0FF, 0x6E8F4A),
+                new Shot("planet-sky-blue-red-pair.png", "A blue giant and a red dwarf at dusk: the small hard sun sets first, the big dull one trails",
+                        Star.Kind.BINARY, new Sky(List.of(), Ring.NONE, true, Optional.empty()),
+                        new Day(32_000, Spin.DUSK), 9, 0, 0, 90, 14, 100, 0x8A90C0, 0x5A5A4A,
+                        Optional.of(new StarPairs.Pair(Star.Kind.BLUE, Star.Kind.RED))));
         for (Shot s : shots) {
             ImageIO.write(draw(s), "png", new File(out, s.file()));
             System.out.println("drew " + s.file());
@@ -76,7 +86,7 @@ public final class SkyShots {
         double floor = PlanetClock.nightFloor(s.sky());
         double land = Math.max(bright, floor) * 0.8 + 0.2;
         double[] toSun = PlanetHeavens.onPath(turn, 0);
-        PlanetHeavens.Sun sun = PlanetHeavens.sun(s.star(), s.sky().secondSun());
+        PlanetHeavens.Sun sun = PlanetHeavens.sun(s.star(), s.sky().secondSun(), s.pair());
         double lat = PlanetHeavens.latitude(s.z(), 1000);
         double f = Math.tan(Math.toRadians(s.fov() / 2));
         double yaw = Math.toRadians(s.yaw()), pitch = Math.toRadians(s.pitch());

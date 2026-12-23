@@ -57,6 +57,9 @@ public final class DeepClient {
 
     private static SystemLayout layout;
     private static Star.Kind kind = Star.Kind.YELLOW;
+    /** A double star's two suns, or null. */
+    @javax.annotation.Nullable
+    private static dev.primordia.core.galaxy.StarPairs.Pair pair;
     private static String name = "", course = "", warpTo = "";
     private static int[] sky = {}, ships = {};
     private static final Map<String, Integer> airs = new HashMap<>();
@@ -81,6 +84,7 @@ public final class DeepClient {
         }
         layout = Deep.read(t);
         kind = Star.Kind.byId(t.getString("Kind"));
+        pair = dev.primordia.core.galaxy.StarPairs.Pair.byId(t.getString("Pair")).orElse(null);
         name = t.getString("Name");
         sky = t.getIntArray("Sky");
         for (Tag b : t.getList("Bodies", Tag.TAG_COMPOUND)) {
@@ -111,6 +115,9 @@ public final class DeepClient {
     static SystemLayout layout() { return layout; }
 
     static Star.Kind kind() { return kind; }
+
+    @javax.annotation.Nullable
+    static dev.primordia.core.galaxy.StarPairs.Pair pair() { return pair; }
 
     static int[] sky() { return sky; }
 

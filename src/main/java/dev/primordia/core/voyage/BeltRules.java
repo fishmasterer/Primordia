@@ -120,9 +120,17 @@ public final class BeltRules {
      * @param second   a running count of seconds
      */
     public static int recharge(int energy, int full, boolean port, boolean daylight, long second) {
+        return recharge(energy, full, port, daylight, second, 1);
+    }
+
+    /** As above, with sunlight filling it {@code times} as fast (the Charge stage power). */
+    public static int recharge(int energy, int full, boolean port, boolean daylight, long second, int times) {
         if (energy >= full) return Math.max(0, energy);
         if (port) return full;
-        return daylight && second % DAYLIGHT_SECONDS == 0 ? energy + 1 : energy;
+        if (!daylight) return energy;
+        if (times <= 1) return second % DAYLIGHT_SECONDS == 0 ? energy + 1 : energy;
+        long gain = (second + 1) * times / DAYLIGHT_SECONDS - second * times / DAYLIGHT_SECONDS; // times as many in the same seconds
+        return (int) Math.min(full, energy + gain);
     }
 
     // ---- damage -----------------------------------------------------------------------------------------------

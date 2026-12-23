@@ -113,6 +113,9 @@ public final class Hangars {
         CompoundTag t = new CompoundTag();
         t.putString("Fly", c.fly().id());
         t.putString("Rebuild", c.rebuild().id());
+        t.putString("Furnish", c.furnish().id());
+        t.putString("CrewIn", c.crew().id());
+        if (c.locked()) t.putBoolean("Locked", true);
         ListTag named = new ListTag();
         c.named().forEach((id, name) -> {
             CompoundTag n = new CompoundTag();
@@ -128,8 +131,11 @@ public final class Hangars {
         Map<UUID, String> named = new LinkedHashMap<>();
         for (Tag n : t.getList("Named", Tag.TAG_COMPOUND))
             if (((CompoundTag) n).hasUUID("Id")) named.put(((CompoundTag) n).getUUID("Id"), ((CompoundTag) n).getString("Name"));
+        // Furnishing and crew came with rooms (interiors brief R1): a ship from before has them for its team.
         return new CrewRights(CrewRights.Access.byId(t.getString("Fly")).orElse(CrewRights.Access.ME),
-                CrewRights.Access.byId(t.getString("Rebuild")).orElse(CrewRights.Access.ME), named);
+                CrewRights.Access.byId(t.getString("Rebuild")).orElse(CrewRights.Access.ME),
+                CrewRights.Access.byId(t.getString("Furnish")).orElse(CrewRights.Access.TEAM),
+                CrewRights.Access.byId(t.getString("CrewIn")).orElse(CrewRights.Access.TEAM), t.getBoolean("Locked"), named);
     }
 
     // ---- in and out -------------------------------------------------------------------------------------------
@@ -277,6 +283,7 @@ public final class Hangars {
         away.remove(index);
         if (away.isEmpty()) d.away.remove(p.getUUID());
         d.setDirty();
+        d.rooms.remove(s.get().ship().plot()); // its log goes with it; lockers and larder were empty
         DryDock.give(p.serverLevel(), pos, p, HangarRules.scrap(s.get().ship()));
         Notify.bar(p, Notify.Tone.NEWS, "voyage.hangar.scrapped", s.get().ship().design().name());
         return true;
@@ -314,6 +321,12 @@ public final class Hangars {
     public static boolean mayFly(ServerPlayer p, ShipEntity ship) {
         UUID owner = ship.owner();
         return owner != null && rights(p.server, ship).mayFly(p.getUUID(), owner, together(p.server, owner, p.getUUID()));
+    }
+
+    /** Whether a player may furnish the rooms of a ship whose owner this is: place and break, and open what is placed. */
+    public static boolean mayFurnish(MinecraftServer server, UUID who, UUID owner) {
+        CrewRights c = Voyage.Data.get(server).ship(owner).map(ShipRecord::crew).orElse(CrewRights.MINE);
+        return c.mayFurnish(who, owner, together(server, owner, who));
     }
 
     /** Whether a player may change a ship in the Shipyard: its owner, and whoever the owner lets. */
@@ -369,6 +382,7 @@ public final class Hangars {
         d.ship(p.getUUID()).filter(r -> !r.crew().equals(c)).ifPresent(r -> {
             d.putShip(r.withCrew(c));
             Voyage.findBody(p.server, r).ifPresent(ShipEntity::reseat); // whoever may no longer fly leaves the helm
+            Lockers.handBack(p.server, p.getUUID(), r.plot()); // whoever may no longer furnish gets their locker back
         });
     }
 
@@ -431,6 +445,9 @@ public final class Hangars {
             }
             case "fly" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withFly(a)));
             case "rebuild" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withRebuild(a)));
+            case "furnish" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withFurnish(a)));
+            case "crew" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withCrew(a)));
+            case "lock" -> setCrew(p, c.withLocked(!c.locked()));
             case "name" -> addNamed(p, msg.text());
             case "unname" -> c.named().entrySet().stream().filter(e -> e.getValue().equals(msg.text())).findFirst().ifPresent(e -> setCrew(p, c.without(e.getKey())));
             default -> {

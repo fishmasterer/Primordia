@@ -111,6 +111,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "boost", HelmClient.BOOST, ResourceLocation.withDefaultNamespace("item/blaze_powder"));
         keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
+        bind(api, category, "mark", ShipPowerClient.MARK, ResourceLocation.withDefaultNamespace("item/spyglass"), CREW);
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
         // Evade takes the left bumper from Controlify's "previous slot" on foot; in a crew seat the bumper keeps that job.
         beltBack = api.registerBinding(b -> b.id(Primordia.MODID, "belt_back")
