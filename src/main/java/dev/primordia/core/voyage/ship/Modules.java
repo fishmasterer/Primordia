@@ -30,6 +30,8 @@ public final class Modules {
             "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
             "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight",
             "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station", "docking_collar",
+            // rooms to live aboard (RoomKind)
+            "quarters", "bunk_room", "galley", "workshop",
             // the makers' lines (Makers)
             "exchange_hold", "exchange_deep_hold", "exchange_great_hold", "exchange_ember_engine", "exchange_gale_engine",
             "ascendancy_hardpoint", "ascendancy_plating", "ascendancy_plate", "ascendancy_cockpit", "ascendancy_heavy_gear",
