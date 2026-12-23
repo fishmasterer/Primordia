@@ -178,6 +178,7 @@ public final class Interiors {
 
     static void register(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> clearLeftBoardings(e.getServer()));
         Lockers.register();
         Docking.register();
         Boarding.register();
@@ -793,14 +794,50 @@ public final class Interiors {
             throw new IllegalArgumentException("Only a boarding's plot is cleared, never a ship's: " + plot);
         ServerLevel level = level(server);
         Rooms.Corner c = Rooms.corner(plot);
-        for (BlockPos at : BlockPos.betweenClosed(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE - 1, c.y() + Rooms.HIGH - 1, c.z() + Rooms.LONG - 1))
-            if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+        for (int cx = c.x() >> 4; cx <= (c.x() + Rooms.WIDE - 1) >> 4; cx++)
+            for (int cz = c.z() >> 4; cz <= (c.z() + Rooms.LONG - 1) >> 4; cz++) {
+                LevelChunk chunk = level.getChunk(cx, cz);
+                boolean empty = true;
+                for (int y = c.y(); y < c.y() + Rooms.HIGH && empty; y += 16) empty = chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir();
+                if (empty) continue; // nothing drawn here: skip it
+                int x0 = Math.max(c.x(), cx << 4), x1 = Math.min(c.x() + Rooms.WIDE - 1, (cx << 4) + 15);
+                int z0 = Math.max(c.z(), cz << 4), z1 = Math.min(c.z() + Rooms.LONG - 1, (cz << 4) + 15);
+                for (BlockPos at : BlockPos.betweenClosed(x0, c.y(), z0, x1, c.y() + Rooms.HIGH - 1, z1))
+                    if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+            }
         for (Entity e : level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player))) e.discard();
+    }
+
+    /**
+     * As the server starts: clears every boarding plot that a stop it didn't live through left drawn, so no walkable
+     * prize outlasts its boarding. Only plots whose region file is on disk are looked at.
+     */
+    static void clearLeftBoardings(MinecraftServer server) {
+        clearLeftBoardings(server, false);
+    }
+
+    /** As above; with {@code always}, every boarding plot not in use, whether a region file is there or not (tests). */
+    public static void clearLeftBoardings(MinecraftServer server, boolean always) {
+        java.nio.file.Path root = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(KEY, server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
+        for (int slot = 0; slot < 64; slot++) {
+            int plot = dev.primordia.core.voyage.fight.BoardRules.plot(slot);
+            Rooms.Corner c = Rooms.corner(plot);
+            boolean there = false;
+            for (int rx = c.x() >> 9; rx <= (c.x() + Rooms.WIDE - 1) >> 9 && !there; rx++)
+                for (int rz = c.z() >> 9; rz <= (c.z() + Rooms.LONG - 1) >> 9 && !there; rz++)
+                    there = java.nio.file.Files.exists(root.resolve("region").resolve("r." + rx + "." + rz + ".mca"));
+            if ((there || always) && !Boarding.hostile(plot)) clearPlot(server, plot);
+        }
     }
 
     /** Puts a boarder in a prize's rooms, by its way in. */
     static void toHostile(ServerPlayer p, int plot) {
         toDoor(p, plot);
+    }
+
+    /** Draws a design's rooms in a boarding plot with no boarding, as a stop the server didn't live through leaves them. */
+    public static void forTestsDrawLeft(MinecraftServer server, int plot, ShipLayout design) {
+        drawHostile(server, plot, design);
     }
 
     /** Whether any block stands in a plot, for tests. */
@@ -861,6 +898,7 @@ public final class Interiors {
             else Notify.bar(p, Notify.Tone.NOTE, "voyage.board.not_ours");
             return;
         }
+        if (piece == Rooms.Piece.HATCH && Boarding.throughHatch(p, plot)) return; // its collar is joined to a prize
         if (piece != Rooms.Piece.DOOR && piece != Rooms.Piece.HATCH && piece != Rooms.Piece.HELM && piece != Rooms.Piece.DASH && piece != Rooms.Piece.CONSOLE) {
             use(p, piece);
             return;

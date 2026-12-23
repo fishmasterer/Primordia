@@ -486,6 +486,58 @@ public class MakerGameTests {
             helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.hostile(plot) && !dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, plot), "And its plot is gone");
     }
 
+    /**
+     * Boarding by collar: a ship with a collar joined to an adrift prize lets its crew cross by its own hatch and come back
+     * the same way, and the collar breaks if the ship goes. The Gloam's ships can be disabled too, and boarding plots a
+     * stop left drawn are cleared as the server starts.
+     */
+    @GameTest(template = "floor", batch = "makers_boarding_collar", timeoutTicks = 200, skyAccess = true)
+    public static void aCollarBoardsAPrizeAndLeftPlotsAreCleared(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        var server = y.level.getServer();
+        dev.primordia.neoforge.voyage.ShipEntity mine = null;
+        try {
+            mine = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(3).west(10),
+                    ShipLayout.starter(Hull.DART).place(new ShipLayout.Placed("docking_collar", 3, 2, 3)).withName("Heron"));
+            Voids.CorsairEntity c = adriftShip(y, p, y.pad.above(8));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsCollar(p, mine, c) != null, "The collar joins");
+            int plot = dev.primordia.neoforge.voyage.Boarding.forTestsPlot(c);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(p, mine), "Inside our own ship");
+            int own = dev.primordia.neoforge.voyage.Interiors.plotOf(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own) && dev.primordia.neoforge.voyage.Interiors.plotOf(p) == plot,
+                    "Our hatch leads into the prize");
+            dev.primordia.neoforge.voyage.Boarding.forTestsLeave(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.plotOf(p) == own, "And its door back into our own ship");
+            mine.teleportTo(mine.getX() + 60, mine.getY(), mine.getZ());
+            dev.primordia.neoforge.voyage.Boarding.forTestsSecond(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Boarding.forTestsThroughHatch(p, own), "Fly off and the collar breaks");
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+
+            // The Gloam's ships go adrift like any other (design 4.9).
+            Voids.CorsairEntity g = Voids.forTestsGloam(y.level, y.pad.above(8).east(6));
+            var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
+            for (int i = 0; i < 6 && g.knocked(E) < Math.max(1, g.powerWanted().of(E)); i++) g.hurt(lance, 1);
+            Voids.forTestsEmptyShield(g);
+            g.hurt(lance, 1);
+            helper.assertTrue(g.canDisable() && g.adrift() && !g.gaveUp(), "A Gloam ship is adrift, not giving up");
+            g.discard();
+
+            // A stop the server didn't live through left a prize drawn: it is cleared as the server starts.
+            int left = dev.primordia.core.voyage.fight.BoardRules.plot(7);
+            dev.primordia.neoforge.voyage.Interiors.forTestsDrawLeft(server, left, Voids.forTestsCorsairDesign(y.level));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, left), "Left drawn");
+            dev.primordia.neoforge.voyage.Interiors.clearLeftBoardings(server, true);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Interiors.forTestsAnyBlock(server, left), "Cleared as the server starts");
+        } finally {
+            dev.primordia.neoforge.voyage.Boarding.forTestsEndAll(server);
+            if (mine != null) mine.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Spore's money drop: a downed Corsair sometimes pays its killer a little, by its kind's chance. */
     @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
     public static void aDownedShipMayDropMoney(GameTestHelper helper) {
