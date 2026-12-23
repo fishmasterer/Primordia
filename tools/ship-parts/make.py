@@ -14,13 +14,13 @@ import csv, json, os, re, sys
 import drives
 import engines
 import hulls
+import landers
 import marks as dressing
 from kit import ALL, Shape, grow
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources')
 OUT, LIST = os.path.join(ROOT, 'data/primordia/ship_modules'), os.path.join(ROOT, 'primordia/ship_lines.txt')
 
-HINGE = {'do': 'swing', 'on': 'ramp', 'axis': 'z', 'at': [16, 1.6, 8], 'from': -40, 'to': 90, 'span': [0.05, 1], 'ease': True, 'sided': True}
 
 
 def level(axis):
@@ -211,13 +211,6 @@ def stilt(i, n):
     return s.add(8 - 2 * r - 1, 14, 8 - 2 * r - 1, 9 + 2 * r, 16, 9 + 2 * r, 'trim')
 
 
-def cat_paw(i, n):
-    s = Shape(['up'], skin=('F0E6D8', 'D07A90', '5A4650', 'FFB0D0'))
-    s.add(6, 8, 5, 10, 16, 9, 'engine', 'gear').add(4, 6, 4, 12, 8.5, 11, 'engine', 'gear')
-    for x in (4, 6.9, 9.8): s.add(x, 5.6, 11, x + 2.2, 7.6, 13.5, 'trim', 'gear')
-    return s.add(4.5, 13.5, 3.5, 11.5, 16, 10.5, 'hull')
-
-
 def anvil_gear(i, n):
     s, w = Shape(['up'], skin=('B8BCC2', 'C8923A', '3C3F46', 'FFB04A')), 4 + 1.1 * i
     s.add(8 - w / 2, 8, 8 - w / 2, 8 + w / 2, 16, 8 + w / 2, 'engine', 'gear').add(8 - w, 5.5, 8 - w, 8 + w, 8, 8 + w, 'engine', 'gear')
@@ -240,37 +233,9 @@ def pin(i, n):
     return s.add(3 if i else 5, 14, 3 if i > 1 else 5, 13 if i else 11, 16, 13 if i > 1 else 11, 'trim')
 
 
-# ---- bay doors and collars: the way out is on the right ------------------------------------------------------------
+# ---- collars: the way out is on the right ----------------------------------------------------------------------------
 
 SIDES = ['back', 'front', 'left', 'up', 'down']
-
-
-def door(skin, z0, z1, high, ramp, extra):
-    s = shell(skin)
-    s.join, s.open = SIDES, 'right'
-    s.add(15.5, 2, z0, 16, high, z1, 'engine').add(16, 0.5, z0 + 0.5, 27.5 + ramp, 1.6, z1 - 0.5, 'engine', 'ramp', HINGE)
-    extra(s)
-    return s
-
-
-def drawbridge(i, n):
-    return door(('D8CFC0', '7A5638', '4A4038', 'FFC87A'), 3, 13, 12.5, 0.8, lambda s: [s.add(15.5, 12.5, 2, 16.6, 13.6, 14, 'trim'), s.add(16, 9, 3.2, 16.4, 12.4, 3.8, 'trim'), s.add(16, 9, 12.2, 16.4, 12.4, 12.8, 'trim')])
-
-
-def long_tongue(i, n):
-    return door(('F0EAEA', 'D05A6A', '5A3A44', 'FF9AB0'), 5, 11, 11, 1.0, lambda s: [s.add(17, 1.6, 7.2, 27.5, 1.9, 8.8, 'glow', 'ramp', HINGE), s.add(15.5, 11, 4, 16.3, 12, 12, 'trim')])
-
-
-def broad_step(i, n):
-    return door(('E4E4DC', '5A8A5A', '4A544A', 'B0FFA0'), 1.5, 14.5, 12, 1.0, lambda s: [s.add(17, 1.6, 2.5, 18, 2, 13.5, 'trim', 'ramp', HINGE), s.add(22, 1.6, 2.5, 23, 2, 13.5, 'trim', 'ramp', HINGE), s.add(15.5, 12, 1, 16.8, 12.8, 15, 'hull')])
-
-
-def foreman(i, n):
-    return door(('C4C8CC', 'E0A030', '3E4248', 'FFD040'), 2.5, 13.5, 12.5, 0.9, lambda s: [s.add(15.5, 1, 0.8, 16.8, 13.6, 2.4, 'trim'), s.add(15.5, 1, 13.6, 16.8, 13.6, 15.2, 'trim'), s.add(15.5, 12.6, 6, 16.6, 13.8, 10, 'glow')])
-
-
-def velvet(i, n):
-    return door(('EFE6D6', '7A2E3E', '4E3038', 'FFD6A0'), 4, 12, 12, 1.0, lambda s: [s.add(16.5, 1.6, 5.5, 28, 1.9, 10.5, 'trim', 'ramp', HINGE), s.add(15.5, 3, 2.6, 16.2, 11, 3.4, 'glow'), s.add(15.5, 3, 12.6, 16.2, 11, 13.4, 'glow')])
 
 
 def collar(skin, r, depth, reach, sides):
@@ -591,8 +556,8 @@ SHAPES = {
     'Gourd cell': gourd, 'Cistern cell': cistern, 'Flask cell': flask, 'Waterskin cell': waterskin, 'Great gourd cell': great_gourd,
     'Pannier hold': pannier, 'Barrow hold': barrow, 'Creel hold': creel, 'Coffer hold': coffer, 'Granary hold': granary, 'Pantry hold': pantry,
     'Barrow vault': barrow_vault, 'Coffer vault': coffer_vault, 'Pannier vault': pannier_vault, 'Creel vault': creel_vault, 'Baffle': baffle, 'Grounding mesh': grounding, 'Chaff pods': chaff, 'Seed reactor': seed_reactor, 'Outrigger mount': outrigger,
-    'Stilt gear': stilt, 'Cat paw gear': cat_paw, 'Anvil gear': anvil_gear, 'Sandpiper gear': sandpiper, 'Pin gear': pin,
-    'Drawbridge bay door': drawbridge, 'Long tongue bay door': long_tongue, 'Broad step bay door': broad_step, 'Foreman bay door': foreman, 'Velvet bay door': velvet,
+    'Stilt gear': stilt, 'Cat paw gear': None, 'Anvil gear': anvil_gear, 'Sandpiper gear': sandpiper, 'Pin gear': pin,
+    **{name: None for name in landers.SERIES if 'bay door' in name},  # with all but four of the gear, in landers.py
     'Handclasp collar': handclasp,
     'Handclasp slim collar': lambda i, n: collar(('F0F0EC', '8AB0C0', '5A606A', 'A0E8FF'), 4, 1.4, 1.5, False),
     'Crossing collar': lambda i, n: collar(('E2DCD0', 'B07A3A', '54483C', 'FFC870'), 5.8, 1.6, 2, True),
@@ -757,8 +722,8 @@ PLACES = {
     'Palisade ward shield 3': (1, 1, ['down']), 'Tortoise ward shield 2': (1, 1, ['down']), 'Glance ward shield 1': (1, 1, ['down']), 'Palisade ward shield 11': (1, 1, ['down']), 'Greenshell ward shield 2': (1, 1, ['down']),
     'Vigil ward shield 1': (1, 1, ['down']), 'Glance ward shield 9': (1, 1, ['down']), 'Tortoise ward shield 11': (2, 1, ['down']), 'Moonshell ward shield 5': (2, 1, ['down']),
     'Creel hold 3': (1, 2, ALL), 'Granary hold 4': (2, 2, ALL), 'Coffer hold 5': (1, 2, ALL), 'Coffer vault 2': (1, 2, ALL), 'Pantry hold 4': (1, 2, ALL),
-    'Drawbridge bay door': (1, 1, ['up']), 'Foreman bay door': (1, 2, ['up']), 'Reach collar': (1, 1, ['left']),
-    'Anvil gear 3': (1, 2, ['up']), 'Sandpiper gear 3': (1, 1, ['up', 'left']),
+    'Reach collar': (1, 1, ['left']),
+    
     # The second wave.
     'Pulseheart reactor 4': (1, 1, FBU), 'Brightseed reactor 1': (1, 1, FBU), 'Pinlock reactor 4': (1, 2, FBU), 'Brightseed reactor 7': (2, 2, FBU + ['down']), 'Vice reactor 5': (2, 2, FBU + ['down']),
     'Harrier engine 3': (1, 2, ['front', 'left', 'right']),
@@ -768,8 +733,8 @@ PLACES = {
     'Handclasp slim collar': (1, 1, ['down']), 'Crossing collar': (1, 1, ['down', 'left']), 'Anvil collar': (1, 1, ['back', 'left']),
     # The third wave.
     'Cistern cell 3': (1, 1, ALL), 'Gourd cell 4': (1, 2, ALL),
-    'Anvil gear 1': (1, 1, ['up']), 'Anvil gear 2': (1, 1, ['up']), 'Sandpiper gear 1': (1, 1, ['up', 'left']), 'Sandpiper gear 2': (1, 1, ['up', 'left']), 'Sandpiper gear 4': (2, 1, ['up', 'left']),
-    'Long tongue bay door': (1, 1, ['up']), 'Broad step bay door': (1, 2, ['up']), 'Velvet bay door': (1, 1, ['up']),
+    'Anvil gear 1': (1, 1, ['up']), 'Sandpiper gear 1': (1, 1, ['up', 'left']), 
+    
 }
 # The marks of power and flight are the size of the others of their line and class.
 AS_ITS_CLASS = {
@@ -781,7 +746,7 @@ AS_ITS_CLASS = {
     **{(line + ' ward shield', c): (w, 1, ['down']) for line in ('Palisade', 'Tortoise', 'Glance', 'Moonshell', 'Greenshell') for c, w in (('A', 1), ('B', 1), ('C', 2))},
 }
 # Lines made of the same thing over and over: a longer one has more of it.
-REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Creel hold', 'Creel vault', 'Pantry hold', 'Anvil gear')
+REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Creel hold', 'Creel vault', 'Pantry hold')
 
 
 GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Cockpits': 'cockpit', 'Rooms': 'cabin', 'Structure': 'structure', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar', 'Equipment': 'fitting'}
@@ -789,9 +754,10 @@ GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', '
 SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
 
 
-def whole_part(design, class_, k):
+def whole_part(name, design, class_, k):
     """The k-th mark, from nought, of a line and class that is drawn whole, in its true size; None if this one isn't yet."""
     if (design, class_) in engines.SERIES: return engines.engine(design, class_, k)
+    if name in landers.SERIES: return landers.lander(name)
     if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)
     return None
 
@@ -836,7 +802,7 @@ def parts():
             if finds: d['unlock'] = '+'.join(finds)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
             same = [x['name'] for x in marks if x['class'] == r['class']]
-            whole = whole_part(design, r['class'], same.index(r['name']))
+            whole = whole_part(r['name'], design, r['class'], same.index(r['name']))
             if whole:
                 d.update(whole.json())
                 out.append((id_, d))
