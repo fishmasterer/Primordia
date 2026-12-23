@@ -558,6 +558,9 @@ aboard is told once. It stays where it is with everyone and everything aboard: c
 - **Tow** (`Tows`): the pilot presses the ship power key (N) at the helm. After 60 seconds, called off with the same key, the ship and
   everyone aboard are set down on the town's pad, or at an outpost if one is nearer. It is free, once a game day for each ship,
   and still leaves it to mend. With no pad and no outpost there is no tow.
+- **Patched by a teammate** (`Crews.second`, `CrewRules`): a ship flown by someone of the owner's side that stays within 24 blocks
+  for 5 seconds makes it fit again, with a quarter of its hull. It is free, once in 10 minutes for each owner, and a crippled ship
+  can't patch another. A dock mends the rest.
 
 ![A crippled ship and what its pilot reads](ship-crippled.png)
 

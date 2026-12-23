@@ -309,6 +309,11 @@ Outrunning the ambush is allowed: a Corsair left behind after a hop counts as go
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
+**Shared pay** (`Crews`, `CrewRules`). A job pays whoever hands it in, and the same money again to each member of the
+town who flew aboard with them for at least a minute in the last ten. A Round's stops and a chain's reward are shared
+the same way. Each gets the badge, the empire's standing moves once, and a rider who has not moved or looked about for
+5 minutes stops counting. Nothing of this is saved.
+
 ### Jobs that fail, six more kinds, and chains (brief J2)
 
 **Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a

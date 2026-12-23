@@ -138,6 +138,15 @@ public final class VoyageTests {
         var two = beaten.withTowed(7).withBody(b);
         check("another body: a new generation, as crippled as the last", two.generation() == 2 && two.crippled() && two.towed() == 7 && two.current(2, b));
         check("a quarter of the hull is enough to fight", ShipRules.stillCrippled(0.24) && !ShipRules.stillCrippled(0.25));
+        var flown = dev.primordia.core.voyage.CrewRules.Flown.NONE;
+        check("nobody is crew who never flew along", !flown.crew(0) && !flown.crew(1_000_000));
+        for (int i = 0; i < 11; i++) flown = flown.and(5, 100 + 5 * i);
+        check("under a minute together isn't enough", !flown.crew(150));
+        flown = flown.and(5, 155);
+        check("a minute together is, for ten minutes", flown.crew(155) && flown.crew(755) && !flown.crew(756));
+        check("a long time apart starts it again", flown.and(5, 756).seconds() == 5 && flown.and(5, 700).seconds() == 65);
+        check("a patched ship is fit and no more", !ShipRules.stillCrippled(dev.primordia.core.voyage.CrewRules.patched(0.01)) && dev.primordia.core.voyage.CrewRules.patched(0.01) == ShipRules.FIT);
+        check("patched once in ten minutes", dev.primordia.core.voyage.CrewRules.mayPatch(-1, 0) && !dev.primordia.core.voyage.CrewRules.mayPatch(100, 699) && dev.primordia.core.voyage.CrewRules.mayPatch(100, 700));
         check("one tow a day, for a crippled ship", ShipRules.mayTow(true, -1, 0) && ShipRules.mayTow(true, 3, 4) && !ShipRules.mayTow(true, 4, 4) && !ShipRules.mayTow(false, -1, 4));
         check("the old body is stale", !two.current(1, a));
         check("fuel never goes below zero", two.withFuel(-5).fuel() == 0);

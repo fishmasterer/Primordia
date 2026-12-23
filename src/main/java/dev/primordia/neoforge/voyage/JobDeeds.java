@@ -326,7 +326,10 @@ public final class JobDeeds {
                 stack.shrink(SpiceRules.LOT);
                 open.set(i, j.counted(1));
                 d.setDirty();
-                if (j.done() + 1 < j.need()) dev.primordia.neoforge.money.Money.earn(p, roundStop(j), dev.primordia.core.money.MoneyRules.JOB);
+                if (j.done() + 1 < j.need()) {
+                    dev.primordia.neoforge.money.Money.earn(p, roundStop(j), dev.primordia.core.money.MoneyRules.JOB);
+                    for (ServerPlayer o : Crews.with(p, town.id())) dev.primordia.neoforge.money.Money.earn(o, roundStop(j), dev.primordia.core.money.MoneyRules.JOB);
+                }
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.job.round_stop", j.done() + 1, j.need());
                 return true;
             }
@@ -466,6 +469,7 @@ public final class JobDeeds {
         d.setDirty();
         if (!st.finished()) return;
         dev.primordia.neoforge.money.Money.earn(p, chain.money(), dev.primordia.core.money.MoneyRules.JOB);
+        for (ServerPlayer o : Crews.with(p, town)) dev.primordia.neoforge.money.Money.earn(o, chain.money(), dev.primordia.core.money.MoneyRules.JOB);
         Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, chain.standing(), p);
         Notify.news(p, Notify.Tone.NEWS, "voyage.job.chain_done", chain.title(), Empires.get(giver).map(Empire::name).orElse(giver), dev.primordia.neoforge.money.Money.text(chain.money()));
     }

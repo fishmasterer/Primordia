@@ -69,6 +69,7 @@ public final class Jobs {
 
     static void register() {
         JobDeeds.register();
+        Crews.register();
         WorldClock.everyPlayer(100, Jobs::notice);
         NeoForge.EVENT_BUS.addListener((DeedEvent e) -> {
             if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED, 1, e.getServerPlayer()));
@@ -493,7 +494,9 @@ public final class Jobs {
         EmpireJob j = open.get(index);
         if (j.kind() == EmpireJob.Kind.DELIVER) Cargo.shipOf(p).ifPresent(ship -> Cargo.take(ship, Empires.item(Spice.byId(j.target()).orElseThrow()), j.need()));
         if (j.kind().hunt()) Hunts.takeAll(p, Hunts.key(town, giver, j));
-        Money.earn(p, j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.pay(), MoneyRules.JOB); // a round paid its stops on the way
+        int money = j.kind() == EmpireJob.Kind.ROUND ? JobDeeds.roundBonus(j) : j.pay(); // a round paid its stops on the way
+        List<ServerPlayer> crew = Crews.with(p, town);
+        Money.earn(p, money, MoneyRules.JOB);
         open.remove(index);
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         d.boards.get(Empires.key(town, giver)).done++;
@@ -503,6 +506,12 @@ public final class Jobs {
         open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));
+        // Whoever flew with them did it too: the same money and the same badge each. The standing is the town's, once.
+        for (ServerPlayer o : crew) {
+            Money.earn(o, money, MoneyRules.JOB);
+            Notify.news(o, Notify.Tone.NEWS, "voyage.job.done_crew", p.getGameProfile().getName(), Money.text(money));
+            NeoForge.EVENT_BUS.post(new DeedEvent(o, DeedEvent.JOB_DONE, j.kind().id));
+        }
         return true;
     }
 
@@ -621,6 +630,10 @@ public final class Jobs {
     /** Puts one job on a giver's board for a town, started as if offered now, in place of whatever is open there. */
     public static void forTestsPut(MinecraftServer server, UUID town, String giver, EmpireJob j) {
         forTestsPut(server, town, giver, List.of(started(server, town, giver, j)));
+    }
+
+    public static boolean forTestsFinish(ServerPlayer p, UUID town, String giver) {
+        return finish(p, town, giver);
     }
 
     public static void forTestsCorsairDown(ServerPlayer p, String star) {
