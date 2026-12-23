@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "job_failed", "temperament": ["devout"], "lines": ["You swore to the task and turned from it. The faithful will hear of this.", "The work was blessed. Leaving it was not.", "We will pray that {town} learns constancy."]},
     {"say": "no_effect", "temperament": ["devout"], "lines": ["The faithful have weighed this already. It weighs no more.", "We have blessed that once. It needs no second blessing.", "It is written, and it was written before."]},
     {"say": "greet_first", "temperament": ["devout"], "lines": ["The Kiln's light fall on you, strangers. We are {empire}. Do you walk in the light, {town}?", "A new soul among the stars. {empire} greets you and asks what you believe.", "It was foretold that someone would come from {star}'s dark. Speak, and let us see who."]},
     {"say": "greet", "temperament": ["devout"], "mood": ["warm", "pleased"], "lines": ["Light on you, {player}. {town} is in our prayers.", "The faithful friend returns. Be welcome.", "Blessings, {town}. What does the light ask of us today?"]},

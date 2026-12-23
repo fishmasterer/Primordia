@@ -223,6 +223,45 @@ public final class EmpireTests {
         }
         check("nothing left to offer, nothing offered", EmpireJob.next(1, 1, choices.subList(12, 13), choices.subList(12, 13)).isEmpty());
         check("a count stops at what was asked", new EmpireJob(EmpireJob.Kind.CORSAIRS, "near", 2, 1, 1).counted(5).done() == 2);
+        deadlines();
+        chains();
+    }
+
+    /** Brief J2: deadlines count only days the town was seen, and fail on the last. */
+    static void deadlines() {
+        EmpireJob deliver = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 8, 10, 5).offered();
+        check("a delivery gives six days, a survey none", deliver.left() == 6 && new EmpireJob(EmpireJob.Kind.SURVEY, "p", 2, 10, 5).offered().left() == -1);
+        check("a defence gives its raid day", new EmpireJob(EmpireJob.Kind.DEFEND, "p|r", 1, 10, 5).offered().left() == EmpireJob.DEFEND_DAYS);
+        check("a day nobody played doesn't count", deliver.dawn(false).orElseThrow().left() == 6);
+        check("a day played does", deliver.dawn(true).orElseThrow().left() == 5);
+        EmpireJob last = deliver.withLeft(1);
+        check("the last day is the raid day", last.lastDay() && !deliver.lastDay());
+        check("out of days, it fails", last.dawn(true).isEmpty() && last.dawn(false).isPresent());
+        check("a job without a deadline never fails", new EmpireJob(EmpireJob.Kind.SURVEY, "p", 2, 10, 5).dawn(true).orElseThrow().left() == -1);
+        check("a job done waits for its hand-in", last.counted(8).dawn(true).isPresent());
+        check("a chain's mark and line are kept through counting", deliver.withChain("primordia:x#2", "Said.").counted(1).chain().equals("primordia:x#2")
+                && deliver.withChain("primordia:x#2", "Said.").text().equals("Said."));
+    }
+
+    /** Brief J2: a chain is offered in order, ends on a failed step, and comes back after ten days. */
+    static void chains() {
+        dev.primordia.core.voyage.JobChain c = new dev.primordia.core.voyage.JobChain("T", "warlike", List.of(
+                new dev.primordia.core.voyage.JobChain.Step(EmpireJob.Kind.CORSAIRS, "a"), new dev.primordia.core.voyage.JobChain.Step(EmpireJob.Kind.DEFEND, "b"),
+                new dev.primordia.core.voyage.JobChain.Step(EmpireJob.Kind.DELIVER, "c")), 100, 8);
+        check("a good chain has no problem", c.problem().isEmpty());
+        check("too short a chain has", new dev.primordia.core.voyage.JobChain("T", "warlike", c.steps().subList(0, 2), 1, 1).problem().length() > 0);
+        check("a hunt can't be a step", new dev.primordia.core.voyage.JobChain("T", "warlike", List.of(c.steps().get(0), c.steps().get(1),
+                new dev.primordia.core.voyage.JobChain.Step(EmpireJob.Kind.FETCH, "x")), 1, 1).problem().length() > 0);
+        var st = dev.primordia.core.voyage.JobChain.State.NEW;
+        check("a new chain opens at its first step", st.open(c, 0) && st.step() == 0);
+        st = st.done(c);
+        check("then the second", st.step() == 1 && !st.finished());
+        var failed = st.failed(5);
+        check("a failed step ends it, back to the start", failed.step() == 0 && !failed.open(c, 14) && failed.open(c, 15));
+        st = st.done(c).done(c);
+        check("after the last it is finished and never offered again", st.finished() && !st.open(c, 1000));
+        check("a mark reads back", dev.primordia.core.voyage.JobChain.idOf(dev.primordia.core.voyage.JobChain.mark("primordia:a_b", 3)).equals("primordia:a_b")
+                && dev.primordia.core.voyage.JobChain.stepOf("primordia:a_b#3") == 3);
     }
 
     private static void check(String what, boolean ok) {

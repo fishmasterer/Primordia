@@ -8,8 +8,9 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
- * A job an empire's envoy, or your own town, has open for your town. Every job offered is open at once and has no
- * timer; it is handed in where it was offered, and only then does another take its place. Pure.
+ * A job an empire's envoy, or your own town, has open for your town. It is handed in where it was offered, and only
+ * then does another take its place. Some kinds have a deadline ({@link #deadline}): days counted only when someone of
+ * the town was online. A missed deadline, or a job dropped, fails it. Pure.
  *
  * @param target   what it is about: a spice, planet or empire id, or a star's address ({@link Kind})
  * @param need     how many
@@ -20,8 +21,11 @@ import java.util.SplittableRandom;
  * @param text     what the envoy says of it, or "" for the kind's own line
  * @param clues    for a hunt ({@link Kind#hunt}), what the giver told of where its target is; empty for any other job
  * @param hop      for a hunt of several steps, how many are done (none yet: every hunt so far has one step)
+ * @param left     days left before it fails, counting only days someone of the town was online; -1 for none
+ * @param chain    for a step of a chain ({@link JobChain}), its id and step as "id#step"; "" for any other job
  */
-public record EmpireJob(Kind kind, String target, int need, int base, int done, int pay, int standing, String text, List<Clues.Clue> clues, int hop) {
+public record EmpireJob(Kind kind, String target, int need, int base, int done, int pay, int standing, String text, List<Clues.Clue> clues, int hop,
+                        int left, String chain) {
     /** Jobs open at once, once the written favours are done. */
     public static final int OPEN = 3;
 
@@ -53,6 +57,18 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         SEEK("seek", true),
         /** Bring an animal, a plant or a spice to one of their planets, Spore's other fetches: the target is "kind|what|to|from". */
         BRING("bring", true),
+        /** One of their posts will be raided on the last of its days: be on that planet then and beat the raiders. Target "planet|raider". */
+        DEFEND("defend", true),
+        /** Beat the garrison at a post of an empire they are at war with. Target "planet|victim". */
+        STRIKE("strike", true),
+        /** One of their worlds lacks a grazer, a hunter and a plant: release or drop one of each there. {@code base} holds which are done. */
+        BALANCE("balance", true),
+        /** A species is overrunning one of their worlds: bring down {@code need} of it there. Target "planet|species". */
+        CULL("cull", true),
+        /** The people at one of their posts are unhappy: do what they ask there. Target "planet|ask" ({@code Jobs#CHEER_ASKS}). */
+        CHEER("cheer", true),
+        /** A lot of spice to three planets in turn, each stop paying a part. Target "spice|first|second|third". */
+        ROUND("round", true),
         /** Play an adventure for them on one of the planets they name: the target is "adventure|planet", and {@code base} the first day it may start. */
         ADVENTURE("adventure", true);
 
@@ -81,7 +97,46 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
     }
 
     public EmpireJob(Kind kind, String target, int need, int base, int done, int pay, int standing, String text) {
-        this(kind, target, need, base, done, pay, standing, text, List.of(), 0);
+        this(kind, target, need, base, done, pay, standing, text, List.of(), 0, -1, "");
+    }
+
+    /** Days of online play a kind gives before it fails when offered, or -1 for no deadline. */
+    public static int deadline(Kind kind) {
+        return switch (kind) {
+            case DELIVER, ROUND -> 6;
+            case DEFEND -> DEFEND_DAYS;
+            default -> -1;
+        };
+    }
+
+    /** A Defend job's days: the raid comes on the last of them. */
+    public static final int DEFEND_DAYS = 2;
+
+    /** The job as offered: with its kind's deadline. */
+    public EmpireJob offered() {
+        return withLeft(deadline(kind));
+    }
+
+    public EmpireJob withLeft(int l) {
+        return new EmpireJob(kind, target, need, base, done, pay, standing, text, clues, hop, l, chain);
+    }
+
+    public EmpireJob withChain(String c, String line) {
+        return new EmpireJob(kind, target, need, base, done, pay, standing, line.isEmpty() ? text : line, clues, hop, left, c);
+    }
+
+    /**
+     * A dawn: a day of its deadline goes if someone of the town was online for it. Empty when that was its last day
+     * and it is not done: it has failed.
+     */
+    public Optional<EmpireJob> dawn(boolean seen) {
+        if (left < 0 || !seen || done >= need) return Optional.of(this);
+        return left - 1 <= 0 ? Optional.empty() : Optional.of(withLeft(left - 1));
+    }
+
+    /** Whether this is the last day of its deadline: a Defend job's raid day. */
+    public boolean lastDay() {
+        return left == 1;
     }
 
     public EmpireJob(Kind kind, String target, int need, int pay, int standing) {
@@ -89,20 +144,20 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
     }
 
     public EmpireJob withBase(int b) {
-        return new EmpireJob(kind, target, need, b, done, pay, standing, text, clues, hop);
+        return new EmpireJob(kind, target, need, b, done, pay, standing, text, clues, hop, left, chain);
     }
 
     /** The job with its pay scaled, as an empire's quirk scales what its jobs pay ({@code mind.Quirk#jobPay}). */
     public EmpireJob paying(double share) {
-        return new EmpireJob(kind, target, need, base, done, Math.max(1, (int) Math.round(pay * share)), standing, text, clues, hop);
+        return new EmpireJob(kind, target, need, base, done, Math.max(1, (int) Math.round(pay * share)), standing, text, clues, hop, left, chain);
     }
 
     public EmpireJob counted(int more) {
-        return new EmpireJob(kind, target, need, base, Math.min(need, done + more), pay, standing, text, clues, hop);
+        return new EmpireJob(kind, target, need, base, Math.min(need, done + more), pay, standing, text, clues, hop, left, chain);
     }
 
     public EmpireJob withClues(List<Clues.Clue> c) {
-        return new EmpireJob(kind, target, need, base, done, pay, standing, text, c, hop);
+        return new EmpireJob(kind, target, need, base, done, pay, standing, text, c, hop, left, chain);
     }
 
     public boolean same(EmpireJob o) {
