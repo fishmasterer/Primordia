@@ -1,0 +1,38 @@
+{
+  "kind": "drive",
+  "name": "Rift drive",
+  "description": "Level 4: hops far, and is strong enough for the heart of the Gloam's space. Carries 1 energy of its own.",
+  "class": "A",
+  "mass": 40,
+  "power": 2,
+  "gives": {
+    "hull": 4,
+    "ring": 4,
+    "energy": 1
+  },
+  "cost": {
+    "minecraft:ender_eye": 6,
+    "minecraft:diamond": 6,
+    "primordia:emberpepper": 4,
+    "primordia:glowmace": 4
+  },
+  "unlock": "ring4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [3, 3, 0.5, 13, 13, 15.5, "engine"],
+    [1.5, 1.5, 4, 14.5, 14.5, 6.5, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [1.5, 1.5, 9.5, 14.5, 14.5, 12, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}, {"do": "spin", "on": "spool", "to": -24}],
+    [2.5, 2.5, 0, 13.5, 13.5, 1.5, "trim"],
+    [2.5, 2.5, 14.5, 13.5, 13.5, 16, "trim"],
+    [1, 4, 7, 15, 12, 9, "trim"],
+    [4, 1, 7, 12, 15, 9, "trim"],
+    [6.5, 14.5, 6.5, 9.5, 16, 9.5, "core"]
+  ],
+  "joints": [
+    {"side": ["back"], "with": "open", "boxes": [
+      [4.5, 4.5, -0.5, 11.5, 11.5, 0, "engine"],
+      [5.5, 7.25, -0.75, 10.5, 8.75, -0.5, "glow", {"do": "glow", "on": "spool", "from": 0.7, "to": 1}]
+    ]}
+  ]
+}

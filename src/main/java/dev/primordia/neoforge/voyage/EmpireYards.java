@@ -56,14 +56,23 @@ public final class EmpireYards {
         return money < licencePrice(p, v) ? Optional.of("no_money") : Optional.empty();
     }
 
+    /** Whether any empire would sell this player's town a drive: one it isn't at war with. */
+    static boolean anySeller(ServerPlayer p) {
+        UUID town = Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(null);
+        return town == null || EmpireRealms.realms(p.server).keySet().stream().anyMatch(id -> Empires.relation(p.server, town, id).stance() != Stance.WAR);
+    }
+
     /** Why a tool's licence can't be bought here, or empty. A tool asks for less standing than the maker's modules do. */
     private static Optional<String> tool(ServerPlayer p, UUID town, String place, String empireId, ShipPart t, Set<String> found, int money) {
         if (ShipRules.available(t, found)) return Optional.of("yard_had");
         if (!EmpireHails.holds(p.server, place, empireId)) return Optional.of("yard_elsewhere");
         Relation r = Empires.relation(p.server, town, empireId);
         if (r.stance() == Stance.WAR) return Optional.of("not_now");
-        if (r.meter() < Yards.TOOL_STANDING) return Optional.of("yard_standing");
-        return money < Yards.TOOL_LICENCE ? Optional.of("no_money") : Optional.empty();
+        // A drive asks for a badge and not for standing, as in Spore: anyone not at war will sell it.
+        var drive = dev.primordia.core.voyage.DriveLicences.of(t);
+        if (drive.isPresent() && !drive.get().onSale(Voyage.driveTiers(p.server, p.getUUID()))) return Optional.of("yard_badge_" + drive.get().sale());
+        if (drive.isEmpty() && r.meter() < Yards.TOOL_STANDING) return Optional.of("yard_standing");
+        return money < Yards.licencePrice(t) ? Optional.of("no_money") : Optional.empty();
     }
 
     private static Optional<String> ship(ServerPlayer p, ShipLayout l, Set<String> found, int money) {
@@ -77,11 +86,11 @@ public final class EmpireYards {
         Optional<String> no = shut(p, town, place, empireId, e);
         Set<String> found = Voyage.found(p);
         int money = Money.balance(p);
-        Optional<ShipPart> tool = ShipPart.byId(arg).filter(Yards.tools(e.trait())::contains);
+        Optional<ShipPart> tool = ShipPart.byId(arg).filter(Yards.goods(e.trait())::contains);
         if (act.equals("licence") && arg.startsWith("gear:")) return CaptainGear.buy(p, town, place, empireId, e);
         if (act.equals("licence") && tool.isPresent()) {
-            if (refused(p, e, tool(p, town, place, empireId, tool.get(), found, money)) || !Money.pay(p, Yards.TOOL_LICENCE, MoneyRules.LICENCE)) return false;
-            Voyage.Data.get(p.server).addDrive(p.getUUID(), ShipRules.licence(tool.get()));
+            if (refused(p, e, tool(p, town, place, empireId, tool.get(), found, money)) || !Money.pay(p, Yards.licencePrice(tool.get()), MoneyRules.LICENCE)) return false;
+            Voyage.Data.get(p.server).addDrive(p.getUUID(), dev.primordia.core.voyage.DriveLicences.of(tool.get()).isPresent() ? tool.get().unlock : ShipRules.licence(tool.get()));
             Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.licence", tool.get().title);
             return true;
         }
@@ -213,10 +222,10 @@ public final class EmpireYards {
 
     static ListTag tools(String temperament, java.util.function.Function<ShipPart, String> no) {
         ListTag out = new ListTag();
-        for (ShipPart part : Yards.tools(temperament)) {
+        for (ShipPart part : Yards.goods(temperament)) {
             CompoundTag t = new CompoundTag();
             t.putString("Id", part.id);
-            t.putInt("Price", Yards.TOOL_LICENCE);
+            t.putInt("Price", Yards.licencePrice(part));
             t.putString("No", no.apply(part));
             out.add(t);
         }

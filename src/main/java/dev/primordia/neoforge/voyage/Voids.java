@@ -1177,7 +1177,7 @@ public final class Voids {
             new String[]{"space ready", "finish Civilization, place your Launch Pad here and build a Dart with a full tank"},
             new String[]{"space energy <n>", "set your ship's energy (space fuel does the same)"},
             new String[]{"space unlock", "unlock the level 2 and 3 drives, the Ward shield and the Hauler finds"},
-            new String[]{"space waymarks", "give your town every planet's Waymark mark (opens the Kiln)"},
+            new String[]{"space waymarks", "give your town every planet's Waymark mark"},
             new String[]{"space tp <planet|home>", "fly there now (your ship comes too if you pilot it)"},
             new String[]{"space corsairs [n]", "Corsairs attack you now"},
             new String[]{"space hulk [gloam]", "a Corsair's or a Gloam ship's hulk is left beside you"},
@@ -1221,8 +1221,8 @@ public final class Voids {
                         .then(Commands.literal("unlock").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             var d = Voyage.Data.get(p.server);
-                            for (String f : List.of("ring2", "ring3", VoidRules.CORSAIR_FIND)) d.addDrive(p.getUUID(), f);
-                            return ok(c.getSource(), "Unlocked the Far and Deep drives, the Ark and the Ward shield. Fit them at the pad's Shipyard.");
+                            for (String f : List.of("ring2", "ring3", "ring4", "ring5", VoidRules.CORSAIR_FIND)) d.addDrive(p.getUUID(), f);
+                            return ok(c.getSource(), "Unlocked the Far, Deep, Rift and Heart drives, the Ark and the Ward shield. Fit them at the pad's Shipyard.");
                         }))
                         .then(Commands.literal("waymarks").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();

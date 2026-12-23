@@ -379,6 +379,21 @@ public class VehicleEntity extends LivingEntity {
         }, Notify.text("civ.vehicle_entity.hold", design.name())));
     }
 
+    /** The city's own skiffs know the way through its chain. */
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return !(sortie != null && other instanceof dev.primordia.neoforge.civ.war.HarbourChainEntity) && super.canCollideWith(other);
+    }
+
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity who) {
+        if (level() instanceof ServerLevel l) {
+            var ashore = dev.primordia.neoforge.civ.war.Harbours.landing(l, this, who);
+            if (ashore.isPresent()) return ashore.get();
+        }
+        return super.getDismountLocationForPassenger(who);
+    }
+
     @Override
     protected boolean canAddPassenger(Entity passenger) {
         return !knockedOut() && getPassengers().size() < stats.seats();

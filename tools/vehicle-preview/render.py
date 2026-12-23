@@ -255,6 +255,8 @@ SAMPLES = {
     'trade-cart': 'Trade cart: deck crate; figurehead, lantern, bunting',
     'war-barge': 'War barge: oars, banner mast, iron front, engine; shields',
     'catapult-thrown': 'Catapult cart, just thrown',
+    'ram-skiff': 'Ram skiff: oars and a ram',
+    'ram-barge': 'Ram barge: oars, ram and engine',
     'siege-wagon-a': 'Same parts, mounts A: crate at the rear, plated sides',
     'siege-wagon-b': 'Same parts, mounts B: crate on deck, plated front',
 }

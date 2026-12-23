@@ -44,6 +44,7 @@ public final class CityEngines {
                     .sized(1.2f, 1.2f).clientTrackingRange(8).updateInterval(10).fireImmune().noSave().build("siege_engine"));
 
     static void register(IEventBus modBus) {
+        Harbours.register();
         ENTITIES.register(modBus);
         EngineShots.register();
     }
@@ -68,7 +69,9 @@ public final class CityEngines {
     /** Every engine the city has for this siege. The one it rushes up is there from the first dusk. */
     static List<EngineRules.Place> places(Sieges.Siege s, RivalCity c, Sieges.Geo g) {
         if (!g.walled()) return List.of();
-        return EngineRules.places(g.size(), c.trait(), s.fighting() || s.nights > 0, s.banner.getX() - g.x(), s.banner.getZ() - g.z());
+        List<EngineRules.Place> out = new ArrayList<>(EngineRules.places(g.size(), c.trait(), s.fighting() || s.nights > 0, s.banner.getX() - g.x(), s.banner.getZ() - g.z()));
+        if (s.harbour != null) out.addAll(EngineRules.docks(s.harbour));
+        return out;
     }
 
     /**
@@ -117,7 +120,7 @@ public final class CityEngines {
 
     /** Where an engine stands in the world. */
     static BlockPos spot(ServerLevel level, RivalCity c, Sieges.Geo g, CityKit kit, EngineRules.Place p) {
-        if (p.kind() == EngineRules.Kind.WALL_CATAPULT) return CityGuards.ground(level, new Vec3(g.x() + p.dx() + 0.5, g.y(), g.z() + p.dz() + 0.5));
+        if (p.kind() == EngineRules.Kind.WALL_CATAPULT || p.onDocks()) return CityGuards.ground(level, new Vec3(g.x() + p.dx() + 0.5, g.y(), g.z() + p.dz() + 0.5));
         return new BlockPos(g.x() + p.dx(), g.y() + CityBuilder.perch(kit.look(), kit.wallHeight(), g.size(), p.onGatehouse()), g.z() + p.dz());
     }
 
@@ -165,6 +168,7 @@ public final class CityEngines {
             int guards = c.guards(WorldClock.day(server));
             raise(level, s, c, g, n, dev.primordia.neoforge.civ.rival.RivalCityWorld.kit(level, c), GuardRules.split(guards, true).wall(), guards);
         }
+        Harbours.chain(level, s, g, n);
         tick(level, s, g, n, WorldClock.now(server));
         Sieges.bar(server, level, s, c, g, n);
     }

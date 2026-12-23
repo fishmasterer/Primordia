@@ -230,7 +230,7 @@ public final class VoyageTests {
                 PlanetRules.jumpRefusal(true, 210, PlanetRules.HOME, null, "primordia:hush", home, 1, 0).isEmpty());
         check("home from home is refused", PlanetRules.jumpRefusal(true, 210, PlanetRules.HOME, null, home, home, 1, 0)
                 .equals(Optional.of(PlanetRules.JumpRefusal.ALREADY_THERE)));
-        check("the Kiln can't be jumped to without the Waymarks' marks", PlanetRules.jumpRefusal(true, 210, "kiln", planet(0, true, "primordia:kiln"), home, home, 3, 3)
+        check("the Kiln can't be jumped to with a level 3 drive", PlanetRules.jumpRefusal(true, 210, "kiln", planet(0, true, "primordia:kiln"), home, home, 3, 3)
                 .equals(Optional.of(PlanetRules.JumpRefusal.KILN_SHUT)));
     }
 
@@ -316,15 +316,14 @@ public final class VoyageTests {
         check("the apex guards the Waymark", SurveyRules.waymarkRefusal(true, two).equals(Optional.of(SurveyRules.WaymarkRefusal.APEX_GUARDS)));
         check("dealt with, the mark is yours", SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX)).isEmpty());
         check("a mark is taken once", SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX, SurveyRules.WAYMARK)).equals(Optional.of(SurveyRules.WaymarkRefusal.TAKEN)));
-        check("five Waymarks open the last jump", !SurveyRules.kilnOpen(4) && SurveyRules.kilnOpen(5));
-        check("while fewer than five planets have a Waymark, the Kiln asks for all there are", SurveyRules.kilnNeeds(4) == 4 && SurveyRules.kilnNeeds(7) == 5
-                && SurveyRules.kilnNeeds(0) == 1 && SurveyRules.kilnOpen(4, 4) && !SurveyRules.kilnOpen(3, 4) && !SurveyRules.kilnOpen(4, 7));
         Planet kiln = new Planet("The Kiln", 0, 0, "primordia:kiln", true, 1, List.of("no_air", "heat", "cold", "dark"), List.of(List.of(0, 0)), 300, "",
                 new Planet.Life("", "primordia:kiln_forge", "", "primordia:apex/kiln.json", List.of(0, -36)));
-        check("the Kiln needs the marks and no drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 1, 3, false)
+        check("the Kiln needs a level 4 drive, and no marks", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 3, 9)
                 .equals(Optional.of(PlanetRules.JumpRefusal.KILN_SHUT))
-                && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 1, 3, true).isEmpty()
-                && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 1, 0, true).equals(Optional.of(PlanetRules.JumpRefusal.NO_FUEL)));
+                && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 4, 3).isEmpty()
+                && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 4, 0).equals(Optional.of(PlanetRules.JumpRefusal.NO_FUEL)));
+        check("a ship already beside it goes down with any drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 2, 0, 0).isEmpty());
+        driveLicences();
         check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
         var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
         check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
@@ -1453,6 +1452,29 @@ public final class VoyageTests {
         check("creatures fill the pens first", SpecimenRules.itemSlots(27, 9, 9) == 27 && SpecimenRules.itemSlots(27, 9, 12) == 24);
         check("a creature fits beside the cargo", SpecimenRules.fits(9, 0, 3, 3, 3) && !SpecimenRules.fits(9, 0, 3, 4, 3));
         check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
+    }
+
+    /** The Rift and Heart drives: a badge puts one on sale, allies give it, and a hundred stars give the Rift drive to anyone. */
+    static void driveLicences() {
+        var rift = dev.primordia.core.voyage.DriveLicences.RIFT;
+        var heart = dev.primordia.core.voyage.DriveLicences.HEART;
+        java.util.function.BiFunction<Integer, Integer, java.util.function.ToIntFunction<String>> tiers = (stars, allies) -> b -> b.equals("star_charted") ? stars : b.equals("alliance") ? allies : 0;
+        check("a new pilot has neither, nor can buy one", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(1, 0)).isEmpty() && !rift.onSale(tiers.apply(1, 0)));
+        check("25 stars put the Rift drive on sale", rift.stars() == 25 && rift.onSale(tiers.apply(2, 0)) && !rift.given(tiers.apply(2, 0)) && !heart.onSale(tiers.apply(2, 0)));
+        check("one alliance gives it", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).equals(Set.of("ring4")));
+        check("so do 100 stars, for a pilot at war with everyone, and they put the Heart drive on sale", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(3, 0)).equals(Set.of("ring4")) && heart.onSale(tiers.apply(3, 0)));
+        check("three alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4", "ring5")));
+        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("3 alliances"));
+        Set<String> old = new java.util.HashSet<>(Set.of("ring2", "landed:primordia:hush", "oldmark:primordia:hush", "oldmark:primordia:selke", "oldmark:primordia:scald", "oldmark:primordia:brumal"));
+        check("four old marks weren't enough", !dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
+        old.add("oldmark:primordia:loft");
+        check("five were", dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
+        check("or all there were, in a world with fewer", dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of("oldmark:a", "oldmark:b"), "primordia:kiln", 2)
+                && !dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of(), "primordia:kiln", 0));
+        check("a very small galaxy asks for half its stars, any other for a hundred", dev.primordia.core.voyage.DriveLicences.lastStars(100) == 50
+                && dev.primordia.core.voyage.DriveLicences.lastStars(300) == 100
+                && rift.given(dev.primordia.core.voyage.DriveLicences.tiers(tiers.apply(2, 0), 50, 50)) && !rift.given(dev.primordia.core.voyage.DriveLicences.tiers(tiers.apply(2, 0), 49, 50)));
+        check("and so was lighting it", dev.primordia.core.voyage.DriveLicences.hadOpened(Set.of("oldmark:primordia:kiln"), "primordia:kiln", 7));
     }
 
     static void check(String name, boolean ok) {

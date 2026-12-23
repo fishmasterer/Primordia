@@ -384,7 +384,7 @@ public final class GalaxyTests {
         for (Star s : g.stars()) all.put(s.address(), dev.primordia.core.galaxy.Charting.State.SEEN);
         Star far = g.stars().stream().filter(s -> s.distance(g.home()) > 900).findFirst().orElseThrow();
         long t = System.nanoTime();
-        var route = dev.primordia.core.galaxy.Routes.plot(g, g.home(), far, all, DriveRange.of(5));
+        var route = dev.primordia.core.galaxy.Routes.plot(g, g.home(), far, all, DriveRange.of(5), 5);
         long ms = (System.nanoTime() - t) / 1_000_000;
         check("a route far into the Reach, among every star known, in " + ms + " ms", route.isPresent() && route.get().stars().get(route.get().hops() - 1) == far.address() && ms < 2000);
     }
@@ -486,7 +486,7 @@ public final class GalaxyTests {
                 check(name + " is at its old ring's star", role.ring == ring && role != Star.Role.NONE);
                 check(name + " has an orbit", Integer.parseInt(field(json, "orbit", "\\d+")) > 0);
                 n++;
-                if (ring == 0) continue; // the Kiln needs marks and no drive
+                if (ring == 0) continue; // the Kiln needs a level 4 drive
                 double d = g.home().distance(g.role(role));
                 check(name + ": drive " + ring + " reaches it and the one before doesn't",
                         DriveRange.reaches(ring, d) && (ring == 1 || !DriveRange.reaches(ring - 1, d)));
@@ -510,7 +510,7 @@ public final class GalaxyTests {
     static void rangeAndCost() {
         for (int i = 2; i <= DriveRange.MAX_LEVEL; i++) check("each drive reaches further: " + i, DriveRange.of(i) > DriveRange.of(i - 1));
         check("drive one stays at its star", DriveRange.of(1) < Galaxy.SPACING);
-        check("drives four and five have ranges for later", DriveRange.MAX_LEVEL == 5);
+        check("five levels of drive", DriveRange.MAX_LEVEL == 5);
         for (ShipPart p : ShipPart.values()) {
             if (p.slot != ShipPart.Slot.DRIVE) continue;
             boolean paid = true;
@@ -569,12 +569,12 @@ public final class GalaxyTests {
         // Going down to a planet with the price worked out for where the ship is.
         Planet scald = new Planet("Scald", 2, 0, "primordia:scald", true, 1, List.of(), List.of(), 0, "");
         String earth = "minecraft:overworld";
-        check("in orbit with an empty tank you can still land", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 0, false, 0).isEmpty());
+        check("in orbit with an empty tank you can still land", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 0, 0).isEmpty());
         check("a heavy ship falls short of a planet its drive would reach, and is let down once it is beside it",
-                PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 19, 9, false, 2).equals(Optional.of(PlanetRules.JumpRefusal.TOO_HEAVY))
-                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 20, 9, false, 2).isEmpty()
-                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 5, 9, false, 0).isEmpty());
-        check("the drive still gates its planets", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 1, 9, false, 0)
+                PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 19, 9, 2).equals(Optional.of(PlanetRules.JumpRefusal.TOO_HEAVY))
+                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 20, 9, 2).isEmpty()
+                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 5, 9, 0).isEmpty());
+        check("the drive still gates its planets", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 1, 9, 0)
                 .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
     }
 

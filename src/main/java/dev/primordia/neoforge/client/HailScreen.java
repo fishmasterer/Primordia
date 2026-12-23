@@ -328,7 +328,7 @@ public class HailScreen extends Screen {
         /** The tool this is a licence for, or null. */
         @Nullable
         dev.primordia.core.voyage.ShipPart tool() {
-            return dev.primordia.core.voyage.ShipPart.byId(id).filter(dev.primordia.core.voyage.ship.Yards.TOOLS::contains).orElse(null);
+            return dev.primordia.core.voyage.ShipPart.byId(id).filter(dev.primordia.core.voyage.ship.Yards::licensed).orElse(null);
         }
     }
 

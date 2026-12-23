@@ -109,8 +109,6 @@ public final class Jumps {
         t.putInt("Reach", reach(p));
         t.putString("Design", r.design().encode()); // the map shows your own ship
         t.putString("Here", Deep.is(ship.level()) ? "deep" : Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
-        t.putInt("Waymarks", PlanetLife.waymarks(p));
-        t.putInt("WaymarksNeeded", PlanetLife.kilnNeeds());
         t.putBoolean("KilnLit", PlanetLife.kilnLit(p.server));
         t.putString("KilnLitBy", Kiln.litBy(p.server).orElse(""));
         CompoundTag cover = new CompoundTag();
@@ -167,9 +165,9 @@ public final class Jumps {
         String homeDim = homeDim(p);
         // The Kiln is never one jump away: the ship must be at a star the last hop starts from. Said before what the hop would cost.
         boolean kilnFar = planet != null && planet.ring() == 0 && !viaFold && !Galaxies.reaches(p, Galaxies.at(p), planet);
-        int cost = planet == null || kilnFar ? 0 : Galaxies.planetCost(p, target, planet);
+        int cost = planet == null ? 0 : kilnFar ? (drive(p) < dev.primordia.core.galaxy.CoreSpace.HEART_DRIVE ? 1 : 0) : Galaxies.planetCost(p, target, planet);
         Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
-                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), reach(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
+                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), reach(p), rec.map(ShipRecord::fuel).orElse(0), cost);
         if (viaFold && found.isPresent() && rec.isPresent() && planet != null && planet.reachable()) refusal = Optional.empty();
         // The sky the ship is really in, picked from orbit of another star: back down, for nothing.
         if (refusal.filter(PlanetRules.JumpRefusal.ALREADY_THERE::equals).isPresent() && Galaxies.leaveOrbit(p)) {
@@ -355,12 +353,12 @@ public final class Jumps {
 
     /** Why this pilot can't fly down to a planet they are beside: the rules of a jump that costs nothing. */
     public static Optional<PlanetRules.JumpRefusal> diveRefusal(ServerPlayer p, String id, Planet planet) {
-        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), 0, PlanetLife.kilnOpen(p), 0);
+        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), 0, 0);
     }
 
     /** Whether this pilot can go to a planet of another star, and what it would cost: the rules of a jump, from wherever they are. */
     public static Optional<PlanetRules.JumpRefusal> tripRefusal(ServerPlayer p, String id, Planet planet, int fuel) {
-        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), fuel, PlanetLife.kilnOpen(p), Galaxies.planetCost(p, id, planet));
+        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), fuel, Galaxies.planetCost(p, id, planet));
     }
 
     /** What may happen in a planet's sky when a ship comes down ({@link Voids}). */
