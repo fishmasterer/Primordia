@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Block iron side panel",
+  "description": "Tougher, and heavier. Adds 9 hull.",
+  "mass": 4,
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["front", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 9, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [0, 8, 0, 16, 16, 16, "hull"],
+    [-0.3, 11, -0.2, 16.3, 12.5, 16.2, "engine"],
+    [-0.7, 9, 0.8, 16.7, 10.2, 2.0, "engine"],
+    [-0.7, 9, 14, 16.7, 10.2, 15.2, "engine"],
+    [-0.7, 14, 0.8, 16.7, 15.2, 2.0, "engine"],
+    [-0.7, 14, 14, 16.7, 15.2, 15.2, "engine"]
+  ]
+}

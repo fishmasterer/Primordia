@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Small wheel",
+  "description": "Carries 15 weight at up to 6 speed on roads, and 40% of that on rough ground.",
+  "mass": 1,
+  "cost": {"#minecraft:planks": 1, "minecraft:stick": 1},
+  "join": ["left"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "wheels", "hull": 1, "carry": 15, "top": 6, "rough": 0.4, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "boxes": [
+    [4.2, 12, 5.51, 7.8, 14, 10.49, "wood", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 2, 5.51, 7.8, 4, 10.49, "wood", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 12, 5.51, 7.8, 14, 10.49, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 45.0, "to": 45.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 2, 5.51, 7.8, 4, 10.49, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 45.0, "to": 45.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 12, 5.51, 7.8, 14, 10.49, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 2, 5.51, 7.8, 4, 10.49, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 12, 5.51, 7.8, 14, 10.49, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 135.0, "to": 135.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [4.2, 2, 5.51, 7.8, 4, 10.49, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 135.0, "to": 135.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [5.3, 3.6, 7.2, 6.7, 12.4, 8.8, "wood", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [5.3, 3.6, 7.2, 6.7, 12.4, 8.8, "wood", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [3.4, 6.2, 6.2, 8.8, 9.8, 9.8, "engine", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 8, 8], "from": 0, "to": 34}],
+    [-4, 7, 7, 4, 9, 9, "engine"]
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Sloped iron nose",
+  "description": "Tougher, and heavier. Adds 7 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 7, "ways": "ahead"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [0, 6, 0.0, 16, 15.3, 3.2, "hull"],
+    [0, 6, 3.2, 16, 13.9, 6.4, "hull"],
+    [0, 6, 6.4, 16, 12.5, 9.6, "hull"],
+    [0, 6, 9.6, 16, 11.1, 12.8, "hull"],
+    [0, 6, 12.8, 16, 9.7, 16.0, "hull"],
+    [-0.3, 6.5, -0.2, 16.3, 8.0, 16.2, "engine"],
+    [-0.7, 7, 0.8, 16.7, 8.2, 2.0, "engine"],
+    [-0.7, 7, 1.2, 16.7, 8.2, 2.4, "engine"],
+    [-0.7, 13.3, 0.8, 16.7, 14.5, 2.0, "engine"],
+    [-0.7, 13.3, 1.2, 16.7, 14.5, 2.4, "engine"]
+  ]
+}

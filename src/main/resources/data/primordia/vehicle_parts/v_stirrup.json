@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Standing perch",
+  "description": "Seats 1, and adds 1 hull.",
+  "mass": 1,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 1, "seats": 1, "ways": "any"},
+  "boxes": [
+    [2, 0, 2, 14, 2, 14, "engine"],
+    [3, 2, 12.4, 4.4, 15, 13.8, "engine"],
+    [11.6, 2, 12.4, 13, 15, 13.8, "engine"],
+    [2, 14, 12, 14, 16, 14.2, "trim"]
+  ]
+}

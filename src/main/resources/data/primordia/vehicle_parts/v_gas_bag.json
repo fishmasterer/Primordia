@@ -7,7 +7,7 @@
   "join": ["down", "left", "right", "front", "back"],
   "limit": 3,
   "size": [2, 2, 2],
-  "vehicle": {"group": "air", "bag": 30, "soft": true, "on": ["air"]},
+  "vehicle": {"group": "air", "kin": "gas_bag", "bag": 30, "soft": true, "on": ["air"]},
   "boxes": [
     [4, 6, 4, 28, 30, 28, "cloth"],
     [1, 10, 6, 31, 26, 26, "cloth"],

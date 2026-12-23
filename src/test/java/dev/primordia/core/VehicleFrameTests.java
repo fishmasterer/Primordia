@@ -9,6 +9,8 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleDesign.Fitted;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
+import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
+import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
@@ -78,15 +80,26 @@ public final class VehicleFrameTests {
     }
 
     static void parts() {
-        check("39 parts", VehicleParts.BUNDLED.size() == 39 && VehicleParts.REGISTRY.all().size() == 39);
+        // Spore's own count for each list of its land, sea and air vehicle editors, 304 in all: ours are never shorter.
+        java.util.Map<Group, Integer> spore = new java.util.EnumMap<>(java.util.Map.of(Group.BODY, 60, Group.SEATS, 32, Group.WHEELS, 28, Group.BOAT, 20, Group.AIR, 32,
+                Group.FIGHT, 20, Group.TRADE, 16, Group.SWAY, 16, Group.LIGHTS, 32, Group.LOOKS, 48));
+        spore.forEach((g, n) -> {
+            long ours = VehicleParts.REGISTRY.all().values().stream().filter(p -> p.does().group() == g).count();
+            check(g.title + " has " + ours + " parts, Spore " + n, ours >= n);
+        });
+        check("every part is in the list the mod comes with", VehicleParts.BUNDLED.size() == VehicleParts.REGISTRY.all().size());
+        check("no two parts share a name, or a look", VehicleParts.looks().values().stream().map(v -> v.name()).distinct().count() == VehicleParts.BUNDLED.size()
+                && VehicleParts.looks().values().stream().map(v -> v.boxes() + " " + v.skin()).distinct().count() == VehicleParts.BUNDLED.size());
+        for (Domain d : List.of(Domain.LAND, Domain.SEA, Domain.AIR))
+            check(d + " has a way to move", VehicleParts.REGISTRY.all().values().stream().anyMatch(p -> p.does().moves() && p.does().on().contains(d)));
         for (String id : VehicleParts.BUNDLED) {
             var p = VehicleParts.get(id).orElseThrow();
             check(id + " is marked, named, told and paid for", VehicleParts.named(id) && !p.look().name().isEmpty() && p.look().description().endsWith(".") && !p.look().cost().isEmpty());
             check(id + " fits the build space", p.look().size().high() <= 4 && p.look().size().wide() <= 5 && p.look().size().length() <= 7);
-            if (p.does().group() == dev.primordia.core.civ.vehicle.VehiclePartSpec.Group.LOOKS) check(id + " is looks only", p.look().mass() == 0 && p.does().hull() == 0 && p.does().power() == 0);
+            if (p.does().group() == Group.LOOKS || p.does().group() == Group.LIGHTS) check(id + " is looks only", p.look().mass() == 0 && p.does().hull() == 0 && p.does().power() == 0);
         }
         for (VehiclePart p : List.of(CARGO_CRATE, BANNER_MAST, RAM, CATAPULT, BOLT_THROWER, SIEGE_TOWER, SPRING_ENGINE))
-            check(p.title + " costs what it did", VehicleParts.BUNDLED.stream().map(id -> VehicleParts.get(id).orElseThrow()).filter(x -> x.does().is().equals(p.id)).allMatch(x -> x.look().cost().equals(p.cost)));
+            check(p.title + " costs what it did", VehicleParts.BUNDLED.stream().map(id -> VehicleParts.get(id).orElseThrow()).filter(x -> x.does().is().equals(p.id)).findFirst().stream().allMatch(x -> x.look().cost().equals(p.cost)));
         check("a part's file with a key nobody knows is refused", refused("{\"group\": \"body\", \"hul\": 3}") && refused("{\"group\": \"boddy\"}") && refused("{\"group\": \"body\", \"hull\": -3}") && !refused("{\"group\": \"body\"}"));
     }
 
@@ -248,6 +261,8 @@ public final class VehicleFrameTests {
         fires(Code.ONE_PURPOSE, with(balloon(), at("v_banner_mast", 2, 1, 4)), false);
         fires(Code.BLOCKED, with(wagon, at("v_ram", 3, 0, 4).to(2, 0, 5, 0, false)).place(at("v_bow", 2, 0, 4)), false);
         fires(Code.LIMIT, with(wagon, at("v_banner_mast", 2, 1, 2), at("v_banner_mast", 2, 1, 1)), true);
+        fires(Code.LIMIT, with(wagon, at("v_ram", 2, 0, 5), at("v_log_ram", 2, 1, 5)), true);
+        check("a stronger part of the same sort doesn't get round a limit", !codes(with(wagon, at("v_ram", 2, 0, 5))).contains(Code.LIMIT));
         fires(Code.LOOSE, with(cart, at("v_beam", 0, 3, 0)), false);
         fires(Code.OVERLAP, with(cart, at("v_banner_mast", 2, 1, 4)), false);
         fires(Code.OUTSIDE, with(cart, at("v_beam", 2, 0, 1), at("v_beam", 2, 0, 0), at("v_beam", 2, 0, -1)), false);
@@ -296,6 +311,18 @@ public final class VehicleFrameTests {
         check(c + " is cleared by its fix", !codes(l).contains(c));
     }
 
+    /** Each part snaps on to something, the right way round, and is no fault of its own there. */
+    static void everyPartGoesOn() {
+        String wrong = "";
+        ShipLayout body = layout(at("v_bed", 2, 0, 3), at("v_beam", 2, 0, 2));
+        for (String id : VehicleParts.BUNDLED) {
+            Optional<Placed> p = Snap.best(body, id);
+            if (p.isEmpty() || !VehicleParts.faces(p.get())) wrong += " " + id;
+            else if (codes(body.place(p.get())).stream().anyMatch(c -> Set.of(Code.BLOCKED, Code.LOOSE, Code.OUTSIDE, Code.OVERLAP, Code.FACING, Code.LIMIT, Code.ON_BED).contains(c))) wrong += " " + id + codes(body.place(p.get()));
+        }
+        check("every part goes on a plain body:" + wrong, wrong.isEmpty());
+    }
+
     static void seam() {
         ShipLayout ship = ShipLayout.starter(Hull.values()[0]);
         check("no list of ship modules has a vehicle part", Modules.ids().stream().noneMatch(VehicleParts::named) && Modules.all().keySet().stream().noneMatch(VehicleParts::named));
@@ -307,6 +334,7 @@ public final class VehicleFrameTests {
         ShipLayout beam = layout(at("v_beam", 2, 0, 3));
         Placed left = Snap.at(beam, "v_wheel", 1, 0, 3, 0, false).orElseThrow();
         check("a wheel on the left is flipped, never turned round", left.flip() && left.turn() == 0 && Snap.at(beam, "v_wheel", 2, 0, 4, 0, false).isEmpty());
+        everyPartGoesOn();
         check("with the mirror a wheel brings its twin", Snap.placed(beam, left, true).size() == 2);
         var skin = dev.primordia.core.voyage.ship.ModuleSkin.current();
         check("every part has its faces on the texture, " + skin.height + " high", VehicleParts.BUNDLED.stream().noneMatch(id -> skin.faces(id).isEmpty()) && skin.height <= 8192);

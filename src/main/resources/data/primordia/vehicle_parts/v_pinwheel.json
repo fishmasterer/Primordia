@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Pinwheel",
+  "description": "Spins as you go. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:wool": 1, "minecraft:stick": 1},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [7.3, 7.3, 0, 8.7, 8.7, 3, "engine"],
+    [6.4, 8, 3.0, 9.6, 14.4, 3.6, "hull", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 2, "to": 30}],
+    [6.4, 8, 3.05, 9.6, 14.4, 3.65, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 90, "to": 90}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 2, "to": 30}],
+    [6.4, 8, 3.1, 9.6, 14.4, 3.7, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 180, "to": 180}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 2, "to": 30}],
+    [6.4, 8, 3.15, 9.6, 14.4, 3.75, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 270, "to": 270}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 3], "from": 2, "to": 30}]
+  ]
+}

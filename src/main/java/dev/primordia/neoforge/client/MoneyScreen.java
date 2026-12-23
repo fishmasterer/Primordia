@@ -310,7 +310,7 @@ public class MoneyScreen extends Screen {
 
     static CompoundTag devScreen() {
         CompoundTag t = new CompoundTag();
-        t.putInt("Balance", 1240);
+        t.putInt("Balance", 62_000);
         t.putBoolean("Post", true);
         t.putInt("Emeralds", 37);
         t.putInt("Left", 52);
@@ -325,9 +325,9 @@ public class MoneyScreen extends Screen {
         t.put("Members", near.copy());
         t.putBoolean("PaysOut", true);
         t.putString("Town", "Saltmere");
-        t.putInt("Fund", 210);
+        t.putInt("Fund", 10_500);
         t.putBoolean("Spends", true);
-        Object[][] moves = {{14L, "Alex", -32, "embassy"}, {13L, "", 42, "route"}, {12L, "Steve", 100, "fund"}, {11L, "Alex", -144, "star"}, {9L, "Alex", 244, "fund"}};
+        Object[][] moves = {{14L, "Alex", -1_600, "embassy"}, {13L, "", 2_100, "route"}, {12L, "Steve", 5_000, "fund"}, {11L, "Alex", -7_200, "star"}, {9L, "Alex", 12_200, "fund"}};
         for (Object[] m : moves) {
             CompoundTag c = new CompoundTag();
             c.putLong("Day", (Long) m[0]);

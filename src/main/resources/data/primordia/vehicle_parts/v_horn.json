@@ -7,7 +7,7 @@
   "join": ["down"],
   "limit": 1,
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
-  "vehicle": {"group": "sway", "power": 3, "voice": 1, "is": "speaking_horn"},
+  "vehicle": {"group": "sway", "kin": "voice", "power": 3, "voice": 1, "is": "speaking_horn"},
   "boxes": [
     [6, 0, 5, 10, 5, 9, "wood"],
     [6.5, 5, 0, 9.5, 8, 7, "engine"],

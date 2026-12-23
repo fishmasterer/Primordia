@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Twin burner",
+  "description": "Heats gas bags so they lift. Drifts at up to 5 speed by itself.",
+  "mass": 6,
+  "cost": {"minecraft:campfire": 2, "minecraft:iron_ingot": 3},
+  "join": ["down", "up"],
+  "limit": 1,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "burner", "top": 5, "burner": true, "soft": true, "on": ["air"]},
+  "boxes": [
+    [2, 0, 4, 14, 3, 12, "engine"],
+    [3, 3, 6, 6.6, 7, 10, "trim"],
+    [3.6, 7, 6.6, 6, 13, 9.4, "glow", {"do": "flicker", "on": "speed", "from": 0.5, "to": 0.9}],
+    [9.4, 3, 6, 13.0, 7, 10, "trim"],
+    [10.0, 7, 6.6, 12.4, 13, 9.4, "glow", {"do": "flicker", "on": "speed", "from": 0.5, "to": 0.9}],
+    [0.6, 0, 0.6, 1.8, 16, 1.8, "wood"],
+    [0.6, 0, 14.2, 1.8, 16, 15.4, "wood"],
+    [14.2, 0, 0.6, 15.4, 16, 1.8, "wood"],
+    [14.2, 0, 14.2, 15.4, 16, 15.4, "wood"]
+  ]
+}

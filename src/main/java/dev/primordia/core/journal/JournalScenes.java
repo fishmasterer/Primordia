@@ -359,7 +359,7 @@ public final class JournalScenes {
             new Scene("money", List.of(
                     step("Sell spice, or do a job.", "It goes straight into your purse.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Pay into your town's fund.", "Stewards buy stars with it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
-                    step("Change emeralds at a Trade Post.", "One for one, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+                    step("Change emeralds at a Trade Post.", "50 [money] each, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("deeds", List.of(
                     step("Your four lives settle your philosophy.", "It is fixed when Voyage begins.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), glyph("order_defend", Spot.ABOVE_MID)),
                     step("Press [key:power] at the helm.", "Your ship power, once a day.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),

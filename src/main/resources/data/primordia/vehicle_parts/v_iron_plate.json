@@ -8,7 +8,7 @@
   "limit": 4,
   "open": "front",
   "skin": {"hull": "D2D8DE", "trim": "D6D6D6", "engine": "B4BCC4", "glow": "FFB040"},
-  "vehicle": {"group": "armour", "hull": 10, "armour": 40, "soft": true, "is": "iron_plating"},
+  "vehicle": {"group": "armour", "kin": "plate", "hull": 10, "armour": 40, "soft": true, "is": "iron_plating"},
   "boxes": [
     [0.5, 2, 0, 15.5, 16, 2, "engine"],
     [0, 1, 0.2, 16, 3, 3, "engine"],

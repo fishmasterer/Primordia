@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Webbed wing",
+  "description": "Lifts 20 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 2,
+  "cost": {"minecraft:leather": 4, "minecraft:stick": 4},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "vehicle": {"group": "air", "kin": "wing", "wing": 20, "hull": 0, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7.0, 2, 30, 8.0, 12.8, "cloth"],
+    [6, 6.2, 0, 7.2, 8.6, 14, "wood", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 18}],
+    [14, 6.2, 0, 15.2, 8.6, 13, "wood", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 18}],
+    [22, 6.2, 0, 23.2, 8.6, 12, "wood", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 18}],
+    [29, 6.2, 0, 30.2, 8.6, 11, "wood", {"do": "swing", "on": "drift", "axis": "z", "at": [0, 8, 8], "from": 0, "to": 18}],
+    [0, 6.4, 11.5, 31, 8.4, 13, "wood"]
+  ]
+}

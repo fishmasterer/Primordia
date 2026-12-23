@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
@@ -266,7 +267,7 @@ public final class CityTalk {
             String hint = TradeDeals.offerRefusal(p, c, t, n).map(r -> TradeDeals.words(r, c, t, n).getString())
                     .orElse(n < usual ? "Less than a city like this usually goes for." : n == usual ? "What a city like this usually goes for."
                             : "More than a city like this usually goes for.");
-            acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + n + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
+            acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + Money.number(n) + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
         }
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"),
@@ -296,17 +297,17 @@ public final class CityTalk {
         String lot = dev.primordia.core.civ.rival.MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
         if (price.isEmpty()) return new CityTalkPayload.Action(BUY, "Buy " + lot, "It won't sell to " + t.name() + ".", false);
         int left = KeeperMarket.left(p.server, c, t);
-        String label = "Buy " + lot + " (" + price.getAsInt() + " [money])";
+        String label = "Buy " + lot + " (" + Money.number(price.getAsInt()) + " [money])";
         if (left == 0) return new CityTalkPayload.Action(BUY, label, "Sold out for you today.", false);
         boolean can = Money.balance(p) >= price.getAsInt();
-        return new CityTalkPayload.Action(BUY, label, can ? left + " left today." : "You have " + Money.balance(p) + " [money].", can);
+        return new CityTalkPayload.Action(BUY, label, can ? left + " left today." : "You have " + Money.number(Money.balance(p)) + " [money].", can);
     }
 
     /** Every emerald the player carries that can still be changed today. */
     private static CityTalkPayload.Action change(ServerPlayer p) {
         int n = Math.min(p.getInventory().countItem(Items.EMERALD), Money.changeable(p));
         return n == 0 ? new CityTalkPayload.Action(CHANGE, "Change emeralds", "You can change no more emeralds today.", false)
-                : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + n + " [money]. They never change back.", true);
+                : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + Money.number(n * MoneyRules.EMERALD) + " [money]. They never change back.", true);
     }
 
     private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {

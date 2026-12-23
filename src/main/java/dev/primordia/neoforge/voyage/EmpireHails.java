@@ -415,22 +415,22 @@ public final class EmpireHails {
         t.put("Talk", talk);
         t.putBoolean("Trades", true);
         t.putBoolean("Gifts", true);
-        t.putInt("Balance", 64);
-        t.putInt("Fund", 210);
+        t.putInt("Balance", 3_200);
+        t.putInt("Fund", 10_500);
         t.putBoolean("Spends", true);
         t.putString("TownName", "Saltmere");
         ListTag rows = new ListTag();
         for (Spice s : Spice.values()) {
             CompoundTag r = new CompoundTag();
             r.putString("Spice", s.id);
-            r.putInt("Pays", s.base + (s.id.equals(e.craves()) ? 4 : 0));
+            r.putInt("Pays", s.base + (s.id.equals(e.craves()) ? 200 : 0));
             r.putInt("Held", s.ordinal() * 5 % 13);
             r.putInt("Glut", s.ordinal() == 2 ? 3 : 0);
             rows.add(r);
         }
         t.put("Rows", rows);
         t.putString("Native", "moonsalt");
-        t.putInt("Asks", 9);
+        t.putInt("Asks", 450);
         t.putInt("Stock", 4);
         t.putString("Craves", e.craves());
         t.put("About", EmpireRealms.describe(e, stars.size()));
@@ -444,17 +444,17 @@ public final class EmpireHails {
         t.put("No", no);
         t.put("Asks?", asks);
         t.putInt("Pact", 40);
-        t.put("StarOffers", new net.minecraft.nbt.IntArrayTag(new int[]{80, 120, 160, 200, 240}));
-        t.put("GiftMoney", new net.minecraft.nbt.IntArrayTag(new int[]{15, 38, 90}));
+        t.put("StarOffers", new net.minecraft.nbt.IntArrayTag(new int[]{4_000, 6_000, 8_000, 10_000, 12_000}));
+        t.put("GiftMoney", new net.minecraft.nbt.IntArrayTag(new int[]{750, 1_900, 4_500}));
         t.put("GiftLeft", new net.minecraft.nbt.IntArrayTag(new int[]{6, 2, 1}));
         t.putString("AllyChance", "even");
         t.putInt("PactsHeld", 1);
         t.putInt("PactCap", 2);
-        t.putInt("Spend", 64);
+        t.putInt("Spend", 3_200);
         ListTag jobs = new ListTag();
-        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, "emberpepper", 8, 40, 5), "", 5));
-        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, Jobs.CORSAIR_JOB_PAY + 6, 6), g.role(Star.Role.NEAR).name(), 3));
-        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CONTACT, "primordia:lumen", 1, 20, 6), Empires.all().get("primordia:lumen").name(), 0));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, "emberpepper", 8, 2_000, 5), "", 5));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, Jobs.CORSAIR_JOB_PAY + 300, 6), g.role(Star.Role.NEAR).name(), 3));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CONTACT, "primordia:lumen", 1, 1_000, 6), Empires.all().get("primordia:lumen").name(), 0));
         t.put("Jobs", jobs);
         String maker = EmpireYards.maker(e);
         CompoundTag yard = EmpireYards.goods(maker, dev.primordia.core.voyage.ship.Yards.offers(42, id, maker, e.colour()), m -> m.contains("light") ? "yard_had" : "",

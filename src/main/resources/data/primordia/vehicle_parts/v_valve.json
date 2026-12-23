@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Valve wheel",
+  "description": "A wheel that turns nothing. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [6.87, 6.87, 0.0, 9.13, 9.13, 4.0, "engine"],
+    [6.87, 6.87, -0.02, 9.13, 9.13, 4.02, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [3, 7.3, 3, 13, 8.7, 4.2, "engine"],
+    [7.3, 3, 3, 8.7, 13, 4.2, "engine"],
+    [4, 11.6, 3, 12, 13, 4.2, "engine"],
+    [4, 3, 3, 12, 4.4, 4.2, "engine"],
+    [3, 4, 3, 4.4, 12, 4.2, "engine"],
+    [11.6, 4, 3, 13, 12, 4.2, "engine"]
+  ]
+}

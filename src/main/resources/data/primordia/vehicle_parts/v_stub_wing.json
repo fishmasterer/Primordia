@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Stub wing",
+  "description": "Lifts 10 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 1,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["left"],
+  "limit": 6,
+  "vehicle": {"group": "air", "kin": "wing", "wing": 10, "hull": 1, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7.0, 2, 16, 8.0, 14, "hull"],
+    [15, 5, 1.6, 17, 10, 14.4, "trim"]
+  ]
+}

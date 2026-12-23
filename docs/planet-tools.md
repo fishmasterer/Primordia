@@ -64,7 +64,7 @@ The cheer values, the two a day, the 64 blocks and the energy are our numbers.
 
 Spore's Planet Buster (`WorldBreaking`, `WorldBreaker`). Spore's needs Conqueror 5 or Colonist 5 and each shot is bought for 5,000,000
 sporebucks. Ours is a belt tool opened by Stood your ground 3 or Founder 3, and each shot takes a Breaker charge from the ship's
-bay, sold by any empire's Shipyard for 320 (Spore's price by `EmpireRules.fromSpore`) to a pilot who may fit the tool.
+bay, sold by any empire's Shipyard for 16,000 (Spore's price by `EmpireRules.fromSpore`) to a pilot who may fit the tool.
 
 - It is mounted on a Hardpoint, which it takes before any gun does; without one free it doesn't fire (ours).
 - While it charges it takes all the ship's power (ours): Weapons get as many pips as they hold and every other system none. The pilot's own

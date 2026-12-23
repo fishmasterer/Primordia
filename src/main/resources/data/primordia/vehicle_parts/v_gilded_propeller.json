@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Gilded propeller",
+  "description": "Up to 12 speed in the air on wings, or 6 under a gas bag. Needs an engine.",
+  "mass": 3,
+  "cost": {"minecraft:gold_ingot": 3, "minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "limit": 2,
+  "open": "front",
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "air", "kin": "propeller", "top": 12, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
+  "boxes": [
+    [6.4, -4, 10.4, 9.6, 20, 11.6, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6.4, -4, 10.45, 9.6, 20, 11.65, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6, 6, 9.5, 10, 10, 13.5, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [5, 5, 0, 11, 11, 9, "hull"]
+  ]
+}

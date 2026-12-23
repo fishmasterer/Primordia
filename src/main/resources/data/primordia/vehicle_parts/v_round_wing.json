@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Round-tipped wing",
+  "description": "Lifts 20 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 5, "#minecraft:wool": 1},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "vehicle": {"group": "air", "kin": "wing", "wing": 20, "hull": 1, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 7.0, 3, 22, 8.0, 14, "hull"],
+    [22, 7.0, 4, 27, 8.0, 13, "hull"],
+    [27, 7.0, 6, 31, 8.0, 11, "hull"],
+    [0, 8, 6, 24, 9, 8, "trim"]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Cushions",
+  "description": "Seats 2.",
+  "mass": 1,
+  "cost": {"#minecraft:wool": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 0, "seats": 2, "ways": "any"},
+  "boxes": [
+    [0.5, 0, 0.5, 15.5, 1.5, 15.5, "cloth"],
+    [2, 1.5, 2, 9, 4.5, 9, "hull"],
+    [8, 1.5, 7, 14.5, 4, 13.5, "cloth"],
+    [3, 1.5, 10, 7.5, 4, 14, "trim"]
+  ]
+}

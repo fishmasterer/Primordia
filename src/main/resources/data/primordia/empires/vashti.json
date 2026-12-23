@@ -8,8 +8,8 @@
   "angle": 35,
   "blurb": "Traders who count everything. Quick to befriend, and their posts pay well.",
   "favours": [
-    {"kind": "deliver", "target": "frostclove", "need": 8, "pay": 16, "standing": 8, "text": "Frostclove from Brumal sells itself. Bring two lots and prove you can haul."},
-    {"kind": "contact", "target": "primordia:tessellate", "need": 1, "pay": 20, "standing": 8, "text": "The Tessellate owe us for a bridge. Go and introduce yourselves, and mention us."},
-    {"kind": "deliver", "target": "dustroot", "need": 4, "pay": 40, "standing": 12, "text": "Nobody has seen Dustroot in years. One lot, and our books are open to you."}
+    {"kind": "deliver", "target": "frostclove", "need": 8, "pay": 800, "standing": 8, "text": "Frostclove from Brumal sells itself. Bring two lots and prove you can haul."},
+    {"kind": "contact", "target": "primordia:tessellate", "need": 1, "pay": 1000, "standing": 8, "text": "The Tessellate owe us for a bridge. Go and introduce yourselves, and mention us."},
+    {"kind": "deliver", "target": "dustroot", "need": 4, "pay": 2000, "standing": 12, "text": "Nobody has seen Dustroot in years. One lot, and our books are open to you."}
   ]
 }
