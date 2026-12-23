@@ -130,6 +130,7 @@ public final class StoryFlightGameTests {
                 helper.assertTrue(!StoryFlights.forTestsScan(r.p), "Too far to scan");
                 to(r, new Vec3(at.getX(), StoryFlights.forTestsOut(r.p, Step.RUINS).get(0).getY() + 20, at.getZ()));
                 helper.assertTrue(StoryFlights.forTestsScan(r.p) && at(r) == Step.DRONES && StoryFlights.forTestsOut(r.p, Step.RUINS).isEmpty(), "Scanned: " + at(r));
+                to(r, Vec3.atCenterOf(high)); // drones come 36 blocks off: from the ruins that may be past the ground held loaded
                 StoryFlights.forTestsTick(r.p);
                 var drones = StoryFlights.forTestsOut(r.p, Step.DRONES);
                 helper.assertTrue(drones.size() == 3 && drones.stream().allMatch(d -> d instanceof Voids.CorsairEntity), "Three drones come: " + drones.size());
