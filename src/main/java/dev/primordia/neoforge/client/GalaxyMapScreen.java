@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
@@ -67,7 +68,7 @@ public class GalaxyMapScreen extends Screen {
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
-    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people, String sick, int[] gone) {
+    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] worlds, int[] giants, String by, long day, boolean people, String sick, int[] gone) {
         boolean charted() {
             return !name.isEmpty();
         }
@@ -83,8 +84,13 @@ public class GalaxyMapScreen extends Screen {
     }
 
     /** Something circling the star on show: home, a planet by id, or one of the star's
-     * own generated planets by its number ({@code stub}), whose {@code id} is empty until it has been read from orbit. */
-    private record World(String id, Planet planet, int stub, int orbit, int angle) {
+     * own generated planets by its number ({@code stub}), whose {@code id} is empty until it has been read from orbit.
+     * {@code giant} is the gas giant it goes round, or -1; a moon's {@code angle} is from its giant; {@code label} is its number. */
+    private record World(String id, Planet planet, int stub, int orbit, int angle, int giant, boolean moon, String label) {
+        World(String id, Planet planet, int orbit, int angle) {
+            this(id, planet, -1, orbit, angle, -1, false, "");
+        }
+
         /** Whether it is a generated planet that has been read from orbit. */
         boolean read() {
             return stub >= 0 && !id.isEmpty();
@@ -211,7 +217,7 @@ public class GalaxyMapScreen extends Screen {
         orbit = galaxy.getBoolean("Orbit");
         stars.clear();
         for (var r : dev.primordia.core.galaxy.StarChart.read(galaxy.getByteArray("Stars")))
-            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.orbits(), r.by(), r.day(), r.people(), r.sick(), r.gone()));
+            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.worlds(), r.giants(), r.by(), r.day(), r.people(), r.sick(), r.gone()));
         furthest = stars.values().stream().mapToDouble(d -> Math.hypot(d.x, d.y)).max().orElse(0);
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
@@ -236,7 +242,7 @@ public class GalaxyMapScreen extends Screen {
         if (hunt >= hunts.size()) hunt = -1;
         dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
-        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false, "", new int[0]));
+        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], new int[0], "", 0, false, "", new int[0]));
     }
 
     /**
@@ -272,12 +278,14 @@ public class GalaxyMapScreen extends Screen {
 
     /** A generated planet as the map shows it: what was read of it, or a bare stub. */
     private World stub(Dot d, int i) {
-        int angle = (d.address * 67 + i * 137) % 360;
+        int w = d.worlds[i], angle = StarSystem.bearing(w), orbit = StarSystem.orbit(w), giant = StarSystem.giant(w);
+        boolean moon = StarSystem.moon(w);
+        String label = StarSystem.packedLabel(d.worlds, i);
         String id = StarPlanets.id(d.address, i).dimension();
-        if (!scan.contains(id)) return new World("", null, i, d.orbits[i], angle);
+        if (!scan.contains(id)) return new World("", null, i, orbit, angle, giant, moon, label);
         CompoundTag t = scan.getCompound(id);
         List<String> hazards = t.getList("Hazards", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
-        return new World(id, new Planet(t.getString("Name"), 1, angle, id, true, t.getDouble("Gravity"), hazards, List.of(), 0, "", Planet.Life.NONE), i, d.orbits[i], angle);
+        return new World(id, new Planet(t.getString("Name"), 1, angle, id, true, t.getDouble("Gravity"), hazards, List.of(), 0, "", Planet.Life.NONE), i, orbit, angle, giant, moon, label);
     }
 
     /** Works out the outline of each holder's space: a circle round every star of theirs, less what falls in another. */
@@ -361,10 +369,10 @@ public class GalaxyMapScreen extends Screen {
     /** What circles a star, nearest first. A star only seen shows the story planets, which everyone knew of before. */
     private List<World> worlds(Dot d) {
         List<World> out = new ArrayList<>();
-        if (d.role.equals(Star.Role.HOME.id)) out.add(new World(PlanetRules.HOME, null, -1, 1, HOME_ANGLE));
+        if (d.role.equals(Star.Role.HOME.id)) out.add(new World(PlanetRules.HOME, null, 1, HOME_ANGLE));
         if (!d.role.isEmpty()) for (var e : new TreeMap<>(Planets.all()).entrySet())
-            if (e.getValue().starRole().id.equals(d.role)) out.add(new World(e.getKey(), e.getValue(), -1, e.getValue().orbit() > 0 ? e.getValue().orbit() : 9, e.getValue().angle()));
-        for (int i = 0; i < d.orbits.length; i++) if (!org.apache.commons.lang3.ArrayUtils.contains(d.gone, i)) out.add(stub(d, i));
+            if (e.getValue().starRole().id.equals(d.role)) out.add(new World(e.getKey(), e.getValue(), e.getValue().orbit() > 0 ? e.getValue().orbit() : 9, e.getValue().angle()));
+        for (int i = 0; i < d.worlds.length; i++) if (!org.apache.commons.lang3.ArrayUtils.contains(d.gone, i)) out.add(stub(d, i));
         out.sort(Comparator.comparingInt(World::orbit));
         return out;
     }
@@ -374,20 +382,67 @@ public class GalaxyMapScreen extends Screen {
         return n <= 1 ? (ORBIT_IN + ORBIT_OUT) / 2 : ORBIT_IN + (ORBIT_OUT - ORBIT_IN) * i / (n - 1);
     }
 
-    /** Where the nth of a star's worlds is. */
-    private static double[] place(Dot d, World w, int i, int n) {
-        double a = Math.toRadians(w.angle - 90), r = orbitR(i, n);
-        double[] s = d.at();
-        return new double[]{s[0] + Math.cos(a) * r, s[1] + Math.sin(a) * r, s[2]};
+    /** How big a gas giant is, and how far from its middle its moons go round. */
+    private static final double GIANT = 0.3, MOON = 0.5;
+
+    /** Whether a giant has an orbit to itself: one beside a planet that was there first shares the planet's. */
+    private static boolean alone(List<World> all, int giant) {
+        return all.stream().noneMatch(w -> w.giant == giant && !w.moon);
+    }
+
+    /** How many orbits are drawn round a star. */
+    private static int orbits(Dot d, List<World> all) {
+        int n = (int) all.stream().filter(w -> !w.moon).count();
+        for (int g = 0; g < d.giants.length; g++) if (alone(all, g)) n++;
+        return n;
+    }
+
+    /** The size of the orbit a world is on; not for a moon. */
+    private static double ring(Dot d, List<World> all, World w) {
+        int i = 0;
+        for (World o : all) {
+            if (o.equals(w)) break;
+            if (!o.moon) i++;
+        }
+        for (int g = 0; g < d.giants.length; g++) if (alone(all, g) && StarSystem.orbit(d.giants[g]) < w.orbit) i++;
+        return orbitR(i, orbits(d, all));
+    }
+
+    private static double ring(Dot d, List<World> all, int giant) {
+        for (World w : all) if (w.giant == giant && !w.moon) return ring(d, all, w);
+        int i = 0, orbit = StarSystem.orbit(d.giants[giant]);
+        for (World w : all) if (!w.moon && w.orbit <= orbit) i++;
+        for (int g = 0; g < d.giants.length; g++) if (g != giant && alone(all, g) && StarSystem.orbit(d.giants[g]) < orbit) i++;
+        return orbitR(i, orbits(d, all));
+    }
+
+    private static double[] round(double[] of, double angle, double far) {
+        double a = Math.toRadians(angle - 90);
+        return new double[]{of[0] + Math.cos(a) * far, of[1] + Math.sin(a) * far, of[2]};
+    }
+
+    private static double[] place(Dot d, List<World> all, int giant) {
+        double angle = StarSystem.bearing(d.giants[giant]);
+        for (World w : all) if (w.giant == giant && !w.moon) { // clear of the planet beside it
+            double off = Math.floorMod((int) angle - w.angle + 180, 360) - 180;
+            if (Math.abs(off) < 24) angle = w.angle + (off < 0 ? -24 : 24);
+        }
+        return round(d.at(), angle, ring(d, all, giant));
+    }
+
+    /** Where one of a star's worlds is. */
+    private static double[] place(Dot d, List<World> all, World w) {
+        if (w.moon && w.giant < d.giants.length) return round(place(d, all, w.giant), w.angle, MOON);
+        return round(d.at(), w.angle, ring(d, all, w));
     }
 
     private double[] place(Dot d, World w) {
         List<World> all = worlds(d);
-        for (int i = 0; i < all.size(); i++) if (all.get(i).equals(w)) return place(d, w, i, all.size());
-        return d.at();
+        return all.contains(w) ? place(d, all, w) : d.at();
     }
 
     private static double size(World w) {
+        if (w.moon) return 0.13;
         return w.id.isEmpty() ? 0.2 : w.planet == null ? 0.33 : 0.24 + 0.05 * Math.min(2, w.planet.gravity());
     }
 
@@ -736,7 +791,7 @@ public class GalaxyMapScreen extends Screen {
         World best = null;
         double nearest = 1e9;
         for (int i = 0; i < all.size(); i++) {
-            double[] p = place(d, all.get(i), i, all.size());
+            double[] p = place(d, all, all.get(i));
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
             double r = Math.max(9, size(all.get(i)) * camera.scale(s.depth()) + 3);
             if (s.shown() && s.depth() < nearest && Math.hypot(mx - midX() - s.x(), my - midY() - s.y()) <= r) {
@@ -1031,9 +1086,22 @@ public class GalaxyMapScreen extends Screen {
             List<World> all = worlds(d);
             for (int i = 0; i < all.size(); i++) {
                 World w = all.get(i);
-                space.ring(sun, orbitR(i, all.size()), 128, false, 0.7, alpha(d.address == star && w.equals(world) ? GOLD : 0x6F92BC, (int) (k * 120)));
-                double[] p = place(d, w, i, all.size());
+                double[] p = place(d, all, w);
+                if (w.moon) space.ring(place(d, all, w.giant), MOON, 48, false, 0.6, alpha(d.address == star && w.equals(world) ? GOLD : 0x6F92BC, (int) (k * 90)));
+                else space.ring(sun, ring(d, all, w), 128, false, 0.7, alpha(d.address == star && w.equals(world) ? GOLD : 0x6F92BC, (int) (k * 120)));
                 things.add(new Thing(camera.spot(p[0], p[1], p[2]).depth(), () -> drawWorld(d, w, p, k)));
+            }
+            for (int i = 0; i < d.giants.length; i++) {
+                double[] p = place(d, all, i);
+                int[] c = StarSystem.colours(StarSystem.packedLook(d.giants[i]));
+                long seed = d.address * 31L + i;
+                if (alone(all, i)) space.ring(sun, ring(d, all, i), 128, false, 0.7, alpha(0x6F92BC, (int) (k * 120)));
+                MapCamera.Spot q = camera.spot(p[0], p[1], p[2]);
+                if (q.shown()) things.add(new Thing(q.depth(), () -> {
+                    double r = GIANT * camera.scale(q.depth()) * k;
+                    space.glow(space.x(q), space.y(q), r * 1.5, c[0], 0.4 * k);
+                    space.ball(space.x(q), space.y(q), r, c[0], c[1], camera.facing(sun[0] - p[0], sun[1] - p[1], sun[2] - p[2]), seed, Util.getMillis() / 20000.0, true);
+                }));
             }
         }
         double[] ship = ship();
@@ -1144,7 +1212,7 @@ public class GalaxyMapScreen extends Screen {
             if (near(d) < 0.5) return;
             for (int i = 0; i < all.size(); i++) {
                 World w = all.get(i);
-                double[] p = place(d, w, i, all.size());
+                double[] p = place(d, all, w);
                 MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
                 if (!s.shown()) continue;
                 Tidepool.centred(g, font, worldName(w), (int) (midX() + s.x()), (int) (midY() + s.y() + size(w) * camera.scale(s.depth()) + 5), alarmed(d.address, w.id) ? alpha(ALARM, 255) : w.equals(world) ? GOLD : T.text(), true);
@@ -1200,7 +1268,7 @@ public class GalaxyMapScreen extends Screen {
 
     private String worldName(World w) {
         if (PlanetRules.HOME.equals(w.id)) return Tidepool.tr("voyage.chart.home");
-        return w.planet != null ? w.planet.name() : Tidepool.tr("voyage.chart.planet", w.stub + 1);
+        return w.planet != null ? w.planet.name() : Tidepool.tr(w.moon ? "voyage.chart.moon" : "voyage.chart.planet", w.label);
     }
 
     static String starCount(int n) {
@@ -1320,6 +1388,7 @@ public class GalaxyMapScreen extends Screen {
         y = wrap(g, kindName(d), x, y + 13, w, T.text());
         int n = worlds(d).size();
         if (d.charted() || n > 0) y = wrap(g, n == 0 ? Tidepool.tr("voyage.chart.no_planets") : Tidepool.tr("voyage.chart.planet_count", n), x, y, w, T.muted());
+        if (d.giants.length > 0) y = wrap(g, Tidepool.tr("voyage.chart.giant_count", d.giants.length), x, y, w, T.muted());
         if (owner(d).isPresent()) y = wrap(g, Tidepool.tr("voyage.chart.held_by", owner(d).get().name()), x, y, w, T.text());
         if (d.role.equals(Star.Role.CENTRE.id)) y = marks(g, x, y);
         if (!d.sick.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.sick", d.sick), x, y, w, SICK | 0xFF000000);

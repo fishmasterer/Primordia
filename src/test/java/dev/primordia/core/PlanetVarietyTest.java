@@ -17,7 +17,8 @@ import java.util.function.Function;
  * The measure of planets/README.md: walk the stars nearest home in the order a pilot meets them and look at every run
  * of planets a ship can land on. In each run of five, any two differ on enough of the axes; in every run of six living
  * planets at least one has people. Each brief that adds an axis adds it to {@link #AXES}. Run with
- * {@code ./gradlew planetVarietyTest}. The order of {@code PlanetCharacters.GRADES} was searched for with these seeds
+ * {@code ./gradlew planetVarietyTest}. That is asked of the planets the galaxy counts out from home; those added beside
+ * them later (StarSystem) take what cards are left, and only one pair in fifty may fall short. The order of {@code PlanetCharacters.GRADES} was searched for with these seeds
  * among others, so passing here is no proof for every galaxy: elsewhere a pair now and then falls one axis short.
  */
 public final class PlanetVarietyTest {
@@ -64,15 +65,27 @@ public final class PlanetVarietyTest {
         return out;
     }
 
+    private static boolean counted(Galaxy g, PlanetRecipe r) {
+        return r.id().index() < g.star(StarPlanets.star(r.id()).orElseThrow()).orElseThrow().planets().size();
+    }
+
+    private static int differ(PlanetRecipe a, PlanetRecipe b) {
+        return (int) AXES.stream().filter(x -> !Objects.equals(x.read().apply(a), x.read().apply(b))).count();
+    }
+
     static void measure(long seed) {
         Galaxy g = Galaxy.generate(seed, 300);
-        List<PlanetRecipe> all = walk(g);
+        List<PlanetRecipe> whole = walk(g), all = whole.stream().filter(r -> counted(g, r)).toList();
+        int pairs = 0, alike = 0;
+        for (int i = 0; i < whole.size(); i++) for (int j = i + 1; j < Math.min(whole.size(), i + RUN); j++) {
+            pairs++;
+            if (differ(whole.get(i), whole.get(j)) < mustDiffer(whole.get(i), whole.get(j))) alike++;
+        }
+        check("seed " + seed + ": with the worlds added later, few pairs in a run fall short (" + alike + " of " + pairs + ")", alike * 50 <= pairs);
         int worst = Integer.MAX_VALUE;
         String worstPair = "";
         for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < Math.min(all.size(), i + RUN); j++) {
-            int differ = 0;
-            for (Axis a : AXES) if (!Objects.equals(a.read().apply(all.get(i)), a.read().apply(all.get(j)))) differ++;
-            int spare = differ - mustDiffer(all.get(i), all.get(j));
+            int spare = differ(all.get(i), all.get(j)) - mustDiffer(all.get(i), all.get(j));
             if (spare < worst) {
                 worst = spare;
                 StringBuilder b = new StringBuilder(all.get(i).name() + " and " + all.get(j).name() + ":");

@@ -120,9 +120,10 @@ final class TestMenu {
         SpaceTests.planets().forEach((id, name) -> planets.add(go(name, "space tp " + id, "Brings your ship if you are piloting it")));
         List<Button> made = new ArrayList<>(), stars = new ArrayList<>();
         for (Star s : SpaceTests.near(p, 12)) {
-            stars.add(go(s.name(), "test star " + s.address(), "Takes the ship you pilot there: " + s.kind().id + ", planets " + s.planets().size()));
-            for (int i = 0; i < Math.min(2, s.planets().size()); i++)
-                made.add(go(StarPlanets.name(s, s.planets().get(i).index()), "test land " + (i + 1) + " " + s.address(), "Planet " + (i + 1) + " of " + s.planets().size() + ". The first visit takes a few seconds"));
+            int worlds = dev.primordia.core.galaxy.StarSystem.of(s).worlds().size();
+            stars.add(go(s.name(), "test star " + s.address(), "Takes the ship you pilot there: " + s.kind().id + ", planets and moons " + worlds));
+            for (int i = 0; i < Math.min(2, worlds); i++)
+                made.add(go(StarPlanets.name(s, i), "test land " + (i + 1) + " " + s.address(), "Planet " + (i + 1) + " of " + worlds + ". The first visit takes a few seconds"));
         }
         made.add(type("Any planet...", "test land", "Type the planet's number, then the star's name or number"));
         stars.add(type("Any star...", "test star", "Type the star's name or number"));

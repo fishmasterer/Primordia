@@ -153,6 +153,11 @@ final class SpaceDraw {
      * {@code light} is the way to its star as {@link MapCamera#facing} gives it; null for one that is only a shape.
      */
     void ball(double x, double y, double r, int land, int sea, double[] light, long seed, double spin) {
+        ball(x, y, r, land, sea, light, seed, spin, false);
+    }
+
+    /** @param clouds banded round, as a gas giant is, not patched with land and sea */
+    void ball(double x, double y, double r, int land, int sea, double[] light, long seed, double spin, boolean clouds) {
         BufferBuilder b = shapes();
         double tip = Math.toRadians(camera.tipDegrees()), ct = Math.cos(tip), st = Math.sin(tip), cl = Math.cos(0.3), sl = Math.sin(0.3);
         double len = light == null ? 1 : Math.max(1e-6, Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]));
@@ -168,7 +173,7 @@ final class SpaceDraw {
                 // Its night side still shows its colours, a little, or half the planets would be black.
                 k = 0.34 + 0.12 * n[2] + 0.54 * Math.round(Math.sqrt(lit) * 5) / 5.0;
             }
-            int argb = shade(patch(seed, i, j) ? land : sea, k);
+            int argb = shade(clouds ? cloud(seed, i / (double) ROUND, j / (double) TALL, land, sea) : patch(seed, i, j) ? land : sea, k);
             for (double[] v : c) {
                 double out = v[2] < 0 ? 1 / Math.max(1e-6, Math.hypot(v[0], v[1])) : 1; // the rim stays round
                 b.addVertex(pose, (float) (x + v[0] * out * r), (float) (y - v[1] * out * r), 0).setColor(argb);
@@ -187,6 +192,26 @@ final class SpaceDraw {
     static boolean patch(long seed, int i, int j) {
         long a = mix(seed + (i / 5) * 31L + (j / 4) * 1009L), b = mix(seed + 77 + (i / 2) * 131L + (j / 2) * 2003L);
         return (a >>> 8 & 255) + (b >>> 8 & 255) * 0.7 > 215;
+    }
+
+    /**
+     * A gas giant's colour at a place: bands of its two colours, each its own mix, with ragged edges and one great storm.
+     *
+     * @param round,down how far round it and down it, 0 to 1
+     */
+    static int cloud(long seed, double round, double down, int light, int dark) {
+        double a = round * 2 * Math.PI, s = (mix(seed) >>> 20 & 1023) / 1023.0 * 2 * Math.PI;
+        double storm = Math.hypot(Math.sin((a - s) / 2) * 5, (down - 0.62) * 13);
+        if (storm < 0.75) return mixed(light, 0xFFFFFF, 0.45);
+        double wave = down + 0.012 * Math.sin(3 * a + s) + 0.008 * Math.sin(7 * a - s);
+        double k = (mix(seed + 31 * (int) Math.floor(wave * 13)) >>> 16 & 255) / 255.0;
+        return mixed(light, dark, Math.floorMod((int) Math.floor(wave * 13), 2) == 0 ? k * 0.35 : 0.6 + k * 0.4);
+    }
+
+    private static int mixed(int a, int b, double k) {
+        int out = 0;
+        for (int s = 0; s <= 16; s += 8) out |= (int) ((a >> s & 255) * (1 - k) + (b >> s & 255) * k) << s;
+        return out;
     }
 
     static long mix(long z) {

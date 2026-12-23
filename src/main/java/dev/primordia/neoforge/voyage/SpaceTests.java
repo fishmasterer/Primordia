@@ -57,7 +57,7 @@ public final class SpaceTests {
     /** The stars nearest a player that have generated planets, nearest first. */
     public static List<Star> near(ServerPlayer p, int n) {
         Star at = Galaxies.at(p);
-        return Galaxies.galaxy(p.server).stars().stream().filter(s -> !s.planets().isEmpty())
+        return Galaxies.galaxy(p.server).stars().stream().filter(s -> !dev.primordia.core.galaxy.StarSystem.of(s).worlds().isEmpty())
                 .sorted(Comparator.comparingDouble(s -> s.distance(at))).limit(n).toList();
     }
 
@@ -70,9 +70,9 @@ public final class SpaceTests {
 
     /** Lands on a star's planet, counting from 1: with the ship if the player pilots it, else on foot. */
     public static String land(ServerPlayer p, Star star, int number) {
-        if (star.planets().isEmpty()) return NO + star.name() + " has no generated planets";
-        if (number < 1 || number > star.planets().size()) return NO + star.name() + " has planets 1 to " + star.planets().size();
-        int index = star.planets().get(number - 1).index();
+        int worlds = dev.primordia.core.galaxy.StarSystem.of(star).worlds().size(), index = number - 1;
+        if (worlds == 0) return NO + star.name() + " has no generated planets";
+        if (number < 1 || number > worlds) return NO + star.name() + " has planets 1 to " + worlds;
         PlanetId id = StarPlanets.id(star.address(), index);
         String name = StarPlanets.name(star, index);
         dev.primordia.neoforge.voyage.space.Grounds.Opened opened = Landings.open(p, star.address(), index);

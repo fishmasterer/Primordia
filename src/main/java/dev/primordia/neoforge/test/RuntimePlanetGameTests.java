@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.PlanetSky;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.RolledPlanet;
@@ -666,6 +667,29 @@ public final class RuntimePlanetGameTests {
             made.add(extra);
             for (PlanetId id : made) RuntimePlanets.drop(server, id);
         }).thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
+    }
+
+    /** A gas giant's moon is a planet to land on: it opens, is named after its giant, has it in its sky, and is beside it in the Deep. */
+    @GameTest(template = "floor", batch = "runtime_planet_moon", timeoutTicks = PATIENCE)
+    public static void aGiantsMoonIsLandedOn(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Star star = Galaxies.galaxy(server).stars().stream().filter(s -> !s.planets().isEmpty() && StarSystem.of(s).worlds().stream().anyMatch(StarSystem.World::moon)).findFirst().orElseThrow();
+        StarSystem system = StarSystem.of(star);
+        StarSystem.World moon = system.worlds().stream().filter(StarSystem.World::moon).findFirst().orElseThrow();
+        PlanetId id = StarPlanets.id(star.address(), moon.stub().index());
+        ServerPlayer p = TestPlayers.mock(helper);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(RuntimePlanets.hasRoom(server, id), "Waiting for room")).thenExecute(() -> {
+            dev.primordia.neoforge.voyage.space.Grounds.Opened o = Landings.open(p, star.address(), moon.stub().index());
+            helper.assertTrue(o.level() instanceof PlanetLevel, "The moon opens: " + o);
+            PlanetRecipe r = RuntimePlanets.recipe(server, id.dimension()).orElseThrow();
+            helper.assertTrue(r.name().equals(star.name() + " " + StarSystem.letter(moon.giant()) + "1"), "Named after its giant: " + r.name());
+            helper.assertTrue(r.character().sky().giant().isPresent(), "Its giant is in its sky");
+            var bodies = dev.primordia.neoforge.voyage.space.Deep.bodies(server, star);
+            helper.assertTrue(bodies.stream().filter(b -> b.kind() == dev.primordia.core.galaxy.SystemLayout.Kind.GIANT).count() == system.giants().size()
+                    && bodies.stream().anyMatch(b -> b.id().equals(id.dimension())), "Both are in the Deep");
+            helper.assertTrue(Landings.open(p, star.address(), system.worlds().size()).refusal().equals("voyage.jump.unknown"), "Past the last world there is nothing");
+            RuntimePlanets.drop(server, id);
+        }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
 
     // ---- planet character ----------------------------------------------------------------------------------------
