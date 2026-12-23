@@ -101,6 +101,7 @@ public final class PrimordiaConfig {
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
+                "Town Halls, buildings, chests, land and home cities can never be taken. Players can only hurt each other if the server allows PvP.",
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);

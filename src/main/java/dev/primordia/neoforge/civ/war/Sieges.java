@@ -117,6 +117,7 @@ public final class Sieges {
         SiegeCamp.register(modBus);
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
+        NeoForge.EVENT_BUS.addListener(Sieges::breakBanner);
         // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.RamAtGate e) -> {
             if (e.getVehicle().getServer() != null) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate());
@@ -140,6 +141,8 @@ public final class Sieges {
         final double[] gates = new double[4];
         final boolean[] open = new boolean[4];
         int nights;
+        /** The day the banner went up, and the last day a member of the town that holds the city was online at midday (for a war between towns). */
+        long declaredDay, seenDay = -1;
         /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
         final Map<String, EngineRules.State> engines = new LinkedHashMap<>();
 
@@ -230,6 +233,8 @@ public final class Sieges {
                     t.putBoolean("Open" + g.name(), s.open[g.ordinal()]);
                 }
                 t.putInt("Nights", s.nights);
+                t.putLong("Declared", s.declaredDay);
+                t.putLong("Seen", s.seenDay);
                 ListTag engines = new ListTag();
                 s.engines.forEach((key, state) -> {
                     CompoundTag e = new CompoundTag();
@@ -266,6 +271,8 @@ public final class Sieges {
                     s.open[g.ordinal()] = t.getBoolean("Open" + g.name());
                 }
                 s.nights = t.getInt("Nights");
+                s.declaredDay = t.getLong("Declared");
+                if (t.contains("Seen")) s.seenDay = t.getLong("Seen");
                 for (Tag y : t.getList("Engines", Tag.TAG_COMPOUND)) {
                     CompoundTag e = (CompoundTag) y;
                     s.setEngine(e.getString("At"), new EngineRules.State(e.getInt("Hits"), e.getLong("SilentUntil"), e.getInt("Mended")));
@@ -563,7 +570,8 @@ public final class Sieges {
             return false;
         }
         boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);
-        boolean other = town.isPresent() && RivalCities.heldByAnotherNotAtWar(server, c.id(), town.get().id());
+        Optional<TownWars.War> war = town.flatMap(t -> TownWars.cityWar(server, c.id(), t.id()));
+        boolean other = town.isPresent() && RivalCities.heldByAnother(server, c.id(), town.get().id()) && war.isEmpty();
         Optional<String> no = SiegeRules.declareRefusal(town.isPresent(), byDay, gateDistance(server, c, pos),
                 holds, other, Data.get(server).on(c.id()).isPresent());
         if (no.isPresent()) {
@@ -572,7 +580,17 @@ public final class Sieges {
         }
         Town t = town.get();
         if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.WAR_BANNER)) return false;
-        Data.get(server).put(new Siege(c.id(), t.id(), dim, pos));
+        if (war.isPresent() && !dev.primordia.core.civ.war.PlayerSiegeRules.warned(war.get().since(), WorldClock.day(server))) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.sieges_tomorrow");
+            return false;
+        }
+        Siege siege = new Siege(c.id(), t.id(), dim, pos);
+        siege.declaredDay = WorldClock.day(server);
+        Data.get(server).put(siege);
+        war.flatMap(w -> TownSavedData.get(server).get(w.defender())).ifPresent(h -> {
+            Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
+            dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, h.id(), Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", h.name(), t.name());
+        });
         // Declaring: the city to -40 at most, every other rival -10 (4.1).
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
@@ -585,6 +603,72 @@ public final class Sieges {
         return true;
     }
 
+    // ---- a war between towns, for the city ---------------------------------------------------------------------------
+
+    /** The war this siege is fought in, if another town holds the city. */
+    static Optional<TownWars.War> war(MinecraftServer server, Siege s) {
+        return TownWars.cityWar(server, s.city, s.town);
+    }
+
+    /** Whether tonight's siege may open: at once on an unheld city, else by {@link PlayerSieges}' rule on absent defenders. */
+    static boolean opens(MinecraftServer server, Siege s) {
+        return war(server, s).isEmpty() || dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(s.seenDay == WorldClock.day(server), s.declaredDay, WorldClock.day(server))
+                != dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT;
+    }
+
+    /** By day: notes a member of the holding town online at midday. */
+    static void watch(MinecraftServer server, Siege s) {
+        long time = Math.floorMod(WorldClock.dayTime(server), 24000L), today = WorldClock.day(server);
+        if (time < 5000 || time >= 7000 || s.seenDay == today) return;
+        if (war(server, s).flatMap(w -> TownSavedData.get(server).get(w.defender())).stream().flatMap(h -> RivalCities.members(server, h).stream())
+                .noneMatch(m -> server.getPlayerList().getPlayer(m) != null)) return;
+        s.seenDay = today;
+        Data.get(server).setDirty();
+    }
+
+    /** The holders beat this siege off (dawn, or the banner down by night): the besiegers pay, and the war is over. */
+    static void beatenOff(MinecraftServer server, TownWars.War w, RivalCity c) {
+        String paid = PlayerSieges.repulsed(server, w.attacker(), w.defender(), false);
+        PlayerSieges.tellBoth(server, w.attacker(), w.defender(), Notify.Tone.NEWS, "civ.town_war.city_held",
+                c.name(), TownSavedData.get(server).get(w.attacker()).map(Town::name).orElse("?"), paid);
+        PlayerSieges.settle(server, w.attacker(), w.defender(), false);
+    }
+
+    /** A holder's player stands in the square. */
+    static boolean holderIn(ServerLevel level, Siege s, Geo g) {
+        MinecraftServer server = level.getServer();
+        return war(server, s).filter(w -> level.players().stream().anyMatch(p -> PlayerSieges.fighter(server, w.defender(), p, true)
+                && !PlayerSieges.benched(server, p.getUUID()) && g.inSquare(p))).isPresent();
+    }
+
+    /** Where a fighter of either side of a war fought at a city here gets up instead of dying, or empty for anyone else. */
+    static Optional<BlockPos> knockedOutAt(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        for (Siege s : Data.get(server).all()) {
+            if (!s.fighting() || !s.dim.equals(p.level().dimension().location().toString())) continue;
+            Optional<TownWars.War> w = war(server, s);
+            Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
+            if (w.isEmpty() || c.isEmpty()) continue;
+            Geo g = Geo.of(server, c.get());
+            if (!g.area().inflate(SiegeRules.BANNER_RANGE).contains(p.position())) continue;
+            if (PlayerSieges.fighter(server, w.get().attacker(), p, false)) return Optional.of(s.banner);
+            if (PlayerSieges.fighter(server, w.get().defender(), p, false)) return Optional.of(g.bell());
+        }
+        return Optional.empty();
+    }
+
+    /** By day the town that holds the city can't break the banner of a war for it: the siege is answered at night. */
+    static void breakBanner(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
+        if (!(e.getPlayer() instanceof ServerPlayer p) || !e.getState().is(WAR_BANNER.get())) return;
+        String dim = p.level().dimension().location().toString();
+        for (Siege s : Data.get(p.server).all())
+            if (!s.fighting() && s.dim.equals(dim) && s.banner.equals(e.getPos())
+                    && war(p.server, s).filter(w -> PlayerSieges.fighter(p.server, w.defender(), p, true)).isPresent()) {
+                e.setCanceled(true);
+                Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.banner_by_day");
+            }
+    }
+
     /** The banner fell: the siege is over and nothing is kept (4.1). */
     public static void bannerDown(MinecraftServer server, Level level, BlockPos pos) {
         String dim = level.dimension().location().toString();
@@ -595,8 +679,10 @@ public final class Sieges {
                 String name = RivalCityData.get(server).get(s.city).map(RivalCity::name).orElse("the city");
                 tell(server, t, Notify.text("civ.sieges.war_banner_before_down", name).withStyle(ChatFormatting.RED));
             });
+            Optional<TownWars.War> war = s.fighting() ? war(server, s) : Optional.empty();
             after(server, s);
             end(server, s);
+            war.ifPresent(w -> RivalCityData.get(server).get(s.city).ifPresent(c -> beatenOff(server, w, c)));
         }
     }
 
@@ -617,8 +703,16 @@ public final class Sieges {
             return;
         }
         RivalCity c = city.get();
+        // Another town holds it and no war for it is on (peace, the switch off, or it was won by other means): nothing to fight for.
+        if (RivalCities.heldByAnother(server, s.city, s.town) && war(server, s).isEmpty()) {
+            tell(server, town.get(), Notify.text("civ.town_war.siege_over", c.name()).withStyle(ChatFormatting.YELLOW));
+            endAndClear(server, level, s);
+            return;
+        }
         SiegeCamp.tick(level, s);
         if (s.phase == SiegeRules.Phase.DECLARED) {
+            if (!night) watch(server, s);
+            if (night && !opens(server, s)) return;
             if (night) open(server, level, s, c, town.get());
             else {
                 CityEngines.mend(server, s, c, true);
@@ -654,6 +748,13 @@ public final class Sieges {
     }
 
     static void dawn(MinecraftServer server, Siege s, RivalCity c, Town t) {
+        Optional<TownWars.War> war = war(server, s);
+        if (war.isPresent()) { // one night settles a war between towns
+            after(server, s);
+            endAndClear(server, server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim))), s);
+            beatenOff(server, war.get(), c);
+            return;
+        }
         double kept = SiegeRules.kept(s.meter, true);
         tell(server, t, Notify.text("civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100)).withStyle(ChatFormatting.YELLOW));
         s.meter = kept;
@@ -749,11 +850,12 @@ public final class Sieges {
             case OPEN -> {
                 boolean attacker = false, large = false, defender = false;
                 boolean held = SiegeRules.innerHolds(c.trait(), g.walled(), anyOpen(n.innerOpen));
-                for (LivingEntity a : attackers) if (g.inSquare(a) && !held) {
+                for (LivingEntity a : attackers) if (g.inSquare(a) && !held && !PlayerSieges.benched(server, a.getUUID())) {
                     attacker = true;
                     if (a.getBbHeight() >= SiegeRules.LARGE_HEIGHT) large = true;
                 }
                 for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
+                if (holderIn(level, s, g)) defender = true;
                 n.inSquare = attacker || held && attackers.stream().anyMatch(g::inSquare);
                 n.guarded = defender;
                 double before = s.meter;
@@ -959,6 +1061,8 @@ public final class Sieges {
         }
         towns.putLedger(t.id(), ledger);
         dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).free(c.id()); // a siege frees an absorbed city
+        Optional<TownWars.War> war = war(server, s);
+        war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
         boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
         long online = towns.onlineDays(t.id());
         if (joined) RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
@@ -966,9 +1070,14 @@ public final class Sieges {
         tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
-        BlockPos banner = s.banner;
+        endAndClear(server, level, s);
+        war.ifPresent(w -> PlayerSieges.settle(server, w.attacker(), w.defender(), true));
+    }
+
+    /** Ends a siege and takes its banner down. */
+    static void endAndClear(MinecraftServer server, ServerLevel level, Siege s) {
         end(server, s);
-        if (level.isLoaded(banner) && level.getBlockState(banner).is(WAR_BANNER.get())) level.removeBlock(banner, false);
+        if (level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) level.removeBlock(s.banner, false);
     }
 
     /** After any siege night ends, for good or for now: no visitors from any city for 3 online days (4.6). */
@@ -1294,6 +1403,11 @@ public final class Sieges {
     public static void forTestsReload(MinecraftServer server, UUID city) {
         Data d = Data.get(server);
         d.on(city).ifPresent(s -> d.put(Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess()).sieges.get(city)));
+    }
+
+    /** A defender of a war's city was online at midday today. */
+    public static void forTestsSeen(MinecraftServer server, UUID city) {
+        Data.get(server).on(city).ifPresent(s -> s.seenDay = WorldClock.day(server));
     }
 
     /** Runs one second of a siege, as if it were night or day. */

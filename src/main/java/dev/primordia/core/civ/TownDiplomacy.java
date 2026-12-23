@@ -9,7 +9,8 @@ import java.util.Optional;
  * Diplomacy between player towns (rival-multiplayer design, step 2). Two towns share the same meter and stance the
  * ledger keeps for any two sides; on top sit a lighter Rival step (one leader denounces the other, as Civ VI's
  * denunciation must stand before a formal war) and each town's Peaceful or Open setting (as Towny's peaceful towns,
- * immune to sieges). War itself comes later (step 8), so here Rival is only a warning and Open only a promise.
+ * immune to sieges). War (step 8) is behind the server's {@code townWar} switch; with it off, Rival is only a warning
+ * and Open only a promise.
  */
 public final class TownDiplomacy {
     private TownDiplomacy() {}
@@ -31,7 +32,7 @@ public final class TownDiplomacy {
     public static final int MODE_DELAY_DAYS = 3;
     /** Online days after peace in which neither town can denounce the other. */
     public static final int TRUCE_DAYS = 3;
-    /** Days a denunciation must stand before war (step 8). */
+    /** Days a denunciation must stand before war. */
     public static final int RIVAL_BEFORE_WAR = 1;
 
     /** Meter changes between two towns. */
@@ -71,7 +72,7 @@ public final class TownDiplomacy {
         return Optional.empty();
     }
 
-    /** Whether a denunciation made on {@code since} stands long enough on {@code today} for war (step 8). */
+    /** Whether a denunciation made on {@code since} stands long enough on {@code today} for war. */
     public static boolean rivalLongEnough(long since, long today) {
         return today - since >= RIVAL_BEFORE_WAR;
     }
@@ -91,7 +92,7 @@ public final class TownDiplomacy {
     /** What a war is for: the one thing a siege win can take. */
     public enum Aim {
         TRIBUTE("Tribute", "a fifth of the defender's ledger"),
-        CITY("A contested city", "the seat of one of the defender's won cities");
+        CITY("A won city", "one of the defender's won cities");
 
         public final String displayName, description;
 
@@ -103,7 +104,7 @@ public final class TownDiplomacy {
 
     /** A town may declare on a town at most this many levels below its own. */
     public static final int LEVEL_GAP = 1;
-    /** A war with no siege for this many days ends by itself. */
+    /** A war with no siege for this many days ends by itself, and its attacker pays as if beaten off. */
     public static final int QUIET_WAR_DAYS = 5;
 
     /** Whether the attacker's level lets it declare on the defender. */
