@@ -43,9 +43,15 @@ class Shape:
         d = {'join': self.join}
         if self.open: d['open'] = self.open
         if self.skin: d['skin'] = dict(zip(('hull', 'trim', 'engine', 'glow'), self.skin))
-        d['boxes'] = self.boxes
+        d['boxes'] = [b + FOLD if b[7:] == ['gear'] else b for b in self.boxes]
         if joints: d['joints'] = joints
         return d
+
+
+# How a leg folds up, in steps, and a ramp swings on its foot: as the plain gear's and the plain door's.
+FOLD = [{'do': 'swing', 'on': 'gear', 'axis': 'x', 'at': [8, 15, 8], 'to': 90, 'span': [0.15, 0.75], 'ease': True},
+        {'do': 'slide', 'on': 'gear', 'axis': 'y', 'to': 4, 'span': [0.6, 0.85], 'ease': True}]
+HINGE = {'do': 'swing', 'on': 'ramp', 'axis': 'z', 'at': [16, 1.6, 8], 'from': -40, 'to': 90, 'span': [0.05, 1], 'ease': True, 'sided': True}
 
 
 def level(axis):
@@ -199,7 +205,7 @@ SIDES = ['back', 'front', 'left', 'up', 'down']
 def door(skin, z0, z1, high, ramp, extra):
     s = shell(skin)
     s.join, s.open = SIDES, 'right'
-    s.add(15.5, 2, z0, 16, high, z1, 'engine').add(16, 0.5, z0 + 0.5, 16.4 + ramp, 1.6, z1 - 0.5, 'engine', 'ramp')
+    s.add(15.5, 2, z0, 16, high, z1, 'engine').add(16, 0.5, z0 + 0.5, 27.5 + ramp, 1.6, z1 - 0.5, 'engine', 'ramp', HINGE)
     extra(s)
     return s
 
@@ -209,11 +215,11 @@ def drawbridge(i, n):
 
 
 def long_tongue(i, n):
-    return door(('F0EAEA', 'D05A6A', '5A3A44', 'FF9AB0'), 5, 11, 11, 1.0, lambda s: [s.add(16, 1.7, 7.2, 17.3, 2, 8.8, 'glow'), s.add(15.5, 11, 4, 16.3, 12, 12, 'trim')])
+    return door(('F0EAEA', 'D05A6A', '5A3A44', 'FF9AB0'), 5, 11, 11, 1.0, lambda s: [s.add(17, 1.6, 7.2, 27.5, 1.9, 8.8, 'glow', 'ramp', HINGE), s.add(15.5, 11, 4, 16.3, 12, 12, 'trim')])
 
 
 def broad_step(i, n):
-    return door(('E4E4DC', '5A8A5A', '4A544A', 'B0FFA0'), 1.5, 14.5, 12, 1.0, lambda s: [s.add(16, 0.2, 2.5, 17.4, 0.9, 13.5, 'trim'), s.add(15.5, 12, 1, 16.8, 12.8, 15, 'hull')])
+    return door(('E4E4DC', '5A8A5A', '4A544A', 'B0FFA0'), 1.5, 14.5, 12, 1.0, lambda s: [s.add(17, 1.6, 2.5, 18, 2, 13.5, 'trim', 'ramp', HINGE), s.add(22, 1.6, 2.5, 23, 2, 13.5, 'trim', 'ramp', HINGE), s.add(15.5, 12, 1, 16.8, 12.8, 15, 'hull')])
 
 
 def foreman(i, n):
@@ -221,7 +227,7 @@ def foreman(i, n):
 
 
 def velvet(i, n):
-    return door(('EFE6D6', '7A2E3E', '4E3038', 'FFD6A0'), 4, 12, 12, 1.0, lambda s: [s.add(16, 1.61, 5.5, 17.35, 1.9, 10.5, 'trim'), s.add(15.5, 3, 2.6, 16.2, 11, 3.4, 'glow'), s.add(15.5, 3, 12.6, 16.2, 11, 13.4, 'glow')])
+    return door(('EFE6D6', '7A2E3E', '4E3038', 'FFD6A0'), 4, 12, 12, 1.0, lambda s: [s.add(16.5, 1.6, 5.5, 28, 1.9, 10.5, 'trim', 'ramp', HINGE), s.add(15.5, 3, 2.6, 16.2, 11, 3.4, 'glow'), s.add(15.5, 3, 12.6, 16.2, 11, 13.4, 'glow')])
 
 
 def collar(skin, r, depth, reach, sides):
