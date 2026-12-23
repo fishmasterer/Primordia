@@ -22,6 +22,9 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
+import dev.primordia.neoforge.civ.war.PlayerSieges;
+import dev.primordia.neoforge.civ.war.TownWars;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.OpenTownsPayload;
 import dev.primordia.neoforge.network.OpenTownsPayload.Action;
@@ -50,7 +53,8 @@ public final class TownsMenu {
     /** Button ids, as {@link #act} takes them. */
     public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode",
             WAYS = "ways", WAYS_BACK = "ways_back",
-            TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw";
+            TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw",
+            WAR = "war", WAR_CITY = "war_city", SIEGE = "siege", PEACE = "peace";
 
     public static void open(ServerPlayer p) {
         open(p, "");
@@ -87,7 +91,7 @@ public final class TownsMenu {
             TownDiplomacy.Mode other = mode == TownDiplomacy.Mode.PEACEFUL ? TownDiplomacy.Mode.OPEN : TownDiplomacy.Mode.PEACEFUL;
             Optional<String> no = Diplomacy.modeRefusal(server, t.id(), other);
             header.add(new Action(MODE + ":" + other.name().toLowerCase(), "Set the town " + other.displayName, no.orElse(other == TownDiplomacy.Mode.OPEN
-                    ? "Open towns may war with other Open towns. It takes " + TownDiplomacy.MODE_DELAY_DAYS + " online days."
+                    ? (TownWars.switchOn() ? "Open towns may war with other Open towns." : "Wars between towns are off on this server, so this changes nothing for now.") + " It takes " + TownDiplomacy.MODE_DELAY_DAYS + " online days."
                     : "Peaceful towns cannot be warred on and cannot war. It takes " + TownDiplomacy.MODE_DELAY_DAYS + " online days."), no.isEmpty()));
         }
 
@@ -107,7 +111,7 @@ public final class TownsMenu {
         Set<UUID> met = new LinkedHashSet<>(data.metTowns(t.id()));
         for (Town o : TownSavedData.get(server).all()) if (Diplomacy.met(server, t.id(), o.id())) met.add(o.id());
         met.remove(t.id());
-        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> entries.add(town(server, t, o, leads)));
+        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> entries.add(town(p, t, o, leads)));
 
         String guestLine = guestNames.isEmpty() ? "No guests of honour for your next festival yet (up to " + InfluenceRules.MAX_GUESTS + ")."
                 : "Guests of honour at your next festival: " + String.join(", ", guestNames) + ".";
@@ -141,6 +145,18 @@ public final class TownsMenu {
         lines.add("Your Atlas shows its place, its routes and how to win it.");
 
         List<Action> acts = new ArrayList<>();
+        Optional<Town> holder = RivalCities.holder(server, c.id()).filter(h -> !h.equals(t.id())).flatMap(TownSavedData.get(server)::get);
+        if (holder.isPresent()) {
+            String name = holder.get().name();
+            boolean home = TownWars.home(server, c, holder.get());
+            lines.add(0, home ? "One of " + name + "'s home cities: it can't be taken." : "Held by " + name + ".");
+            if (TownWars.cityWar(server, c.id(), t.id()).isPresent())
+                lines.add(1, besieged ? "You besiege it: be there at dusk." : "You are at war for it: plant a War Banner by day within 64 blocks of its gate, from the day after you declared.");
+            else if (TownWars.switchOn() && !home && Roles.may(server, t, p.getUUID(), TownRoles.Act.LEAD)) {
+                Optional<String> no = TownWars.refusal(server, t, holder.get());
+                acts.add(new Action(WAR_CITY, "Declare war for " + c.name(), no.orElse("War on " + name + " for this city alone. " + STAKES), no.isEmpty()));
+            }
+        }
         if (choosing && s.holds()) {
             // The chooser: one button for each way of life the city could take, and one to leave it be.
             long rested = Governors.waysRested(s, online);
@@ -171,13 +187,25 @@ public final class TownsMenu {
                 : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.loyalty(), RivalCityRules.JOIN, lines, acts);
     }
 
-    private static Entry town(MinecraftServer server, Town me, Town o, boolean leads) {
+    /** What every war between towns risks, for the buttons that declare one. */
+    private static final String STAKES = "Sieges start tomorrow, and one siege settles it. Beaten off, or never fought, your town pays a tenth of its wealth.";
+
+    private static Entry town(ServerPlayer p, Town me, Town o, boolean leads) {
+        MinecraftServer server = p.server;
+        Optional<TownWars.War> war = TownWars.between(server, me.id(), o.id());
         Relation r = Diplomacy.relation(server, me.id(), o.id());
         boolean weDenounced = Diplomacy.denounced(server, me.id(), o.id()), theyDenounced = Diplomacy.denounced(server, o.id(), me.id());
         String label = TownDiplomacy.label(r.stance(), weDenounced, theyDenounced);
         boolean open = TownTrade.isOpen(server, me.id(), o.id());
         List<String> lines = new ArrayList<>();
         lines.add("Another team's town. You stand as: " + label + ".");
+        war.ifPresent(w -> lines.add((w.attacker().equals(me.id()) ? "You declared this war" : "They declared this war") + " for "
+                + (w.city() == null ? "tribute: " + w.aim().description : RivalCityData.get(server).get(w.city()).map(RivalCity::name).orElse("a city")) + "."));
+        if (PlayerSieges.pending(server, o.id()).filter(x -> x.attacker().equals(me.id())).isPresent())
+            lines.add("Your siege is fought at the first dusk after one of them is online at midday.");
+        else if (PlayerSieges.pending(server, me.id()).filter(x -> x.attacker().equals(o.id())).isPresent())
+            lines.add("They besiege your town at the first dusk after one of you is online at midday. Hold the square by your Hall until dawn.");
+        if (!TownWars.switchOn()) lines.add("Wars between towns are off on this server.");
         lines.add("They want " + TownTrade.wantsLine(server, o.id()) + ".");
         lines.add(open ? "Trade route open: carry crates to their Hall." : "No trade route yet.");
 
@@ -187,7 +215,17 @@ public final class TownsMenu {
             acts.add(new Action(TRADE, "Open trade route", no.isPresent() ? "Not while your towns are at war."
                     : "Crates you bring pay your town wealth, and fill their Market. War closes it.", no.isEmpty()));
         }
-        if (leads) {
+        if (war.isPresent() && war.get().aim() == TownDiplomacy.Aim.TRIBUTE && Roles.may(server, me, p.getUUID(), TownRoles.Act.WAR_BANNER)) {
+            Optional<String> no = PlayerSieges.refusal(p, me, o, !WorldClock.isNight(server));
+            acts.add(new Action(SIEGE, "Lay siege", no.orElse("Your side gathers where you stand now. Hold the square by their Hall until the meter fills. Nobody dies and nothing is dropped."),
+                    no.isEmpty()));
+        }
+        if (leads && war.isPresent()) {
+            boolean waits = TownWars.offered(server, me.id(), o.id());
+            boolean accept = TownWars.offered(server, o.id(), me.id()), soon = accept && !TownWars.mayEnd(server, me.id(), o.id());
+            acts.add(new Action(PEACE, accept ? "Accept peace" : "Offer peace", waits ? "Your offer waits for their leader."
+                    : soon ? "Not within a day of the declaration." : "Peace ends the war with nothing taken, once both leaders agree.", !waits && !soon));
+        } else if (leads) {
             if (r.stance() == Stance.ALLIED) acts.add(new Action(UNALLY, "End alliance", "Ends the alliance at once. The meter falls by 25.", true));
             else {
                 boolean offered = Diplomacy.Data.get(server).offers.getOrDefault(o.id(), Set.of()).contains(me.id());
@@ -203,6 +241,10 @@ public final class TownsMenu {
                             Diplomacy.inTruce(server, me.id(), o.id()));
                     acts.add(new Action(DENOUNCE, "Name rival", why.orElse("Tells both towns that war may come. War itself needs both towns Open and a full day as rivals."),
                             why.isEmpty()));
+                }
+                if (weDenounced && TownWars.switchOn()) {
+                    Optional<String> why = TownWars.refusal(server, me, o);
+                    acts.add(new Action(WAR, "Declare war for tribute", why.orElse("Win, and take a fifth of their goods. " + STAKES), why.isEmpty()));
                 }
             }
         }
@@ -250,6 +292,10 @@ public final class TownsMenu {
             case UNALLY -> Diplomacy.endAlliance(p, id);
             case DENOUNCE -> Diplomacy.denounce(p, id);
             case WITHDRAW -> Diplomacy.withdraw(p, id);
+            case WAR -> TownWars.declareTribute(p, id);
+            case WAR_CITY -> TownWars.declareForCity(p, id);
+            case SIEGE -> PlayerSieges.declare(p, id);
+            case PEACE -> TownWars.peace(p, id);
             default -> false;
         };
         open(p, target);

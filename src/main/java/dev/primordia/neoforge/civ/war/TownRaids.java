@@ -279,7 +279,7 @@ public final class TownRaids {
 
     static boolean barred(MinecraftServer server, RivalCity c, Town t) {
         boolean ours = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
-        return ours || RivalCities.heldByAnotherNotAtWar(server, c.id(), t.id())
+        return ours || RivalCities.heldByAnother(server, c.id(), t.id())
                 || RivalCities.relation(server, c, t) >= RivalCityRules.TREATY
                 || Sieges.on(server, c.id()).isPresent(); // a besieged city keeps its people home
     }

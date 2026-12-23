@@ -199,14 +199,16 @@ public final class CivTests {
     }
 
     static void playerSieges() {
-        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 0).isEmpty());
-        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, 100, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, 100, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 161, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, true, 5, 0, 0).isPresent());
-        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 6, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 9).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 9, 6, 9).isEmpty());
+        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 0, 0).isEmpty());
+        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, true, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, false, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 161, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, true, 5, 0, 0).isPresent());
+        check("player siege: not on the day the war was declared", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, true, 100, false, 5, 0, 0).isPresent()
+                && !dev.primordia.core.civ.war.PlayerSiegeRules.warned(10, 10) && dev.primordia.core.civ.war.PlayerSiegeRules.warned(10, 11));
+        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 6, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 0, 9).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 9, 6, 9).isEmpty());
         check("player siege: fought once a defender was on at midday", dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(true, 10, 10) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.FIGHT
                 && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 12) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT
                 && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 13) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.GUARDS_ONLY);
