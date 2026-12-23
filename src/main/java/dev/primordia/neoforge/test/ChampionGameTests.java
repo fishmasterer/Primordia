@@ -354,11 +354,16 @@ public final class ChampionGameTests {
             CreatureEntity guard = c.guards().get(0);
             guard.setNoAi(true);
             guard.moveTo(chief.position().add(2, 0, 0));
+            // Both blows from the front: a body's plates and shell make its sides differ.
+            guard.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.p.getEyePosition());
+            guard.setYBodyRot(guard.getYRot());
             float full = guard.getHealth();
             c.strike(guard, 4);
             float beside = full - guard.getHealth();
             guard.setHealth(full);
             guard.moveTo(chief.position().add(12, 0, 0));
+            guard.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.p.getEyePosition());
+            guard.setYBodyRot(guard.getYRot());
             c.strike(guard, 4);
             helper.assertTrue(beside < full - guard.getHealth(), "Beside its champion a guard takes less: " + beside);
             guard.setNoAi(false);
