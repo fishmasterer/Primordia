@@ -151,7 +151,7 @@ public final class TownsMenu {
             boolean home = TownWars.home(server, c, holder.get());
             lines.add(0, home ? "One of " + name + "'s home cities: it can't be taken." : "Held by " + name + ".");
             if (TownWars.cityWar(server, c.id(), t.id()).isPresent())
-                lines.add(1, "You are at war for it: plant a War Banner by day within 64 blocks of its gate, from the day after you declared.");
+                lines.add(1, besieged ? "You besiege it: be there at dusk." : "You are at war for it: plant a War Banner by day within 64 blocks of its gate, from the day after you declared.");
             else if (TownWars.switchOn() && !home && Roles.may(server, t, p.getUUID(), TownRoles.Act.LEAD)) {
                 Optional<String> no = TownWars.refusal(server, t, holder.get());
                 acts.add(new Action(WAR_CITY, "Declare war for " + c.name(), no.orElse("War on " + name + " for this city alone. " + STAKES), no.isEmpty()));
@@ -222,8 +222,9 @@ public final class TownsMenu {
         }
         if (leads && war.isPresent()) {
             boolean waits = TownWars.offered(server, me.id(), o.id());
-            acts.add(new Action(PEACE, TownWars.offered(server, o.id(), me.id()) ? "Accept peace" : "Offer peace",
-                    waits ? "Your offer waits for their leader." : "Peace ends the war with nothing taken, once both leaders agree.", !waits));
+            boolean accept = TownWars.offered(server, o.id(), me.id()), soon = accept && !TownWars.mayEnd(server, me.id(), o.id());
+            acts.add(new Action(PEACE, accept ? "Accept peace" : "Offer peace", waits ? "Your offer waits for their leader."
+                    : soon ? "Not within a day of the declaration." : "Peace ends the war with nothing taken, once both leaders agree.", !waits && !soon));
         } else if (leads) {
             if (r.stance() == Stance.ALLIED) acts.add(new Action(UNALLY, "End alliance", "Ends the alliance at once. The meter falls by 25.", true));
             else {

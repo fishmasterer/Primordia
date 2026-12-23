@@ -131,10 +131,10 @@ public final class PlayerSieges {
         return Optional.ofNullable(Fights.get(server).get().get(defender));
     }
 
-    /** Whether a siege between two towns is set or being fought. */
-    static boolean set(MinecraftServer server, UUID attacker, UUID defender) {
-        return pending(server, defender).filter(x -> x.attacker().equals(attacker)).isPresent()
-                || active(server, defender).filter(x -> x.attacker().equals(attacker)).isPresent();
+    /** Whether a siege at either town's Hall by the other is set or being fought. */
+    static boolean set(MinecraftServer server, UUID a, UUID b) {
+        return pending(server, b).filter(x -> x.attacker().equals(a)).isPresent() || pending(server, a).filter(x -> x.attacker().equals(b)).isPresent()
+                || opposed(server, a, b);
     }
 
     /** Why the defender is safe from this attacker for now ({@link PlayerSiegeRules#safe}), or empty. */

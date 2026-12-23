@@ -2498,11 +2498,18 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "And the war is over");
 
             // Declared and never fought: the attacker pays a tenth.
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsForget(server, b.id());
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
             dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), null, today - dev.primordia.core.civ.TownDiplomacy.QUIET_WAR_DAYS);
             towns.putLedger(a.id(), towns.ledger(a.id()).receive(WEALTH, 100 - towns.ledger(a.id()).amount(WEALTH)));
             dev.primordia.neoforge.civ.war.TownWars.newDay(server);
             helper.assertTrue(towns.ledger(a.id()).amount(WEALTH) == 90 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "A quiet war costs its attacker");
+
+            // Kept from fighting by the defender's safe days: nothing to pay.
+            dev.primordia.neoforge.civ.war.PlayerSieges.finish(server, UUID.randomUUID(), b.id(), true, false);
+            dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), null, today - dev.primordia.core.civ.TownDiplomacy.QUIET_WAR_DAYS);
+            dev.primordia.neoforge.civ.war.TownWars.newDay(server);
+            helper.assertTrue(towns.ledger(a.id()).amount(WEALTH) == 90 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "Barred from fighting, it ends free");
         } finally {
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = null;
             dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
@@ -2611,6 +2618,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.war.PlayerSieges.forTestsForget(server, b.id());
             dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), cityId, today - 1);
             dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, cityId, a.id(), a.hall().dim(), banner);
+            dev.primordia.neoforge.civ.war.Sieges.forTestsInWar(server, cityId);
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = false;
             dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
             helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty() && data.existing(cityId, b.id()).orElseThrow().holds(), "Switched off, the siege is gone");

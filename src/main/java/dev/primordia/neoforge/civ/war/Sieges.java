@@ -91,7 +91,7 @@ public final class Sieges {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
 
     public static final DeferredBlock<WarBannerBlock> WAR_BANNER = BLOCKS.register("war_banner",
-            () -> new WarBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1.5f).sound(SoundType.WOOD)
+            () -> new WarBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1.5f, 3_600_000f).sound(SoundType.WOOD)
                     .noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> WAR_BANNER_ITEM = ITEMS.register("war_banner",
             () -> new BlockItem(WAR_BANNER.get(), new Item.Properties().stacksTo(1)));
@@ -143,6 +143,8 @@ public final class Sieges {
         int nights;
         /** The day the banner went up, and the last day a member of the town that holds the city was online at midday (for a war between towns). */
         long declaredDay, seenDay = -1;
+        /** Begun in a war between towns, for a city the other one held. */
+        boolean war;
         /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
         final Map<String, EngineRules.State> engines = new LinkedHashMap<>();
 
@@ -235,6 +237,7 @@ public final class Sieges {
                 t.putInt("Nights", s.nights);
                 t.putLong("Declared", s.declaredDay);
                 t.putLong("Seen", s.seenDay);
+                if (s.war) t.putBoolean("War", true);
                 ListTag engines = new ListTag();
                 s.engines.forEach((key, state) -> {
                     CompoundTag e = new CompoundTag();
@@ -272,6 +275,7 @@ public final class Sieges {
                 }
                 s.nights = t.getInt("Nights");
                 s.declaredDay = t.getLong("Declared");
+                s.war = t.getBoolean("War");
                 if (t.contains("Seen")) s.seenDay = t.getLong("Seen");
                 for (Tag y : t.getList("Engines", Tag.TAG_COMPOUND)) {
                     CompoundTag e = (CompoundTag) y;
@@ -584,8 +588,14 @@ public final class Sieges {
             Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.sieges_tomorrow");
             return false;
         }
+        Optional<String> safe = war.flatMap(w -> PlayerSieges.safe(server, w.attacker(), w.defender()));
+        if (safe.isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", safe.get());
+            return false;
+        }
         Siege siege = new Siege(c.id(), t.id(), dim, pos);
         siege.declaredDay = WorldClock.day(server);
+        siege.war = war.isPresent();
         Data.get(server).put(siege);
         war.flatMap(w -> TownSavedData.get(server).get(w.defender())).ifPresent(h -> {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
@@ -657,13 +667,14 @@ public final class Sieges {
         return Optional.empty();
     }
 
-    /** By day the town that holds the city can't break the banner of a war for it: the siege is answered at night. */
+    /** By day only the besiegers can take down the banner of a war for a city: the siege is answered at night. */
     static void breakBanner(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
         if (!(e.getPlayer() instanceof ServerPlayer p) || !e.getState().is(WAR_BANNER.get())) return;
         String dim = p.level().dimension().location().toString();
         for (Siege s : Data.get(p.server).all())
             if (!s.fighting() && s.dim.equals(dim) && s.banner.equals(e.getPos())
-                    && war(p.server, s).filter(w -> PlayerSieges.fighter(p.server, w.defender(), p, true)).isPresent()) {
+                    && war(p.server, s).isPresent()
+                    && TownSavedData.get(p.server).get(s.town).filter(t -> RivalCities.members(p.server, t).contains(p.getUUID())).isEmpty()) {
                 e.setCanceled(true);
                 Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.banner_by_day");
             }
@@ -703,8 +714,8 @@ public final class Sieges {
             return;
         }
         RivalCity c = city.get();
-        // Another town holds it and no war for it is on (peace, the switch off, or it was won by other means): nothing to fight for.
-        if (RivalCities.heldByAnother(server, s.city, s.town) && war(server, s).isEmpty()) {
+        // Begun in a war for a city another town holds, and that war is over (peace, the switch off): nothing to fight for.
+        if (s.war && RivalCities.heldByAnother(server, s.city, s.town) && war(server, s).isEmpty()) {
             tell(server, town.get(), Notify.text("civ.town_war.siege_over", c.name()).withStyle(ChatFormatting.YELLOW));
             endAndClear(server, level, s);
             return;
@@ -876,7 +887,7 @@ public final class Sieges {
                             CityGuards.rally(server, level, s, c, g, n);
                             tell(server, t, Notify.text("civ.sieges.rallies_guards_militia_charge", c.name()).withStyle(ChatFormatting.RED));
                             long pay = SiegeRules.payoff(c.amount(Resource.WEALTH));
-                            if (c.trait() == RivalTrait.MERCHANT && pay > 0) {
+                            if (c.trait() == RivalTrait.MERCHANT && pay > 0 && !s.war) { // a war between towns is never bought off
                                 n.payoff = pay;
                                 tell(server, t, Notify.text("civ.sieges.offers_wealth_leave_sneak", c.name(), pay)
                                         .withStyle(ChatFormatting.YELLOW));
@@ -1408,6 +1419,11 @@ public final class Sieges {
     /** A defender of a war's city was online at midday today. */
     public static void forTestsSeen(MinecraftServer server, UUID city) {
         Data.get(server).on(city).ifPresent(s -> s.seenDay = WorldClock.day(server));
+    }
+
+    /** A siege begun in a war between towns. */
+    public static void forTestsInWar(MinecraftServer server, UUID city) {
+        Data.get(server).on(city).ifPresent(s -> s.war = true);
     }
 
     /** Runs one second of a siege, as if it were night or day. */

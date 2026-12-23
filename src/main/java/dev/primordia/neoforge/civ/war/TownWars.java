@@ -172,7 +172,7 @@ public final class TownWars {
         String key = pair(t.get().id(), target);
         UUID offered = d.offers.get(key);
         if (offered != null && offered.equals(target)) {
-            if (!Relations.cooled(server, Side.town(t.get().id()), Side.town(target))) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
+            if (!mayEnd(server, t.get().id(), target)) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
             end(server, t.get().id(), target);
             return true;
         }
@@ -181,6 +181,11 @@ public final class TownWars {
         Notify.eventAll(server, RivalCities.members(server, o.get()), "town", "civ.town_war.peace_offered", t.get().name(), t.get().name());
         Notify.newsAll(server, RivalCities.members(server, t.get()), Notify.Tone.NOTE, "civ.town_war.peace_sent", o.get().name());
         return true;
+    }
+
+    /** Whether two towns' leaders may settle a peace yet: not within a day of the declaration. */
+    public static boolean mayEnd(MinecraftServer server, UUID a, UUID b) {
+        return Relations.cooled(server, Side.town(a), Side.town(b));
     }
 
     /** Whether a town's leader has offered this one peace. */
@@ -218,7 +223,8 @@ public final class TownWars {
 
     /**
      * The day: a war nobody fought ends by itself and its attacker pays as if beaten off, so a declaration is no free
-     * way to close a town's trade. A war with a siege set waits for it. Every war ends if the switch is off.
+     * way to close a town's trade. It pays nothing if it was kept from fighting: the defender is safe, someone else's
+     * siege is in the way, or the defender lost the city the war was for. A war with a siege set waits for it. Every war ends if the switch is off.
      */
     public static void newDay(MinecraftServer server) {
         long today = WorldClock.day(server);
@@ -228,10 +234,16 @@ public final class TownWars {
             if (switchOn() && !gone) {
                 boolean set = w.city() != null ? Sieges.on(server, w.city()).filter(s -> s.town.equals(w.attacker())).isPresent()
                         : PlayerSieges.set(server, w.attacker(), w.defender());
-                if (set || !TownDiplomacy.quietEnough(w.lastSiege(), today)) continue;
-                String paid = PlayerSieges.repulsed(server, w.attacker(), w.defender(), false);
-                Notify.eventAll(server, RivalCities.members(server, towns.get(w.attacker()).orElseThrow()), "town", "civ.town_war.quiet",
-                        towns.get(w.defender()).orElseThrow().name(), paid);
+                boolean moot = w.city() != null && RivalCities.holder(server, w.city()).filter(w.defender()::equals).isEmpty();
+                if (!moot && (set || !TownDiplomacy.quietEnough(w.lastSiege(), today))) continue;
+                boolean kept = moot || PlayerSieges.safe(server, w.attacker(), w.defender()).isPresent()
+                        || (w.city() == null ? PlayerSieges.pending(server, w.defender()).isPresent() || PlayerSieges.active(server, w.defender()).isPresent()
+                        : Sieges.on(server, w.city()).isPresent());
+                if (!kept) {
+                    String paid = PlayerSieges.repulsed(server, w.attacker(), w.defender(), false);
+                    Notify.eventAll(server, RivalCities.members(server, towns.get(w.attacker()).orElseThrow()), "town", "civ.town_war.quiet",
+                            towns.get(w.defender()).orElseThrow().name(), paid);
+                }
             }
             end(server, w.attacker(), w.defender());
         }

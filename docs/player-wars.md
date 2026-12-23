@@ -24,10 +24,11 @@ All of it is on the Town Hall's Towns screen; `/town war|siege|peace` do the sam
   a defender that lost is safe from everyone for 3.
 - A siege is fought at the first dusk after a defender was online at midday, or after 3 days without one. A Hall is then
   settled by its guards, at half stakes.
-- A city siege in a war lasts one night. By day the holder can't break the banner. The holder's players in the square stop
+- A city siege in a war lasts one night. By day only the besiegers can take the banner down. The holder's players in the square stop
   the meter.
 - A fighter who would die near the siege is knocked out: whole health, nothing dropped, back on their side's ground, and
   not counted in the square for 20 seconds.
+- A war its attacker was kept from fighting (the defender is safe, or lost the city meanwhile) ends free.
 - Peace needs both leaders and ends any siege with nothing taken. A war nobody fights for 5 days ends and costs its
   attacker the tenth, so declaring is no free way to stop a town's trade.
 
