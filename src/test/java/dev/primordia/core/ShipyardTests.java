@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
@@ -86,6 +87,7 @@ public final class ShipyardTests {
         snapping();
         models();
         lines();
+        makes();
         walking();
         moving();
         records();
@@ -974,6 +976,66 @@ public final class ShipyardTests {
                 && !Modules.isBundled("primordia:tank", ownText("tank").replace("\"mass\":", "\"mass\":1")) && !Modules.isBundled("test:tank", ownText("tank")));
     }
 
+    /** What the reactors, drives and shields that come in lines change, and that none of them is simply the best. */
+    static void makes() {
+        ModuleVariant deep = Modules.get("tortoise_ward_shield_11").orElseThrow();
+        check("a module can need two finds", deep.needs().equals(List.of("corsair", "rank10")) && deep.missing(Set.of("rank10")).equals("corsair") && deep.missing(Set.of("corsair")).equals("rank10")
+                && !FlightCheck.available(deep, Set.of("corsair")) && FlightCheck.available(deep, Set.of("corsair", "rank10")));
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        ShipStats plain = ShipStats.of(dart);
+        check("a plain ship mends, charges and refills at the plain pace", plain.mend() == 100 && plain.spool() == 100 && plain.refill() == 100);
+        ShipStats knot = ShipStats.of(swapped(dart, ModuleKind.REACTOR, "knot_reactor_4"));
+        check("a Knot reactor mends knocked-out systems sooner", knot.mend() == 161 && Combat.knockTicks(knot.mend()) < Combat.knockTicks(100) && Combat.knockTicks(100) == Combat.KNOCK_TICKS);
+        ShipStats slip = ShipStats.of(swapped(dart, ModuleKind.DRIVE, "slipstone_drive_1"));
+        check("a Slipstone drive charges faster and throws less", slip.spool() == 90 && slip.thrown() == 455 && slip.ring() == 1);
+        ShipLayout warded = dart.with(ShipPart.WARD_SHIELD);
+        ShipLayout glance = swapped(warded, ModuleKind.SHIELD, "glance_ward_shield_1");
+        check("any make of shield puts the Ward shield on the belt", glance.belt().contains(ShipPart.WARD_SHIELD) && glance.has(ShipPart.WARD_SHIELD));
+        check("a Glance ward refills faster", ShipStats.of(glance).refill() == 125 && Combat.refill(40, 1, 0, 125) > Combat.refill(40, 1, 0) && ShipReasons.why(ShipReasons.Number.SHIELD, glance).contains("25% faster"));
+        for (String id : List.of("bellows_drive_7", "slipstone_drive_10")) {
+            ShipLayout l = swapped(dart, ModuleKind.DRIVE, id);
+            check(id + " says why it reaches as it does", ShipReasons.why(ShipReasons.Number.REACH, l).contains(ShipStats.of(l).thrown() + " mass") && ShipReasons.why(ShipReasons.Number.REACH, l).contains("less to charge"));
+        }
+        Set<ModuleKind> kinds = Set.of(ModuleKind.REACTOR, ModuleKind.ENGINE, ModuleKind.DRIVE, ModuleKind.SHIELD, ModuleKind.CELL, ModuleKind.HOLD);
+        for (String id : Modules.BUNDLED) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            if (!kinds.contains(v.kind()) || !v.maker().isEmpty()) continue;
+            check(id + " keeps within what a shield may hold", v.gives().shield() <= 65);
+            for (String o : Modules.BUNDLED) {
+                ModuleVariant w = Modules.get(o).orElseThrow();
+                if (w.kind() == v.kind() && !w.line().isEmpty()) check("nothing about " + id + " makes " + o + " pointless", !beats(v, w));
+            }
+        }
+    }
+
+    /** Whether {@code a} opens no later than {@code b}, costs no more and is as good at everything, and better at something. */
+    private static boolean beats(ModuleVariant a, ModuleVariant b) {
+        int[] x = a.gives().values(), y = b.gives().values();
+        List<String> keys = ModuleVariant.Gives.KEYS;
+        boolean better = a.mass() < b.mass() || a.power() < b.power() || price(a) < price(b);
+        if (a.shipClass().compareTo(b.shipClass()) > 0 || rank(a) > rank(b) || a.mass() > b.mass() || a.power() > b.power() || price(a) > price(b)) return false;
+        for (int i = 0; i < x.length; i++) {
+            int plain = Set.of("mend", "spool", "refill").contains(keys.get(i)) ? 100 : keys.get(i).equals("throw") ? 480 : 0, sign = keys.get(i).equals("spool") ? -1 : 1;
+            int m = sign * (x[i] == 0 ? plain : x[i]), n = sign * (y[i] == 0 ? plain : y[i]);
+            if (m < n) return false;
+            better |= m > n;
+        }
+        return better;
+    }
+
+    private static int price(ModuleVariant v) {
+        return v.cost().entrySet().stream().mapToInt(e -> e.getValue() * (e.getKey().endsWith("_block") ? 9 : 1)).sum();
+    }
+
+    private static int rank(ModuleVariant v) {
+        return v.needs().stream().mapToInt(n -> n.startsWith("rank") ? Integer.parseInt(n.substring(4)) : 0).max().orElse(0);
+    }
+
+    private static ShipLayout swapped(ShipLayout l, ModuleKind k, String id) {
+        Placed old = l.of(k).get(0);
+        return l.place(new Placed(id, old.x(), old.y(), old.z(), old.turn(), old.flip()));
+    }
+
     /** A module file's text as the content pipeline has it. */
     private static String ownText(String id) {
         try {
@@ -1552,7 +1614,7 @@ public final class ShipyardTests {
     }
 
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, java.util.Set.of());
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, java.util.Set.of());
     }
 
     private static double off(double[] a, double[] b) {

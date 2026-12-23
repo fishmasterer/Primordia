@@ -1,0 +1,33 @@
+{
+  "kind": "drive",
+  "name": "Bellows drive 7",
+  "description": "Folds that fill: it throws the heaviest ships their whole range, and is heavy itself.",
+  "class": "B",
+  "mass": 57,
+  "line": "bellows_drive",
+  "power": 3,
+  "gives": {"hull": 10, "ring": 3, "throw": 675, "spool": 92},
+  "cost": {"minecraft:ender_eye": 4, "minecraft:diamond": 4, "minecraft:iron_ingot": 6, "minecraft:leather": 8},
+  "unlock": "ring3+rank9",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "E4D4B8", "trim": "A0603A", "engine": "5C4032", "glow": "FFC070"},
+  "boxes": [
+    [2, 2, 2.0, 14, 14, 3.32, "engine"],
+    [3.2, 3.2, 3.32, 12.8, 12.8, 4.4, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [2, 2, 4.4, 14, 14, 5.72, "engine"],
+    [3.2, 3.2, 5.72, 12.8, 12.8, 6.8, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [2, 2, 6.8, 14, 14, 8.12, "engine"],
+    [3.2, 3.2, 8.12, 12.8, 12.8, 9.2, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [2, 2, 9.2, 14, 14, 10.52, "engine"],
+    [3.2, 3.2, 10.52, 12.8, 12.8, 11.6, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [2, 2, 11.6, 14, 14, 12.92, "engine"],
+    [3.2, 3.2, 12.92, 12.8, 12.8, 14.0, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [1.4, 1.4, 0.4, 14.6, 14.6, 2, "trim"],
+    [1.4, 1.4, 14, 14.6, 14.6, 15.6, "trim"],
+    [6, 14, 4, 10, 15.4, 12, "hull"]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [12]}
+  ]
+}

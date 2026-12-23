@@ -71,6 +71,11 @@ public final class Combat {
         return (float) (capacity * SHIELD_REFILL * (0.5 + 0.5 * s) * (1 + 0.25 * Math.max(0, Math.min(PowerRules.BOOST, boost))));
     }
 
+    /** As above for a shield that refills at this many hundredths of the plain pace. */
+    public static float refill(float capacity, double share, int boost, int pace) {
+        return refill(capacity, share, boost) * Math.max(0, pace) / 100f;
+    }
+
     /**
      * What one hit does.
      *
@@ -104,6 +109,11 @@ public final class Combat {
 
     /** Ticks a knocked-out pip stays out, and how much faster crew at the engine station mend it. */
     public static final int KNOCK_TICKS = 400, STATION_MENDS = 4;
+    /** Ticks a knocked-out pip stays out on a ship whose reactor mends at this many hundredths of the plain pace. */
+    public static int knockTicks(int mend) {
+        return KNOCK_TICKS * 100 / Math.max(25, mend);
+    }
+
     /** Pips one system can lose at a time. */
     public static final int MOST_KNOCKED = 3;
 

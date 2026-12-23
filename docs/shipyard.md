@@ -412,6 +412,9 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 `phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
 `primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
 
+No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
+opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
+
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
 grows with the number of different looks, not of modules. A joining client is sent only the modules a datapack changed or
 added (`ContentPipeline.syncPayload`), because it has the mod's own.
@@ -420,8 +423,11 @@ A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (wha
 alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments nobody lists), `skin` (four tints) and
 `ships` (names for the ones on offer).
 
-`gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`. `unlock` is a find, such as
-`ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
+`gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`, and four that change how a part works
+against the plain one: a reactor's `mend` (how fast knocked-out pips come back), a drive's `throw` (the mass it carries its
+whole range, plain 480) and `spool` (how long it charges), and a shield's `refill`. All but `throw` are in hundredths of the
+plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
+needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
 
 `joints` say how it looks beside others (`ShipMesh.shown`), so that a ship reads as one hull and not as a pile of boxes:

@@ -1,0 +1,24 @@
+{
+  "kind": "drive",
+  "name": "Vigil drive",
+  "description": "A guard's drive: quick to charge and strong for its class.",
+  "class": "A",
+  "mass": 28,
+  "power": 2,
+  "gives": {"hull": 5, "ring": 2, "throw": 535, "spool": 90},
+  "cost": {"minecraft:ender_pearl": 4, "minecraft:diamond": 2, "minecraft:lapis_lazuli": 8},
+  "unlock": "ring2",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "2E4A7A", "engine": "2E343E", "glow": "FFF0A0"},
+  "boxes": [
+    [4.5, 4.5, 2, 11.5, 11.5, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [1.5, 1.5, 0.5, 3.5, 3.5, 15.5, "hull"],
+    [1.5, 12.5, 0.5, 3.5, 14.5, 15.5, "hull"],
+    [12.5, 1.5, 0.5, 14.5, 3.5, 15.5, "hull"],
+    [12.5, 12.5, 0.5, 14.5, 14.5, 15.5, "hull"],
+    [1.5, 1.5, 0.8, 14.5, 14.5, 2.2, "trim"],
+    [1.5, 1.5, 13.6, 14.5, 14.5, 15.0, "trim"],
+    [3.5, 3.5, 6.5, 12.5, 12.5, 9.5, "engine"]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "engine",
+  "name": "Pearl engine 5",
+  "description": "Smooth, tough shells. All push and no turn, and easy on the reactor.",
+  "class": "A",
+  "mass": 39,
+  "line": "pearl_engine",
+  "power": 1,
+  "gives": {"thrust": 7, "hull": 7},
+  "cost": {"minecraft:iron_ingot": 5, "minecraft:copper_ingot": 5, "minecraft:quartz": 4},
+  "unlock": "rank3",
+  "join": ["front", "left", "right", "up", "down"],
+  "open": "back",
+  "skin": {"hull": "FAF8F4", "trim": "D8C4B0", "engine": "7A7078", "glow": "FFD0E8"},
+  "boxes": [
+    [2.5, 2.5, 4, 13.5, 13.5, 14, "hull"],
+    [3.5, 3.5, 14, 12.5, 12.5, 16, "hull"],
+    [3.5, 3.5, 1, 12.5, 12.5, 4, "trim"],
+    [4.5, 13.5, 6, 11.5, 14.3, 12, "glow", {"do": "glow", "on": "throttle", "from": 0.4, "to": 1}],
+    [5.0, 5.0, 0, 11.0, 11.0, 1, "glow", {"do": "glow", "on": "throttle", "from": 0.55, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["back"], "with": "open", "boxes": [[4.0, 11.0, -1.25, 12.0, 12.0, 1.5, "engine"], [4.0, 4.0, -1.25, 12.0, 5.0, 1.5, "engine"], [4.0, 5.0, -1.25, 5.0, 11.0, 1.5, "engine"], [11.0, 5.0, -1.25, 12.0, 11.0, 1.5, "engine"], [7.65, 5.0, -1.5, 8.35, 11.0, -0.1, "engine", {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, -0.1], "to": 28}], [5.737, 5.737, -21.4, 10.263, 10.263, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}], [6.759, 6.759, -12.3, 9.241, 9.241, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}], [6.175, 6.175, -38.0, 9.825, 9.825, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}]]},
+    {"side": ["up"], "with": "joined", "hide": [3]}
+  ]
+}
