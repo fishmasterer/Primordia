@@ -74,6 +74,11 @@ public final class BossBrain {
         if (shots.stream().noneMatch(s -> s.by == by && now() - s.at < BossMoves.SAME_SHOT_TICKS)) shots.addLast(new Hit(by, now()));
     }
 
+    /** Something {@code by} threw or shot from a vehicle hit it or came down beside it. That counts from any distance: they can't throw closer up. */
+    void shotAt(LivingEntity by) {
+        shots.addLast(new Hit(by, now()));
+    }
+
     /** A new target: it turns its head and snorts, and only then acts. */
     void turnTo(LivingEntity t) {
         boss.getLookControl().setLookAt(t, 60, 60);
@@ -146,7 +151,7 @@ public final class BossBrain {
 
     /** Starts its signature at {@code t}, if it is in its last phase and it is time for one. */
     private boolean signs(LivingEntity t) {
-        if (boss.phase().plan() != BossPhases.Plan.APEX || boss.phase().now() < 3 || now() < signatureAt) return false;
+        if (!boss.phase().signs() || now() < signatureAt) return false;
         var s = boss.phase().signature();
         List<Kind> body = boss.fight().moves();
         if (s == BossPhases.Signature.DIVE_RAKE && !boss.rush().divesAt(t)) return false;

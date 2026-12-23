@@ -155,6 +155,10 @@ public final class ShipPowers {
     public static boolean use(ServerPlayer p) {
         Philosophy f = Deeds.philosophy(p).orElse(null);
         ShipEntity ship = Jumps.piloting(p).orElse(null);
+        if (ship != null && ship.crippled()) { // the same key calls for help
+            Tows.press(p, ship);
+            return false;
+        }
         if (f == null || ship == null) return refuse(p, f == null ? "voyage.power.none" : "voyage.power.not_pilot");
         Deeds.Data d = Deeds.Data.get(p.server);
         long day = WorldClock.day(p.server);

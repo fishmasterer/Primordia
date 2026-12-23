@@ -13,9 +13,8 @@ public final class HangarRules {
         return 3 + (rank >= 5 ? 1 : 0) + (rank >= 8 ? 1 : 0);
     }
 
-    /** What scrapping a ship gives back: what it is worth less what it owes. A wreck was never paid for again, so it gives nothing. */
+    /** What scrapping a ship gives back: what it is worth less what it owes. */
     public static Map<String, Integer> scrap(ShipRecord r) {
-        if (r.wrecked()) return Map.of();
         return ShipCost.refit(r.design(), ShipLayout.empty(r.design().name()), r.owed()).back();
     }
 }

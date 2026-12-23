@@ -121,13 +121,15 @@ public final class VoyageTests {
     static void shipRecords() {
         UUID me = UUID.randomUUID(), a = UUID.randomUUID(), b = UUID.randomUUID();
         var r = ShipRecord.fresh(me, Hull.DART);
-        check("a fresh record has no body", r.body() == null && !r.wrecked() && r.generation() == 0);
+        check("a fresh record has no body", r.body() == null && !r.crippled() && r.towed() == -1 && r.generation() == 0);
         var one = r.withBody(a);
         check("a body is generation 1", one.generation() == 1 && one.current(1, a));
-        var wreck = one.wreck();
-        check("a wreck forgets the body", wreck.wrecked() && wreck.body() == null && !wreck.current(1, a));
-        var two = wreck.withBody(b);
-        check("remade: a new generation, no longer wrecked", two.generation() == 2 && !two.wrecked() && two.current(2, b));
+        var beaten = one.withCrippled(true);
+        check("a crippled ship keeps its body", beaten.crippled() && beaten.current(1, a));
+        var two = beaten.withTowed(7).withBody(b);
+        check("another body: a new generation, as crippled as the last", two.generation() == 2 && two.crippled() && two.towed() == 7 && two.current(2, b));
+        check("a quarter of the hull is enough to fight", ShipRules.stillCrippled(0.24) && !ShipRules.stillCrippled(0.25));
+        check("one tow a day, for a crippled ship", ShipRules.mayTow(true, -1, 0) && ShipRules.mayTow(true, 3, 4) && !ShipRules.mayTow(true, 4, 4) && !ShipRules.mayTow(false, -1, 4));
         check("the old body is stale", !two.current(1, a));
         check("fuel never goes below zero", two.withFuel(-5).fuel() == 0);
     }
@@ -790,6 +792,36 @@ public final class VoyageTests {
         // The same ids the game's loader gives: the file's name, for the mod's own.
         dev.primordia.core.voyage.Temperament.REGISTRY.load(all, List.of());
         loadDeedKinds();
+        loadMinds();
+    }
+
+    /** How empires weigh their turns, as the mod ships it ({@code empire_minds}), read the way the game's codec reads it. */
+    static void loadMinds() {
+        var dir = java.nio.file.Path.of("src/main/resources/data/primordia/empire_minds");
+        java.util.Map<String, dev.primordia.core.voyage.mind.MindWeights> all = new java.util.LinkedHashMap<>();
+        try (var files = java.nio.file.Files.list(dir)) {
+            for (var f : files.sorted().toList()) {
+                @SuppressWarnings("unchecked")
+                var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
+                java.util.function.BiFunction<String, Double, Double> n = (k, d) -> m.get(k) == null ? d : (Double) m.get(k);
+                java.util.Map<dev.primordia.core.voyage.mind.EmpireMind.Act, Integer> costs = new java.util.EnumMap<>(dev.primordia.core.voyage.mind.EmpireMind.Act.class);
+                if (m.get("costs") != null) ((java.util.Map<?, ?>) m.get("costs")).forEach((k, v) -> costs.put(dev.primordia.core.voyage.mind.EmpireMind.Act.byId((String) k).orElseThrow(), ((Double) v).intValue()));
+                java.util.Map<dev.primordia.core.voyage.mind.EmpireMind.Act, List<dev.primordia.core.voyage.mind.MindWeights.Row>> acts = new java.util.EnumMap<>(dev.primordia.core.voyage.mind.EmpireMind.Act.class);
+                if (m.get("acts") != null) ((java.util.Map<?, ?>) m.get("acts")).forEach((k, v) -> acts.put(dev.primordia.core.voyage.mind.EmpireMind.Act.byId((String) k).orElseThrow(),
+                        ((List<?>) v).stream().map(r -> {
+                            var x = (java.util.Map<?, ?>) r;
+                            java.util.function.ToDoubleFunction<String> d = key -> x.get(key) == null ? 0 : (Double) x.get(key);
+                            return new dev.primordia.core.voyage.mind.MindWeights.Row(d.applyAsDouble("base"), d.applyAsDouble("own"), d.applyAsDouble("allies"), d.applyAsDouble("neutral"),
+                                    d.applyAsDouble("enemies"), d.applyAsDouble("at_war"), d.applyAsDouble("ally"), d.applyAsDouble("player"), d.applyAsDouble("opinion"),
+                                    d.applyAsDouble("stars"), d.applyAsDouble("developed"));
+                        }).toList()));
+                all.put("primordia:" + f.getFileName().toString().replace(".json", ""), new dev.primordia.core.voyage.mind.MindWeights(n.apply("turn_chance", -1.0), n.apply("floor", 0.0),
+                        n.apply("jitter", -1.0), costs, acts));
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        dev.primordia.core.voyage.mind.MindWeights.REGISTRY.load(all, List.of());
     }
 
     /** Every kind of deed's tuning as the mod ships it, and the bands, read from its own data files. */
@@ -868,47 +900,39 @@ public final class VoyageTests {
         all.put("p:devout", empire("devout", "", "selke"));
         all.put("p:builder", empire("builder", "", "verdance"));
         all.put("p:gloam", empire("hoarder", ""));
-        var ledger = new dev.primordia.core.faction.RelationLedger();
-        java.util.Map<String, String> owners = new java.util.LinkedHashMap<>();
-        all.forEach((id, e) -> e.posts().forEach(pl -> owners.put(pl, id)));
-        int wars = 0, peaces = 0, alliances = 0, taken = 0;
-        boolean oneStanceADay = true, gloamAtWar = true, nobodyWipedOut = true, warsLastSixDays = true;
-        java.util.Map<String, Long> warSince = new java.util.HashMap<>();
-        for (long day = 1; day <= 400; day++) {
-            var events = dev.primordia.core.voyage.EmpirePolitics.dawn(ledger, all, owners, day, 1234, day * 24000, 24000);
-            int stances = 0;
-            for (var ev : events) {
-                String pair = ev.a().compareTo(ev.b()) < 0 ? ev.a() + ev.b() : ev.b() + ev.a();
-                switch (ev.kind()) {
-                    case WAR -> { wars++; stances++; warSince.put(pair, day); }
-                    case ALLIANCE -> { alliances++; stances++; }
-                    case PEACE -> { peaces++; warsLastSixDays &= day - warSince.getOrDefault(pair, day) >= 6; }
-                    case POST_TAKEN -> { taken++; check("a taken post is the winner's", owners.get(ev.planet()).equals(ev.a())); }
+        java.util.function.ToIntFunction<String> strength = id -> id.equals("p:warlike") ? 30 : 10;
+        java.util.function.Function<Long, java.util.Map<String, String>> run = seed -> {
+            var ledger = new dev.primordia.core.faction.RelationLedger();
+            java.util.Map<String, String> owners = new java.util.TreeMap<>();
+            all.forEach((id, e) -> e.posts().forEach(pl -> owners.put(pl, id)));
+            for (long day = 1; day <= 200; day++) {
+                // A new war every ten days between two who aren't at war.
+                if (day % 10 == 1) {
+                    String a = day % 20 == 1 ? "p:trader" : "p:devout";
+                    var sa = dev.primordia.core.voyage.Empire.side(a);
+                    var sb = dev.primordia.core.voyage.Empire.side("p:warlike");
+                    if (ledger.stance(sa, sb) != dev.primordia.core.faction.Stance.WAR)
+                        ledger.restore(sa, sb, new dev.primordia.core.faction.Relation(-60, dev.primordia.core.faction.Stance.WAR, day * 24000, 0, 0));
                 }
-            }
-            oneStanceADay &= stances <= 1;
-            for (String id : all.keySet()) {
-                if (!id.equals("p:gloam")) {
-                    var r = ledger.get(dev.primordia.core.voyage.Empire.side(id), dev.primordia.core.voyage.Empire.side("p:gloam"));
-                    gloamAtWar &= r.stance() == dev.primordia.core.faction.Stance.WAR && r.meter() == -100;
-                    nobodyWipedOut &= owners.containsValue(id);
+                for (var ev : dev.primordia.core.voyage.EmpirePolitics.wars(ledger, all, owners, null, strength, day, seed, day * 24000, 24000)) {
+                    if (ev.kind() == dev.primordia.core.voyage.EmpirePolitics.Kind.PEACE) owners.put("#peace" + day, ev.a() + ev.b());
+                    if (ev.kind() == dev.primordia.core.voyage.EmpirePolitics.Kind.POST_TAKEN) owners.put("#taken" + day, ev.a());
                 }
+                for (String id : all.keySet())
+                    if (!id.equals("p:gloam")) {
+                        var r = ledger.get(dev.primordia.core.voyage.Empire.side(id), dev.primordia.core.voyage.Empire.side("p:gloam"));
+                        if (r.stance() != dev.primordia.core.faction.Stance.WAR || r.meter() != -100) owners.put("#gloam-peace", id);
+                    }
             }
-        }
-        check("empires go to war and make peace over a long game (" + wars + " wars, " + peaces + " peaces)", wars >= 2 && peaces >= 1);
-        check("empires form alliances (" + alliances + ")", alliances >= 1);
-        check("a war's winner takes a post (" + taken + ")", taken >= 1);
-        check("at most one stance changes a dawn", oneStanceADay);
-        check("a war between empires lasts its six days", warsLastSixDays);
-        check("the Gloam are at war with every empire, always", gloamAtWar);
-        check("no empire loses its last post", nobodyWipedOut && owners.size() == 6);
-        var again = new dev.primordia.core.faction.RelationLedger();
-        java.util.Map<String, String> owners2 = new java.util.LinkedHashMap<>();
-        all.forEach((id, e) -> e.posts().forEach(pl -> owners2.put(pl, id)));
-        for (long day = 1; day <= 400; day++) dev.primordia.core.voyage.EmpirePolitics.dawn(again, all, owners2, day, 1234, day * 24000, 24000);
-        check("the same seed tells the same history", owners.equals(owners2));
-        check("devout and warlike empires drift apart, traders toward everyone", dev.primordia.core.voyage.EmpirePolitics.drift(empire("devout", ""), empire("warlike", "")) < 0
-                && dev.primordia.core.voyage.EmpirePolitics.drift(empire("trader", ""), empire("builder", "")) > 0);
+            return owners;
+        };
+        var o = run.apply(1234L);
+        check("a war between empires lasts its six days", o.containsKey("#peace7") && o.keySet().stream().noneMatch(k -> k.matches("#peace[2-6]")));
+        long taken = o.keySet().stream().filter(k -> k.startsWith("#taken")).count();
+        check("a war's winner takes a post (" + taken + ")", taken >= 2);
+        check("the Gloam are at war with every empire, always", !o.containsKey("#gloam-peace"));
+        check("no empire loses its last post", all.keySet().stream().filter(id -> !id.equals("p:gloam")).allMatch(id -> o.entrySet().stream().anyMatch(e -> !e.getKey().startsWith("#") && e.getValue().equals(id))));
+        check("the same seed tells the same history", o.equals(run.apply(1234L)));
     }
 
     /** A generated planet's address and recipe (docs/runtime-planets.md). */
@@ -941,7 +965,7 @@ public final class VoyageTests {
         check("a tool takes part of a unit", used.energy() == 2 && used.charge() == 95 && used.hundredths() == 295);
         check("a hop then takes whole units and leaves the rest", used.withEnergy(1).hundredths() == 195);
         check("the tank never holds more than it can, or less than nothing", r.withHundredths(99999).hundredths() == full && r.withHundredths(-4).hundredths() == 0);
-        check("a part unit rides through a new body, a wreck and a refit", used.withBody(UUID.randomUUID()).wreck()
+        check("a part unit rides through a new body, a beating and a refit", used.withBody(UUID.randomUUID()).withCrippled(true)
                 .withDesign(dev.primordia.core.voyage.ship.ShipLayout.starter(Hull.ARK)).hundredths() == 295);
         check("a port fills it at once", BeltRules.recharge(12, full, true, false, 1) == full);
         int day = 0, night = 0;

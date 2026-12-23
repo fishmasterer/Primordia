@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.primordia.core.voyage.ship.Places;
 import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
@@ -15,6 +16,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+
+import java.util.List;
 
 /**
  * What the dashboards in a ship's rooms show, from what this client knows of the ship's flight ({@link RideClient}): its
@@ -38,14 +41,15 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         this.font = font;
     }
 
-    /** One screen of a cockpit's dash: the helm's, or with {@code which} 1 the engines'. The pose is at its top left corner, a pixel to one. */
+    /** One screen of a cockpit's dash: the helm's, with {@code which} 1 the engines', or with 2 the places round the ship. The pose is at its top left corner, a pixel to one. */
     static void dash(Font font, int which, VoyagePayloads.Ride r, RideRules.Place at, double speed, double thrust, PoseStack pose, MultiBufferSource buffers) {
         PanelRenderer p = new PanelRenderer(font);
         Screen s = p.new Screen(pose, buffers);
         s.box(0, 0, WIDE, HIGH, DARK);
         pose.translate(0, 0, 0.4f);
         if (which == 0) p.helm(s, r, at, speed);
-        else p.engines(s, r, thrust);
+        else if (which == 1) p.engines(s, r, thrust);
+        else p.places(s, r, at);
     }
 
     @Override
@@ -83,16 +87,22 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
             s.box(x, a % 90 == 0 ? 11 : 13, x + 1, 16, a % 90 == 0 ? TEAL : FAINT);
             if (a % 90 == 0) s.text(ui("way." + a / 90), x, 3, TEAL, 0.5f, 1);
         }
+        // Where on the strip the places round the ship lie.
+        for (Places.Poi p : RideClient.places(r.dim())) {
+            double off = Places.off(at.x(), at.z(), at.yaw(), p);
+            if (Math.abs(off) <= 45) s.over(WIDE / 2f + (float) off - 1, 8, WIDE / 2f + (float) off + 1, 10, p.kind().mine ? TEAL : ORANGE);
+        }
         s.box(WIDE / 2 - 1, 16, WIDE / 2 + 2, 18, ORANGE);
         s.box(6, 18, WIDE - 6, 19, LINE);
-        s.text(ui("speed"), 8, 24, FAINT, 0, 0.75f);
-        s.text(Component.literal(String.valueOf(Math.round(speed))), 8, 32, TEXT, 0, 1.6f);
+        s.text(ui("speed"), 8, 22, FAINT, 0, 0.75f);
+        s.text(Component.literal(String.valueOf(Math.round(speed))), 8, 29, TEXT, 0, 1.2f);
         boolean deep = r.is(VoyagePayloads.Ride.SPACE);
-        s.text(ui(deep ? "place" : "height"), WIDE - 8, 24, FAINT, 1, 0.75f);
-        if (deep) s.fit(place(r), WIDE - 8, 34, TEXT, 1, 60);
-        else s.text(Component.literal(String.valueOf(Math.round(at.y()))), WIDE - 8, 32, TEXT, 1, 1.6f);
-        bar(s, "hull", r.hull(), 51, r.hull() < 0.3 ? RED : TEAL);
-        bar(s, "energy", r.tank(), 60, ORANGE);
+        s.text(ui(deep ? "place" : "height"), WIDE - 8, 22, FAINT, 1, 0.75f);
+        if (deep) s.fit(place(r), WIDE - 8, 30, TEXT, 1, 60);
+        else s.text(Component.literal(String.valueOf((int) Math.floor(at.y()))), WIDE - 8, 29, TEXT, 1, 1.2f);
+        s.fit(Component.translatable("primordia.ui.voyage.panel.at", (int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())), WIDE / 2f, 42, TEAL, 0.5f, WIDE - 16);
+        bar(s, "hull", r.hull(), 53, r.hull() < 0.3 ? RED : TEAL);
+        bar(s, "energy", r.tank(), 62, ORANGE);
     }
 
     private void bar(Screen s, String name, double share, int y, int colour) {
@@ -117,15 +127,54 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
             if (Math.max(Math.abs(on), Math.abs(side)) > size / 2f - 3) continue;
             s.over(mx + (float) side - 1.5f, my - (float) on - 1.5f, mx + (float) side + 1.5f, my - (float) on + 1.5f, ORANGE);
         }
+        List<Places.Poi> places = RideClient.places(r.dim());
+        for (Places.Poi p : places) {
+            double dx = p.x() - at.x(), dz = p.z() - at.z(), on = (dx * ax + dz * az) / BLOCKS * DOT, side = (-dx * az + dz * ax) / BLOCKS * DOT;
+            double in = Math.min(1, (size / 2.0 - 3) / Math.max(1e-3, Math.max(Math.abs(on), Math.abs(side)))); // at the edge, the way to it
+            s.over(mx + (float) (side * in) - 1.5f, my - (float) (on * in) - 1.5f, mx + (float) (side * in) + 1.5f, my - (float) (on * in) + 1.5f, p.kind().mine ? TEAL : 0xFFF0D060);
+        }
         s.over(mx - 1, my - 4, mx + 1, my + 3, TEXT);
         s.over(mx - 3, my, mx + 3, my + 1.5f, TEXT);
         int x = left + size + 6;
         s.text(ui("place"), x, 6, FAINT, 0, 0.75f);
         s.fit(place(r), x, 14, TEXT, 0, WIDE - x - 4);
-        s.text(ui("ships"), x, 30, FAINT, 0, 0.75f);
-        s.text(Component.literal(String.valueOf(RideOutside.near().size())), x, 38, TEXT, 0, 1);
-        if (r.is(VoyagePayloads.Ride.DOCKED)) s.fit(ui("docked"), x, 56, TEAL, 0, WIDE - x - 4);
-        else if (r.is(VoyagePayloads.Ride.GROUND)) s.fit(ui("landed"), x, 56, TEAL, 0, WIDE - x - 4);
+        s.text(ui("height"), x, 25, FAINT, 0, 0.75f);
+        s.text(Component.literal(String.valueOf((int) Math.floor(at.y()))), x, 33, TEXT, 0, 1);
+        if (r.is(VoyagePayloads.Ride.DOCKED)) s.fit(ui("docked"), x, 58, TEAL, 0, WIDE - x - 4);
+        else if (r.is(VoyagePayloads.Ride.GROUND)) s.fit(ui("landed"), x, 58, TEAL, 0, WIDE - x - 4);
+        else if (!places.isEmpty()) {
+            Places.Poi p = places.get(0);
+            s.fit(name(p), x, 47, p.kind().mine ? TEAL : 0xFFF0D060, 0, WIDE - x - 4);
+            way(s, p, at, WIDE - 6, 57, WIDE - x - 6);
+        }
+    }
+
+    /** The places round the ship, the nearest first: which way each lies, what it is and how far off. */
+    private void places(Screen s, VoyagePayloads.Ride r, RideRules.Place at) {
+        s.text(ui("nearby"), 8, 5, TEXT, 0, 1);
+        s.fit(place(r), WIDE - 8, 6, FAINT, 1, 56);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        List<Places.Poi> all = RideClient.places(r.dim());
+        for (int i = 0; i < Math.min(5, all.size()); i++) {
+            Places.Poi p = all.get(i);
+            int y = 19 + i * 10, colour = p.kind().mine ? TEAL : p.kind() == Places.Kind.SPACE ? TEXT : 0xFFF0D060;
+            s.fit(name(p), 8, y, colour, 0, 66);
+            way(s, p, at, WIDE - 7, y, 42);
+        }
+        if (all.size() < 4 && !r.is(VoyagePayloads.Ride.SPACE)) {
+            s.fit(ui("scan.0"), 8, 53, FAINT, 0, WIDE - 16);
+            s.fit(ui("scan.1"), 8, 61, FAINT, 0, WIDE - 16);
+        }
+    }
+
+    private static Component name(Places.Poi p) {
+        return p.name().isEmpty() ? ui("poi." + p.kind().name().toLowerCase(java.util.Locale.ROOT)) : Component.literal(p.name());
+    }
+
+    /** An arrow from the ship's nose with its right end here, and before it the blocks to go. */
+    private void way(Screen s, Places.Poi p, RideRules.Place at, float right, float y, float wide) {
+        s.arrow(right - 4, y + 3.5f, Places.off(at.x(), at.z(), at.yaw(), p));
+        s.fit(Component.literal(Places.far(p.from(at.x(), at.y(), at.z()))), right - 11, y, TEXT, 1, wide - 11);
     }
 
     private void engines(Screen s, VoyagePayloads.Ride r, double thrust) {
@@ -179,6 +228,16 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
             pose.translate(x - font.width(t) * size * right, y, 0.3f);
             pose.scale(size, size, 1);
             font.drawInBatch(t, 0, 0, colour, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            pose.popPose();
+        }
+
+        /** An arrow round this middle, turned so far to the right from pointing up. */
+        void arrow(float x, float y, double deg) {
+            Component up = Component.literal("\u2191");
+            pose.pushPose();
+            pose.translate(x, y, 0.3f);
+            pose.mulPose(Axis.ZP.rotationDegrees((float) deg));
+            font.drawInBatch(up, -font.width(up) / 2f + 0.5f, -3.5f, TEXT, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
 

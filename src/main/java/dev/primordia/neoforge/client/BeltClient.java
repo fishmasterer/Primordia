@@ -232,12 +232,21 @@ public final class BeltClient {
         PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE, chosen(belt.get(slot))));
     }
 
+    /** How far the weapon that would fire now reaches, in blocks, or 64 with none. */
+    static double range(ShipEntity s) {
+        List<ShipPart> belt = s.design().belt();
+        if (selected < belt.size() && BeltRules.tool(belt.get(selected)).weapon() && BeltRules.tool(belt.get(selected)).range() > 0) return BeltRules.tool(belt.get(selected)).range();
+        for (ShipPart p : belt) if (BeltRules.tool(p).weapon() && BeltRules.tool(p).range() > 0) return BeltRules.tool(p).range();
+        return 64;
+    }
+
     // ---- drawing ----------------------------------------------------------------------------------------------
 
     @SubscribeEvent
     public static void hotbar(RenderGuiLayerEvent.Pre e) {
         if (!e.getName().equals(VanillaGuiLayers.HOTBAR)) return;
         Minecraft mc = Minecraft.getInstance();
+        if (!mc.options.hideGui && mc.player != null && mc.player.getVehicle() instanceof ShipEntity in && in.crippled()) crippled(mc, e.getGuiGraphics(), in.getControllingPassenger() == mc.player);
         ShipEntity s = belt(mc);
         if (s == null || mc.options.hideGui) return;
         GuiGraphics g = e.getGuiGraphics();
@@ -256,6 +265,14 @@ public final class BeltClient {
         draw(g, s.design(), Math.min(selected, s.design().belt().size() - 1), cooling, s.energyShown(), s.stats().tank() * BeltRules.UNIT,
                 s.wardUp(), s.loadShown(), s.stats().room(), ShipClient.speciesPaint(mc.player));
         e.setCanceled(true);
+    }
+
+    /** What a crippled ship can still do, over the belt for as long as it is. */
+    private static void crippled(Minecraft mc, GuiGraphics g, boolean pilot) {
+        Component says = pilot ? Component.translatable("primordia.ui.voyage.crippled.pilot", PlayerFormClient.SHIP_POWER.getTranslatedKeyMessage()) : Component.translatable("primordia.ui.voyage.crippled");
+        int w = mc.font.width(says), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - 86;
+        g.fill(x - 4, y - 3, x + w + 4, y + 11, 0xB0301010);
+        g.drawString(mc.font, says, x, y, 0xFFFFB090, true);
     }
 
     /**

@@ -16,10 +16,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
+import java.util.function.ToIntFunction;
 
 /**
- * Who holds which star, and what the empires do about it each dawn: settle a free star within reach, and in a war take
- * a border star every second day. A home star never changes hands between empires. The Gloam hold their seventh and
+ * Who holds which star, and what wars do to it each dawn: in a war, a border star changes hands every second day. A home star never changes hands between empires. The Gloam hold their seventh and
  * are never on this map. A holder is an empire id, or {@link #TOWN} and a town's id. Pure: it moves the map it is
  * given and says what happened.
  */
@@ -83,42 +83,31 @@ public final class EmpireLand {
     }
 
     /**
-     * One dawn, after {@link EmpirePolitics#dawn} has moved the stances.
+     * One dawn of wars, after {@link EmpirePolitics#wars}: in a war, every {@link #TAKE_DAYS} days its winner takes a
+     * border star of the loser's within reach. Which side has the better of a whole war is drawn when it begins, in
+     * proportion to the two strengths. A war where neither side is awake stands still. Settling is an empire's own
+     * turn now ({@code mind.EmpireTurns}).
      *
-     * @param closed stars nobody may settle: the ones towns hold through their colonies
+     * @param awake the empires near a player, or null for all of them
      */
-    public static List<EmpirePolitics.Event> dawn(Galaxy g, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, Set<Integer> closed,
-                                                  RelationLedger ledger, long day, long seed, long now, long dayTicks) {
+    public static List<EmpirePolitics.Event> wars(Galaxy g, Map<String, EmpireGen.Realm> realms, Map<Integer, String> land, RelationLedger ledger,
+                                                  Set<String> awake, ToIntFunction<String> strength, long day, long seed, long now, long dayTicks) {
         List<EmpirePolitics.Event> out = new ArrayList<>();
         List<String> ids = new ArrayList<>(new TreeMap<>(realms).keySet());
-        // Wars first, so ground just won isn't settled over.
         for (int i = 0; i < ids.size(); i++) for (int j = i + 1; j < ids.size(); j++) {
             String a = ids.get(i), b = ids.get(j);
+            if (awake != null && !awake.contains(a) && !awake.contains(b)) continue;
             Relation rel = ledger.get(Empire.side(a), Empire.side(b));
             long days = (now - rel.stanceSince()) / dayTicks;
             if (rel.stance() != Stance.WAR || days <= 0 || days % TAKE_DAYS != 0) continue;
-            // One side has the better of a whole war, by a draw made when it began.
-            boolean luck = new SplittableRandom(seed * 31 + EmpirePolitics.pair(a, b).hashCode() * 1_000_003L + rel.stanceSince()).nextBoolean();
-            boolean fa = realms.get(a).empire().temperament().fights(), fb = realms.get(b).empire().temperament().fights();
-            boolean aWins = fa == fb ? luck : fa;
+            int pa = Math.max(1, strength.applyAsInt(a)), pb = Math.max(1, strength.applyAsInt(b));
+            boolean aWins = new SplittableRandom(seed * 31 + EmpirePolitics.pair(a, b).hashCode() * 1_000_003L + rel.stanceSince()).nextDouble() < (double) pa / (pa + pb);
             String winner = aWins ? a : b, loser = aWins ? b : a;
             List<Integer> mine = of(land, winner);
             if (mine.size() >= HELD_MAX) continue;
             border(g, land, realms.get(loser), mine).filter(s -> gap(g, g.stars().get(s), mine) <= REACH).ifPresent(s -> {
                 land.put(s, winner);
                 out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_TAKEN, winner, loser, STAR + s, day));
-            });
-        }
-        Set<Integer> held = new HashSet<>(land.keySet());
-        held.addAll(closed);
-        for (String id : ids) {
-            List<Integer> mine = of(land, id);
-            // The bigger it is the slower it grows: about every eighth dawn from one star, every thirtieth from seven.
-            if (mine.size() >= SETTLED_MAX || new SplittableRandom(seed * 31 + id.hashCode() * 7919L + day * 0x9E3779B97F4A7C15L).nextInt(4 + 4 * mine.size()) != 0) continue;
-            EmpireGen.nearestFree(g, mine, held).ifPresent(s -> {
-                land.put(s.address(), id);
-                held.add(s.address());
-                out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_SETTLED, id, "", STAR + s.address(), day));
             });
         }
         return out;

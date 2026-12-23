@@ -1,0 +1,12 @@
+{
+  "model": "primordia:parts/kit_home_grazer",
+  "slot": "body",
+  "socket": "surface",
+  "complexity": 0,
+  "cost": 0,
+  "reach": 0.3,
+  "stats": {},
+  "unlock": {
+    "type": "none"
+  }
+}

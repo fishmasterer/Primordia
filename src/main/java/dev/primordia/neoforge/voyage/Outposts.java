@@ -532,7 +532,7 @@ public final class Outposts {
      * told of, and that a pad calls it back.
      */
     static boolean home(ServerPlayer p) {
-        Optional<ShipRecord> rec = Voyage.Data.get(p.server).ship(p.getUUID()).filter(r -> !r.wrecked());
+        Optional<ShipRecord> rec = Voyage.Data.get(p.server).ship(p.getUUID());
         if (rec.flatMap(r -> Voyage.findBody(p.server, r)).filter(b -> b.level() == p.level()).isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.outpost.fly_home", rec.get().design().name());
             return false;
