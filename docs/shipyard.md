@@ -291,6 +291,32 @@ Whoever beat it, or one of their team, decides once, from within 12 blocks of it
 
 A pilot who comes alongside is asked by itself; on foot, use the hulk. Each choice fires a `DeedEvent`.
 
+### Money from downed ships (Spore's drop)
+
+Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by how
+strong its owners are (`core/voyage/fight/DropRules`, `ShipKind`). The money goes to the purse of whoever brought it
+down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchanged.
+
+| Kind | Chance | Class (strongbox at step 0) |
+| --- | --- | --- |
+| Fighter (every Corsair today) | 25% | A (6 to 10) |
+| Bomber | 40% | A |
+| Raider | 60% | A |
+| Interceptor | 30% | A |
+| Gunship | 50% | B (12 to 20) |
+| Flagship | always | C (24 to 40) |
+| Merchant | never: it drops cargo | B |
+
+A drop is a third of the ship's strongbox, at least 1. The strongbox is a roll in its class's range times the owners'
+strength, 1 at step 0 to 1.5 at step 4: an empire's strength, the ring for Corsairs, the top step for the Gloam. So a
+Corsair pays 2 to 5 when it pays at all, under 1 credit a kill on average, beside 10 to 40 for a lot of spice: pocket
+change, as in Spore. Nothing reads the player who fired, their ship, rank or party. Taking a ship whole (boarding, to
+come) pays its whole strongbox, so a ship is always worth more taken than destroyed.
+
+What Spore does: a downed ship may drop money, the chance by kind, the size a roll between a least and a most looked up
+by the owning empire's weapon level. What we do: the same, with our own numbers. Differences: Spore rounds to steps of
+25 credits, its scale; ours are small whole credits to fit our prices. A merchant drops cargo, not money.
+
 ![A hulk](shipyard-hulk.png)
 
 ## Adding a module

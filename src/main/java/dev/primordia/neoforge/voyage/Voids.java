@@ -9,6 +9,9 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.fight.DropRules;
+import dev.primordia.core.voyage.fight.ShipKind;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.commands.CommandSourceStack;
@@ -299,6 +302,12 @@ public final class Voids {
         private double orbit;
 
         private boolean gloam;
+        /** Its kind, for Spore's money drop. Corsairs met while flying are fighters (brief W). */
+        private ShipKind kind = ShipKind.FIGHTER;
+
+        public ShipKind kind() {
+            return kind;
+        }
 
         /** Picks the ship it flies. */
         void fly(boolean gloam, Random r) {
@@ -412,6 +421,7 @@ public final class Voids {
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
                 if (by != null) {
                     downed(by);
+                    dropMoney(sl, this, kind, gloam ? DropRules.MAX_STEP : Planets.at(sl).map(Planet::ring).orElse(1), by);
                     Hulks.beaten(sl, this, gloam, by);
                 }
             }
@@ -423,6 +433,23 @@ public final class Voids {
 
         @Override
         public void readAdditionalSaveData(CompoundTag tag) {}
+    }
+
+    /** Set by tests in place of each kind's chance of a money drop, or null. */
+    @Nullable public static Double forTestsDropChance;
+
+    /**
+     * Spore's money drop: a downed ship sometimes pays a little money, sized by its owners' strength step, to whoever
+     * brought it down (the player its items and hulk go to). Returns what it paid.
+     */
+    static int dropMoney(ServerLevel level, ShipEntity ship, ShipKind kind, int step, ServerPlayer by) {
+        Random r = random(level);
+        int n = forTestsDropChance != null ? DropRules.roll(kind, step, forTestsDropChance, r) : DropRules.roll(kind, step, r);
+        if (n <= 0) return 0;
+        Money.earn(by, n, DropRules.REASON);
+        Notify.bar(by, Notify.Tone.NEWS, "voyage.ship_drop", Money.text(n));
+        level.sendParticles(ParticleTypes.WAX_ON, ship.getX(), ship.getY() + 0.5, ship.getZ(), 12, 0.6, 0.4, 0.6, 0.1);
+        return n;
     }
 
     /** A player brought a Corsair down: the first one gives up its Ward shield. */

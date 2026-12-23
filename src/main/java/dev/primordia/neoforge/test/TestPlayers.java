@@ -19,6 +19,7 @@ public final class TestPlayers {
 
     static {
         dev.primordia.neoforge.voyage.Hulks.forTestsChance = 0.0;
+        dev.primordia.neoforge.voyage.Voids.forTestsDropChance = 0.0; // no stray money from downed ships, but in the drop test
         dev.primordia.neoforge.voyage.DryDock.forTestsSeconds = 0; // ships are built at once, but for the tests of the dry dock
     }
 

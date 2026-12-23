@@ -3225,6 +3225,7 @@
   "primordia.msg.voyage.corsair.title": "Corsairs!",
   "primordia.msg.voyage.corsair.sub": "Raiders in the sky. Fight, or run for your beacon.",
   "primordia.msg.voyage.corsair.down": "Corsair down.",
+  "primordia.msg.voyage.ship_drop": "Its strongbox broke open: %s.",
   "primordia.msg.voyage.corsair.first": "Your first Corsair down. Its Ward shield survived the crash: fit it at your pad's Shipyard.",
   "primordia.msg.voyage.toast.ward": "Ward shield salvaged",
   "primordia.msg.voyage.event.derelict": "A distress ping: a wrecked ship lies near %s, %s. Its hold may still be full.",
