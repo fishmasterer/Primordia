@@ -92,6 +92,7 @@ public final class PlanetRises {
         }
         boolean wet = !planet.fluid().equals("minecraft:air");
         int base = (int) Math.floor(low), deck = (int) Math.ceil(wet ? Math.max(high, planet.seaLevel()) : high);
+        if (high - low > 45) return null; // over a cliff, what is open ground beneath it can't be told from a cave
         if (kind != Rise.Kind.ISLE && (high - low > (kind == Rise.Kind.ARCH ? 14 : 10) || wet && low < planet.seaLevel() - 14)) return null;
         int top = switch (kind) {
             case ISLE -> deck + LOW + up * (HIGH - LOW) / 100 + 12 + radius * 3 / 5;

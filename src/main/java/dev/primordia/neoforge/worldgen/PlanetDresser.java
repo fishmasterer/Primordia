@@ -233,7 +233,7 @@ final class PlanetDresser {
         for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
             int x = x0 + dx, z = z0 + dz, i = (dx + 3) / 2, j = (dz + 3) / 2;
             int top = tops[dx << 4 | dz] = mendPad(x, z, rises.isEmpty() ? level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1 : under(x, z, dx << 4 | dz));
-            if (top > level.getMinBuildHeight()) {
+            if (top > level.getMinBuildHeight() && (rises.isEmpty() || !dressed[dx << 4 | dz])) {
                 double slope = Math.hypot(h[i + 1][j] - h[i - 1][j], h[i][j + 1] - h[i][j - 1]) / 4, low = h[i][j];
                 for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) low = Math.min(low, h[a][b]);
                 paint(x, z, top, dress.surface(x, z, top + 1, slope), (int) low - 1);
@@ -250,6 +250,7 @@ final class PlanetDresser {
         int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, foot = Integer.MAX_VALUE;
         Rise over = rise(x, top, z);
         overs[column] = NONE;
+        dressed[column] = false;
         if (over == null) return top;
         for (int y = top; y >= over.foot(); y--) if (over.solid(x, y, z)) foot = y;
         // As over the land: the bed of a sea is no ground for an isle's top.
@@ -258,7 +259,10 @@ final class PlanetDresser {
         overs[column] = over.ground() ? top : NONE;
         int y = Math.min(foot, top) - 1;
         // Down through the open air to the land; a stem has none under it.
-        if (!level.getBlockState(pos.set(x, y, z)).canBeReplaced()) return top;
+        if (!level.getBlockState(pos.set(x, y, z)).canBeReplaced()) {
+            dressed[column] = true;
+            return top;
+        }
         while (y > level.getMinBuildHeight() + 1 && level.getBlockState(pos.set(x, y, z)).canBeReplaced()) y--;
         return y;
     }
@@ -272,6 +276,8 @@ final class PlanetDresser {
     private static final int NONE = Integer.MIN_VALUE;
     /** The top of the isle or table over each column. */
     private final int[] overs = new int[256];
+    /** The columns a stem or a foot stands in, which are dressed already from top to bottom. */
+    private final boolean[] dressed = new boolean[256];
 
     /** Closes a cave or a ravine that has opened under a landing pad. Gives back the ground's top block. */
     private int mendPad(int x, int z, int top) {

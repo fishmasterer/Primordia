@@ -12,6 +12,9 @@ What a rolled planet has that a height map can't say. Kept in its recipe as one 
   on cave floors: ground, a few lights, plants, and what hangs over them, one garden to each of the eight minerals' worlds.
   Where nothing lives there is only stone, crystals and light. It writes inside its own chunk, and hanging plants are laid
   full grown, so nothing keeps growing in a chunk nobody has touched. All of it is the game's own blocks.
+- **Ground made before.** Seams and gardens are worked out chunk by chunk and never cross into the next, so on a planet saved
+  before them a chunk gets its own when it is next made, and still meets its neighbours. Only the caves themselves must not
+  move, and they don't.
 - **Rich at depth.** Under y -8 a chunk has one more seam of the planet's mineral, and seams there run to nine blocks, not four.
 - **Saving.** A `depth` that doesn't read is an error, unlike a `character`: ground without it would not meet the chunks
   already made. `upgradeSavedPlanets` never gives a planet one. `runtime_planets` is v5 for caves and v6 for rises.

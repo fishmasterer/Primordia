@@ -99,7 +99,7 @@ public record Rise(Kind kind, int x, int z, int base, int top, int radius, doubl
         else {
             double e = Math.sqrt(along * along / ((double) radius * radius) + up * up / (tall * tall));
             // How far from the bow's line: the ellipse's own distance, near enough beside it.
-            double slope = Math.sqrt(along * along / Math.pow(radius, 4) + up * up / Math.pow(tall, 4));
+            double slope = Math.sqrt(along * along / ((double) radius * radius * radius * radius) + up * up / (tall * tall * tall * tall));
             off = slope < 1e-9 ? 1e9 : e * (e - 1) / slope;
         }
         thick += 2.2 * Math.max(0, 1 - up / (0.45 * tall)); // broad at the feet
@@ -114,7 +114,7 @@ public record Rise(Kind kind, int x, int z, int base, int top, int radius, doubl
             double t = Math.min(1, (py - under) / 5); // the cap's lip slopes in to the stem
             return far < wide * (0.55 + 0.45 * Math.sqrt(t));
         }
-        double h = Math.max(0, (py - base) / Math.max(1.0, under - base)), waist = 0.24 + 0.2 * (1 - h) * (1 - h) + 0.31 * Math.pow(h, 6);
+        double h = Math.max(0, (py - base) / Math.max(1.0, under - base)), waist = 0.24 + 0.2 * (1 - h) * (1 - h) + 0.31 * h * h * h * h * h * h;
         return far < radius * waist * (0.85 + 0.3 * noise(seed + 2, px, py, pz, 6));
     }
 
