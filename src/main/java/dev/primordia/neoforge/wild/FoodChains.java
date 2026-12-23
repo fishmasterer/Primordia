@@ -71,7 +71,7 @@ public final class FoodChains {
     }
 
     /** Every scavenger near a kill comes for what is left of it. */
-    static void smell(CreatureEntity kill) {
+    public static void smell(CreatureEntity kill) {
         for (CreatureEntity m : kill.level().getEntitiesOfClass(CreatureEntity.class, kill.getBoundingBox().inflate(FoodChain.CARRION_RANGE, 16, FoodChain.CARRION_RANGE),
                 m -> inChain(m) && scavenger(m) && m.getTarget() == null)) {
             m.foodChain().carrion = kill.position();

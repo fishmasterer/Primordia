@@ -22,7 +22,7 @@ public final class PlanetGarden {
     static final String SOIL = "minecraft:moss_block";
     static final double SOIL_SHARE = 0.2;
 
-    static PlanetRecipe grow(PlanetRecipe planet) {
+    public static PlanetRecipe grow(PlanetRecipe planet) {
         TerrainScript s = planet.script();
         if (s.dressing() == null) return planet;
         List<Region> regions = s.regions().stream().map(r -> new Region(r.name(), r.where(), grown(r.dressing()), r.swaps(), r.sky(), r.fog())).toList();

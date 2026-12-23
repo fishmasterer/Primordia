@@ -18,3 +18,5 @@ Wild meat-eaters hunt other wild species, and herds answer. Rules: `core/wild/Fo
 - **The alarm.** Whoever notices (or is bitten) calls. The herd within 16 blocks wakes and runs to one point straight
   away from the hunter, each keeping its place, and keeps running while the hunter is still chasing nearby. The
   grown alpha turns and fights the hunter instead.
+- **Scavengers** (rich generated planets). A scavenger eats meat but never hunts. When a hunter makes a kill, every
+  scavenger within 48 blocks walks to it and eats there, for up to 30 seconds after.
