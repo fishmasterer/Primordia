@@ -785,7 +785,7 @@ public final class SpaceJobGameTests {
                     "The first step, with its deadline: " + step);
             helper.assertTrue(step.text().startsWith("A buyer is waiting"), "In the chain's words");
             int i = Jobs.forTestsOpen(server, r.town.id(), giver).indexOf(step);
-            r.p.getInventory().add(new ItemStack(Empires.item(Spice.byId(step.target()).orElseThrow()), step.need()));
+            TestCargo.load(r.p, Empires.item(Spice.byId(step.target()).orElseThrow()), step.need()); // a delivery is counted in the ship's hold
             String at = EmpireLand.STAR + EmpireRealms.realms(server).get(giver).home();
             helper.assertTrue(Empires.act(r.p, at, "job", String.valueOf(i), false), "Handed in");
             helper.assertTrue(dev.primordia.neoforge.voyage.JobDeeds.forTestsChains(server, r.town.id(), giver).get("primordia:trader_long_road").step() == 1, "On to the second step");
