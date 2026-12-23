@@ -63,7 +63,7 @@ public final class ShipReasons {
                 yield "Mass " + value + ": " + parts(l, ModuleVariant::mass) + tools(l) + ". " + gear;
             }
             case HULL -> "Hull " + value + ": " + parts(l, v -> v.gives().hull()) + "." + capped(sum(l, v -> v.gives().hull()), ShipStats.MIN_HULL, ShipStats.MAX_HULL);
-            case SHIELD -> value > 0 ? "The Ward shield takes " + value + "% off each hit while it is up." : "No Ward shield aboard. One takes a share off each hit.";
+            case SHIELD -> value > 0 ? "While it is up, the Ward shield's pool holds " + value + "% of the hull and takes hits first." : "No Ward shield aboard. One holds a pool that takes hits before the hull.";
             case CARGO -> value > 0 ? "Cargo " + value + ": " + parts(l, v -> v.gives().cargo()) + "." + capped(sum(l, v -> v.gives().cargo()), 0, ShipStats.MAX_CARGO) : "No hold aboard. Add one to carry items.";
             case SEATS -> "Crew " + value + ": " + parts(l, v -> v.gives().seats()) + "." + capped(sum(l, v -> v.gives().seats()), 1, ShipStats.MAX_SEATS);
             case TANK -> "Energy " + value + ": " + parts(l, v -> v.gives().energy()) + ". " + (s.ring() == 0 ? "There is no drive to use it."
