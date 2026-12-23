@@ -8,6 +8,7 @@ import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
@@ -47,7 +48,8 @@ final class EmpireCommands {
             new String[]{"space spice give <spice> [n]", "give yourself spice (default 16)"},
             new String[]{"space spice prices", "what each post pays your town for each spice today"});
 
-    private static final SuggestionProvider<CommandSourceStack> EMPIRES = (c, b) -> SharedSuggestionProvider.suggest(EmpireRealms.everyone(c.getSource().getServer()).keySet().stream().map(id -> "\"" + id + "\""), b);
+    private static final SuggestionProvider<CommandSourceStack> EMPIRES = (c, b) -> SharedSuggestionProvider.suggest(EmpireRealms.everyone(c.getSource().getServer()).keySet().stream()
+            .filter(id -> !id.startsWith(EmpireGen.REACH) || b.getRemaining().contains("realm_r")).map(id -> "\"" + id + "\""), b);
     private static final SuggestionProvider<CommandSourceStack> SPICES = (c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Spice.values()).map(s -> s.id), b);
 
     static int ok(CommandSourceStack s, String msg) {
@@ -75,6 +77,8 @@ final class EmpireCommands {
                                     Optional<Town> t = Voyage.town(p);
                                     var owners = Empires.owners(p.server);
                                     for (var en : EmpireRealms.everyone(p.server).entrySet()) {
+                                        // Of the Reach's thousands, those the town has met: asking how it stands with one makes them meet.
+                                        if (en.getKey().startsWith(EmpireGen.REACH) && t.filter(x -> Relations.ledger(p.server).known(Side.town(x.id()), Empire.side(en.getKey()))).isEmpty()) continue;
                                         List<String> posts = owners.entrySet().stream().filter(o -> o.getValue().equals(en.getKey())).map(java.util.Map.Entry::getKey).toList();
                                         String stands = t.map(x -> Empires.relation(p.server, x.id(), en.getKey())).map(r -> r.stance().displayName + " " + r.meter()).orElse("no town");
                                         ok(c.getSource(), en.getKey() + "  " + en.getValue().name() + "  [" + en.getValue().trait() + "]  stars " + EmpireLand.of(EmpireRealms.land(p.server), en.getKey()).size() + "  posts " + posts + "  you: " + stands);

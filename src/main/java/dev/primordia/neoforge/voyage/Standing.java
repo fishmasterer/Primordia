@@ -270,7 +270,7 @@ public final class Standing {
         return Optional.empty();
     }
 
-    /** Once a member of a town has a philosophy, every empire it has met takes the measure of it, once. */
+    /** Once a member of a town has a philosophy, every empire of the core takes the measure of it, once, and of the Reach's thousands each it has met. */
     static void settleFit(MinecraftServer server, UUID town) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         Optional<Philosophy> f = philosophy(server, town);
@@ -278,6 +278,7 @@ public final class Standing {
         for (var x : EmpireRealms.everyone(server).entrySet()) {
             Memories.Bond b = d.bonds.get(Empires.key(town, x.getKey()));
             if (b != null && b.fit != null) continue;
+            if (x.getKey().startsWith(dev.primordia.core.galaxy.EmpireGen.REACH) && !Relations.ledger(server).known(Side.town(town), Empire.side(x.getKey()))) continue;
             b = bond(server, town, x.getKey());
             if (b.fit == null) b.fit = TalkRules.fit(f.get(), x.getValue().trait(), x.getValue().temperament());
             d.setDirty();

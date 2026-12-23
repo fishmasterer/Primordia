@@ -29,7 +29,8 @@ final class Reach {
     /** One pair of black holes for about this many stars, as in the core. */
     private static final int HOLES = 60;
 
-    record Made(List<Star> stars, int shells) {}
+    /** @param from the address of each shell's first star, and after the last shell the number of stars */
+    record Made(List<Star> stars, List<Integer> from) {}
 
     private record Spot(double x, double y) {}
 
@@ -47,6 +48,7 @@ final class Reach {
         }
         wanted = Math.min(MOST, wanted);
         int made = 0;
+        List<Integer> from = new ArrayList<>(List.of(out.size()));
         Sectors sectors = new Sectors(core.radius());
         for (; made < shells || out.size() < wanted; made++) {
             SplittableRandom r = new SplittableRandom((seed ^ 0x510E527FADE682D1L) + made * 0x9E3779B97F4A7C15L);
@@ -81,8 +83,9 @@ final class Reach {
                 turn += planets.size();
                 living += living(planets);
             }
+            from.add(out.size());
         }
-        return new Made(out, made);
+        return new Made(out, from);
     }
 
     private static int living(List<Star.Stub> planets) {

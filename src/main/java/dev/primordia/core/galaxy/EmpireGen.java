@@ -21,6 +21,9 @@ import java.util.TreeMap;
  * The empires of a galaxy, worked out from the world seed: one for every {@link #STARS_EACH} stars, the written ones
  * ({@code data/<ns>/empires}) among them and nearest home. The Gloam aren't counted: theirs are the stars round the
  * centre ({@link Galaxy#gloam}). The same seed, size and data always give the same empires.
+ *
+ * <p>Those of the {@link Reach} are made after the core's, shell by shell ({@link #reach}), so none of them changes when
+ * a world is given more shells.
  */
 public final class EmpireGen {
     private EmpireGen() {}
@@ -28,6 +31,8 @@ public final class EmpireGen {
     public static final int STARS_EACH = 12, MAX_START = 4;
     /** Ids of the empires made here are this and a number. */
     public static final String ID = "primordia:realm_";
+    /** Ids of the Reach's are this and their home star's address. */
+    public static final String REACH = ID + "r";
 
     /**
      * An empire and the stars it begins with.
@@ -120,6 +125,76 @@ public final class EmpireGen {
         Map<String, Realm> out = new LinkedHashMap<>();
         empires.forEach((id, e) -> out.put(id, new Realm(id, e, homes.get(id), stars.get(id), people.getOrDefault(id, 0L))));
         return out;
+    }
+
+    /**
+     * The Reach's empires, as many for its stars as in the core. Each shell's are worked out from the seed, the shell's
+     * number and the homes before it. They begin only with stars of their own shell, so more shells later take no star a
+     * town or a planet's people already have, and nothing here depends on the core's empires, which data packs may change.
+     */
+    public static Map<String, Realm> reach(Galaxy g, long seed) {
+        Map<String, Realm> out = new LinkedHashMap<>();
+        Set<Integer> homes = new HashSet<>(), held = new HashSet<>();
+        List<String> kinds = new TreeMap<>(Temperament.REGISTRY.all()).entrySet().stream().filter(e -> e.getValue().common()).map(Map.Entry::getKey).toList();
+        Set<String> names = new HashSet<>();
+        List<String> deck = new ArrayList<>();
+        for (int k = 0; k < g.shells(); k++) {
+            // Where they are has its own draws, so new temperaments or titles may rename empires but move none.
+            SplittableRandom r = new SplittableRandom((seed ^ 0x1F83D9ABFB41BD6BL) + k * 0x9E3779B97F4A7C15L), looks = new SplittableRandom(r.nextLong());
+            deck.clear();
+            List<Star> shell = g.shell(k), made = new ArrayList<>();
+            int wanted = shell.size() / STARS_EACH, first = shell.get(0).address(), last = shell.get(shell.size() - 1).address();
+            List<Star> pool = new ArrayList<>(shell.stream().filter(s -> holdable(g, s) && !s.planets().isEmpty()).toList());
+            Collections.shuffle(pool, new Random(r.nextLong()));
+            for (double apart = 34; made.size() < wanted && apart >= 0; apart -= 2)
+                for (Star s : pool) {
+                    if (made.size() >= wanted) break;
+                    if (homes.contains(s.address()) || apart > 0 && g.near(s, apart).stream().anyMatch(o -> homes.contains(o.address()))) continue;
+                    homes.add(s.address());
+                    held.add(s.address());
+                    made.add(s);
+                }
+            Map<String, Empire> empires = new LinkedHashMap<>();
+            Map<String, List<Integer>> stars = new LinkedHashMap<>();
+            Map<String, Integer> start = new LinkedHashMap<>();
+            Map<String, Long> people = new LinkedHashMap<>();
+            for (Star s : made) {
+                if (deck.isEmpty()) {
+                    deck.addAll(kinds);
+                    Collections.shuffle(deck, new Random(looks.nextLong()));
+                }
+                String trait = deck.isEmpty() ? "" : deck.remove(0), name = "";
+                Temperament t = Temperament.of(trait);
+                for (int tries = 0; tries < 50; tries++) { // two alike far apart do no harm, and there are tens of thousands to draw from
+                    String title = t.titles().isEmpty() ? "Empire" : t.titles().get(looks.nextInt(t.titles().size()));
+                    name = "the " + FIRST[looks.nextInt(FIRST.length)] + FIRST[looks.nextInt(FIRST.length)].toLowerCase(java.util.Locale.ROOT) + LAST[looks.nextInt(LAST.length)] + " " + title;
+                    if (names.add(name)) break;
+                }
+                int colour = Colours.hsb(looks.nextDouble(), 0.45 + 0.35 * looks.nextDouble(), 0.75 + 0.2 * looks.nextDouble());
+                String id = REACH + s.address();
+                empires.put(id, new Empire(name, trait, colour, "", Spice.values()[looks.nextInt(Spice.values().length)].id, List.of(), 0, t.blurb()));
+                stars.put(id, new ArrayList<>(List.of(s.address())));
+                start.put(id, 1 + r.nextInt(MAX_START));
+                people.put(id, r.nextLong() | 1);
+            }
+            for (int round = 1; round < MAX_START; round++)
+                for (String id : empires.keySet()) {
+                    if (start.get(id) <= round) continue;
+                    nearestFree(g, stars.get(id), held, first, last).ifPresent(s -> {
+                        held.add(s.address());
+                        stars.get(id).add(s.address());
+                    });
+                }
+            empires.forEach((id, e) -> out.put(id, new Realm(id, e, stars.get(id).get(0), stars.get(id), people.get(id))));
+        }
+        return out;
+    }
+
+    /** {@link #nearestFree(Galaxy, List, Set)}, among the stars of one shell. */
+    private static Optional<Star> nearestFree(Galaxy g, List<Integer> mine, Set<Integer> held, int first, int last) {
+        return mine.stream().flatMap(a -> g.near(g.stars().get(a), EmpireLand.REACH).stream())
+                .filter(s -> s.address() >= first && s.address() <= last && holdable(g, s) && !held.contains(s.address()))
+                .min(Comparator.comparingDouble((Star s) -> EmpireLand.gap(g, s, mine)).thenComparingInt(Star::address));
     }
 
     /** The free star an empire holding {@code mine} would settle next: the nearest to any of its own, within reach. */

@@ -213,19 +213,32 @@ public final class AdventureGameTests {
         helper.assertTrue(Adventures.forTestsRun(server, p.getUUID(), planet).isEmpty(), "A planet that is gone takes its adventures with it");
     }
 
+    /** Whether something of the planet's own may stand on or hang from this block: it comes loose, and rightly drops, when the block goes. */
+    private static boolean holdsPlant(PlanetLevel level, BlockPos at) {
+        for (var d : net.minecraft.core.Direction.values()) {
+            BlockPos beside = at.relative(d);
+            BlockState s = level.getBlockState(beside);
+            if (!s.isAir() && !s.isCollisionShapeFullBlock(level, beside) && !Adventures.forTestsOfRuin(level, beside)) return true;
+        }
+        return false;
+    }
+
     /** A ruin's own blocks give nothing when they are broken; the planet's still do. */
     private static void minesNothing(GameTestHelper helper, PlanetLevel level, BlockPos site) {
         BlockPos ruin = null;
         for (BlockPos at : BlockPos.betweenClosed(site.offset(-12, 0, -12), site.offset(12, 8, 12)))
-            if (Adventures.forTestsOfRuin(level, at) && !level.getBlockState(at).isAir()) {
+            if (Adventures.forTestsOfRuin(level, at) && !level.getBlockState(at).isAir() && !holdsPlant(level, at)) {
                 ruin = at.immutable();
                 break;
             }
         helper.assertTrue(ruin != null, "The ruin stands");
         var box = new net.minecraft.world.phys.AABB(site).inflate(20);
         int before = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size();
+        BlockState was = level.getBlockState(ruin);
         level.destroyBlock(ruin, true);
-        helper.assertTrue(level.getBlockState(ruin).isAir() && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size() == before, "A ruin's block drops nothing");
+        var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box);
+        helper.assertTrue(level.getBlockState(ruin).isAir() && dropped.size() == before, "A ruin's block drops nothing: " + was + " at " + ruin + " left " + level.getBlockState(ruin)
+                + " and " + dropped.stream().map(i -> i.getItem() + " at " + i.position()).toList() + ", from " + before);
         level.setBlock(ruin, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
         level.destroyBlock(ruin, true);
         helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).size() == before + 1, "What a player put there does");

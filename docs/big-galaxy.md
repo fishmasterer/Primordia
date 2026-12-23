@@ -55,8 +55,16 @@ first, 192 to a row. No parked ship's system moves, and the furthest star is abo
 stars in all, 0 for now) is read when a world starts and can only add to it, so charted stars never disappear.
 
 **Empires (step 2).** The Reach's are worked out from the seed shell by shell, never saved, with ids from where they are.
-Only changes to who holds a star are saved, as now. That way nothing depends on who flew where first, and nothing has to be made
-again while people play.
+That way nothing depends on who flew where first, and nothing has to be made again while people play. There is one for every
+twelve stars of a shell, as in the core: about 3,500 in all, made in under a tenth of a second. An empire's id is its home star's address
+(`primordia:realm_r1234`), and it begins only with stars of its own shell, so more shells later change
+none of them and take no star from anyone. Nothing about where they are depends on the core's empires, which data packs may change.
+
+- **Saved:** only what changed. `primordia_realms` v8 leaves out of `Land` each star of the Reach still held by whoever began with it,
+  and `Freed` lists those nobody holds any more.
+- **Dawn:** wars are looked for among the core's empires, those awake (near a player or a colony) and whoever those have met.
+  The rest of the Reach costs nothing and changes nothing until somebody comes near.
+- **Towns** have dealings with an empire of the Reach only once they meet.
 
 **Open planets (step 4).** The limit is chunks and the one server thread, not the number of stars: 0.4 MB for an empty
 planet, about 109 MB with a player at view distance 10. Measure tick time with 16 occupied, then give planets their own view
@@ -65,8 +73,8 @@ distance and set the cap from the server's memory. Six players on six planets al
 ## Order
 
 1. **Built:** the stars, the lookups, the Deep's second block, the save field. Off by default.
-2. Empires in the Reach. Their loops over every pair (`EmpireLand.neighbours`, `wars`) and the arrays as long as the galaxy
-   in `EmpireMind` have to go first.
+2. **Built:** empires in the Reach, and no more loops over every pair of them. The arrays as long as the galaxy in `EmpireMind`
+   stay: one empire decides at a time, for about 420 KB each.
 3. The map: it gets both radii, `Routes` and the chart stop costing by the square of what a team knows, and the chart
    stays under the game's packet limit. The rim is about 25 long hops from home, so think about a quicker way out. Then on
    by default, for old worlds too.
