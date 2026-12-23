@@ -228,6 +228,13 @@ tasks.register('starshipTests', JavaExec) {
     mainClass = 'dev.primordia.core.StarshipTests'
 }
 tasks.named('check') { dependsOn 'starshipTests' }
+tasks.register('pieceLookTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the line read while looking at a piece of a ship\'s rooms.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PieceLookTests'
+}
+tasks.named('check') { dependsOn 'pieceLookTests' }
 tasks.register('shipFightTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free ship fight tests: the money drop, and later the ship mind, aimed fire and adrift.'
