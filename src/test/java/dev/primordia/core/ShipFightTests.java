@@ -32,6 +32,7 @@ public final class ShipFightTests {
         strength();
         minds();
         fightBands();
+        aimedFire();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -250,6 +251,18 @@ public final class ShipFightTests {
         check("a stronger empire's ship takes longer", strong.seconds() > weak.seconds());
         double one = FightModel.secondsToDown(NpcShips.of(ShipKind.FIGHTER), 1);
         check("a Corsair fighter takes 20 to 40 s alone (" + Math.round(one) + ")", one >= 20 && one <= 40);
+    }
+
+    static void aimedFire() {
+        var A = dev.primordia.core.voyage.fight.AimRules.Aim.values();
+        check("the mark key steps hull, engines, weapons, shield, drive, and round", A[0].next() == A[1] && A[4].next() == A[0] && A.length == 5
+                && A[0].system().isEmpty() && A[1].system().orElseThrow() == PowerSystem.ENGINES && A[4].system().orElseThrow() == PowerSystem.DRIVE);
+        check("a player's ship stays on its hull", dev.primordia.core.voyage.fight.AimRules.step(A[0], true) == A[0] && dev.primordia.core.voyage.fight.AimRules.step(A[2], true) == A[0]);
+        check("aimed: half to the hull; plain: all of it", dev.primordia.core.voyage.fight.AimRules.hull(10, A[1]) == 5 && dev.primordia.core.voyage.fight.AimRules.hull(10, A[0]) == 10);
+        check("aimed: 70% of the rate", dev.primordia.core.voyage.fight.AimRules.cooldown(12, A[3]) == 18 && dev.primordia.core.voyage.fight.AimRules.cooldown(12, A[0]) == 12);
+        // Aimed fire kills slower than plain fire on the same ship: half the hull damage at 70% of the rate.
+        double plain = 1.0, aimed = dev.primordia.core.voyage.fight.AimRules.HULL_SHARE * dev.primordia.core.voyage.fight.AimRules.RATE;
+        check("aimed fire kills slower than plain fire (" + aimed + " of the hull damage a second)", aimed < plain);
     }
 
     private static double mean(ShipKind k, int step) {

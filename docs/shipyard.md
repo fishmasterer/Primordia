@@ -318,6 +318,17 @@ of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 eve
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
 seconds, so the Corsair job for three pays 18 credits and 6 a ring.
 
+### Aimed fire (B1 step 3)
+
+The pilot's mark key (`key.primordia.mark`, V; on a controller the same binding in the crew context) marks the ship on
+their line. Pressed again with that ship marked, it steps the aim: Hull, Engines, Weapons, Shield, Drive. The action
+bar names the aim and the pilot sees a ring at that system's module. The mark lives in one place, `voyage/Marks`, by
+the pilot's ship, and turrets will fire at it too (P4b). Aimed at a system, a hit that gets past the shield always takes
+a pip from that system and does half the hull damage, and the ship's weapons fire at 70% of their rate
+(`core/voyage/fight/AimRules`). A Static lance aimed at a system takes its pip from that system instead of the
+engines. An AI ship mends knocked pips only once it has gone 6 seconds without a hit. A player's ship can be marked
+but never aimed at in its systems: it takes hits exactly as P4 says.
+
 ### Money from downed ships (Spore's drop)
 
 Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by how

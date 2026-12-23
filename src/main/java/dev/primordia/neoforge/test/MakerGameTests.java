@@ -181,6 +181,45 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /** Aimed fire (B1 step 3): marked and aimed at a system, a hit that gets through takes a pip from it and does half to the hull. */
+    @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
+    public static void aimedFireStopsAShip(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            helper.assertTrue(p.startRiding(y.ship, true), "Aboard");
+            var spot = y.pad.above(10);
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, spot);
+            c.setWard(false);
+            var shot = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.PULSE_CANNON);
+            float was = c.getHealth();
+            c.hurt(shot, 7);
+            float plain = was - c.getHealth();
+            helper.assertTrue(plain > 7, "Unaimed, a pulse does its full hull damage: " + plain);
+            c.invulnerableTime = 0;
+            dev.primordia.neoforge.voyage.Marks.forTestsSet(y.ship, c, dev.primordia.core.voyage.fight.AimRules.Aim.ENGINES);
+            was = c.getHealth();
+            int knocked = c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES);
+            c.hurt(shot, 7);
+            float aimed = was - c.getHealth();
+            helper.assertTrue(Math.abs(aimed - plain / 2) < 0.01, "Aimed at a system, half: " + aimed + " of " + plain);
+            helper.assertTrue(c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) == knocked + 1, "And always a pip from the engines");
+            c.invulnerableTime = 0;
+            dev.primordia.neoforge.voyage.Marks.forTestsSet(y.ship, c, dev.primordia.core.voyage.fight.AimRules.Aim.WEAPONS);
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE), 1);
+            helper.assertTrue(c.knocked(dev.primordia.core.voyage.ship.PowerSystem.WEAPONS) == 1, "The lance takes a pip from what it is aimed at");
+            // A player's ship can be marked, never aimed at in its systems.
+            dev.primordia.neoforge.voyage.ShipEntity other = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(TestPlayers.mock(helper), y.level, y.pad.above(20).east(8), ShipLayout.starter(Hull.DART));
+            dev.primordia.neoforge.voyage.Marks.forTestsSet(y.ship, other, dev.primordia.core.voyage.fight.AimRules.Aim.ENGINES);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Marks.of(y.ship).orElseThrow().aim() == dev.primordia.core.voyage.fight.AimRules.Aim.HULL
+                    && dev.primordia.neoforge.voyage.Marks.aimOf(p, other) == dev.primordia.core.voyage.fight.AimRules.Aim.HULL, "A player's ship is only marked");
+            other.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Spore's money drop: a downed Corsair sometimes pays its killer a little, by its kind's chance. */
     @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
     public static void aDownedShipMayDropMoney(GameTestHelper helper) {
