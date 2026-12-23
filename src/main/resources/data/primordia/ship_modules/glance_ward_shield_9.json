@@ -10,7 +10,7 @@
   "cost": {"minecraft:amethyst_shard": 11, "minecraft:iron_ingot": 8, "minecraft:diamond": 2, "minecraft:glass_pane": 8},
   "unlock": "corsair+rank7",
   "limit": 1,
-  "join": ["back", "front", "left", "right", "down"],
+  "join": ["down"],
   "skin": {"hull": "F4F6F8", "trim": "9AB4C4", "engine": "55606A", "glow": "9AF4FF"},
   "boxes": [
     [5, 0, 5, 11, 1.5, 11, "trim"],

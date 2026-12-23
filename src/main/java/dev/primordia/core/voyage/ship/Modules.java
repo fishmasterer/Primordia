@@ -90,8 +90,27 @@ public final class Modules {
 
     /** The module with this short or whole id, or empty for one that isn't there (its datapack is gone). */
     public static Optional<ModuleVariant> get(String id) {
-        return REGISTRY.get(id.indexOf(':') < 0 ? NAMESPACE + id : id);
+        Known k = known;
+        java.util.Map<String, ModuleVariant> live = REGISTRY.all();
+        if (k.live != live) known = k = Known.of(live);
+        Optional<ModuleVariant> v = k.byId.get(id);
+        return v == null ? Optional.empty() : v;
     }
+
+    /** The modules as they were last loaded, by whole id and, for the mod's own, by short id too: they are asked for many times a frame. */
+    private record Known(java.util.Map<String, ModuleVariant> live, java.util.Map<String, Optional<ModuleVariant>> byId) {
+        static Known of(java.util.Map<String, ModuleVariant> live) {
+            java.util.Map<String, Optional<ModuleVariant>> by = new java.util.HashMap<>();
+            live.forEach((id, v) -> {
+                Optional<ModuleVariant> as = Optional.of(v);
+                by.put(id, as);
+                if (id.startsWith(NAMESPACE)) by.put(id.substring(NAMESPACE.length()), as);
+            });
+            return new Known(live, by);
+        }
+    }
+
+    private static volatile Known known = new Known(java.util.Map.of(), java.util.Map.of());
 
     /** The module this is a maker's version of, or itself. What a rule says of a module it says of all of its versions. */
     public static String base(String id) {

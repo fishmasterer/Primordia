@@ -10,15 +10,16 @@
   "cost": {"minecraft:ender_eye": 4, "minecraft:diamond": 4, "minecraft:iron_ingot": 6},
   "unlock": "ring3+rank6",
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "size": [1, 1, 2],
+  "join": ["front", "back", "down"],
   "skin": {"hull": "DCD6C8", "trim": "7A5AA8", "engine": "444050", "glow": "C89AFF"},
   "boxes": [
     [5.0, 5.0, 1.0, 11.0, 11.0, 2.8, "hull"],
-    [4.17, 4.17, 4.0, 11.82, 11.82, 5.8, "trim"],
-    [3.35, 3.35, 7.0, 12.65, 12.65, 8.8, "hull"],
-    [2.52, 2.52, 10.0, 13.47, 13.47, 11.8, "trim"],
-    [6, 6, 0.4, 10, 10, 15.6, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
-    [2, 2, 13, 14, 14, 15, "engine"],
-    [4, 0.3, 3, 12, 2, 13, "engine"]
+    [4.17, 4.17, 4.0, 11.82, 11.82, 7.93, "trim"],
+    [3.35, 3.35, 12.33, 12.65, 12.65, 18.93, "hull"],
+    [2.52, 2.52, 23.33, 13.47, 13.47, 27.8, "trim"],
+    [6.0, 6, 0.4, 10.0, 10, 31.6, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [2, 2, 29, 14, 14, 31, "engine"],
+    [4, 0.3, 3, 12, 2, 29, "engine"]
   ]
 }
