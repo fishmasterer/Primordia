@@ -115,7 +115,16 @@ public final class Labs {
         kept.get().put(p.getUUID(), p.serverLevel().getGameTime());
         if (p.serverLevel().getGameTime() - s.began() < STUDY_SECONDS * 20L) return;
         studies.get().remove(p.getUUID());
+        if (!stillAboard(p, s)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.lab.stopped", s.name());
+            return;
+        }
         finish(p, s);
+    }
+
+    /** Whether a creature of the study's species is still aboard the ship: one that left takes the study with it. */
+    private static boolean stillAboard(ServerPlayer p, Study s) {
+        return Cargo.shipOf(p).map(ship -> Specimens.aboard(ship).stream().anyMatch(sp -> read(p, sp).species().filter(s.species()::equals).isPresent())).orElse(false);
     }
 
     /** Whether the study's student has been away from the bench for more than a moment since it was last kept up. */

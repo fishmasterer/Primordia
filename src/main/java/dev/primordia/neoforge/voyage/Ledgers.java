@@ -27,6 +27,9 @@ import java.util.UUID;
 public final class Ledgers {
     private Ledgers() {}
 
+    /** The most lines the Job slate sends, however many towns are aboard. */
+    static final int SLATE_ROWS = 64;
+
     public static Ledger of(ServerPlayer p) {
         return Voyage.Data.get(p.server).ledgers.getOrDefault(p.getUUID(), Ledger.EMPTY);
     }
@@ -85,15 +88,16 @@ public final class Ledgers {
         int plot = Interiors.plotOf(p);
         if (plot > 0) for (ServerPlayer sp : p.server.getPlayerList().getPlayers()) if (Interiors.plotOf(sp) == plot) Voyage.town(sp).ifPresent(towns::add);
         ListTag out = new ListTag();
+        UUID own = Voyage.town(p).map(Town::id).orElse(null);
         Set<UUID> done = new LinkedHashSet<>();
         for (Town town : towns) {
             if (!done.add(town.id())) continue;
-            var boards = EmpireRealms.Data.get(p.server).boards;
             for (String giver : EmpireRealms.realms(p.server).keySet()) {
-                if (!boards.containsKey(Empires.key(town.id(), giver))) continue;
-                for (Tag t : Jobs.rows(p, town.id(), giver)) {
+                for (Tag t : Jobs.peek(p, town.id(), giver, town.id().equals(own))) {
+                    if (out.size() >= SLATE_ROWS) return out;
                     CompoundTag row = (CompoundTag) t;
                     row.putString("Giver", Empires.get(giver).map(Empire::name).orElse(giver));
+                    row.putString("Town", town.name());
                     out.add(row);
                 }
             }

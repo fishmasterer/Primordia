@@ -1078,7 +1078,6 @@ public final class Interiors {
         return ship(Voyage.Data.get(p.server), plotOf(p)).map(r -> r.stats().has(dev.primordia.core.voyage.ship.RoomKind.GALLEY)).orElse(false);
     }
 
-    /** Whether a player inside is at the Workshop's bench: working it, or within a few blocks. */
     /** Whether a player stands within so many blocks of one of a plot's pieces. */
     static boolean near(ServerPlayer p, int plot, Rooms.Piece piece, double reach) {
         Rooms.Corner c = Rooms.corner(plot);
@@ -1087,6 +1086,7 @@ public final class Interiors {
         return false;
     }
 
+    /** Whether a player inside is at the Workshop's bench: working it, or within a few blocks. */
     private static boolean atBench(ServerPlayer p, int plot) {
         if (p.containerMenu instanceof BenchMenu b && b.plot == plot) return true;
         Rooms.Corner c = Rooms.corner(plot);

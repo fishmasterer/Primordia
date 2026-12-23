@@ -1075,9 +1075,10 @@ public final class Voyage {
         /** What came back from a locker its player could no longer open, waiting for them to be online (Lockers.handBack). */
         final Map<UUID, java.util.List<ItemStack>> returns = new LinkedHashMap<>();
 
-        /** What waits for a player whose locker was taken back while they were away. */
         /** Each player's Ledger (Ledgers): what posts and colonies held when they were last there. */
         final Map<UUID, dev.primordia.core.voyage.Ledger> ledgers = new LinkedHashMap<>();
+
+        /** What waits for a player whose locker was taken back while they were away. */
 
         public java.util.List<ItemStack> returns(UUID who) {
             return returns.getOrDefault(who, new java.util.ArrayList<>());

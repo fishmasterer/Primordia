@@ -27,6 +27,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -497,8 +498,30 @@ public final class Jobs {
 
     /** The jobs as the hail screen lists them, each with what it is about by name. */
     static ListTag rows(ServerPlayer p, UUID town, String giver) {
+        return rows(p, town, giver, open(p.server, town, giver, Galaxies.at(p)), true);
+    }
+
+    /**
+     * A town's jobs as the Chart room's Job slate reads them: the board as it stands, never filled or tidied by being
+     * read. A town that is not the reader's keeps its hunts' clues and marks, and its jobs carry no count of what the
+     * reader holds.
+     */
+    static ListTag peek(ServerPlayer p, UUID town, String giver, boolean mine) {
+        EmpireRealms.Board b = EmpireRealms.Data.get(p.server).boards.get(Empires.key(town, giver));
+        if (b == null) return new ListTag();
+        ListTag out = rows(p, town, giver, List.copyOf(b.open), mine);
+        if (!mine) for (Tag t : out) {
+            CompoundTag row = (CompoundTag) t;
+            row.remove("Clues");
+            row.remove("Marks");
+            row.putInt("Have", 0);
+        }
+        return out;
+    }
+
+    private static ListTag rows(ServerPlayer p, UUID town, String giver, List<EmpireJob> jobs, boolean mine) {
         ListTag out = new ListTag();
-        for (EmpireJob j : open(p.server, town, giver, Galaxies.at(p))) {
+        for (EmpireJob j : jobs) {
             String name = switch (j.kind()) {
                 case SURVEY, TERRAFORM, CURE -> planetName(j.target());
                 case CONTACT -> Empires.get(j.target()).map(Empire::name).orElse(j.target());
@@ -510,8 +533,8 @@ public final class Jobs {
                 case ADVENTURE -> Adventures.name(j);
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
-            CompoundTag row = row(j, name, progress(p, town, giver, j));
-            if (j.kind().hunt()) row.put("Marks", Hunts.marks(p.server, town, j));
+            CompoundTag row = row(j, name, mine ? progress(p, town, giver, j) : 0);
+            if (j.kind().hunt() && mine) row.put("Marks", Hunts.marks(p.server, town, j));
             // Where it starts or ends, for the line that tells it.
             if (j.kind() == EmpireJob.Kind.BRING) row.putString("Where", planetName(fetchTo(j)));
             if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));

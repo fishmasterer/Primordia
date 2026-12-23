@@ -1218,7 +1218,7 @@ public class GalaxyMapScreen extends Screen {
         listed = Math.min(listed, more);
         for (int i = listed; i < Math.min(slate.size(), listed + fits); i++) {
             CompoundTag r = slate.getCompound(i);
-            g.drawString(font, Tidepool.fit(font, r.getString("Giver"), w), x, y, GOLD, false);
+            g.drawString(font, Tidepool.fit(font, r.getString("Town").isEmpty() ? r.getString("Giver") : r.getString("Town") + " · " + r.getString("Giver"), w), x, y, GOLD, false);
             y += 10;
             for (var line : font.split(Component.literal(HailScreen.jobLine(r)), w).stream().limit(2).toList()) {
                 g.drawString(font, line, x, y, T.text(), false);
