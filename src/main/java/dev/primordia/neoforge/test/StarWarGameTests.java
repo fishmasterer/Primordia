@@ -72,12 +72,15 @@ public final class StarWarGameTests {
         final int star;
         final PlanetId id;
         final PlanetLevel level;
+        /** Who held what before: an empire that loses a star may give up all it has. */
+        final java.util.Map<Integer, String> land;
 
         War(GameTestHelper helper, int skip) {
             this.helper = helper;
             server = helper.getLevel().getServer();
             empire = EmpireRealms.realms(server).values().stream().filter(e -> e.id().startsWith(EmpireGen.ID) && !e.empire().temperament().fights()).skip(skip).findFirst().orElseThrow().id();
             star = EmpireRealms.forTestsBorderStar(server, empire);
+            land = java.util.Map.copyOf(EmpireRealms.forTestsLand(server));
             id = StarPlanets.id(star, EmpireLand.raisedPlanet(Galaxies.galaxy(server).star(star).orElseThrow()));
             EmpireCities.forTestsClear();
             PlanetPeoples.forTestsForget(server, id.dimension());
@@ -136,7 +139,7 @@ public final class StarWarGameTests {
             for (int i = 0; i < cities; i++) force(i, false);
             EmpireCities.forTestsClear();
             r.cleanUp();
-            EmpireRealms.forTestsLand(server).put(star, empire);
+            land.forEach((a, holder) -> { if (holder.equals(empire)) EmpireRealms.forTestsLand(server).put(a, empire); });
             EmpireRealms.forTestsUnsettle(server, star, id.dimension());
             RuntimePlanets.drop(server, id);
             PlanetPeoples.forTestsForget(server, id.dimension());
