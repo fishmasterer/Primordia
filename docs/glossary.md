@@ -149,6 +149,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Crippled; Tow | A player's ship with no hull left: slow and out of the fight until a dock mends it, with everything aboard. A tow brings it to one | wrecked, destroyed |
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
+| Boarding; Prize | Going aboard an adrift AI ship, whose rooms are drawn in a hostile plot while it lasts; the ship being boarded | raid, capture |
 | Adrift; Terms | An AI ship with its engines out and its shield empty: it stops and waits, and will hand over its strongbox and half its cargo for passage | disabled, surrender |
 | Strike colours | An AI ship that is beaten stops fighting and will hear terms | surrender, yield |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
