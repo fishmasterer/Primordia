@@ -133,6 +133,11 @@ def textures():
     for x in (2, 5, 8, 11):
         t.box(x, 5, x, 10, CHAR).box(x - 1, 4, x + 1, 4, 0x8F949C)
     t.save("ship_bench")
+    # The Locker: a player's own shelf aboard, two tall doors with vents and a handle each.
+    t = Tile(0x8F949C, 3, 23).box(0, 0, 15, 0, CHAR_LIGHT).box(0, 15, 15, 15, CHAR_DARK).box(0, 0, 0, 15, CHAR_DARK).box(15, 0, 15, 15, CHAR_DARK).box(7, 1, 8, 14, CHAR)
+    for y in (2, 4):
+        t.box(2, y, 5, y, CHAR).box(10, y, 13, y, CHAR)
+    t.box(5, 8, 5, 10, ORANGE).box(10, 8, 10, 10, ORANGE).save("ship_locker")
 
 
 def write(kind, name, what):
@@ -201,6 +206,10 @@ def models():
         element([0, 14, 1], [16, 24, 2], {"all": "#leg", "south": "#face"})]})
     for n in ("ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench"):
         facing(n)
+    write("models/block", "ship_locker", {"parent": "minecraft:block/block", "textures": {"door": tex("ship_locker"), "side": tex("ship_dash_side"), "particle": tex("ship_locker")}, "elements": [
+        element([2, 0, 3], [14, 16, 15], {"all": "#side", "south": "#door"})]})
+    facing("ship_locker")
+    write("models/item", "ship_locker", {"parent": tex("ship_locker")})
 
 
 if __name__ == "__main__":

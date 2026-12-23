@@ -201,6 +201,7 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(KILN_FIRE_ITEM.get());
                 e.accept(RELIC_CASE_ITEM.get());
+                e.accept(Lockers.LOCKER_ITEM.get());
             }
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
@@ -1039,6 +1040,21 @@ public final class Voyage {
         final Map<UUID, Map<String, BlockPos>> beacons = new HashMap<>();
         /** Every plot with a ship's inside: whose ship it is, and where that ship was last seen. */
         final Map<Integer, Interiors.Plot> plots = new java.util.TreeMap<>();
+        /** What each plot's rooms keep beside their blocks: lockers, the larder, the log of changes (RoomStore). */
+        final Map<Integer, RoomStore> rooms = new java.util.TreeMap<>();
+
+        /** What came back from a locker its player could no longer open, waiting for them to be online (Lockers.handBack). */
+        final Map<UUID, java.util.List<ItemStack>> returns = new LinkedHashMap<>();
+
+        /** What waits for a player whose locker was taken back while they were away. */
+        public java.util.List<ItemStack> returns(UUID who) {
+            return returns.getOrDefault(who, new java.util.ArrayList<>());
+        }
+
+        /** A plot's room store, made the first time it is asked for. */
+        public RoomStore rooms(int plot) {
+            return rooms.computeIfAbsent(plot, k -> new RoomStore());
+        }
         /** The last plot given out. They are never used again. */
         int lastPlot;
         /** The Kiln once it is lit, and each team's Kindling (Spore parity C1). */
@@ -1413,6 +1429,22 @@ public final class Voyage {
             ListTag pl = new ListTag();
             plots.forEach((n, x) -> pl.add(x.write(n)));
             tag.put("Plots", pl);
+            ListTag rs = new ListTag();
+            rooms.forEach((n, x) -> {
+                if (!x.empty()) rs.add(x.write(n, reg));
+            });
+            tag.put("Rooms", rs);
+            ListTag back = new ListTag();
+            returns.forEach((who, items) -> {
+                ListTag is = new ListTag();
+                for (ItemStack st : items) if (!st.isEmpty()) is.add(st.save(reg));
+                if (is.isEmpty()) return;
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Who", who);
+                e.put("Items", is);
+                back.add(e);
+            });
+            tag.put("Returns", back);
             tag.put("Kiln", kiln.write());
             tag.put("Relics", relics.write());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
@@ -1466,6 +1498,14 @@ public final class Voyage {
             CompoundTag free = tag.getCompound("Plates");
             for (String k : free.getAllKeys()) d.plates.put(UUID.fromString(k), free.getInt(k));
             for (Tag t : tag.getList("Plots", Tag.TAG_COMPOUND)) d.plots.put(((CompoundTag) t).getInt("Plot"), Interiors.Plot.read((CompoundTag) t));
+            for (Tag t : tag.getList("Rooms", Tag.TAG_COMPOUND)) d.rooms.put(((CompoundTag) t).getInt("Plot"), RoomStore.read((CompoundTag) t, reg));
+            for (Tag t : tag.getList("Returns", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                if (!e.hasUUID("Who")) continue;
+                java.util.List<ItemStack> items = new java.util.ArrayList<>();
+                for (Tag x : e.getList("Items", Tag.TAG_COMPOUND)) ItemStack.parse(reg, x).ifPresent(items::add);
+                if (!items.isEmpty()) d.returns.put(e.getUUID("Who"), items);
+            }
             d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
             CompoundTag known = tag.getCompound("Learnt");
             for (String k : known.getAllKeys()) {

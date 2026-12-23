@@ -258,6 +258,7 @@ public final class SaveFormats {
             .step(8, SaveFormats::voyageCrippled)
             .step(9, SaveFormats::voyageRelics)
             .step(10, SaveFormats::voyageWater)
+            .step(11, SaveFormats::voyageRooms)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -372,6 +373,18 @@ public final class SaveFormats {
      * without taking a level from it ({@code Climate.watered}). {@code Owed}, {@code Marks} and {@code Marked} are what
      * fighting has done to the gauges: what waits, each team's day, and the last dawn's.
      */
+    /**
+     * v12 (interiors brief R1): each ship's inside keeps lockers, a larder and a log of changes ({@code Rooms}, by plot), lockers
+     * taken back wait for their players ({@code Returns}), and
+     * its crew rights gain who may furnish it and berth crew. Older saves have none of either: no rooms kept, and furnishing
+     * and crew for the owner's team, which is what a missing right reads as.
+     */
+    static CompoundTag voyageRooms(CompoundTag in) {
+        if (!in.contains("Rooms")) in.put("Rooms", new net.minecraft.nbt.ListTag());
+        if (!in.contains("Returns")) in.put("Returns", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
     static CompoundTag voyageWater(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

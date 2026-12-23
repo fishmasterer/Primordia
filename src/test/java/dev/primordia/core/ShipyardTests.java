@@ -799,6 +799,14 @@ public final class ShipyardTests {
         c = c.withFly(CrewRights.Access.TEAM).withRebuild(CrewRights.Access.NAMED).with(other, "Other");
         check("the team may fly, and the named may rebuild", c.mayFly(friend, me, true) && !c.mayFly(friend, me, false) && !c.mayRebuild(friend, me, true) && c.mayRebuild(other, me, false));
         check("a name taken off is gone", !c.without(other).mayRebuild(other, me, true));
+        CrewRights m = CrewRights.MINE;
+        check("the team furnishes and berths crew at first, old ships too", m.mayFurnish(friend, me, true) && !m.mayFurnish(friend, me, false) && m.mayCrew(friend, me, true)
+                && new CrewRights(CrewRights.Access.ME, CrewRights.Access.ME, java.util.Map.of()).equals(m));
+        CrewRights shut = m.withFurnish(CrewRights.Access.NAMED).with(other, "Other");
+        check("furnishing can go to the named alone", shut.mayFurnish(other, me, false) && !shut.mayFurnish(friend, me, true));
+        check("lock furnishing leaves only the owner, whatever else is set", !shut.withLocked(true).mayFurnish(other, me, true) && shut.withLocked(true).mayFurnish(me, me, false)
+                && shut.withLocked(true).mayCrew(friend, me, true));
+        check("every right survives a name added or taken off", shut.withLocked(true).withCrew(CrewRights.Access.ME).with(friend, "F").without(friend).equals(shut.withLocked(true).withCrew(CrewRights.Access.ME)));
     }
 
     private static boolean sameItems(Map<String, Integer> a, Map<String, Integer> b) {
