@@ -106,13 +106,17 @@ public final class TownMood {
      * @param idle      citizens with no job
      * @param noBuilder something is planned and nobody builds
      * @param leisure   finished buildings, and one crier, that entertain
-     * @param civic     lamps, banners, fountains, flowers and statues, counted by {@link #civicCount}
+     * @param civic     lamps, banners, flowers and monuments, and the town's Fountains, Statues and Gardens, counted by {@link #civicCount}
      */
     public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, int leisure, Civic civic, boolean walls) {}
 
     /** Decorations in a town: {@code all} of them, and how many {@code count} with no more than a few of a kind. */
     public record Civic(int all, int count) {
         public static final Civic NONE = new Civic(0, 0);
+
+        public Civic plus(Civic more) {
+            return new Civic(all + more.all, count + more.count);
+        }
     }
 
     public static Civic civicCount(int... ofEachKind) {

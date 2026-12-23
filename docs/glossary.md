@@ -138,6 +138,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
 | Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
+| Playhouse | The town building that entertains citizens | theatre, entertainment building |
+| Works (in a town) | The town building that gives jobs, and wealth beside a House; vehicles come from the Workshop | factory |
+| Civic object; Fountain, Statue, Garden | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Street party | A small feast in the square that lifts a town's mood; not a festival | celebration |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
@@ -202,7 +205,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Climate device; Air Pump, Air Vent, Heater, Cooler, Water Pump, Drain | A block stood within 48 blocks of a colony that moves air, heat or water by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
-| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
+| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
 | Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
@@ -249,6 +252,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Champion | A rival chief who has been struck: it fights as a boss, in its camp or by its bell. A chief you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's chief by its bell, with two honour guards, once the square is taken | final phase, boss room |
 | Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
+| Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
+| Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
+| Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
+| Tribute (to a city) | What a hostile, stronger rival city demands of your town; paid, it leaves you be for three days | ransom, protection money |
+| Surrender | What the last cities on your Atlas do once you hold three quarters of it: they join by themselves | mop-up |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
 | Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |

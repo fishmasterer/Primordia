@@ -13,8 +13,8 @@ import java.util.Optional;
 /**
  * Your own town's buildings in the city-design spec's forms (sections 10 and 12, decision 4): the same houses and
  * ward buildings the rival cities stand in, in the timber look with your biome's wood, turned into blueprints your
- * builders raise block by block. A House fills a 7 x 7 plot; a Granary, Market, Barracks, Workshop or Temple placed in
- * a free ward fills the whole 14 x 14 of it. The Watchtower and the Spire keep their own blueprints.
+ * builders raise block by block. A House fills a 7 x 7 plot; a Granary, Market, Barracks, Workshop, Temple, Playhouse
+ * or Works placed in a free ward fills the whole 14 x 14 of it. The Watchtower, the civic objects and the Spire keep their own blueprints.
  *
  * <p>A town picks one of the six looks and a colour when its Hall is placed. A form's palette is then
  * {@code "martial:spruce"}, or {@code "martial:spruce:cyan"} in a colour other than the look's own; the timber look's
@@ -43,7 +43,7 @@ public final class TownForms {
     /** Whether a kind fills a whole ward when it is placed in a free one. */
     public static boolean wardSized(TownBuilding kind) {
         return switch (kind) {
-            case GRANARY, MARKET, BARRACKS, WORKSHOP, TEMPLE -> true;
+            case GRANARY, MARKET, BARRACKS, WORKSHOP, TEMPLE, PLAYHOUSE, WORKS -> true;
             default -> false;
         };
     }
@@ -199,6 +199,8 @@ public final class TownForms {
             case MARKET -> CityWards.Kind.MARKET_HALL;
             case BARRACKS -> CityWards.Kind.BARRACKS;
             case WORKSHOP -> CityWards.Kind.WORKSHOP;
+            case PLAYHOUSE -> CityWards.Kind.PLAYHOUSE;
+            case WORKS -> CityWards.Kind.WORKS;
             default -> CityWards.Kind.TEMPLE;
         };
     }

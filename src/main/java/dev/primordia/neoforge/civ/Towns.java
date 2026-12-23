@@ -314,6 +314,7 @@ public final class Towns {
         int buildings = 0;
         boolean temple = false;
         for (dev.primordia.core.civ.TownBuilding.Placed b : TownSavedData.get(server).buildings(town)) {
+            if (b.kind().civic()) continue;
             buildings++;
             if (b.kind() == dev.primordia.core.civ.TownBuilding.TEMPLE && b.done()) temple = true;
         }
@@ -566,11 +567,12 @@ public final class Towns {
             String names = String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList());
             parts.add(stat("parts", names, "Districts|Your town's districts: " + names + ".|Each adds 4 Renown and counts toward the next town size."));
         }
-        if (placed.isEmpty()) {
+        var working = placed.stream().filter(b -> !b.kind().civic()).toList(); // decorations add no Renown
+        if (working.isEmpty()) {
             parts.add(stat("role_builder", "No buildings yet", "Buildings|Take a Blueprint to plan the first House."));
         } else {
-            int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = placed.size() - built;
-            parts.add(stat("role_builder", built + "/" + placed.size() + " built",
+            int built = (int) working.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = working.size() - built;
+            parts.add(stat("role_builder", built + "/" + working.size() + " built",
                     "Buildings|" + built + " finished, " + rising + " still going up.|Each finished building adds 1 Renown."));
         }
         int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);

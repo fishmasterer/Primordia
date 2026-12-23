@@ -1,0 +1,15 @@
+{
+  "name": "Works",
+  "palette": {".": "minecraft:air", "C": "minecraft:stone_bricks", "B": "minecraft:bricks", "L": "minecraft:spruce_log[axis=y]", "G": "minecraft:glass_pane", "F": "minecraft:blast_furnace[facing=north,lit=true]", "T": "minecraft:smooth_stone", "K": "minecraft:barrel[facing=up]", "k": "minecraft:campfire[lit=true,facing=north,signal_fire=false,waterlogged=false]", "S": "minecraft:brick_slab[type=bottom]", "V": "minecraft:piston[facing=down]"},
+  "layers": [
+    ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"],
+    ["L...L", "B...B", "BTTKB", "B...B", "LFBFL"],
+    ["L...L", "G...G", "GK..G", "G...G", "LBBBL"],
+    ["LBBBL", "B...B", "B.V.B", "B...B", "LBBBL"],
+    ["GGGGG", "BBBBB", "BBBBB", "BBBBB", "BBBBB"],
+    ["BBBBB", "BBBBB", "SSSSS", ".....", ".B.B."],
+    ["SSSSS", ".....", ".....", ".....", ".B.B."],
+    [".....", ".....", ".....", ".....", ".B.B."],
+    [".....", ".....", ".....", ".....", ".k.k."]
+  ]
+}

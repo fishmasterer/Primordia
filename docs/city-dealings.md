@@ -1,0 +1,42 @@
+# Dealing with a rival city
+
+Step 3 of making the Civilization stage work as Spore's does. Everything here is done at the city's chief. Rules:
+`core/civ/rival/CityDealings`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/Dealings`; the screen is
+`CityTalk`. Numbers: the `dealings` part of `data/primordia/civ_tuning.json`. Sums below are before the money scale.
+
+| Deal | Who | What it does |
+| --- | --- | --- |
+| Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |
+| Kind or hard word | leader or steward, one a day | relation +10 or -10 |
+| Stand together | leader or steward, one answer a day | the city pays the town's fund 2,000, goes to war with a third city and a treaty stands; that city's relation with the town falls to -40 at least |
+| Break the pact | leader or steward | the town pays 4,000, relation -50, the treaty ends |
+| Pay for a raid | leader or steward | 600 a level of the city paid; at dawn it raids a weaker city, which takes it as the town's war |
+| Tribute | leader or steward answers | 600 a level of the city that demands it |
+| Stop or start trade | leader or steward | caravans and crates stop; the Trade bar holds for 3 days, then falls as usual |
+
+- **Whether a city agrees to a pact** depends on the relation: never at 0 or less, 95% from 80 up. The answer is fixed by the
+  town, the city and the town's online day, so asking again or naming another city changes nothing.
+- **Cities at war through a pact** raid each other whenever they are due to act, the stronger on the weaker, in place of what
+  their trait would do. A pact ends when any town comes to hold either city; the treaty stays. Besieging a city under treaty
+  breaks it, at -50.
+- **A treaty** means the city doesn't raid the town or its cities, and sends no relief against its sieges.
+- **A raid** follows `RivalActRules`: under three quarters of the raider's strength, a fifth of the stock. For a pact or for pay
+  a city goes up to 1,024 blocks.
+- **Tribute**: at a dawn with a leader or steward on, the most hostile city (-50 or worse) that is stronger than the town may
+  demand it. Three such dawns without an answer count as a refusal, -10. Paid, it neither raids nor asks for 3 online days.
+  Refused, it doesn't ask again until the relation has been above -50. One demand at a time, and none on Peaceful or
+  with raids off. Answer at the chief or with `/town tribute pay` and `/town tribute refuse`.
+- **Surrender**: with three quarters of the Atlas held for 2 online days, each city the town never attacked joins by itself,
+  unless another town has a treaty with it. It is held as Joined, and hangs the banner of the route the town has won most
+  cities by.
+
+## Several towns on one server
+
+- No deal ever sets a city on a player's town, or on a city a town holds. A paid raid whose target is taken first gives the
+  money back to the fund.
+- Everything belongs to the town. Each deal is told to every member who is on, with the name of who made it.
+- Free cities and Charter cities make no deals.
+- Server setting: `cityDealings`.
+
+What is kept is in the town's standing with the city, as progress (`dealings`, `pact`, `hired`), so the save format is
+unchanged.

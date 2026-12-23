@@ -18,7 +18,9 @@ public final class CityWards {
     /** The ward kinds of the spec's LAYOUT table. */
     public enum Kind {
         MARKET_HALL, MARKET_YARD, WAREHOUSES, SHOPS, HOMES, HOMES_GARDEN, GARDENS, GROVE, CHAPEL, GRAVES, TEMPLE, CLOISTER,
-        BARRACKS, DRILL, GRANARY, WORKSHOP, SITE
+        BARRACKS, DRILL, GRANARY, WORKSHOP, SITE,
+        /** Only a player's town builds these two: no rival city's table has them. */
+        PLAYHOUSE, WORKS
     }
 
     private static final Map<String, Kind[]> LAYOUT = new HashMap<>();
@@ -101,6 +103,8 @@ public final class CityWards {
             case GRANARY -> granary(b);
             case WORKSHOP -> workshop(b);
             case SITE -> site(b, s);
+            case PLAYHOUSE -> playhouse(b);
+            case WORKS -> works(b);
         }
     }
 
@@ -1035,5 +1039,127 @@ public final class CityWards {
         b.set(11, 2, 12, "smooth_stone");
         b.set(6, 1, 12, "stonecutter[facing=north]");
         b.set(8, 1, 12, "barrel[facing=up]");
+    }
+
+    // ---- a player town's own -----------------------------------------------------------------------------------
+
+    /** The Playhouse: a gabled hall, a curtained stage at the back and benches before it, and an awning over the doors. */
+    static void playhouse(Box b) {
+        CityKit k = b.k;
+        String hi = k.hi();
+        int h = 8;
+        b.fill(0, 0, 0, 13, 0, 13, k.pave());
+        b.fill(0, 0, 0, 13, 0, 11, k.floor());
+        for (int x = 0; x < 14; x++)
+            for (int z = 0; z < 12; z++)
+                for (int y = 1; y < h; y++)
+                    if (x == 0 || x == 13 || z == 0 || z == 11) b.set(x, y, z, y < 3 ? k.ground() : k.wall());
+                    else b.set(x, y, z, "air");
+        for (int x : new int[] {0, 4, 9, 13}) for (int y = 1; y < h; y++) b.set(x, y, 11, k.post());
+        for (int x = 0; x < 14; x++) b.set(x, 5, 11, k.post() + "[axis=x]");
+        for (int z : new int[] {6, 9}) for (int x : new int[] {0, 13}) for (int y = 3; y <= 5; y++) b.set(x, y, z, hi + "_stained_glass_pane");
+        for (int x : new int[] {2, 11}) for (int y = 2; y <= 3; y++) b.set(x, y, 11, "glass_pane");
+        for (int x = 5; x <= 8; x++) for (int y = 1; y <= 4; y++) b.set(x, y, 11, y < 4 ? one("air") : k.wall());
+        b.set(5, 3, 11, st(k.wood(), "west", true));
+        b.set(8, 3, 11, st(k.wood(), "east", true));
+        // The stage: raised boards, a painted sky, curtains drawn aside under a pelmet, and lamps along its edge.
+        b.fill(1, 1, 1, 12, 1, 4, k.planks());
+        b.fill(1, 2, 1, 12, 6, 1, "light_blue_wool");
+        b.fill(3, 2, 1, 5, 2, 1, "green_wool");
+        b.fill(8, 2, 1, 11, 2, 1, "green_wool");
+        b.fill(9, 3, 1, 10, 3, 1, "green_wool");
+        b.set(4, 5, 1, "yellow_wool");
+        for (int y = 2; y <= 6; y++) for (int x : new int[] {1, 2, 11, 12}) b.set(x, y, 4, hi + "_wool");
+        b.fill(1, 6, 4, 12, 7, 4, hi + "_wool");
+        for (int x : new int[] {3, 10}) b.set(x, 6, 4, "white_wool");
+        for (int x : new int[] {2, 5, 8, 11}) b.set(x, 1, 5, "lantern");
+        for (int x : new int[] {6, 7}) b.set(x, 1, 5, st(k.wood(), "north", false));
+        b.set(3, 2, 2, "note_block");
+        b.set(9, 2, 2, "hay_block");
+        // The benches, an aisle between them, and a light over all.
+        for (int z : new int[] {7, 9}) for (int x : new int[] {2, 3, 4, 5, 8, 9, 10, 11}) b.set(x, 1, z, st(k.wood(), "south", false));
+        for (int z = 6; z <= 10; z++) for (int x : new int[] {6, 7}) b.set(x, 1, z, hi + "_carpet");
+        int top = b.gableZ(0, 13, 0, 11, h, k.wall(), is(k, CityKit.Look.MERCHANT));
+        // A pair of masks on the gable: one glad, one sad.
+        b.set(5, h + 2, 11, hi + "_wool");
+        b.set(8, h + 2, 11, "black_wool");
+        b.set(5, h + 1, 11, "white_wool");
+        b.set(8, h + 1, 11, "white_wool");
+        for (int y = 6; y < top - 1; y++) b.set(6, y, 8, "chain");
+        b.set(6, 5, 8, "lantern[hanging=true]");
+        // Outside: the awning, banners either side and flowers at the door.
+        for (int x : new int[] {4, 9}) for (int y = 1; y <= 3; y++) b.set(x, y, 13, k.fence());
+        for (int x = 4; x <= 9; x++) for (int z = 12; z <= 13; z++) b.set(x, 4, z, (x % 2 == 0 ? hi : "white") + "_wool");
+        for (int x : new int[] {2, 11}) {
+            b.set(x, 7, 12, hi + "_wall_banner[facing=south]");
+            b.set(x, 1, 12, k.potted(x));
+        }
+    }
+
+    /** The Works: a brick shop with a row of furnaces, presses over a long bench, a saw-tooth roof with glass to the light, and two chimneys. */
+    static void works(Box b) {
+        CityKit k = b.k;
+        int h = 6;
+        b.fill(0, 0, 0, 13, 0, 13, k.pave());
+        b.fill(0, 0, 0, 13, 0, 9, "stone_bricks");
+        for (int x = 0; x < 14; x++)
+            for (int z = 0; z < 10; z++)
+                for (int y = 1; y < h; y++)
+                    if (x == 0 || x == 13 || z == 0 || z == 9) b.set(x, y, z, y < 3 ? k.ground() : k.stone());
+                    else b.set(x, y, z, "air");
+        for (int x : new int[] {0, 4, 9, 13}) for (int z : new int[] {0, 9}) for (int y = 1; y < h; y++) b.set(x, y, z, k.post());
+        for (int x : new int[] {2, 11}) for (int y = 2; y <= 4; y++) b.set(x, y, 9, "glass_pane");
+        for (int z : new int[] {2, 4, 6}) for (int x : new int[] {0, 13}) for (int y = 3; y <= 4; y++) b.set(x, y, z, "glass_pane");
+        for (int x = 5; x <= 8; x++) {
+            for (int y = 1; y <= 3; y++) b.set(x, y, 9, "air");
+            b.set(x, 4, 9, k.post() + "[axis=x]");
+        }
+        // Two teeth, each a wall of glass and a roof falling away from it half a block at a time.
+        for (int t = 0; t < 2; t++)
+            for (int i = 0; i < 7; i++) {
+                int x = t * 7 + i, full = i == 0 ? h + 3 : h + (6 - i) / 2; // the highest whole block of this row
+                for (int z = 0; z < 10; z++) {
+                    boolean end = z == 0 || z == 9;
+                    if (i == 0) {
+                        for (int y = h; y <= h + 2; y++) b.set(x, y, z, end ? one(k.post()) : one("glass_pane"));
+                        b.set(x, full, z, k.roofFull());
+                        continue;
+                    }
+                    if (end) for (int y = h; y < full; y++) b.set(x, y, z, k.stone());
+                    b.set(x, full, z, k.roofFull());
+                    if (i % 2 == 1) b.set(x, full + 1, z, k.roofSlab());
+                }
+            }
+        // The furnaces along the back, under their chimneys.
+        for (int x : new int[] {2, 3, 5, 8, 10, 11}) b.set(x, 1, 1, "blast_furnace[facing=south,lit=true]");
+        for (int x : new int[] {2, 10}) {
+            for (int y = 2; y < 14; y++) for (int dx = 0; dx < 2; dx++) for (int dz = 1; dz <= 2; dz++) if (y > 2 || dz == 1) b.set(x + dx, y, dz, k.chimney());
+            b.set(x, 14, 1, "campfire");
+            b.set(x + 1, 14, 2, "campfire");
+        }
+        // The bench down the middle, with a press over each end and goods on their way along it.
+        for (int x = 2; x <= 11; x++) b.set(x, 1, 5, "smooth_stone");
+        for (int x : new int[] {3, 10}) {
+            b.set(x, 5, 5, k.post());
+            b.set(x, 4, 5, "piston[facing=down]");
+        }
+        b.set(5, 2, 5, "barrel[facing=up]");
+        b.set(8, 2, 5, "barrel[facing=up]");
+        for (int x : new int[] {6, 7}) b.set(x, 2, 5, k.hi() + "_carpet");
+        for (int x : new int[] {1, 12}) {
+            b.set(x, 1, 7, "smithing_table");
+            b.set(x, 1, 8, "barrel[facing=up]");
+            b.set(x, 2, 8, "lantern");
+        }
+        // The yard: fuel by the wall, and crates waiting for a cart.
+        for (int x = 0; x <= 2; x++) {
+            b.set(x, 1, 11, "polished_basalt[axis=z]");
+            b.set(x, 1, 12, "polished_basalt[axis=z]");
+            if (x < 2) b.set(x, 2, 11, "polished_basalt[axis=z]");
+        }
+        for (int[] c : new int[][] {{11, 11}, {12, 11}, {12, 12}, {13, 12}}) b.set(c[0], 1, c[1], "barrel[facing=up]");
+        b.set(12, 2, 11, "barrel[facing=up]");
+        b.set(9, 5, 10, k.hi() + "_wall_banner[facing=south]");
+        b.set(4, 5, 10, k.hi() + "_wall_banner[facing=south]");
     }
 }

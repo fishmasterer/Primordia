@@ -172,4 +172,77 @@ public final class ChiefTalk {
                     "Every stone in {c} is {t}'s now ({x}). We'll keep them straight."},
             {"{c} answers to {t} now ({x}). Quietly, as always.",
                     "{t}'s, then ({x}). Just don't send too many visitors."}};
+
+    // ---- dealings ---------------------------------------------------------------------------------------------------
+
+    /** What a chief answers to a dealing ({@link CityDealings}). */
+    public enum Reply { GIFT, KIND, HARD, PACT, NO_PACT, BROKEN, HIRED, PAID, REFUSED, STOPPED, RESUMED }
+
+    /** The chief's answer in its city's voice. {@code other} is the city a pact or a raid is against, or "". */
+    public static String reply(Reply r, RivalTrait trait, String city, String town, String other) {
+        return fill(REPLY[trait.ordinal()][r.ordinal()], city, town, other);
+    }
+
+    // Indexed by RivalTrait order, then by Reply.
+    static final String[][] REPLY = {
+            { // MARTIAL
+                    "A fair gift. {c} pays its debts, and this one I'll remember.",
+                    "Plain words, well spoken. I'll tell my captains.",
+                    "Say that again outside the walls. No? Then get out of my sight.",
+                    "Then {x} has two enemies. Here is our share of the cost. We march.",
+                    "Not today. I won't spend soldiers on your quarrel.",
+                    "So {t}'s word is worth nothing. I'll remember that longer than your coin.",
+                    "Good pay for good work. {x} will hear our drums at dawn.",
+                    "Wise. My soldiers will look the other way for a while.",
+                    "No? Then sleep lightly, {t}.",
+                    "Keep your carts home, then. We can feed ourselves.",
+                    "Your carts may pass again. My guards will know them."},
+            { // MERCHANT
+                    "Oh, that is handsome! Consider it entered on the good side of the ledger.",
+                    "Flattery is free, and I'll take all you have.",
+                    "Insults are bad for business, friend. Yours, mostly.",
+                    "{x} has been undercutting us for years. Agreed, and here is our stake.",
+                    "The sums don't add up today. Ask me another day.",
+                    "A broken contract! Everyone on the road will hear about {t}.",
+                    "Paid in full, delivered at dawn. {x} won't enjoy it.",
+                    "A pleasure. Your roads are safe with us for a while.",
+                    "A poor choice. Trouble costs more than I asked.",
+                    "No trade? Your loss as much as ours. The stall stays ready.",
+                    "Open again! I kept your place at the market."},
+            { // DEVOUT
+                    "The temple thanks you. We'll light a lamp for {t}.",
+                    "Kind words are half a prayer. Go well.",
+                    "I'll pray for your temper, and for {t}.",
+                    "{x} has turned from the light. We stand with you, and give this for the cause.",
+                    "The signs are against it today. Ask again when they change.",
+                    "You swore it before our altar. That can't be unsaid.",
+                    "We'll go to {x} at dawn, and ask forgiveness after.",
+                    "Peace on your house, then, for a while.",
+                    "Then we leave {t} to its fate.",
+                    "The road falls quiet. We will wait.",
+                    "The bells will ring when your first crate comes in."},
+            { // BUILDER
+                    "Solid. This will go into the new hall, with {t}'s name on it.",
+                    "Good words, well laid. Thank you.",
+                    "You knock things down even when you talk.",
+                    "{x} has it coming. Agreed: our word, and our share.",
+                    "No. We've walls to finish before we go to war.",
+                    "A cracked promise is like a cracked wall. It never holds again.",
+                    "We'll go at dawn. {x}'s stores will come in handy.",
+                    "That will cover the repairs. We'll leave {t} standing.",
+                    "Then mind your walls, {t}.",
+                    "Fine. We'll work with what's in the yard.",
+                    "Good. The masons were getting restless."},
+            { // HERMIT
+                    "Hm. Leave it there. Thank you.",
+                    "That was... nice. You can go now.",
+                    "And there's the door.",
+                    "{x} is too loud. Fine. Take this and don't make a speech.",
+                    "No. Leave us out of it.",
+                    "This is why we don't talk to people.",
+                    "At dawn. Then nobody speaks of it.",
+                    "Good. We won't bother you. Don't bother us.",
+                    "Suit yourself. We know where {t} is.",
+                    "Quiet at last.",
+                    "Fine. One cart at a time."}};
 }
