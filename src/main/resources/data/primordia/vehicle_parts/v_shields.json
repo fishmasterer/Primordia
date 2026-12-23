@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Shield row",
+  "description": "Two round shields. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 3, "minecraft:iron_nugget": 4},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [0.4, 6, 0, 7.4, 13, 1.2, "hull"],
+    [0.0, 7.6, 0.2, 7.8, 11.4, 1, "engine"],
+    [2.0, 5.6, 0.2, 5.8, 13.4, 1, "engine"],
+    [2.9, 8.5, 1, 4.9, 10.5, 2.4, "engine"],
+    [8.6, 6, 0, 15.6, 13, 1.2, "hull"],
+    [8.2, 7.6, 0.2, 16.0, 11.4, 1, "engine"],
+    [10.2, 5.6, 0.2, 14.0, 13.4, 1, "engine"],
+    [11.1, 8.5, 1, 13.1, 10.5, 2.4, "engine"]
+  ]
+}

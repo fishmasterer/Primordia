@@ -158,14 +158,15 @@ public final class JournalGuide {
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.")),
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
-                    "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
+                    "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("winning", "Winning a city", List.of(
-                    "A city joins you when your loyalty there is high enough. Its card on the Atlas shows your loyalty, the loyalty it needs, and how far each of the three ways has come. Each trait likes some ways and resists others, so read the card first.",
+                    "Each city has three bars for your town: Trade, Influence and Force. They don't add up, so fill any one of them to 100. The city's card on the Atlas shows all three. Each trait likes some ways and resists others, so read the card first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
-                    "Festivals: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
-                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. Martial cities respect it.",
-                    "Mind the relation too. At -50 a city turns Hostile and your loyalty there stops at 50 until gifts and deliveries mend it.")),
+                    "With the Trade bar full, your leader or a steward names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
+                    "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
+                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk, and winning it fills the bar at once. Martial cities respect it.",
+                    "Mind the relation too. At -50 a city turns Hostile and your bars there stop at 50 until gifts and deliveries mend it.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you. A hunter also breaks off from a Spawnling that wears what it fears, such as a spark gland or spikes.",
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
@@ -245,7 +246,7 @@ public final class JournalGuide {
             new Page("defence", "Guards and sieges", List.of(
                     "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards.",
-                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk, and while the banner stands, a failed night keeps half the siege meter.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk. If dawn ends it, the banner keeps half the siege meter. A stone-walled city takes a ram, or two nights on foot.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
@@ -265,7 +266,8 @@ public final class JournalGuide {
             new Page("last_stand", "A city's last stand", List.of(
                     "With the square yours, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
                     "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
-                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.")),
+                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.",
+                    "Once the last stand begins, dawn doesn't end the siege for 5 minutes, as long as one of your party stays in the city.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",

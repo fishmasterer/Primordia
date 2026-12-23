@@ -124,7 +124,7 @@ public final class TradeRoutes {
         out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + ". " + KeeperMarket.offer(server, c, town));
         out.add("Deliveries made: " + get(server, c.id(), town.id(), TradeRoute.DELIVERIES) + ".");
         int kept = Integer.bitCount(get(server, c.id(), town.id(), dev.primordia.core.civ.rival.TradeContracts.DONE));
-        out.add("Contracts kept: " + kept + "/3. A new one is offered at loyalty " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "
+        out.add("Contracts kept: " + kept + "/3. A new one is offered with the Trade bar at " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "
                 + dev.primordia.core.civ.rival.TradeContracts.AT[1] + " and " + dev.primordia.core.civ.rival.TradeContracts.AT[2] + ".");
         TradeDeals.status(server, c, town).ifPresentOrElse(st -> out.add("  " + st), () -> out.add("  No contract on offer right now."));
         return out;
@@ -227,8 +227,9 @@ public final class TradeRoutes {
     static void tell(ServerPlayer p, RivalCity c, Town t, Delivered d) {
         String why = d.worth().wanted() ? "it wanted that" : "not a want";
         if (d.worth().full()) why += ", but it has plenty now";
-        int loyalty = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id())).loyalty();
-        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, d.loyaltyGained(), loyalty, TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
+        var s = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id()));
+        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, s.holds() ? "loyalty" : "Trade", d.loyaltyGained(),
+                s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
     }
 
     // ---- crews ------------------------------------------------------------------------------------------------

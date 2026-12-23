@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * The peaceful contest of won cities (rival multiplayer design, step 6). A town courts a city another town holds
- * with trade and festivals. Its loyalty there stops at {@link #CHALLENGE_CAP} while the city is held. Once it passes
+ * with trade and festivals. Each of its bars there stops at {@link #CHALLENGE_CAP} while the city is held. Once the fullest passes
  * the holder's loyalty the holder is told, and told again each day; if it stays ahead for {@link #OVERTAKE_DAYS} of
  * the holder's online days, the city passes to it. Home cities are safe: within {@link #HOME_SAFE} blocks of the
  * holder's Hall, the holder's first {@link #FIRST_WINS_SAFE} wins, and Charter cities never change hands this way.
@@ -15,7 +15,7 @@ import java.util.UUID;
 public final class ContestRules {
     private ContestRules() {}
 
-    /** A challenger's loyalty stops here while another town holds the city. */
+    /** A challenger's bars stop here while another town holds the city. */
     public static final int CHALLENGE_CAP = 75;
     /** The holder's online days a challenger must stay ahead. */
     public static final int OVERTAKE_DAYS = 3;
@@ -29,12 +29,12 @@ public final class ContestRules {
         return chartered || firstWin || distanceToHolderHall <= HOME_SAFE;
     }
 
-    /** The most a non-holder's loyalty can reach. */
+    /** The most a non-holder's bars can reach. */
     public static int cap(boolean heldByAnother) {
         return heldByAnother ? CHALLENGE_CAP : 100;
     }
 
-    /** The town ahead of the holder: the most loyal other town strictly above the holder's loyalty (lowest id on a tie). */
+    /** The town ahead of the holder: the other town that stands best there, strictly above the holder's loyalty (lowest id on a tie). */
     public static Optional<UUID> challenger(Map<UUID, Integer> loyalty, UUID holder) {
         int mine = loyalty.getOrDefault(holder, 0);
         int top = loyalty.entrySet().stream().filter(e -> !e.getKey().equals(holder)).mapToInt(Map.Entry::getValue).max().orElse(-1);

@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Bolt thrower",
+  "description": "Crewed, it shoots a bolt every 3 seconds at guards and enemy vehicles within 20 blocks. Ride along and it shoots where you look.",
+  "mass": 3,
+  "cost": {"#minecraft:logs": 2, "minecraft:iron_ingot": 6, "minecraft:string": 6},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "power": 5, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "wood"],
+    [7, 2, 7, 9, 8, 9, "engine"],
+    [6.5, 8, -2, 9.5, 11, 18, "wood"],
+    [0, 8.5, 13, 16, 10.5, 15, "engine"],
+    [7.5, 11, 2, 8.5, 12, 20, "hull"],
+    [-1, 9, 10, 1, 10, 14, "engine"],
+    [15, 9, 10, 17, 10, 14, "engine"]
+  ]
+}

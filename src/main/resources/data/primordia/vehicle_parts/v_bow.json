@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Bow",
+  "description": "A pointed hull section that floats 20 weight. Keep the water ahead of it clear.",
+  "mass": 1,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["back", "left", "right", "up"],
+  "limit": 2,
+  "open": "front",
+  "vehicle": {"group": "body", "hull": 5, "float": 20, "ways": "along"},
+  "boxes": [
+    [2, 1, 0, 14, 3, 5, "hull"],
+    [3.5, 2, 5, 12.5, 4, 9, "hull"],
+    [5.5, 3.5, 9, 10.5, 6, 13, "hull"],
+    [0, 3, 0, 16, 16, 4, "hull"],
+    [1.5, 3, 4, 14.5, 16, 7.5, "hull"],
+    [3.5, 4, 7.5, 12.5, 16.5, 11, "hull"],
+    [5.5, 6, 11, 10.5, 17, 14, "hull"],
+    [-0.6, 14.5, -0.1, 16.6, 16.7, 4.1, "trim"],
+    [0.9, 14.5, 4, 15.1, 16.9, 7.6, "trim"],
+    [7, 4, 13, 9, 20, 16.5, "wood"]
+  ]
+}

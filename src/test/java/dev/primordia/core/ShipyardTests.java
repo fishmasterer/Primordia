@@ -1309,7 +1309,7 @@ public final class ShipyardTests {
             boolean ground = true;
             for (var f : m.faces()) for (float[] c : f.corners()) ground &= c[1] >= -0.001;
             check(h.id + " stands on the ground", ground && Math.abs(m.faces().stream().flatMap(f -> java.util.Arrays.stream(f.corners())).mapToDouble(c -> c[1]).min().orElse(9)) < 0.01);
-            check(h.id + " is made of every material", java.util.Arrays.stream(ShipMesh.Mat.values()).allMatch(x -> m.faces().stream().anyMatch(f -> f.box().mat() == x)));
+            check(h.id + " is made of every material a ship has", java.util.Arrays.stream(ShipMesh.Mat.values()).filter(x -> x != ShipMesh.Mat.WOOD && x != ShipMesh.Mat.CLOTH).allMatch(x -> m.faces().stream().anyMatch(f -> f.box().mat() == x)));
             check(h.id + " shows its tools", !m.tools().isEmpty());
             check(h.id + " has its seats aboard", m.seats().length == h.seats && java.util.Arrays.stream(m.seats()).allMatch(s ->
                     Math.abs(s[0]) <= m.frame().hw() && Math.abs(s[2]) <= m.frame().hl()));

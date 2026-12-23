@@ -40,7 +40,9 @@ public final class ShipMesh {
         /** The canopy. */ GLASS,
         /** Engine ports, drawn full bright. */ GLOW,
         /** The Star Core, drawn full bright. */ CORE,
-        /** What an engine burns: see-through, full bright, and fading to nothing at its far end. Never there on a still ship. */ FLAME;
+        /** What an engine burns: see-through, full bright, and fading to nothing at its far end. Never there on a still ship. */ FLAME,
+        /** Boards, as they are: a vehicle's frame, floors and wheels. */ WOOD,
+        /** Sails, bags and awnings, tinted as the trim is. */ CLOTH;
 
         public boolean lit() { return this == GLOW || this == CORE || this == FLAME; }
     }

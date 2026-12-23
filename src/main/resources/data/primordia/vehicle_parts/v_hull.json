@@ -1,0 +1,26 @@
+{
+  "kind": "structure",
+  "name": "Hull section",
+  "description": "Planked hull that floats 20 weight.",
+  "mass": 1,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 5, "float": 20},
+  "boxes": [
+    [2, 0, 0, 14, 2, 16, "hull"],
+    [1, 2, 0, 15, 4, 16, "hull"],
+    [0, 4, 0, 2, 16, 16, "hull"],
+    [14, 4, 0, 16, 16, 16, "hull"],
+    [2, 4, 0.2, 14, 5, 15.8, "wood"],
+    [2, 4, 0, 14, 16, 1.5, "hull"],
+    [2, 4, 14.5, 14, 16, 16, "hull"],
+    [-0.6, 14.5, -0.1, 2.4, 16.6, 16.1, "trim"],
+    [13.6, 14.5, -0.1, 16.6, 16.6, 16.1, "trim"]
+  ],
+  "joints": [
+    {"side": ["left"], "with": "joined", "hide": [2, 7], "boxes": []},
+    {"side": ["right"], "with": "joined", "hide": [3, 8], "boxes": []},
+    {"side": ["back"], "with": "joined", "hide": [5], "boxes": []},
+    {"side": ["front"], "with": "joined", "hide": [6], "boxes": []}
+  ]
+}
