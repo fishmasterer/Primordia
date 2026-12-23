@@ -23,11 +23,11 @@ public final class HiddenHome {
     public static final int CAMP_X = 22, CAMP_Z = 9, REACH = 7;
     public static final int SEA = 63;
 
-    /** The star it is at: the farthest yellow star from the centre that has planets and no part in the story; -1 for none. */
+    /** The star it is at: the core's farthest yellow star from the centre that has planets and no part in the story; -1 for none. */
     public static int star(Galaxy g) {
         Star best = null;
         double far = -1;
-        for (Star s : g.stars()) {
+        for (Star s : g.core().stars()) {
             if (s.kind() != Star.Kind.YELLOW || s.role() != Star.Role.NONE || s.planets().isEmpty()) continue;
             double d = s.x() * s.x() + s.y() * s.y();
             if (d > far) {

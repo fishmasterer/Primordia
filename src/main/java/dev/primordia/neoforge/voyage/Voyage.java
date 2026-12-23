@@ -811,6 +811,7 @@ public final class Voyage {
         fittings(level, ship);
         Outposts.shipSecond(level, ship);
         if (ship.getHealth() < ship.getMaxHealth() && ShipTools.atDock(level, ship)) mend(ship);
+        Crews.second(level, ship);
         Tows.second(level, ship);
     }
 

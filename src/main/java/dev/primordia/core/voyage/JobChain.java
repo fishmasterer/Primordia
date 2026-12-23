@@ -32,6 +32,7 @@ public record JobChain(String title, String temperament, List<Step> steps, int m
         for (Step s : steps) {
             if (!s.kind().live) return "step " + s.kind().id + " is not offered";
             if (s.kind().hunt()) return "a hunt can't be a step: its clues are drawn on their own";
+            if (s.kind().crew()) return "a job for two ships can't be a step: a player alone could never go on";
             if (s.text().isBlank()) return "a step needs its line";
         }
         return money < 0 || standing < 0 ? "a reward can't be negative" : "";

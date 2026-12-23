@@ -1716,6 +1716,8 @@ public class ShipEntity extends LivingEntity {
 
     /** Seconds until the tow its pilot asked for comes, or 0. */
     int tow;
+    /** Seconds a friend's ship has been patching it up ({@link Crews}). */
+    int patching;
 
     /** Beaten: nothing goes on fighting it. */
     @Override
