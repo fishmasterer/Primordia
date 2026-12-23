@@ -229,7 +229,7 @@ public final class JournalScenes {
                     step("Craft a Launch Pad from the Star Core.", "Place it on your town's land.", item("primordia:star_core", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Use the pad to build a Dart.", "Iron, glass and more.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)),
                     step("Step in and fly.", "W where you look. Jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
-                    step("Use the pad to call it back.", "A wreck is rebuilt for half.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+                    step("Use the pad to call it back.", "A dock mends its hull.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("galaxy", List.of(
                     step("Open the galaxy map from the helm.", "Press [key:map].", you(Spot.LEFT), key("map", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),
                     step("Pick a planet to set a course.", "Scroll out to see the stars.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:compass", Spot.RIGHT)),
@@ -264,6 +264,10 @@ public final class JournalScenes {
                     step("A ram breaks the gate.", "A catapult silences engines.", kin(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
                     step("A siege tower takes you over.", "Hold the winch for 10 seconds.", you(Spot.LEFT), item("minecraft:ladder", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
                     step("Knocked out vehicles come home.", "Mend them at the Workshop.", item("primordia:vehicle_workshop", Spot.LEFT), you(Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)))),
+            new Scene("last_stand", List.of(
+                    step("Take the square.", "The chief steps up to the bell.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Fill its stagger bar.", "Stones and rams shake it too.", you(Spot.LEFT), item("minecraft:stone", Spot.ABOVE_RIGHT), wild(Spot.RIGHT)),
+                    step("At a quarter health it yields.", "Then hold the bell rope.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("flight", List.of(
                     step("Look where you want to go.", "W goes, jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:compass", Spot.ABOVE_LEFT)),
                     step("Hold [key:look] to look about.", "The ship keeps its heading.", you(Spot.LEFT), key("look", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),

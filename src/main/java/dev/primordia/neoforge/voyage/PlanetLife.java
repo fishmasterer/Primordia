@@ -239,6 +239,7 @@ public final class PlanetLife {
     private static void reach(ServerPlayer p, PlanetLevel level, String id, Planet planet) {
         List<Site> sites = level.recipe().sites();
         int at = SurveyRules.siteAt(sites, p.getX(), p.getZ());
+        if (at >= 0) RelicHunt.site(p, id, at); // a relic there is the team's, found once
         if (at < 0 || !first(p, id, planet, SurveyRules.SITE + at)) return;
         Site site = sites.get(at);
         Notify.Toast.of("planet_firsts").title("voyage.life.site." + site.kind().id())
@@ -339,6 +340,8 @@ public final class PlanetLife {
         }
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
+        if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
+        if (RelicHunt.lens(p, here.get().getKey(), false)) return; // standing on a buried relic brings it up
         // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
         if (p.level() instanceof PlanetLevel made) {
             Set<String> firsts = firsts(p, here.get().getKey());
@@ -350,6 +353,7 @@ public final class PlanetLife {
                 Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.site", (int) Math.round(Math.hypot(dx, dz)), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
                 return;
             }
+            if ((read || p.isShiftKeyDown()) && RelicHunt.lens(p, here.get().getKey(), true)) return; // then a buried relic
             if (p.isShiftKeyDown()) {
                 Notify.bar(p, Notify.Tone.NOTE, made.recipe().sites().isEmpty() ? "voyage.life.lens.no_sites" : "voyage.life.lens.sites_done", planet.name());
                 return;
@@ -613,6 +617,7 @@ public final class PlanetLife {
             return;
         }
         first(p, id, planet, SurveyRules.WAYMARK);
+        RelicHunt.waymark(p, id);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 60, 0.4, 1.5, 0.4, 0.05);
         level.playSound(null, pos, PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
         Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), kilnNeeds());
@@ -756,9 +761,18 @@ public final class PlanetLife {
             Planet planet = Planets.get(id).orElse(null);
             if (planet == null) continue;
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
-            out.add(SurveyRules.page(id, planet, species, RuntimePlanets.recipe(p.server, id).map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
+            Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
+            out.add(SurveyRules.page(id, planet, species, recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
+                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of())));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
+    }
+
+    /** The Planets tab with the team's relics under {@code Relics}, for the Relics tab. */
+    public static CompoundTag writeWithRelics(ServerPlayer p) {
+        CompoundTag t = write(page(p));
+        t.put("Relics", RelicHunt.page(p));
+        return t;
     }
 
     public static CompoundTag write(PlanetPage page) {
@@ -783,6 +797,9 @@ public final class PlanetLife {
                 lines.add(lt);
             }
             t.put("Lines", lines);
+            ListTag traits = new ListTag();
+            for (String line : e.traits()) traits.add(net.minecraft.nbt.StringTag.valueOf(line));
+            t.put("Traits", traits);
             list.add(t);
         }
         tag.put("Planets", list);
@@ -798,7 +815,8 @@ public final class PlanetLife {
                 CompoundTag lt = (CompoundTag) y;
                 lines.add(new PlanetPage.Line(lt.getString("Key"), lt.getString("Arg"), lt.getBoolean("Done"), lt.getInt("Dna")));
             }
-            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines));
+            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines,
+                    t.getList("Traits", Tag.TAG_STRING).stream().map(Tag::getAsString).toList()));
         }
         return new PlanetPage(out, tag.getInt("Waymarks"), tag.getInt("Needed"));
     }

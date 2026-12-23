@@ -18,7 +18,7 @@ import java.util.UUID;
  * module goes on, and {@code taken} remembers it. So a job that ends has taken and given back exactly what
  * {@link ShipCost#refit(ShipLayout, ShipLayout, Map)} says, and one that is stopped gives back what it took and nothing else.
  *
- * @param from    the ship as it was, which it is again if the job is stopped. Nothing for a new ship or a wreck
+ * @param from    the ship as it was, which it is again if the job is stopped. Nothing for a new ship
  * @param done    how many steps are finished
  * @param taken   every item taken from chests and players so far
  * @param builder who pressed Build
@@ -28,9 +28,7 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
         /** A ship that flies is changed. */
         REFIT,
         /** A ship is built from nothing. */
-        NEW,
-        /** A wreck is made again, for half of what it is worth. */
-        WRECK
+        NEW
     }
 
     /** One thing to do: a module or a belt tool, on or off. One of the two is null. */
@@ -57,12 +55,8 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
         return new ShipJob(Kind.NEW, bare(to), to, 0, Map.of(), builder);
     }
 
-    public static ShipJob wreck(ShipLayout to, UUID builder) {
-        return new ShipJob(Kind.WRECK, bare(to), to, 0, Map.of(), builder);
-    }
-
     private static ShipLayout bare(ShipLayout l) {
-        return ShipLayout.empty(l.name()).withPaint(l.hullPaint(), l.trimPaint());
+        return ShipLayout.empty(l.name()).withPaint(l.hullPaint(), l.trimPaint(), l.glowPaint());
     }
 
     private static final Comparator<Placed> ORDER = Comparator.comparingInt(Placed::y).thenComparingInt(Placed::z)
@@ -95,7 +89,7 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
             if (!s.on()) s.cost().forEach((k, n) -> off.merge(k, n, Integer::sum));
             else if (i < steps) s.cost().forEach((k, n) -> on.merge(k, n, Integer::sum));
         }
-        on.replaceAll((k, n) -> kind == Kind.WRECK ? (n + 1) / 2 : n - off.getOrDefault(k, 0));
+        on.replaceAll((k, n) -> n - off.getOrDefault(k, 0));
         on.values().removeIf(n -> n <= 0);
         return on;
     }
@@ -142,7 +136,6 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
      */
     public End end(Map<String, Integer> owed) {
         Map<String, Integer> back = new LinkedHashMap<>(taken);
-        if (kind == Kind.WRECK) return new End(minus(taken, ShipCost.rebuild(to)), ShipCost.owed(to));
         ShipCost.of(from).forEach((k, n) -> back.merge(k, n, Integer::sum));
         back.replaceAll((k, n) -> n - ShipCost.of(to).getOrDefault(k, 0));
         back.values().removeIf(n -> n <= 0);
@@ -162,6 +155,6 @@ public record ShipJob(Kind kind, ShipLayout from, ShipLayout to, int done, Map<S
             } else if (s.on()) belt.add(s.tool());
             else belt.remove(s.tool());
         }
-        return new ShipLayout(to.name(), modules, belt, from.hullPaint(), from.trimPaint());
+        return new ShipLayout(to.name(), modules, belt, from.hullPaint(), from.trimPaint(), from.glowPaint(), from.coats());
     }
 }

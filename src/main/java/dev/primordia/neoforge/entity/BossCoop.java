@@ -39,7 +39,10 @@ public final class BossCoop {
     double takes() {
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
         var more = health == null ? null : health.getModifier(ID);
-        return more == null ? 1 : Math.min(1, health.getValue() / (health.getBaseValue() * (1 + more.amount())));
+        if (more == null) return 1;
+        // A chief's health is mostly added to its body's.
+        double own = health.getBaseValue() + health.getModifiers().stream().filter(m -> m.operation() == AttributeModifier.Operation.ADD_VALUE).mapToDouble(AttributeModifier::amount).sum();
+        return Math.min(1, health.getValue() / (own * (1 + more.amount())));
     }
 
     private void fit() {

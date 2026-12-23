@@ -191,6 +191,7 @@ public final class RuntimePlanets {
         Optional<PlanetRecipe> recipe = RuntimePlanetData.KIND.get(server).find(id);
         if (recipe.isEmpty()) return null;
         finishFiling(id);
+        recipe = Optional.of(upgraded(server, recipe.get()));
 
         ResourceKey<Level> key = key(id);
         PlanetLevel level;
@@ -392,7 +393,55 @@ public final class RuntimePlanets {
         }
     }
 
-    private static Set<Long> claimed(MinecraftServer server, PlanetId id) {
+    // ---- planets saved before they had a character -------------------------------------------------------------
+
+    /** Gives a kept planet what it lacks from what its star deals today; empty to leave it as it is for now. Set by the voyage code. */
+    public interface Upgrade {
+        Optional<PlanetRecipe> of(MinecraftServer server, PlanetRecipe saved);
+
+        Upgrade NONE = (server, saved) -> Optional.empty();
+    }
+
+    private static volatile Upgrade upgrade = Upgrade.NONE;
+
+    public static void upgradeWith(Upgrade u) {
+        upgrade = u;
+    }
+
+    /**
+     * A kept planet's recipe as it opens. One saved before planets had a character is given one, once, on the server
+     * thread, while its files are closed; it is saved at once, so every later opening reads it as it is.
+     */
+    private static PlanetRecipe upgraded(MinecraftServer server, PlanetRecipe saved) {
+        if (saved.dealt().isPresent()) return saved;
+        Optional<PlanetRecipe> up;
+        try {
+            up = upgrade.of(server, saved);
+        } catch (RuntimeException e) {
+            LOG.error("Primordia could not give planet {} a character; it opens as it was", saved.id().dimension(), e);
+            return saved;
+        }
+        if (up.isEmpty()) return saved;
+        RuntimePlanetData.KIND.get(server).replace(up.get());
+        LOG.info("Planet {} was given a character: {}", saved.id().dimension(), up.get().character().tech().id());
+        return up.get();
+    }
+
+    /** The chunks of a closed planet, among these, that people have changed ({@link PlanetChanges}). Read from its files: call it only while the planet is closed. */
+    public static Set<ChunkPos> changedWhileClosed(MinecraftServer server, PlanetId id, java.util.Collection<ChunkPos> chunks) {
+        if (isOpen(id)) throw new IllegalStateException(id.dimension() + " is open");
+        Path folder = DimensionType.getStorageFolder(key(id), server.getWorldPath(LevelResource.ROOT));
+        RegionStorageInfo info = new RegionStorageInfo(server.storageSource.getLevelId(), key(id), "chunk");
+        try {
+            return PlanetFiles.changed(info, folder, chunks);
+        } catch (IOException e) {
+            LOG.warn("Primordia could not read the chunks of planet {}; it counts them all as changed", id.dimension(), e);
+            return Set.copyOf(chunks);
+        }
+    }
+
+    /** The claimed chunks of a planet, packed as {@link ChunkPos#toLong}. */
+    public static Set<Long> claimed(MinecraftServer server, PlanetId id) {
         var here = Claims.map(server).snapshot().get(id.dimension());
         return here == null ? Set.of() : Set.copyOf(here.keySet());
     }

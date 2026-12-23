@@ -21,7 +21,7 @@ import java.util.Set;
  * <p>A layout may be unfit to fly ({@link FlightCheck}): the Shipyard edits one step by step. Two layouts with the same
  * modules in the same cells are equal whatever order they were placed in.
  */
-public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt, int hullPaint, int trimPaint) {
+public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt, int hullPaint, int trimPaint, int glowPaint, List<Coat> coats) {
     /** The column down the middle of every ship, which the mirror turns about. */
     public static final int MIDDLE = 2;
     /** A cell's side in pixels, 16 to a block: two blocks. Everything that measures a ship asks this. */
@@ -35,6 +35,37 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public static final int STOCK = ShipDesign.STOCK;
     /** The module that is also a tool: fitting it puts the Ward shield on the belt, and taking it off removes it. */
     public static final String WARD = ShipPart.WARD_SHIELD.id;
+
+    /** The most cells that may have a paint of their own. */
+    public static final int MAX_COATS = 64;
+
+    /**
+     * A section painted its own way: the module in this cell takes these plates, trim and glow in place of the ship's.
+     * {@link #STOCK} in any of them leaves that one as the ship has it.
+     */
+    public record Coat(int x, int y, int z, int plates, int trim, int glow) {
+        public Coat {
+            plates = plates < 0 ? STOCK : plates & 0xFFFFFF;
+            trim = trim < 0 ? STOCK : trim & 0xFFFFFF;
+            glow = glow < 0 ? STOCK : glow & 0xFFFFFF;
+        }
+
+        public boolean at(int cx, int cy, int cz) {
+            return x == cx && y == cy && z == cz;
+        }
+
+        /** Whether it changes nothing. */
+        public boolean plain() {
+            return plates == STOCK && trim == STOCK && glow == STOCK;
+        }
+
+        public Coat to(int nx, int ny, int nz) {
+            return new Coat(nx, ny, nz, plates, trim, glow);
+        }
+    }
+
+    /** What a module is painted, all three settled: the section's own where it has one, else the ship's, else what comes with it. */
+    public record Colours(int plates, int trim, int glow) {}
 
     /**
      * A module in its cell.
@@ -86,6 +117,25 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         belt = belted(belt, modules.stream().anyMatch(m -> Modules.base(m.id()).equals(WARD)));
         hullPaint = hullPaint < 0 ? STOCK : hullPaint & 0xFFFFFF;
         trimPaint = trimPaint < 0 ? STOCK : trimPaint & 0xFFFFFF;
+        glowPaint = glowPaint < 0 ? STOCK : glowPaint & 0xFFFFFF;
+        coats = tidy(coats, modules);
+    }
+
+    /** A ship painted with two colours, as every ship was before glow and sections. */
+    public ShipLayout(String name, List<Placed> modules, List<ShipPart> belt, int hullPaint, int trimPaint) {
+        this(name, modules, belt, hullPaint, trimPaint, STOCK, List.of());
+    }
+
+    /** One coat for each cell that has a module, the last given winning, none that change nothing, in cell order. */
+    private static List<Coat> tidy(List<Coat> coats, List<Placed> modules) {
+        if (coats == null || coats.isEmpty()) return List.of();
+        java.util.Map<Integer, Coat> by = new java.util.TreeMap<>();
+        for (Coat c : coats) {
+            if (c.plain() || modules.stream().noneMatch(m -> m.at(c.x(), c.y(), c.z()))) continue;
+            by.put(((c.y() + 1) * 16 + c.z() + 1) * 16 + c.x() + 1, c);
+        }
+        List<Coat> out = new ArrayList<>(by.values());
+        return List.copyOf(out.size() > MAX_COATS ? out.subList(0, MAX_COATS) : out);
     }
 
     private static List<ShipPart> belted(List<ShipPart> belt, boolean ward) {
@@ -111,6 +161,29 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     }
 
     // ---- looking ----------------------------------------------------------------------------------------------
+
+    /** The section's own paint in this cell, if it has one. */
+    public Optional<Coat> coat(int x, int y, int z) {
+        for (Coat c : coats) if (c.at(x, y, z)) return Optional.of(c);
+        return Optional.empty();
+    }
+
+    /**
+     * What a module is painted, with {@link #STOCK} for what it comes with: white plates, trim in the owner's colour and
+     * glow as the module file has it.
+     */
+    public Colours colours(Placed p) {
+        Optional<Coat> c = coat(p.x(), p.y(), p.z());
+        int plates = c.map(Coat::plates).filter(v -> v != STOCK).orElse(hullPaint);
+        int trim = c.map(Coat::trim).filter(v -> v != STOCK).orElse(trimPaint);
+        int glow = c.map(Coat::glow).filter(v -> v != STOCK).orElse(glowPaint);
+        return new Colours(plates, trim, glow);
+    }
+
+    /** Whether anything is painted beyond the two colours every ship had before: glow, or a section of its own. */
+    public boolean paintedMore() {
+        return glowPaint != STOCK || !coats.isEmpty();
+    }
 
     public Optional<Placed> at(int x, int y, int z) {
         for (Placed p : modules) if (p.at(x, y, z)) return Optional.of(p);
@@ -149,15 +222,68 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     // ---- changing ---------------------------------------------------------------------------------------------
 
     private ShipLayout with(List<Placed> next) {
-        return new ShipLayout(name, next, belt, hullPaint, trimPaint);
+        return withModules(next);
+    }
+
+    /** These modules in place of its own, with its name, belt and paint. A section keeps its paint while a module stands in its cell. */
+    public ShipLayout withModules(List<Placed> next) {
+        return new ShipLayout(name, next, belt, hullPaint, trimPaint, glowPaint, coats);
+    }
+
+    /**
+     * With modules moved: each of {@code from} goes to the same place in {@code to}, and its section's paint goes with it.
+     * Both lists are the same length.
+     */
+    public ShipLayout moved(List<Placed> from, List<Placed> to) {
+        List<Placed> next = new ArrayList<>(modules);
+        next.removeAll(from);
+        next.addAll(to);
+        List<Coat> kept = new ArrayList<>();
+        for (Coat c : coats) if (from.stream().noneMatch(p -> c.at(p.x(), p.y(), p.z()))) kept.add(c);
+        for (int i = 0; i < from.size(); i++) {
+            Placed a = from.get(i), b = to.get(i);
+            coat(a.x(), a.y(), a.z()).ifPresent(c -> kept.add(c.to(b.x(), b.y(), b.z())));
+        }
+        return new ShipLayout(name, next, belt, hullPaint, trimPaint, glowPaint, kept);
     }
 
     public ShipLayout withName(String n) {
-        return new ShipLayout(n, modules, belt, hullPaint, trimPaint);
+        return new ShipLayout(n, modules, belt, hullPaint, trimPaint, glowPaint, coats);
     }
 
+    /** With the ship's plates and trim painted; {@link #STOCK} leaves one as it comes. Glow and sections stay. */
     public ShipLayout withPaint(int hullRgb, int trimRgb) {
-        return new ShipLayout(name, modules, belt, hullRgb, trimRgb);
+        return new ShipLayout(name, modules, belt, hullRgb, trimRgb, glowPaint, coats);
+    }
+
+    /** With all three of the ship's colours. */
+    public ShipLayout withPaint(int hullRgb, int trimRgb, int glowRgb) {
+        return new ShipLayout(name, modules, belt, hullRgb, trimRgb, glowRgb, coats);
+    }
+
+    /**
+     * With these sections painted their own way (a coat that changes nothing takes a section's paint off). Unchanged when
+     * that would make more sections than {@link #MAX_COATS} or a share code longer than {@link #MAX_CODE}.
+     */
+    public ShipLayout withCoats(List<Coat> more) {
+        List<Coat> next = new ArrayList<>(coats);
+        for (Coat c : more) {
+            next.removeIf(o -> o.at(c.x(), c.y(), c.z()));
+            next.add(c);
+        }
+        ShipLayout out = new ShipLayout(name, modules, belt, hullPaint, trimPaint, glowPaint, next);
+        long wanted = next.stream().filter(c -> !c.plain() && modules.stream().anyMatch(m -> m.at(c.x(), c.y(), c.z()))).count();
+        return out.coats.size() < wanted || out.encode().length() > MAX_CODE ? this : out;
+    }
+
+    /** With every section painted as the ship is. */
+    public ShipLayout withoutCoats() {
+        return new ShipLayout(name, modules, belt, hullPaint, trimPaint, glowPaint, List.of());
+    }
+
+    /** The same ship and paint with nothing that only changes its look: what its model is made from. */
+    public ShipLayout unpainted() {
+        return new ShipLayout("", modules, belt, STOCK, STOCK, STOCK, List.of());
     }
 
     /** With {@code p} in its cell; what stood there goes. */
@@ -179,7 +305,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             if (p == null) next.remove(i);
             else next.set(i, p);
         } else if (p != null) next.add(p);
-        return new ShipLayout(name, modules, next, hullPaint, trimPaint);
+        return new ShipLayout(name, modules, next, hullPaint, trimPaint, glowPaint, coats);
     }
 
     /**
@@ -199,10 +325,16 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     /**
      * One line: {@code m1|name|hull paint,trim paint|tool,tool|module=cells;module=cells}. A cell is three digits, across,
      * up and along (9 is the cell before 0, which the bigger classes have), with a fourth when the module is turned or flipped (the turns, plus 4 if flipped).
+     *
+     * <p>A ship with glow paint or a section painted its own way is {@code m2}: the paint has a third colour, and a sixth
+     * field lists the sections, {@code plates,trim,glow=cells;...}, with {@code -} for a colour the section leaves alone.
+     * Every other ship is still written as {@code m1}, so codes from before read and look the same.
      */
     public String encode() {
-        StringBuilder b = new StringBuilder("m1|").append(name).append('|').append(hex(hullPaint)).append(',').append(hex(trimPaint)).append('|')
-                .append(String.join(",", belt.stream().map(p -> p.id).toList())).append('|');
+        boolean two = paintedMore();
+        StringBuilder b = new StringBuilder(two ? "m2|" : "m1|").append(name).append('|').append(hex(hullPaint)).append(',').append(hex(trimPaint));
+        if (two) b.append(',').append(hex(glowPaint));
+        b.append('|').append(String.join(",", belt.stream().map(p -> p.id).toList())).append('|');
         Set<String> done = new java.util.LinkedHashSet<>();
         for (Placed p : modules) done.add(p.id());
         String gap = "";
@@ -218,6 +350,21 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             }
             gap = ";";
         }
+        if (two) {
+            b.append('|');
+            java.util.Map<String, List<Coat>> byPaint = new java.util.LinkedHashMap<>();
+            for (Coat c : coats) byPaint.computeIfAbsent(hex(c.plates()) + "," + hex(c.trim()) + "," + hex(c.glow()), k -> new ArrayList<>()).add(c);
+            String semi = "";
+            for (var e : byPaint.entrySet()) {
+                b.append(semi).append(e.getKey()).append('=');
+                String comma = "";
+                for (Coat c : e.getValue()) {
+                    b.append(comma).append(digit(c.x())).append(digit(c.y())).append(digit(c.z()));
+                    comma = ",";
+                }
+                semi = ";";
+            }
+        }
         return b.toString();
     }
 
@@ -229,13 +376,14 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         if (s == null) return Optional.empty();
         s = s.strip();
         if (s.length() > MAX_CODE) return Optional.empty();
-        if (!s.startsWith("m1|")) return ShipDesign.decode(s).map(ShipLayout::from);
+        boolean two = s.startsWith("m2|");
+        if (!two && !s.startsWith("m1|")) return ShipDesign.decode(s).map(ShipLayout::from);
         String[] f = s.split("\\|", -1);
-        if (f.length != 5) return Optional.empty();
+        if (f.length != (two ? 6 : 5)) return Optional.empty();
         String[] c = f[2].split(",", -1);
-        if (c.length != 2) return Optional.empty();
-        Optional<Integer> hp = ShipDesign.unhex(c[0]), tp = ShipDesign.unhex(c[1]);
-        if (hp.isEmpty() || tp.isEmpty()) return Optional.empty();
+        if (c.length != (two ? 3 : 2)) return Optional.empty();
+        Optional<Integer> hp = ShipDesign.unhex(c[0]), tp = ShipDesign.unhex(c[1]), gp = two ? ShipDesign.unhex(c[2]) : Optional.of(STOCK);
+        if (hp.isEmpty() || tp.isEmpty() || gp.isEmpty()) return Optional.empty();
         List<ShipPart> belt = new ArrayList<>();
         if (!f[3].isEmpty()) for (String id : f[3].split(",", -1)) {
             Optional<ShipPart> p = ShipPart.byId(id).filter(x -> x.slot == ShipPart.Slot.BELT);
@@ -254,7 +402,23 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
                 modules.add(new Placed(group.substring(0, eq), number(cell.charAt(0)), number(cell.charAt(1)), number(cell.charAt(2)), way & 3, way >= 4));
             }
         }
-        return Optional.of(new ShipLayout(f[1], modules, belt, hp.get(), tp.get()));
+        List<Coat> coats = new ArrayList<>();
+        if (two && !f[5].isEmpty()) {
+            Set<String> painted = new HashSet<>();
+            for (String group : f[5].split(";", -1)) {
+                int eq = group.indexOf('=');
+                if (eq <= 0) return Optional.empty();
+                String[] k = group.substring(0, eq).split(",", -1);
+                if (k.length != 3) return Optional.empty();
+                Optional<Integer> cp = ShipDesign.unhex(k[0]), ct = ShipDesign.unhex(k[1]), cg = ShipDesign.unhex(k[2]);
+                if (cp.isEmpty() || ct.isEmpty() || cg.isEmpty()) return Optional.empty();
+                for (String cell : group.substring(eq + 1).split(",", -1)) {
+                    if (!cell.matches("[0-9]{3}") || !painted.add(cell) || coats.size() >= MAX_COATS) return Optional.empty();
+                    coats.add(new Coat(number(cell.charAt(0)), number(cell.charAt(1)), number(cell.charAt(2)), cp.get(), ct.get(), cg.get()));
+                }
+            }
+        }
+        return Optional.of(new ShipLayout(f[1], modules, belt, hp.get(), tp.get(), gp.get(), coats));
     }
 
     private static int digit(int at) {

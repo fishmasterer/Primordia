@@ -259,8 +259,40 @@ public final class PlanetNatives {
     /** Its colours: the planet's species share out {@link Coats}, each one that shows up on the ground it lives on. */
     static Paint coat(PlanetRecipe planet, Native who) {
         List<Native> all = of(planet);
+        // One that no longer lives here (a find's) has a coat of its own, from no share of the living's.
+        if (!all.contains(who)) return Coats.deal(planet.seed() ^ who.index() * 0x9E3779B97F4A7C15L, List.of(GroundTints.of(ground(planet, who.home())))).get(0);
         List<Integer> grounds = all.stream().map(n -> GroundTints.of(ground(planet, n.home()))).toList();
         return Coats.deal(planet.seed(), grounds).get(all.indexOf(who));
+    }
+
+    // ---- a planet's people ------------------------------------------------------------------------------------
+
+    /** The bodies with hands to hold tools, for a planet's people (docs/generated-planets.md, "Character"). */
+    public static final List<String> HANDS = List.of("ape", "monkey", "rearer");
+
+    /**
+     * The body a planet's people wear: one with hands that suits its gravity and that no wild species there has, where
+     * there is one, and one with hands whatever else.
+     */
+    public static String peopleBody(PlanetRecipe planet, long seed) {
+        Set<String> wild = new java.util.HashSet<>();
+        for (Native n : of(planet)) wild.add(n.plan());
+        List<String> fit = new ArrayList<>();
+        for (AlienBody b : AlienBody.ALL)
+            if (HANDS.contains(b.name()) && (planet.gravity() >= LIGHT || b.kin().light()) && (planet.gravity() <= HEAVY || b.kin().heavy())) fit.add(b.name());
+        List<String> fresh = fit.stream().filter(p -> !wild.contains(p)).toList();
+        List<String> from = !fresh.isEmpty() ? fresh : !fit.isEmpty() ? fit : HANDS;
+        return from.get((int) Math.floorMod(seed, (long) from.size()));
+    }
+
+    /** A coat for a planet's people, as an index into {@link Coats#ALL}: one no wild species there wears, where there is one. */
+    public static int peopleCoat(PlanetRecipe planet, long seed) {
+        List<Native> all = of(planet);
+        Set<Paint> worn = new java.util.HashSet<>(Coats.deal(planet.seed(), all.stream().map(n -> GroundTints.of(ground(planet, n.home()))).toList()));
+        List<Integer> free = new ArrayList<>();
+        for (int i = 0; i < Coats.ALL.size(); i++) if (!worn.contains(Coats.ALL.get(i))) free.add(i);
+        if (free.isEmpty()) for (int i = 0; i < Coats.ALL.size(); i++) free.add(i);
+        return free.get((int) Math.floorMod(seed >>> 7, (long) free.size()));
     }
 
     private static String ground(PlanetRecipe planet, int home) {

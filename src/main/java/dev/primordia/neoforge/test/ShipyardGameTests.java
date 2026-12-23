@@ -73,6 +73,10 @@ public final class ShipyardGameTests {
         final ShipEntity ship;
 
         Yard(GameTestHelper helper) {
+            this(helper, ShipLayout.starter(Hull.DART));
+        }
+
+        Yard(GameTestHelper helper, ShipLayout design) {
             this.helper = helper;
             level = helper.getLevel();
             p = TestPlayers.mock(helper);
@@ -83,7 +87,7 @@ public final class ShipyardGameTests {
             p.setGameMode(GameType.SURVIVAL);
             pad = helper.absolutePos(new BlockPos(3, 1, 3));
             Voyage.forTestsSetPad(level, town.id(), pad);
-            ship = ShipTools.forTestsShip(p, level, pad.above(), ShipLayout.starter(Hull.DART));
+            ship = ShipTools.forTestsShip(p, level, pad.above(), design);
             ship.setNoGravity(true);
             p.teleportTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5);
             p.getInventory().clearContent();
@@ -149,6 +153,181 @@ public final class ShipyardGameTests {
         } finally {
             if (!on) y.cleanUp();
         }
+    }
+
+    /** A ship with no hull left: what it can't do, what can't be done to it, and the ways it is made whole. */
+    @GameTest(template = "floor", batch = "shipyard_crippled", timeoutTicks = 200, skyAccess = true)
+    public static void aBeatenShipIsCrippledUntilADockMendsIt(GameTestHelper helper) {
+        Yard y = new Yard(helper, ShipLayout.starter(Hull.DART).with(ShipPart.PULSE_CANNON).with(ShipPart.REPAIR_PACK));
+        ServerPlayer p = y.p, stranger = TestPlayers.mock(helper);
+        boolean on = false;
+        try {
+            ShipEntity s = y.ship;
+            var d = Voyage.Data.get(p.server);
+            d.putShip(d.ship(p.getUUID()).orElseThrow().withEnergy(3));
+            double fast = s.fullSpeed(false);
+            s.bay().setItem(0, new ItemStack(Items.DIAMOND, 5));
+            s.setPos(s.getX() + 60, s.getY() + 40, s.getZ());
+            helper.assertTrue(p.startRiding(s, true), "Aboard");
+
+            // The Repair pack mends a quarter, but nothing on a ship that is whole.
+            int pack = s.design().belt().indexOf(ShipPart.REPAIR_PACK), gun = s.design().belt().indexOf(ShipPart.PULSE_CANNON), full = ShipTools.energy(s);
+            ShipTools.press(p, pack, false);
+            helper.assertTrue(ShipTools.energy(s) == full, "Nothing to patch, nothing spent");
+            s.setHealth(s.getMaxHealth() * 0.5f);
+            ShipTools.press(p, pack, false);
+            helper.assertTrue(Math.abs(s.getHealth() - s.getMaxHealth() * 0.75f) < 0.01 && ShipTools.energy(s) == full - 90, "A quarter for a unit: " + s.getHealth());
+            ShipTools.forTestsReady(s);
+
+            helper.assertTrue(s.hurt(y.level.damageSources().playerAttack(stranger), 100000), "Shot down");
+            helper.assertTrue(s.isAlive() && s.crippled() && p.getVehicle() == s && s.bay().getItem(0).getCount() == 5, "Crippled, with its pilot and its cargo");
+            helper.assertTrue(d.ship(p.getUUID()).orElseThrow().crippled(), "Its record knows");
+            helper.assertTrue(!s.hurt(y.level.damageSources().playerAttack(stranger), 100) && s.crippled() && !s.canBeSeenAsEnemy(), "Nothing more happens to it");
+            helper.assertTrue(Voyage.forTestsBoardRefusal(stranger, s).isPresent(), "A stranger can't board it");
+            helper.assertTrue(Math.abs(s.fullSpeed(false) - 0.4 * fast) < 1e-6, "It limps: " + s.fullSpeed(false) + " of " + fast);
+            int had = ShipTools.energy(s);
+            ShipTools.press(p, gun, true);
+            ShipTools.press(p, pack, false);
+            helper.assertTrue(ShipTools.energy(s) == had && s.getHealth() < 2, "No gun fires and no pack helps");
+            Voyage.forTestsSecond(y.level, s);
+            helper.assertTrue(s.getHealth() < 2, "Nothing mends it out here");
+
+            // A tow: called off, asked for again, and there after a minute with everyone aboard.
+            dev.primordia.neoforge.voyage.ShipPowers.use(p);
+            dev.primordia.neoforge.voyage.ShipPowers.use(p);
+            for (int i = 0; i < 61; i++) Voyage.forTestsSecond(y.level, s);
+            helper.assertTrue(s.isAlive() && s.distanceToSqr(y.pad.getCenter()) > 40 * 40, "Called off, it stays");
+            dev.primordia.neoforge.voyage.ShipPowers.use(p);
+            for (int i = 0; i < 60; i++) Voyage.forTestsSecond(y.level, s);
+            ShipEntity home = Voyage.forTestsBody(p).orElseThrow();
+            helper.assertTrue(home != s && home.crippled() && home.getHealth() < 2 && home.distanceToSqr(y.pad.getCenter()) < 26 * 26, "On the deck, as crippled as before: " + home.position());
+            helper.assertTrue(home.bay().getItem(0).getCount() == 5, "With its cargo");
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(p.getVehicle() == home, "And its pilot")).thenExecute(() -> {
+                try {
+                    mended(helper, y, p, home, fast);
+                } finally {
+                    p.stopRiding();
+                    home.bay().clearContent();
+                    home.discard();
+                    y.cleanUp();
+                }
+            }).thenSucceed();
+            on = true;
+        } finally {
+            if (!on) y.cleanUp();
+        }
+    }
+
+    private static void mended(GameTestHelper helper, Yard y, ServerPlayer p, ShipEntity s, double fast) {
+        s.setHealth(1); // the deck has been mending it while the pilot got on
+        for (int i = 0; i < 11; i++) Voyage.forTestsSecond(y.level, s);
+        helper.assertTrue(s.crippled(), "A fifth isn't enough: " + s.getHealth() + " of " + s.getMaxHealth());
+        for (int i = 0; i < 3; i++) Voyage.forTestsSecond(y.level, s);
+        helper.assertTrue(!s.crippled() && !Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().crippled(), "A quarter is: " + s.getHealth());
+        helper.assertTrue(Math.abs(s.fullSpeed(false) - fast) < 1e-6, "At full speed");
+        s.hurt(y.level.damageSources().generic(), 100000);
+        dev.primordia.neoforge.voyage.ShipPowers.use(p);
+        for (int i = 0; i < 61; i++) Voyage.forTestsSecond(y.level, s);
+        helper.assertTrue(Voyage.forTestsBody(p).orElseThrow() == s, "One tow a day");
+        // Under the world it is brought home all the same.
+        s.setPos(s.getX(), y.level.getMinBuildHeight() - 20, s.getZ());
+        Voyage.forTestsSecond(y.level, s);
+        ShipEntity up = Voyage.forTestsBody(p).orElseThrow();
+        helper.assertTrue(up != s && up.distanceToSqr(y.pad.getCenter()) < 26 * 26, "Out of the void: " + up.position());
+        // In the hangar and out again it is as it was.
+        var r = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow();
+        helper.assertTrue(r.towed() >= 0 && Voyage.forTestsReload(p.server).ship(p.getUUID()).orElseThrow().equals(r), "All of it is saved: " + r);
+    }
+
+    /** The consoles know a player's own places, and the scanner adds the camps round the ship. */
+    @GameTest(template = "floor", batch = "shipyard_places", timeoutTicks = 100, skyAccess = true)
+    public static void theScannerPutsPlacesOnTheConsoles(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        try {
+            var kinds = new java.util.ArrayList<dev.primordia.core.voyage.ship.Places.Kind>();
+            dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).forEach(x -> kinds.add(x.kind()));
+            helper.assertTrue(kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.PAD) && kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.TOWN)
+                    && !kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.CAMP), "Its own places, and no camp nobody has found: " + kinds);
+            BlockPos at = y.pad.offset(200, 0, 0);
+            dev.primordia.neoforge.tribe.RivalSavedData.get(y.p.server).put(new dev.primordia.core.tribe.RivalTribe(UUID.randomUUID(), y.tribe.id(), 0, "Rookers", 5, UUID.randomUUID(),
+                    dev.primordia.core.progress.Diet.HERBIVORE, 0xFFFFFF, new Tribe.Totem(y.level.dimension().location().toString(), at.getX(), at.getY(), at.getZ()), 3, 3, 10, true, 0, 0, null, null, null, null));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).stream().noneMatch(x -> x.name().equals("Rookers")), "Not before a scan");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) > 0, "The scanner finds it");
+            var all = dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship);
+            helper.assertTrue(all.stream().anyMatch(x -> x.name().equals("Rookers")) && dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) == 0, "And it stays, found once: " + all);
+        } finally {
+            dev.primordia.neoforge.tribe.Rivals.forget(y.p.server, y.tribe.id());
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A parked ship can't be hurt by another player while nobody of its owner's town is online, and can once somebody is. */
+    @GameTest(template = "floor", batch = "shipyard_crippled_away", timeoutTicks = 100, skyAccess = true)
+    public static void anEmptyShipIsSafeWhileItsTownIsAway(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        try {
+            ShipEntity s = y.ship;
+            var hit = y.level.damageSources().playerAttack(stranger);
+            float full = s.getHealth();
+            var tag = s.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putUUID("Owner", UUID.randomUUID()); // someone who isn't there
+            s.load(tag);
+            helper.assertTrue(!s.hurt(hit, 1000) && s.getHealth() == full && !s.crippled(), "Nobody is there to answer");
+            tag.putUUID("Owner", y.p.getUUID());
+            s.load(tag);
+            helper.assertTrue(s.hurt(hit, 1000) && s.crippled(), "Its owner is");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** An ally's post mends for nothing, one that only trades for pay, and one at war not at all. */
+    @GameTest(template = "floor", batch = "shipyard_crippled_post", timeoutTicks = 100, skyAccess = true)
+    public static void anEmpiresPostMendsForPay(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        ServerPlayer p = y.p;
+        String planet = "primordia:hush";
+        BlockPos post = y.pad.offset(40, 0, 0);
+        try {
+            String empire = dev.primordia.neoforge.voyage.Empires.postEmpire(p.server, planet).orElseThrow();
+            dev.primordia.neoforge.voyage.Empires.forTestsPost(y.level, planet, post);
+            y.ship.setPos(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5);
+            p.teleportTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 2.5);
+            y.ship.hurt(y.level.damageSources().generic(), 100000);
+
+            stand(p, y, empire, 80, dev.primordia.core.faction.Stance.ALLIED);
+            Voyage.forTestsSecond(y.level, y.ship);
+            helper.assertTrue(y.ship.getHealth() > 1.5, "An ally mends it for nothing");
+            y.ship.setHealth(1);
+
+            stand(p, y, empire, 10, dev.primordia.core.faction.Stance.WAR);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, planet, "mend", "", false), "Not at war");
+            stand(p, y, empire, 60, dev.primordia.core.faction.Stance.NEUTRAL);
+            Voyage.forTestsSecond(y.level, y.ship);
+            helper.assertTrue(y.ship.getHealth() == 1, "A post that only trades does nothing unasked");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, planet, "mend", "", false), "Nor for nothing");
+            int price = dev.primordia.core.voyage.ship.Yards.mendPrice(y.ship.design(), 1);
+            dev.primordia.neoforge.money.Money.earn(p, price, "debug");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, planet, "mend", "", false) && dev.primordia.neoforge.money.Money.balance(p) == 0, "Paid, by what is missing: " + price);
+            for (int i = 0; i < 51; i++) Voyage.forTestsSecond(y.level, y.ship);
+            helper.assertTrue(!y.ship.crippled() && y.ship.getHealth() == y.ship.getMaxHealth(), "All of it: " + y.ship.getHealth());
+            y.ship.setHealth(5);
+            Voyage.forTestsSecond(y.level, y.ship);
+            helper.assertTrue(y.ship.getHealth() == 5, "The next time costs again");
+        } finally {
+            dev.primordia.neoforge.voyage.Empires.forTestsRemovePost(y.level, planet, post);
+            dev.primordia.neoforge.money.Money.forget(p.server, p.getUUID(), y.town.id());
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static void stand(ServerPlayer p, Yard y, String empire, int meter, dev.primordia.core.faction.Stance stance) {
+        dev.primordia.neoforge.faction.Relations.restore(p.server, dev.primordia.core.faction.Side.town(y.town.id()), dev.primordia.core.voyage.Empire.side(empire),
+                new dev.primordia.core.faction.Relation(meter, stance, 0, 0, 0));
     }
 
     private static void handed(GameTestHelper helper, Yard y, ServerPlayer p, ShipEntity s, BlockPos panel) {
@@ -271,6 +450,13 @@ public final class ShipyardGameTests {
             TownGameTests.give(y.p, cost);
             helper.assertTrue(y.refit(to) && y.p.getInventory().isEmpty(), "Paid");
             helper.assertTrue(y.refit(to.withPaint(0x102030, 0xFFD65A).withName("Repainted")) && y.p.getInventory().isEmpty(), "Paint and a name are free");
+            // A section painted its own way, and glow: free, and the ship keeps them.
+            Placed nose = y.ship.design().of(ModuleKind.COCKPIT).get(0);
+            ShipLayout coated = y.ship.design().withPaint(0x102030, 0xFFD65A, 0x40C0FF)
+                    .withCoats(List.of(new ShipLayout.Coat(nose.x(), nose.y(), nose.z(), 0xB02A22, -1, -1)));
+            helper.assertTrue(y.refit(coated) && y.p.getInventory().isEmpty(), "Sections and glow are free");
+            helper.assertTrue(y.ship.design().equals(coated) && Voyage.Data.get(y.p.server).ship(y.p.getUUID()).orElseThrow().design().equals(coated),
+                    "The body and the record keep the sections: " + y.ship.design().encode());
             helper.assertTrue(y.refit(dart) && y.has(cost), "All of it back: " + cost);
             y.p.getInventory().clearContent();
             // A full inventory: what has no room falls at the pilot's feet, and nothing is lost.
@@ -338,12 +524,12 @@ public final class ShipyardGameTests {
         ShipLayout expected = ShipLayout.from(ShipDesign.decode("s3|Long walk|ark|far_drive|long_tank|deep_hold|plating,fuel_scoop|seeker,ward_shield,lift_beam|2e3440,d8a23a").orElseThrow());
         helper.assertTrue(ark.design().equals(expected) && ark.design().name().equals("Long walk"), "The Ark, as modules");
         helper.assertTrue(ark.design().belt().equals(List.of(ShipPart.SEEKER, ShipPart.WARD_SHIELD, ShipPart.LIFT_BEAM)), "Its belt in the same order");
-        helper.assertTrue(ark.energy() == 5 && ark.charge() == 45 && ark.generation() == 7 && !ark.wrecked(), "Its energy to the hundredth, and its body");
+        helper.assertTrue(ark.energy() == 5 && ark.charge() == 45 && ark.generation() == 7 && !ark.crippled(), "Its energy to the hundredth, and its body");
         helper.assertTrue(d.specimens(owner).size() == 1 && d.specimens(owner).get(0).name().equals("Pig"), "The pig is still aboard");
         ShipStats s = ark.stats();
         helper.assertTrue(s.seats() == 6 && s.cargo() == 36 && s.hull() == 150 && s.tank() == 6 && s.speed() == 13 - 2 - 2 - 1 && s.ring() == 2, "The numbers it had: " + s);
         var scout = d.ship(net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{21, 22, 23, 24})).orElseThrow();
-        helper.assertTrue(scout.wrecked() && scout.stats().seats() == 4 && scout.stats().speed() == 26, "A wrecked Dart waits at its pad: " + scout.stats());
+        helper.assertTrue(scout.crippled() && scout.owed().isEmpty() && scout.stats().seats() == 4 && scout.stats().speed() == 26, "A wrecked Dart is a crippled one: " + scout.stats());
         helper.assertTrue(d.ship(net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{31, 32, 33, 34})).orElseThrow().design().equals(ShipLayout.starter(Hull.HAULER)),
                 "One with no design is its hull's starter");
 
@@ -462,6 +648,15 @@ public final class ShipyardGameTests {
             helper.assertTrue(fresh.toString().contains("far_drive"), "The Far drive is new: " + fresh);
             Voyage.forTestsLearn(y.p, "looked:far_drive");
             helper.assertTrue(!Voyage.forTestsLearnt(y.p).getList("New", 8).toString().contains("\"far_drive\""), "Until it was looked at");
+
+            // Eight palettes kept with the player's ships; nonsense keeps nothing.
+            Voyage.forTestsLearn(y.p, "palette:2=203040,-,40c0ff");
+            Voyage.forTestsLearn(y.p, "palette:9=203040,-,-");
+            Voyage.forTestsLearn(y.p, "palette:4=zz,-,-");
+            var pals = Voyage.forTestsLearnt(y.p).getList("Palettes", 8);
+            helper.assertTrue(pals.size() == 8 && pals.getString(2).equals("203040,-,40c0ff") && pals.stream().filter(t -> !t.getAsString().isEmpty()).count() == 1, "One palette kept: " + pals);
+            Voyage.forTestsLearn(y.p, "palette:2=");
+            helper.assertTrue(Voyage.forTestsLearnt(y.p).getList("Palettes", 8).getString(2).isEmpty(), "And emptied again");
         } finally {
             y.cleanUp();
         }

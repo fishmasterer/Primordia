@@ -279,9 +279,10 @@ public final class SpaceJobGameTests {
             helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), EMPIRE).get(0) == 1 && !Empires.act(r.p, place(server), "job", "0", false),
                     "The climate there is the first step: " + Jobs.forTestsProgress(r.p, r.town.id(), EMPIRE).get(0));
             int money = Money.balance(r.p);
+            int pay = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).pay(); // as the empire offers it: a stingy one pays less
             Climates.forTestsLevel(server, id, 3);
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "With the life to hold it, Living: handed in");
-            helper.assertTrue(Money.balance(r.p) == money + 40, "Paid");
+            helper.assertTrue(Money.balance(r.p) == money + pay, "Paid");
             helper.succeed();
         } finally {
             Climates.forTestsForget(server, id);
@@ -316,8 +317,9 @@ public final class SpaceJobGameTests {
             var open = Jobs.forTestsOpen(server, r.town.id(), EMPIRE);
             helper.assertTrue(open.get(0).done() == 1, "Set down on the planet named: " + open);
             int money = Money.balance(r.p);
+            int pay = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).pay(); // as the empire offers it: a stingy one pays less
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
-            helper.assertTrue(Money.balance(r.p) == money + 20, "Paid");
+            helper.assertTrue(Money.balance(r.p) == money + pay, "Paid");
             moon.getEntitiesOfClass(Cow.class, r.ship.getBoundingBox().inflate(64)).forEach(Cow::discard);
             helper.succeed();
         } finally {
@@ -345,7 +347,8 @@ public final class SpaceJobGameTests {
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 4, "Dropped there, four are taken");
             helper.assertTrue(r.p.getInventory().countItem(Items.OAK_SAPLING) == 2, "The rest come back: " + r.p.getInventory().countItem(Items.OAK_SAPLING));
             int money = Money.balance(r.p);
-            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 18, "Handed in and paid");
+            int pay = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).pay(); // as the empire offers it: a stingy one pays less
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + pay, "Handed in and paid");
 
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BRING, "spice|moonsalt|" + id + "|primordia:hush", SpiceRules.LOT, 11, 5));
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
@@ -385,8 +388,9 @@ public final class SpaceJobGameTests {
             Escorts.forTestsSecond(r.p);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && convoy.isRemoved(), "Safe there, and it goes on its way");
             int money = Money.balance(r.p);
+            int pay = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).pay(); // as the empire offers it: a stingy one pays less
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
-            helper.assertTrue(Money.balance(r.p) == money + 24, "Paid");
+            helper.assertTrue(Money.balance(r.p) == money + pay, "Paid");
             helper.succeed();
         } finally {
             forget(r);

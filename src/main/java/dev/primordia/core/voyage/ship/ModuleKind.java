@@ -27,6 +27,14 @@ public enum ModuleKind {
         this.single = single;
     }
 
+    /** Whether it has an inside: what the hull is drawn round. */
+    public boolean room() {
+        return switch (this) {
+            case COCKPIT, CABIN, BAY_DOOR, HOLD, PEN, STATION, COLLAR -> true;
+            default -> false;
+        };
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

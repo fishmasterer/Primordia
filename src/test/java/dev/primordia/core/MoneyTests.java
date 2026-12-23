@@ -156,13 +156,13 @@ public final class MoneyTests {
         return b.purses().values().stream().mapToLong(Purse::balance).sum() + b.funds().values().stream().mapToLong(TownFund::balance).sum();
     }
 
-    /** Every ship of every maker: what is bought can't be taken apart for its items, before or after a wreck. */
+    /** Every ship of every maker: what is bought can't be taken apart for its items. */
     static void yards() {
         boolean none = true;
         int seen = 0;
         for (String maker : Makers.ids()) for (int seed = 0; seed < 20; seed++) for (ShipLayout l : Yards.offers(seed, "empire" + seed, maker, 0x336699)) {
             ShipRecord r = ShipRecord.fresh(ANN, l).withOwed(ShipCost.of(l));
-            none &= HangarRules.scrap(r).isEmpty() && HangarRules.scrap(r.wreck()).isEmpty();
+            none &= HangarRules.scrap(r).isEmpty();
             seen++;
         }
         check("no ship on sale is worth buying to scrap (" + seen + ")", none && seen > 100);

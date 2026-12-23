@@ -1,0 +1,257 @@
+{
+    DataVersion: 1,
+    Members: [
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1843595374, 1893287931, -1234800492, -1059206393],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684433.5d,
+            Y: -52.0d,
+            Z: 7758764.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1873378335, 1715620973, -1358326366, -2110713528],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684470.5d,
+            Y: -52.0d,
+            Z: 7758801.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1587074577, -75938872, -1932768870, -694274288],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684396.5d,
+            Y: -52.0d,
+            Z: 7758801.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1128175381, 1394625262, -1395564900, 814048673],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684433.5d,
+            Y: -60.0d,
+            Z: 7758765.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1960414420, 2055487675, -1209997459, 1608325175],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684433.5d,
+            Y: -60.0d,
+            Z: 7758837.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 853440921, 627066251, -1798332494, -783025123],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684432.5d,
+            Y: -60.0d,
+            Z: 7758792.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -1436433711, 713049700, -1855291476, -339959203],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684432.5d,
+            Y: -60.0d,
+            Z: 7758810.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 198822721, 1799834545, -1092178961, 259628860],
+            LastSeen: 3741L,
+            Name: "Chief of Fenvale",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684431.5d,
+            Y: -58.0d,
+            Z: 7758801.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 1858009457, 1905478529, -1166492767, -857082195],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684435.5d,
+            Y: -58.0d,
+            Z: 7758801.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; -688542975, -128368615, -1401566291, -763373234],
+            LastSeen: 3741L,
+            Name: "Mokri",
+            Owner: "settlement:acaca63f-1945-59e9-b34e-e90e184c1c36",
+            State: "LOADED",
+            X: -7684433.5d,
+            Y: -58.0d,
+            Z: 7758803.5d
+        }
+    ],
+    Settlements: [
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1654933498, -1103345379, -2075319640, -1824978652],
+            Leader: [I; 1715325190, 398608566, -1953583683, -1466756236],
+            Name: "Slipway",
+            Species: [I; -1654933498, -1103345379, -2075319640, -1824978652],
+            X: -7697517,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -478183146, 1615286168, -1849898369, 2075596892],
+            Leader: [I; 1206324612, 725305369, -1491493458, -221065715],
+            Name: "Oakmere",
+            Species: [I; -478183146, 1615286168, -1849898369, 2075596892],
+            X: -7697505,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1592391485, -308656636, -1624809768, -1179491411],
+            Leader: [I; 1494618716, 1310476496, -1143363999, 367435266],
+            Name: "Oakmere",
+            Species: [I; 1592391485, -308656636, -1624809768, -1179491411],
+            X: -7697493,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1974213185, 55528674, -2114169504, 1257271120],
+            Leader: [I; 1450910854, 1060651094, -1390298365, 298746188],
+            Name: "Slipway",
+            Species: [I; 1974213185, 55528674, -2114169504, 1257271120],
+            X: -7697481,
+            Y: -59,
+            Z: 7758724
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 107684165, 499532290, -1073771086, 896145164],
+            Leader: [I; -1142685615, 2089044291, -1781093501, 460811173],
+            Name: "test-mock-player Tribe",
+            Species: [I; 107684165, 499532290, -1073771086, 896145164],
+            X: -7697433,
+            Y: -59,
+            Z: 7758750
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1455673384, 478364616, -1781833524, 842706714],
+            Leader: [I; 1210446103, -1567010821, -1837521588, 1576284901],
+            Name: "Oakmere",
+            Species: [I; 1455673384, 478364616, -1781833524, 842706714],
+            X: -7697505,
+            Y: -59,
+            Z: 7758776
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 950304882, 1612270348, -1646799077, 1709843868],
+            Leader: [I; -1202018525, 1836335947, -1851966235, -563405733],
+            Name: "Oakmere",
+            Species: [I; 950304882, 1612270348, -1646799077, 1709843868],
+            X: -7697457,
+            Y: -59,
+            Z: 7758776
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1450585237, 1816872629, -1244184412, 2096768909],
+            Leader: [I; -1198818052, 663766705, -1272641073, -576068058],
+            Name: "Oakmere",
+            Species: [I; 1450585237, 1816872629, -1244184412, 2096768909],
+            X: -7697505,
+            Y: -59,
+            Z: 7758789
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1719032136, -899134061, -1773906362, -588562888],
+            Leader: [I; -986081907, 445533578, -1621233209, -970069037],
+            Name: "Slipway",
+            Species: [I; -1719032136, -899134061, -1773906362, -588562888],
+            X: -7697481,
+            Y: -59,
+            Z: 7758789
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1798536917, -1593753017, -1784310939, -1228596945],
+            Leader: [I; -736197224, -1955446295, -1612820060, 519835180],
+            Name: "Slipway",
+            Species: [I; 1798536917, -1593753017, -1784310939, -1228596945],
+            X: -7697469,
+            Y: -59,
+            Z: 7758789
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -315740463, -160150864, -1533056274, 1780934687],
+            Leader: [I; 1286755162, 2074297076, -1144158050, 1914952916],
+            Name: "Quirkham",
+            Species: [I; -315740463, -160150864, -1533056274, 1780934687],
+            X: -7697433,
+            Y: -59,
+            Z: 7758789
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 642586870, -751745726, -1945868568, -221000472],
+            Leader: [I; -1764920750, 568217169, -1425820600, -1357902729],
+            Name: "Slipway",
+            Species: [I; 642586870, -751745726, -1945868568, -221000472],
+            X: -7697493,
+            Y: -59,
+            Z: 7758802
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1496337533, 1021529918, -1698167722, 2096529265],
+            Leader: [I; 1188779211, 1346718814, -1399750632, -1573812067],
+            Name: "Oakmere",
+            Species: [I; 1496337533, 1021529918, -1698167722, 2096529265],
+            X: -7697481,
+            Y: -59,
+            Z: 7758802
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 2084296379, -1604433368, -1599182097, 297496115],
+            Leader: [I; -386045303, -518240044, -1908746445, -1416491167],
+            Name: "Oakmere",
+            Species: [I; 2084296379, -1604433368, -1599182097, 297496115],
+            X: -7697469,
+            Y: -59,
+            Z: 7758802
+        }
+    ]
+}

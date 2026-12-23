@@ -231,7 +231,7 @@ public final class Voids {
 
     /** Once a minute for each player: Corsairs may find a pilot flying on a planet, away from their beacon. */
     static void corsairMinute(ServerPlayer p) {
-        if (!(p.getVehicle() instanceof ShipEntity ship) || ship.getControllingPassenger() != p) return;
+        if (!(p.getVehicle() instanceof ShipEntity ship) || ship.crippled() || ship.getControllingPassenger() != p) return;
         Optional<Planet> planet = Planets.at(p.level());
         if (planet.isEmpty()) return;
         Random r = random(p.serverLevel());
@@ -366,14 +366,14 @@ public final class Voids {
             if (p == null || !p.isAlive() || p.level() != level() || distanceTo(p) > VoidRules.CORSAIR_LEASH) {
                 p = null;
                 for (ServerPlayer pl : sl.players())
-                    if (pl.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && distanceTo(pl) < VoidRules.CORSAIR_LEASH && !pl.isCreative()) {
+                    if (pl.getVehicle() instanceof ShipEntity s && !s.crippled() && !(s instanceof CorsairEntity) && distanceTo(pl) < VoidRules.CORSAIR_LEASH && !pl.isCreative()) {
                         p = pl;
                         prey = pl.getUUID();
                         break;
                     }
             }
             if (p == null) return null;
-            if (p.getVehicle() instanceof ShipEntity s) return s;
+            if (p.getVehicle() instanceof ShipEntity s) return s.crippled() ? null : s; // it is beaten: they break off
             return p instanceof LivingEntity l && !(p instanceof Player pl && (pl.isCreative() || pl.isSpectator())) ? l : null;
         }
 
@@ -516,8 +516,16 @@ public final class Voids {
 
     // ---- the Survey scanner ------------------------------------------------------------------------------------
 
-    /** The scanner reads one creature near the ship that isn't in the crew member's journal yet. False if there is none. */
+    /**
+     * The scanner puts the places round the ship on its consoles, and reads one creature near it that isn't in the crew member's
+     * journal yet. False if there is neither.
+     */
     static boolean scan(ServerLevel level, ShipEntity ship, ServerPlayer pilot) {
+        int places = Charted.scan(pilot, ship);
+        if (places > 0) {
+            Notify.bar(pilot, Notify.Tone.NEWS, "voyage.tool.scan.places", places);
+            return true;
+        }
         var here = Planets.entryAt(level);
         if (here.isEmpty()) {
             Notify.bar(pilot, Notify.Tone.NOTE, "voyage.life.lens.home");

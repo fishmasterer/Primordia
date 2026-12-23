@@ -65,7 +65,7 @@ public class GalaxyMapScreen extends Screen {
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
-    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, String sick) {
+    private record Dot(int address, double x, double y, Star.Kind kind, String role, String name, String empire, int link, int[] orbits, String by, long day, boolean people, String sick) {
         boolean charted() {
             return !name.isEmpty();
         }
@@ -185,7 +185,7 @@ public class GalaxyMapScreen extends Screen {
         for (Tag t : galaxy.getList("Stars", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
             stars.put(e.getInt("Address"), new Dot(e.getInt("Address"), e.getDouble("X"), e.getDouble("Y"), Star.Kind.byId(e.getString("Kind")), e.getString("Role"),
-                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day"), e.getString("Sick")));
+                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day"), e.getBoolean("People"), e.getString("Sick")));
         }
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
@@ -200,7 +200,7 @@ public class GalaxyMapScreen extends Screen {
         if (hunt >= hunts.size()) hunt = -1;
         dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
-        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, ""));
+        stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0, false, ""));
     }
 
     /**
@@ -406,6 +406,11 @@ public class GalaxyMapScreen extends Screen {
     }
 
     /** Why the picked jump can't happen, as far as the client can tell; null if it can. */
+    /** What a scan says of a planet's finds: how many signals, never what they are. */
+    private static String signals(int n) {
+        return n <= 0 ? "" : " " + Tidepool.tr(n == 1 ? "voyage.chart.scan.signal" : "voyage.chart.scan.signals", n);
+    }
+
     private String refusal(World w) {
         if (w.id.isEmpty()) return !flies() ? "no_world" : star == at ? null : hopRefusal();
         if (w.id.equals(here)) return orbit ? null : "already_there"; // from an orbit, back down is always open
@@ -758,6 +763,9 @@ public class GalaxyMapScreen extends Screen {
         };
     }
 
+    /** The colour of the mark on a star whose people some team has seen. */
+    private static final int PEOPLE_SPARK = 0xFFB040;
+
     private static int alpha(int colour, int a) {
         return colour & 0x00FFFFFF | a << 24;
     }
@@ -823,6 +831,8 @@ public class GalaxyMapScreen extends Screen {
             space.glow(x, y, r * wide, c, 0.75 * bright);
             space.glow(x, y, r * 1.9, c, bright);
             space.glow(x, y, r * 1.4, 0xFFFFFF, bright);
+            // A people seen there: a small warm spark below the star, like a fire seen from far off.
+            if (d.people) space.glow(x + r * 2.2, y + r * 2.2, Math.max(1.1, r * 0.7), PEOPLE_SPARK, bright);
             if (!d.sick.isEmpty()) space.glow(x + r * 2.6, y - r * 2.6, 2.2, SICK, 0.6 + 0.4 * Math.sin(blink * 3)); // a planet there is sick
             if (d.kind == Star.Kind.BINARY && r > 1.6) {
                 space.glow(x + r * 1.9, y - r * 0.9, r * 1.7, 0xF08A6A, bright);
@@ -1045,7 +1055,8 @@ public class GalaxyMapScreen extends Screen {
             String stance = st.getString("Stance").isEmpty() ? "NEUTRAL" : st.getString("Stance");
             String line = teams.contains(h.id()) ? Tidepool.tr("voyage.chart.your_kind") + " · " + starCount(teams.getCompound(h.id()).getInt("Stars"))
                     : (met ? Tidepool.tr("voyage.stance." + stance.toLowerCase(Locale.ROOT)) + " " + st.getInt("Meter") : Tidepool.tr("voyage.chart.not_met"))
-                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait"));
+                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait")
+                    + (st.getString("Quirk").isEmpty() || st.getString("Quirk").equals("none") ? "" : ", " + Tidepool.tr("voyage.quirk." + st.getString("Quirk"))));
             g.drawString(font, Tidepool.fit(font, line, w - 9), x + 9, y, met ? HailScreen.stanceColour(stance) : T.muted(), false);
             y += 11;
         }
@@ -1152,10 +1163,13 @@ public class GalaxyMapScreen extends Screen {
         String why = refusal(world);
         boolean locked = "ring_locked".equals(why) || "kiln_shut".equals(why);
         String about = p == null ? Tidepool.tr("voyage.chart.home_blurb") : world.read()
-                ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "") : p.blurb();
+                ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "")
+                + signals(scan.getCompound(world.id).getInt("Signals")) : p.blurb();
         String kind = world.read() ? scan.getCompound(world.id).getString("Kind") : "";
         if (!kind.isEmpty()) y = wrap(g, kind, x, y, w, T.muted()) + 2;
         y = wrap(g, about, x, y, w, T.text()) + 2;
+        if (world.read()) for (Tag line : scan.getCompound(world.id).getList("Traits", Tag.TAG_STRING))
+            y = wrap(g, traitLine(line.getAsString()), x, y, w, T.muted());
         if (p != null && p.ring() == 0) y = marks(g, x, y);
         if (p != null && (p.ring() > 0 || p.reachable())) {
             y = wrap(g, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, w, T.muted());
@@ -1170,6 +1184,16 @@ public class GalaxyMapScreen extends Screen {
             if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
         }
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why." + why, p == null ? 0 : p.ring()), x, y + 3, w, WARN);
+    }
+
+    /** A line of what a planet is like ({@link dev.primordia.core.galaxy.PlanetTraits}): its phrases joined, the first one whole. */
+    static String traitLine(String keys) {
+        StringBuilder out = new StringBuilder();
+        for (String k : keys.split(",")) {
+            if (out.length() > 0) out.append(", ");
+            out.append(Tidepool.tr((out.length() == 0 ? "planet.trait." : "planet.trait.then.") + k));
+        }
+        return out.toString();
     }
 
     // ---- for development screenshots (DevShots) ----------------------------------------------------------------

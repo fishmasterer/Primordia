@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Kindling;
 import dev.primordia.core.voyage.Philosophy;
+import dev.primordia.core.voyage.Relics;
 import dev.primordia.core.voyage.TerraRules;
 
 import java.nio.file.Files;
@@ -23,6 +24,9 @@ public final class ParityTests {
         kindlingRaises();
         forgeSpeech();
         kindlingPools();
+        relicPlacement();
+        relicSets();
+        relicLang();
         System.out.println("Parity tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -106,6 +110,66 @@ public final class ParityTests {
         check("and the new town draws on the old pool", pools.of(new java.util.UUID(0, 7), Optional.of(townTwo)).equals(Optional.of(pool)));
         check("the townmate who stayed keeps it once they have drawn", !pools.light(b, Optional.of(townOne), new java.util.UUID(9, 3)));
         check("all of it is still one pool of 42, 10 used", pools.used.size() == 1 && Kindling.left(pools.used(pool)) == 32);
+    }
+
+    // ---- C2 ----------------------------------------------------------------------------------------------------
+
+    static void relicPlacement() {
+        check("ten sets of five", Relics.Set.values().length == 10 && Relics.all().size() == 50 && new java.util.HashSet<>(Relics.all()).size() == 50);
+        var a = Relics.on(42, "primordia:planet_3_1", 4, false, true, 1000);
+        check("the same world has the same relics", a.equals(Relics.on(42, "primordia:planet_3_1", 4, false, true, 1000)));
+        check("another seed, other relics somewhere", java.util.stream.IntStream.range(0, 20).anyMatch(i ->
+                !Relics.on(42, "primordia:planet_" + i, 4, false, true, 1000).equals(Relics.on(43, "primordia:planet_" + i, 4, false, true, 1000))));
+        int sites = 0, held = 0, buried = 0, n = 600;
+        boolean keysUnique = true, inside = true, valid = true;
+        for (int i = 0; i < n; i++) {
+            var on = Relics.on(7, "primordia:planet_" + i, 3, i % 5 == 0, true, 1000);
+            sites += 3;
+            java.util.Set<String> keys = new java.util.HashSet<>();
+            for (var x : on) {
+                keysUnique &= keys.add(x.key());
+                valid &= Relics.valid(x.relic());
+                if (x.where() == Relics.Where.SITE) { held++; inside &= x.index() >= 0 && x.index() < 3; }
+                if (x.where() == Relics.Where.BURIED) { buried++; inside &= Math.abs(x.x()) <= 500 && Math.abs(x.z()) <= 500; }
+            }
+            check("a planet with a Waymark has a relic there", i % 5 != 0 || on.stream().anyMatch(x -> x.where() == Relics.Where.WAYMARK));
+        }
+        double share = held / (double) sites, buriedShare = buried / (double) n;
+        check("about 40 in 100 sites hold one: " + share, share > 0.33 && share < 0.47);
+        check("about one planet in three has one buried: " + buriedShare, buriedShare > 0.26 && buriedShare < 0.41);
+        check("each spot is its own, inside the charted land, with a real relic", keysUnique && inside && valid);
+        check("a lifeless planet has nothing buried", Relics.on(7, "primordia:planet_9", 0, false, false, 1000).isEmpty());
+    }
+
+    static void relicSets() {
+        java.util.List<String> found = new java.util.ArrayList<>(java.util.List.of("star_maps.1", "star_maps.2", "star_maps.3", "star_maps.4", "gloam_parts.1"));
+        check("four of five is not a set", Relics.finished(found).isEmpty() && Relics.count(Relics.Set.STAR_MAPS, found) == 4);
+        found.add("star_maps.5");
+        check("five of five is", Relics.finished(found).equals(java.util.List.of(Relics.Set.STAR_MAPS)));
+        check("and opens its line of the Forgeheart's", Relics.kilnLines(found).equals(java.util.List.of("relic.star_maps")));
+        check("a set belongs to its relics", Relics.setOf("kiln_ash.3").equals(Optional.of(Relics.Set.KILN_ASH)) && Relics.setOf("nope.1").isEmpty());
+        check("Scholars pay most, for a gift and a sale", Relics.giftWorth("scholar") > Relics.giftWorth("trader") && Relics.price("scholar") > Relics.price("trader"));
+        check("the licence sets name real makers", java.util.Arrays.stream(Relics.Set.values()).filter(s -> s.reward == Relics.Reward.LICENCE)
+                .allMatch(s -> dev.primordia.core.voyage.ship.Makers.BUNDLED.contains(s.gives)));
+    }
+
+    static void relicLang() {
+        String lang;
+        try {
+            lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String r : Relics.all()) for (String k : java.util.List.of("primordia.relic." + r, "primordia.relic." + r + ".text"))
+            if (!lang.contains("\"" + k + "\"")) missing.add(k);
+        for (Relics.Set s : Relics.Set.values()) {
+            for (String k : java.util.List.of("primordia.relic.set." + s.id(), "primordia.ui.relic.set." + s.id(), "primordia.ui.relic.set." + s.id() + ".gives"))
+                if (!lang.contains("\"" + k + "\"")) missing.add(k);
+            if (s.reward == Relics.Reward.KILN_LINE && !lang.contains("\"primordia.kiln.voice." + s.gives + "\"")) missing.add(s.gives);
+        }
+        check("every relic, set and line is in the lang file: " + missing, missing.isEmpty());
     }
 
     static void check(String what, boolean ok) {
