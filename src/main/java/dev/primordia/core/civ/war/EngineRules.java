@@ -120,6 +120,11 @@ public final class EngineRules {
         public boolean onGatehouse() {
             return kind != Kind.WALL_CATAPULT && (dx == 0 || dz == 0 || kind == Kind.FIRE_POTS);
         }
+
+        /** On the harbour's docks, outside the wall. */
+        public boolean onDocks() {
+            return Math.max(Math.abs(dx), Math.abs(dz)) > CityGrid.WALL;
+        }
     }
 
     /** How far inside the wall ring a wall catapult stands, how far along from its gate, and how far aside pots hang. */
@@ -154,6 +159,17 @@ public final class EngineRules {
         for (int i = 0; i < count(Kind.FIRE_POTS, size, trait); i++) {
             SiegeRules.Gate g = gates.get(i);
             out.add(new Place(Kind.FIRE_POTS, g, g.dx * r + (g.dx == 0 ? POTS_ASIDE : 0), g.dz * r + (g.dz == 0 ? POTS_ASIDE : 0)));
+        }
+        return out;
+    }
+
+    /** The ballistae on a harbour's docks, one either side of the way to its gate. */
+    public static List<Place> docks(HarbourRules.Harbour h) {
+        List<Place> out = new ArrayList<>();
+        int r = CityGrid.WALL + h.docks();
+        for (int i = 0; i < HarbourRules.BALLISTAE; i++) {
+            int side = i % 2 == 0 ? -HarbourRules.ASIDE : HarbourRules.ASIDE;
+            out.add(new Place(Kind.BALLISTA, h.gate(), h.gate().dx * r + (h.gate().dx == 0 ? side : 0), h.gate().dz * r + (h.gate().dz == 0 ? side : 0)));
         }
         return out;
     }
