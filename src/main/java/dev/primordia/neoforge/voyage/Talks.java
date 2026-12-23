@@ -175,7 +175,7 @@ public final class Talks {
         long today = WorldClock.day(server);
         Long warned = d.marks.get(key);
         if (!TalkRules.warns(e, r.stance(), r.meter())) {
-            if (warned != null && r.stance() == Stance.NEUTRAL) { d.marks.remove(key); d.setDirty(); }
+            if (warned != null && r.stance() == Stance.NEUTRAL) { d.marks.remove(key); d.marks.remove(mark("demand", town, empireId)); d.setDirty(); }
             return false;
         }
         if (warned == null) {
@@ -351,11 +351,17 @@ public final class Talks {
                 // Their offer of alliance: yes makes it, with no roll and whatever the town's standing (brief I2).
                 Calls.Call call = Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.ALLIANCE).orElse(null);
                 if (call == null) return false;
-                for (ServerPlayer q : EmpireHails.online(server, town))
-                    waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.ALLIANCE && c.empire().equals(empireId));
+                // The town answers once, for everyone of it, on or not.
+                TownSavedData.get(server).get(town).ifPresent(t -> {
+                    for (UUID m : dev.primordia.neoforge.civ.rival.RivalCities.members(server, t))
+                        waiting(server, m).removeIf(c -> c.kind() == Calls.Kind.ALLIANCE && c.empire().equals(empireId));
+                });
+                waiting(server, p.getUUID()).remove(call);
                 d.setDirty();
                 int before = Empires.relation(server, town, empireId).meter();
-                boolean made = act.equals("offer_yes") && Empires.ask(server, town, empireId, dev.primordia.core.voyage.EmpireRules.Ask.ALLY, p, true).isEmpty();
+                // The offer holds while they still think that well of this town.
+                boolean stands = dev.primordia.core.voyage.mind.EmpireMind.allianceCurve(before) > 0.5;
+                boolean made = act.equals("offer_yes") && stands && Empires.ask(server, town, empireId, dev.primordia.core.voyage.EmpireRules.Ask.ALLY, p, true).isEmpty();
                 int delta = Empires.relation(server, town, empireId).meter() - before;
                 pending.get().put(p.getUUID(), new Reply(empireId, made ? TalkRules.honest(Say.ALLIED, delta) : act.equals("offer_yes") ? Say.REFUSED : Say.OFFER_NO, delta));
                 return act.equals("offer_no") || made;

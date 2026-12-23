@@ -210,20 +210,29 @@ public final class MindGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         Town town = town(helper, p, "Offerton");
         MinecraftServer server = p.server;
-        String id = "primordia:vashti", call = Talks.CALL + id;
+        String id = "primordia:vashti", call = Talks.CALL + id, stranger = "primordia:lumen";
         try {
+            // Not met yet: a welcome, once, and no more until they meet.
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, stranger, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.WELCOME
+                    && Talks.forTestsCalls(p).stream().anyMatch(c -> c.empire().equals(stranger) && c.kind() == Calls.Kind.WELCOME), "A stranger's first word is a welcome");
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, stranger, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.NOTHING, "Given once");
             stand(server, town.id(), id, 20, Stance.NEUTRAL);
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.FRIENDLY, "Liked a little: a friendly call");
             stand(server, town.id(), id, 40, Stance.NEUTRAL);
             helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.OFFER
                     && Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == Calls.Kind.ALLIANCE), "Liked well: an offer of alliance: " + Talks.forTestsCalls(p));
             helper.assertTrue(Empires.act(p, call, "answer", "", true) && Empires.screen(p, call).getCompound("Talk").getBoolean("Offer"), "Answered, the offer stands on the screen");
-            helper.assertTrue(Empires.act(p, call, "offer_yes", "", true), "The town accepts");
-            helper.assertTrue(Empires.relation(server, town.id(), id).stance() == Stance.ALLIED && Talks.forTestsCalls(p).isEmpty(), "And they are allies, at a standing short of what asking needs");
+            stand(server, town.id(), id, 10, Stance.NEUTRAL);
+            helper.assertTrue(!Empires.act(p, call, "offer_yes", "", true) && Empires.relation(server, town.id(), id).stance() == Stance.NEUTRAL, "An offer the town has since soured is not kept");
+            stand(server, town.id(), id, 40, Stance.NEUTRAL);
+            EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.ALLY, 0, town.id());
+            helper.assertTrue(Empires.act(p, call, "offer_yes", "", true), "Offered again, the town accepts");
+            helper.assertTrue(Empires.relation(server, town.id(), id).stance() == Stance.ALLIED && Talks.forTestsCalls(p).stream().noneMatch(c -> c.kind() == Calls.Kind.ALLIANCE), "And they are allies, at a standing short of what asking needs");
         } finally {
             Empires.ask(server, town.id(), id, dev.primordia.core.voyage.EmpireRules.Ask.END_ALLIANCE);
             EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
             stand(server, town.id(), id, 0, Stance.NEUTRAL);
+            stand(server, town.id(), stranger, 0, Stance.NEUTRAL);
         }
         helper.succeed();
     }

@@ -224,6 +224,9 @@ public final class Standing {
     static void peace(MinecraftServer server, UUID town, String empireId) {
         Empire e = Empires.get(empireId).orElse(null);
         if (e == null) return;
+        // A war's warnings and demands end with it: the next war needs fresh ones.
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (d.marks.remove(Talks.mark("demand", town, empireId)) != null | d.marks.remove(Talks.mark("warn", town, empireId)) != null) d.setDirty();
         Memories.Bond b = bond(server, town, empireId);
         Memories.peace(b.memories, EmpireDeeds.WAS_AT_WAR, row(EmpireDeeds.WAS_AT_WAR, e), WorldClock.day(server),
                 nature(e) + b.fitOr0(), dev.primordia.core.faction.RelationRules.PEACE_MIN);

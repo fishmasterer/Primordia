@@ -30,8 +30,8 @@ public final class Calls {
         GIFT(3, Say.CALL_GIFT),
         /** They are close to declaring war. */
         WARNING(4, Say.CALL_WARNING),
-        /** They offer an alliance: answered, it is made, with no roll. */
-        ALLIANCE(5, Say.CALL_ALLIANCE),
+        /** They offer an alliance: answered, it is made, with no roll. A warning from them takes its place. */
+        ALLIANCE(3, Say.CALL_ALLIANCE),
         /** They have asked for peace and paid for it. */
         PEACE(5, Say.CALL_PEACE),
         /** They have declared war. */

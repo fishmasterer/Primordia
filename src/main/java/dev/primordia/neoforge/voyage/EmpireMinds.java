@@ -215,11 +215,12 @@ public final class EmpireMinds {
         if (e == null || EmpireHails.online(server, town).isEmpty()) return TowardTown.Step.NOTHING; // nothing comes to a town with nobody on
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         long today = WorldClock.day(server);
-        var r = Empires.relation(server, town, id);
         boolean met = Relations.ledger(server).known(Side.town(town), Empire.side(id));
+        var r = Relations.get(server, Side.town(town), Empire.side(id)); // not Empires.relation, which would make them met
         String first = Talks.mark("first", town, id), demand = Talks.mark("demand", town, id), warn = Talks.mark("warn", town, id);
-        long since = -1;
-        for (String k : List.of(demand, warn)) if (d.marks.containsKey(k)) since = Math.max(since, today - d.marks.get(k));
+        // Days since the warning, or failing one since the demand; a town that mends things or makes peace is rid of both.
+        Long when = d.marks.containsKey(warn) ? d.marks.get(warn) : d.marks.get(demand);
+        long since = when == null ? -1 : today - when;
         TowardTown.Step step = TowardTown.step(e, c.act(), met, d.marks.containsKey(first), r.stance(), r.meter(), d.marks.containsKey(demand), since);
         boolean done = switch (step) {
             case NOTHING -> false;

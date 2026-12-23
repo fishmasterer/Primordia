@@ -287,11 +287,13 @@ is `TowardTown`:
   war act. Answering it is how they meet.
 - **The alliance act** calls with an **alliance offer** when the alliance curve on its opinion is over one half (a
   meter over 25), and with a plain **friendly** call otherwise. An offer is answered on the call: yes makes the
-  alliance there and then, with no roll and short of the standing asking needs (70).
+  alliance there and then, with no roll and short of the standing asking needs (70), so long as the meter is still over 25. The town answers
+  once for all its members. A warning from the same empire takes the offer's place.
 - **The war act** demands **tribute** once while the meter is above the empire's war line (until deals land, brief H,
   the demand comes as a warning call), and at or under the line declares war, but only if it warned or demanded on an
-  earlier day (the rule `TalkRules.declaresNow` keeps). A town only learns of war from a call; nothing is declared on
-  a town with nobody on.
+  earlier day (the rule `TalkRules.declaresNow` keeps). Mending things or making peace clears both the warning and
+  the demand, so the next war needs fresh ones. A town only learns of war from a call; nothing is declared on a town
+  with nobody on.
 - **Raids** come only once at war: a real raid on one of the town's colonies at that star (`ColonyThreats`), a fight
   if one of the town is in that system and its turrets' affair if not, a quarter of its store at most, once a day,
   never on Peaceful, and never while the town is offline. The raiders wear the empire's body.
