@@ -516,9 +516,34 @@ public final class SaveFormats {
     static CompoundTag campsRememberByKind(CompoundTag in) {
         CompoundTag peoples = in.getCompound("peoples");
         for (String planet : peoples.getAllKeys()) {
-            net.minecraft.nbt.ListTag camps = peoples.getCompound(planet).getList("camps", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            CompoundTag people = peoples.getCompound(planet);
+            // Nobody is uplifting a people yet.
+            if (!people.contains("uplift")) {
+                CompoundTag up = new CompoundTag();
+                up.putString("team", "");
+                up.putLong("day", -1);
+                people.put("uplift", up);
+            }
+            net.minecraft.nbt.ListTag camps = people.getList("camps", net.minecraft.nbt.Tag.TAG_COMPOUND);
             for (net.minecraft.nbt.Tag ct : camps) {
-                if (!(ct instanceof CompoundTag camp) || !camp.contains("teams", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
+                if (!(ct instanceof CompoundTag camp)) continue;
+                // No young counted apart, no harm, and no need yet.
+                if (!camp.contains("life")) {
+                    CompoundTag need = new CompoundTag();
+                    need.putString("kind", "NONE");
+                    need.putLong("since", 0);
+                    need.putInt("other", -1);
+                    need.putString("item", "");
+                    need.putInt("progress", 0);
+                    need.putLong("met_day", -1);
+                    need.put("paid", new net.minecraft.nbt.ListTag());
+                    CompoundTag life = new CompoundTag();
+                    life.putInt("young", 0);
+                    life.putInt("harm", 0);
+                    life.put("need", need);
+                    camp.put("life", life);
+                }
+                if (!camp.contains("teams", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
                 CompoundTag memories = camp.getCompound("teams").getCompound("memories");
                 for (String team : memories.getAllKeys()) {
                     java.util.Map<String, CompoundTag> byKind = new java.util.LinkedHashMap<>();
@@ -531,6 +556,8 @@ public final class SaveFormats {
                             t.putString("kind", k);
                             t.putDouble("value", 0);
                             t.putLong("day", 0);
+                            t.putInt("times", 1);
+                            t.putString("by", "");
                             return t;
                         });
                         into.putDouble("value", into.getDouble("value") + value);
