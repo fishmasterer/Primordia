@@ -1045,7 +1045,18 @@ public class ShipEntity extends LivingEntity {
         return mayGo;
     }
 
-    /** Measures how fast it goes (server). A flown ship is moved by its pilot's messages and has no speed of its own here. */
+    /**
+     * The pilot's game moved it this far (server, from their message). Returns false when that is further than it can fly, even
+     * with what it saved: the move is refused and the ship stays where it was. What the game moves itself is never charged.
+     */
+    public boolean spend(double went) {
+        if (docked() != 0) return true;
+        if (went > mayGo + 0.05) return false;
+        mayGo -= went;
+        return true;
+    }
+
+    /** Measures how fast it goes, and gives back a tick of what it may fly (server). A flown ship is moved by its pilot's messages. */
     private void measure() {
         double full = fullSpeed(Deep.is(level())), top = level().getGameTime() < entityData.get(DATA_BOOST) + 20 ? full * FlightRules.BOOST_TOP : full;
         if (lastAt == null) {
@@ -1055,18 +1066,10 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         double went = position().distanceTo(lastAt);
-        if (getControllingPassenger() instanceof ServerPlayer p && docked() == 0 && went > mayGo + 0.05) {
-            // Further than it can fly, even with what it saved: back to where it was, and the pilot's game is told.
-            setPos(lastAt.x, lastAt.y, lastAt.z);
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket(this));
-            mayGo = FlightRules.refill(mayGo, top);
-            pace *= 0.7;
-            return;
-        }
         lastAt = position();
         pace += (went - pace) * 0.3;
         // It is a moment before the last of a boost has worn off.
-        mayGo = FlightRules.refill(mayGo - went, top);
+        mayGo = FlightRules.refill(mayGo, top);
     }
 
     // ---- on the screens of those who don't fly it --------------------------------------------------------------
