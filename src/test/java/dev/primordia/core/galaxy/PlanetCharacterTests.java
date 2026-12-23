@@ -117,7 +117,7 @@ public final class PlanetCharacterTests {
         Set<Spin> spins = new HashSet<>();
         for (int s = 0; s < stars.size(); s++) for (PlanetRecipe r : rolled.get(s)) {
             var day = r.character().day();
-            if (stars.get(s).kind() == Star.Kind.RED) {
+            if (StarPairs.lightOf(stars.get(s)) == Star.Kind.RED) { // a red star, or a double red dwarf
                 red++;
                 if (day.locked()) {
                     locked++;
@@ -129,7 +129,7 @@ public final class PlanetCharacterTests {
                 lengths.add(day.length());
             }
         }
-        check("only red stars' planets are locked", others);
+        check("only red-lit stars' planets are locked", others);
         check("about half a red star's planets are locked (" + locked + " of " + red + ")", red == 0 || Math.abs(locked - red / 2.0) <= red / 4.0 + 1);
         check("locked worlds stand at dusk, at night or at noon: " + spins, locked == 0 || spins.size() >= 2);
         check("a locked world keeps the home day's length", lockedLength);
