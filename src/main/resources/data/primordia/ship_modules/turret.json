@@ -1,0 +1,27 @@
+{
+  "kind": "hardpoint",
+  "name": "Turret",
+  "description": "Fires by itself at the ship's mark: what the crew last hit or locked, or what the gunner looks at. All round and overhead, never down through its own deck. Needs someone at the helm or the gunner's seat.",
+  "class": "A",
+  "mass": 8,
+  "power": 2,
+  "gives": {
+    "hull": 1,
+    "turret": 1
+  },
+  "cost": {
+    "minecraft:iron_ingot": 6,
+    "minecraft:redstone": 4,
+    "minecraft:copper_ingot": 4
+  },
+  "join": ["down", "back", "left", "right", "front"],
+  "open": "up",
+  "boxes": [
+    [2, 0, 2, 14, 4, 14, "hull"],
+    [4, 4, 4, 12, 9, 12, "engine"],
+    [7, 6, 12, 9, 8, 15.5, "trim"],
+    [6.5, 9, 6.5, 9.5, 10, 9.5, "glow"]
+  ],
+  "unlock": "rank3",
+  "limit": 4
+}
