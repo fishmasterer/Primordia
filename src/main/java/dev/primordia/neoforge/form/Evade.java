@@ -101,11 +101,11 @@ public final class Evade {
 
     private static State known(Player p) { return p.level().isClientSide ? null : STATES.get().get(p.getUUID()); }
 
-    /** Evade comes with a body that has crawled ashore, on foot and not busy with a shot. */
+    /** Evade comes with a body that has crawled ashore, on foot and not winding up a shot. */
     public static boolean allowed(ServerPlayer p) {
         return Forms.isEvolved(p) && Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) && !Forms.isDowned(p) && p.isAlive()
                 && !p.isSpectator() && !p.isPassenger() && !p.isSleeping()
-                && !PlayerShots.busy(p);
+                && !PlayerShots.charging(p); // between two shots you may still dodge
     }
 
     public static Build build(Player p) {

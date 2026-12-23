@@ -51,7 +51,7 @@ public final class ActiveAbilities {
         effect(ActiveAbility.LUNGE.effect, ActiveAbilities::lunge);
         effect(ActiveAbility.ROAR.effect, (p, now) -> roar(p));
         effect(ActiveAbility.DASH.effect, (p, now) -> Evade.dash(p));
-        effect(ActiveAbility.SPIT.effect, PlayerShots::wind);
+        effect(ActiveAbility.SPIT.effect, PlayerShots::pull);
     }
 
     /** Adds a coded effect that ability files can name. Call during mod construction, before data loads. */
@@ -76,7 +76,7 @@ public final class ActiveAbilities {
         // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);
         if (slot == PlayerHeavy.SLOT) return !PlayerShots.busy(p) && PlayerHeavy.use(p); // the Heavy key (plan C3)
-        if (PlayerShots.busy(p)) return false; // a shot being wound up commits you
+        if (PlayerShots.busy(p)) return false; // a shot being wound up commits you, and so does one that has just left
         var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
@@ -87,7 +87,7 @@ public final class ActiveAbilities {
         var run = EFFECTS.get(ability.effect);
         if (run == null) return false; // the registry only accepts known effects, so this is a client/server mismatch
         if (ability.effect.equals(ActiveAbility.DASH.effect)) return Evade.dash(p); // stamina, not a recharge
-        if (ability.effect.equals(ActiveAbility.SPIT.effect) && PlayerShots.runsHot(p)) { // it heats up instead of recharging
+        if (ability.effect.equals(ActiveAbility.SPIT.effect)) { // it heats up instead of recharging
             if (!PlayerShots.cool(p, now)) return false;
             Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
             run.accept(p, now);
