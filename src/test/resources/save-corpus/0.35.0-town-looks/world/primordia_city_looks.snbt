@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    Cities: {
+        4b2155d9-9abd-4747-a706-9f1c7dd708a3: {
+            By: [I; 965425250, -376813850, -2008042079, 537075399],
+            Day: 12L,
+            Pieces: ["devout:birch:cyan", "devout:birch:cyan", "devout:birch:cyan", "devout:birch:cyan", "devout:birch:cyan", "devout:birch:cyan", "devout:birch:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan", "martial:spruce:cyan"]
+        },
+        398b3862-e98a-46e6-884f-b5a120031ec7: {
+            Day: 40L,
+            By: [I; 1260475865, -1698871481, -1492738276, 2111244451],
+            Keep: 1b,
+            Pieces: ["merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple", "merchant:dark_oak:purple"]
+        }
+    }
+}

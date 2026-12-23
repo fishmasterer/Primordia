@@ -1,0 +1,60 @@
+# The look of a city
+
+What a player's town looks like besides its streets, wall and buildings, how its look and colour are picked, and how a
+city that joins the town takes them on. The rules are in `core/civ` (`TownDress`, `TownForms`, `CityDress`,
+`LookTuning`); the world side is `neoforge/civ/TownDressLayer`, `TownRefits`, `TownLooks` and `civ/rival/CityLooks`.
+The server setting `townLooks` turns all of it off.
+
+## What citizens build by themselves
+
+Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it the same way.
+
+| Piece | When | Notes |
+| --- | --- | --- |
+| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 8 blocks, a rise of up to 5 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
+| Square | From the start | Paved, a stall, a lamp at each corner |
+| Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
+| Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
+
+**Nothing replaces a player's blocks.** A block may go only over natural ground, or over what the citizens would have put
+there for another size or another look the town has had (`TownWall.mayReplace`). If the Hall's ground is built on or too
+steep, the town's players are told once and it waits. The citizens' own lamps and trees are not counted as civic objects
+in the town's mood.
+
+**A third storey** goes on a standing House only when a player asks: use the Town Blueprint, set to House, on it twice,
+in a city. It costs 15 materials. It is a work order with a new blueprint id (`/s3`); a blueprint an id names never changes.
+
+## Look and colour
+
+One of six looks and one of eight colours, picked at the Town Hall block when it is founded and changed later by the
+leader on the Hall's **Look** page, or with `/town look <look> [colour]`. Another look costs 40 wealth, another colour alone 10.
+The wall and its banners change at once. The Hall, square and avenues change as the citizens get to them. Buildings
+change as work orders, two at a time; they count all the while. `Placed.from` keeps the form a building is changed from,
+so builders clear only blocks of the old form.
+
+In code the two together are the *palette*, one word in a blueprint id: `primordia:town_form/house/merchant_oak/yellow`.
+A look's own colour is left out, so the ids of standing buildings didn't change.
+
+## A city that joins
+
+It flies the holder's colour from that moment. Then its own citizens rebuild it in the holder's look, one building a day
+that the holder is online: 25 pieces (`CityDress`), the buildings first and the streets, Hall and wall last. Containers with
+something in them stay where they are.
+
+- **Keep its look**: the holder's leader may say so on the Towns page, and may take it back.
+- A **Befriended** city builds whatever is new in the holder's look from the start.
+- A **Partner** keeps its market in its own look.
+- Where several towns have a share, the town with the seat decides.
+- A city nobody holds goes back to its own look, one building a day.
+
+## What is kept
+
+- `primordia_towns`: `Dress` (a town's colour and whether its buildings are being changed), and `From` on a building
+  while it changes. Both are left out when there is nothing to say.
+- `primordia_city_looks`: each city's pieces, the day of the last change, and whether it keeps its look. A city with
+  nothing changed has no entry.
+
+## Numbers
+
+Section `look` in `data/primordia/civ_tuning.json`: `change_look` 40, `change_colour` 10, `raise_house` 15. Spore lets a
+nation keep the style and colour it began with, so these three are ours, as are the storeys and the one building a day.

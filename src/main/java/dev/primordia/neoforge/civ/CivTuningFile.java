@@ -49,21 +49,27 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            if (root.has("mood")) root.getAsJsonObject("mood").entrySet().forEach(e -> {
-                try {
-                    mood.put(e.getKey(), e.getValue().getAsDouble());
-                } catch (RuntimeException bad) {
-                    problems.add("mood number " + e.getKey() + " is not a number");
-                }
-            });
+            section(root, "mood", mood, problems);
+            section(root, "look", look, problems);
         } catch (RuntimeException e) {
             problems.add("not a JSON object of sections");
         }
         MoodTuning.use(MoodTuning.read(mood, problems));
+        dev.primordia.core.civ.LookTuning.use(dev.primordia.core.civ.LookTuning.read(look, problems));
         for (String p : problems) LOG.warn("{}: {}", FILE, p);
+    }
+
+    private static void section(JsonObject root, String name, Map<String, Double> into, List<String> problems) {
+        if (root.has(name)) root.getAsJsonObject(name).entrySet().forEach(e -> {
+            try {
+                into.put(e.getKey(), e.getValue().getAsDouble());
+            } catch (RuntimeException bad) {
+                problems.add(name + " number " + e.getKey() + " is not a number");
+            }
+        });
     }
 
     public static CivTuningPayload payload() {

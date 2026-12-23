@@ -76,5 +76,10 @@
     "riot_renown": -5,
     "sway_angry": 1.5,
     "sway_happy": 0.5
+  },
+  "look": {
+    "change_look": 40,
+    "change_colour": 10,
+    "raise_house": 15
   }
 }

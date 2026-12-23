@@ -1,7 +1,14 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.CityDress;
+import dev.primordia.core.civ.CityGrid;
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.LookTuning;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownDress;
+import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownGoods;
+import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
@@ -1424,12 +1431,15 @@ public final class CivTests {
         townWall();
         townGardens();
         townLooks();
+        townPalettes();
+        townDress();
+        cityDress();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
     }
 
-    /** A town's look: timber in its wood until it holds a trait's city, then that trait's stone and roofs if it likes. */
+    /** A town's look: any of the six, in its biome's wood. */
     static void townLooks() {
         var H = dev.primordia.core.civ.CityKit.Look.HEARTH;
         var M = dev.primordia.core.civ.CityKit.Look.MARTIAL;
@@ -1445,20 +1455,135 @@ public final class CivTests {
         var all = dev.primordia.core.civ.TownForms.all();
         check("Every look has every form in every wood", all.size() == 6 * 7 * 6 && all.containsKey("primordia:town_form/house_martial_spruce")
                 && all.containsKey("primordia:town_form/house_oak"));
-        check("Only the timber look is open at first", dev.primordia.core.civ.TownForms.looksOpen(java.util.Set.of()).equals(java.util.List.of(H)));
-        check("Holding a Martial city opens the Martial look", dev.primordia.core.civ.TownForms.looksOpen(
-                java.util.Set.of(dev.primordia.core.civ.rival.RivalTrait.MARTIAL)).equals(java.util.List.of(M, H).reversed()));
         var timber = dev.primordia.core.civ.TownWall.kit("oak");
         var martial = dev.primordia.core.civ.TownWall.kit("martial:oak");
         var T = dev.primordia.core.civ.CitySize.TOWN;
         var old = dev.primordia.core.civ.TownWall.plan(timber, T);
         var before = dev.primordia.core.civ.TownWall.earlier(martial, T, java.util.List.of(timber));
         check("A new look's wall may go up over the old look's", before.containsKey(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39))
-                && before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)).contains(dev.primordia.core.work.Blueprint.blockId(old.get(10, 1, 39))));
+                && before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)).contains(dev.primordia.core.civ.TownWall.id(old.get(10, 1, 39))));
         var now = dev.primordia.core.civ.TownWall.plan(martial, T);
         check("and the old look's leftovers come down", dev.primordia.core.civ.TownWall.outgrown(martial, T, java.util.List.of(timber)).stream()
                 .allMatch(sp -> now.get(sp.x(), sp.y(), sp.z()) == null)
                 && dev.primordia.core.civ.TownWall.outgrown(martial, T, java.util.List.of(timber)).size() > dev.primordia.core.civ.TownWall.outgrown(martial, T).size());
+    }
+
+    /** A look and a colour make a palette, and every form in it has an id of its own that reads back. */
+    static void townPalettes() {
+        var B = dev.primordia.core.civ.TownBuilding.HOUSE;
+        var looks = dev.primordia.core.civ.CityKit.Look.values();
+        String cyan = TownForms.palette(dev.primordia.core.civ.CityKit.Look.MARTIAL, "spruce", "cyan");
+        check("A palette names a colour of its own, and leaves out its look's", cyan.equals("martial:spruce:cyan")
+                && TownForms.palette(dev.primordia.core.civ.CityKit.Look.MARTIAL, "spruce", "red").equals("martial:spruce")
+                && TownForms.palette(dev.primordia.core.civ.CityKit.Look.HEARTH, "birch", null).equals("birch") && TownForms.kit(cyan).hi().equals("cyan"));
+        boolean back = true, sized = true;
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        int n = 0;
+        for (var look : looks) for (String colour : TownForms.COLOURS)
+            for (int v = 0; v < TownForms.VARIANTS; v++) for (int st : new int[] {TownForms.STOREYS, TownForms.TALL}) {
+                var form = new TownForms.Form(B, TownForms.palette(look, "oak", colour), false, v, st);
+                back &= TownForms.parse(form.id()).filter(form::equals).isPresent();
+                ids.add(form.id());
+                n++;
+                var bp = form.blueprint();
+                sized &= bp.sizeX() == 7 && bp.sizeZ() == 7;
+            }
+        check("Every kind of House reads back from its id, and no two share one", back && ids.size() == n);
+        check("Every kind of House keeps to its plot", sized);
+        for (String id : TownForms.all().keySet()) back &= TownForms.parse(id).filter(f -> f.id().equals(id)).isPresent();
+        check("The forms towns already stand in read back too", back);
+        check("What isn't a form doesn't read", TownForms.parse("primordia:town_form/house_oak/v9").isEmpty() && TownForms.parse("primordia:town_form/house_cherry").isEmpty()
+                && TownForms.parse("primordia:town_form/house_oak/v0").isEmpty() && TownForms.parse("primordia:town_form/granary_ward_oak/s3").isEmpty()
+                && TownForms.parse("primordia:town_house").isEmpty() && TownForms.parse(null).isEmpty());
+        boolean apart = true;
+        for (var q : CityPlan.Quarter.values()) for (int ex = 0; ex < 4; ex++) for (int ez = 0; ez < 4; ez++) {
+            int v = TownForms.variantOf(new CityPlan.Plot(q, ex, ez));
+            if (ex < 3) apart &= v != TownForms.variantOf(new CityPlan.Plot(q, ex + 1, ez));
+            if (ez < 3) apart &= v != TownForms.variantOf(new CityPlan.Plot(q, ex, ez + 1));
+        }
+        check("Houses side by side are never the same kind", apart);
+        var plain = new TownForms.Form(B, "oak", false, 1, TownForms.STOREYS);
+        check("A raised House is taller, and rises only once", plain.mayRise() && !plain.raised().mayRise() && plain.raised().blueprint().sizeY() > plain.blueprint().sizeY());
+        boolean reads = true;
+        for (var look : looks) for (String colour : TownForms.COLOURS) {
+            var c = new TownDress.Choice(look, colour);
+            reads &= TownDress.Choice.read(c.write()).filter(c::equals).isPresent();
+        }
+        check("A choice at the Hall reads back", reads && TownDress.Choice.read("hearth:beige").isEmpty() && TownDress.Choice.read("").isEmpty() && TownDress.Choice.read(null).isEmpty());
+        var t = LookTuning.USUAL;
+        var usual = TownDress.Choice.USUAL;
+        check("Another colour costs less than another look, and no change is free", usual.cost(usual) == 0
+                && usual.cost(new TownDress.Choice(usual.look(), "cyan")) == t.changeColour()
+                && usual.cost(new TownDress.Choice(dev.primordia.core.civ.CityKit.Look.DEVOUT, "cyan")) == t.changeLook() && t.changeColour() < t.changeLook());
+        var problems = new java.util.ArrayList<String>();
+        var read = LookTuning.read(java.util.Map.of("change_look", 7.0, "raise_house", -3.0, "nonsense", 1.0), problems);
+        check("The look numbers are read from the file, a wrong name is told", read.changeLook() == 7 && read.raiseHouse() == 0 && read.changeColour() == t.changeColour() && problems.size() == 1);
+    }
+
+    /** The Hall, square and avenues of your own town. */
+    static void townDress() {
+        for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
+            var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+            int last = 0;
+            boolean grows = true, inside = true, open = true, ornaments = true, quiet = true;
+            for (CitySize size : CitySize.values()) {
+                var hall = TownDress.hall(k, size);
+                int[] top = {0}, out = {0};
+                hall.forEach((x, y, z, b) -> { top[0] = Math.max(top[0], y); if (!TownDress.onHall(x, z) && (Math.abs(x) > 12 || z < -20 || z > -8)) out[0]++; });
+                grows &= top[0] > last;
+                last = top[0];
+                inside &= out[0] == 0;
+                for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++) open &= "air".equals(hall.get(0, 1, z)) && "air".equals(hall.get(0, 2, z));
+                for (var o : TownDress.ornaments(k, size)) {
+                    boolean onStreet = Math.abs(o.x()) <= CityGrid.AVENUE && Math.abs(o.z()) > CityGrid.SQUARE || Math.abs(o.z()) <= CityGrid.AVENUE && Math.abs(o.x()) > CityGrid.SQUARE;
+                    ornaments &= !onStreet && !TownDress.onHall(o.x(), o.z()) && o.spots().stream().allMatch(s -> s.y() >= 1 && (s.x() != 0 || s.z() != 0));
+                }
+                for (int[] c : TownStreets.cells(size.rings)) quiet &= Math.max(Math.abs(c[0]), Math.abs(c[1])) > CityGrid.SQUARE;
+                quiet &= !TownStreets.replaces(dev.primordia.core.civ.TownWall.id(k.townKerb()), 2);
+            }
+            check(look + ": the Hall gains a storey with each size, on its own ground, its passage open", grows && inside && open);
+            check(look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY).isEmpty());
+            check(look + ": the street layer leaves the square and kerbs alone", quiet);
+        }
+        check("Only a city has kerbs", TownDress.kerbCells(CitySize.TOWN).isEmpty() && !TownDress.kerbCells(CitySize.CITY).isEmpty());
+    }
+
+    /** A held city part way from one look to another. */
+    static void cityDress() {
+        var C = CitySize.CITY;
+        var whole = CityDress.whole("martial:spruce");
+        var same = dev.primordia.core.civ.CityBuilder.build(TownForms.kit("martial:spruce"), C, 7);
+        check("A city in one palette is the city it always was", whole.size() == 25 && CityDress.changes(CityDress.plan(whole, C, 7), same).isEmpty());
+        var cyan = CityDress.recoloured(whole, "cyan");
+        boolean dye = true;
+        for (var ch : CityDress.changes(CityDress.plan(whole, C, 7), CityDress.plan(cyan, C, 7)))
+            dye &= ch.was() != null && ch.now() != null && ch.was().contains("red") && ch.now().contains("cyan");
+        check("A new holder's colour changes only what is dyed", dye && !cyan.equals(whole));
+        var want = CityDress.whole("merchant:spruce:cyan");
+        java.util.List<String> now = cyan;
+        int days = 0;
+        boolean one = true;
+        while (!now.equals(want) && days < 100) {
+            var next = CityDress.next(now, want, C);
+            int built = 0;
+            for (int i = 0; i < CityDress.PIECES; i++) if (!next.get(i).equals(now.get(i)) && (CityDress.built(TownForms.look(now.get(i)), C, i) || CityDress.built(TownForms.look(next.get(i)), C, i))) built++;
+            one &= built <= 1;
+            now = next;
+            days++;
+        }
+        check("It is rebuilt a building a day, in some 25 days (" + days + ")", one && days > 15 && days <= 25 && CityDress.next(now, want, C) == now || CityDress.next(now, want, C).equals(now));
+        var half = new java.util.ArrayList<>(cyan);
+        for (int i = 0; i < 8; i++) half.set(i, "merchant:spruce:cyan");
+        var mixed = CityDress.plan(half, C, 7);
+        boolean each = true;
+        int[] off = {0};
+        var old = CityDress.plan(cyan, C, 7);
+        var fresh = CityDress.plan(want, C, 7);
+        mixed.forEach((x, y, z, b) -> { if (!b.equals((CityDress.pieceAt(x, z) < 8 ? fresh : old).get(x, y, z))) off[0]++; });
+        check("Half way, each building is whole in one look or the other", each && off[0] == 0);
+        int markets = 0;
+        for (int i = 0; i < CityDress.PIECES; i++) if (CityDress.market(dev.primordia.core.civ.CityKit.Look.MERCHANT, C, i)) markets++;
+        check("A Merchant city has a market a Partner keeps (" + markets + ")", markets >= 1);
     }
 
     /** Crop fields in your town's empty wards: inside the ward's own ground, every crop near water, built-on wards skipped. */
@@ -1524,7 +1649,7 @@ public final class CivTests {
                 && gone.stream().noneMatch(s -> town.get(s.x(), s.y(), s.z()) != null));
         check("A village has nothing to take down", dev.primordia.core.civ.TownWall.outgrown(k, V).isEmpty());
         var before = dev.primordia.core.civ.TownWall.earlier(k, C);
-        String palisade = dev.primordia.core.work.Blueprint.blockId(town.get(10, 1, 39));
+        String palisade = dev.primordia.core.civ.TownWall.id(town.get(10, 1, 39));
         check("A city's stone may go up over the palisade, never over a player's block",
                 dev.primordia.core.civ.TownWall.mayReplace(palisade, false, before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)))
                         && !dev.primordia.core.civ.TownWall.mayReplace("minecraft:oak_planks", false, before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)))

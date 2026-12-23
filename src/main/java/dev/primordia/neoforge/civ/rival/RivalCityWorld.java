@@ -117,6 +117,7 @@ public final class RivalCityWorld {
         },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
+        CityLooks.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
@@ -326,16 +327,14 @@ public final class RivalCityWorld {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, dev.primordia.core.civ.CityBuilder.Plan>> plans = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, CitySize>> planned = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
 
-    /** A city's look: its trait's kit in its biome's wood and the highlight colour nearest its species paint. */
+    /** The kit a city's wall and the posts on it stand in: its own, or the look of the town that holds it ({@link CityLooks}). */
     public static dev.primordia.core.civ.CityKit kit(ServerLevel level, RivalCity c) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
-        String biome = level.getBiome(new BlockPos(c.x(), c.y(), c.z())).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
-        return dev.primordia.core.civ.CityKit.of(look, dev.primordia.core.civ.CityKit.biomeWood(biome, look), dev.primordia.core.civ.CityKit.nearestColour(c.colour()));
+        return dev.primordia.core.civ.TownForms.kit(CityLooks.pieces(level, c).get(dev.primordia.core.civ.CityDress.WALL));
     }
 
     static dev.primordia.core.civ.CityBuilder.Plan plan(ServerLevel level, RivalCity c, CitySize size) {
         if (planned.get().get(c.id()) != size || !plans.get().containsKey(c.id())) {
-            plans.get().put(c.id(), dev.primordia.core.civ.CityBuilder.build(kit(level, c), size, (int) c.id().getLeastSignificantBits()));
+            plans.get().put(c.id(), CityLooks.plan(level, c, size));
             planned.get().put(c.id(), size);
         }
         return plans.get().get(c.id());
@@ -756,6 +755,8 @@ public final class RivalCityWorld {
             public dev.primordia.core.civ.CityKit.Look look() { return dev.primordia.core.civ.CityKit.Look.of(c.founded()); }
             public CitySize built() { return builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null); }
 
+            public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), built); }
+
             public Map<Integer, CreatureEntity> out() {
                 Map<Integer, CreatureEntity> by = new HashMap<>();
                 for (UUID id : list)
@@ -783,6 +784,8 @@ public final class RivalCityWorld {
         dev.primordia.core.civ.CityKit.Look look();
         /** The size that stands, whose houses they live in; null while nothing does. */
         @Nullable CitySize built();
+        /** Where each of its houses is entered from. */
+        default List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityBuilder.doors(look(), built); }
         /** The citizens out now, by index. */
         Map<Integer, CreatureEntity> out();
         /** Shows a citizen at a spot; null if it can't be. */
@@ -794,7 +797,7 @@ public final class RivalCityWorld {
     /** The day of any city's townsfolk, at a time of day there. */
     public static void townsfolk(ServerLevel level, Streets c, long time) {
         CitySize built = c.built();
-        List<int[]> doors = built == null ? List.of() : dev.primordia.core.civ.CityBuilder.doors(c.look(), built);
+        List<int[]> doors = built == null ? List.of() : c.doors(built);
         int want = Math.min(dev.primordia.core.civ.rival.CityRoutine.shown(c.citizens()), Math.max(1, c.citizens()));
         Map<Integer, CreatureEntity> by = c.out();
         RandomSource rng = level.getRandom();
@@ -865,13 +868,12 @@ public final class RivalCityWorld {
      * nearest house in the morning and over to work, back to that house at dusk and in through its door.
      */
     static void workers(ServerLevel level, RivalCity c, CitySize size) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
-        List<int[]> doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
+        List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
-            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(look, size, w);
+            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w);
             if (job.isEmpty()) continue;
             int index = dev.primordia.core.civ.rival.CityRoutine.WORKER + n;
             if (n++ >= WORKERS) break;
@@ -918,12 +920,11 @@ public final class RivalCityWorld {
     }
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
-    public static List<Map.Entry<String, String>> jobs(RivalCity c, CitySize size) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
+    public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize size) {
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(look, size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
         }
         return out;
     }
@@ -1103,6 +1104,7 @@ public final class RivalCityWorld {
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);
+        CityLooks.Data.get(server).remove(city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

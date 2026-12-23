@@ -494,34 +494,6 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
-    @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
-    public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {
-        ServerPlayer p = TestPlayers.mock(helper);
-        Tribe tribe = chief(helper, p);
-        Stages.completeCurrent(p);
-        Town town = Towns.found(p, hall(helper, p), "Stonecrest").orElseThrow();
-        var server = p.server;
-        var data = TownSavedData.get(server);
-        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
-        try {
-            var M = dev.primordia.core.civ.CityKit.Look.MARTIAL;
-            helper.assertTrue(data.look(town.id()) == dev.primordia.core.civ.CityKit.Look.HEARTH, "A new town builds in timber");
-            helper.assertFalse(dev.primordia.neoforge.civ.TownLooks.choose(p, M), "The Martial look is shut until the town holds a Martial city");
-            data.setLook(town.id(), M);
-            String pal = dev.primordia.neoforge.civ.TownBuildings.palette(server, town, helper.getLevel(), hall);
-            helper.assertTrue(pal.startsWith("martial:"), "The palette follows the look: " + pal);
-            var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
-            var site = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.HOUSE, pal, 4, q -> false, hall.getY());
-            helper.assertTrue(site.blueprint().contains("_martial_") && dev.primordia.neoforge.work.Blueprints.get(site.blueprint()).isPresent(),
-                    "A new house takes the Martial look: " + site.blueprint());
-        } finally {
-            data.setLook(town.id(), dev.primordia.core.civ.CityKit.Look.HEARTH);
-            cleanUp(helper, tribe);
-        }
-        helper.succeed();
-    }
-
     /** A big building aimed into a free ward fills exactly that ward, facing its avenue or the outside, in the town's wood. */
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aWardBuildingFillsItsWard(GameTestHelper helper) {

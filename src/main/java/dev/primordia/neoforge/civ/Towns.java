@@ -263,7 +263,8 @@ public final class Towns {
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
                     town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
                     dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
-                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town));
+                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town),
+                    TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()));
         }
         Net.send(p, msg);
     }
@@ -362,6 +363,11 @@ public final class Towns {
      * and the citizens' cheer. Returns the town, or empty with the refusal sent to the player.
      */
     public static Optional<Town> found(ServerPlayer p, TownHallBlockEntity hall, String name) {
+        return found(p, hall, name, dev.primordia.core.civ.TownDress.Choice.USUAL);
+    }
+
+    /** As above, in the look and colour picked at the Hall. */
+    public static Optional<Town> found(ServerPlayer p, TownHallBlockEntity hall, String name, dev.primordia.core.civ.TownDress.Choice look) {
         if (!(hall.getLevel() instanceof ServerLevel level) || hall.town().isPresent()) return Optional.empty();
         Optional<TownFounding.Refusal> r = foundingRefusal(p, hall);
         if (r.isPresent()) {
@@ -377,6 +383,7 @@ public final class Towns {
         Town town = new Town(tribe.id(), p.getUUID(), townName, new Town.Hall(dim, pos.getX(), pos.getY(), pos.getZ()),
                 carry.style(), carry.citizens(), WorldClock.day(p.server));
         TownSavedData.get(p.server).put(town);
+        TownLooks.start(p.server, town, look);
 
         // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
         Claimant land = new Claimant(Claimant.SETTLEMENT, tribe.id());
@@ -440,7 +447,11 @@ public final class Towns {
         if (!(p.level().getBlockEntity(pos) instanceof TownHallBlockEntity hall)) return;
         switch (action) {
             case TownHallActionPayload.FOUND -> {
-                if (hall.placer().filter(p.getUUID()::equals).isPresent()) found(p, hall, text);
+                if (hall.placer().filter(p.getUUID()::equals).isPresent()) {
+                    int tab = text.indexOf('\t');
+                    found(p, hall, tab < 0 ? text : text.substring(0, tab), dev.primordia.core.civ.TownDress.Choice.read(text.substring(tab + 1))
+                            .orElse(dev.primordia.core.civ.TownDress.Choice.USUAL));
+                }
             }
             case TownHallActionPayload.RENAME -> {
                 Optional<Town> town = ledBy(p).filter(t -> hall.town().filter(t.id()::equals).isPresent());
@@ -484,6 +495,11 @@ public final class Towns {
                 if (town.isEmpty()) return;
                 if (action == TownHallActionPayload.PARTY) Moods.party(p, town.get());
                 else Moods.promise(p, town.get());
+                openScreen(p, hall);
+            }
+            case TownHallActionPayload.PALETTE -> {
+                if (ledBy(p).filter(t -> hall.town().filter(t.id()::equals).isPresent()).isEmpty()) return;
+                dev.primordia.core.civ.TownDress.Choice.read(text).ifPresent(c -> TownLooks.choose(p, c));
                 openScreen(p, hall);
             }
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
@@ -592,10 +608,20 @@ public final class Towns {
         return icon + "\t" + label + "\t" + tip;
     }
 
+    /** The level a town's Hall stands in, or null while there is none of that name. */
+    static ServerLevel levelOf(MinecraftServer server, Town t) {
+        return server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
+    }
+
+    static BlockPos hallOf(Town t) {
+        return new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+    }
+
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
         return new dev.primordia.core.civ.CitySize.State(town.level(), citizens,
-                dev.primordia.core.civ.TownEffects.namedDistricts(TownSavedData.get(server).buildings(town.id())), 0);
+                dev.primordia.core.civ.TownEffects.namedDistricts(TownSavedData.get(server).buildings(town.id())),
+                dev.primordia.neoforge.civ.influence.Influence.landmarks(server, town).size());
     }
 
     public static dev.primordia.core.civ.CitySize size(MinecraftServer server, Town town) {
