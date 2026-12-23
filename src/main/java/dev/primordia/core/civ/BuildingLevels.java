@@ -81,6 +81,11 @@ public final class BuildingLevels {
                 (int) Math.ceil(kind.materials * share), (int) Math.ceil(kind.wealth * share)));
     }
 
+    /** The highest level a building may stand at in a town of this level. */
+    public static int most(TownBuilding kind, int townLevel) {
+        return clamp(kind, townLevel >= DIAMOND_TOWN ? 3 : townLevel >= IRON_TOWN ? 2 : 1);
+    }
+
     /** What a building of a kind gives at a level, in a few words. */
     public static String gives(TownBuilding kind, int level) {
         double f = factor(level);
@@ -88,7 +93,7 @@ public final class BuildingLevels {
         return switch (kind) {
             case HOUSE -> "Room for " + TownEffects.citizens(level) + " citizens";
             case GRANARY -> "Food store x" + number(1 + f);
-            case WATCHTOWER -> "Shoots " + TownEffects.towerRange(level) + " blocks" + (level >= MAX ? ", and warns of raids a day earlier" : "");
+            case WATCHTOWER -> "Shoots " + TownEffects.towerRange(level) + " blocks" + (level >= MAX ? ", and warns of raids 2 days earlier" : "");
             case BARRACKS -> TownEffects.guards(level) + " guard posts";
             case MARKET, WORKSHOP -> "Earns " + earns + " wealth a day";
             case TEMPLE, PLAYHOUSE -> "Entertains " + (int) (dev.primordia.core.civ.mood.MoodValue.LEISURE_CITIZENS.get() * f) + " citizens";

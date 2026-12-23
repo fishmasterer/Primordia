@@ -348,9 +348,22 @@ public final class TownLookGameTests {
         now = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
         helper.assertTrue(b.level() == 2 && now.blueprint().contains("martial") && now.blueprint().endsWith("/l2"), "The palette changes, the level stays: " + now.blueprint());
 
-        // Packed up and placed again, it is what it was.
+        // Wrecked in a raid it does nothing, and the repair puts back level 2.
+        for (BlockPos p : dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(now)) at.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+        TownBuildings.checkIntact(at.server());
+        helper.assertTrue(data.buildings(id).get(0).repairing() && TownEffects.extraCitizens(data.buildings(id)) == 0, "Wrecked");
+        finish(at, now.id());
+        b = data.buildings(id).get(0);
+        helper.assertTrue(b.done() && b.level() == 2 && b.order().equals(now.id()) && now.blueprint().endsWith("/l2"), "Repaired at level 2: " + now.blueprint());
+
+        // Packed up and placed again, it is what it was, if the town may hold it.
         var blueprint = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
         helper.assertTrue(TownBuildings.packUp(at.leader, at.level, plot, blueprint) && TownBuildings.packedLevel(blueprint) == 2, "The blueprint carries its level");
+        at.at(cost.town() - 1);
+        WorkOrder low = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot, true, 0, 2).orElseThrow();
+        helper.assertTrue(BuildingLevels.levelOf(low.blueprint()) == 1 && data.buildings(id).get(0).level() == 1, "A town below the iron age holds no level 2");
+        TownBuildings.cancel(at.leader, at.level, plot, new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get()));
+        at.at(cost.town());
         WorkOrder again = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot, true, 0, TownBuildings.packedLevel(blueprint)).orElseThrow();
         helper.assertTrue(again.blueprint().endsWith("/l2") && TownEffects.extraCitizens(data.buildings(id)) == 0, "Going up again");
         finish(at, again.id());

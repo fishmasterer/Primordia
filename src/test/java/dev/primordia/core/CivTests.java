@@ -1763,6 +1763,8 @@ public final class CivTests {
             tiers &= BuildingLevels.next(k, 1).get().item().equals("minecraft:iron_ingot") && BuildingLevels.next(k, 2).get().item().equals("minecraft:diamond");
             said &= !BuildingLevels.gives(k, 2).isEmpty() && !BuildingLevels.gives(k, 2).equals(BuildingLevels.gives(k, 3));
         }
+        check("a town holds the levels it could pay for", BuildingLevels.most(TownBuilding.HOUSE, 2) == 1 && BuildingLevels.most(TownBuilding.HOUSE, 3) == 2
+                && BuildingLevels.most(TownBuilding.HOUSE, 4) == 2 && BuildingLevels.most(TownBuilding.HOUSE, 5) == 3 && BuildingLevels.most(TownBuilding.SPIRE, 5) == 1);
         check("the prices keep Spore's order at every level", ordered);
         check("iron, then diamond, then no more", tiers);
         check("each level says what it gives", said);

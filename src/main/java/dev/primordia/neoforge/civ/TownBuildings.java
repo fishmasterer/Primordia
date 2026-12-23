@@ -348,14 +348,14 @@ public final class TownBuildings {
         return place(p, level, kind, ground, packed, extra, 1);
     }
 
-    /** As above; a {@code packed} building goes up again at the level it had. */
+    /** As above; a {@code packed} building goes up again at the level it had, or the highest the town may hold if that is less. */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed, int extra, int packedLevel) {
-        int stands = packed ? dev.primordia.core.civ.BuildingLevels.clamp(kind, packedLevel) : 1;
         var colony = dev.primordia.neoforge.voyage.Outposts.here(p, level);
         if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground);
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, TownBuilding.Refusal.NOT_LEADER, kind);
         Town town = led.get();
+        int stands = packed ? Math.min(dev.primordia.core.civ.BuildingLevels.clamp(kind, packedLevel), dev.primordia.core.civ.BuildingLevels.most(kind, town.level())) : 1;
         if (!level.dimension().location().toString().equals(town.hall().dim())) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int rings = Towns.size(p.server, town).rings;
@@ -534,7 +534,7 @@ public final class TownBuildings {
                 Optional<WorkOrder> o = board.get(b.order());
                 if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) data.removeBuilding(t.id(), b.order());
                 else if (o.get().status() == WorkOrder.Status.DONE) {
-                    int stands = dev.primordia.core.civ.BuildingLevels.levelOf(o.get().blueprint());
+                    int stands = Math.max(b.level(), dev.primordia.core.civ.BuildingLevels.levelOf(o.get().blueprint())); // a level paid for is never lost
                     data.putBuilding(t.id(), b.finished(stands));
                     if (stands > b.level()) TownRefits.raised(server, t, b, stands);
                     if (b.refitting()) continue; // the same building in another form: it never stopped counting

@@ -38,8 +38,8 @@ So prices keep Spore's order: Playhouse, Works, House, Watchtower. In a city a H
 storey first (`docs/city-look.md`); the two are separate, and it keeps both.
 
 The citizens do the work as a new work order. **The building goes on counting at its old level until they finish.** They
-change only blocks of the old form: a player's block stays. A building packed up is carried at its level, a new palette
-keeps it, and a wrecked one does nothing until repaired, then is what it was.
+change only blocks of the old form: a player's block stays. A building packed up is carried at its level; placed in a town
+that couldn't raise it so far, it goes up at the highest level that town may hold. A new palette keeps the level, and a wrecked one does nothing until repaired, then is what it was.
 
 ## How it looks
 
