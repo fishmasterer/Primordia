@@ -311,6 +311,28 @@ Outrunning the ambush is allowed: a Corsair left behind after a hop counts as go
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
+**Teammates on the star map** (`Crews.chart`, `ColonyThreats.chart`). Each teammate online has their name over the star they are
+at and a button at the bottom left; so has each colony under threat, with the minutes left. A button picks the planet or
+star, and the main button then reads "Fly to" them: the ordinary warp, at its ordinary cost and with its refusals. The map
+shows where they were when it was opened. A star this map doesn't know shows nobody.
+
+**Shared pay** (`Crews`, `CrewRules`). A job pays whoever hands it in, and the same money again to each member of the
+town who flew aboard with them for at least a minute in the last ten. A Round's stops and a chain's reward are shared
+the same way. Each gets the badge, the empire's standing moves once, and a rider who has not moved or looked about for
+5 minutes stops counting. Nothing of this is saved.
+
+**Jobs for two ships** (`EmpireJob.Kind.crew`, `Wings`, numbers in `CrewRules`). An empire asks for these only while two of
+the town who have ships are online. Two ships count, whoever else is in the town; more may come.
+
+| Job | Done when | Pays |
+| --- | --- | --- |
+| Armada (`ARMADA`, a star) | two ships of the town are at that star within 128 blocks of each other, and beat two waves of Corsairs: 2 for each ship, then 3 (one fewer each from four ships). They fight to the end. With nobody of the town left to fight for 20 seconds, or after 7 minutes, the wave draws back and comes again whole after 2 minutes | 36, +8 |
+| Sweep (`SWEEP`, `star\|star\|star`; `base` holds which are done) | at each of the three stars, in any order, two ships stay within 64 blocks of each other for 10 seconds | 28, +7 |
+
+Each wave and each star pays its part (`CrewRules.part`) at once to everyone of the town aboard those ships, and the rest
+comes with handing it in, to all who flew together in the last ten minutes. They have no deadline. Dropping one costs nothing
+while fewer than two of the town can fly. They are no steps of a chain, for the same reason.
+
 ### Jobs that fail, six more kinds, and chains (brief J2)
 
 **Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a
