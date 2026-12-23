@@ -16,7 +16,7 @@ crew to work it. Citizens come out to listen, day or night, and every 10 seconds
 | A held Devout city | one step better, +0.5 | ours |
 | The city's mood (`TownMood.sway`) | x1.5 angry to x0.5 joyful | ours |
 | Its trait | Devout x1.5, Hermit x0.5, a Builder city of more Renown x0.5 | as other Influence |
-| Turned back in a tick, preaching or not | 0.02, and 0.02 for each Temple | ours |
+| Turned back in a tick, preaching or not | 0.02, and 0.02 for each Temple or Playhouse | ours |
 | How long a tick is | 10 seconds | ours |
 
 Outshining and the Welcoming mark count as they do for all Influence.
@@ -27,7 +27,7 @@ hundredths of a citizen. At 100 the city joins as Kindred.
 
 ## Crowds
 
-A rival city's mood comes from its food, homes, Temples and whether it was beaten lately. From 60 the crowd dances, under 35 it is angry.
+A rival city's mood comes from its food, homes, Temples and Playhouses, and whether it was beaten lately. From 60 the crowd dances, under 35 it is angry.
 An angry city is easier to win, but after a minute its crowd may drive your preachers off: a coin toss for each town, city and online day.
 Then nobody there listens to your town before its next day. Guard crews take their vehicles home; nothing is damaged.
 

@@ -43,7 +43,7 @@ public final class PreachRules {
 
     /** Its buildings that entertain. */
     public static int entertainment(RivalCity c) {
-        return c.count(TownBuilding.TEMPLE);
+        return c.count(TownBuilding.TEMPLE) + c.count(TownBuilding.PLAYHOUSE);
     }
 
     /**
