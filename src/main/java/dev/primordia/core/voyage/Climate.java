@@ -289,6 +289,20 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         return a == air && h == heat ? this : new Climate(a, h, airStart, heatStart, unfilled, rooted, resting);
     }
 
+    /**
+     * This climate fallen to a lower level, as when a sick planet's species is lost (Sickness): the air gauge goes back
+     * toward where it began, just far enough. The devices can bring it up again.
+     */
+    public Climate fellTo(int level) {
+        if (level < 0 || level >= level()) return this;
+        int a = air, h = heat, way = airStart < BEST ? -1 : 1, hway = heatStart < BEST ? -1 : 1;
+        while (levelAt(a, h) > level) { // a step at a time outward, so it stops at the level asked and no lower
+            if (a + way >= 0 && a + way <= 100) a += way;
+            else h += hway;
+        }
+        return new Climate(a, h, airStart, heatStart, 0, rooted, resting);
+    }
+
     public Climate withRooted(int rows) {
         return new Climate(air, heat, airStart, heatStart, unfilled, rows, resting);
     }

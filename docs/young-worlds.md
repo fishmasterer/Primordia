@@ -21,7 +21,9 @@ Saved in world data `primordia_sanctuaries`. Screen: the last tab of `client/Col
   set down carries no tag and is an ordinary wild one, and the pilot is told.
 - **Safe.** Nature (hunters, falls, drowning) can't take one of the last two of a species. Only the keeping town may
   hurt or lift what lives there, except that anyone may hit back at a creature that is after them or hurt them in the
-  last ten seconds. One of the last pair can't die that way: it is left half a heart and lets go. No blight makes them mad: a blight brings creatures of its own.
+  last ten seconds. One of the last pair can't die that way: it is left half a heart and lets go. No blight
+  makes them mad: a blight brings creatures of its own. No sickness starts there (one that began before the planet was
+  declared runs its course).
 - **Milestones** at 5, 10 and 20 species, once each for a town, for good: every empire it has met remembers it (deed
   kind `sanctuary`: Wardens most, then Scholars). The badge **Keeper** has the same three tiers and pays the DNA to
   each member.

@@ -19,6 +19,7 @@ import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.Sanctuaries;
+import dev.primordia.neoforge.voyage.Sicknesses;
 import dev.primordia.neoforge.voyage.Specimens;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -93,7 +94,9 @@ public final class SanctuaryGameTests {
             helper.assertTrue(!ColonyDesk.act(r.p, desk, "sanctuary", "") && !ColonyDesk.screen(r.p, own).contains("Sanctuary"), "Not before it is Living");
             Climates.forTestsLevel(server, id, 3);
             helper.assertTrue(ColonyDesk.screen(r.p, own).getCompound("Sanctuary").getString("No").isEmpty(), "Offered on a Living planet");
+            helper.assertTrue(Sicknesses.forTestsMayFallSick(server, id, town), "A colony world may fall sick");
             helper.assertTrue(ColonyDesk.act(r.p, desk, "sanctuary", ""), "Declared");
+            helper.assertTrue(!Sicknesses.forTestsMayFallSick(server, id, town), "A sanctuary may not");
             helper.assertTrue(!ColonyDesk.act(r.p, desk, "sanctuary", ""), "Once");
             helper.assertTrue(species(server, town) == 1, "The frog counts: " + species(server, town));
 

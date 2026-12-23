@@ -188,6 +188,7 @@ public final class Specimens {
             if (!left.isEmpty()) Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.full");
             return left.isEmpty();
         }
+        if (Sicknesses.lifting(p, e)) return true; // a sick creature counts toward the cure and dies in the beam: it takes no room
         int slots = SpecimenRules.slots(e.getBbWidth(), e.getBbHeight());
         if (ShipTools.record(ship).isEmpty() || !fits(ship, slots)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.no_room", e.getDisplayName(), slots);
@@ -277,6 +278,7 @@ public final class Specimens {
         });
         if (e == null) return null;
         e.resetFallDistance();
+        Sicknesses.restock(level, species(e)); // a species lost to sickness lives there again once one is set down
         var full = Sanctuaries.mark(level, e, s.from(), nativeHere(level, e));
         if (!level.addFreshEntity(e)) return null;
         if (by != null) full.ifPresent(why -> Notify.chat(by, Notify.Tone.NOTE, "voyage.sanctuary.full." + why.name().toLowerCase(java.util.Locale.ROOT), s.name(),
