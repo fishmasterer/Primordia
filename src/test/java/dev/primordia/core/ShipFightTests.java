@@ -34,6 +34,7 @@ public final class ShipFightTests {
         fightBands();
         aimedFire();
         adrift();
+        boarding();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -302,6 +303,38 @@ public final class ShipFightTests {
         check("terms pay once", t.take() && !t.take() && t.taken());
         check("the claim and terms times are the design's", dev.primordia.core.voyage.fight.AdriftRules.CLAIM_WINDOW_SECONDS == 30
                 && dev.primordia.core.voyage.fight.AdriftRules.CLAIM_HOLD_SECONDS == 60 && dev.primordia.core.voyage.fight.AdriftRules.PASSAGE_SECONDS == 30 && R != null);
+    }
+
+    static void boarding() {
+        var B = dev.primordia.core.voyage.fight.BoardRules.class;
+        check("the ways in hold 4, 8 and 6 seconds", dev.primordia.core.voyage.fight.BoardRules.Way.COLLAR.seconds == 4
+                && dev.primordia.core.voyage.fight.BoardRules.Way.HAND.seconds == 8 && dev.primordia.core.voyage.fight.BoardRules.Way.BAY.seconds == 6);
+        check("on the ground by the bay door, else by hand, a collar first", dev.primordia.core.voyage.fight.BoardRules.way(false, true) == dev.primordia.core.voyage.fight.BoardRules.Way.BAY
+                && dev.primordia.core.voyage.fight.BoardRules.way(false, false) == dev.primordia.core.voyage.fight.BoardRules.Way.HAND
+                && dev.primordia.core.voyage.fight.BoardRules.way(true, true) == dev.primordia.core.voyage.fight.BoardRules.Way.COLLAR);
+        check("party: 4 in class A, 6 in B, 8 in C", dev.primordia.core.voyage.fight.BoardRules.party(ShipClass.A) == 4
+                && dev.primordia.core.voyage.fight.BoardRules.party(ShipClass.B) == 6 && dev.primordia.core.voyage.fight.BoardRules.party(ShipClass.C) == 8);
+        int held = 0;
+        long last = -1;
+        for (long t = 100; t <= 100 + 6 * 20; t += 4) {
+            held = dev.primordia.core.voyage.fight.BoardRules.held(held, last, t);
+            last = t;
+        }
+        check("a use held 6 seconds opens a bay door", dev.primordia.core.voyage.fight.BoardRules.opened(dev.primordia.core.voyage.fight.BoardRules.Way.BAY, held)
+                && !dev.primordia.core.voyage.fight.BoardRules.opened(dev.primordia.core.voyage.fight.BoardRules.Way.HAND, held));
+        check("letting go starts it again", dev.primordia.core.voyage.fight.BoardRules.held(held, last, last + 40) == 0);
+        boolean apart = true;
+        int plot = 0;
+        for (int i = 0; i < 100000; i++) {
+            plot = dev.primordia.core.voyage.fight.BoardRules.nextShipPlot(plot);
+            if (dev.primordia.core.voyage.fight.BoardRules.hostilePlot(plot)) apart = false;
+        }
+        check("players' ships never take a boarding's plot", apart && !dev.primordia.core.voyage.fight.BoardRules.hostilePlot(
+                dev.primordia.core.voyage.fight.BoardRules.nextShipPlot(dev.primordia.core.voyage.fight.BoardRules.FIRST_PLOT - 1)));
+        check("a boarding's plots are hostile, and lie inside the world", dev.primordia.core.voyage.fight.BoardRules.hostilePlot(dev.primordia.core.voyage.fight.BoardRules.plot(3))
+                && dev.primordia.core.voyage.ship.Rooms.corner(dev.primordia.core.voyage.fight.BoardRules.plot(63)).z() < 29_000_000
+                && dev.primordia.core.voyage.ship.Rooms.plotAt(dev.primordia.core.voyage.ship.Rooms.corner(dev.primordia.core.voyage.fight.BoardRules.plot(5)).x() + 10,
+                dev.primordia.core.voyage.ship.Rooms.corner(dev.primordia.core.voyage.fight.BoardRules.plot(5)).z() + 10) == dev.primordia.core.voyage.fight.BoardRules.plot(5) && B != null);
     }
 
     private static double mean(ShipKind k, int step) {
