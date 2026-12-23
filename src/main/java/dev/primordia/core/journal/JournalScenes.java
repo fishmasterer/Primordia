@@ -309,6 +309,10 @@ public final class JournalScenes {
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
                     step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("adventures", List.of(
+                    step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Finish it together.", "Everyone there is paid.", you(Spot.LEFT), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("gear", List.of(
                     step("Earn a badge on foot.", "It gives a piece of gear.", you(Spot.LEFT), item("primordia:gear_jump_pack", Spot.ABOVE_MID), glyph("gem_dna", Spot.RIGHT)),
                     step("Use it to put it on.", "It sits beside your armour.", you(Spot.LEFT), item("primordia:gear_shield_band", Spot.ABOVE_MID), item("minecraft:iron_chestplate", Spot.RIGHT)),

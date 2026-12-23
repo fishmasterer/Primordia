@@ -72,6 +72,8 @@ public final class Badges {
             sum("hulk_stripped", 1, 6, 20),
             // Relics
             once("relic_set", 1, 4, 10),
+            // Adventures
+            once("adventure_done", 1, 4, 10),
             // The hidden home: one world to a galaxy, so a badge of its first tier only
             once("hidden_home", 1, 2, 3),
             // Every badge you hold at least one tier of

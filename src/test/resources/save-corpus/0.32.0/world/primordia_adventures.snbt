@@ -1,0 +1,52 @@
+{
+    DataVersion: 1,
+    Finished: {
+        "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11": {
+            "primordia:cold_lamp": {
+                Day: 40L,
+                Times: 2
+            }
+        }
+    },
+    Ground: {
+        "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11|primordia:galaxy/241/0|3": {
+            At: [L; 27487790694400L, 27487790694401L],
+            Blocks: [
+                {
+                    Name: "minecraft:stone"
+                },
+                {
+                    Name: "minecraft:air"
+                }
+            ],
+            Put: [I; 1, 0],
+            Was: [I; 0, 1],
+            X: 100,
+            Z: -40
+        }
+    },
+    Runs: {
+        "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11|primordia:galaxy/241/0": {
+            Adventure: "primordia:glass_heart",
+            Count: 12,
+            Day: 41L,
+            Days: 2,
+            Giver: "primordia:lumen",
+            Goal: 1,
+            Left: 3,
+            Planet: "primordia:galaxy/241/0",
+            Played: 1b,
+            Raised: 1b,
+            Serial: 3,
+            Team: "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11",
+            Where: {
+                EndX: 160,
+                EndZ: -40,
+                X: 100,
+                Y: 71,
+                Z: -40
+            }
+        }
+    },
+    Serial: 3
+}

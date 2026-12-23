@@ -59,6 +59,8 @@ public final class Boarding {
         final BoardRules.Way way;
         final int most;
         final int started;
+        /** Whether it is a wreck an adventure put out, with nobody to repel its party and no ship of theirs to go back to. */
+        boolean wreck;
         /** Everyone who has been inside, and how many times they fell. */
         final Map<UUID, Integer> falls = new HashMap<>();
         final Map<UUID, Back> back = new HashMap<>();
@@ -205,8 +207,12 @@ public final class Boarding {
 
     /** Why this player can't go into a boarding that is on, as a message key, if they can't. */
     static Optional<String> enterRefusal(ServerPlayer p, Party b) {
+        return enterRefusal(p, b, Voids.CorsairEntity.team(p));
+    }
+
+    private static Optional<String> enterRefusal(ServerPlayer p, Party b, String team) {
         if (b.over()) return Optional.of("voyage.board.over");
-        if (!b.team.equals(Voids.CorsairEntity.team(p))) return Optional.of("voyage.board.other_party");
+        if (!b.team.equals(team)) return Optional.of("voyage.board.other_party");
         if (b.falls.getOrDefault(p.getUUID(), 0) > BoardRules.RETURNS) return Optional.of("voyage.board.fell_twice");
         if (!b.falls.containsKey(p.getUUID()) && b.falls.size() >= b.most) return Optional.of("voyage.board.party_full");
         if (p.isPassenger() || p.isSpectator() || !p.isAlive()) return Optional.of("voyage.board.on_foot");
@@ -286,15 +292,41 @@ public final class Boarding {
         return b;
     }
 
+    /** As many as may be inside a wreck at once. */
+    private static final int WRECK_PARTY = 8;
+
+    /** Opens an adventure's wreck by its Bay door, or goes in if it is open. It takes a boarding's plot, and its rules. */
+    static boolean enterWreck(ServerPlayer p, ShipEntity wreck, String team) {
+        Party b = ofPrize(wreck.getUUID());
+        if (b == null) {
+            int slot = free(p.server);
+            if (slot < 0) {
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.board.sealed");
+                return false;
+            }
+            int plot = BoardRules.plot(slot);
+            b = new Party(wreck.getUUID(), Voyage.dim(wreck.level()), plot, wreck.design().encode(), team, p.getUUID(), BoardRules.way(false, true), WRECK_PARTY, p.server.getTickCount());
+            b.wreck = true;
+            parties.get().put(plot, b);
+            Interiors.drawHostile(p.server, plot, wreck.design());
+            p.serverLevel().playSound(null, wreck.blockPosition(), SoundEvents.IRON_DOOR_OPEN, SoundSource.HOSTILE, 1.2f, 0.6f);
+        }
+        return enter(p, wreck, b, team);
+    }
+
     /** Takes a player into a boarding that is on. */
-    static boolean enter(ServerPlayer p, Voids.CorsairEntity prize, Party b) {
-        Optional<String> no = enterRefusal(p, b);
+    static boolean enter(ServerPlayer p, ShipEntity prize, Party b) {
+        return enter(p, prize, b, Voids.CorsairEntity.team(p));
+    }
+
+    private static boolean enter(ServerPlayer p, ShipEntity prize, Party b, String team) {
+        Optional<String> no = enterRefusal(p, b, team);
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, no.get());
             return false;
         }
         b.falls.putIfAbsent(p.getUUID(), 0);
-        UUID own = Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).map(ShipEntity::getUUID).orElse(null);
+        UUID own = b.wreck ? null : Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).map(ShipEntity::getUUID).orElse(null);
         b.back.put(p.getUUID(), new Back(Voyage.dim(p.level()), p.position(), own));
         b.emptySince = -1;
         List<dev.primordia.neoforge.entity.CreatureEntity> pack = companions(p, b);
@@ -564,7 +596,7 @@ public final class Boarding {
         Jumps.find(server, b.prize).ifPresent(s -> {
             if (s instanceof Voids.CorsairEntity c) c.boardingEnded(b.team, repelled);
         });
-        for (UUID id : b.falls.keySet()) {
+        if (!b.wreck) for (UUID id : b.falls.keySet()) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null) Notify.bar(p, Notify.Tone.NOTE, repelled ? "voyage.board.repelled_now" : "voyage.board.won");
         }

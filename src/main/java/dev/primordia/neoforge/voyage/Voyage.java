@@ -187,6 +187,7 @@ public final class Voyage {
         Deeds.register(modBus);
         Catalogues.register(modBus);
         CaptainGear.register(modBus);
+        Adventures.register();
         dev.primordia.neoforge.money.Money.register(modBus);
         // Whoever is in a seat has the ship's air, wherever it is.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {

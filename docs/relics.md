@@ -17,7 +17,8 @@ together with those you found before you joined.
 | A story planet's Waymark | Each has one. Taking the mark gives it |
 | Buried, on 1 in 3 generated planets with life | The Survey Lens points to it (crouch, or once there is nothing else to point to). Standing within 4 blocks and using the lens brings it up |
 
-Derelicts, asteroid belts and adventures (brief F3) can be added as more `Where` kinds later.
+Derelicts and asteroid belts can be added as more `Where` kinds later. Taking the relic of a site sometimes starts an
+adventure close by (`docs/adventures.md`).
 
 ## Sets and what they give
 
