@@ -44,9 +44,15 @@ public final class VoidRules {
         return 0.05 * ring;
     }
 
-    /** How many come: one on the first ring, up to three on the third. */
+    /**
+     * The most Corsairs in one pack. Three fighters beat an average starter pilot at every strength step (the combat
+     * review's FightModel run), so packs stay at two until players fly bigger ships (Sky, 23 Dec).
+     */
+    public static final int MOST_IN_PACK = 2;
+
+    /** How many come: one on the first ring, up to {@link #MOST_IN_PACK} farther out. */
     public static int corsairPack(int ring, Random r) {
-        return 1 + r.nextInt(Math.max(1, ring));
+        return 1 + r.nextInt(Math.max(1, Math.min(ring, MOST_IN_PACK)));
     }
 
     /** What a downed Corsair drops: blaze rods, metal, sometimes a diamond. Item id to count. */

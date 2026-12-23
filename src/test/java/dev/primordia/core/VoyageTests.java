@@ -323,8 +323,9 @@ public final class VoyageTests {
         check("more Corsairs farther out", VoidRules.corsairChance(3) > VoidRules.corsairChance(1));
         var r = new java.util.Random(7);
         boolean packOk = true;
-        for (int i = 0; i < 200; i++) { int n = VoidRules.corsairPack(3, r); if (n < 1 || n > 3) packOk = false; }
-        check("a pack is one to three", packOk);
+        boolean two = false;
+        for (int i = 0; i < 200; i++) { int n = VoidRules.corsairPack(i % 2 == 0 ? 3 : 5, r); if (n < 1 || n > 2) packOk = false; if (n == 2) two = true; }
+        check("a pack is one or two, never three, however far out", packOk && two);
         check("a pack on the first ring is one", VoidRules.corsairPack(1, r) == 1);
         check("a Corsair always drops fuel", VoidRules.corsairLoot(r).containsKey("minecraft:blaze_rod"));
         check("the Ward shield halves a hit", near(VoidRules.afterWard(10, true), 5) && near(VoidRules.afterWard(10, false), 10));
