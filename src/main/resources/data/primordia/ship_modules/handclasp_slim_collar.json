@@ -1,0 +1,30 @@
+{
+  "kind": "collar",
+  "name": "Handclasp slim collar",
+  "description": "A light collar, only just wide enough to cross by.",
+  "class": "A",
+  "mass": 7,
+  "gives": {"hull": 3},
+  "cost": {"minecraft:iron_ingot": 4, "minecraft:copper_ingot": 4},
+  "limit": 1,
+  "join": ["down"],
+  "open": "right",
+  "skin": {"hull": "F0F0EC", "trim": "8AB0C0", "engine": "5A606A", "glow": "A0E8FF"},
+  "boxes": [
+    [0.5, 1, 0, 14, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 12.5, 15.0, 14.5, "trim"],
+    [14, 3.0, 3.5, 15.5, 12.0, 12.5, "engine"],
+    [15.5, 3.5, 4, 16.9, 5.0, 12, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 10, 4, 16.9, 11.5, 12, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 5, 4, 16.9, 10, 5.5, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 5, 10.5, 16.9, 10, 12, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 5, 5.5, 15.75, 10, 10.5, "glow", {"do": "glow", "on": "collar", "from": 0.5, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]}
+  ]
+}

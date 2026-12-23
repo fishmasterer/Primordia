@@ -1,0 +1,29 @@
+{
+  "kind": "hardpoint",
+  "name": "Undertow beam 2",
+  "description": "Hold attack for a slow, hard beam, as good on a shield as on a hull. Reaches the edge of sight.",
+  "class": "A",
+  "mass": 11,
+  "line": "undertow_beam",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "particle_beam", "energy": 13, "cooldown": 24, "range": 62, "damage": 7.9},
+  "cost": {"minecraft:iron_ingot": 10, "minecraft:amethyst_shard": 8, "minecraft:redstone": 12, "minecraft:diamond": 2},
+  "unlock": "rank6",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "DCE6EC", "trim": "2E6A8A", "engine": "32424E", "glow": "5AD8FF"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [3.0, 3, 1, 13.0, 8, 10, "hull"],
+    [4.5, 8, 1.8, 11.5, 10.4, 9.4, "hull"],
+    [5.9, 10.4, 3, 10.1, 11.6, 8, "trim"],
+    [7, 6, 9, 9, 8, 15.4, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [5.4, 4.4, 10, 10.6, 5.8, 11, "trim", "gun"],
+    [5.4, 8.2, 10, 10.6, 9.6, 11, "trim", "gun"],
+    [5.4, 4.4, 12.4, 10.6, 5.8, 13.4, "trim", "gun"],
+    [5.4, 8.2, 12.4, 10.6, 9.6, 13.4, "trim", "gun"],
+    [5.4, 4.4, 14.8, 10.6, 5.8, 15.8, "trim", "gun"],
+    [5.4, 8.2, 14.8, 10.6, 9.6, 15.8, "trim", "gun"]
+  ]
+}

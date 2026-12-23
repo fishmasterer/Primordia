@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Hammerfall repeater",
+  "name": "Hammerfall repeater 1",
   "description": "Hold attack for a quick run of slugs. Hits hardest up close. Heavy and short.",
   "class": "A",
   "mass": 9,

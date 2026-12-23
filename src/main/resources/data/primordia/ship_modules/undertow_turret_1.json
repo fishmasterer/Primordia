@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Undertow turret",
+  "name": "Undertow turret 1",
   "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. Reaches the edge of sight.",
   "class": "B",
   "mass": 16,
