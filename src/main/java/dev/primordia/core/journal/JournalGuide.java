@@ -277,7 +277,7 @@ public final class JournalGuide {
             new Page("galaxy", "The galaxy map and warps", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
-                    "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
+                    "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. Teammates have buttons at the bottom left: press one, then fly there.",
                     "Warp from above the clouds or from space. It takes ten seconds: stay at the helm, or it stops and costs nothing. Going home is free from anywhere. A star an empire holds has a Hail button: see Talking with empires.")),
             new Page("deep", "Flying in space", List.of(
                     "Climb to y 320 and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
@@ -354,7 +354,7 @@ public final class JournalGuide {
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
-                    "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
+                    "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -390,9 +390,9 @@ public final class JournalGuide {
             new Page("empire_jobs", "Jobs", List.of(
                     "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
                     "Three jobs are open at once. Most wait until done, but a delivery or a round gives 6 days and a defence 2, counted only on days your town plays. Drop one with the cross: it fails, and they mind.",
-                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.",
+                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will. Teammates who flew with you are paid the same.",
                     "Empires also ask you to raise one of their planets to Living, cure a sick one, bring a creature, plant or spice to one of their worlds, or escort their ship. Lose the ship and you can try again the next day.",
-                    "They ask you to defend a post on a raid's day, beat an enemy's garrison, mend a food web, thin a species without ending it, cheer an unhappy post, or take spice round three ports.",
+                    "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",

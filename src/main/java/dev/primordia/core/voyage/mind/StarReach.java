@@ -51,10 +51,8 @@ public final class StarReach {
         int[][] near = new int[stars.size()][];
         double reach = EmpireLand.REACH;
         for (int i = 0; i < stars.size(); i++) {
-            int[] buf = new int[stars.size()];
-            int k = 0;
-            for (int j = 0; j < stars.size(); j++) if (i != j && stars.get(i).distance(stars.get(j)) <= reach) buf[k++] = j;
-            near[i] = java.util.Arrays.copyOf(buf, k);
+            int self = i;
+            near[i] = g.near(stars.get(i), reach).stream().mapToInt(Star::address).filter(a -> a != self).toArray();
         }
         boolean[] settle = new boolean[stars.size()];
         for (int i = 0; i < stars.size(); i++) settle[i] = dev.primordia.core.galaxy.EmpireGen.holdable(g, stars.get(i)) && !stars.get(i).planets().isEmpty();

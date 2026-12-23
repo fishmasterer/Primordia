@@ -1,6 +1,8 @@
 package dev.primordia.core.galaxy;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -35,17 +37,12 @@ public final class Charting {
      */
     public static Map<Integer, State> known(Galaxy g, Set<Integer> charted, double sight) {
         Map<Integer, State> out = new HashMap<>();
-        for (Star s : g.stars()) if (s.role() != Star.Role.NONE) out.put(s.address(), State.SEEN);
+        for (Star s : g.core().stars()) if (s.role() != Star.Role.NONE) out.put(s.address(), State.SEEN);
         for (int a : charted) if (g.star(a).isPresent()) out.put(a, State.CHARTED);
         out.put(g.home().address(), State.CHARTED);
-        for (Star s : g.stars()) {
-            if (out.containsKey(s.address())) continue;
-            for (Star o : g.stars())
-                if (out.get(o.address()) == State.CHARTED && o.distance(s) <= sight) {
-                    out.put(s.address(), State.SEEN);
-                    break;
-                }
-        }
+        List<Star> been = new ArrayList<>();
+        out.forEach((a, state) -> { if (state == State.CHARTED) been.add(g.stars().get(a)); });
+        for (Star o : been) for (Star s : g.near(o, sight)) out.putIfAbsent(s.address(), State.SEEN);
         return out;
     }
 

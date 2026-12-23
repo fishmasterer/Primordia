@@ -669,7 +669,7 @@ public final class Deep {
         });
         // Two numbers a star: which way (a 65536th of a turn round, and up and down), and how bright and what kind.
         List<Integer> sky = new ArrayList<>();
-        for (Star s : g.stars()) {
+        for (Star s : lights(g, star)) {
             if (s.address() == l.star()) continue;
             double far = s.distance(star), up = Math.atan2(((SystemLayout.seed(s) >>> 40 & 1023) / 1023.0 - 0.5) * 50, far);
             int round = (int) Math.round(Math.atan2(s.y() - star.y(), s.x() - star.x()) / (2 * Math.PI) * 65536) & 0xFFFF;
@@ -678,6 +678,17 @@ public final class Deep {
         }
         t.putIntArray("Sky", sky);
         return t;
+    }
+
+    /** The most stars drawn in one system's sky. */
+    static final int LIGHTS = 1000;
+
+    /** The stars to be seen from one: all of them, or the nearest in a galaxy with more than a sky needs. */
+    static List<Star> lights(Galaxy g, Star from) {
+        if (g.size() <= LIGHTS) return g.stars();
+        List<Star> out = List.of();
+        for (double far = 128; out.size() <= LIGHTS; far *= 1.5) out = g.near(from, far); // ends: there are more than that
+        return out.stream().sorted(java.util.Comparator.comparingDouble(from::distance)).limit(LIGHTS).toList();
     }
 
     /** The system a {@link #write} tag describes. */

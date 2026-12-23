@@ -258,7 +258,7 @@ public final class MindGameTests {
         helper.succeed();
     }
 
-    /** An empire's raid on a colony is a real raid: a fight if one of the town is in that system, the turrets' affair if not, and nothing at all while the town is away. */
+    /** An empire's raid on a colony is a real raid: a fight if one of the town gets there, the turrets' affair if not, and nothing at all while the town is away. */
     @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
     public static void aWatchedRaidOnAColonyIsAFight(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -280,8 +280,12 @@ public final class MindGameTests {
             int full = Empires.stored(server, town.id(), far);
             helper.assertTrue(EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, far)), "A raid on a colony nobody is near");
             Outpost unseen = Voyage.Data.get(server).outposts(town.id()).get(far);
+            helper.assertTrue(ColonyThreats.forTestsWaiting(unseen), "Waits too: one of the town has a ship to come in from another star");
+            var alarms = dev.primordia.neoforge.voyage.Jumps.forTestsChart(p).getList("Alarms", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(alarms.size() == 2 && alarms.getCompound(1).getString("Planet").equals(far) && alarms.getCompound(1).getInt("Star") == starOf(server, far), "Both are on their star map: " + alarms);
+            ColonyThreats.forTestsLate(server, unseen);
             int now = Empires.stored(server, town.id(), far);
-            helper.assertTrue(!ColonyThreats.forTestsWaiting(unseen) && now >= full - full / 4, "Settled by its turrets at once, a quarter at most lost: " + full + " to " + now);
+            helper.assertTrue(!ColonyThreats.forTestsWaiting(unseen) && now >= full - full / 4, "Nobody came: settled by its turrets, a quarter at most lost: " + full + " to " + now);
             helper.assertTrue(!EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, far)), "And not twice in a day");
             // A town with nobody on: 30 dawns of a hostile neighbour at war, and nothing is taken.
             stand(server, away, id, -90, Stance.WAR);

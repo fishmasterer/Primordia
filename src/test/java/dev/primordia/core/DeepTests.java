@@ -38,12 +38,17 @@ public final class DeepTests {
 
     static void grid() {
         boolean ok = true;
-        for (int star = 0; star < Galaxy.MAX_SIZE; star++) {
+        for (int star = 0; star < Galaxy.MOST + 2000; star++) {
             double x = SystemLayout.middleX(star), z = SystemLayout.middleZ(star), r = SystemLayout.CELL / 2.0 - 1;
             ok &= SystemLayout.starAt(x, z) == star && SystemLayout.starAt(x - r, z + r) == star && SystemLayout.starAt(x + r, z - r) == star;
         }
         check("every star has a cell of its own", ok);
-        check("off the grid is no star's", SystemLayout.starAt(-1, 5) == -1 && SystemLayout.starAt(5, -1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 40.0 + 1, 5) == -1);
+        check("off the grid is no star's", SystemLayout.starAt(-1, 5) == -1 && SystemLayout.starAt(5, -1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 40.0 + 1, 5) == -1
+                && SystemLayout.starAt(5, SystemLayout.CELL * 25.0 + 1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 256.0 + 1, 5) == -1);
+        // Ships are parked by these numbers: the first thousand stars' cells never move.
+        check("the old cells are where they were", SystemLayout.middleX(41) == 1.5 * 8192 && SystemLayout.middleZ(41) == 1.5 * 8192
+                && SystemLayout.middleX(999) == 39.5 * 8192 && SystemLayout.middleZ(999) == 24.5 * 8192);
+        check("the furthest is well inside the world: " + SystemLayout.middleZ(Galaxy.MOST), SystemLayout.middleZ(Galaxy.MOST) < 5_000_000);
     }
 
     static void everySystemFits() {

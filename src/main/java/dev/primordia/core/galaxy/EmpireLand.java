@@ -128,6 +128,6 @@ public final class EmpireLand {
 
     /** Whether a star outside the Gloam's seventh is within a hop of it. */
     public static boolean bordersGloam(Galaxy g, Star s) {
-        return !g.gloam(s) && g.stars().stream().anyMatch(o -> g.gloam(o) && o.distance(s) <= REACH);
+        return !g.gloam(s) && g.near(s, REACH).stream().anyMatch(g::gloam);
     }
 }
