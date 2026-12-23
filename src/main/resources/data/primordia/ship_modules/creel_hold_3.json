@@ -1,0 +1,34 @@
+{
+  "kind": "hold",
+  "name": "Creel hold",
+  "description": "A ribbed hold, a little of everything.",
+  "class": "A",
+  "mass": 36,
+  "line": "creel_hold",
+  "gives": {"cargo": 27, "hull": 4},
+  "cost": {"minecraft:iron_ingot": 6, "minecraft:chest": 2, "minecraft:stick": 12},
+  "unlock": "rank4",
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "E0D2AE", "trim": "9A7A4A", "engine": "7A6242", "glow": "BFF08A"},
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 14, 15.0, 14.5, "trim"],
+    [15.5, 2.5, 1, 16.3, 3.6, 15, "trim"],
+    [-0.3, 2.5, 1, 0.5, 3.6, 15, "trim"],
+    [15.5, 4.88, 1, 16.3, 5.97, 15, "engine"],
+    [-0.3, 4.88, 1, 0.5, 5.97, 15, "engine"],
+    [15.5, 7.25, 1, 16.3, 8.35, 15, "trim"],
+    [-0.3, 7.25, 1, 0.5, 8.35, 15, "trim"],
+    [15.5, 9.62, 1, 16.3, 10.72, 15, "engine"],
+    [-0.3, 9.62, 1, 0.5, 10.72, 15, "engine"]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]},
+    {"side": ["right"], "with": "joined", "hide": [2, 4, 6, 8]},
+    {"side": ["left"], "with": "joined", "hide": [3, 5, 7, 9]}
+  ]
+}

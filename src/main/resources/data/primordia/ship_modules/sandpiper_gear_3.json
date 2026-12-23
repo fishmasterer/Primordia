@@ -1,0 +1,21 @@
+{
+  "kind": "gear",
+  "name": "Sandpiper gear",
+  "description": "Two thin legs on long feet.",
+  "class": "B",
+  "mass": 25,
+  "line": "sandpiper_gear",
+  "gives": {"hull": 5, "carry": 330},
+  "cost": {"minecraft:iron_ingot": 7},
+  "unlock": "rank5",
+  "join": ["up"],
+  "skin": {"hull": "ECE8DA", "trim": "8A9A6A", "engine": "6A6A5A", "glow": "E0FF9A"},
+  "boxes": [
+    [2.9, 6, 7.2, 4.3, 15, 8.8, "engine", "gear"],
+    [2.4, 5.2, 4.2, 4.8, 6, 11.8, "trim", "gear"],
+    [11.7, 6, 7.2, 13.1, 15, 8.8, "engine", "gear"],
+    [11.2, 5.2, 4.2, 13.6, 6, 11.8, "trim", "gear"],
+    [3.6, 10, 7.4, 12.4, 11, 8.6, "trim", "gear"],
+    [2.4, 14, 5, 13.6, 16, 11, "hull"]
+  ]
+}

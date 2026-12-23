@@ -3725,6 +3725,7 @@
   "primordia.ui.voyage.editor.only_mine": "Mine",
   "primordia.ui.voyage.editor.only_mine.tip": "Show only what you can build now.",
   "primordia.ui.voyage.editor.search": "Search",
+  "primordia.ui.voyage.walk.list.marks": "Right-click for another mark.",
   "primordia.ui.voyage.editor.found": "Found",
   "primordia.ui.voyage.editor.fold.modules": "Modules",
   "primordia.ui.voyage.editor.fold.check": "Check",
