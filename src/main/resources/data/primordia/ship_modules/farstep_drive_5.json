@@ -1,0 +1,24 @@
+{
+  "kind": "drive",
+  "name": "Farstep drive 5",
+  "description": "A stair of plates, sturdy and a touch slow to charge.",
+  "class": "B",
+  "mass": 41,
+  "line": "farstep_drive",
+  "power": 3,
+  "gives": {"hull": 12, "ring": 3, "throw": 595},
+  "cost": {"minecraft:ender_eye": 4, "minecraft:diamond": 4, "minecraft:iron_ingot": 6},
+  "unlock": "ring3+rank6",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "DCD6C8", "trim": "7A5AA8", "engine": "444050", "glow": "C89AFF"},
+  "boxes": [
+    [5.0, 5.0, 1.0, 11.0, 11.0, 2.8, "hull"],
+    [4.17, 4.17, 4.0, 11.82, 11.82, 5.8, "trim"],
+    [3.35, 3.35, 7.0, 12.65, 12.65, 8.8, "hull"],
+    [2.52, 2.52, 10.0, 13.47, 13.47, 11.8, "trim"],
+    [6, 6, 0.4, 10, 10, 15.6, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [2, 2, 13, 14, 14, 15, "engine"],
+    [4, 0.3, 3, 12, 2, 13, "engine"]
+  ]
+}

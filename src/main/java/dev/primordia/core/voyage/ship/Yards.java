@@ -130,7 +130,7 @@ public final class Yards {
     /** Every find a module or a tool asks for. */
     public static Set<String> everything() {
         Set<String> all = new HashSet<>();
-        Modules.all().values().forEach(v -> all.add(v.unlock()));
+        Modules.all().values().forEach(v -> all.addAll(v.needs()));
         for (ShipPart p : ShipPart.values()) all.add(p.unlock);
         return all;
     }
@@ -149,8 +149,7 @@ public final class Yards {
 
     /** The rank a module or a ship of this class needs before a yard sells it, as a find, or "": no licence goes round a rank. */
     public static String rank(String module) {
-        String u = Modules.get(Modules.base(module)).map(ModuleVariant::unlock).orElse("");
-        return u.startsWith("rank") ? u : "";
+        return Modules.get(Modules.base(module)).stream().flatMap(v -> v.needs().stream()).filter(u -> u.startsWith("rank")).findFirst().orElse("");
     }
 
     /** As above for a whole ship: the ranks of everything in it that has one. */

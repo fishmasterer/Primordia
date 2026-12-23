@@ -1,0 +1,30 @@
+{
+  "kind": "engine",
+  "name": "Marlin engine 15",
+  "description": "One big bell: strong, quick to turn and thirsty.",
+  "class": "C",
+  "mass": 109,
+  "line": "marlin_engine",
+  "power": 6,
+  "gives": {"thrust": 20, "turn": 9, "hull": 14},
+  "cost": {"minecraft:iron_block": 4, "minecraft:copper_block": 2, "minecraft:blaze_rod": 10},
+  "unlock": "rank10",
+  "join": ["front", "left", "right", "up", "down"],
+  "open": "back",
+  "skin": {"hull": "E2DED6", "trim": "B83A34", "engine": "3E3E46", "glow": "FFA060"},
+  "boxes": [
+    [1.0, 1.0, 5, 15.0, 15.0, 16, "engine"],
+    [1.6, 1.6, 1, 14.4, 14.4, 5, "engine"],
+    [7, 15.0, 3, 9, 15.8, 14, "trim"],
+    [15.0, 7, 3, 15.8, 9, 14, "trim"],
+    [0.2, 7, 3, 1.0, 9, 14, "trim"],
+    [0.6, 0.6, 10, 15.4, 15.4, 13, "hull"],
+    [2.6, 2.6, 0, 13.4, 13.4, 1, "glow", {"do": "glow", "on": "throttle", "from": 0.55, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["back"], "with": "open", "boxes": [[1.6, 13.4, -1.25, 14.4, 14.4, 1.5, "engine"], [1.6, 1.6, -1.25, 14.4, 2.6, 1.5, "engine"], [1.6, 2.6, -1.25, 2.6, 13.4, 1.5, "engine"], [13.4, 2.6, -1.25, 14.4, 13.4, 1.5, "engine"], [7.65, 2.6, -1.5, 8.35, 13.4, -0.1, "engine", {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, -0.1], "to": 28}], [4.249, 4.249, -32.44, 11.751, 11.751, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}], [5.943, 5.943, -18.78, 10.057, 10.057, 0.1, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}], [4.975, 4.975, -57.2, 11.025, 11.025, 0.1, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}]]},
+    {"side": ["up"], "with": "joined", "hide": [2]},
+    {"side": ["right"], "with": "joined", "hide": [3]},
+    {"side": ["left"], "with": "joined", "hide": [4]}
+  ]
+}

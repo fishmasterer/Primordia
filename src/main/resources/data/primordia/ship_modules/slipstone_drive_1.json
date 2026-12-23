@@ -1,0 +1,27 @@
+{
+  "kind": "drive",
+  "name": "Slipstone drive 1",
+  "description": "A polished stone that spins up fast. It throws a little less mass.",
+  "class": "A",
+  "mass": 20,
+  "line": "slipstone_drive",
+  "power": 2,
+  "gives": {"hull": 4, "ring": 1, "throw": 455, "spool": 90},
+  "cost": {"minecraft:iron_ingot": 6, "minecraft:blaze_rod": 2, "minecraft:amethyst_shard": 4},
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "EAF0F2", "trim": "4A7A9A", "engine": "3C4854", "glow": "8AF0FF"},
+  "boxes": [
+    [4.4, 4.4, 2, 11.6, 11.6, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [5.48, 5.48, 0.5, 10.52, 10.52, 15.5, "engine"],
+    [1.5, 1.5, 3, 14.5, 3, 5, "trim"],
+    [13, 3, 3, 14.5, 13, 5, "trim"],
+    [1.5, 3, 3, 3, 13, 5, "trim"],
+    [1.5, 13, 3, 14.5, 14.5, 5, "trim"],
+    [1.5, 1.5, 11, 14.5, 3, 13, "trim"],
+    [13, 3, 11, 14.5, 13, 13, "trim"],
+    [1.5, 3, 11, 3, 13, 13, "trim"],
+    [1.5, 13, 11, 14.5, 14.5, 13, "trim"],
+    [3, 0.3, 2, 13, 1.5, 14, "hull"]
+  ]
+}
