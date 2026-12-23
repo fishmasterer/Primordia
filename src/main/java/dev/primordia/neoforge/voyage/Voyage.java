@@ -176,6 +176,7 @@ public final class Voyage {
         Landings.register();
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
+        PlanetGiants.register();
         Finds.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
@@ -1261,6 +1262,21 @@ public final class Voyage {
             setDirty();
         }
 
+        /** The world day the roaming giant of a planet last fell, by planet id ({@link PlanetGiants}). A save from before they roamed has none. */
+        final Map<String, Long> giantsFell = new HashMap<>();
+
+        /** The day a planet's giant last fell, or -1. */
+        public long giantFellOn(String planet) {
+            return giantsFell.getOrDefault(planet, -1L);
+        }
+
+        /** @param day the world day, or below zero to forget that it fell */
+        void giantFell(String planet, long day) {
+            if (day < 0) giantsFell.remove(planet);
+            else giantsFell.put(planet, day);
+            setDirty();
+        }
+
         public Optional<Site> waymark(String planet) {
             return Optional.ofNullable(waymarks.get(planet));
         }
@@ -1322,6 +1338,9 @@ public final class Voyage {
                 lit.add(e);
             }));
             tag.put("FindsLit", lit);
+            CompoundTag gf = new CompoundTag();
+            giantsFell.forEach(gf::putLong);
+            tag.put("GiantsFell", gf);
             CompoundTag wm = new CompoundTag();
             waymarks.forEach((planet, site) -> {
                 CompoundTag e = new CompoundTag();
@@ -1477,6 +1496,8 @@ public final class Voyage {
                 CompoundTag e = (CompoundTag) t;
                 d.findsLit.computeIfAbsent(e.getUUID("Team"), k -> new HashMap<>()).put(e.getString("Planet"), e.getLong("Until"));
             }
+            CompoundTag gf = tag.getCompound("GiantsFell");
+            for (String k : gf.getAllKeys()) d.giantsFell.put(k, gf.getLong(k));
             CompoundTag wm = tag.getCompound("Waymarks");
             for (String k : wm.getAllKeys()) d.waymarks.put(k, new Site(wm.getCompound(k).getString("Dim"), BlockPos.of(wm.getCompound(k).getLong("Pos"))));
             for (Tag t : tag.getList("Beacons", Tag.TAG_COMPOUND)) {

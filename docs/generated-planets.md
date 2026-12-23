@@ -90,7 +90,8 @@ with `Draft.region`, giving it a palette, an air to lean towards, where it lies,
 
 ## Creatures
 
-A living planet's species are its own (`PlanetNatives`). Each region with enough dry land has a plant eater that comes in
+A living planet's species are its own (`PlanetNatives`). This is what a fair planet has; see "Life in grades" for the
+rest. Each region with enough dry land has a plant eater that comes in
 herds and a hunter that comes in twos and threes and lives off it; a sea has a swimmer. A planet with one kind of ground has
 two plant eaters. The recipe's life keeps the regions that have creatures as `homes`, and the biome a creature spawns in says
 which region it is, so nothing turns up outside its home. A region under 4% of the planet shares the first home's creatures.
@@ -112,9 +113,61 @@ which region it is, so nothing turns up outside its home. A region under 4% of t
   shading, no hide texture and a clean belly line. `GroundTints` holds the blocks' colours: add a block there when you add
   it to a look (a test fails if you forget).
 - **Gravity.** Below 0.55 the plans are tall ones and legs grow long and thin; above 1.05 they are low and broad.
-- **The Survey Lens**, used on nothing, names a region with a species you haven't surveyed.
+- **The Survey Lens**, used on nothing, names a region with a species you haven't surveyed. Where all life comes out
+  at night it says so by day.
 
 A recipe with no `homes` is from before this. Its two to four species are the habitat's and live all over it, as they did.
+
+## Life in grades
+
+How much lives on a planet, and the odd ways it can (`PlanetNatives.of`, tested by `planetLifeTests`). A planet keeps
+its species' ids whatever its grade: a rich one's extra species come after a fair one's.
+
+| Grade | On each region with creatures | Herds near a player |
+| --- | --- | --- |
+| Poor | One small plant eater in twos and threes. One hunter on the whole planet, on half of them | 2 |
+| Fair | A plant eater in twos to fives and a hunter | 4 |
+| Rich | A small plant eater in fives to eights, a large one in twos and threes, a hunter, and a scavenger. One percher for the planet where its land form has cliffs | 7 |
+
+| Ecology | What is different |
+| --- | --- |
+| Swarm | One tiny species in crowds of 20 to 24 that turn as one. No hunter |
+| Garden | No animals. Three times the plants, and orange tulips and pitcher plants, which grow wild on no other planet and both count in a colony's food web (`PlanetGarden`, written into the recipe) |
+| Night | Everything comes out at dusk with lamps for eyes and lights in its coat. By day it digs into the ground |
+| Sea | Bare land. Three swimmers and a large one |
+
+An ecology its ground can't hold (a sea world with no sea) is a plain one (`PlanetNatives.ecology`). Poor, rich, odd and
+giant worlds each have a line in what a pilot reads from orbit; a fair one says nothing.
+
+- **How many at once.** An area holds 24 wild creatures at most whatever the grade (12 on a poor planet), and the whole
+  planet 36, however many teams are on it (`SpawnerRules.planetRoom`). A second team far from the first shares what is
+  left. A swarm is no bigger than an area, so there is room for part of another.
+- **Survey.** The Journal shows the true number of species. Finishing them pays 10 DNA for each, 50 at least, to each
+  player.
+- **Nests.** Herd nests grow only in the Overworld's biomes, so no generated planet has any, of any grade.
+- **Colonies.** A planet's grade does not change the level it starts at (`TerraRules`): that is its climate and the rows
+  of its food web. Wild creatures in colony land count towards its rows, so a rich planet fills its animal places sooner.
+
+- **Planets kept from before.** A planet landed on before `runtime_planets` v4 was played as fair and plain with no
+  giant, whatever its recipe had been dealt, and stays so (`SaveFormats.planetsKeepTheirLife`).
+
+### The roaming giant
+
+One living planet in ten has a giant (`character.giant`): its largest plant eater's body at a giant's size
+(`GiantRules`). It walks a closed loop of 1,200 to 2,000 blocks in 24,000 ticks.
+
+- **It is a number until somebody is near.** `GiantLoop` works the loop out from the recipe, and where it is from the
+  game time, so everybody finds it in the same place. `PlanetGiants` puts it in the world when a player is within 128
+  blocks and takes it out with none within 160. It is never saved.
+- **It bends round held ground**: pads, finds, claims and colonies, with 12 blocks to spare. In a fight it lets go 48
+  blocks from its loop or on the edge of held ground, so it can't be led into anybody's base.
+- **It hunts nobody.** Hurt, it fights as any giant does and throws its riders off.
+- **Feeding and riding.** Food a plant eater takes makes it know your whole team until it falls. An empty hand then
+  climbs on, as many friends as like, and it carries them round its loop. It is not steered or tamed.
+- **Falling.** Another walks the loop ten dawns later. The day it fell is the only thing kept (`Voyage.Data`,
+  `GiantsFell`), and the new one knows nobody. Surveying it is a First for each player (60 DNA).
+- **Tracks.** `PlanetDresser` presses its prints into the ground along the loop the recipe gives, in what lies under the
+  surface. They don't move when a claim bends the loop.
 
 ## Sites
 
@@ -196,8 +249,8 @@ handoff folder) is the design; P4 to P7 draw, people and fill what this deals.
   nearer home (counting stars with planets out from the home star), so the planets a pilot meets one after another take
   the cards one after another; each axis starts from its own place in its deck. Only sizes, colours and how often come
   from the planet's own seed. `PlanetVarietyTest` is the measure: over the 40 stars nearest home for three seeds, any
-  two planets within five of each other differ on at least `axes - 3` axes (2 of today's 5: tech, day, sky, weather,
-  hazards), and every six living planets in a row have a people somewhere.
+  two planets within five of each other differ on at least `axes - 3` axes (4 of 7: tech, day, sky, weather, life,
+  hazards, land form; 3 when both are lifeless, as life can't tell those apart), and every six living planets in a row have a people somewhere.
 - **Who lives there** (`Tech`, Spore's tech levels): `NONE` (dead), `WILD`, `TRIBE`, `CITY`, `NATIONS`. A star's
   `living` counts the living planets nearer home (`PlanetLives.alive` reads it from a planet's seed, without rolling
   it); one living place in four brings its star a people, and of each three peoples the middle one has cities (`CITY`
@@ -225,7 +278,7 @@ handoff folder) is the design; P4 to P7 draw, people and fill what this deals.
   hot ones, cold on half the cold ones, dark on a world locked at night, pressure on one in three over 1.15 gravity.
   Never two on one planet (an airless one keeps only no air), and none on the living planet nearest home.
   `planetHazards` off deals none.
-- **Grade, giant, ecology** on living planets: poor, fair, fair, rich by deck; a roaming giant on one in ten, never
+- **Grade, giant, ecology** on living planets ("Life in grades"): a quarter poor, a quarter rich, half fair by deck; a roaming giant on one in ten, never
   beside an apex or a people; plain on six in ten, the rest swarm, garden, night or sea where they fit (sea needs a
   sea, night a turning day, garden no people).
 - **What a pilot reads from orbit** (`PlanetTraits`): who lives there ("Camp fires", "City lights", "Many cities"), the
