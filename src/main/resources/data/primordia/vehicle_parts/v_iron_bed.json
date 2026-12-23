@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Iron bed",
+  "description": "8 cargo, and one load can stand on it. 10 hull.",
+  "mass": 7,
+  "cost": {"minecraft:iron_ingot": 4},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "kin": "bed", "hull": 10, "cargo": 8, "bed": true},
+  "boxes": [
+    [0, 7, 0, 16, 10, 16, "engine"],
+    [0, 10, 0, 1.5, 17, 16, "hull"],
+    [14.5, 10, 0, 16, 17, 16, "hull"],
+    [-0.4, 16, -0.1, 2, 18, 16.1, "trim"],
+    [14, 16, -0.1, 16.4, 18, 16.1, "trim"]
+  ]
+}

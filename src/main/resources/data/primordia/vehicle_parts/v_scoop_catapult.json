@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Scoop catapult",
+  "description": "Lobs at wall posts as every catapult does, and adds 2 hull.",
+  "mass": 3,
+  "cost": {"#minecraft:logs": 4, "minecraft:redstone": 8, "minecraft:string": 6, "minecraft:copper_ingot": 2},
+  "join": ["down", "back", "front"],
+  "limit": 1,
+  "size": [1, 1, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "catapult", "hull": 2, "power": 5, "ways": "ahead", "on": ["land"], "is": "catapult"},
+  "boxes": [
+    [1, 0, 0, 4, 4, 30, "wood"],
+    [12, 0, 0, 15, 4, 30, "wood"],
+    [2, 4, 16, 4, 16, 19, "hull"],
+    [12, 4, 16, 14, 16, 19, "hull"],
+    [2, 14, 16, 14, 17, 19, "hull"],
+    [4, 5.5, 12.5, 12, 8.5, 15.5, "engine"],
+    [6.8, 6, 0, 9.2, 8, 14, "wood", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}],
+    [3.4, 5.6, -7, 12.6, 6.6, 2, "engine", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}],
+    [3.4, 6.6, -7, 4.6, 10, 2, "engine", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}],
+    [11.4, 6.6, -7, 12.6, 10, 2, "engine", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}]
+  ]
+}

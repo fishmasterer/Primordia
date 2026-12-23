@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Beak",
+  "description": "A hooked beak. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:bone": 1},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [4, 5, 0, 12, 11, 4, "trim"],
+    [5, 5.4, 4, 11, 10.4, 8, "trim"],
+    [6, 5, 8, 10, 9.4, 11, "trim"],
+    [6.8, 2.6, 10, 9.2, 8, 12.6, "trim"]
+  ]
+}

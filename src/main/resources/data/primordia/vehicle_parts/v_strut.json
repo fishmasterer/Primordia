@@ -1,0 +1,13 @@
+{
+  "kind": "structure",
+  "name": "Strut",
+  "description": "A cross of beams. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:stick": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [-2, 7, 0, 18, 9, 1.6, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45, "to": 45}],
+    [-2, 7, 0.1, 18, 9, 1.8, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": -45, "to": -45}]
+  ]
+}

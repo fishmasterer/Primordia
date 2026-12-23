@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "High spoiler",
+  "description": "A tall wing for the tail. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3, 0, 6, 4.6, 11, 9, "engine"],
+    [11.4, 0, 6, 13, 11, 9, "engine"],
+    [-2, 11, 3, 18, 12.4, 10, "hull"],
+    [-2.8, 9, 2.6, -1.6, 15, 10.4, "trim"],
+    [17.6, 9, 2.6, 18.8, 15, 10.4, "trim"]
+  ]
+}

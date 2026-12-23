@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "String of charms",
+  "description": "Charms on a string. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:string": 2, "minecraft:bone": 1},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [1, 13, 0, 15, 14, 1, "wood"],
+    [2.4, 8, 0.4, 2.8, 13, 0.8, "wood"],
+    [1.6, 6, 0, 3.6, 8, 1.4, "hull"],
+    [5.8, 5, 0.4, 6.2, 13, 0.8, "wood"],
+    [5.0, 3, 0, 7.0, 5, 1.4, "trim"],
+    [9.2, 8, 0.4, 9.6, 13, 0.8, "wood"],
+    [8.4, 6, 0, 10.4, 8, 1.4, "hull"],
+    [12.6, 5, 0.4, 13.0, 13, 0.8, "wood"],
+    [11.8, 3, 0, 13.8, 5, 1.4, "trim"]
+  ]
+}

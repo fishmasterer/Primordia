@@ -7,7 +7,7 @@
   "join": ["down"],
   "limit": 1,
   "size": [1, 2, 1],
-  "vehicle": {"group": "boat", "top": 8, "sail": 2, "ways": "ahead", "soft": true, "on": ["sea"], "is": "sail"},
+  "vehicle": {"group": "boat", "kin": "sail", "top": 8, "sail": 2, "ways": "ahead", "soft": true, "on": ["sea"], "is": "sail"},
   "boxes": [
     [7, 0, 7, 9, 32, 9, "wood"],
     [-6, 27, 7.4, 22, 28.6, 9.2, "wood"],

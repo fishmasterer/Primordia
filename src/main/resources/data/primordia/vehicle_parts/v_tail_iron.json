@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Swept iron tail",
+  "description": "Tougher, and heavier. Adds 7 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 7, "ways": "ahead"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [0, 6, 9, 16, 16, 16, "hull"],
+    [1, 7, 4, 15, 15, 9, "hull"],
+    [3, 8, 0, 13, 13.5, 4, "hull"],
+    [6.5, 13, 0, 9.5, 19, 7, "engine"],
+    [-0.7, 7, 9.8, 16.7, 8.2, 11.0, "engine"],
+    [-0.7, 7, 14, 16.7, 8.2, 15.2, "engine"],
+    [-0.7, 14, 9.8, 16.7, 15.2, 11.0, "engine"],
+    [-0.7, 14, 14, 16.7, 15.2, 15.2, "engine"]
+  ]
+}

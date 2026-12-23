@@ -74,8 +74,8 @@ public final class VehicleCheck {
         Map<String, Integer> count = new HashMap<>();
         for (Placed p : l.modules()) {
             ModuleVariant v = p.variant().orElse(null);
-            if (v == null || v.limit() == 0 || count.merge(p.id(), 1, Integer::sum) != v.limit() + 1) continue;
-            out.add(new Issue(Code.LIMIT, v.limit() == 1 ? "One " + lower(v) + " per vehicle." : v.name() + ": " + v.limit() + " per vehicle at most.", p));
+            if (v == null || v.limit() == 0 || count.merge(VehicleParts.kin(p.id()), 1, Integer::sum) != v.limit() + 1) continue;
+            out.add(new Issue(Code.LIMIT, v.limit() == 1 ? "One " + kin(p, v) + " per vehicle." : v.limit() + " " + kin(p, v) + "s per vehicle at most.", p));
         }
         if (!air) first(l, p -> p.on().equals(java.util.Set.of(Domain.AIR))).ifPresent(p -> add(out, Code.LOCKED, "Hold " + VehicleTuning.AIR_CITIES + " cities to build air vehicles.", p));
 
@@ -115,10 +115,10 @@ public final class VehicleCheck {
         }
 
         // ---- what it is for
-        l.modules().stream().filter(p -> VehicleParts.spec(p).map(VehiclePartSpec::onBed).orElse(false) && !bed(l, p)).findFirst().ifPresent(p ->
+        l.modules().stream().filter(p -> !VehicleParts.stands(l, p)).findFirst().ifPresent(p ->
                 add(out, Code.ON_BED, "A " + name(p) + " stands on a cart bed.", p));
         List<Placed> jobs = all(l, p -> p.group() == Group.FIGHT);
-        if (jobs.stream().map(Placed::id).distinct().count() > 1) add(out, Code.ONE_SIEGE_JOB, "One siege job per vehicle: a ram, a catapult, a bolt thrower or a siege tower.", jobs.get(jobs.size() - 1));
+        if (jobs.stream().map(p -> VehicleParts.spec(p).orElseThrow().is()).distinct().count() > 1) add(out, Code.ONE_SIEGE_JOB, "One siege job per vehicle: a ram, a catapult, a bolt thrower or a siege tower.", jobs.get(jobs.size() - 1));
         if (!s.heavy()) FrameStats.part(l, VehiclePart.SIEGE_TOWER).ifPresent(p -> add(out, Code.TOWER, "A siege tower needs a heavy vehicle (weight over " + VehicleTuning.HEAVY + ").", p));
         List<Placed> purposes = all(l, p -> p.group().purpose());
         if (flies && purposes.size() > 1) add(out, Code.ONE_PURPOSE, "An air vehicle carries one purpose part.", purposes.get(purposes.size() - 1));
@@ -186,7 +186,7 @@ public final class VehicleCheck {
 
     /** A part for the hand, unless there may be no more of it. */
     private static Optional<Fix> put(ShipLayout l, String id, String says) {
-        return VehicleParts.get(id).filter(p -> p.look().limit() == 0 || l.count(id) < p.look().limit()).map(p -> new Fix(How.ADD, id, null, null, says));
+        return VehicleParts.get(id).filter(p -> p.look().limit() == 0 || VehicleParts.count(l, VehicleParts.kin(id)) < p.look().limit()).map(p -> new Fix(How.ADD, id, null, null, says));
     }
 
     private static Optional<Fix> engine(Issue i, ShipLayout l) {
@@ -205,8 +205,16 @@ public final class VehicleCheck {
         return Optional.of(new Fix(How.FIX, null, off.get(0), l.withModules(left), "Takes the " + name(off.get(0)) + (off.size() > 1 ? " parts off." : " off.")));
     }
 
-    private static boolean bed(ShipLayout l, Placed p) {
-        return l.at(p.x(), p.y() - 1, p.z()).flatMap(VehicleParts::spec).map(VehiclePartSpec::bed).orElse(false);
+    /** What a limit calls a part: the sort it counts, in words. */
+    private static String kin(Placed p, ModuleVariant v) {
+        String k = VehicleParts.spec(p).map(VehiclePartSpec::kin).orElse("");
+        return switch (k) {
+            case "" -> lower(v);
+            case "driven_boat" -> "paddle wheel or screw";
+            case "voice" -> "horn, drum, harp or stage";
+            case "oars" -> "pair of oars";
+            default -> k.replace('_', ' ');
+        };
     }
 
     private static Optional<Placed> first(ShipLayout l, Predicate<VehiclePartSpec> is) {

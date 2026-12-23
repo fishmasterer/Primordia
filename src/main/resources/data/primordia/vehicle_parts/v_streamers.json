@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Streamers",
+  "description": "Ribbons that trail behind. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:wool": 1, "minecraft:string": 2},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [5.6, 6, 0, 10.4, 10, 1.4, "engine"],
+    [5.8, 6.6, 1.2, 6.8, 7.6, 13, "hull", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 8, 0], "from": 0, "to": 16}],
+    [7.4, 8.0, 1.2, 8.4, 9.0, 11, "cloth", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 8, 0], "from": 0, "to": 16}],
+    [9.0, 6.6, 1.2, 10.0, 7.6, 9, "hull", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 8, 0], "from": 0, "to": 16}]
+  ]
+}

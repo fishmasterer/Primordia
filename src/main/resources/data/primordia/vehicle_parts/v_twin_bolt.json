@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Twin bolt thrower",
+  "description": "Shoots bolts as every bolt thrower does, and adds 5 hull.",
+  "mass": 4,
+  "cost": {"#minecraft:logs": 3, "minecraft:iron_ingot": 9, "minecraft:string": 8},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "bolt_thrower", "hull": 5, "power": 5, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "wood"],
+    [7, 2, 7, 9, 8, 9, "engine"],
+    [3, 8, -2, 5.6, 11, 18, "wood"],
+    [10.4, 8, -2, 13.0, 11, 18, "wood"],
+    [-1, 8.6, 13, 17, 10.6, 15, "engine"]
+  ]
+}

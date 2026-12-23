@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Copper post lamp",
+  "description": "Stands up over everyone. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:copper_ingot": 2, "minecraft:glowstone_dust": 1},
+  "join": ["down"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [7, 0, 7, 9, 12, 9, "engine"],
+    [5.6, 0, 5.6, 10.4, 1.6, 10.4, "engine"],
+    [5.4, 12, 5.4, 10.6, 17, 10.6, "glow"],
+    [4.8, 17, 4.8, 11.2, 18.4, 11.2, "engine"]
+  ]
+}

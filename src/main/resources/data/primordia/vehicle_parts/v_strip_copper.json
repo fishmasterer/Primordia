@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Copper light strip",
+  "description": "A long low glow. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:copper_ingot": 2, "minecraft:glowstone_dust": 1},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [0, 6.6, 0, 16, 9.4, 0.8, "engine"],
+    [0.8, 7.3, 0.6, 15.2, 8.7, 1.4, "glow"]
+  ]
+}

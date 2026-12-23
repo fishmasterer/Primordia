@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Spire",
+  "description": "A plain shape. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3, 0, 3, 13, 3, 13, "hull"],
+    [4, 3, 4, 12, 6, 12, "hull"],
+    [5, 6, 5, 11, 9, 11, "hull"],
+    [6, 9, 6, 10, 12, 10, "hull"],
+    [7, 12, 7, 9, 15, 9, "trim"]
+  ]
+}

@@ -5,8 +5,8 @@
   "mass": 4,
   "cost": {"#minecraft:planks": 5, "minecraft:stick": 2},
   "join": ["front", "back", "left", "right", "up", "down"],
-  "limit": 3,
-  "vehicle": {"group": "seats", "hull": 4, "seats": 2},
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 4, "seats": 2},
   "boxes": [
     [1, 0, 4, 3, 5, 12, "wood"],
     [13, 0, 4, 15, 5, 12, "wood"],
