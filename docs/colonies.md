@@ -95,7 +95,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   (`ColonyThreats.ally`); the star map marks the star. They have 5 minutes to get there if one of the team is flying in that
   star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. If the whole team leaves while one is under way it
   is called off, on purpose: a crash or a bedtime must never cost spice.
-  Otherwise turrets settle it: an eighth of the stored spice is lost at rank 1 and up to a quarter at rank 10, half that with one Turret, none with
+  Otherwise turrets settle it: one spice at least is lost, a thirty-second of the store at rank 1 and up to a quarter at rank 10 by Spore's six-step curve, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
 - A raid is Corsair ships with jobs, Spore's raid (brief W1, `core/voyage/fight/RaidRules`, kinds in
   `data/primordia/ships/npc/<kind>.json`): **fighters** go for the team's ships and players, then the watchtowers;

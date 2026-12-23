@@ -36,12 +36,18 @@ public final class Deals {
         }
     }
 
+    /** A row of prices written at Spore's size, in credits. */
+    private static Prices prices(int small, int fair, int generous, int star, int planet, int level, int peace) {
+        return new Prices(SpaceTuning.price(small), SpaceTuning.price(fair), SpaceTuning.price(generous), SpaceTuning.price(star),
+                SpaceTuning.price(planet), SpaceTuning.price(level), SpaceTuning.small(peace));
+    }
+
     /** One row a tier, index 0 for tier 1. */
     public static final Prices[] PRICES = {
-            new Prices(10, 25, 60, 80, 12, 8, 40),
-            new Prices(15, 38, 90, 110, 16, 10, 60),
-            new Prices(20, 50, 120, 140, 20, 12, 80),
-            new Prices(30, 75, 180, 180, 24, 16, 120),
+            prices(150_000, 375_000, 900_000, 1_250_000, 200_000, 125_000, 40_000),
+            prices(225_000, 562_500, 1_350_000, 1_700_000, 250_000, 150_000, 60_000),
+            prices(300_000, 750_000, 1_800_000, 2_200_000, 300_000, 200_000, 80_000),
+            prices(450_000, 1_125_000, 2_700_000, 2_800_000, 375_000, 250_000, 120_000),
     };
 
     public static Prices prices(int tier) {
@@ -163,10 +169,10 @@ public final class Deals {
         return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank));
     }
 
-    /** What each part of a war adds to its price: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
-    static final double PER_DAY = -2, PER_OWN_STAR = 4, PER_THEIR_STAR = 8, PER_STANDING = -0.6, PER_CAPTURE = -10;
-    /** No peace costs less than this, before the rank factor. */
-    public static final int PEACE_LEAST = 10;
+    /** What each part of a war adds to its price, at Spore's size: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
+    static final double PER_DAY = -2_000, PER_OWN_STAR = 4_000, PER_THEIR_STAR = 8_000, PER_STANDING = -600, PER_CAPTURE = -10_000;
+    /** No peace costs less than this, at Spore's size and before the rank factor. */
+    public static final int PEACE_LEAST = 10_000;
 
     /**
      * The empire's own price for peace, as Spore works it out: how long the war has gone on, how many stars each side
@@ -175,7 +181,7 @@ public final class Deals {
      */
     public static int peacePrice(long days, int ownStars, int theirStars, int captures, int meter, int rank) {
         double p = PER_DAY * Math.max(0, days) + PER_OWN_STAR * Math.max(0, ownStars) + PER_THEIR_STAR * Math.max(0, theirStars) + PER_CAPTURE * captures + PER_STANDING * meter;
-        return (int) Math.round(Math.max(PEACE_LEAST, p) * rankFactor(rank));
+        return SpaceTuning.small(Math.max(PEACE_LEAST, p) * rankFactor(rank));
     }
 
     /** How an offer of peace is taken. Whichever it is, the money is theirs. */
@@ -275,7 +281,7 @@ public final class Deals {
 
     /** The most targets an ally offers, and the share of the price that each turret level and each post adds. */
     public static final int STRIKE_TARGETS = 4;
-    public static final int STRIKE_PER_TURRET = 10, STRIKE_PER_BUILDING = 2, STRIKE_FLAT = SpaceTuning.sum("strike_flat");
+    public static final int STRIKE_PER_TURRET = SpaceTuning.small(10_000), STRIKE_PER_BUILDING = SpaceTuning.small(2_000), STRIKE_FLAT = SpaceTuning.sum("strike_flat");
     /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
     public static final double STRIKE_PAID_GRUDGE = 0.5;
 

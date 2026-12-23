@@ -222,6 +222,16 @@ public class MakerGameTests {
             helper.assertTrue(c.shieldPool() > pool, "It refills once quiet");
             for (int i = 0; i < 3; i++) c.knock(dev.primordia.core.voyage.ship.PowerSystem.ENGINES);
             helper.assertTrue(c.powered().speed() < 1 || c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) > 0, "Its engines can be knocked out");
+            // As in Spore a ship is eight times as tough at the top level, and no limit of the game's cuts a heavy one short.
+            var top = dev.primordia.core.voyage.fight.DropRules.MAX_STEP;
+            Voids.CorsairEntity big = Voids.forTestsCorsair(y.level, spot.west(12));
+            for (var k : dev.primordia.core.voyage.fight.ShipKind.values()) {
+                Voids.forTestsKind(big, k, 0);
+                float hull = big.getMaxHealth(), ward = big.shieldMax();
+                Voids.forTestsKind(big, k, top);
+                helper.assertTrue(big.getMaxHealth() == 8 * hull && big.getHealth() == 8 * hull && big.shieldMax() == 8 * ward, k.id + " at the top: " + big.getHealth() + " hull");
+            }
+            big.discard();
             // Beaten, with a friend near so it doesn't strike, it runs; spooled up, it jumps away.
             Voids.CorsairEntity friend = Voids.forTestsCorsair(y.level, spot.east(4));
             c.setHealth(c.getMaxHealth() * 0.2f);
@@ -646,8 +656,8 @@ public class MakerGameTests {
             helper.assertTrue(c.kind() == dev.primordia.core.voyage.fight.ShipKind.FIGHTER, "Corsairs are fighters");
             c.hurt(y.level.damageSources().playerAttack(p), 1000);
             int got = Money.balance(p) - was;
-            helper.assertTrue(got >= dev.primordia.core.voyage.fight.DropRules.least(c.kind(), 0)
-                    && got <= dev.primordia.core.voyage.fight.DropRules.most(c.kind(), dev.primordia.core.voyage.fight.DropRules.MAX_STEP), "A little money, to the killer: " + got);
+            helper.assertTrue(got >= dev.primordia.core.voyage.fight.DropRules.least(0)
+                    && got <= dev.primordia.core.voyage.fight.DropRules.most(dev.primordia.core.voyage.fight.DropRules.MAX_STEP), "A little money, to the killer: " + got);
             int before = Money.balance(p);
             Voids.forTestsCorsair(y.level, spot).hurt(y.level.damageSources().generic(), 1000);
             helper.assertTrue(Money.balance(p) == before, "Nobody's kill pays nobody");

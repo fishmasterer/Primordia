@@ -234,7 +234,7 @@ public final class DealGameTests {
             stand(p, town, id, 40, Stance.NEUTRAL);
             helper.assertTrue(Empires.act(p, place, "pact", "", false), "The leader makes a pact");
             Empires.forTestsPactBar(server, town.id(), id, 100);
-            purse(c, 1000);
+            purse(c, Deals.STAR_OFFERS[0]);
             helper.assertTrue(!Empires.act(c, place, "star", "0", false), "A citizen can't make an offer for a star");
             helper.assertTrue(Empires.screen(p, place).getInt("Pact") == 100, "So the bar stays full: " + Empires.screen(p, place).getInt("Pact"));
 

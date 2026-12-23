@@ -311,8 +311,8 @@ takes nothing, because a player's ship is never robbed. Colony raids are in `doc
 ### How they fight (boarding brief B1, step 2)
 
 Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind's file sets its hull and a Ward
-shield pool, raised from the start, both growing to half again at the top
-strength step. As in Spore the step follows the player's level: rank 1 is the first and rank 10 the last, by the highest
+shield pool, raised from the start, both growing over six strength steps by Spore's own curve: 1, 1.5, 2.5, 4, 6 and 8 times
+(`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). As in Spore the step follows the player's level: rank 1 is the first and rank 10 the last, by the highest
 rank among the town's members in the same world when the ship comes (`RankScale`), and it sets the money it drops too
 (design 4.7). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
 pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
@@ -328,7 +328,7 @@ party 269 s (240 to 300). The pilot breaks away once a minute to fill their shie
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
 seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
-and 2 and at most two after: three fighters beat an average starter pilot at every step, so a lone pilot's pack
+and 2 and at most two after: three fighters beat an average starter pilot at every step (and the bands above are for the first step; at rank 10 the same ship has eight times the hull and shield, so one takes about 4 minutes with a plain cannon), so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
 one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
 1, a bomber or interceptor 3, a gunship 6, a flagship 12; a lone pilot's budget is 4, each more ship adds 2, 8 at
@@ -377,25 +377,23 @@ Spore's rule, whole: a ship shot down sometimes drops a little money, the chance
 player's level (`core/voyage/fight/DropRules`, `ShipKind`). The money goes to the purse of whoever brought it
 down, with the reason `ship_drop`; the item loot and the 1 in 4 hulk are unchanged.
 
-| Kind | Chance | Class (strongbox at step 0) |
+| Kind | Chance | Class |
 | --- | --- | --- |
-| Fighter (every Corsair today) | 25% | A (6 to 10) |
+| Fighter (every Corsair today) | 25% | A |
 | Bomber | 40% | A |
 | Raider | 60% | A |
 | Interceptor | 30% | A |
-| Gunship | 50% | B (12 to 20) |
-| Flagship | always | C (24 to 40) |
+| Gunship | 50% | B |
+| Flagship | always | C |
 | Merchant | never: it drops cargo | B |
 
-A drop is a third of the ship's strongbox, at least 1. The strongbox is a roll in its class's range times a
-strength, 1 at step 0 to 1.5 at step 4: by the highest rank there when the ship came, and the top step for the Gloam. So a
-Corsair pays 2 to 5 when it pays at all, under 1 credit a kill on average, beside 10 to 40 for a lot of spice: pocket
-change, as in Spore. Nothing reads who fired last, their ship or how many they are. Taking a ship whole (boarding, to
-come) pays its whole strongbox, so a ship is always worth more taken than destroyed.
+The size is Spore's: a roll of 1,000 to 10,000 of its coins at the first step, up to 8,500 to 50,000 at the last, the same for every
+kind. The step is by the highest rank there when the ship came; the Gloam's is never under the second. A Corsair pays about 1,400 of them a kill on
+average at first: pocket change beside a star, as in Spore. Nothing reads who fired last, their ship or how many they are. A
+strongbox holds three times the drop, so a ship is always worth more taken whole than destroyed.
 
 What Spore does: a downed ship may drop money, the chance by kind, the size a roll between a least and a most looked up
-by the owning empire's weapon level. What we do: the same, with our own numbers. Differences: Spore rounds to steps of
-25 credits, its scale; ours are small whole credits to fit our prices. A merchant drops cargo, not money.
+by level. What we do: the same. Differences: Spore rounds to steps of 25 credits; the chances are ours; a merchant drops cargo, not money.
 
 ![A hulk](shipyard-hulk.png)
 

@@ -1,9 +1,13 @@
 {
-  "money_scale": 0.001,
+  "price_scale": 0.000064,
+  "small_scale": 0.001,
   "star_offers": [500000, 1000000, 3000000, 5000000, 10000000],
   "peace_offers": [40000, 50000, 60000, 70000, 80000],
   "peace_poor_under": 5000,
   "peace_insult_under": 11000,
   "peace_good_over": 10000,
-  "strike_flat": 2000
+  "strike_flat": 2000,
+  "by_level": [200, 300, 500, 800, 1200, 1600],
+  "drop_least": [1000, 8500],
+  "drop_most": [10000, 50000]
 }

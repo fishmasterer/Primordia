@@ -445,8 +445,8 @@ public final class EmpireHails {
         t.put("Asks?", asks);
         t.putInt("Pact", 40);
         t.put("StarOffers", new net.minecraft.nbt.IntArrayTag(EmpireDeals.starOffers()));
-        t.putInt("StarWorth", 160);
-        t.put("GiftMoney", new net.minecraft.nbt.IntArrayTag(new int[]{15, 38, 90}));
+        t.putInt("StarWorth", dev.primordia.core.voyage.Deals.starWorth(2, 3, 0));
+        t.put("GiftMoney", new net.minecraft.nbt.IntArrayTag(new int[]{dev.primordia.core.voyage.Deals.prices(2).gift(0), dev.primordia.core.voyage.Deals.prices(2).gift(1), dev.primordia.core.voyage.Deals.prices(2).gift(2)}));
         t.put("GiftLeft", new net.minecraft.nbt.IntArrayTag(new int[]{6, 2, 1}));
         t.putString("AllyChance", "even");
         t.putInt("PactsHeld", 1);

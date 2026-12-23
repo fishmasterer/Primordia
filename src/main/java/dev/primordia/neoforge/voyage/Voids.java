@@ -93,11 +93,26 @@ public final class Voids {
 
     record Running(VoidRules.Event event, long ends) {}
 
+    /** The most hull any ship may have. */
+    static final double MOST_HULL = 16_384;
+
+    /** Makes a ship one of this kind at a strength step (tests). */
+    public static void forTestsKind(CorsairEntity c, ShipKind kind, int step) {
+        c.kind = kind;
+        c.spec = NpcShips.of(kind);
+        c.step = step;
+        c.arm();
+    }
+
     static void register(IEventBus modBus) {
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> {
             e.put(CORSAIR.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build());
             e.put(EMPIRE_SHIP.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build());
         });
+        // Vanilla stops any mob's health at 1,024, and a heavy ship at the top step has more hull than that.
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            if (Attributes.MAX_HEALTH.value() instanceof net.minecraft.world.entity.ai.attributes.RangedAttribute hp) hp.maxValue = Math.max(hp.maxValue, MOST_HULL);
+        }));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (e.getServer().getTickCount() % 20 == 0) second(e.getServer());
         });
@@ -458,7 +473,7 @@ public final class Voids {
                 return false;
             }
             if (!terms.take()) return false;
-            int box = DropRules.strongbox(kind, step(), random(sl));
+            int box = DropRules.strongbox(step(), random(sl));
             // Split between the claiming team's players near the ship (design 4.9), the taker first in line.
             String team = team(p);
             List<ServerPlayer> crew = new ArrayList<>(List.of(p));
@@ -531,7 +546,7 @@ public final class Voids {
         /** Where it flies when it has nobody to hunt, set by the raid it is in; null to climb away. */
         @Nullable Vec3 goal;
         /** Its strength step, for its hull, its shield and the money drop: by the highest rank there when it came ({@link RankScale}). */
-        int step = 1;
+        int step;
         /** Ticks its heavy gun has charged for the next shot. */
         int charging;
         /** What its mind chose last (boarding design 4.3), and how far its spool has come while it runs, in seconds. */
@@ -668,10 +683,9 @@ public final class Voids {
             setShieldPool(pool * shieldMax());
         }
 
-        /** Its owners' strength step: the Gloam's top step, else what the rank there set. */
+        /** Its strength step: what the rank there set, and never a beginner's for the Gloam. */
         public int step() {
-            if (gloam) return DropRules.MAX_STEP;
-            return step;
+            return gloam ? Math.max(DropRules.GLOAM_LEAST, step) : step;
         }
 
         /** Its Ward shield's pool: its kind's, by strength, not the module's share of its hull. */

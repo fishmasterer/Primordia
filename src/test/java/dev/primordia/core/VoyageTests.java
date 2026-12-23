@@ -910,7 +910,7 @@ public final class VoyageTests {
         boolean old = true;
         for (long day = 10; day < 300; day++) old &= Threats.today(5, "a", day, Map.of("new", day - 1, "old", 0L), Long.MIN_VALUE / 2, 1).map(c -> c.colony().equals("old")).orElse(true);
         check("a raid never falls on the new one in place of an old one", old);
-        check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 2);
+        check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 1 && Threats.loss(0, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 1 && Threats.loss(64, 0, false, 1) == 2);
         check("a turret halves it and two stop it", Threats.loss(16, 1, false, 10) == 2 && Threats.loss(16, 2, false, 10) == 0 && Threats.loss(16, 2, true, 10) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
         check("full stakes risk the store", Threats.loss(16, 0, true, 1) == 16);

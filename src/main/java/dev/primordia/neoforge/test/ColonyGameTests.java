@@ -386,7 +386,7 @@ public final class ColonyGameTests {
                 helper.assertTrue(now.threat() == o.threat() && !ColonyThreats.forTestsWaiting(now) && Empires.stored(server, o.town(), id) == full, "Dawn " + i + " brings nothing");
             }
             Climates.forTestsStrike(server, o, Threats.Kind.RAID);
-            helper.assertTrue(Empires.stored(server, o.town(), id) == full - full / 8 && !ColonyThreats.forTestsWaiting(o), "Unanswered, it takes an eighth of a new town's: " + Empires.stored(server, o.town(), id));
+            helper.assertTrue(Empires.stored(server, o.town(), id) == full - Math.max(1, full / 32) && !ColonyThreats.forTestsWaiting(o), "Unanswered, it takes a little of a new town's: " + Empires.stored(server, o.town(), id));
             helper.assertTrue(Voyage.Data.get(server).outposts(o.town()).get(id).threat() == dev.primordia.neoforge.clock.WorldClock.day(server), "And that was today's");
         } finally {
             forget(server, recipe, o);
