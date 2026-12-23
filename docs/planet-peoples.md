@@ -2,22 +2,24 @@
 
 A generated planet whose `Tech` is `TRIBE` ([Generated planets](generated-planets.md#character)) has a people: one
 species on a body with hands, in two to four camps. This page is what is built of them (brief P5-a, "the camps,
-alive"). Dealing with them on foot (gifts, trade, needs, raids, rewards) is P5-b; cities are P6. Names are
+alive") and how a visitor deals with them on foot (brief P5-b: gifts, trade, needs, raids, rewards). Cities are P6. Names are
 placeholders: see the [glossary](glossary.md).
 
 ## The record
 
 `core/galaxy/people` (no Minecraft imports) holds a planet's people as plain data; the game keeps it in world data
-`primordia_planet_peoples` by planet id (`PlanetPeoplesData`, save format `planet_peoples` v1, corpus set
-`0.31.0-planet-peoples`). The record is the truth: the camp's blocks and its members are views of it, as in
+`primordia_planet_peoples` by planet id (`PlanetPeoplesData`, save format `planet_peoples` v2, corpus sets
+`0.31.0-planet-peoples` and `0.32.0-planet-peoples`; v1 to v2 folds P5-a's list of events into one memory a kind). The record is the truth: the camp's blocks and its members are views of it, as in
 [off-screen groups](off-screen-groups.md). It is not `RivalTribe`: a rival belongs to one player tribe and is won once,
 a planet's people belong to the planet and are met by every team.
 
 | Piece | What it is |
 |---|---|
-| `PlanetPeople` | A planet's camps, how each two of them get on (`FRIENDS`, `WARY`, `FEUD`), its seed and the last day it lived |
-| `Camp` | Its place (from P1), a name, a temper (`RivalPersonality.Trait`), its room (6 to 14) and population, food, huts and tool racks standing, when its chief is back on its feet, whether it is built, who has seen it, how it met each team's ship, members a beam took, and what it remembers of each team |
-| `Memory` | One thing a camp remembers a team did: what, how good or bad, and the day |
+| `PlanetPeople` | A planet's camps, how each two of them get on (`FRIENDS`, `WARY`, `FEUD`), its seed, the last day it lived, the teams it is allied to, and who is uplifting it |
+| `Camp` | Its place (from P1), a name, a temper (`RivalPersonality.Trait`), its room (6 to 14), population and young, food, huts and tool racks standing and harm done to them, when its chief is back on its feet, whether it is built, its need, who has seen it, how it met each team's ship, members a beam took, what it remembers of each team, the teams it fears, the teams one of its members joined, and the bands each team has been rewarded for |
+| `PeopleMemory` | The kinds a camp remembers and each kind's row (base, repeat, caps, fade) for brief G's memory engine |
+| `PeopleMood` | Mood from memories, side-taking, fading, the floor between teams, rewards owed, folding a player's memories into their new team |
+| `Need`, `PeopleNeeds` | A camp's one need at a time, how it is chosen, met and paid |
 | `PeopleRules` | Founding the record from the recipe, the bonds, the first meeting, and every range |
 | `PeopleSim` | A people's dawns, as numbers |
 | `CampKit` | The camp's plan, in the planet's own blocks |
@@ -90,21 +92,90 @@ decided by planet, camp and team so a second team gets its own first meeting:
 | Stubborn | Fear half the time, spears the other half |
 | Warlike, Proud | **Spears**: guards throw spears at the ship (it takes no harm) and at anyone of that team who walks out (2 damage), for a minute after landing or after the last time someone struck back. Remembered warily (-5) |
 
-Every later landing of that team's ships is answered the same way until P5-b gives camps a mood that can change.
+Every later landing of that team's ships is answered the same way. A team the people are allied to is cheered (awe)
+every time.
 
 ## The Lift beam
 
 Any member but the chief, a raider, or one of a camp down to 3 can be lifted (Spore's abduction). The camp is one
-fewer and remembers "stole one of us" (-20) of the lifter's team. The member is a specimen like any other. Set down
+fewer and remembers "stole one of us" (-20) of the lifter's team; a young one is "stole a baby" (-35), and a camp's last
+young one can't be taken by a team while another team, not at war with it, is Liked there. The member is a specimen like any other. Set down
 within 32 blocks of its own camp, by any team, it goes home: the camp is one more again and takes half the grudge back
 (+10 to whoever set it down). Set down anywhere else, it lives there, no longer one of them.
 
+## Mood
+
+A camp's mood toward a team is the sum of what it remembers of the team (`PeopleMood`), -100 to 100, read in the five
+bands every meter is read in: Hated, Disliked, Neutral, Liked (30 and up) and Friendly (70 and up), the glossary's
+Hostile to Allied. It runs on brief G's engine (`core/faction/Memories`): each kind is one memory per team that new
+events add to as far as its row's caps allow, worth less each time the same day, and fading back toward 0 a little each
+dawn. A team with nobody online keeps its good memories; its grudges still fade.
+
+| Memory | How a player causes it | Worth (cap) |
+|---|---|---|
+| gift | drops food by the fire, or hands it to the chief; worth the Tribe stage's food value | a quarter of the food (30) |
+| social | plays an instrument within 16 blocks of the fire at night; they dance | 8 (25) |
+| recruit | a member joins their crew, at Friendly | 5 |
+| convert | every camp of the planet is Friendly: the people are their allies | 10 |
+| attack | strikes a member | -6 (-40) |
+| kill | kills a member | -25 (-80) |
+| raid | beats the chief | -30 (-60) |
+| steal_baby | lifts a young one | -35 (-70) |
+| harm | tries to break a block of the camp | -3 (-30) |
+| destroy_tool | harm past 20 breaks the tool rack | -15 (-30) |
+| need_met | meets the camp's need | 25 (60) |
+| took_sides | good done to a camp it feuds with: half that good, as a grudge | (-40) |
+| from_sky, spears, stole_one, returned | a ship's (above) | 10, -5, -20, 10 |
+| uplifted | brief E2's hook, `PlanetPeoples.uplift` | 30 |
+
+Gifts alone stop at Liked; needs take a camp the rest of the way. Good done to one camp is half as bad a memory with
+each camp it feuds with, so winning both sides of a feud means making peace (a need, below).
+
+## Needs
+
+A camp asks for one thing at a time (`PeopleNeeds`), chosen at dawn: food when its store is under a day's eating,
+otherwise, one dawn in three, one of these, by seed and what the planet has. The chief stands by the fire with a sign
+of it over its head and tells it, once, to whoever comes within 16 blocks. A need never fails while nobody comes. Any
+team may meet it; a second team that brings what was asked the same day is paid as well; the met need goes at the next
+dawn.
+
+| Need | Met by |
+|---|---|
+| hungry | food given to the camp, a day's eating in all |
+| beast | killing the planet's hunter that prowls near the camp and goes for its members |
+| feud | being Liked by both camps, taking the chief's peace gift and handing it to the other chief: the feud becomes wary, and both camps remember it |
+| lost | finding the young one out on the land, using it so it follows, and leading it home to the fire |
+| sick | handing the chief the small plant of a region another camp stands in |
+
+## Trade, rewards and raids
+
+- **Trade** at Liked: using the chief with an empty hand opens a trade of the planet's goods (its small plant, hides,
+  fruit) for food and worked goods. No emerald price.
+- **Liked**: each player of the team on the planet learns the part the people wear that is only found off the home
+  world (the `alien` unlock type, as befriending a wild creature does), and the planet's finds are marked on their map
+  for a day (the team's finds beacon). A player who wasn't there is paid when they next talk to the chief.
+- **Friendly**: crouch and use a member to ask it to join: it leaves the camp and follows the player as a tame
+  companion, one for each team from each camp. Each Friendly camp is also one free House's worth of colonists to the
+  team's colony on the planet (`ColonyRules.colonists`).
+- **All camps Friendly**: the people are the team's allies for good, each player there gets 150 DNA once and the badge
+  "Friend of the tribes", and the people cheer the team's ships.
+- **Raiding**: guards fight whoever strikes them. Beating the chief is a raid: the camp gives up half its store
+  (carried off as bread), lies low without its chief for two days, and fears the team (members run from its players and
+  the chief won't trade) until its mood climbs back to Neutral. A camp is never removed by fighting: it falls to 3 and
+  regrows a head every two dawns.
+- **Harm**: nothing in a camp breaks, but trying is harm to its huts and tools, kept as a number: every 10 is a hut
+  down, 20 breaks its tool rack, and the people mend 2 a dawn.
+
 ## Multiplayer
 
-- The camps, their numbers, food and feuds are the planet's and the same for every team. Meetings, memories and who
-  has seen a camp are a team's: a town, else a players' team, else a player alone.
-- Nothing happens while nobody is in the star system. A camp loses nobody and remembers nothing while its players are
-  offline.
+- The camps, their numbers, food, feuds and needs are the planet's and the same for every team. Meetings, memories,
+  mood and who has seen a camp are a team's: a town, else a players' team, else a player alone. When a player joins a
+  team or a town, what camps remember of their old key is folded into the new one, kind by kind, the stronger standing.
+- **The floor between teams**: a camp Liked by any team can't have its huts and totem harmed or its last young one
+  taken by another team, unless the two are at war (`Relations.atWar`). Fights never take any camp below 3, and a raid
+  on it still happens and still pays.
+- Nothing happens while nobody is in the star system. No need lapses, no mood fades toward Hated, and no ally is lost
+  while a team is offline; grudges may fade.
 - `planetPeoples` off: camps are not built, members don't show, and camps already built stand empty and held.
 - Cost: one pass a second over open tribe worlds only; members exist only near players; the sim is a few sums a dawn.
 
@@ -116,3 +187,9 @@ within 32 blocks of its own camp, by any team, it goes home: the camp is one mor
 - **Bowing** is facing the ship and standing still; creatures have no bow.
 - **Gift parties and fishing** are numbers only; hunting parties and raids are the ones a player sees walk.
 - **Food at the ramp** is three sweet berries.
+- **A performance** is an instrument played at their fire at night; the body's own display isn't counted yet.
+- **Crew** is a tame companion that follows the player; ships have no crew of creatures to join.
+- **Trade goods** are fixed (the camp's plant, leather, rabbit hide, berries for bread, beef, iron and string); no spice
+  lot yet.
+- **The chief's sign** is particles over its head by the fire, not at the totem.
+- **Uplift** only records the team and day and the memory; P6 and brief E2 turn the world.

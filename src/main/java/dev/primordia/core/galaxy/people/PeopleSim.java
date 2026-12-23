@@ -6,6 +6,7 @@ import dev.primordia.core.galaxy.people.PeopleRules.Land;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 /**
@@ -31,6 +32,27 @@ public final class PeopleSim {
     public static final int BIRTH = 3;
     /** A feud's raid every this many dawns, carrying home a third of the store up to {@link #RAID_TAKE}; a gift party every {@link #GIFT_EVERY}, of {@link #GIFT}. */
     public static final int RAID_EVERY = 3, RAID_TAKE = 6, RAID_PARTY = 4, GIFT_EVERY = 4, GIFT = 4;
+    /** A young one grows up every this many dawns; harm mends by {@link #MEND} a dawn, and every {@link #HARM_PER_HUT} of it is a hut down. */
+    public static final int GROW = 4, MEND = 2, HARM_PER_HUT = 10;
+    /** A camp below {@link PeopleRules#FEWEST} that isn't hungry regrows a head every this many dawns, beyond its births. */
+    public static final int REGROW = 2;
+
+    /** What a dawn needs to know beyond the record: what each camp lives on, who is online, what needs the planet allows. */
+    public record World(List<Land> lands, Set<String> online, List<PeopleNeeds.Options> needs) {
+        public World {
+            lands = List.copyOf(lands);
+            online = Set.copyOf(online);
+            needs = List.copyOf(needs);
+        }
+
+        public static World of(List<Land> lands) {
+            return new World(lands, Set.of(), List.of());
+        }
+
+        PeopleNeeds.Options needs(int camp) {
+            return camp < needs.size() ? needs.get(camp) : PeopleNeeds.Options.NONE;
+        }
+    }
 
     /** What happened on a dawn, for the game to show. */
     public record Event(Kind kind, int camp, int other, int amount) {
@@ -45,13 +67,17 @@ public final class PeopleSim {
      * A people that never lived starts today with no steps.
      */
     public static Result catchUp(PlanetPeople p, long today, List<Land> lands) {
+        return catchUp(p, today, World.of(lands));
+    }
+
+    public static Result catchUp(PlanetPeople p, long today, World w) {
         if (p.day() < 0) return new Result(p.withDay(today), List.of(), 0);
         long behind = today - p.day();
         if (behind <= 0) return new Result(p, List.of(), 0);
         int steps = (int) Math.min(PeopleRules.CATCH_UP, behind);
         List<Event> last = List.of();
         for (int i = steps - 1; i >= 0; i--) {
-            Result r = dawn(p, today - i, lands);
+            Result r = dawn(p, today - i, w);
             p = r.people();
             last = r.events();
         }
@@ -60,6 +86,13 @@ public final class PeopleSim {
 
     /** One dawn, {@code day}, for every camp of a people. */
     public static Result dawn(PlanetPeople p, long day, List<Land> lands) {
+        return dawn(p, day, World.of(lands));
+    }
+
+    /** One dawn, {@code day}, for every camp of a people, its memories and its needs. */
+    public static Result dawn(PlanetPeople p, long day, World w) {
+        List<Land> lands = w.lands();
+        p = PeopleMood.fade(p, w.online(), day);
         SplittableRandom r = new SplittableRandom(p.seed() * 0x9E3779B97F4A7C15L + day);
         int n = p.camps().size();
         int[] pop = new int[n], food = new int[n];
@@ -68,6 +101,7 @@ public final class PeopleSim {
             food[i] = p.camps().get(i).food();
         }
         List<Event> events = new ArrayList<>();
+        int[] born = new int[n];
         // By day: gathering (one a head, eaten again below), the land, the sea, the hunt.
         for (int i = 0; i < n; i++) {
             Land land = i < lands.size() ? lands.get(i) : new Land(false, false);
@@ -109,6 +143,7 @@ public final class PeopleSim {
                 if (pop[i] < c.room()) {
                     pop[i]++;
                     food[i] -= BIRTH;
+                    born[i]++;
                     events.add(new Event(Event.Kind.BIRTH, i, i, 1));
                 }
             }
@@ -119,9 +154,28 @@ public final class PeopleSim {
                     events.add(new Event(Event.Kind.LOSS, i, i, 1));
                 }
             } else hungry = 0;
+            // A camp beaten down to its floor regrows, a head every two dawns.
+            if (hungry == 0 && pop[i] < PeopleRules.FEWEST && pop[i] < c.room() && Math.floorMod(day, REGROW) == 0) pop[i]++;
             food[i] = Math.max(0, Math.min(food[i], pop[i] * STORE_DAYS));
-            camps.add(c.withPopulation(pop[i]).withFood(food[i]).withHungry(hungry));
+            int young = c.young() + born[i] - (Math.floorMod(day + i, GROW) == 0 ? 1 : 0);
+            int harm = Math.max(0, c.harm() - MEND);
+            int people = pop[i], store = food[i], h = hungry;
+            camps.add(c.with(e -> {
+                e.population = people;
+                e.food = store;
+                e.hungry = h;
+                e.young = Math.max(0, young);
+                e.harm = harm;
+                // Huts and racks are mended as the harm is.
+                e.huts = Math.max(0, PeopleRules.HUTS - harm / HARM_PER_HUT);
+                if (harm == 0) e.tools = PeopleRules.TOOLS;
+            }));
         }
-        return new Result(p.withCamps(camps).withDay(day), events, 1);
+        PlanetPeople out = p.withCamps(camps).withDay(day);
+        for (int i = 0; i < n; i++) {
+            Need need = PeopleNeeds.dawn(out, out.camps().get(i), day, w.needs(i));
+            out = out.camp(i, c -> c.withNeed(need));
+        }
+        return new Result(out, events, 1);
     }
 }
