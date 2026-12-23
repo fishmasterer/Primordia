@@ -7,7 +7,7 @@
   "line": "iron_spine",
   "gives": {"hull": 2},
   "cost": {"minecraft:iron_ingot": 2},
-  "join": ["front", "back", "down"],
+  "join": ["front", "back", "down", "up"],
   "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
   "boxes": [
     [10.9, 0.0, 0, 11.3, 0.55, 16, "engine"],

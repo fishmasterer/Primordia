@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Mantis command bridge",
-  "description": "A broad wedge with two feelers, light for a bridge of its class.",
+  "description": "The smooth pebble three cells across, light for a bridge of its class.",
   "class": "C",
   "mass": 66,
   "gives": {"seats": 5, "hull": 32, "belt": 2, "stations": 5},

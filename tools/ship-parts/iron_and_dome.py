@@ -115,7 +115,7 @@ def ends(d, w, y, z0=True, z1=True):  # the panel lines on a spine's ends
 
 
 def spine(i):
-    d, w = rail(iron(join=['front', 'back', 'down'])), 1.42
+    d, w = rail(iron(join=['front', 'back', 'down'] + ([] if i else ['up']))), 1.42
     if i == 0:  # a ramp up, a collar, and a dip behind
         d.loft([(0, -w, w, 0, 1.55), (1.6, -w, w, 0, 1.5), (2.6, -w, w, 0, 1.1), (3.6, -w, w, 0, 1.7), (4.5, -w, w, 0, 1.7)], PLAIN, 'hull', 0.2).loft([(4.5, -w + 0.1, w - 0.1, 0, 1.6), (7.7, -w + 0.1, w - 0.1, 0, 0.35)], PLAIN, 'hull', 0.2)
         return ends(d.b(-w, 0, 4.4, w, 1.76, 4.8, 'engine').m(w - 0.15, 0.2, 5, w, 0.6, 7.4, 'trim'), w, 1.5, z1=False)
@@ -152,7 +152,7 @@ def iron_tail():  # two cells high: a great rudder with a small fin out on eithe
 
 def wing(outline, long_=1, mount=True, notch=False, gap=0.0):
     """A thick plate on the right flank: outline gives (z, how far out it goes)."""
-    d = iron((1, 1, long_), FLANK + (UNDER if mount else []))
+    d = iron((1, 1, long_), FLANK + (UNDER + OVER if mount else []))
     root = -4
     d.loft([(z, root, root + w, 0.65, 2.15) for z, w in outline], [(0, 0.2, 0, 0.35), (0.2, 0.8, 0, 0), (0.8, 1, 0, 0.35)], 'hull', 0.35)
     for z in ((3.4, 11) if long_ == 2 else (3.4,)): d.b(root, 0.05, z, root + 0.55, 2.5, z + 1.2, 'engine')
@@ -174,13 +174,19 @@ SHORT = [(0, 4), (3.5, 4), (8, 1.9)]
 
 # ---- Dome ---------------------------------------------------------------------------------------------------------------
 
-def window():  # a round eye with four bolts about it
-    d = dome()
+def window():  # a round eye with four bolts about it, in a roof or in a flank
+    d = dome(join=OVER + FLANK)
+    face = dome()
+    for r, x0, x1, m in ((1.56, 0, 0.35, 'engine'), (1.45, 0.3, 0.7, 'glass'), (1.15, 0.7, 1, 'glass'), (0.7, 1, 1.25, 'glass')):
+        for a, b in ((1, 0.42), (0.74, 0.74), (0.42, 1)): face.b(-4 + x0, 1.75 - r * a, 4 - r * b, -4 + x1, 1.75 + r * a, 4 + r * b, m)
+    face.b(-3.35, 1.69, 2.7, -2.7, 1.81, 5.3, 'engine').b(-3.35, 0.45, 3.94, -2.72, 3.05, 4.06, 'engine')
     for r, y0, y1, m in ((1.56, 0, 0.35, 'engine'), (1.45, 0.3, 0.7, 'glass'), (1.15, 0.7, 1, 'glass'), (0.7, 1, 1.25, 'glass')):
         for a, b in ((1, 0.42), (0.74, 0.74), (0.42, 1)): d.b(-r * a, y0, 4 - r * b, r * a, y1, 4 + r * b, m)
     for x in (-2.35, 2.35):
         for z in (3.1, 4.9): d.b(x - 0.25, 0, z - 0.25, x + 0.25, 0.3, z + 0.25, 'engine')
-    return d.b(-0.06, 0.65, 2.7, 0.06, 1.3, 5.3, 'engine').b(-1.3, 0.65, 3.94, 1.3, 1.28, 4.06, 'engine')
+    d.b(-0.06, 0.65, 2.7, 0.06, 1.3, 5.3, 'engine').b(-1.3, 0.65, 3.94, 1.3, 1.28, 4.06, 'engine')
+    d.s.when(FLANK, 'joined', face.s.boxes, list(range(len(d.s.boxes))), OVER)
+    return d
 
 
 def six_way():  # an open basket: six long tubes with bright couplings, held by hoops that bulge at the sides

@@ -1,7 +1,7 @@
 {
   "kind": "gear",
   "name": "Sandpiper gear 3",
-  "description": "Two thin legs on long feet.",
+  "description": "A round-shouldered pod or keel with its feet tucked under it.",
   "class": "B",
   "mass": 25,
   "line": "sandpiper_gear",

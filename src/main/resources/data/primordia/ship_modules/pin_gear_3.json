@@ -1,7 +1,7 @@
 {
   "kind": "gear",
   "name": "Pin gear 3",
-  "description": "Needle legs, light and lit, with no hull to speak of.",
+  "description": "A smooth pod with small nozzles under it, light and lit.",
   "class": "C",
   "mass": 35,
   "line": "pin_gear",

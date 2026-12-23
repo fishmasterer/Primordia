@@ -87,6 +87,7 @@ public final class ShipyardTests {
         dryDock();
         makers();
         snapping();
+        copied();
         models();
         lines();
         makes();
@@ -488,6 +489,22 @@ public final class ShipyardTests {
                 {"wing", 5, 1, 2}, {"heavy_gear", 2, 0, 6}, {"heavy_gear", 1, 0, 1}, {"heavy_gear", 3, 0, 1}, {"truss", 2, 2, 2}, {"fin", 2, 3, 2}, {"plating", 2, 2, 3}})
             l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
         return l.place(new Placed("wing", 5, 1, 2).mirrored()).place(new Placed("docking_collar", 0, 1, 4, 0, true));
+    }
+
+    /**
+     * A ship laid out cell for cell as one from another game, to see that its parts have counterparts that join the same way: fifty-odd
+     * parts over five cells by five by eight, with a wing on either flank, a gun over one and under the other and a missile on its back. (It had
+     * two of each gun: a ship here has one of a kind.)
+     */
+    static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_quarters=213;works_workshop=214;cabin=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
+            + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;marlin_engine_10=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
+            + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,1232,3232,232;iron_spine_2=124,324;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
+            + "farlight_lance_3=0044;hammerfall_cannon_1=424;longwing_launcher_3=242";
+
+    static void copied() {
+        ShipLayout l = ShipLayout.decode(COPIED).orElseThrow();
+        List<FlightCheck.Issue> wrong = FlightCheck.of(l, ALL).stream().filter(i -> i.error() && i.code() != Code.LOCKED).toList();
+        check("a ship laid out as another game's flies: " + wrong, wrong.isEmpty() && l.shipClass() == ShipClass.B && l.modules().size() == 50);
     }
 
     static void classes() {

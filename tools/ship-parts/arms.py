@@ -39,7 +39,7 @@ class Arm(Draw):
         return self.b(-r, 0, z - r * 0.6, r, 0.12, z + r * 0.6, 'engine').b(-r * 0.6, 0, z - r, r * 0.6, 0.12, z + r, 'engine')
 
     def hangs(self):
-        """The same against its left wall, wherever something is there."""
+        """The same against its left wall, or upside down under what is over it, where nothing is below to stand on."""
         s, own = self.s, self.s.boxes
         dx, low, high = 0.7 - min(b[0] for b in own), min(b[1] for b in own), max(b[4] for b in own)
         dy = (16 - low - high) / 2; out = []
@@ -52,8 +52,12 @@ class Arm(Draw):
         near = [b for b in out if b[0] < 4 and b[6] != 'glow']
         mid = sorted((b[2] + b[5]) / 2 for b in near)[len(near) // 2]
         out.append([0, 5.6, round(mid - 1.4, 2), 2.4, 10.4, round(mid + 1.4, 2), 'engine'])
-        s.join = ['down', 'left']
-        s.when(['left'], 'joined', out, list(range(len(own))))
+        s.join, all_, over = ['down', 'left', 'up'], list(range(len(own))), copy.deepcopy(own)
+        for c in over:
+            c[1], c[4] = round(16 - c[4], 2), round(16 - c[1], 2)
+            for h in c[7:]:
+                if isinstance(h, dict) and 'at' in h: h['at'][1] = round(16 - h['at'][1], 2)
+        s.when(['left'], 'joined', out, all_, ['down']).when(['up'], 'joined', over, all_, ['down', 'left'])
         return self
 
 
@@ -592,5 +596,5 @@ def ward(skin, line, class_):
     d = shield(skin); standing(d)
     if hung:
         e = shield(skin); hung(e)
-        d.s.join = ['down', 'left']; d.s.when(['left'], 'joined', e.s.boxes, list(range(len(d.s.boxes))))
+        d.s.join = ['down', 'left']; d.s.when(['left'], 'joined', e.s.boxes, list(range(len(d.s.boxes))), ['down'])
     return d.s

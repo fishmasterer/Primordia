@@ -1,7 +1,7 @@
 {
   "kind": "gear",
   "name": "Anvil gear 1",
-  "description": "A block of a leg: hull as much as gear.",
+  "description": "A heavy tank or deck on short, thick legs: hull as much as gear.",
   "class": "A",
   "mass": 12,
   "line": "anvil_gear",

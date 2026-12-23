@@ -1,7 +1,7 @@
 {
   "kind": "fitting",
   "name": "Grounding mesh",
-  "description": "A copper net. What an EM weapon stuns is back in half the time, and a Ward shield refills a little faster.",
+  "description": "A riveted dome under a net of copper cables. What an EM weapon stuns is back in half the time, and a Ward shield refills a little faster.",
   "class": "A",
   "mass": 8,
   "power": 1,

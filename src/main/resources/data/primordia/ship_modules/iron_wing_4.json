@@ -7,7 +7,7 @@
   "line": "iron_wing",
   "gives": {"hull": 2},
   "cost": {"minecraft:iron_ingot": 2},
-  "join": ["left", "up"],
+  "join": ["left", "up", "down"],
   "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
   "boxes": [
     [0.0, 2.97, 0.0, 7.3, 4.34, 7.0, "hull"],

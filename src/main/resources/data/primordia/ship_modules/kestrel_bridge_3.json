@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Kestrel bridge 3",
-  "description": "Two decks of plate with one long slit of glass. The helm is upstairs, under the brow.",
+  "description": "A broad armoured head on a narrower neck, with one long slit of glass.",
   "class": "B",
   "mass": 70,
   "line": "kestrel_bridge",

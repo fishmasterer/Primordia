@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Mantis cockpit 3",
-  "description": "A long wedge, two cells from tail to nose, with glass stepping down its back.",
+  "description": "A smooth pebble with the glass flush in its brow.",
   "class": "A",
   "mass": 27,
   "line": "mantis_cockpit",

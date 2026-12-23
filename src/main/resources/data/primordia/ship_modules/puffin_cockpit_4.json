@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Puffin cockpit 4",
-  "description": "A working cab in a roll cage, with room for three.",
+  "description": "A long, low working cab with a chiselled bow, and room for three.",
   "class": "A",
   "mass": 39,
   "line": "puffin_cockpit",

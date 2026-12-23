@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Mantis bridge 2",
-  "description": "The long wedge at full size, three cells each way, with glass in steps down to the nose.",
+  "description": "The smooth pebble at full size, three cells wide and three long, with glass from cheek to cheek.",
   "class": "C",
   "mass": 96,
   "line": "mantis_bridge",

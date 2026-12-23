@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Curlew bridge 3",
-  "description": "Two decks of cream and brass. The helm stands upstairs behind a wraparound window.",
+  "description": "A great cut gem of cream and brass, three cells wide, drawn to an edge at the bow.",
   "class": "B",
   "mass": 67,
   "line": "curlew_bridge",

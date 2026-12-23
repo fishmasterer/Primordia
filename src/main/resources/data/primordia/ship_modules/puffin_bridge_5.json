@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Puffin bridge 5",
-  "description": "One wide band of window under a visor, and five seats.",
+  "description": "One wide band of window under a jutting visor, and five seats.",
   "class": "B",
   "mass": 77,
   "line": "puffin_bridge",

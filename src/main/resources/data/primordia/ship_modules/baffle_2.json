@@ -1,7 +1,7 @@
 {
   "kind": "fitting",
   "name": "Baffle",
-  "description": "Ribbed ears that muddle a scanner. Corsairs find you a good deal less. Only the best such part aboard counts.",
+  "description": "A lidded drum with little aerials that muddle a scanner. Corsairs find you a good deal less. Only the best such part aboard counts.",
   "class": "A",
   "mass": 6,
   "line": "baffle",

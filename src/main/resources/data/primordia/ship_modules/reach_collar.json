@@ -1,7 +1,7 @@
 {
   "kind": "collar",
   "name": "Reach collar",
-  "description": "A collar that reaches out further to meet the other ship.",
+  "description": "A low rim, flat against a flank, that reaches out to meet the other ship.",
   "class": "A",
   "mass": 11,
   "gives": {"hull": 5},

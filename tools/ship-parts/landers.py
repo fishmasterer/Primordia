@@ -1,6 +1,6 @@
 """Landing gear and bay doors, each drawn by hand to the outline and size of the part it answers to. A pod is as long and as wide
 as it should be; its legs are short, for a ship stands low, and draw up into it."""
-from drives import disc, slant
+from drives import slant
 from metres import Draw
 
 DEIMOS = ('8C929A', 'AA2C28', '33363E', '78DCFF')

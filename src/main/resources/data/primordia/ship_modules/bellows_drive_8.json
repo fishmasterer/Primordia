@@ -1,7 +1,7 @@
 {
   "kind": "drive",
   "name": "Bellows drive 8",
-  "description": "Folds that fill: it throws the heaviest ships their whole range, and is heavy itself.",
+  "description": "Two thick halves round a hub: it throws the heaviest ships their whole range, and is heavy itself.",
   "class": "C",
   "mass": 62,
   "line": "bellows_drive",

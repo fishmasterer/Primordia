@@ -1,7 +1,7 @@
 {
   "kind": "tool_mount",
   "name": "Outrigger mount",
-  "description": "A frame with a pad on every side, to hang guns and tools from. One more slot on the tool belt.",
+  "description": "A plate on the flank with a blunt wedge on it, and an arm to whatever is hung from it. One more slot on the tool belt.",
   "class": "A",
   "mass": 5,
   "line": "outrigger_mount",

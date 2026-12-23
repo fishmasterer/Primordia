@@ -1,11 +1,10 @@
 """Cockpits, bridges, rooms and docking collars, drawn in metres to the outline, size and joining sides of the ones they answer to.
 Some cockpits are taller or wider than the cells they fill: what bulges out goes when another part is put there."""
 from drives import disc, slant
-from iron_and_dome import EIGHT, PLAIN
+from iron_and_dome import PLAIN
 from kit import ALL, SKINS
 from metres import Draw
-from parlour_lantern_works import OVAL, SOFT
-from stores import ball, tank
+from stores import tank
 
 ENDS = ['back', 'down']
 

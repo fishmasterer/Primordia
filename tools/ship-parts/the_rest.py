@@ -6,8 +6,8 @@ import math
 from cabs_and_rooms import SOFT_TOP, cab, screen
 from drives import RELADYNE, block, core, disc, ribs, slant
 from iron_and_dome import PLAIN, dome, iron
-from kit import ALL, SKINS
-from landers import DEIMOS, HOPE, NOVA, TAIYO, UP, layers, leg
+from kit import ALL, SKINS, Shape
+from landers import DEIMOS, HOPE, NOVA, TAIYO, layers, leg
 from metres import Draw
 from stores import BURN, wheel
 
@@ -91,6 +91,22 @@ def outrigger_1(i):  # a square plate on the flank and a blunt wedge on it; an a
     for side, y0, y1, p0, p1 in (('up', 2.4, 3.3, 3.2, 3.5), ('down', 0.2, 1.1, 0, 0.3)): d.s.when([side], 'joined', [a(-3.3, 1.4, 3.5, 0.5, 2.1, 4.5) + ['engine'], a(-0.5, min(1.4, y0), 3.5, 0.5, max(2.1, y1), 4.5) + ['engine'], a(-1, p0, 3, 1, p1, 5) + ['hull']])
     for side, z0, z1, p0, p1 in (('front', 4.5, 7.7, 7.6, 8), ('back', 0.3, 3.5, 0, 0.4)): d.s.when([side], 'joined', [a(-3.3, 1.4, 3.5, 0.5, 2.1, 4.5) + ['engine'], a(-0.5, 1.3, z0, 0.5, 2.2, z1) + ['engine'], a(-1, 0.8, p0, 1, 2.7, p1) + ['hull']])
     return d
+
+
+def chaff(i, n):  # seed heads in a rack, ready to fly
+    s = Shape(['down'], None, ('E6E0CC', 'B8483A', '4C463E', 'FFD88A'))
+    s.add(2, 0, 2, 14, 2, 14, 'engine')
+    for x in (2.6, 6.4, 10.2):
+        for z in (2.6, 6.4, 10.2): s.add(x, 2, z, x + 3.2, 5.5, z + 3.2, 'hull').add(x + 0.5, 5.5, z + 0.5, x + 2.7, 6.6, z + 2.7, 'trim').add(x + 1.2, 6.6, z + 1.2, x + 2, 7.4, z + 2, 'engine')
+    return s
+
+
+def seed_reactor(i, n):  # one bright seed held in a small husk
+    s = Shape(['front', 'back', 'up', 'down'], None, ('EDE6D2', '7E9A4E', '4A4A3C', 'E6FF7A'))
+    s.add(2, 0, 2, 14, 2, 14, 'engine').add(6, 5, 4.5, 10, 10, 11.5, 'core').add(5, 2, 5, 11, 5, 11, 'hull')
+    s.both(10.4, 2, 3.5, 12, 11, 12.5, 'hull').both(12, 3, 5, 13, 9, 11, 'trim')
+    for z in (1.5, 13): s.add(4, 2, z, 12, 9, z + 1.5, 'trim')
+    return s.add(4, 11, 3.5, 12, 12.4, 12.5, 'hull').add(6, 12.4, 6, 10, 16, 10, 'engine')
 
 
 # ---- hull shapes ----------------------------------------------------------------------------------------------------------------
@@ -189,6 +205,19 @@ def alpha(i):  # the next one's round hub and halves, with less about it: one cl
     return d.tally(i, 3.5, 5)
 
 
+def harrier(i):  # a low armoured back over three nozzles, two below and one above, between two long claws
+    d = Draw(('B4BAC0', 'E0A030', '363C44', '9ADCFF'), (1, 1, 2))
+    d.loft([(5, -3, 3, 0.4, 3.3), (13, -3, 3, 0.4, 3.3), (15.9, -2.4, 2.4, 0.7, 2.9)], [(0, 0.3, 0.3, 0.3), (0.3, 0.7, 0, 0), (0.7, 1, 0.9, 0.9)], 'hull').b(-2.7, 0.6, 3.6, 2.7, 3, 5, 'engine')
+    d.loft([(3.4, -1.3, 1.3, 2.4, 3.5), (12, -1.3, 1.3, 2.4, 3.5), (14.6, -0.8, 0.8, 2.4, 3)], [(0, 0.7, 0, 0), (0.7, 1, 0.3, 0.3)], 'trim')
+    for s in (-1, 1): d.loft([(0, *sorted((s * 3.2, s * 3.5)), 1.3, 2.1), (3, *sorted((s * 3.1, s * 3.9)), 0.8, 2.5), (11, *sorted((s * 2.9, s * 3.98)), 0.6, 2.7), (14, *sorted((s * 2.9, s * 3.4)), 1, 2.2)], [(0, 1, 0, 0)], 'trim', 0.35)
+    for z in (6.4, 8.6, 10.8): d.m(1.5, 3, z, 2.2, 3.36, z + 1.2, 'engine').m(3.9, 1.2, z, 4, 2, z + 1.4, 'engine')
+    for z in (6, 9, 12): d.b(-3.02, 0.36, z, 3.02, 0.6, z + 0.3, 'engine')
+    for x, y, w in ((-1.55, 1.05, 0.95), (1.55, 1.05, 0.95), (0, 2.5, 0.95)): d.b(x - 0.65, y - 0.65, 2, x + 0.65, y + 0.65, 3.8, 'engine').bell(x, y, w, z=2, deep=2, rim='trim')
+    d.b(-2.3, 1.3, 15.88, 2.3, 2, 16, 'engine').tally(i, 3.5, 6)
+    d.engine(['front', 'left', 'right'])
+    return d
+
+
 SERIES = {'Stilt gear 1': stilt_1, 'Anvil gear 1': anvil_1, 'Sandpiper gear 1': sandpiper_1, 'Pin gear 3': pin_3, 'Baffle 2': baffle_2, 'Grounding mesh': grounding, 'Outrigger mount 1': outrigger_1}
 
 
@@ -197,6 +226,9 @@ def part(name, design, class_, k):
     if name in SERIES: return SERIES[name](int(name.split()[-1]) - 1 if name[-1].isdigit() else 0).s
     if design == 'Lanternwell reactor': return tokamak(k).s
     if (design, class_) == ('Bellows drive', 'A'): return alpha(k).s
+    if design == 'Harrier engine': return harrier(k).s
+    if design == 'Chaff pods': return chaff(0, 1)
+    if design == 'Seed reactor': return seed_reactor(0, 1)
     if design == 'Mantis bridge': return mantis_bridge(k, 3)
     if design == 'Mantis command bridge': return mantis_bridge(k, 2)
     return None

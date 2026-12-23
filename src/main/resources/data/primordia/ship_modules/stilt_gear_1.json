@@ -1,7 +1,7 @@
 {
   "kind": "gear",
   "name": "Stilt gear 1",
-  "description": "One plain leg and a round foot.",
+  "description": "Struts that reach out from a slab to a broad foot.",
   "class": "A",
   "mass": 9,
   "line": "stilt_gear",

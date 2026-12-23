@@ -63,15 +63,6 @@ def slope(k, maker, box, to, keep=.2, under=False, curve=1.0):
         if maker == 'Scale': edge('trim' if i % 2 else 'dark', 3, .9)
 
 
-def bell(k, x, y, z, r, d=1, axis='z', mat='trim'):
-    """A small nozzle whose mouth is {@code r} wide, pointing to the bow (d = 1), the stern (-1), or out to the right (axis x)."""
-    def b(a0, a1, w, m):
-        a0, a1 = min(a0, a1), max(a0, a1)
-        k.b(*((x - w, y - w, a0, x + w, y + w, a1) if axis == 'z' else (a0, y - w, z - w, a1, y + w, z + w)), m)
-    o = z if axis == 'z' else x
-    b(o, o + 4 * d, r * .6, 'dark'); b(o + 4 * d, o + 8 * d, r, mat); b(o + 8 * d, o + 8.8 * d, r * .7, 'glow')
-
-
 # ---- the families --------------------------------------------------------------------------------------------------------
 
 def kit(maker, size, join): return Kit(maker, size, join)
@@ -93,24 +84,6 @@ def cowl(maker, to, size=(1, 1, 1), keep=.2, side=False, under=False, curve=1.0)
             for y in (Y * .2, Y * .74): k.b(w - 2, y, a + .6, w + .9, y + 2.4, e - .6, 'trim' if i % 2 == 0 else 'dark')
         return k.done()
     slope(k, maker, (0, 0, 0, X, Y - 1, Z), to, keep, under, curve)
-    return k.done()
-
-
-def nose(maker, size=(1, 1, 1), top=.55, bot=.25, dx=.7, tip='lamp', n=6):
-    """A pointed front for a room or a bridge."""
-    X, Y, Z = (32 * v for v in size)
-    k, end = kit(maker, size, [BACK]), Z - (4 if tip else 0)
-    k.taper(1, 1, 0, X - 1, Y - 1, end, 'plain', n=n, dx=dx, top=top, bot=bot)
-    k.b(-.4, Y * .4, 0, X + .4, Y * .53, end / n * 1.6, 'trim')
-    mx, my = X / 2, 1 + (Y - 2) * ((bot + 1 - top) / 2 * (n - 1) / n + .5 / n)
-    if tip == 'lamp': k.b(mx - 3, my - 2, end, mx + 3, my + 2, end + 3, 'trim'); k.b(mx - 1.5, my - 1, end + 3, mx + 1.5, my + 1, end + 3.6, 'glow')
-    elif tip == 'spike': k.b(mx - 1.5, my - 1.5, end, mx + 1.5, my + 1.5, end + 3.5, 'steel'); k.b(mx - .8, my - .8, end + 3.5, mx + .8, my + .8, end + 6, 'glow')
-    elif tip == 'glass':
-        for i in range(1, n - 1):
-            t = i / n; y = Y - 1 - (Y - 2) * t * top
-            k.b(X * .36, y, end * i / n + .8, X * .64, y + .8, end * (i + 1) / n - .8, 'glass')
-        k.b(mx - 4, my - 2, end, mx + 4, my + 2, end + 2, 'dark')
-    elif tip == 'chin': k.b(X * .2, 2, 0, X * .8, Y * .3, end * .8, 'dark'); k.b(mx - X * .18, my - 2, end, mx + X * .18, my + 1, end + 1, 'glow')
     return k.done()
 
 
@@ -136,8 +109,8 @@ I, D, P, L, W, S = 'Iron', 'Dome', 'Parlour', 'Lantern', 'Works', 'Scale'
 PLATES = {
     'Iron belly': (None, 'Armour that hangs under the bow and rises forward.'),
     'Iron belly end': (None, 'Armour that hangs under the stern and rises aft.'),
-    'Iron bow top': (of(one(cowl, I, 'front', (2, 1, 2), keep=.3)), 'The upper half of a broad armoured bow.'),
-    'Iron bow foot': (of(one(cowl, I, 'front', (2, 1, 2), keep=.3, under=True)), 'The lower half of a broad armoured bow.'),
+    'Iron bow top': (None, 'The upper half of a broad armoured bow.'),
+    'Iron bow foot': (None, 'The lower half of a broad armoured bow.'),
     'Iron brace': (None, 'A clawed bar across the ship that holds parts apart, on four sides.'),
     'Iron retro': (None, "Four square nozzles that point ahead. For looks: it doesn't brake the ship."),
     'Iron bumper': (None, 'The front end of a thick bumper along a flank.'),
@@ -168,7 +141,7 @@ PLATES = {
     'Dome fins': (None, 'Black cooling blades from side to side of a roof, curved down at the bow.'),
     'Dome jets': (None, "Three small nozzles on a flank. For looks: they don't turn the ship."),
     'Dome wing': (None, 'A spar on an open frame, with three forked blades swept back. It has a mount below.'),
-    'Dome great nose': (of(one(nose, D, (3, 3, 2), top=.45, bot=.35, n=7, tip='glass')), 'A nose three cells wide and high, for the front of a great room.'),
+    'Dome great nose': (None, 'A nose three cells wide and high, for the front of a great room.'),
     'Parlour retro': (None, "A deep mouth at either side of its face, to point ahead. For looks: it doesn't brake the ship."),
     'Parlour cap fore': (None, 'A bowed cap that rounds off the bow.'),
     'Parlour cap aft': (None, 'A bowed cap that rounds off the stern.'),
@@ -185,7 +158,7 @@ PLATES = {
     'Lantern end cap': (None, 'A block with a rounded shoulder that closes the bow at one side.'),
     'Lantern feelers': (None, 'Two great open barrels at the bow, with a rack of vanes between. They sense nothing.'),
     'Lantern mid cap': (None, 'A roof piece with a rounded shoulder, plain or panelled.'),
-    'Lantern nose': (of(one(nose, L, (1, 1, 2), top=.6, bot=.2, dx=.75, tip='spike', n=8)), 'A long slim nose with a lit tip.'),
+    'Lantern nose': (None, 'A long slim nose with a lit tip.'),
     'Lantern tail cap': (None, 'A round shell, two cells high, that closes the stern at one side.'),
     'Lantern side cap': (None, 'A shallow bow of plate for a flank, plain or with a lamp.'),
     'Lantern spine': (None, 'Two walls with square windows and crossed bars between, open or decked over.'),

@@ -1,7 +1,7 @@
 {
   "kind": "cockpit",
   "name": "Finch bridge 2",
-  "description": "The round shell, three across, with glass from wall to wall.",
+  "description": "A boxy wheelhouse on a narrow keel, with tall windows that lean out over the bow.",
   "class": "B",
   "mass": 55,
   "line": "finch_bridge",

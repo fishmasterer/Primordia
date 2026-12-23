@@ -427,26 +427,30 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 `phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
 `primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
 
-How many cells a part takes and which sides it joins on are in `PLACES` in the script (`COCKPITS`, `ROOMS` and `HULLS` in
-`tools/ship-parts/hulls.py` for those): each has the footprint, outline and joining sides of the part it answers to, so that
-a ship people know can be laid out the same way. They are judged by eye, not measured, and a part half a cell high still
-takes a whole one. A size can change until the part has been in a release, and not after. (The reactors, engines, drives, shields, cells, holds and guns that
-0.33.0 had in one cell each got theirs right after it: ships built with them fly on, and at their next refit whatever no longer joins has to be put right.)
+Every part is drawn by hand, whole and in metres (`metres.py`: a cell is 8 m wide and long and 3.5 m high), to the outline, size and
+joining sides of the part it answers to, so that a ship people know can be laid out the same way. One shape serves a series: its
+marks differ in their numbers and in a small tally on the back. `whole_part` in `make.py` says where each is:
 
-Hull shapes are in `tools/ship-parts/plates.py`: families (cowl, run, cap, nose, wing, spine, bumper, brace, ...) that are told
-their maker and size, and a table of every design with its words. They add hull and mass and nothing else. One for a flank
-joins to its left; flipping it makes the other side's.
-Parts that have been measured are drawn whole and in metres (`metres.py`: a cell is 8 m wide and long and 3.5 m high), one shape a series:
-every engine but the Harrier is in `tools/ship-parts/engines.py` and every star drive but the first Bellows in `drives.py`, and the bay doors and most of the gear in `landers.py`, with its size and joining sides. A nozzle may stand up to 3 sixteenths out behind.
-Reactors, ward shields, the Harrier and the first Bellows: `make.py` draws the line in its class, and `tools/ship-parts/marks.py` adds what each
-mark has over the one before it (another hoop, strap, screw or pin; an engine line's later marks have more nozzles). A mark's size and
-joining sides are those of its line and class (`AS_ITS_CLASS`), and never change once released; how it is dressed may.
+| File | What |
+|---|---|
+| `engines.py`, `drives.py`, `landers.py` | engines, star drives, landing gear and bay doors |
+| `stores.py` | reactors, energy cells and holds |
+| `arms.py` | guns and ward shields. A gun stands on what is below it, else hangs from what is at its left (flipped: at its right), else upside down from what is over it |
+| `cabs_and_rooms.py` | cockpits, bridges, rooms and docking collars. What bulges out of a cockpit's cells shows only while nothing is there |
+| `iron_and_dome.py`, `parlour_lantern_works.py` | the hull shapes of those makers |
+| `the_rest.py` | the first gears, the equipment, the great bows and noses, and lines whose counterpart nobody has a model of |
+| `plates.py`, `hulls.py` | the Scale maker's hull shapes and the Heron bridge, still drawn thirty-two units a cell, and the words for every hull shape, cockpit and room |
+
+A part half a cell high still takes a whole one. A size or a joining side should not change once a part has been in a release. It
+has changed twice so far, the second time when every part got its true size: ships built before fly on, and at their next refit
+whatever no longer joins has to be put right. Hull shapes add hull and mass and nothing else. One for a flank joins to its left;
+flipping it makes the other side's. A nozzle may stand up to 3 sixteenths out behind.
 
 No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
 
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
-grows with the number of different looks, not of modules. It is 2,048 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
+grows with the number of different looks, not of modules. It is 4,096 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
 added (`ContentPipeline.syncPayload`), because it has the mod's own.
 
 A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an
@@ -473,6 +477,7 @@ skipped with the reason in the log. A ship with a module nobody has any more kee
 ```
 
 `with` is `open` (nothing there), `joined` (any module it joins), `room` (one people walk through) or a module's kind.
+With `"unless": ["down"]` it isn't so while a module is joined below: a gun that stands on something doesn't also hang from the wall beside it.
 `hide` leaves out some of its own boxes by number and `boxes` adds others, at most a sixteenth and a half outside the cell.
 They are looks only: they never move a seat, a hit box or a number. A module on its own shows none of them, and a maker's
 variant with as many boxes goes by its base's. Plates that face each other over a small gap run on across it

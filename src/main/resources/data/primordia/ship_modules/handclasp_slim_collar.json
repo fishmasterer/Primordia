@@ -1,7 +1,7 @@
 {
   "kind": "collar",
   "name": "Handclasp slim collar",
-  "description": "A light collar, only just wide enough to cross by.",
+  "description": "A light collar that lies low on a roof.",
   "class": "A",
   "mass": 7,
   "gives": {"hull": 3},

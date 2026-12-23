@@ -105,10 +105,12 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      *              the id of a {@link ModuleKind}
      * @param hide  the boxes left out, by their place in {@code boxes}
      * @param boxes the ones put on
+     * @param unless with any module joined on one of these sides, it isn't so: a gun that stands on something doesn't also hang
      */
-    public record Joint(Set<Side> sides, String with, Set<Integer> hide, List<ShipMesh.Box> boxes) {
+    public record Joint(Set<Side> sides, String with, Set<Integer> hide, List<ShipMesh.Box> boxes, Set<Side> unless) {
         public Joint {
             sides = Collections.unmodifiableSet(EnumSet.copyOf(sides));
+            unless = Set.copyOf(unless);
             hide = Set.copyOf(hide);
             boxes = List.copyOf(boxes);
         }
@@ -235,6 +237,8 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             JsonObject j = e.getAsJsonObject();
             Set<Side> sides = EnumSet.noneOf(Side.class);
             for (JsonElement s : j.getAsJsonArray("side")) sides.add(side(s.getAsString()));
+            Set<Side> unless = EnumSet.noneOf(Side.class);
+            if (j.has("unless")) for (JsonElement s : j.getAsJsonArray("unless")) unless.add(side(s.getAsString()));
             String with = text(j, "with", "joined");
             if (sides.isEmpty()) throw bad("a joint names no side");
             if (!Set.of("open", "joined", "room").contains(with) && ModuleKind.byId(with).isEmpty()) throw bad("a joint is with \"open\", \"joined\", \"room\" or a kind, not \"" + with + "\"");
@@ -243,7 +247,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             if (hide.stream().anyMatch(h -> h < 0 || h >= own)) throw bad("a joint hides a box that isn't there");
             List<ShipMesh.Box> boxes = new ArrayList<>();
             if (j.has("boxes")) for (JsonElement b : j.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
-            out.add(new Joint(sides, with, hide, boxes));
+            out.add(new Joint(sides, with, hide, boxes, unless));
         }
         return out;
     }

@@ -1,7 +1,7 @@
 {
   "kind": "reactor",
   "name": "Lanternwell reactor 7",
-  "description": "A glass well in a thick frame: a steady light with more hull than most.",
+  "description": "A ring of light in a glass gallery, held by ten coils: steady, with more hull than most.",
   "class": "A",
   "mass": 48,
   "line": "lanternwell_reactor",

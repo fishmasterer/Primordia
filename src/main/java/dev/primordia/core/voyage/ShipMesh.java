@@ -267,7 +267,7 @@ public final class ShipMesh {
         List<Shown> out = new ArrayList<>(), more = new ArrayList<>();
         int at = v.boxes().size();
         for (ModuleVariant.Joint j : Modules.joints(p.id())) {
-            if (!alone && j.sides().stream().anyMatch(s -> beside.containsKey(s) && j.fits(beside.get(s).orElse(null)))) {
+            if (!alone && j.unless().stream().noneMatch(s -> beside.getOrDefault(s, Optional.empty()).isPresent()) && j.sides().stream().anyMatch(s -> beside.containsKey(s) && j.fits(beside.get(s).orElse(null)))) {
                 hidden.addAll(j.hide());
                 for (int i = 0; i < j.boxes().size(); i++) more.add(shown(p, at + i, j.boxes().get(i)));
             }
