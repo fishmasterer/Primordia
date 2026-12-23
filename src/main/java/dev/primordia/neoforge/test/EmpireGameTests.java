@@ -126,7 +126,7 @@ public final class EmpireGameTests {
             int before = Empires.pays(server, town.id(), place, sold);
             helper.assertTrue(Empires.act(p, place, "pact", "", false) && !Empires.act(p, place, "pact", "", false), "One trade pact at 40");
             helper.assertTrue(Empires.pays(server, town.id(), place, sold) >= before, "A pact pays no less: " + before);
-            helper.assertTrue(!Empires.act(p, place, "star", "", false), "No star until enough is sold");
+            helper.assertTrue(!Empires.act(p, place, "star", "4", false), "No star until the pact's bar is full");
 
             // An embassy is paid for and warms them each dawn.
             helper.assertTrue(!Empires.act(p, place, "embassy", "", false), "No embassy for nothing");
@@ -134,21 +134,25 @@ public final class EmpireGameTests {
             helper.assertTrue(Empires.act(p, place, "embassy", "", false) && Money.balance(p) == 0, "An embassy is paid for");
             int m = meter(p, town, id);
             Empires.dawn(server, WorldClock.day(server) + 1);
-            helper.assertTrue(meter(p, town, id) == m + EmpireRules.EMBASSY_A_DAY, "And warms them each dawn: " + m + " to " + meter(p, town, id));
+            // The embassy's day, and the pact's day of trade, which they remember too.
+            helper.assertTrue(meter(p, town, id) >= m + EmpireRules.EMBASSY_A_DAY, "And warms them each dawn: " + m + " to " + meter(p, town, id));
+            helper.assertTrue(Empires.screen(p, place).getInt("Pact") > 0, "A day of trade fills the pact's bar: " + Empires.screen(p, place).getInt("Pact"));
 
-            // Selling along the pact until they will part with a star.
-            give(p, Empires.item(sold), EmpireRules.LOTS_FOR_STAR * SpiceRules.LOT);
-            helper.assertTrue(Empires.act(p, place, "sellall", sold.id, false), "Thirty lots are sold");
-            helper.assertTrue(Empires.screen(p, place).getInt("Pact") == EmpireRules.LOTS_FOR_STAR, "And counted: " + Empires.screen(p, place).getInt("Pact"));
-            helper.assertTrue(Money.balance(p) > 0 && Money.pay(p, Money.balance(p), "test"), "And paid for");
-            helper.assertTrue(!Empires.act(p, place, "star", "", false), "A star isn't given away");
+            // Spice sold along the pact (it pays, but the bar fills by days, not lots).
+            give(p, Empires.item(sold), SpiceRules.LOT);
+            helper.assertTrue(Empires.act(p, place, "sellall", sold.id, false), "A lot is sold");
+
+            // A full bar, and an offer they can't refuse.
+            Empires.forTestsPactBar(server, town.id(), id, 100);
+            helper.assertTrue(Money.pay(p, Money.balance(p), "test") || Money.balance(p) == 0, "An empty purse");
+            helper.assertTrue(!Empires.act(p, place, "star", "4", false), "A star isn't given away");
             Money.earn(p, 640, "test");
-            helper.assertTrue(!Empires.act(p, home, "star", "", false), "Nor is a home star ever sold");
+            helper.assertTrue(!Empires.act(p, home, "star", "4", false), "Nor is a home star ever sold");
             var screen = Empires.screen(p, place);
-            int price = screen.getInt("StarPrice"), had = Money.balance(p);
+            int price = screen.getIntArray("StarOffers")[4], had = Money.balance(p);
             helper.assertTrue(price > 0 && screen.contains("Body") && screen.getCompound("About").getString("Name").equals(e.name()) && screen.getList("Jobs", 10).size() == EmpireJob.OPEN,
-                    "The hail screen has the envoy, the price and three jobs");
-            helper.assertTrue(Empires.act(p, place, "star", "", false), "The star is bought");
+                    "The hail screen has the envoy, the offers and three jobs");
+            helper.assertTrue(Empires.act(p, place, "star", "4", false), "The top offer buys the star");
             helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)) && Money.balance(p) == had - price, "It is the town's, for " + price);
             helper.assertTrue(Empires.postEmpire(server, place).isEmpty(), "Nobody else is hailed there now");
             p.getInventory().clearContent();
@@ -161,7 +165,9 @@ public final class EmpireGameTests {
             // An ally lends a ship. It flies beside its pilot, fights monsters, and goes home when told.
             helper.assertTrue(!Empires.act(p, home, "ship", "", false), "No ship but from an ally");
             stand(p, town, id, 80, Stance.NEUTRAL);
-            helper.assertTrue(Empires.act(p, home, "ally", "", false), "At 80 they ally");
+            Empires.forTestsAllyRoll(true);
+            helper.assertTrue(Empires.act(p, home, "ally", "", false), "At 80, when the roll comes up, they ally");
+            Empires.forTestsAllyRoll(null);
             helper.assertTrue(Empires.act(p, home, "ship", "", false) && Empires.screen(p, home).getBoolean("Ship"), "And lend a ship");
             var ship = EmpireShips.forTestsJoin(p, id).orElseThrow();
             var foe = EntityType.HUSK.create(helper.getLevel());
@@ -218,12 +224,16 @@ public final class EmpireGameTests {
         try {
             stand(p, town, id, 0, Stance.NEUTRAL);
             helper.assertTrue(Empires.act(p, EmpireLand.STAR + star, "war", "", false), "War is declared");
-            for (int i = 0; i < EmpireRules.PARTIES_TO_PEACE; i++) {
+            // From the third beaten party they may sue; by the fifth they do. Taking their peace cedes the star.
+            for (int i = 0; i < EmpireRules.PARTIES_TO_PEACE + 2 && dev.primordia.neoforge.voyage.Talks.forTestsCalls(p).stream()
+                    .noneMatch(c -> c.kind() == dev.primordia.core.voyage.talk.Calls.Kind.SUE); i++) {
                 helper.assertTrue(id.equals(EmpireRealms.forTestsLand(server).get(star)), "They hold it still");
                 var party = Empires.forTestsMuster(p, helper.getLevel(), id, EmpireLand.STAR + star, false, anchor).orElseThrow();
                 List.copyOf(Empires.forTestsMembers(party)).forEach(Entity::discard);
                 Empires.forTestsStep(server);
             }
+            helper.assertTrue(id.equals(EmpireRealms.forTestsLand(server).get(star)), "Nothing is ceded until the town takes their peace");
+            helper.assertTrue(Empires.act(p, dev.primordia.neoforge.voyage.Talks.CALL + id, "sue_yes", "", true), "The town takes it");
             helper.assertTrue((EmpireLand.TOWN + town.id()).equals(EmpireRealms.forTestsLand(server).get(star)), "The star is the town's");
             helper.assertTrue(Empires.relation(server, town.id(), id).stance() == Stance.NEUTRAL, "And the war is over");
             helper.succeed();

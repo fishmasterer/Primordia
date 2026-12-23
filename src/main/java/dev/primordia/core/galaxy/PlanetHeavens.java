@@ -58,6 +58,35 @@ public final class PlanetHeavens {
         return secondSun || kind == Star.Kind.BINARY ? new Sun(s.colour(), s.size(), 0xFFB070, 0.55, 26, s.fog()) : s;
     }
 
+    /**
+     * The suns of a double star: its brighter sun as that kind's sun, and the other trailing it in its own colour, a
+     * little over half its own size (a red companion is big and dull, a blue one small and hard).
+     */
+    public static Sun sun(StarPairs.Pair pair) {
+        Sun first = sun(pair.primary(), false), second = sun(pair.companion(), false);
+        return new Sun(first.colour(), first.size(), second.colour(), second.size() * 0.55, 26, first.fog());
+    }
+
+    /** A planet's suns: a double star's pair when it has one, else by its star's kind. */
+    public static Sun sun(Star.Kind kind, boolean secondSun, java.util.Optional<StarPairs.Pair> pair) {
+        return kind == Star.Kind.BINARY && pair.isPresent() ? sun(pair.get()) : sun(kind, secondSun);
+    }
+
+    /** A star's kind and, for a double star, its pair, in one byte for a message; read back by {@link #kindOf} and {@link #pairOf}. */
+    public static int packStar(Star.Kind kind, java.util.Optional<StarPairs.Pair> pair) {
+        return kind.ordinal() & 15 | pair.map(p -> StarPairs.PAIRS.indexOf(p) + 1).orElse(0) << 4;
+    }
+
+    public static Star.Kind kindOf(int packed) {
+        Star.Kind[] kinds = Star.Kind.values();
+        return kinds[Math.floorMod(packed & 15, kinds.length)];
+    }
+
+    public static java.util.Optional<StarPairs.Pair> pairOf(int packed) {
+        int i = (packed >> 4 & 15) - 1;
+        return i >= 0 && i < StarPairs.PAIRS.size() ? java.util.Optional.of(StarPairs.PAIRS.get(i)) : java.util.Optional.empty();
+    }
+
     // ---- moons --------------------------------------------------------------------------------------------------
 
     private static final double[] TILTS = {-14, 9, 23};

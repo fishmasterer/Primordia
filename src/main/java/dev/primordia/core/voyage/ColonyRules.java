@@ -87,22 +87,37 @@ public final class ColonyRules {
 
     /** How the colony feels: a Hall is glad of Houses beside it and hates the noise of a Works. */
     public static int cheer(Outpost o) {
-        return beside(o, TownBuilding.TEMPLE, TownBuilding.HOUSE) - beside(o, TownBuilding.TEMPLE, TownBuilding.WORKSHOP);
+        return cheer(o, 0);
+    }
+
+    /** As above, with cheer from elsewhere (the Feast stage power). */
+    public static int cheer(Outpost o, int more) {
+        return beside(o, TownBuilding.TEMPLE, TownBuilding.HOUSE) - beside(o, TownBuilding.TEMPLE, TownBuilding.WORKSHOP) + more;
     }
 
     /** Below zero cheer a colony makes half as much. */
-    static int cheered(Outpost o, int made) {
-        return cheer(o) < 0 ? made / 2 : made;
+    static int cheered(Outpost o, int more, int made) {
+        return cheer(o, more) < 0 ? made / 2 : made;
     }
 
     /** Lots a day, on land at this level. */
     public static int made(Outpost o, TerraRules.Stage stage) {
-        return Math.max(1, cheered(o, BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE) + stage.lots));
+        return made(o, stage, 0);
+    }
+
+    /** As above, with cheer from elsewhere. */
+    public static int made(Outpost o, TerraRules.Stage stage, int more) {
+        return Math.max(1, cheered(o, more, BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE) + stage.lots));
     }
 
     /** The same with water standing in its streets or not ({@link WaterRules#floods}). */
     public static int made(Outpost o, TerraRules.Stage stage, boolean flooded) {
-        return flooded ? Math.max(1, WaterRules.flooded(made(o, stage))) : made(o, stage);
+        return made(o, stage, flooded, 0);
+    }
+
+    /** As above, with cheer from elsewhere. */
+    public static int made(Outpost o, TerraRules.Stage stage, boolean flooded, int more) {
+        return flooded ? Math.max(1, WaterRules.flooded(made(o, stage, more))) : made(o, stage, more);
     }
 
     /** Works close enough to a vent to make spice. */
@@ -122,6 +137,11 @@ public final class ColonyRules {
      * planet and for each House beside it.
      */
     public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents, boolean flooded) {
+        return spice(o, spice, stage, vents, flooded, 0);
+    }
+
+    /** As above, with cheer from elsewhere. */
+    public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents, boolean flooded, int more) {
         int out = SpiceRules.gathers(spice, stage);
         if (out == 0) return 0;
         for (TownBuilding.Placed p : o.buildings()) {
@@ -130,7 +150,7 @@ public final class ColonyRules {
             var next = p.plot().neighbours(RINGS);
             for (TownBuilding.Placed q : o.buildings()) if (q.kind() == TownBuilding.HOUSE && q.done() && next.contains(q.plot())) out++;
         }
-        return flooded ? WaterRules.flooded(cheered(o, out)) : cheered(o, out);
+        return flooded ? WaterRules.flooded(cheered(o, more, out)) : cheered(o, more, out);
     }
 
     /** Spice the colony's store holds. */
@@ -168,7 +188,12 @@ public final class ColonyRules {
      * @param homeRoom lots the chests at home have room for
      */
     public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, boolean flooded, long days, int shipLots, int homeRoom) {
-        long want = awake ? Math.max(0, days) * made(o, stage, flooded) : 0;
+        return dawn(o, stage, awake, flooded, days, shipLots, homeRoom, 0);
+    }
+
+    /** As above, with cheer from elsewhere. */
+    public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, boolean flooded, long days, int shipLots, int homeRoom, int more) {
+        long want = awake ? Math.max(0, days) * made(o, stage, flooded, more) : 0;
         int made = (int) Math.min(want, Math.max(0, store(o) - o.waiting()));
         int have = o.waiting() + made;
         int sent = Math.max(0, Math.min(have, Math.min(carries(o, shipLots), homeRoom)));

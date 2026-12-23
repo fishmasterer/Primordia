@@ -269,7 +269,7 @@ handoff folder) is the design; P4 to P7 draw, people and fill what this deals.
   turn, so no two locked worlds near each other match (a locked night world is dark). Other days are 12,000, 16,000,
   24,000, 32,000 or 48,000 ticks.
 - **Sky.** Moons and a ring are one deck of ten, so no two planets within five of each other have the same: three in
-  ten no moon, three one, two two, two three, and one in five a ring. Every planet of a binary star has a second sun.
+  ten no moon, three one, two two, two three, and one in five a ring. Every planet of a binary star has a second sun, the pair's ([A planet's sky, day and weather](planet-sky.md), "Double stars"), and half a double red dwarf's planets are locked like a red star's.
   One planet in seven beyond the third orbit is a giant's moon.
 - **Weather**, from Spore's grid of air by heat: none without air; molten ash; hot dust, ash or thunder; mild rain, fog
   or thunder; cold snow or fog, with aurora on half the cold worlds. One airy planet in four is clear. Between 15% and

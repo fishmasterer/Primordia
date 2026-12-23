@@ -106,6 +106,21 @@ public final class Deeds {
         return best;
     }
 
+    /** Whether a player holds one of the powers their earlier stages left them (Spore parity D1). */
+    public static boolean holds(MinecraftServer server, UUID player, dev.primordia.core.voyage.StagePower power) {
+        return Data.get(server).peek(player).map(r -> dev.primordia.core.voyage.StagePower.holds(r.paths, power)).orElse(false);
+    }
+
+    public static boolean holds(ServerPlayer p, dev.primordia.core.voyage.StagePower power) {
+        return holds(p.server, p.getUUID(), power);
+    }
+
+    /** Whether any of a town's members holds it: a colony has the powers of the town it belongs to. */
+    public static boolean townHolds(MinecraftServer server, UUID town, dev.primordia.core.voyage.StagePower power) {
+        var t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town);
+        return t.isPresent() && dev.primordia.neoforge.civ.rival.RivalCities.members(server, t.get()).stream().anyMatch(m -> holds(server, m, power));
+    }
+
     public static Optional<Philosophy> philosophy(ServerPlayer p) {
         return philosophy(p.server, p.getUUID());
     }
