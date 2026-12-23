@@ -100,7 +100,8 @@ public final class CitySim {
             int wealth = c.wealth() + earned[c.index()], garrison = c.garrison(), engines = c.engines();
             if (garrison < CityRules.garrison(c.size()) && wealth >= GUARD_COST) { garrison++; wealth -= GUARD_COST; }
             if (engines < CityRules.engines(c.size()) && wealth >= ENGINE_COST) { engines++; wealth -= ENGINE_COST; }
-            City done = c.with(wealth, garrison, engines, c.wall() + MEND);
+            // Its walls mend, and one burnt building is built again.
+            City done = CityDeals.rebuilt(c.with(wealth, garrison, engines, c.wall() + MEND));
             all = all.city(c.index(), x -> done);
         }
         return all;

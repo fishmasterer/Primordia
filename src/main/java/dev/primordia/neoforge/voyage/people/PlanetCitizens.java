@@ -173,10 +173,10 @@ public final class PlanetCitizens {
         @Override
         public int z() { return c.z(); }
 
-        /** More are about in a richer city; half of these are shown, {@link CityRules#CITIZENS} at most. */
+        /** More are about in a richer city; half of these are shown, {@link CityRules#CITIZENS} at most with the staff ({@link CityVisits}). */
         @Override
         public int citizens() {
-            return 2 * (CityRules.CITIZENS - 6 + 6 * c.wealth() / CityRules.MOST_WEALTH);
+            return 2 * (CityRules.CITIZENS - CityRules.STAFF - 6 + 6 * c.wealth() / CityRules.MOST_WEALTH);
         }
 
         @Override
@@ -234,6 +234,11 @@ public final class PlanetCitizens {
         if (level.addFreshEntity(e)) return e;
         ours.get().remove(e.getUUID());
         return null;
+    }
+
+    /** One no longer a citizen (a citizen who joined a team): it stays, and is no longer one this session spawned. */
+    static void discardTracking(Entity e) {
+        ours.get().remove(e.getUUID());
     }
 
     static void discard(Entity e) {

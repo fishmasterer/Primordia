@@ -149,6 +149,7 @@ public final class CityTalk {
     public static void act(ServerPlayer p, int entityId, String action) {
         Entity e = p.serverLevel().getEntity(entityId);
         if (e == null || e.distanceTo(p) > REACH) return;
+        if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (found.isEmpty() || !RivalCityWorld.KEEPER.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
         RivalCity c = found.get();

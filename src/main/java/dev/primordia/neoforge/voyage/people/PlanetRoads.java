@@ -279,6 +279,7 @@ public final class PlanetRoads {
         PlanetPeople after = now.withCities(r.cities());
         PlanetPeoples.put(level.getServer(), after);
         PlanetCities.tell(level, after, r.events());
+        CityVisits.warOver(level, now, m, won);
         return false;
     }
 

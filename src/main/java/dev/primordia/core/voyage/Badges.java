@@ -64,6 +64,8 @@ public final class Badges {
             sum("peace_made", 1, 3, 8),
             once("people_won", 1, 3, 8),
             once("people_raised", 1, 2, 4),
+            once("cities_won", 1, 3, 8),
+            once("city_peace", 1, 3, 8),
             // Battle
             sum("war_party_beaten", 1, 5, 20),
             sum("gloam_beaten", 1, 5, 15),

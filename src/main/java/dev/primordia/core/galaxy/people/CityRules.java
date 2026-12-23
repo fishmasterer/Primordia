@@ -26,8 +26,8 @@ public final class CityRules {
     public static final int NO_COLONY = 64;
     /** In blocks: citizens and carts are real only this near a player, and go again past {@link #HIDE}. */
     public static final int SHOW = 96, HIDE = 112;
-    /** The most citizens and vehicles shown for a city. */
-    public static final int CITIZENS = 16, VEHICLES = 6;
+    /** The most citizens and vehicles shown for a city; of the citizens, its chief, its market keeper and two guards at the gate. */
+    public static final int CITIZENS = 16, VEHICLES = 6, STAFF = 4;
     /** In blocks: a city owns the nearest vent this near. */
     public static final int VENT = 200;
     /** In blocks: a ship is noticed this near, and is over the city this low. */
@@ -93,7 +93,7 @@ public final class CityRules {
             taken.add(name);
             CitySize size = cities.stream().noneMatch(c -> c.nation() == nation) ? CitySize.CITY : CitySize.TOWN;
             cities.add(new City(i, at.x(), at.z(), nation, nation, name, size, 20 + r.nextInt(31), garrison(size), ENGINES, WHOLE,
-                    City.UNBUILT, 0, List.of(), java.util.Map.of()));
+                    City.UNBUILT, 0, List.of(), java.util.Map.of(), CityBook.EMPTY));
         }
         return new Cities(cities, nations, pacts(nations.size(), seed), List.of(), 0, -1, Cities.Program.NONE);
     }
@@ -145,6 +145,10 @@ public final class CityRules {
 
     /** Whether a kind of memory is harm a city's guns answer. Being frightened is not. */
     public static boolean harm(String kind) {
-        return kind.equals(PeopleMemory.CITY_HARMED) || kind.equals(PeopleMemory.STOLE_ONE);
+        return switch (kind) {
+            case PeopleMemory.CITY_HARMED, PeopleMemory.STOLE_ONE, PeopleMemory.DESTROYED, PeopleMemory.ABDUCTED, PeopleMemory.SPICE_STOLEN,
+                 PeopleMemory.FOUGHT_AGAINST -> true;
+            default -> false;
+        };
     }
 }
