@@ -1,0 +1,28 @@
+{
+  "kind": "cell",
+  "name": "Waterskin cell 5",
+  "description": "A soft, strapped cell. Cheap and light, with next to no hull.",
+  "class": "A",
+  "mass": 50,
+  "line": "waterskin_cell",
+  "gives": {"hull": 2, "energy": 5},
+  "cost": {"minecraft:copper_ingot": 16, "minecraft:leather": 5},
+  "unlock": "rank6",
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "D8B58A", "trim": "8C5A3C", "engine": "6B4A3A", "glow": "8AF0C8"},
+  "boxes": [
+    [2, 1, 2, 14, 12.4, 14, "engine"],
+    [3.5, 12.4, 3.5, 12.5, 13.4, 12.5, "engine"],
+    [14, 2, 3.5, 15, 11.2, 12.5, "engine"],
+    [1, 2, 3.5, 2, 11.2, 12.5, "engine"],
+    [1.6, 0.8, 4, 14.4, 13.7, 5.5, "trim"],
+    [1.6, 0.8, 10.5, 14.4, 13.7, 12.0, "trim"],
+    [6.5, 2.2, 14, 9.5, 11.4, 14.8, "glow", {"do": "stretch", "on": "energy", "axis": "y", "from": 0.04, "to": 1}],
+    [4, 0, 4, 12, 1, 12, "trim"]
+  ],
+  "joints": [
+    {"side": ["right"], "with": "joined", "hide": [2]},
+    {"side": ["left"], "with": "joined", "hide": [3]},
+    {"side": ["front"], "with": "joined", "hide": [6]}
+  ]
+}

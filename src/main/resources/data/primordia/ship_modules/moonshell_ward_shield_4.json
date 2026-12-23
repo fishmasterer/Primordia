@@ -1,0 +1,29 @@
+{
+  "kind": "shield",
+  "name": "Moonshell ward shield 4",
+  "description": "A pearl in an open shell. A deep pool for more power.",
+  "class": "A",
+  "mass": 16,
+  "line": "moonshell_ward_shield",
+  "power": 3,
+  "gives": {"shield": 55, "refill": 108},
+  "cost": {"minecraft:amethyst_shard": 7, "minecraft:iron_ingot": 6, "minecraft:nautilus_shell": 1},
+  "unlock": "corsair+rank6",
+  "limit": 1,
+  "join": ["down"],
+  "skin": {"hull": "F0EAF4", "trim": "B09AD0", "engine": "5A5268", "glow": "E8C8FF"},
+  "boxes": [
+    [2, 0, 2, 14, 1.6, 14, "trim"],
+    [5.0, 2.4, 5.0, 11.0, 8.4, 11.0, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}, {"do": "spin", "on": "shield", "axis": "y", "to": 5}],
+    [5, 1.6, 5, 11, 2.4, 11, "engine"],
+    [12, 1.6, 3, 13.6, 7, 13, "hull"],
+    [2.4, 1.6, 3, 4, 7, 13, "hull"],
+    [13.6, 1.6, 5, 14.8, 5, 11, "hull"],
+    [1.2, 1.6, 5, 2.4, 5, 11, "hull"],
+    [4, 1.6, 2, 12, 8, 3.4, "hull"]
+  ],
+  "joints": [
+    {"side": ["right"], "with": "joined", "hide": [5]},
+    {"side": ["left"], "with": "joined", "hide": [6]}
+  ]
+}

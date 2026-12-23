@@ -1,0 +1,27 @@
+{
+  "kind": "hardpoint",
+  "name": "Hush static lance 3",
+  "description": "Use to knock power out of a system. It harms no hull and no shield. Even and quiet.",
+  "class": "B",
+  "mass": 16,
+  "line": "hush_static_lance",
+  "power": 2,
+  "gives": {"hull": 3, "belt": 1},
+  "gun": {"tool": "static_lance", "energy": 26, "cooldown": 70, "range": 34, "damage": 0.0},
+  "cost": {"minecraft:iron_ingot": 16, "minecraft:diamond": 1, "minecraft:copper_ingot": 15, "minecraft:lightning_rod": 3, "minecraft:amethyst_shard": 9},
+  "unlock": "rank4",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E4E8F0", "trim": "6A7AA8", "engine": "3E4658", "glow": "A8C8FF"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [3.0, 3, 2, 13.0, 11, 9, "hull"],
+    [4.4, 4, 0.6, 11.6, 10, 10.8, "hull"],
+    [2.6, 6.4, 3, 13.4, 7.6, 8, "glow"],
+    [7.2, 6.2, 9, 8.8, 7.8, 12.5, "engine", "gun"],
+    [7.4, 9.55, 9, 8.6, 10.75, 16.1, "trim", "gun"],
+    [4.45, 4.4, 9, 5.65, 5.6, 16.1, "trim", "gun"],
+    [10.35, 4.4, 9, 11.55, 5.6, 16.1, "trim", "gun"],
+    [6.7, 5.7, 12.5, 9.3, 8.3, 14.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"]
+  ]
+}

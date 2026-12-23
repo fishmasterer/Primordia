@@ -1,0 +1,41 @@
+{
+  "kind": "hold",
+  "name": "Pannier vault",
+  "description": "Bags under grey flaps that hide them from a scanner. Corsairs find you less.",
+  "class": "A",
+  "mass": 42,
+  "line": "pannier_vault",
+  "gives": {"cargo": 18, "hull": 4, "found": 80},
+  "cost": {"minecraft:iron_ingot": 4, "minecraft:chest": 1, "minecraft:leather": 2},
+  "unlock": "rank6",
+  "size": [1, 1, 2],
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "A8A89C", "trim": "66704E", "engine": "45413A", "glow": "FFE08A"},
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14.0, 32, "hull"],
+    [2, 14.0, 1.5, 14, 15.0, 30.5, "trim"],
+    [15.5, 3, 1.8, 16.6, 10.5, 14.9, "engine"],
+    [-0.6, 3, 1.8, 0.5, 10.5, 14.9, "engine"],
+    [15.5, 8.5, 4.15, 17, 11.5, 6.28, "trim"],
+    [-1, 8.5, 4.15, 0.5, 11.5, 6.28, "trim"],
+    [15.5, 3, 17.1, 16.6, 10.5, 30.2, "engine"],
+    [-0.6, 3, 17.1, 0.5, 10.5, 30.2, "engine"],
+    [15.5, 8.5, 25.72, 17, 11.5, 27.85, "trim"],
+    [-1, 8.5, 25.72, 0.5, 11.5, 27.85, "trim"],
+    [17, 11, 1.5, 17.5, 13.6, 30.5, "engine"],
+    [-1.5, 11, 1.5, -1, 13.6, 30.5, "engine"],
+    [15.5, 13, 1.5, 17, 14, 30.5, "engine"],
+    [-1, 13, 1.5, 0.5, 14, 30.5, "engine"],
+    [3, 14, 3, 13, 15.2, 29, "engine"]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 30.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 30.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 30.5, 14, 14.75, 32, "hull"], [6.5, 14.75, 30.5, 9.5, 15.1, 32, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 32, 14.5, 12.75, 32.75, "hull"], [3, 6, 32.75, 13, 8.5, 33.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]},
+    {"side": ["right"], "with": "joined", "hide": [2, 4, 6, 8, 10, 12]},
+    {"side": ["left"], "with": "joined", "hide": [3, 5, 7, 9, 11, 13]},
+    {"side": ["up"], "with": "joined", "hide": [14]}
+  ]
+}

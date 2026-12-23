@@ -1,7 +1,7 @@
 # A galaxy of Spore's size
 
-Step 1 is built; the rest is planned (December 2026). Target: 42,010 stars, the count a data-mining project found in Spore's own files
-([starmap](https://github.com/TheOnlyZac/starmap/blob/main/README.md)); no figure from Maxis was found. Today: 300, at most 1,000.
+Steps 1 to 3 are built (December 2026). Target: 42,010 stars, the count a data-mining project found in Spore's own files
+([starmap](https://github.com/TheOnlyZac/starmap/blob/main/README.md)); no figure from Maxis was found. It was 300, at most 1,000.
 
 ## How No Man's Sky does it, and what we take
 
@@ -52,7 +52,7 @@ Whatever wants the stars round a place uses it and never `stars()`. A sky in the
 first, 192 to a row. No parked ship's system moves, and the furthest star is about 2.1 million blocks out along either axis (4.3 at 100,000).
 
 **Saves.** `primordia_galaxy` v2 has `Reach`, the number of shells. Missing means none. The config `galaxyReach` (how many
-stars in all, 0 for now) is read when a world starts and can only add to it, so charted stars never disappear.
+stars in all, 42,010 unless a server says otherwise) is read when a world starts and can only add to it, so charted stars never disappear.
 
 **Empires (step 2).** The Reach's are worked out from the seed shell by shell, never saved, with ids from where they are.
 That way nothing depends on who flew where first, and nothing has to be made again while people play. There is one for every
@@ -66,17 +66,24 @@ none of them and take no star from anyone. Nothing about where they are depends 
   The rest of the Reach costs nothing and changes nothing until somebody comes near.
 - **Towns** have dealings with an empire of the Reach only once they meet.
 
+**The map (step 3).** It still shows only what a team knows, but over the spiral of the whole galaxy. Its Galaxy button shows
+the core and every star known; the wheel goes on out to the rim.
+
+- **Sent as bytes** (`StarChart`): about 25 for a star that is only seen, 60 for one charted. As tags, about 3,500 known stars
+  would have passed what the game reads in one tag, and the client would have been thrown out.
+- **Routes** look at the stars in reach of each stop, in order of cost, and find the same route as before. Among all 42,010 known: about 30 ms.
+- **Drawing:** borders are culled, and left out where they would be too small to see. Past 2,000 known stars, a far uncharted one is one glow.
+- **How far it is:** the rim is about 25 of the best drive's hops from home, a route has 12 at most, and going home is free from anywhere.
+
 **Open planets (step 4).** The limit is chunks and the one server thread, not the number of stars: 0.4 MB for an empty
 planet, about 109 MB with a player at view distance 10. Measure tick time with 16 occupied, then give planets their own view
 distance and set the cap from the server's memory. Six players on six planets already fit.
 
 ## Order
 
-1. **Built:** the stars, the lookups, the Deep's second block, the save field. Off by default.
+1. **Built:** the stars, the lookups, the Deep's second block, the save field.
 2. **Built:** empires in the Reach, and no more loops over every pair of them. The arrays as long as the galaxy in `EmpireMind`
    stay: one empire decides at a time, for about 420 KB each.
-3. The map: it gets both radii, `Routes` and the chart stop costing by the square of what a team knows, and the chart
-   stays under the game's packet limit. The rim is about 25 long hops from home, so think about a quicker way out. Then on
-   by default, for old worlds too.
+3. **Built:** the map, and the big galaxy on by default, for old worlds too.
 4. Recipes looked up by id, planets' own view distance, the open-planet cap.
 5. One real-client check before the release.

@@ -31,6 +31,7 @@ import dev.primordia.core.wild.PlanetNatives;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,7 @@ public final class GalaxyTests {
         spacingAndCounts();
         blackHoles();
         reach();
+        chart();
         reachKeepsTheCore();
         lookups();
         homeCluster();
@@ -334,6 +336,46 @@ public final class GalaxyTests {
             todo.add(o);
         }
         return n;
+    }
+
+    /** The map's stars arrive as they were sent, few bytes each however many there are. */
+    static void chart() {
+        Galaxy g = Galaxy.reaching(42, 300, 0, SPORE);
+        List<dev.primordia.core.galaxy.StarChart.Row> rows = new ArrayList<>();
+        for (Star s : g.stars()) {
+            boolean been = s.address() % 10 < 3;
+            rows.add(new dev.primordia.core.galaxy.StarChart.Row(s.address(), s.x(), s.y(), s.kind(), s.role().id, been ? s.name() : "", s.address() % 3 == 0 ? "primordia:realm_r" + s.address() : "",
+                    been ? s.link() : -1, been ? s.planets().stream().mapToInt(Star.Stub::orbit).toArray() : new int[0], been && s.address() % 2 == 0 ? "Alex" : "", been ? 41 : 0, been && s.address() % 7 == 0, been && s.address() % 11 == 0 ? "Rot" : "", been && s.address() % 5 == 0 ? new int[]{0, 2} : new int[0]));
+        }
+        byte[] sent = dev.primordia.core.galaxy.StarChart.write(rows);
+        var back = dev.primordia.core.galaxy.StarChart.read(sent);
+        boolean same = back.size() == rows.size();
+        for (int i = 0; same && i < rows.size(); i++) {
+            var a = rows.get(i);
+            var b = back.get(i);
+            same = a.address() == b.address() && a.x() == b.x() && a.y() == b.y() && a.kind() == b.kind() && a.role().equals(b.role()) && a.name().equals(b.name()) && a.holder().equals(b.holder())
+                    && a.link() == b.link() && java.util.Arrays.equals(a.orbits(), b.orbits()) && a.by().equals(b.by()) && (!a.charted() || a.day() == b.day()) && a.people() == b.people() && a.sick().equals(b.sick())
+                    && java.util.Arrays.equals(a.gone(), b.gone());
+        }
+        check("the whole galaxy arrives on the map as it was sent", same);
+        check("in few bytes a star (" + sent.length / rows.size() + ")", sent.length < 64 * rows.size());
+        check("an empty map too", dev.primordia.core.galaxy.StarChart.read(dev.primordia.core.galaxy.StarChart.write(List.of())).isEmpty());
+
+        // An archive names people near by, or a star near by, never one across the galaxy.
+        java.util.Set<Integer> none = java.util.Set.of();
+        Star rim = g.stars().get(g.stars().size() - 1), near = g.near(g.home(), 60).stream().filter(s -> s.address() != g.home().address()).findFirst().orElseThrow();
+        check("an archive names the people near by", dev.primordia.core.voyage.FindRules.clue(g, g.home(), java.util.Map.of(near.address(), "x", rim.address(), "y"), none).orElse(-1) == near.address());
+        int other = dev.primordia.core.voyage.FindRules.clue(g, g.home(), java.util.Map.of(rim.address(), "y"), none).orElse(-1);
+        check("and not those of the rim", other >= 0 && other != rim.address() && g.star(other).orElseThrow().distance(g.home()) < 150);
+
+        // A route among every star of it, quickly.
+        java.util.Map<Integer, dev.primordia.core.galaxy.Charting.State> all = new java.util.HashMap<>();
+        for (Star s : g.stars()) all.put(s.address(), dev.primordia.core.galaxy.Charting.State.SEEN);
+        Star far = g.stars().stream().filter(s -> s.distance(g.home()) > 900).findFirst().orElseThrow();
+        long t = System.nanoTime();
+        var route = dev.primordia.core.galaxy.Routes.plot(g, g.home(), far, all, DriveRange.of(5));
+        long ms = (System.nanoTime() - t) / 1_000_000;
+        check("a route far into the Reach, among every star known, in " + ms + " ms", route.isPresent() && route.get().stars().get(route.get().hops() - 1) == far.address() && ms < 2000);
     }
 
     /** What a world stands on without saving it is the same with a Reach as without. */

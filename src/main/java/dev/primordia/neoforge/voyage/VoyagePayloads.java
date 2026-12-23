@@ -19,7 +19,7 @@ public final class VoyagePayloads {
      */
     public record Chart(CompoundTag chart) implements CustomPacketPayload {
         public static final Type<Chart> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "star_chart"));
-        public static final StreamCodec<ByteBuf, Chart> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Chart::new, Chart::chart);
+        public static final StreamCodec<ByteBuf, Chart> STREAM_CODEC = ByteBufCodecs.TRUSTED_COMPOUND_TAG.map(Chart::new, Chart::chart);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

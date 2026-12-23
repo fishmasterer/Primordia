@@ -121,7 +121,8 @@ public class GalaxyMapScreen extends Screen {
     /** How far down the list of empires is scrolled, in rows, and how many rows it has beyond what fits. */
     private int listed, more;
     private ShipLayout design;
-    private double radius;
+    /** How far out the core goes, the whole galaxy, and the furthest star this map shows. */
+    private double radius, extent, furthest;
     private final Map<Integer, Dot> stars = new TreeMap<>();
     private int at;
     private boolean orbit;
@@ -164,13 +165,13 @@ public class GalaxyMapScreen extends Screen {
     private String towards = "";
     /** How many of the buttons to teammates and colonies there is room for. */
     private static final int PLACES = 5;
-    /** How far off the whole galaxy is in view. */
-    private double whole = 400;
+    /** How far off the core and every star known are in view, and how far off the whole galaxy is. */
+    private double ours = 400, whole = 400;
 
     public GalaxyMapScreen(CompoundTag chart) {
         super(Component.literal(Tidepool.tr("voyage.chart.title")));
         read(chart);
-        camera = new MapCamera(1.6, radius * 2.6, radius);
+        camera = new MapCamera(1.6, extent * 2.6, extent);
         space = new SpaceDraw(camera);
         star = at;
         world = firstPick();
@@ -198,14 +199,13 @@ public class GalaxyMapScreen extends Screen {
         design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
         radius = galaxy.getDouble("Radius");
+        extent = Math.max(radius, galaxy.getDouble("Extent"));
         at = galaxy.getInt("At");
         orbit = galaxy.getBoolean("Orbit");
         stars.clear();
-        for (Tag t : galaxy.getList("Stars", Tag.TAG_COMPOUND)) {
-            CompoundTag e = (CompoundTag) t;
-            stars.put(e.getInt("Address"), new Dot(e.getInt("Address"), e.getDouble("X"), e.getDouble("Y"), Star.Kind.byId(e.getString("Kind")), e.getString("Role"),
-                    e.getString("Name"), e.getString("Empire"), e.contains("Link") ? e.getInt("Link") : -1, e.getIntArray("Orbits"), e.getString("By"), e.getLong("Day"), e.getBoolean("People"), e.getString("Sick"), e.getIntArray("Gone")));
-        }
+        for (var r : dev.primordia.core.galaxy.StarChart.read(galaxy.getByteArray("Stars")))
+            stars.put(r.address(), new Dot(r.address(), r.x(), r.y(), r.kind(), r.role(), r.name(), r.holder(), r.link(), r.orbits(), r.by(), r.day(), r.people(), r.sick(), r.gone()));
+        furthest = stars.values().stream().mapToDouble(d -> Math.hypot(d.x, d.y)).max().orElse(0);
         holders.clear();
         for (String list : new String[]{"Empires", "Teams"}) {
             CompoundTag all = empires.getCompound(list);
@@ -274,10 +274,12 @@ public class GalaxyMapScreen extends Screen {
     private void borders() {
         borders.clear();
         int parts = 40;
+        Map<String, List<Dot>> theirs = new java.util.HashMap<>();
+        for (Dot d : stars.values()) theirs.computeIfAbsent(d.empire, k -> new ArrayList<>()).add(d);
         for (Dot d : stars.values()) {
             Holder h = owner(d).orElse(null);
             if (h == null || h.core()) continue;
-            List<Dot> near = stars.values().stream().filter(o -> o != d && o.empire.equals(d.empire) && d.distance(o) < 2 * SPACE).toList();
+            List<Dot> near = theirs.get(d.empire).stream().filter(o -> o != d && d.distance(o) < 2 * SPACE).toList();
             double[] last = null;
             for (int i = 0; i <= parts; i++) {
                 double a = i * 2 * Math.PI / parts;
@@ -340,7 +342,9 @@ public class GalaxyMapScreen extends Screen {
     private void lens() {
         double focal = height * 1.2;
         camera.lens(focal);
-        whole = Math.max(radius * 2.15 * focal / Math.min(midX() * 2, height * 1.35), AMONG);
+        double fits = 2.15 * focal / Math.min(midX() * 2, height * 1.35);
+        ours = Math.max(Math.max(radius, furthest) * fits, AMONG);
+        whole = Math.max(extent * fits, ours);
         camera.furthest(whole);
     }
 
@@ -549,9 +553,9 @@ public class GalaxyMapScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** The further out, the more the whole galaxy sits in the middle of the view. */
+    /** The further out, the more the galaxy's own middle sits in the middle of the view. */
     private void middle() {
-        double k = 1 - smooth(0.45, 1, camera.goal() / whole);
+        double k = 1 - smooth(0.45, 1, camera.goal() / ours);
         camera.look(camera.goalX() * k, camera.goalY() * k, 0);
     }
 
@@ -640,7 +644,7 @@ public class GalaxyMapScreen extends Screen {
                 .bounds(x, y, half, Tidepool.BUTTON_H).theme(T).build());
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(system ? "voyage.chart.galaxy" : "voyage.chart.system")), b -> {
             if (busy()) return;
-            if (system) leave(1e9);
+            if (system) leave(ours);
             else enter(stars.get(star));
         }).bounds(x, y - 24, half, Tidepool.BUTTON_H).theme(T).build());
         if (!Empires.all().isEmpty())
@@ -819,7 +823,7 @@ public class GalaxyMapScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = panel();
         space.begin(g, midX(), midY());
-        space.galaxy(radius, 0.3 + 0.7 * smooth(9, 70, camera.distance()), width * 1.6, height);
+        space.galaxy(radius, extent, 0.3 + 0.7 * smooth(9, 70, camera.distance()), width * 1.6, height);
         drawStars();
         drawSystems(g);
         space.end();
@@ -902,13 +906,19 @@ public class GalaxyMapScreen extends Screen {
 
     private void drawStars() {
         double out = 1 - near(), blink = Util.getMillis() / 1000.0;
+        boolean many = stars.size() > 2000;
         // The empires' space, as a tint in the dust round their stars.
         for (Dot d : stars.values()) owner(d).ifPresent(e -> {
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
+            if (Math.abs(s.x()) > width || Math.abs(s.y()) > height) return;
             space.glow(space.x(s), space.y(s), Math.min(height, SPACE * 1.2 * camera.scale(s.depth())), e.colour(), 0.5 * fade(d, s) * (0.4 + 0.6 * out));
         });
-        if (out > 0.05) for (Edge b : borders) space.line(b.from, b.to, 0.8, alpha(b.colour, (int) (150 * out)));
+        // Too small to make out from very far off, where the tint does for it.
+        if (out > 0.05 && SPACE * camera.scale(camera.distance()) > 2.5) for (Edge b : borders) {
+            MapCamera.Spot s = camera.spot(b.from[0], b.from[1], 0);
+            if (s.shown() && Math.abs(s.x()) < width && Math.abs(s.y()) < height) space.line(b.from, b.to, 0.8, alpha(b.colour, (int) (150 * out)));
+        }
         // How far the drive reaches, from where the ship is.
         Dot from = stars.get(at);
         if (out > 0.02 && flight == null) space.ring(new double[]{from.x, from.y, 0}, reach, 240, true, 0.9, alpha(TEAL, (int) (190 * out)));
@@ -947,6 +957,10 @@ public class GalaxyMapScreen extends Screen {
             double wide = 4.2 - 1.2 * close;
             if (d.kind == Star.Kind.BLACK_HOLE) {
                 space.glow(x, y, r * wide * 1.1, c, 0.7 * bright);
+                continue;
+            }
+            if (many && real < 0.85 && !d.charted()) { // thousands of far lights: one glow does for each
+                space.glow(x, y, r * 1.9, c, bright);
                 continue;
             }
             space.glow(x, y, r * wide, c, 0.75 * bright);
@@ -1127,7 +1141,7 @@ public class GalaxyMapScreen extends Screen {
         }
         // Names, the ones that matter most first, and none over another.
         List<Dot> named = new ArrayList<>(stars.values());
-        named.removeIf(d -> !d.charted() && d.address != star);
+        named.removeIf(d -> !d.charted() && d.address != star || camera.distance() > 190 && d.address != star && d.address != at && d != over && !d.role.equals(Star.Role.CENTRE.id));
         named.sort(Comparator.comparingInt(d -> d.address == star ? 0 : d.address == at ? 1 : !d.role.isEmpty() ? 2 : 3));
         List<int[]> taken = new ArrayList<>(List.of(new int[]{0, 0, 14 + font.width(Tidepool.title(getTitle().getString())), 24}, new int[]{0, height - 17, panel().x(), height}));
         double[] ship = ship();
@@ -1145,10 +1159,9 @@ public class GalaxyMapScreen extends Screen {
             g.drawString(font, name, x, y, TEAL, true);
         }
         for (Dot d : named) {
-            if (camera.distance() > 190 && d.address != star && d.address != at && d != over && !d.role.equals(Star.Role.CENTRE.id)) continue;
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
-            if (fade(d, s) < 0.5) continue;
+            if (fade(d, s) < 0.5 || Math.abs(s.x()) > width || Math.abs(s.y()) > height) continue;
             String name = title(d);
             int w = font.width(name), x = (int) (midX() + s.x()) - w / 2, y = (int) (midY() + s.y()) + 8;
             if (x + w > panel().x() || taken.stream().anyMatch(r -> x < r[2] + 2 && r[0] < x + w + 2 && y < r[3] && r[1] < y + 9)) continue;

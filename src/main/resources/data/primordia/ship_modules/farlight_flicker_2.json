@@ -1,0 +1,28 @@
+{
+  "kind": "hardpoint",
+  "name": "Farlight flicker 2",
+  "description": "Hold attack to burn with quick, small rays. Reaches farther than other lasers, a little weaker.",
+  "class": "A",
+  "mass": 12,
+  "line": "farlight_flicker",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "beam", "energy": 5, "cooldown": 10, "range": 18, "damage": 5.1},
+  "cost": {"minecraft:iron_ingot": 10, "minecraft:amethyst_shard": 8, "minecraft:redstone": 8},
+  "unlock": "rank6",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "F0F0F4", "trim": "5A7AC8", "engine": "444C62", "glow": "8AB8FF"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [4.5, 4, 0.5, 11.5, 10, 11, "hull"],
+    [3.5, 5.5, 1.5, 12.5, 8.5, 9, "trim"],
+    [5.1, 4.7, 9, 6.9, 6.5, 14.0, "glass", "gun"],
+    [5.5, 5.1, 14.0, 6.5, 6.1, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [9.1, 4.7, 9, 10.9, 6.5, 14.0, "glass", "gun"],
+    [9.5, 5.1, 14.0, 10.5, 6.1, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [7.1, 8.1, 9, 8.9, 9.9, 14.0, "glass", "gun"],
+    [7.5, 8.5, 14.0, 8.5, 9.5, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [5, 4.6, 10, 11, 9.9, 11, "trim", "gun"]
+  ]
+}

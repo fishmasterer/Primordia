@@ -133,6 +133,20 @@ def barrow_vault(i, n):  # the crate under a lead-grey hood
     return s.add(3, 14, 3, 13, 15.2, 13, 'engine', side='up')
 
 
+def pannier_vault(i, n):  # bags buttoned under grey flaps
+    s = pannier(1, n)
+    s.skin = ('A8A89C', '66704E', '45413A', 'FFE08A')
+    s.both(17, 11, 1.5, 17.5, 13.6, 14.5, 'engine', side='right').both(15.5, 13, 1.5, 17, 14, 14.5, 'engine', side='right')
+    return s.add(3, 14, 3, 13, 15.2, 13, 'engine', side='up')
+
+
+def creel_vault(i, n):  # the ribs again, with a slatted grey lid
+    s = creel(1, n)
+    s.skin = ('AEA995', '6E5E44', '46423A', 'BFF08A')
+    for z in (2.5, 6.8, 11.1): s.add(2.5, 14, z, 13.5, 15.2, z + 2.6, 'engine', side='up')
+    return s.both(16.3, 5.5, 5.5, 17, 10.5, 10.5, 'engine', side='right').both(17, 7.4, 7.4, 17.3, 8.6, 8.6, 'glow', side='right')
+
+
 def coffer_vault(i, n):  # the strongbox with a wheel on its door
     s = shell(('8E98A2', '3E6A8C', '2E343E', '8AD8FF'))
     s.both(15.5, 1.5, 1.5, 16.6, 13.5, 14.5, 'engine', side='right').both(16.6, 6.6, 4, 17.2, 8.4, 12, 'trim', side='right').both(16.6, 3.5, 7.1, 17.2, 11.5, 8.9, 'trim', side='right')
@@ -630,7 +644,7 @@ WAYS = {
 SHAPES = {
     'Gourd cell': gourd, 'Cistern cell': cistern, 'Flask cell': flask, 'Waterskin cell': waterskin, 'Great gourd cell': great_gourd,
     'Pannier hold': pannier, 'Barrow hold': barrow, 'Creel hold': creel, 'Coffer hold': coffer, 'Granary hold': granary, 'Pantry hold': pantry,
-    'Barrow vault': barrow_vault, 'Coffer vault': coffer_vault, 'Baffle': baffle, 'Grounding mesh': grounding, 'Chaff pods': chaff, 'Seed reactor': seed_reactor, 'Outrigger mount': outrigger,
+    'Barrow vault': barrow_vault, 'Coffer vault': coffer_vault, 'Pannier vault': pannier_vault, 'Creel vault': creel_vault, 'Baffle': baffle, 'Grounding mesh': grounding, 'Chaff pods': chaff, 'Seed reactor': seed_reactor, 'Outrigger mount': outrigger,
     'Stilt gear': stilt, 'Cat paw gear': cat_paw, 'Anvil gear': anvil_gear, 'Sandpiper gear': sandpiper, 'Pin gear': pin,
     'Drawbridge bay door': drawbridge, 'Long tongue bay door': long_tongue, 'Broad step bay door': broad_step, 'Foreman bay door': foreman, 'Velvet bay door': velvet,
     'Handclasp collar': handclasp,
@@ -661,6 +675,8 @@ SAYS = {
     'Barrow hold': 'A crate in an open frame: the lightest way to carry a load, and the thinnest wall.',
     'Barrow vault': 'A crate under a grey hood that no scanner sees into: Corsairs find you a little less.',
     'Coffer vault': 'A strongbox no scanner sees into. Corsairs find you less.',
+    'Pannier vault': 'Bags under grey flaps that hide them from a scanner. Corsairs find you less.',
+    'Creel vault': 'A ribbed hold under a lid no scanner sees through. Corsairs find you less.',
     'Baffle': 'Ribbed ears that muddle a scanner. Corsairs find you a good deal less. Only the best such part aboard counts.',
     'Grounding mesh': 'A copper net. What an EM weapon stuns is back in half the time, and a Ward shield refills a little faster.',
     'Chaff pods': 'Bright seed heads that muddle missiles. Other crews need half as long again to lock onto you.',
@@ -798,9 +814,18 @@ PLACES = {
     'Creel hold 3': (1, 2, ALL), 'Granary hold 4': (2, 2, ALL), 'Coffer hold 5': (1, 2, ALL), 'Coffer vault 2': (1, 2, ALL), 'Pantry hold 4': (1, 2, ALL),
     'Drawbridge bay door': (1, 1, ['up']), 'Foreman bay door': (1, 2, ['up']), 'Reach collar': (1, 1, ['left']),
     'Anvil gear 3': (1, 2, ['up']), 'Sandpiper gear 3': (1, 1, ['up', 'left']),
+    # The second wave.
+    'Pulseheart reactor 4': (1, 1, FBU), 'Brightseed reactor 1': (1, 1, FBU), 'Pinlock reactor 4': (1, 2, FBU), 'Brightseed reactor 7': (2, 2, FBU + ['down']), 'Vice reactor 5': (2, 2, FBU + ['down']),
+    'Skimmer engine 17': (1, 3, ['front', 'up', 'down']), 'Marlin engine 9': (1, 2, ['front', 'left', 'right']), 'Marlin engine 17': (1, 2, ['front', 'left', 'right']),
+    'Dayfly engine 13': (1, 3, ['front', 'left', 'right']), 'Harrier engine 3': (1, 2, ['front', 'left', 'right']),
+    'Slipstone drive 6': (1, 2, FBD), 'Farstep drive 2': (1, 1, FBD), 'Bellows drive 10': (2, 2, FBD), 'Thimble drive 3': (1, 1, FBD + ['up']), 'Thimble drive 9': (1, 2, FBD + ['up']),
+    'Palisade ward shield 15': (2, 1, ['down']), 'Tortoise ward shield 7': (1, 1, ['down']), 'Glance ward shield 14': (2, 1, ['down']), 'Moonshell ward shield 4': (1, 1, ['down']), 'Greenshell ward shield 1': (1, 1, ['down']),
+    'Pannier vault 2': (1, 2, ALL), 'Creel vault 2': (1, 2, ALL),
+    'Handclasp slim collar': (1, 1, ['down']), 'Crossing collar': (1, 1, ['down', 'left']), 'Anvil collar': (1, 1, ['back', 'left']),
+    'Long tongue bay door': (1, 1, ['up']), 'Broad step bay door': (1, 2, ['up']), 'Velvet bay door': (1, 1, ['up']),
 }
 # Lines made of the same thing over and over: a longer one has more of it.
-REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Bellows drive', 'Creel hold', 'Pantry hold', 'Anvil gear')
+REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Bellows drive', 'Creel hold', 'Creel vault', 'Pantry hold', 'Anvil gear')
 
 
 GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Cockpits': 'cockpit', 'Rooms': 'cabin', 'Structure': 'structure', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar', 'Equipment': 'fitting'}

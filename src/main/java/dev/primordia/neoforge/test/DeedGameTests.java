@@ -517,10 +517,7 @@ public final class DeedGameTests {
 
     private static List<Integer> charted(ServerPlayer p) {
         List<Integer> out = new ArrayList<>();
-        for (Tag s : Galaxies.forTestsChart(p).getList("Stars", Tag.TAG_COMPOUND)) {
-            var c = (net.minecraft.nbt.CompoundTag) s;
-            if (c.contains("Name")) out.add(c.getInt("Address"));
-        }
+        Galaxies.forTestsStars(p).forEach((address, s) -> { if (s.charted()) out.add(address); });
         return out;
     }
 

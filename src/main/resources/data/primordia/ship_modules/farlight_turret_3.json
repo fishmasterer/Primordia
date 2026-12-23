@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Farlight turret",
+  "name": "Farlight turret 3",
   "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. Reaches farther than other lasers, a little weaker.",
   "class": "C",
   "mass": 27,
