@@ -1,0 +1,29 @@
+{
+  "kind": "drive",
+  "name": "Slipstone drive 8",
+  "description": "A polished stone that spins up fast. It throws a little less mass.",
+  "class": "C",
+  "mass": 52,
+  "line": "slipstone_drive",
+  "power": 4,
+  "gives": {"hull": 11, "ring": 3, "throw": 625, "spool": 90},
+  "cost": {"minecraft:ender_eye": 4, "minecraft:diamond": 4, "minecraft:iron_block": 3, "minecraft:amethyst_shard": 12},
+  "unlock": "ring3+rank7",
+  "limit": 1,
+  "size": [2, 1, 2],
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "EAF0F2", "trim": "4A7A9A", "engine": "3C4854", "glow": "8AF0FF"},
+  "boxes": [
+    [2.8, 2.8, 2, 29.2, 13.2, 30, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [4.36, 4.36, 0.5, 27.64, 11.64, 31.5, "engine"],
+    [1.5, 1.5, 3, 30.5, 3, 5, "trim"],
+    [29, 3, 3, 30.5, 13, 5, "trim"],
+    [1.5, 3, 3, 3, 13, 5, "trim"],
+    [1.5, 13, 3, 30.5, 14.5, 5, "trim"],
+    [1.5, 1.5, 27, 30.5, 3, 29, "trim"],
+    [29, 3, 27, 30.5, 13, 29, "trim"],
+    [1.5, 3, 27, 3, 13, 29, "trim"],
+    [1.5, 13, 27, 30.5, 14.5, 29, "trim"],
+    [3, 0.3, 2, 29, 1.5, 30, "hull"]
+  ]
+}

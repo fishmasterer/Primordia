@@ -1,6 +1,6 @@
 {
   "kind": "reactor",
-  "name": "Knot reactor",
+  "name": "Knot reactor 4",
   "description": "Light, and its ship shakes off knocked-out systems sooner, for a little less power.",
   "class": "A",
   "mass": 29,
@@ -21,6 +21,18 @@
     [9.6, 1, 6, 14.5, 6.4, 10, "engine"],
     [5.5, 4.5, 1, 10.5, 11.5, 4.5, "trim"],
     [5.5, 4.5, 11.5, 10.5, 11.5, 15, "trim"],
-    [3, 0, 3, 13, 1, 13, "hull"]
+    [3, 0, 3, 13, 1, 13, "hull"],
+    [2.2, 10, 7.2, 3.9, 11.7, 8.9, "glow", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [12.2, 10, 7.2, 13.9, 11.7, 8.9, "glow", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [7.2, 10.5, 2, 8.9, 12.2, 3.7, "glow", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [7.2, 10.5, 12.4, 8.9, 12.2, 14.1, "glow", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [6.1, 0.8, 3.53, 9.9, 4.9, 4.73, "trim"],
+    [6.1, 0.8, 7.4, 9.9, 4.9, 8.6, "trim"],
+    [6.1, 0.8, 11.27, 9.9, 4.9, 12.47, "trim"],
+    [1.2, 13, 9.6, 14.8, 14.4, 11.8, "trim"],
+    [4, 14.5, 7, 12, 15.4, 9, "trim"]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [18]}
   ]
 }

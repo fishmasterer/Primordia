@@ -1,0 +1,32 @@
+{
+  "kind": "reactor",
+  "name": "Lanternwell reactor 5",
+  "description": "A glass well in a thick frame: a steady light with more hull than most.",
+  "class": "A",
+  "mass": 40,
+  "line": "lanternwell_reactor",
+  "gives": {"hull": 15, "energy": 1, "make": 13, "mend": 127},
+  "cost": {"minecraft:iron_ingot": 5, "minecraft:copper_ingot": 7, "minecraft:glowstone": 2},
+  "unlock": "rank4",
+  "limit": 1,
+  "join": ["front", "back", "up", "down"],
+  "skin": {"hull": "F4F2EA", "trim": "C8A24A", "engine": "505A66", "glow": "FFE28A"},
+  "boxes": [
+    [3.5, 2, 3.5, 12.5, 13, 12.5, "glass"],
+    [5.5, 2.2, 5.5, 10.5, 9, 10.5, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [1, 0, 1, 15, 2, 15, "hull"],
+    [1.5, 13, 1.5, 14.5, 15, 14.5, "hull"],
+    [1.8, 2, 1.8, 3.6, 13, 3.6, "trim"],
+    [12.4, 2, 1.8, 14.2, 13, 3.6, "trim"],
+    [1.8, 2, 12.4, 3.6, 13, 14.2, "trim"],
+    [12.4, 2, 12.4, 14.2, 13, 14.2, "trim"],
+    [3, 3.32, 3, 13, 4.02, 13, "trim"],
+    [3, 5.88, 3, 13, 6.57, 13, "trim"],
+    [3, 8.43, 3, 13, 9.12, 13, "trim"],
+    [3, 10.97, 3, 13, 11.67, 13, "trim"],
+    [5, 15, 5, 11, 15.9, 11, "glow", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [12]}
+  ]
+}

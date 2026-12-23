@@ -1,0 +1,31 @@
+{
+  "kind": "shield",
+  "name": "Glance ward shield 5",
+  "description": "A thin mirror: a small pool that is soon full again, and light.",
+  "class": "A",
+  "mass": 12,
+  "line": "glance_ward_shield",
+  "power": 2,
+  "gives": {"shield": 48, "refill": 133},
+  "cost": {"minecraft:amethyst_shard": 6, "minecraft:iron_ingot": 6, "minecraft:glass_pane": 8},
+  "unlock": "corsair+rank5",
+  "limit": 1,
+  "join": ["down"],
+  "skin": {"hull": "F4F6F8", "trim": "9AB4C4", "engine": "55606A", "glow": "9AF4FF"},
+  "boxes": [
+    [5.13, 0.0, 5.13, 10.87, 1.43, 10.87, "trim"],
+    [7.04, 1.43, 7.04, 8.96, 5.74, 8.96, "engine"],
+    [3.22, 4.78, 7.04, 12.78, 5.74, 8.96, "hull", {"do": "spin", "on": "shield", "axis": "y", "to": 5}],
+    [3.98, 6.5, 6.47, 12.02, 7.46, 9.53, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}, {"do": "spin", "on": "shield", "axis": "y", "to": 5}],
+    [2.84, 0.0, 7.62, 3.6, 4.02, 8.38, "engine"],
+    [2.26, 4.02, 7.04, 4.18, 4.97, 8.96, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [12.4, 0.0, 7.62, 13.16, 4.02, 8.38, "engine"],
+    [11.82, 4.02, 7.04, 13.74, 4.97, 8.96, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [7.62, 0.0, 2.84, 8.38, 4.02, 3.6, "engine"],
+    [7.04, 4.02, 2.26, 8.96, 4.97, 4.18, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [7.62, 0.0, 12.4, 8.38, 4.02, 13.16, "engine"],
+    [7.04, 4.02, 11.82, 8.96, 4.97, 13.74, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [7.43, 7.46, 7.43, 8.57, 9.37, 8.57, "engine"],
+    [4.56, 9.37, 6.47, 11.44, 10.23, 9.53, "hull", {"do": "spin", "on": "shield", "axis": "y", "to": 5}]
+  ]
+}

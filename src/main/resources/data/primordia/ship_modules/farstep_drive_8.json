@@ -1,0 +1,33 @@
+{
+  "kind": "drive",
+  "name": "Farstep drive 8",
+  "description": "A stair of plates, sturdy and a touch slow to charge.",
+  "class": "C",
+  "mass": 62,
+  "line": "farstep_drive",
+  "power": 4,
+  "gives": {"hull": 18, "ring": 3, "throw": 700},
+  "cost": {"minecraft:ender_eye": 4, "minecraft:diamond": 4, "minecraft:iron_block": 3},
+  "unlock": "ring3+rank8",
+  "limit": 1,
+  "size": [2, 1, 2],
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "DCD6C8", "trim": "7A5AA8", "engine": "444050", "glow": "C89AFF"},
+  "boxes": [
+    [5.0, 5.0, 1.0, 27.0, 11.0, 2.44, "hull"],
+    [4.34, 4.34, 3.4, 27.66, 11.66, 4.84, "trim"],
+    [3.68, 3.68, 7.93, 28.32, 12.32, 13.21, "hull"],
+    [3.02, 3.02, 16.73, 28.98, 12.98, 22.01, "trim"],
+    [2.36, 2.36, 25.53, 29.64, 13.64, 28.04, "hull"],
+    [8.67, 6, 0.4, 23.33, 10, 31.6, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [2, 2, 29, 30, 14, 31, "engine"],
+    [4, 0.3, 3, 28, 2, 29, "engine"],
+    [29.6, 13, 17.47, 30.8, 14.8, 31, "trim"],
+    [1.2, 13, 17.47, 2.4, 14.8, 31, "trim"],
+    [12.33, 11.4, 10.13, 19.67, 14.6, 14.53, "engine"],
+    [10.87, 14.6, 9.03, 21.13, 15.6, 15.63, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [11]}
+  ]
+}

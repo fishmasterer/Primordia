@@ -155,169 +155,169 @@ Weapons: em,Stillwater,Stillwater static lance 3,1,B,4,tool=static_lance;range=3
 Weapons: em,Stillwater,Stillwater static lance 4,1,C,7,tool=static_lance;range=32;power=3;mass=23;hull=5;cooldown=60;damage=0;energy=20;style=bolt
 Weapons: em,Stillwater,Stillwater static lance 5,1,C,10,tool=static_lance;range=32;power=3;mass=26;hull=5;cooldown=57;damage=0;energy=19;style=bolt
 Reactors,Pulseheart,Pulseheart reactor 1,1,A,1,make=10;mend=100;hull=8;energy=1;mass=20
-Reactors,Pulseheart,Pulseheart reactor 2,3,A,2,make=11;mend=108;hull=9;energy=1;mass=25
-Reactors,Pulseheart,Pulseheart reactor 3,3,A,3,make=12;mend=116;hull=10;energy=1;mass=30
+Reactors,Pulseheart,Pulseheart reactor 2,1,A,2,make=11;mend=108;hull=9;energy=1;mass=25
+Reactors,Pulseheart,Pulseheart reactor 3,1,A,3,make=12;mend=116;hull=10;energy=1;mass=30
 Reactors,Pulseheart,Pulseheart reactor 4,1,A,4,make=13;mend=124;hull=10;energy=1;mass=34
-Reactors,Pulseheart,Pulseheart reactor 5,3,A,5,make=14;mend=132;hull=11;energy=1;mass=39
-Reactors,Pulseheart,Pulseheart reactor 6,3,A,6,make=15;mend=140;hull=12;energy=1;mass=44
-Reactors,Knot,Knot reactor 1,3,A,1,make=9;mend=130;hull=8;energy=1;mass=17
-Reactors,Knot,Knot reactor 2,3,A,2,make=10;mend=140;hull=9;energy=1;mass=21
-Reactors,Knot,Knot reactor 3,3,A,3,make=11;mend=151;hull=10;energy=1;mass=25
+Reactors,Pulseheart,Pulseheart reactor 5,1,A,5,make=14;mend=132;hull=11;energy=1;mass=39
+Reactors,Pulseheart,Pulseheart reactor 6,1,A,6,make=15;mend=140;hull=12;energy=1;mass=44
+Reactors,Knot,Knot reactor 1,1,A,1,make=9;mend=130;hull=8;energy=1;mass=17
+Reactors,Knot,Knot reactor 2,1,A,2,make=10;mend=140;hull=9;energy=1;mass=21
+Reactors,Knot,Knot reactor 3,1,A,3,make=11;mend=151;hull=10;energy=1;mass=25
 Reactors,Knot,Knot reactor 4,1,A,4,make=12;mend=161;hull=10;energy=1;mass=29
-Reactors,Knot,Knot reactor 5,3,A,5,make=13;mend=172;hull=11;energy=1;mass=33
-Reactors,Knot,Knot reactor 6,3,A,6,make=14;mend=182;hull=12;energy=1;mass=37
-Reactors,Lanternwell,Lanternwell reactor 1,3,A,1,make=10;mend=100;hull=11;energy=1;mass=22
-Reactors,Lanternwell,Lanternwell reactor 2,3,A,2,make=11;mend=107;hull=12;energy=1;mass=26
-Reactors,Lanternwell,Lanternwell reactor 3,3,A,3,make=12;mend=113;hull=13;energy=1;mass=31
-Reactors,Lanternwell,Lanternwell reactor 4,3,A,4,make=12;mend=120;hull=14;energy=1;mass=35
-Reactors,Lanternwell,Lanternwell reactor 5,3,A,4,make=13;mend=127;hull=15;energy=1;mass=40
-Reactors,Lanternwell,Lanternwell reactor 6,3,A,5,make=14;mend=133;hull=16;energy=1;mass=44
+Reactors,Knot,Knot reactor 5,1,A,5,make=13;mend=172;hull=11;energy=1;mass=33
+Reactors,Knot,Knot reactor 6,1,A,6,make=14;mend=182;hull=12;energy=1;mass=37
+Reactors,Lanternwell,Lanternwell reactor 1,1,A,1,make=10;mend=100;hull=11;energy=1;mass=22
+Reactors,Lanternwell,Lanternwell reactor 2,1,A,2,make=11;mend=107;hull=12;energy=1;mass=26
+Reactors,Lanternwell,Lanternwell reactor 3,1,A,3,make=12;mend=113;hull=13;energy=1;mass=31
+Reactors,Lanternwell,Lanternwell reactor 4,1,A,4,make=12;mend=120;hull=14;energy=1;mass=35
+Reactors,Lanternwell,Lanternwell reactor 5,1,A,4,make=13;mend=127;hull=15;energy=1;mass=40
+Reactors,Lanternwell,Lanternwell reactor 6,1,A,5,make=14;mend=133;hull=16;energy=1;mass=44
 Reactors,Lanternwell,Lanternwell reactor 7,1,A,6,make=15;mend=140;hull=17;energy=1;mass=48
 Reactors,Brightseed,Brightseed reactor 1,1,A,1,make=11;mend=70;hull=8;energy=1;mass=23
-Reactors,Brightseed,Brightseed reactor 2,3,A,6,make=16;mend=98;hull=12;energy=1;mass=51
+Reactors,Brightseed,Brightseed reactor 2,1,A,6,make=16;mend=98;hull=12;energy=1;mass=51
 Reactors,Pinlock,Pinlock reactor 1,1,B,4,make=15;mend=130;hull=10;energy=1;mass=36
-Reactors,Pinlock,Pinlock reactor 2,3,B,6,make=17;mend=147;hull=12;energy=1;mass=46
-Reactors,Pinlock,Pinlock reactor 3,3,B,7,make=19;mend=165;hull=13;energy=1;mass=56
+Reactors,Pinlock,Pinlock reactor 2,1,B,6,make=17;mend=147;hull=12;energy=1;mass=46
+Reactors,Pinlock,Pinlock reactor 3,1,B,7,make=19;mend=165;hull=13;energy=1;mass=56
 Reactors,Pinlock,Pinlock reactor 4,1,B,9,make=21;mend=182;hull=15;energy=1;mass=66
-Reactors,Brightseed,Brightseed reactor 3,3,B,4,make=16;mend=70;hull=10;energy=1;mass=44
-Reactors,Brightseed,Brightseed reactor 4,3,B,6,make=19;mend=84;hull=12;energy=1;mass=62
+Reactors,Brightseed,Brightseed reactor 3,1,B,4,make=16;mend=70;hull=10;energy=1;mass=44
+Reactors,Brightseed,Brightseed reactor 4,1,B,6,make=19;mend=84;hull=12;energy=1;mass=62
 Reactors,Brightseed,Brightseed reactor 5,1,B,9,make=22;mend=98;hull=15;energy=1;mass=80
-Reactors,Longcoil,Longcoil reactor 1,3,B,4,make=14;mend=100;hull=10;energy=1;mass=30
+Reactors,Longcoil,Longcoil reactor 1,1,B,4,make=14;mend=100;hull=10;energy=1;mass=30
 Reactors,Longcoil,Longcoil reactor 2,1,B,6,make=17;mend=120;hull=12;energy=1;mass=43
-Reactors,Longcoil,Longcoil reactor 3,3,B,9,make=20;mend=140;hull=15;energy=1;mass=56
-Reactors,Stormjar,Stormjar reactor 1,3,B,4,make=15;mend=100;hull=15;energy=1;mass=41
-Reactors,Stormjar,Stormjar reactor 2,3,B,5,make=16;mend=110;hull=17;energy=1;mass=50
-Reactors,Stormjar,Stormjar reactor 3,3,B,6,make=18;mend=120;hull=19;energy=1;mass=58
+Reactors,Longcoil,Longcoil reactor 3,1,B,9,make=20;mend=140;hull=15;energy=1;mass=56
+Reactors,Stormjar,Stormjar reactor 1,1,B,4,make=15;mend=100;hull=15;energy=1;mass=41
+Reactors,Stormjar,Stormjar reactor 2,1,B,5,make=16;mend=110;hull=17;energy=1;mass=50
+Reactors,Stormjar,Stormjar reactor 3,1,B,6,make=18;mend=120;hull=19;energy=1;mass=58
 Reactors,Stormjar,Stormjar reactor 4,1,B,8,make=20;mend=130;hull=21;energy=1;mass=67
-Reactors,Stormjar,Stormjar reactor 5,3,B,9,make=21;mend=140;hull=22;energy=1;mass=76
-Reactors,Brightseed,Brightseed reactor 6,3,C,7,make=22;mend=70;hull=14;energy=1;mass=69
+Reactors,Stormjar,Stormjar reactor 5,1,B,9,make=21;mend=140;hull=22;energy=1;mass=76
+Reactors,Brightseed,Brightseed reactor 6,1,C,7,make=22;mend=70;hull=14;energy=1;mass=69
 Reactors,Brightseed,Brightseed reactor 7,1,C,8,make=25;mend=84;hull=18;energy=1;mass=91
-Reactors,Brightseed,Brightseed reactor 8,3,C,10,make=29;mend=98;hull=21;energy=1;mass=112
+Reactors,Brightseed,Brightseed reactor 8,1,C,10,make=29;mend=98;hull=21;energy=1;mass=112
 Reactors,Vice,Vice reactor 1,1,C,7,make=20;mend=100;hull=14;energy=1;mass=53
-Reactors,Vice,Vice reactor 2,3,C,8,make=22;mend=110;hull=16;energy=1;mass=61
-Reactors,Vice,Vice reactor 3,3,C,8,make=23;mend=120;hull=18;energy=1;mass=69
-Reactors,Vice,Vice reactor 4,3,C,9,make=25;mend=130;hull=19;energy=1;mass=77
+Reactors,Vice,Vice reactor 2,1,C,8,make=22;mend=110;hull=16;energy=1;mass=61
+Reactors,Vice,Vice reactor 3,1,C,8,make=23;mend=120;hull=18;energy=1;mass=69
+Reactors,Vice,Vice reactor 4,1,C,9,make=25;mend=130;hull=19;energy=1;mass=77
 Reactors,Vice,Vice reactor 5,1,C,10,make=27;mend=140;hull=21;energy=1;mass=85
-Reactors,Shearwater,Shearwater reactor 1,3,C,7,make=21;mend=140;hull=14;energy=1;mass=62
-Reactors,Shearwater,Shearwater reactor 2,3,C,8,make=23;mend=159;hull=16;energy=1;mass=75
+Reactors,Shearwater,Shearwater reactor 1,1,C,7,make=21;mend=140;hull=14;energy=1;mass=62
+Reactors,Shearwater,Shearwater reactor 2,1,C,8,make=23;mend=159;hull=16;energy=1;mass=75
 Reactors,Shearwater,Shearwater reactor 3,1,C,9,make=26;mend=177;hull=19;energy=1;mass=87
-Reactors,Shearwater,Shearwater reactor 4,3,C,10,make=28;mend=196;hull=21;energy=1;mass=100
-Reactors,Vice Heavy,Vice Heavy reactor 1,3,C,7,make=21;mend=100;hull=22;energy=1;mass=68
-Reactors,Vice Heavy,Vice Heavy reactor 2,3,C,8,make=23;mend=113;hull=26;energy=1;mass=82
-Reactors,Vice Heavy,Vice Heavy reactor 3,3,C,9,make=26;mend=127;hull=30;energy=1;mass=96
+Reactors,Shearwater,Shearwater reactor 4,1,C,10,make=28;mend=196;hull=21;energy=1;mass=100
+Reactors,Vice Heavy,Vice Heavy reactor 1,1,C,7,make=21;mend=100;hull=22;energy=1;mass=68
+Reactors,Vice Heavy,Vice Heavy reactor 2,1,C,8,make=23;mend=113;hull=26;energy=1;mass=82
+Reactors,Vice Heavy,Vice Heavy reactor 3,1,C,9,make=26;mend=127;hull=30;energy=1;mass=96
 Reactors,Vice Heavy,Vice Heavy reactor 4,1,C,10,make=28;mend=140;hull=34;energy=1;mass=110
 Engines,Skimmer,Skimmer engine 1,1,A,1,thrust=5;turn=2;hull=4;mass=28;power=1
-Engines,Skimmer,Skimmer engine 2,3,A,2,thrust=5;turn=4;hull=4;mass=31;power=1
-Engines,Skimmer,Skimmer engine 3,3,A,3,thrust=6;turn=6;hull=5;mass=34;power=1
-Engines,Skimmer,Skimmer engine 4,3,A,4,thrust=7;turn=8;hull=5;mass=37;power=1
-Engines,Skimmer,Skimmer engine 5,3,A,4,thrust=7;turn=10;hull=5;mass=40;power=2
-Engines,Skimmer,Skimmer engine 6,3,A,5,thrust=7;turn=12;hull=5;mass=43;power=2
-Engines,Skimmer,Skimmer engine 7,3,A,6,thrust=8;turn=14;hull=6;mass=46;power=2
-Engines,Marlin,Marlin engine 1,3,A,1,thrust=6;turn=6;hull=4;mass=32;power=2
-Engines,Marlin,Marlin engine 2,3,A,2,thrust=7;turn=8;hull=4;mass=35;power=2
+Engines,Skimmer,Skimmer engine 2,1,A,2,thrust=5;turn=4;hull=4;mass=31;power=1
+Engines,Skimmer,Skimmer engine 3,1,A,3,thrust=6;turn=6;hull=5;mass=34;power=1
+Engines,Skimmer,Skimmer engine 4,1,A,4,thrust=7;turn=8;hull=5;mass=37;power=1
+Engines,Skimmer,Skimmer engine 5,1,A,4,thrust=7;turn=10;hull=5;mass=38;power=2
+Engines,Skimmer,Skimmer engine 6,1,A,5,thrust=7;turn=12;hull=5;mass=43;power=2
+Engines,Skimmer,Skimmer engine 7,1,A,6,thrust=8;turn=14;hull=6;mass=46;power=2
+Engines,Marlin,Marlin engine 1,1,A,1,thrust=6;turn=6;hull=4;mass=32;power=2
+Engines,Marlin,Marlin engine 2,1,A,2,thrust=7;turn=8;hull=5;mass=35;power=2
 Engines,Marlin,Marlin engine 3,1,A,3,thrust=7;turn=10;hull=5;mass=39;power=2
-Engines,Marlin,Marlin engine 4,3,A,4,thrust=8;turn=12;hull=5;mass=43;power=2
-Engines,Marlin,Marlin engine 5,3,A,5,thrust=8;turn=14;hull=5;mass=47;power=3
-Engines,Marlin,Marlin engine 6,3,A,6,thrust=9;turn=16;hull=6;mass=50;power=3
-Engines,Dayfly,Dayfly engine 1,3,A,1,thrust=5;turn=10;hull=3;mass=27;power=1
+Engines,Marlin,Marlin engine 4,1,A,4,thrust=8;turn=12;hull=5;mass=43;power=2
+Engines,Marlin,Marlin engine 5,1,A,5,thrust=8;turn=14;hull=5;mass=47;power=3
+Engines,Marlin,Marlin engine 6,1,A,6,thrust=9;turn=16;hull=6;mass=50;power=3
+Engines,Dayfly,Dayfly engine 1,1,A,1,thrust=5;turn=10;hull=3;mass=27;power=1
 Engines,Dayfly,Dayfly engine 2,1,A,4,thrust=7;turn=12;hull=3;mass=35;power=1
-Engines,Dayfly,Dayfly engine 3,3,A,6,thrust=8;turn=14;hull=4;mass=43;power=2
-Engines,Pearl,Pearl engine 1,3,A,1,thrust=6;turn=0;hull=6;mass=32;power=1
-Engines,Pearl,Pearl engine 2,3,A,1,thrust=6;turn=0;hull=6;mass=34;power=1
-Engines,Pearl,Pearl engine 3,3,A,2,thrust=7;turn=0;hull=6;mass=36;power=1
-Engines,Pearl,Pearl engine 4,3,A,2,thrust=7;turn=0;hull=7;mass=38;power=1
+Engines,Dayfly,Dayfly engine 3,1,A,6,thrust=8;turn=14;hull=4;mass=43;power=2
+Engines,Pearl,Pearl engine 1,1,A,1,thrust=6;turn=0;hull=6;mass=32;power=1
+Engines,Pearl,Pearl engine 2,1,A,1,thrust=6;turn=0;hull=8;mass=34;power=1
+Engines,Pearl,Pearl engine 3,1,A,2,thrust=7;turn=0;hull=6;mass=36;power=1
+Engines,Pearl,Pearl engine 4,1,A,2,thrust=7;turn=0;hull=7;mass=40;power=1
 Engines,Pearl,Pearl engine 5,1,A,3,thrust=7;turn=0;hull=7;mass=39;power=1
-Engines,Pearl,Pearl engine 6,3,A,3,thrust=7;turn=0;hull=7;mass=41;power=1
-Engines,Pearl,Pearl engine 7,3,A,4,thrust=8;turn=0;hull=7;mass=43;power=1
-Engines,Pearl,Pearl engine 8,3,A,4,thrust=8;turn=0;hull=8;mass=45;power=2
-Engines,Pearl,Pearl engine 9,3,A,5,thrust=8;turn=0;hull=8;mass=47;power=2
-Engines,Pearl,Pearl engine 10,3,A,5,thrust=8;turn=0;hull=8;mass=48;power=2
-Engines,Pearl,Pearl engine 11,3,A,6,thrust=9;turn=0;hull=8;mass=50;power=2
-Engines,Pearl,Pearl engine 12,3,A,6,thrust=9;turn=0;hull=8;mass=52;power=2
-Engines,Skimmer,Skimmer engine 8,3,B,4,thrust=8;turn=2;hull=6;mass=44;power=2
-Engines,Skimmer,Skimmer engine 9,3,B,5,thrust=9;turn=4;hull=6;mass=48;power=2
+Engines,Pearl,Pearl engine 6,1,A,3,thrust=7;turn=0;hull=9;mass=41;power=1
+Engines,Pearl,Pearl engine 7,1,A,4,thrust=8;turn=0;hull=7;mass=43;power=1
+Engines,Pearl,Pearl engine 8,1,A,4,thrust=8;turn=0;hull=8;mass=48;power=2
+Engines,Pearl,Pearl engine 9,1,A,5,thrust=8;turn=0;hull=8;mass=47;power=2
+Engines,Pearl,Pearl engine 10,1,A,5,thrust=8;turn=0;hull=10;mass=48;power=2
+Engines,Pearl,Pearl engine 11,1,A,6,thrust=9;turn=0;hull=8;mass=50;power=2
+Engines,Pearl,Pearl engine 12,1,A,6,thrust=9;turn=0;hull=10;mass=52;power=2
+Engines,Skimmer,Skimmer engine 8,1,B,4,thrust=8;turn=2;hull=6;mass=44;power=2
+Engines,Skimmer,Skimmer engine 9,1,B,5,thrust=9;turn=4;hull=6;mass=48;power=2
 Engines,Skimmer,Skimmer engine 10,1,B,6,thrust=10;turn=6;hull=7;mass=53;power=2
-Engines,Skimmer,Skimmer engine 11,3,B,6,thrust=11;turn=8;hull=7;mass=57;power=2
-Engines,Skimmer,Skimmer engine 12,3,B,7,thrust=11;turn=10;hull=8;mass=61;power=3
-Engines,Skimmer,Skimmer engine 13,3,B,8,thrust=12;turn=12;hull=8;mass=66;power=3
-Engines,Skimmer,Skimmer engine 14,3,B,9,thrust=13;turn=14;hull=8;mass=70;power=3
-Engines,Marlin,Marlin engine 7,3,B,4,thrust=9;turn=5;hull=6;mass=48;power=3
-Engines,Marlin,Marlin engine 8,3,B,5,thrust=10;turn=7;hull=6;mass=54;power=3
+Engines,Skimmer,Skimmer engine 11,1,B,6,thrust=11;turn=8;hull=7;mass=57;power=2
+Engines,Skimmer,Skimmer engine 12,1,B,7,thrust=11;turn=10;hull=8;mass=61;power=3
+Engines,Skimmer,Skimmer engine 13,1,B,8,thrust=12;turn=12;hull=8;mass=66;power=3
+Engines,Skimmer,Skimmer engine 14,1,B,9,thrust=13;turn=14;hull=8;mass=70;power=3
+Engines,Marlin,Marlin engine 7,1,B,4,thrust=9;turn=5;hull=6;mass=48;power=3
+Engines,Marlin,Marlin engine 8,1,B,5,thrust=10;turn=7;hull=7;mass=54;power=3
 Engines,Marlin,Marlin engine 9,1,B,6,thrust=11;turn=9;hull=7;mass=60;power=3
-Engines,Marlin,Marlin engine 10,3,B,7,thrust=12;turn=11;hull=7;mass=66;power=3
-Engines,Marlin,Marlin engine 11,3,B,8,thrust=13;turn=13;hull=8;mass=72;power=4
-Engines,Marlin,Marlin engine 12,3,B,9,thrust=14;turn=15;hull=8;mass=78;power=4
+Engines,Marlin,Marlin engine 10,1,B,7,thrust=12;turn=11;hull=7;mass=66;power=3
+Engines,Marlin,Marlin engine 11,1,B,8,thrust=13;turn=13;hull=8;mass=72;power=4
+Engines,Marlin,Marlin engine 12,1,B,9,thrust=14;turn=15;hull=8;mass=78;power=4
 Engines,Pearl,Pearl engine 13,1,B,4,thrust=9;turn=0;hull=9;mass=50;power=2
-Engines,Pearl,Pearl engine 14,3,B,5,thrust=10;turn=0;hull=10;mass=56;power=2
-Engines,Pearl,Pearl engine 15,3,B,6,thrust=11;turn=0;hull=10;mass=62;power=2
-Engines,Pearl,Pearl engine 16,3,B,7,thrust=12;turn=0;hull=11;mass=68;power=2
-Engines,Pearl,Pearl engine 17,3,B,8,thrust=13;turn=0;hull=12;mass=74;power=3
-Engines,Pearl,Pearl engine 18,3,B,9,thrust=14;turn=0;hull=13;mass=80;power=3
-Engines,Dayfly,Dayfly engine 4,3,B,4,thrust=8;turn=8;hull=4;mass=41;power=2
-Engines,Dayfly,Dayfly engine 5,3,B,5,thrust=9;turn=10;hull=5;mass=46;power=2
-Engines,Dayfly,Dayfly engine 6,3,B,6,thrust=10;turn=12;hull=5;mass=51;power=2
-Engines,Dayfly,Dayfly engine 7,3,B,7,thrust=11;turn=14;hull=5;mass=57;power=2
-Engines,Dayfly,Dayfly engine 8,3,B,8,thrust=12;turn=16;hull=6;mass=62;power=3
+Engines,Pearl,Pearl engine 14,1,B,5,thrust=10;turn=0;hull=10;mass=56;power=2
+Engines,Pearl,Pearl engine 15,1,B,6,thrust=11;turn=0;hull=10;mass=62;power=2
+Engines,Pearl,Pearl engine 16,1,B,7,thrust=12;turn=0;hull=11;mass=68;power=2
+Engines,Pearl,Pearl engine 17,1,B,8,thrust=13;turn=0;hull=12;mass=74;power=3
+Engines,Pearl,Pearl engine 18,1,B,9,thrust=14;turn=0;hull=13;mass=80;power=3
+Engines,Dayfly,Dayfly engine 4,1,B,4,thrust=8;turn=8;hull=4;mass=41;power=2
+Engines,Dayfly,Dayfly engine 5,1,B,5,thrust=9;turn=10;hull=5;mass=44;power=2
+Engines,Dayfly,Dayfly engine 6,1,B,6,thrust=10;turn=12;hull=5;mass=51;power=2
+Engines,Dayfly,Dayfly engine 7,1,B,7,thrust=11;turn=14;hull=5;mass=57;power=2
+Engines,Dayfly,Dayfly engine 8,1,B,8,thrust=12;turn=16;hull=6;mass=62;power=3
 Engines,Dayfly,Dayfly engine 9,1,B,9,thrust=13;turn=18;hull=6;mass=67;power=3
-Engines,Skimmer,Skimmer engine 15,3,C,7,thrust=13;turn=2;hull=10;mass=66;power=4
-Engines,Skimmer,Skimmer engine 16,3,C,8,thrust=16;turn=4;hull=12;mass=83;power=4
+Engines,Skimmer,Skimmer engine 15,1,C,7,thrust=13;turn=2;hull=10;mass=66;power=4
+Engines,Skimmer,Skimmer engine 16,1,C,8,thrust=16;turn=4;hull=12;mass=83;power=4
 Engines,Skimmer,Skimmer engine 17,1,C,10,thrust=19;turn=6;hull=14;mass=99;power=5
-Engines,Marlin,Marlin engine 13,3,C,7,thrust=14;turn=5;hull=10;mass=74;power=5
-Engines,Marlin,Marlin engine 14,3,C,8,thrust=17;turn=7;hull=12;mass=91;power=5
+Engines,Marlin,Marlin engine 13,1,C,7,thrust=14;turn=5;hull=10;mass=74;power=5
+Engines,Marlin,Marlin engine 14,1,C,8,thrust=17;turn=7;hull=12;mass=91;power=5
 Engines,Marlin,Marlin engine 15,1,C,10,thrust=20;turn=9;hull=14;mass=109;power=6
-Engines,Dayfly,Dayfly engine 10,3,C,7,thrust=13;turn=8;hull=7;mass=63;power=4
-Engines,Dayfly,Dayfly engine 11,3,C,8,thrust=15;turn=10;hull=8;mass=73;power=4
-Engines,Dayfly,Dayfly engine 12,3,C,9,thrust=17;turn=12;hull=9;mass=83;power=5
+Engines,Dayfly,Dayfly engine 10,1,C,7,thrust=13;turn=8;hull=7;mass=63;power=4
+Engines,Dayfly,Dayfly engine 11,1,C,8,thrust=15;turn=10;hull=8;mass=73;power=4
+Engines,Dayfly,Dayfly engine 12,1,C,9,thrust=17;turn=12;hull=9;mass=83;power=5
 Engines,Dayfly,Dayfly engine 13,1,C,10,thrust=19;turn=14;hull=10;mass=94;power=5
-Engines,Pearl,Pearl engine 19,3,C,7,thrust=14;turn=0;hull=15;mass=76;power=4
+Engines,Pearl,Pearl engine 19,1,C,7,thrust=14;turn=0;hull=15;mass=76;power=4
 Engines,Pearl,Pearl engine 20,1,C,8,thrust=17;turn=0;hull=18;mass=94;power=4
-Engines,Pearl,Pearl engine 21,3,C,10,thrust=20;turn=0;hull=21;mass=112;power=5
+Engines,Pearl,Pearl engine 21,1,C,10,thrust=20;turn=0;hull=21;mass=112;power=5
 Engines,Harrier,Harrier engine 1,1,B,4,thrust=10;turn=7;hull=6;mass=52;power=3
-Engines,Harrier,Harrier engine 2,3,B,6,thrust=13;turn=9;hull=7;mass=67;power=3
+Engines,Harrier,Harrier engine 2,1,B,6,thrust=13;turn=9;hull=7;mass=67;power=3
 Engines,Harrier,Harrier engine 3,1,B,9,thrust=15;turn=11;hull=8;mass=83;power=4
-Engines,Marlin,Marlin engine 16,3,A,1,thrust=7;turn=8;hull=4;mass=34;power=2
+Engines,Marlin,Marlin engine 16,1,A,1,thrust=7;turn=8;hull=4;mass=34;power=2
 Engines,Marlin,Marlin engine 17,1,A,4,thrust=9;turn=10;hull=5;mass=45;power=2
-Engines,Marlin,Marlin engine 18,3,A,6,thrust=10;turn=12;hull=6;mass=55;power=3
+Engines,Marlin,Marlin engine 18,1,A,6,thrust=10;turn=12;hull=6;mass=55;power=3
 Star drives,Slipstone,Slipstone drive 1,1,A,1,ring=1;throw=455;spool=90;hull=4;mass=20;power=2
-Star drives,Slipstone,Slipstone drive 2,3,A,3,ring=1;throw=475;spool=87;hull=5;mass=23;power=2
-Star drives,Slipstone,Slipstone drive 3,3,A,4,ring=2;throw=490;spool=85;hull=5;mass=25;power=2;needs=ring2
-Star drives,Slipstone,Slipstone drive 4,3,A,6,ring=2;throw=510;spool=82;hull=6;mass=28;power=2;needs=ring2
-Star drives,Farstep,Farstep drive 1,3,A,1,ring=1;throw=480;spool=104;hull=6;mass=20;power=2
+Star drives,Slipstone,Slipstone drive 2,1,A,3,ring=1;throw=475;spool=87;hull=5;mass=23;power=2
+Star drives,Slipstone,Slipstone drive 3,1,A,4,ring=2;throw=490;spool=85;hull=5;mass=25;power=2;needs=ring2
+Star drives,Slipstone,Slipstone drive 4,1,A,6,ring=2;throw=510;spool=82;hull=6;mass=28;power=2;needs=ring2
+Star drives,Farstep,Farstep drive 1,1,A,1,ring=1;throw=480;spool=104;hull=6;mass=20;power=2
 Star drives,Farstep,Farstep drive 2,1,A,4,ring=2;throw=510;spool=100;hull=7;mass=24;power=2;needs=ring2
-Star drives,Farstep,Farstep drive 3,3,A,6,ring=2;throw=540;spool=96;hull=8;mass=28;power=2;needs=ring2
-Star drives,Bellows,Bellows drive 1,3,A,1,ring=1;throw=520;spool=100;hull=4;mass=24;power=2
-Star drives,Bellows,Bellows drive 2,3,A,3,ring=1;throw=540;spool=97;hull=5;mass=27;power=2
+Star drives,Farstep,Farstep drive 3,1,A,6,ring=2;throw=540;spool=96;hull=8;mass=28;power=2;needs=ring2
+Star drives,Bellows,Bellows drive 1,1,A,1,ring=1;throw=520;spool=100;hull=4;mass=24;power=2
+Star drives,Bellows,Bellows drive 2,1,A,3,ring=1;throw=540;spool=97;hull=5;mass=27;power=2
 Star drives,Bellows,Bellows drive 3,1,A,4,ring=2;throw=560;spool=95;hull=5;mass=30;power=2;needs=ring2
-Star drives,Bellows,Bellows drive 4,3,A,6,ring=2;throw=580;spool=92;hull=6;mass=34;power=2;needs=ring2
-Star drives,Thimble,Thimble drive 1,3,A,1,ring=1;throw=440;spool=100;hull=4;mass=15;power=2
-Star drives,Thimble,Thimble drive 2,3,A,3,ring=1;throw=460;spool=97;hull=5;mass=17;power=2
+Star drives,Bellows,Bellows drive 4,1,A,6,ring=2;throw=580;spool=92;hull=6;mass=34;power=2;needs=ring2
+Star drives,Thimble,Thimble drive 1,1,A,1,ring=1;throw=440;spool=100;hull=4;mass=15;power=2
+Star drives,Thimble,Thimble drive 2,1,A,3,ring=1;throw=460;spool=97;hull=5;mass=17;power=2
 Star drives,Thimble,Thimble drive 3,1,A,4,ring=2;throw=475;spool=95;hull=5;mass=19;power=2;needs=ring2
-Star drives,Thimble,Thimble drive 4,3,A,6,ring=2;throw=495;spool=92;hull=6;mass=21;power=2;needs=ring2
+Star drives,Thimble,Thimble drive 4,1,A,6,ring=2;throw=495;spool=92;hull=6;mass=21;power=2;needs=ring2
 Star drives,Vigil,Vigil drive 1,1,A,1,ring=2;throw=535;spool=90;hull=5;mass=28;power=2;needs=ring2
-Star drives,Slipstone,Slipstone drive 5,3,B,4,ring=2;throw=530;spool=90;hull=7;mass=34;power=3;needs=ring2
+Star drives,Slipstone,Slipstone drive 5,1,B,4,ring=2;throw=530;spool=90;hull=7;mass=34;power=3;needs=ring2
 Star drives,Slipstone,Slipstone drive 6,1,B,6,ring=3;throw=565;spool=86;hull=8;mass=41;power=3;needs=ring3
-Star drives,Slipstone,Slipstone drive 7,3,B,9,ring=3;throw=595;spool=82;hull=10;mass=48;power=3;needs=ring3
-Star drives,Farstep,Farstep drive 4,3,B,4,ring=2;throw=560;spool=104;hull=10;mass=34;power=3;needs=ring2
+Star drives,Slipstone,Slipstone drive 7,1,B,9,ring=3;throw=595;spool=82;hull=10;mass=48;power=3;needs=ring3
+Star drives,Farstep,Farstep drive 4,1,B,4,ring=2;throw=560;spool=104;hull=10;mass=34;power=3;needs=ring2
 Star drives,Farstep,Farstep drive 5,1,B,6,ring=3;throw=595;spool=100;hull=12;mass=41;power=3;needs=ring3
-Star drives,Farstep,Farstep drive 6,3,B,9,ring=3;throw=625;spool=96;hull=14;mass=48;power=3;needs=ring3
-Star drives,Bellows,Bellows drive 5,3,B,4,ring=2;throw=605;spool=100;hull=7;mass=41;power=3;needs=ring2
-Star drives,Bellows,Bellows drive 6,3,B,6,ring=3;throw=640;spool=96;hull=8;mass=49;power=3;needs=ring3
+Star drives,Farstep,Farstep drive 6,1,B,9,ring=3;throw=625;spool=96;hull=14;mass=48;power=3;needs=ring3
+Star drives,Bellows,Bellows drive 5,1,B,4,ring=2;throw=605;spool=100;hull=7;mass=41;power=3;needs=ring2
+Star drives,Bellows,Bellows drive 6,1,B,6,ring=3;throw=640;spool=96;hull=8;mass=49;power=3;needs=ring3
 Star drives,Bellows,Bellows drive 7,1,B,9,ring=3;throw=675;spool=92;hull=10;mass=57;power=3;needs=ring3
 Star drives,Thimble,Thimble drive 5,1,B,4,ring=2;throw=515;spool=100;hull=7;mass=26;power=3;needs=ring2
-Star drives,Thimble,Thimble drive 6,3,B,6,ring=3;throw=545;spool=96;hull=8;mass=31;power=3;needs=ring3
-Star drives,Thimble,Thimble drive 7,3,B,9,ring=3;throw=575;spool=92;hull=10;mass=36;power=3;needs=ring3
-Star drives,Slipstone,Slipstone drive 8,3,C,7,ring=3;throw=625;spool=90;hull=11;mass=52;power=4;needs=ring3
-Star drives,Slipstone,Slipstone drive 9,3,C,8,ring=3;throw=665;spool=86;hull=13;mass=62;power=4;needs=ring3
+Star drives,Thimble,Thimble drive 6,1,B,6,ring=3;throw=545;spool=96;hull=8;mass=31;power=3;needs=ring3
+Star drives,Thimble,Thimble drive 7,1,B,9,ring=3;throw=575;spool=92;hull=10;mass=36;power=3;needs=ring3
+Star drives,Slipstone,Slipstone drive 8,1,C,7,ring=3;throw=625;spool=90;hull=11;mass=52;power=4;needs=ring3
+Star drives,Slipstone,Slipstone drive 9,1,C,8,ring=3;throw=665;spool=86;hull=13;mass=62;power=4;needs=ring3
 Star drives,Slipstone,Slipstone drive 10,1,C,10,ring=3;throw=700;spool=82;hull=15;mass=73;power=4;needs=ring3
 Star drives,Farstep,Farstep drive 7,1,C,7,ring=3;throw=660;spool=104;hull=15;mass=52;power=4;needs=ring3
-Star drives,Farstep,Farstep drive 8,3,C,8,ring=3;throw=700;spool=100;hull=18;mass=62;power=4;needs=ring3
-Star drives,Farstep,Farstep drive 9,3,C,10,ring=3;throw=740;spool=96;hull=22;mass=73;power=4;needs=ring3
-Star drives,Bellows,Bellows drive 8,3,C,7,ring=3;throw=715;spool=100;hull=11;mass=62;power=4;needs=ring3
-Star drives,Bellows,Bellows drive 9,3,C,8,ring=3;throw=755;spool=96;hull=13;mass=75;power=4;needs=ring3
+Star drives,Farstep,Farstep drive 8,1,C,8,ring=3;throw=700;spool=100;hull=18;mass=62;power=4;needs=ring3
+Star drives,Farstep,Farstep drive 9,1,C,10,ring=3;throw=740;spool=96;hull=22;mass=73;power=4;needs=ring3
+Star drives,Bellows,Bellows drive 8,1,C,7,ring=3;throw=715;spool=100;hull=11;mass=62;power=4;needs=ring3
+Star drives,Bellows,Bellows drive 9,1,C,8,ring=3;throw=755;spool=96;hull=13;mass=75;power=4;needs=ring3
 Star drives,Bellows,Bellows drive 10,1,C,10,ring=3;throw=800;spool=92;hull=15;mass=87;power=4;needs=ring3
-Star drives,Thimble,Thimble drive 8,3,C,7,ring=3;throw=605;spool=100;hull=11;mass=39;power=4;needs=ring3
+Star drives,Thimble,Thimble drive 8,1,C,7,ring=3;throw=605;spool=100;hull=11;mass=39;power=4;needs=ring3
 Star drives,Thimble,Thimble drive 9,1,C,8,ring=3;throw=645;spool=96;hull=13;mass=47;power=4;needs=ring3
-Star drives,Thimble,Thimble drive 10,3,C,10,ring=3;throw=680;spool=92;hull=15;mass=55;power=4;needs=ring3
+Star drives,Thimble,Thimble drive 10,1,C,10,ring=3;throw=680;spool=92;hull=15;mass=55;power=4;needs=ring3
 Energy cells,Gourd,Gourd cell 1,1,A,1,energy=1;mass=13;hull=2;power=0
 Energy cells,Gourd,Gourd cell 2,1,A,3,energy=2;mass=24;hull=3;power=0
 Energy cells,Gourd,Gourd cell 3,4,A,4,energy=3;mass=34;hull=3;power=0
@@ -339,32 +339,32 @@ Energy cells,Waterskin,Waterskin cell 5,1,A,6,energy=5;mass=50;hull=2;power=0
 Energy cells,Great gourd,Great gourd cell 1,4,A,1,energy=2;mass=24;hull=4;power=1
 Energy cells,Great gourd,Great gourd cell 2,1,A,4,energy=3;mass=32;hull=6;power=1
 Energy cells,Great gourd,Great gourd cell 3,1,A,6,energy=4;mass=39;hull=8;power=1
-Ward shields,Palisade,Palisade ward shield 1,3,A,1,shield=44;refill=100;hull=0;mass=4;power=2;needs=corsair
-Ward shields,Palisade,Palisade ward shield 2,3,A,2,shield=46;refill=102;hull=0;mass=6;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 1,1,A,1,shield=44;refill=106;hull=0;mass=4;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 2,1,A,2,shield=46;refill=102;hull=0;mass=6;power=2;needs=corsair
 Ward shields,Palisade,Palisade ward shield 3,1,A,3,shield=48;refill=103;hull=0;mass=9;power=2;needs=corsair
-Ward shields,Palisade,Palisade ward shield 4,3,A,4,shield=50;refill=105;hull=0;mass=11;power=2;needs=corsair
-Ward shields,Palisade,Palisade ward shield 5,3,A,5,shield=52;refill=106;hull=0;mass=14;power=2;needs=corsair
-Ward shields,Palisade,Palisade ward shield 6,3,A,6,shield=54;refill=108;hull=0;mass=16;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 1,3,A,1,shield=50;refill=80;hull=0;mass=5;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 4,1,A,4,shield=50;refill=105;hull=0;mass=11;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 5,1,A,5,shield=52;refill=106;hull=0;mass=14;power=2;needs=corsair
+Ward shields,Palisade,Palisade ward shield 6,1,A,6,shield=54;refill=108;hull=0;mass=16;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 1,1,A,1,shield=52;refill=80;hull=0;mass=5;power=2;needs=corsair
 Ward shields,Tortoise,Tortoise ward shield 2,1,A,2,shield=52;refill=82;hull=0;mass=8;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 3,3,A,4,shield=55;refill=83;hull=0;mass=12;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 4,3,A,5,shield=58;refill=85;hull=0;mass=16;power=2;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 5,3,A,6,shield=60;refill=86;hull=0;mass=19;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 3,1,A,4,shield=55;refill=83;hull=0;mass=12;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 4,1,A,5,shield=57;refill=85;hull=0;mass=16;power=2;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 5,1,A,6,shield=57;refill=86;hull=0;mass=19;power=2;needs=corsair
 Ward shields,Glance,Glance ward shield 1,1,A,1,shield=40;refill=125;hull=0;mass=3;power=2;needs=corsair
-Ward shields,Glance,Glance ward shield 2,3,A,2,shield=42;refill=127;hull=0;mass=5;power=2;needs=corsair
-Ward shields,Glance,Glance ward shield 3,3,A,3,shield=44;refill=129;hull=0;mass=7;power=2;needs=corsair
-Ward shields,Glance,Glance ward shield 4,3,A,4,shield=46;refill=131;hull=0;mass=10;power=2;needs=corsair
-Ward shields,Glance,Glance ward shield 5,3,A,5,shield=48;refill=133;hull=0;mass=12;power=2;needs=corsair
-Ward shields,Glance,Glance ward shield 6,3,A,6,shield=50;refill=135;hull=0;mass=14;power=2;needs=corsair
-Ward shields,Moonshell,Moonshell ward shield 1,3,A,1,shield=46;refill=100;hull=0;mass=4;power=3;needs=corsair
-Ward shields,Moonshell,Moonshell ward shield 2,3,A,3,shield=49;refill=103;hull=0;mass=8;power=3;needs=corsair
-Ward shields,Moonshell,Moonshell ward shield 3,3,A,4,shield=53;refill=105;hull=0;mass=12;power=3;needs=corsair
+Ward shields,Glance,Glance ward shield 2,1,A,2,shield=42;refill=127;hull=0;mass=5;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 3,1,A,3,shield=44;refill=129;hull=0;mass=7;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 4,1,A,4,shield=46;refill=131;hull=0;mass=10;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 5,1,A,5,shield=48;refill=133;hull=0;mass=12;power=2;needs=corsair
+Ward shields,Glance,Glance ward shield 6,1,A,6,shield=50;refill=135;hull=0;mass=14;power=2;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 1,1,A,1,shield=51;refill=100;hull=0;mass=4;power=3;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 2,1,A,3,shield=52;refill=103;hull=0;mass=8;power=3;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 3,1,A,4,shield=53;refill=105;hull=0;mass=12;power=3;needs=corsair
 Ward shields,Moonshell,Moonshell ward shield 4,1,A,6,shield=55;refill=108;hull=0;mass=16;power=3;needs=corsair
 Ward shields,Greenshell,Greenshell ward shield 1,1,A,1,shield=49;refill=104;hull=8;mass=13;power=2;needs=corsair
-Ward shields,Palisade,Palisade ward shield 7,3,B,4,shield=50;refill=100;hull=0;mass=14;power=3;needs=corsair
-Ward shields,Palisade,Palisade ward shield 8,3,B,5,shield=52;refill=102;hull=0;mass=18;power=3;needs=corsair
-Ward shields,Palisade,Palisade ward shield 9,3,B,6,shield=55;refill=104;hull=0;mass=22;power=3;needs=corsair
-Ward shields,Palisade,Palisade ward shield 10,3,B,8,shield=58;refill=106;hull=0;mass=26;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 7,1,B,4,shield=54;refill=100;hull=0;mass=14;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 8,1,B,5,shield=55;refill=102;hull=0;mass=18;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 9,1,B,6,shield=55;refill=110;hull=0;mass=22;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 10,1,B,8,shield=58;refill=106;hull=0;mass=26;power=3;needs=corsair
 Ward shields,Palisade,Palisade ward shield 11,1,B,9,shield=60;refill=108;hull=0;mass=30;power=3;needs=corsair
 Ward shields,Greenshell,Greenshell ward shield 2,1,B,4,shield=50;refill=100;hull=10;mass=18;power=3;needs=corsair
 Ward shields,Greenshell,Greenshell ward shield 3,3,B,9,shield=60;refill=108;hull=10;mass=39;power=3;needs=corsair

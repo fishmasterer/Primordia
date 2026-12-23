@@ -12,6 +12,7 @@ and hull shapes. PLACES says how many cells a mark fills and where it joins. A r
 import csv, json, os, re, sys
 
 import hulls
+import marks as dressing
 from kit import ALL, Shape, grow
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources')
@@ -827,6 +828,16 @@ PLACES = {
     'Anvil gear 1': (1, 1, ['up']), 'Anvil gear 2': (1, 1, ['up']), 'Sandpiper gear 1': (1, 1, ['up', 'left']), 'Sandpiper gear 2': (1, 1, ['up', 'left']), 'Sandpiper gear 4': (2, 1, ['up', 'left']),
     'Long tongue bay door': (1, 1, ['up']), 'Broad step bay door': (1, 2, ['up']), 'Velvet bay door': (1, 1, ['up']),
 }
+# The marks of power and flight are the size of the others of their line and class.
+AS_ITS_CLASS = {
+    **{(line + ' reactor', 'A'): (1, 1, FBU) for line in ('Pulseheart', 'Knot', 'Brightseed')}, ('Lanternwell reactor', 'A'): (1, 1, FBU + ['down']),
+    **{(line + ' reactor', 'B'): (1, 2, FBU) for line in ('Pinlock', 'Brightseed', 'Longcoil')}, ('Stormjar reactor', 'B'): (1, 2, FBU + ['down']),
+    **{(line + ' reactor', 'C'): (2, 2, FBU + ['down']) for line in ('Brightseed', 'Vice', 'Shearwater', 'Vice Heavy')},
+    **{('Skimmer engine', c): (1, n, ['front', 'up', 'down']) for c, n in (('A', 1), ('B', 2), ('C', 3))}, **{('Pearl engine', c): (1, n, ['front', 'left']) for c, n in (('A', 2), ('B', 2), ('C', 3))},
+    **{(line + ' engine', c): (1, n, ['front', 'left', 'right']) for line, c, n in (('Marlin', 'A', 2), ('Marlin', 'B', 2), ('Marlin', 'C', 3), ('Dayfly', 'A', 1), ('Dayfly', 'B', 2), ('Dayfly', 'C', 3), ('Harrier', 'B', 2))},
+    **{(line + ' drive', c): (w, n, FBD) for line in ('Slipstone', 'Farstep', 'Bellows') for c, w, n in (('A', 1, 1), ('B', 1, 2), ('C', 2, 2))}, **{('Thimble drive', c): (1, n, FBD + ['up']) for c, n in (('A', 1), ('B', 1), ('C', 2))},
+    **{(line + ' ward shield', c): (w, 1, ['down']) for line in ('Palisade', 'Tortoise', 'Glance', 'Moonshell', 'Greenshell') for c, w in (('A', 1), ('B', 1), ('C', 2))},
+}
 # Lines made of the same thing over and over: a longer one has more of it.
 REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Bellows drive', 'Creel hold', 'Creel vault', 'Pantry hold', 'Anvil gear')
 
@@ -876,7 +887,10 @@ def parts():
             if finds: d['unlock'] = '+'.join(finds)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
             shape = BY_CLASS[design](i, len(marks), m['class']) if design in BY_CLASS else SHAPES[design](i, len(marks))
-            wide, long_, join = PLACES.get(r['name'], (1, 2 if kind == 'hardpoint' and m['class'] == 2 and 'turret' not in m else 1, shape.join))
+            if design in dressing.DRESS:
+                same = [x['name'] for x in marks if x['class'] == r['class']]
+                dressing.DRESS[design](shape, same.index(r['name']), len(same), m['class'])
+            wide, long_, join = PLACES.get(r['name']) or AS_ITS_CLASS.get((design, r['class'])) or (1, 2 if kind == 'hardpoint' and m['class'] == 2 and 'turret' not in m else 1, shape.join)
             if (wide, long_) != (1, 1): grow(shape, (wide, 1, long_), design in REPEATS)
             if hasattr(shape, 'jets'): burning(shape, long_)
             shape.join = list(join)

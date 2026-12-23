@@ -1,0 +1,32 @@
+{
+  "kind": "reactor",
+  "name": "Brightseed reactor 3",
+  "description": "A bright seed fed hard: the most power of its class, and the most mass. Systems mend slowly.",
+  "class": "B",
+  "mass": 44,
+  "line": "brightseed_reactor",
+  "gives": {"hull": 10, "energy": 1, "make": 16, "mend": 70},
+  "cost": {"minecraft:iron_ingot": 8, "minecraft:copper_ingot": 8, "minecraft:diamond": 2},
+  "unlock": "rank4",
+  "limit": 1,
+  "size": [1, 1, 2],
+  "join": ["front", "back", "up"],
+  "skin": {"hull": "F2EAD8", "trim": "E07A3A", "engine": "5A4638", "glow": "FFB84A"},
+  "boxes": [
+    [4, 4, 2.5, 12, 12, 29.5, "core", {"do": "pulse", "on": "load", "from": 0.8, "to": 0.5}],
+    [12.5, 2.5, 2, 15.2, 13.5, 30, "hull"],
+    [0.8, 2.5, 2, 3.5, 13.5, 30, "hull"],
+    [3, 1, 1.5, 13, 3, 30.5, "engine"],
+    [3, 13, 1.5, 13, 15, 30.5, "engine"],
+    [4.5, 5, 0.6, 11.5, 11, 2.6, "trim"],
+    [4.5, 5, 29.4, 11.5, 11, 31.4, "trim"],
+    [15.2, 5, 4.0, 16, 11, 8.67, "trim"],
+    [0, 5, 4.0, 0.8, 11, 8.67, "trim"],
+    [15.2, 5, 23.33, 16, 11, 28.0, "trim"],
+    [0, 5, 23.33, 0.8, 11, 28.0, "trim"]
+  ],
+  "joints": [
+    {"side": ["right"], "with": "joined", "hide": [1, 7, 9]},
+    {"side": ["left"], "with": "joined", "hide": [2, 8, 10]}
+  ]
+}

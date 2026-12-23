@@ -1,0 +1,28 @@
+{
+  "kind": "shield",
+  "name": "Palisade ward shield 2",
+  "description": "A ring of stakes round a light. An even balance of pool and refill.",
+  "class": "A",
+  "mass": 6,
+  "line": "palisade_ward_shield",
+  "power": 2,
+  "gives": {"shield": 46, "refill": 102},
+  "cost": {"minecraft:amethyst_shard": 6, "minecraft:iron_ingot": 6},
+  "unlock": "corsair+rank2",
+  "limit": 1,
+  "join": ["down"],
+  "skin": {"hull": "E6E2D6", "trim": "8A6A44", "engine": "564A3E", "glow": "A8E0FF"},
+  "boxes": [
+    [2.64, 0.0, 2.64, 13.36, 1.65, 13.36, "engine"],
+    [3.06, 1.65, 3.06, 4.7, 6.92, 4.7, "trim"],
+    [7.18, 1.65, 3.06, 8.82, 5.77, 4.7, "trim"],
+    [11.3, 1.65, 3.06, 12.94, 6.92, 4.7, "trim"],
+    [3.06, 1.65, 7.18, 4.7, 5.77, 8.82, "trim"],
+    [11.3, 1.65, 7.18, 12.94, 5.77, 8.82, "trim"],
+    [3.06, 1.65, 11.3, 4.7, 6.92, 12.94, "trim"],
+    [7.18, 1.65, 11.3, 8.82, 5.77, 12.94, "trim"],
+    [11.3, 1.65, 11.3, 12.94, 6.92, 12.94, "trim"],
+    [5.53, 1.65, 5.53, 10.47, 5.36, 10.47, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [3.39, 6.92, 3.39, 4.37, 8.08, 4.37, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}]
+  ]
+}

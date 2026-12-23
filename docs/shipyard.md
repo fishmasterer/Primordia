@@ -435,6 +435,9 @@ takes a whole one. A size can change until the part has been in a release, and n
 Hull shapes are in `tools/ship-parts/plates.py`: families (cowl, run, cap, nose, wing, spine, bumper, brace, ...) that are told
 their maker and size, and a table of every design with its words. They add hull and mass and nothing else. One for a flank
 joins to its left; flipping it makes the other side's.
+Reactors, engines, star drives and ward shields: `make.py` draws the line in its class, and `tools/ship-parts/marks.py` adds what each
+mark has over the one before it (another hoop, strap, screw or pin; an engine line's later marks have more nozzles). A mark's size and
+joining sides are those of its line and class (`AS_ITS_CLASS`), and never change once released; how it is dressed may.
 
 No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.

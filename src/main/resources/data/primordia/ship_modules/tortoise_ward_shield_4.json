@@ -1,0 +1,36 @@
+{
+  "kind": "shield",
+  "name": "Tortoise ward shield 4",
+  "description": "A stepped shell: the deepest pools there are, and the slowest to refill.",
+  "class": "A",
+  "mass": 16,
+  "line": "tortoise_ward_shield",
+  "power": 2,
+  "gives": {"shield": 57, "refill": 85},
+  "cost": {"minecraft:amethyst_shard": 8, "minecraft:iron_ingot": 6, "minecraft:obsidian": 2},
+  "unlock": "corsair+rank5",
+  "limit": 1,
+  "join": ["down"],
+  "skin": {"hull": "8E9A6E", "trim": "5E6A44", "engine": "40463A", "glow": "C8FF9A"},
+  "boxes": [
+    [1.2, 0.0, 1.2, 14.8, 2.36, 14.8, "engine"],
+    [1.95, 2.36, 1.95, 14.05, 4.73, 14.05, "hull"],
+    [3.65, 4.73, 3.65, 12.35, 6.99, 12.35, "hull"],
+    [5.54, 6.99, 5.54, 10.46, 8.51, 10.46, "trim"],
+    [3.27, 2.83, 14.05, 4.79, 4.35, 14.62, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [7.24, 2.83, 14.05, 8.76, 4.35, 14.62, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [11.21, 2.83, 14.05, 12.73, 4.35, 14.62, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [14.05, 2.83, 4.22, 14.62, 4.35, 11.78, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [1.38, 2.83, 4.22, 1.95, 4.35, 11.78, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [2.33, 4.73, 7.05, 3.65, 5.95, 8.95, "trim"],
+    [12.35, 4.73, 7.05, 13.67, 5.95, 8.95, "trim"],
+    [7.05, 4.73, 2.33, 8.95, 5.95, 3.65, "trim"],
+    [7.05, 4.73, 12.35, 8.95, 5.95, 13.67, "trim"],
+    [6.68, 8.51, 6.68, 9.32, 9.45, 9.32, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["front"], "with": "joined", "hide": [4, 5, 6]},
+    {"side": ["right"], "with": "joined", "hide": [7]},
+    {"side": ["left"], "with": "joined", "hide": [8]}
+  ]
+}

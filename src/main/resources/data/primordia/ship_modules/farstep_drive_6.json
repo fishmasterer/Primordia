@@ -1,0 +1,36 @@
+{
+  "kind": "drive",
+  "name": "Farstep drive 6",
+  "description": "A stair of plates, sturdy and a touch slow to charge.",
+  "class": "B",
+  "mass": 48,
+  "line": "farstep_drive",
+  "power": 3,
+  "gives": {"hull": 14, "ring": 3, "throw": 625, "spool": 96},
+  "cost": {"minecraft:ender_eye": 4, "minecraft:diamond": 4, "minecraft:iron_ingot": 6},
+  "unlock": "ring3+rank9",
+  "limit": 1,
+  "size": [1, 1, 2],
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "DCD6C8", "trim": "7A5AA8", "engine": "444050", "glow": "C89AFF"},
+  "boxes": [
+    [5.0, 5.0, 1.0, 11.0, 11.0, 2.8, "hull"],
+    [4.17, 4.17, 4.0, 11.82, 11.82, 7.93, "trim"],
+    [3.35, 3.35, 12.33, 12.65, 12.65, 18.93, "hull"],
+    [2.52, 2.52, 23.33, 13.47, 13.47, 27.8, "trim"],
+    [6.0, 6, 0.4, 10.0, 10, 31.6, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [2, 2, 29, 14, 14, 31, "engine"],
+    [4, 0.3, 3, 12, 2, 29, "engine"],
+    [13.6, 13, 4.8, 14.8, 14.8, 31, "trim"],
+    [1.2, 13, 4.8, 2.4, 14.8, 31, "trim"],
+    [7.0, 11.4, 4.4, 9.0, 14.6, 7.2, "engine"],
+    [6.6, 14.6, 4.1, 9.4, 15.6, 8.3, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [7.0, 11.4, 17.47, 9.0, 14.6, 21.87, "engine"],
+    [6.6, 14.6, 16.37, 9.4, 15.6, 22.97, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [13, 2, 5, 14.6, 3.4, 29, "hull"],
+    [1.4, 2, 5, 3, 3.4, 29, "hull"]
+  ],
+  "joints": [
+    {"side": ["up"], "with": "joined", "hide": [10, 12]}
+  ]
+}

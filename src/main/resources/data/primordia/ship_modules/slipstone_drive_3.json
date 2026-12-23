@@ -1,0 +1,40 @@
+{
+  "kind": "drive",
+  "name": "Slipstone drive 3",
+  "description": "A polished stone that spins up fast. It throws a little less mass.",
+  "class": "A",
+  "mass": 25,
+  "line": "slipstone_drive",
+  "power": 2,
+  "gives": {"hull": 5, "ring": 2, "throw": 490, "spool": 85},
+  "cost": {"minecraft:ender_pearl": 4, "minecraft:diamond": 2, "minecraft:amethyst_shard": 4},
+  "unlock": "ring2+rank4",
+  "limit": 1,
+  "join": ["front", "back", "down"],
+  "skin": {"hull": "EAF0F2", "trim": "4A7A9A", "engine": "3C4854", "glow": "8AF0FF"},
+  "boxes": [
+    [4.4, 4.4, 2, 11.6, 11.6, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}, {"do": "spin", "on": "spool", "to": 24}],
+    [5.48, 5.48, 0.5, 10.52, 10.52, 15.5, "engine"],
+    [1.5, 1.5, 3, 14.5, 3, 5, "trim"],
+    [13, 3, 3, 14.5, 13, 5, "trim"],
+    [1.5, 3, 3, 3, 13, 5, "trim"],
+    [1.5, 13, 3, 14.5, 14.5, 5, "trim"],
+    [1.5, 1.5, 11, 14.5, 3, 13, "trim"],
+    [13, 3, 11, 14.5, 13, 13, "trim"],
+    [1.5, 3, 11, 3, 13, 13, "trim"],
+    [1.5, 13, 11, 14.5, 14.5, 13, "trim"],
+    [3, 0.3, 2, 13, 1.5, 14, "hull"],
+    [13.2, 3, 6.2, 14.3, 13, 7.2, "engine"],
+    [1.7, 3, 6.2, 2.8, 13, 7.2, "engine"],
+    [1.7, 13.2, 6.2, 14.3, 14.3, 7.2, "engine"],
+    [13.2, 3, 8.8, 14.3, 13, 9.8, "engine"],
+    [1.7, 3, 8.8, 2.8, 13, 9.8, "engine"],
+    [1.7, 13.2, 8.8, 14.3, 14.3, 9.8, "engine"],
+    [14.5, 7.2, 2, 15.3, 8.8, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}],
+    [0.7, 7.2, 2, 1.5, 8.8, 14, "glow", {"do": "glow", "on": "spool", "from": 0.6, "to": 1}]
+  ],
+  "joints": [
+    {"side": ["right"], "with": "joined", "hide": [17]},
+    {"side": ["left"], "with": "joined", "hide": [18]}
+  ]
+}
