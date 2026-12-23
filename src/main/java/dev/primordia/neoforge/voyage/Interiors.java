@@ -680,7 +680,7 @@ public final class Interiors {
 
     /** Why nobody can sit down in a seat of the ship from inside, as a message: this seat, or any free one with -1. */
     private static Optional<String> noSeat(ShipEntity ship, int seat) {
-        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) >= ship.stats().seats()
+        boolean taken = ship.getPassengers().size() + Jumps.expected(ship) + ship.guests() >= ship.stats().seats()
                 || seat >= 0 && ship.getPassengers().stream().anyMatch(e -> ship.seatOf(e) == seat);
         return taken || ship.work() != null ? Optional.of(seat < 0 ? "voyage.inside.no_seat" : "voyage.inside.seat_taken") : Optional.empty();
     }

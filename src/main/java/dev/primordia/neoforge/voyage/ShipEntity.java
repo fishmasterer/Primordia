@@ -741,7 +741,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return work == null && getPassengers().size() < stats.seats();
+        return work == null && getPassengers().size() + guests < stats.seats();
     }
 
     /** The pilot: whoever has the seat at the helm and is allowed to fly. Anyone else aboard only rides. */
@@ -1603,6 +1603,13 @@ public class ShipEntity extends LivingEntity {
     int lastHit = -1000;
     /** The tick the Workshop last mended it. */
     int benchAt = -1000;
+    /** Seats kept for someone who isn't a player: an envoy carried for a job (Ferries). Memory only. */
+    int guests;
+
+    public int guests() {
+        return guests;
+    }
+
     /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
     java.util.UUID markOn;
     long markUntil, turretsReady;

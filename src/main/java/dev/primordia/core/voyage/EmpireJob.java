@@ -47,6 +47,8 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
          * start, after one was lost.
          */
         ESCORT("escort", true),
+        /** Carry one of their envoys from their home star to the target star (an address), in a free seat (parts-and-flight.md, passenger habs). */
+        FERRY("ferry", true),
         /** Find a ship adrift at the star {@code target} (an address) by its clues, and bring back its log. */
         SEEK("seek", true),
         /** Bring an animal, a plant or a spice to one of their planets, Spore's other fetches: the target is "kind|what|to|from". */

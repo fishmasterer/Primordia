@@ -197,6 +197,11 @@ public final class Jobs {
         change(server, town, giver, j -> j.kind() == EmpireJob.Kind.ESCORT && j.target().equals(star), j -> j.counted(1));
     }
 
+    /** An envoy reached its star. */
+    static void ferried(MinecraftServer server, UUID town, String giver, String star) {
+        change(server, town, giver, j -> j.kind() == EmpireJob.Kind.FERRY && j.target().equals(star), j -> j.counted(1));
+    }
+
     /** An escort was lost: it can start again tomorrow. */
     static void escortLost(MinecraftServer server, UUID town, String giver, String star) {
         long tomorrow = WorldClock.day(server) + 1;
@@ -396,6 +401,8 @@ public final class Jobs {
         if (to.isEmpty()) to = charted.stream().filter(a -> a != home.address()).map(a -> g.star(a).orElseThrow())
                 .filter(s -> s.role() != Star.Role.CENTRE).sorted(Comparator.comparingDouble(home::distance)).limit(1).toList();
         for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
+        // An envoy to carry to the nearest of them, in a seat of the ship.
+        if (!to.isEmpty()) out.add(new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to.get(0).address()), 1, 16, 5));
     }
 
     /** The empire whose home star is nearest a planet's, the same every time: who asks for a cure where nobody holds the star. */
@@ -508,7 +515,7 @@ public final class Jobs {
             // Where it starts or ends, for the line that tells it.
             if (j.kind() == EmpireJob.Kind.BRING) row.putString("Where", planetName(fetchTo(j)));
             if (j.kind() == EmpireJob.Kind.ADVENTURE) row.putString("Where", Adventures.where(p.server, j));
-            if (j.kind() == EmpireJob.Kind.ESCORT) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
+            if (j.kind() == EmpireJob.Kind.ESCORT || j.kind() == EmpireJob.Kind.FERRY) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
                     .flatMap(r -> Galaxies.galaxy(p.server).star(r.home())).map(Star::name).orElse(""));
             out.add(row);
         }
