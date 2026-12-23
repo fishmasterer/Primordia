@@ -570,6 +570,21 @@ public final class SaveFormats {
                     CompoundTag m = new CompoundTag();
                     m.put("Town", id.copy());
                     m.putDouble("Mood", 60);
+                    for (String count : new String[] {"Angry", "Low", "Civic", "CivicCount"}) m.putInt(count, 0);
+                    m.putBoolean("Walls", false);
+                    CompoundTag timed = new CompoundTag();
+                    for (String day : new String[] {"FestivalDay", "PartyDay", "RaidDay"}) timed.putLong(day, -1);
+                    timed.putInt("FestivalStars", 0);
+                    timed.putBoolean("RaidBeaten", false);
+                    m.put("Timed", timed);
+                    CompoundTag unrest = new CompoundTag();
+                    unrest.putString("Kind", "CALM");
+                    unrest.putLong("Since", -1);
+                    unrest.putInt("Days", 0);
+                    unrest.putBoolean("Held", false);
+                    unrest.putString("Cause", "FOOD");
+                    unrest.putInt("Value", 0);
+                    m.put("Unrest", unrest);
                     moods.add(m);
                 }
                 t.put("Moods", moods);

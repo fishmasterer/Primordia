@@ -61,7 +61,22 @@
                 Source: "FOOD",
                 Value: -15
             },
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
             Town: [I; 1260475865, -1698871481, -1492738276, 2111244451],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            },
             Walls: 0b
         }
     ],
