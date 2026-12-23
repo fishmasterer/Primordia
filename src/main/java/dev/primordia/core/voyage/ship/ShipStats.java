@@ -87,7 +87,7 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
             mend = Math.max(mend, g.mend());
             if (v.kind() == ModuleKind.ENGINE) engines++;
         }
-        for (ShipPart tool : l.belt()) mass -= tool.speed * MASS_A_SPEED; // a Pulse cannon is heavy
+        for (ShipPart tool : l.carried()) mass -= tool.speed * MASS_A_SPEED; // a Pulse cannon is heavy
         int bunks = 0;
         java.util.Set<RoomKind> rooms = java.util.EnumSet.noneOf(RoomKind.class);
         if (l.modules().stream().anyMatch(p -> p.variant().map(v -> v.room() != null).orElse(false)))

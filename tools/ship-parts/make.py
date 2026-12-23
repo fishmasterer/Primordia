@@ -451,6 +451,121 @@ def vigil_ward(i, n, c):  # a guard's lamp between two shields
     return s.both(12, 2, 3, 13.6, 10, 13, 'trim').both(13.6, 3, 4.5, 14.4, 8.5, 11.5, 'hull', side='right')
 
 
+# ---- weapons -------------------------------------------------------------------------------------------------------
+# A maker has a skin and a housing, and each style of gun its barrels, so a gun reads as both. What is marked "gun" turns
+# after its pilot's eye. The housing stays inside z 11, the barrels run out of the open front.
+
+FLASH = {'do': 'glow', 'on': 'fire', 'from': 0.55, 'to': 1}
+GUN = ['back', 'left', 'right', 'up', 'down']
+
+
+def housing(line, c):
+    s, w = Shape(GUN, 'front', GUNS[line][0]), 0.5 * c
+    x0, x1 = 3.5 - w, 12.5 + w
+    s.add(6, 1, 3, 10, 14, 8, 'engine')  # the post it hangs or stands on
+    form = GUNS[line][1]
+    if form == 'long': s.add(x0 + 1, 4, 0.5, x1 - 1, 10, 11, 'hull').add(x0, 5.5, 1.5, x1, 8.5, 9, 'trim')
+    elif form == 'block': s.add(x0 - 1, 2.5, 1, x1 + 1, 11.5, 10, 'engine').add(x0 - 1.6, 8.5, 2, x1 + 1.6, 11, 8, 'hull')
+    elif form == 'rib':
+        s.add(x0, 3.5, 1, x1, 10.5, 10, 'engine')
+        for z in (1.6, 4.6, 7.6): s.add(x0 - 0.8, 2.8, z, x1 + 0.8, 11.2, z + 1.4, 'trim')
+    elif form == 'fin': s.add(x0, 4, 1, x1, 10, 10.5, 'hull').both(x1, 6, 1, x1 + 2, 8, 7, 'trim').add(7, 10, 1, 9, 13.5, 7, 'trim')
+    elif form == 'pod': s.add(x0, 3, 2, x1, 11, 9, 'hull').add(x0 + 1.4, 4, 0.6, x1 - 1.4, 10, 10.8, 'hull').add(x0 - 0.4, 6.4, 3, x1 + 0.4, 7.6, 8, 'glow')
+    elif form == 'cage':
+        s.add(5, 4.5, 1.5, 11, 9.5, 10, 'glow')
+        for y in (3, 9.6): s.both(x1 - 2, y, 0.8, x1, y + 1.4, 10.8, 'trim')
+        s.add(x0, 3, 0.8, x1, 11, 2.2, 'hull').add(x0, 3, 9, x1, 11, 10.6, 'hull')
+    elif form == 'shell': s.add(x0 - 0.5, 3, 1, x1 + 0.5, 8, 10, 'hull').add(x0 + 1, 8, 1.8, x1 - 1, 10.4, 9.4, 'hull').add(x0 + 2.4, 10.4, 3, x1 - 2.4, 11.6, 8, 'trim')
+    else: s.add(x0, 3.5, 1, x1, 10.5, 10.5, 'hull').add(x0 - 0.6, 3, 3, x1 + 0.6, 11, 5, 'trim').add(x0 - 0.6, 3, 7.4, x1 + 0.6, 11, 9.4, 'trim')
+    return s
+
+
+def barrels(s, style, c):
+    f, end = 0.35 * c, 15.4 + 0.7 * c
+    tube = lambda x, y, r, z1, tip='trim': s.add(x - r, y - r, 9, x + r, y + r, z1 - 1, 'engine', 'gun').add(x - r - 0.3, y - r - 0.3, z1 - 1, x + r + 0.3, y + r + 0.3, z1, tip, 'gun')
+    if style == 'cannon': tube(8, 7, 1.9 + f, end)
+    elif style == 'repeater':
+        for x in (6, 10): tube(x, 7, 1.1 + 0.5 * f, end)
+        s.add(5.6, 8.6, 5, 10.4, 10.2 + f, 12, 'trim', 'gun')
+    elif style == 'scattergun': s.add(4, 4.8, 9, 12, 9.2, 12.5, 'engine', 'gun').add(3, 4, 12.5, 13, 10, 14.6, 'trim', 'gun').add(4, 5, 14.6, 12, 9, 14.8, 'glow', FLASH, 'gun')
+    elif style in ('rail', 'rapid rail'):
+        two = style == 'rapid rail'
+        for y in (4.8, 7.8): s.add(6.2 - f, y, 8, 9.8 + f, y + 1.4, 17 if not two else 15.6, 'hull', 'gun')
+        s.add(7.2, 6.2, 8.5, 8.8, 7.8, 16 if not two else 14.8, 'glow', FLASH, 'gun')
+        for z in ((10.5, 13.5) if not two else (9.6, 11.4, 13.2)): s.add(5.4 - f, 4.2, z, 10.6 + f, 9.8, z + 0.9, 'engine', 'gun')
+    elif style == 'lance': s.add(6.9 - f, 5.9 - f, 9, 9.1 + f, 8.1 + f, end, 'glass', 'gun').add(7.5, 6.5, 9, 8.5, 7.5, end - 0.4, 'glow', FLASH, 'gun').add(6 - f, 5 - f, 11.5, 10 + f, 9 + f, 12.7, 'trim', 'gun')
+    elif style == 'flicker':
+        for x, y in ((6, 5.6), (10, 5.6), (8, 9)): s.add(x - 0.9, y - 0.9, 9, x + 0.9, y + 0.9, end - 1.4, 'glass', 'gun').add(x - 0.5, y - 0.5, end - 1.4, x + 0.5, y + 0.5, end - 0.6, 'glow', FLASH, 'gun')
+        s.add(5, 4.6, 10, 11, 9.9, 11, 'trim', 'gun')
+    elif style == 'beam':
+        s.add(7, 6, 9, 9, 8, end, 'glow', FLASH, 'gun')
+        for z in (10, 12.4, 14.8): s.add(5.4 - f, 4.4 - f, z, 10.6 + f, 5.8, z + 1, 'trim', 'gun').add(5.4 - f, 8.2, z, 10.6 + f, 9.6 + f, z + 1, 'trim', 'gun')
+    elif style == 'stream':
+        for x in (5.6, 10.4): s.add(x - 0.7, 6.3, 9, x + 0.7, 7.7, end - 0.6, 'glow', FLASH, 'gun').add(x - 1.4, 5.4, 11, x + 1.4, 8.6, 12.2, 'engine', 'gun').add(x - 1.4, 5.4, 13.6, x + 1.4, 8.6, 14.6, 'engine', 'gun')
+    elif style == 'launcher':
+        n = 2 + c
+        s.add(2.6, 4, 9, 13.4, 10, 13.6, 'engine', 'gun')
+        for k in range(n):
+            w = 10.0 / n; x = 3 + k * w
+            s.add(x + 0.4, 5, 13.6, x + w - 0.4, 9, 14.6, 'glow', FLASH, 'gun')
+        s.add(2.2, 10, 9.5, 13.8, 11, 13.2, 'trim', 'gun')
+    elif style == 'static lance':
+        s.add(7.2, 6.2, 9, 8.8, 7.8, 12.5, 'engine', 'gun')
+        for x, y in ((8, 9.8 + f), (5.4 - f, 5), (10.6 + f, 5)): s.add(x - 0.6, y - 0.6, 9, x + 0.6, y + 0.6, end, 'trim', 'gun')
+        s.add(6.7, 5.7, 12.5, 9.3, 8.3, 14.6, 'glow', FLASH, 'gun')
+    return s
+
+
+def turret(line, c):
+    """A gun that fires by itself, on a ring on top of a ship."""
+    kind, w = GUNS[line][2], 0.5 * c
+    s = Shape(['down', 'back', 'left', 'right', 'front'], 'up', GUNS[line][0])
+    s.add(2 - w, 0, 2 - w, 14 + w, 3, 14 + w, 'hull').add(3.4, 3, 3.4, 12.6, 4, 12.6, 'trim')
+    form = GUNS[line][1]
+    if form == 'block': s.add(3, 4, 3, 13, 9.5, 11.5, 'engine').add(2.4, 8, 4, 13.6, 10.5, 9.5, 'hull')
+    elif form == 'cage': s.add(5, 4, 4, 11, 9, 11, 'glow').both(11, 4, 3.5, 12.6, 10, 11.5, 'trim').add(3.4, 9, 3.5, 12.6, 10.4, 11.5, 'hull')
+    else: s.add(4, 4, 4, 12, 9, 12, 'hull').add(5, 9, 5, 11, 10.4, 10, 'trim')
+    if kind == 'ballistic':
+        for x in (6, 10): s.add(x - 0.9, 5.8, 11.5, x + 0.9, 7.6, 17, 'engine')
+    elif kind == 'laser': s.add(7, 5.8, 11.5, 9, 7.8, 16, 'glass').add(7.5, 6.3, 16, 8.5, 7.3, 16.8, 'glow')
+    else: s.add(7.2, 6, 11.5, 8.8, 7.6, 17, 'glow').add(5.8, 4.8, 13, 10.2, 8.8, 14.2, 'trim').add(5.8, 4.8, 15.4, 10.2, 8.8, 16.4, 'trim')
+    return s
+
+
+def weapon(line, style):
+    return lambda i, n, c: turret(line, c) if style == 'turret' else barrels(housing(line, c), style, c)
+
+
+# Each maker's skin, housing and what its turrets fire, and what the maker's guns are like.
+GUNS = {
+    'Longthorn': (('E9E4D6', '7C8A52', '4C5044', 'FFD27A'), 'long', 'ballistic', 'Reaches the farthest of its kind, and hits a little softer for it.'),
+    'Hammerfall': (('B9B4AC', 'C24A2E', '3A3836', 'FF8A4A'), 'block', 'ballistic', 'Hits hardest up close. Heavy and short.'),
+    'Burr': (('D8CFC0', 'A86A3C', '574A40', 'FFC07A'), 'rib', 'ballistic', 'Light, plain and even.'),
+    'Vigil': (('D8DCE0', '2E4A7A', '2E343E', 'FFF0A0'), 'banded', 'ballistic', 'A guard\'s gun: strong for how early it opens, heavy and thirsty.'),
+    'Cinder': (('E8DCD0', 'B8402E', '4A3632', 'FF6A4A'), 'fin', 'laser', 'An even, steady light.'),
+    'Farlight': (('F0F0F4', '5A7AC8', '444C62', '8AB8FF'), 'long', 'laser', 'Reaches farther than other lasers, a little weaker.'),
+    'Quickglass': (('EAF4EE', '4AA88A', '42544E', '8AFFD0'), 'pod', 'laser', 'Light and frugal, for work up close.'),
+    'Undertow': (('DCE6EC', '2E6A8A', '32424E', '5AD8FF'), 'shell', 'particle', 'Reaches the edge of sight.'),
+    'Ghostwire': (('F0EEF6', '9A8AC8', '504A62', 'D8B8FF'), 'cage', 'particle', 'A bare frame round a bright wire, sparing with energy.'),
+    'Riptide': (('D4DED8', '2E8A7A', '30443E', '5AFFC8'), 'block', 'particle', 'Hard and short for its kind, and very thirsty.'),
+    'Longwing': (('E6E0D2', 'C8963A', '50493E', 'FFC85A'), 'fin', 'missile', 'A heavy round that hits hard.'),
+    'Wasp': (('F0DC8A', '3A3A3A', '46423A', 'FFAA3A'), 'rib', 'missile', 'Plain, dependable rounds.'),
+    'Lurker': (('8A9286', '4E5A48', '2E332C', 'B8FF7A'), 'shell', 'missile', 'The lightest there is, and cheap to fire.'),
+    'Barb': (('E4D8E0', 'A84A7A', '4C3E48', 'FF8AC0'), 'pod', 'missile', 'A slim round that reaches a little farther.'),
+    'Hush': (('E4E8F0', '6A7AA8', '3E4658', 'A8C8FF'), 'pod', 'em', 'Even and quiet.'),
+    'Numbfin': (('DCE8E4', '3A7AA0', '34485A', '7AE8FF'), 'fin', 'em', 'Reaches farther, for more energy.'),
+    'Stillwater': (('E8ECE4', '5A9A9A', '3E4E50', '9AFFF0'), 'cage', 'em', 'Short and light, and sparing with energy.'),
+}
+WAYS = {
+    'cannon': 'Hold attack to fire heavy slugs.', 'repeater': 'Hold attack for a quick run of slugs.', 'scattergun': 'Hold attack for a wide, short blast.',
+    'rail': 'Hold attack to throw one slow, very hard slug.', 'rapid rail': 'Hold attack to throw slugs down a rail, fast.',
+    'lance': 'Hold attack to burn with one strong ray.', 'flicker': 'Hold attack to burn with quick, small rays.',
+    'beam': 'Hold attack for a slow, hard beam, as good on a shield as on a hull.', 'stream': 'Hold attack for quick beams, as good on a shield as on a hull.',
+    'launcher': 'Locks what you aim at and sends a missile after it.', 'static lance': 'Use to knock power out of a system. It harms no hull and no shield.',
+    'turret': 'Fires by itself at the ship\'s mark, all round and overhead. Needs someone at the helm or the gunner\'s seat.',
+}
+
+
 SHAPES = {
     'Gourd cell': gourd, 'Cistern cell': cistern, 'Flask cell': flask, 'Waterskin cell': waterskin, 'Great gourd cell': great_gourd,
     'Pannier hold': pannier, 'Barrow hold': barrow, 'Creel hold': creel, 'Coffer hold': coffer, 'Granary hold': granary, 'Pantry hold': pantry,
@@ -471,6 +586,8 @@ BY_CLASS = {
     'Palisade ward shield': palisade, 'Tortoise ward shield': tortoise, 'Glance ward shield': glance, 'Moonshell ward shield': moonshell,
     'Greenshell ward shield': greenshell, 'Vigil ward shield': vigil_ward,
 }
+
+BY_CLASS.update({f'{line} {style}': weapon(line, style) for line in GUNS for style in WAYS})
 
 SAYS = {
     'Gourd cell': 'A ripe, round cell. Plain work, and light for what it holds.',
@@ -527,6 +644,8 @@ SAYS = {
     'Vigil ward shield': 'A guard\'s ward: a deep, quick pool that is heavy and wants power.',
 }
 
+SAYS.update({f'{line} {style}': f'{says} {GUNS[line][3]}' for line in GUNS for style, says in WAYS.items()})
+
 
 def cost(kind, line, m):
     """Items for a mark: more for what it gives, and the line's own extra."""
@@ -568,11 +687,18 @@ def cost(kind, line, m):
         if c: out[diamond] = 2 * c
         out.update({'Tortoise': {'minecraft:turtle_scute' if c > 1 else 'minecraft:obsidian': 2}, 'Moonshell': {'minecraft:nautilus_shell': 1}, 'Glance': {'minecraft:glass_pane': 8}, 'Greenshell': {'minecraft:emerald': 2}}.get(line, {}))
         return out
+    if kind == 'hardpoint':
+        g, more = m['gun'], [0, 1, 2][c] + int(m['rank']) // 5
+        out = [{iron: 8 + 2 * more}, {iron: 14 + 2 * more, diamond: 1}, {'minecraft:iron_block': 3 + more, diamond: 3}][c]
+        for item, n in {'pulse_cannon': {blaze: 4, 'minecraft:redstone': 4}, 'beam': {amethyst: 8, 'minecraft:redstone': 8}, 'particle_beam': {amethyst: 8, 'minecraft:redstone': 12, diamond: 2},
+                        'seeker': {'minecraft:gunpowder': 8, 'minecraft:ender_pearl': 1}, 'static_lance': {copper: 10, 'minecraft:lightning_rod': 2, amethyst: 6}}[g['tool']].items(): out[item] = out.get(item, 0) + n * (2 + c) // 2
+        if m.get('turret'): out['minecraft:observer'] = 1
+        return out
     raise KeyError(kind)
 
 
-GROUPS = {'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar'}
-GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'mend', 'throw', 'spool', 'refill']
+GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar'}
+GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill']
 SINGLE = ('collar', 'reactor', 'drive', 'shield')
 
 
@@ -589,14 +715,19 @@ def parts():
         for i, r in enumerate(marks):
             if r['phase'] != '1': continue
             kind, m = GROUPS[r['group']], dict(f.split('=') for f in r['numbers'].split(';'))
-            finds, m = [m.pop('needs')] if 'needs' in m else [], {k: int(v) for k, v in m.items()}
-            m['class'] = 'ABC'.index(r['class'])
+            finds, gun = [m.pop('needs')] if 'needs' in m else [], None
+            if kind == 'hardpoint':
+                gun = {'tool': m.pop('tool'), **{k: int(m.pop(k)) for k in ('energy', 'cooldown', 'range')}, 'damage': float(m.pop('damage'))}
+                m['turret' if m.pop('style') == 'turret' else 'belt'] = 1
+            m = {k: int(v) for k, v in m.items()}
+            m['class'], m['rank'], m['gun'] = 'ABC'.index(r['class']), r['rank'], gun
             id_ = (r['name'] if len(marks) > 1 else design).lower().replace(' ', '_')  # for good: ships are saved with it
             name = r['name'] if built > 1 else design
             d = {'kind': kind, 'name': name, 'description': SAYS[design], 'class': r['class'], 'mass': m['mass']}
             if len(marks) > 1: d['line'] = design.lower().replace(' ', '_')
             if m.get('power'): d['power'] = m['power']
             d['gives'] = {k: m[k] for k in GIVES if m.get(k) and (m[k] != 100 or k not in ('mend', 'spool', 'refill'))}
+            if gun: d['gun'] = gun
             d['cost'] = cost(kind, r['line'], m)
             if int(r['rank']) > 1: finds.append('rank' + r['rank'])
             if finds: d['unlock'] = '+'.join(finds)

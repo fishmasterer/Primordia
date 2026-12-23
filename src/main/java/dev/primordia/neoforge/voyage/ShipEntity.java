@@ -1606,6 +1606,8 @@ public class ShipEntity extends LivingEntity {
     /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
     java.util.UUID markOn;
     long markUntil, turretsReady;
+    /** Which kind of turret fires next, where there is more than one. */
+    int turretTurn;
 
     /** As if it had not been hit for a long while, and the Workshop had not mended it lately. */
     public void forTestsUnhit() {

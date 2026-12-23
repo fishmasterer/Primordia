@@ -698,6 +698,12 @@ public class ShipEditorScreen extends Screen {
     private static List<String> gives(ModuleVariant v) {
         List<String> out = new ArrayList<>();
         int[] n = v.gives().values();
+        if (v.gun() != null) {
+            var t = v.gun().numbers();
+            String every = String.format(Locale.ROOT, "%.1f", t.cooldown() / 20.0), far = String.valueOf((int) t.range());
+            out.add(t.damage() > 0 ? Tidepool.tr("voyage.editor.gives.gun", String.format(Locale.ROOT, t.damage() % 1 == 0 ? "%.0f" : "%.1f", t.damage()), every, far) : Tidepool.tr("voyage.editor.gives.gun_em", every, far));
+            out.add(Tidepool.tr("voyage.editor.gives.shot", String.format(Locale.ROOT, "%.2f", t.energy() / 100.0)));
+        }
         for (String key : GIVES) {
             int by = n[ModuleVariant.Gives.KEYS.indexOf(key)];
             if (by == 0) continue;
@@ -1381,6 +1387,12 @@ public class ShipEditorScreen extends Screen {
     private void fit(ShipPart t, int at) {
         ShipLayout next = design;
         int had = next.belt().indexOf(t);
+        if (next.gun(t).isPresent() && fromBelt < 0) { // its module is that weapon already
+            drop();
+            say(Tidepool.tr("voyage.editor.gun_aboard", next.called(t)));
+            settle();
+            return;
+        }
         if (had >= 0) next = next.withBelt(had, null);
         int slots = ShipStats.of(design).belt();
         int to = Math.min(at < 0 ? next.belt().size() : at, next.belt().size());
@@ -1413,6 +1425,7 @@ public class ShipEditorScreen extends Screen {
         int slot = fromBelt >= 0 ? fromBelt : beltSlot;
         // The Ward shield is a module as well as a tool: it leaves the belt when the module comes off.
         if (p == null && design.onBelt(slot) == ShipPart.WARD_SHIELD) p = design.of(ModuleKind.SHIELD).get(0);
+        else if (p == null && design.onBelt(slot) != null) p = design.gun(design.onBelt(slot)).orElse(null);
         if (p == null && design.onBelt(slot) == null) return;
         ShipLayout next = p != null ? without(p) : design.withBelt(slot, null);
         drop();
