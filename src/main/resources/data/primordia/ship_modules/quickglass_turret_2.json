@@ -1,0 +1,24 @@
+{
+  "kind": "hardpoint",
+  "name": "Quickglass turret 2",
+  "description": "Fires by itself at the ship's mark, all round and overhead. Needs someone at the helm or the gunner's seat. Light and frugal, for work up close.",
+  "class": "C",
+  "mass": 23,
+  "line": "quickglass_turret",
+  "power": 4,
+  "gives": {"hull": 5, "turret": 1},
+  "gun": {"tool": "beam", "energy": 3, "cooldown": 30, "range": 21, "damage": 2.5},
+  "cost": {"minecraft:iron_block": 6, "minecraft:diamond": 3, "minecraft:amethyst_shard": 16, "minecraft:redstone": 16, "minecraft:observer": 1},
+  "unlock": "rank7",
+  "join": ["down", "back", "left", "right", "front"],
+  "open": "up",
+  "skin": {"hull": "EAF4EE", "trim": "4AA88A", "engine": "42544E", "glow": "8AFFD0"},
+  "boxes": [
+    [1.0, 0, 1.0, 15.0, 3, 15.0, "hull"],
+    [3.4, 3, 3.4, 12.6, 4, 12.6, "trim"],
+    [4, 4, 4, 12, 9, 12, "hull"],
+    [5, 9, 5, 11, 10.4, 10, "trim"],
+    [7, 5.8, 11.5, 9, 7.8, 16, "glass"],
+    [7.5, 6.3, 16, 8.5, 7.3, 16.8, "glow"]
+  ]
+}

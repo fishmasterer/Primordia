@@ -173,15 +173,18 @@ public final class FindRules {
 
     // ---- the archive ----------------------------------------------------------------------------------------------
 
+    /** How far off a star an archive names for its people can be: past that, it names a nearer one with planets. */
+    public static final double PEOPLE_WITHIN = 150;
+
     /**
-     * The star an archive names: the nearest held by an empire the team hasn't charted; failing that, the nearest star
+     * The star an archive names: the nearest held by an empire the team hasn't charted, not too far off; failing that, the nearest star
      * with planets the team hasn't charted. Empty when the team knows them all.
      *
      * @param holders empire id by star address
      */
     public static OptionalInt clue(Galaxy g, Star from, Map<Integer, String> holders, Set<Integer> charted) {
         Comparator<Star> near = Comparator.comparingDouble((Star s) -> s.distance(from)).thenComparingInt(Star::address);
-        Optional<Star> people = g.stars().stream().filter(s -> holders.containsKey(s.address()) && !charted.contains(s.address())).min(near);
+        Optional<Star> people = g.stars().stream().filter(s -> s.distance(from) <= PEOPLE_WITHIN && holders.containsKey(s.address()) && !charted.contains(s.address())).min(near);
         if (people.isEmpty())
             people = g.stars().stream().filter(s -> s.address() != from.address() && !s.planets().isEmpty() && !charted.contains(s.address())).min(near);
         return people.map(s -> OptionalInt.of(s.address())).orElse(OptionalInt.empty());

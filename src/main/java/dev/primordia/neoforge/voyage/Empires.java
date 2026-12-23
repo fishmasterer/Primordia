@@ -846,9 +846,10 @@ public final class Empires {
         CompoundTag t = new CompoundTag();
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         CompoundTag list = new CompoundTag();
-        Map<Integer, String> land = EmpireRealms.land(server);
+        Map<String, Integer> holds = new java.util.HashMap<>();
+        EmpireRealms.land(server).values().forEach(h -> holds.merge(h, 1, Integer::sum));
         for (String id : EmpireRealms.knownTo(p)) {
-            CompoundTag e = EmpireRealms.describe(get(id).orElseThrow(), EmpireLand.of(land, id).size());
+            CompoundTag e = EmpireRealms.describe(get(id).orElseThrow(), holds.getOrDefault(id, 0));
             boolean met = town != null && Relations.ledger(server).known(Side.town(town), Empire.side(id));
             Relation r = met ? Relations.get(server, Side.town(town), Empire.side(id)) : Relation.NEUTRAL;
             e.putBoolean("Met", met || get(id).map(Empire::core).orElse(false));

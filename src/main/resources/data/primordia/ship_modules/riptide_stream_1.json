@@ -1,0 +1,27 @@
+{
+  "kind": "hardpoint",
+  "name": "Riptide stream 1",
+  "description": "Hold attack for quick beams, as good on a shield as on a hull. Hard and short for its kind, and very thirsty.",
+  "class": "A",
+  "mass": 9,
+  "line": "riptide_stream",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "particle_beam", "energy": 6, "cooldown": 12, "range": 45, "damage": 4.1},
+  "cost": {"minecraft:iron_ingot": 10, "minecraft:amethyst_shard": 8, "minecraft:redstone": 12, "minecraft:diamond": 2},
+  "unlock": "rank6",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "D4DED8", "trim": "2E8A7A", "engine": "30443E", "glow": "5AFFC8"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [2.5, 2.5, 1, 13.5, 11.5, 10, "engine"],
+    [1.9, 8.5, 2, 14.1, 11, 8, "hull"],
+    [4.9, 6.3, 9, 6.3, 7.7, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [4.2, 5.4, 11, 7.0, 8.6, 12.2, "engine", "gun"],
+    [4.2, 5.4, 13.6, 7.0, 8.6, 14.6, "engine", "gun"],
+    [9.7, 6.3, 9, 11.1, 7.7, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [9.0, 5.4, 11, 11.8, 8.6, 12.2, "engine", "gun"],
+    [9.0, 5.4, 13.6, 11.8, 8.6, 14.6, "engine", "gun"]
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "kind": "hardpoint",
+  "name": "Longthorn rapid rail 1",
+  "description": "Hold attack to throw slugs down a rail, fast. Reaches the farthest of its kind, and hits a little softer for it.",
+  "class": "C",
+  "mass": 29,
+  "line": "longthorn_rapid_rail",
+  "power": 3,
+  "gives": {"hull": 5, "belt": 1},
+  "gun": {"tool": "pulse_cannon", "energy": 2, "cooldown": 12, "range": 55, "damage": 6.3},
+  "cost": {"minecraft:iron_block": 6, "minecraft:diamond": 3, "minecraft:blaze_rod": 8, "minecraft:redstone": 8},
+  "unlock": "rank7",
+  "size": [1, 1, 2],
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E9E4D6", "trim": "7C8A52", "engine": "4C5044", "glow": "FFD27A"},
+  "boxes": [
+    [6.0, 1, 3, 10.0, 14, 16.0, "engine"],
+    [3.5, 4, 0.5, 12.5, 10, 27, "hull"],
+    [2.5, 5.5, 1.5, 13.5, 8.5, 19.67, "trim"],
+    [5.5, 4.8, 16.0, 10.5, 6.2, 31.6, "hull", "gun"],
+    [5.5, 7.8, 16.0, 10.5, 9.2, 31.6, "hull", "gun"],
+    [7.2, 6.2, 17.83, 8.8, 7.8, 30.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [4.7, 4.2, 21.87, 11.3, 9.8, 25.17, "engine", "gun"],
+    [4.7, 4.2, 27.4, 11.3, 9.8, 28.3, "engine", "gun"],
+    [4.7, 4.2, 29.2, 11.3, 9.8, 30.1, "engine", "gun"]
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "kind": "hardpoint",
-  "name": "Longthorn rail",
+  "name": "Longthorn rail 1",
   "description": "Hold attack to throw one slow, very hard slug. Reaches the farthest of its kind, and hits a little softer for it.",
   "class": "C",
   "mass": 29,

@@ -400,12 +400,14 @@ public final class Jobs {
             if (had < all) out.add(new EmpireJob(EmpireJob.Kind.SURVEY, e.getKey(), Math.min(all, had + 2), 8 + 8 * p.ring(), 6));
         }
         Set<Integer> charted = Galaxies.Data.get(server).charted(town);
-        Charting.known(g, charted, Charting.sight(2)).entrySet().stream().filter(e -> e.getValue() == Charting.State.SEEN).map(e -> g.star(e.getKey()).orElseThrow())
+        Map<Integer, Charting.State> seen = Charting.known(g, charted, Charting.sight(2));
+        seen.entrySet().stream().filter(e -> e.getValue() == Charting.State.SEEN).map(e -> g.star(e.getKey()).orElseThrow())
                 .filter(s -> s.role() == Star.Role.NONE).sorted(Comparator.comparingDouble(from::distance)).limit(6)
                 .forEach(s -> out.add(new EmpireJob(EmpireJob.Kind.CHART, String.valueOf(s.address()), 1, 16, 5)));
         for (Star.Role r : List.of(Star.Role.NEAR, Star.Role.FAR)) // where planets with Corsairs over them are, until others can be landed on
             out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, CORSAIR_JOB_PAY + 6 * r.ring, 6));
         EmpireRealms.realms(server).values().stream().filter(r -> !r.id().equals(giver) && EmpireRealms.Data.get(server).contact(town, r.id()).isEmpty())
+                .filter(r -> !r.id().startsWith(EmpireGen.REACH) || seen.containsKey(r.home())) // of the Reach's, those on the town's map
                 .sorted(Comparator.comparingDouble(r -> from.distance(g.star(r.home()).orElseThrow()))).limit(3)
                 .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 20, 6)));
         if (realm != null) theirs(server, town, giver, realm, charted, out);
@@ -421,7 +423,7 @@ public final class Jobs {
             if (Climates.stage(server, id).ordinal() < TERRAFORM_TO) out.add(new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 2, 40, 8));
         Set<String> reach = Sicknesses.reach(server, town);
         for (String id : reach)
-            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).or(() -> nearest(server, id)).map(giver::equals).orElse(false))
+            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).or(() -> nearest(server, town, id)).map(giver::equals).orElse(false))
                 out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 24, 7));
         // A species the town has surveyed, to one of their planets where it doesn't live.
         Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
@@ -467,12 +469,13 @@ public final class Jobs {
         Empires.get(giver).ifPresent(e -> JobDeeds.offer(server, town, giver, e, planets, out));
     }
 
-    /** The empire whose home star is nearest a planet's, the same every time: who asks for a cure where nobody holds the star. */
-    private static Optional<String> nearest(MinecraftServer server, String planet) {
+    /** The empire whose home star is nearest a planet's, the same every time: who asks for a cure where nobody holds the star. One of the Reach's only once the town has met it. */
+    private static Optional<String> nearest(MinecraftServer server, UUID town, String planet) {
         Galaxy g = Galaxies.galaxy(server);
         Star at = Sicknesses.star(server, planet).orElse(null);
         if (at == null) return Optional.empty();
-        return EmpireRealms.realms(server).values().stream()
+        var data = EmpireRealms.Data.get(server);
+        return EmpireRealms.realms(server).values().stream().filter(r -> !r.id().startsWith(EmpireGen.REACH) || data.contact(town, r.id()).isPresent())
                 .min(Comparator.comparingDouble((EmpireGen.Realm r) -> at.distance(g.star(r.home()).orElseThrow())).thenComparing(EmpireGen.Realm::id))
                 .map(EmpireGen.Realm::id);
     }

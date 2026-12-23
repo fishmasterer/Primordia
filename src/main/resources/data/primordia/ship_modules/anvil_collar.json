@@ -1,0 +1,33 @@
+{
+  "kind": "collar",
+  "name": "Anvil collar",
+  "description": "A collar built like a wall.",
+  "class": "A",
+  "mass": 20,
+  "gives": {"hull": 12},
+  "cost": {"minecraft:iron_ingot": 9, "minecraft:copper_ingot": 4},
+  "unlock": "rank3",
+  "limit": 1,
+  "join": ["back", "left"],
+  "open": "right",
+  "skin": {"hull": "B8BCC2", "trim": "C8923A", "engine": "3C3F46", "glow": "FFB04A"},
+  "boxes": [
+    [0.5, 1, 0, 14, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 12.5, 15.0, 14.5, "trim"],
+    [14, 1.0, 1.5, 15.5, 14.0, 14.5, "engine"],
+    [15.5, 1.5, 2, 17.5, 3.0, 14, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 12, 2, 17.5, 13.5, 14, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 3, 2, 17.5, 12, 3.5, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 3, 12.5, 17.5, 12, 14, "trim", {"do": "slide", "on": "collar", "axis": "x", "to": 1.5}],
+    [15.5, 3, 3.5, 15.75, 12, 12.5, "glow", {"do": "glow", "on": "collar", "from": 0.5, "to": 1}],
+    [14, 3, 0.6, 15.3, 12, 2.1, "trim"],
+    [14, 3, 13.9, 15.3, 12, 15.4, "trim"]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]}
+  ]
+}

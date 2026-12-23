@@ -1,6 +1,6 @@
 {
   "kind": "reactor",
-  "name": "Pinlock reactor",
+  "name": "Pinlock reactor 1",
   "description": "A drum held by pins. Knocked-out systems come back fast.",
   "class": "B",
   "mass": 36,

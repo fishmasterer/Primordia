@@ -1,0 +1,29 @@
+{
+  "kind": "bay_door",
+  "name": "Velvet bay door",
+  "description": "A lit door with a carpet, for guests.",
+  "class": "A",
+  "mass": 12,
+  "gives": {"hull": 12},
+  "cost": {"minecraft:iron_ingot": 3, "minecraft:red_wool": 2, "minecraft:glowstone_dust": 2},
+  "unlock": "rank3",
+  "join": ["up"],
+  "open": "right",
+  "skin": {"hull": "EFE6D6", "trim": "7A2E3E", "engine": "4E3038", "glow": "FFD6A0"},
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 14, 15.0, 14.5, "trim"],
+    [15.5, 2, 4, 16, 12, 12, "engine"],
+    [16, 0.5, 4.5, 28.5, 1.6, 11.5, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.6, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [16.5, 1.6, 5.5, 28, 1.9, 10.5, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.6, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [15.5, 3, 2.6, 16.2, 11, 3.4, "glow"],
+    [15.5, 3, 12.6, 16.2, 11, 13.4, "glow"]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]}
+  ]
+}

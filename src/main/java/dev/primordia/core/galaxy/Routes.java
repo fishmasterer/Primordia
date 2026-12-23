@@ -63,40 +63,31 @@ public final class Routes {
         if (from.address() == to.address() || reach <= 0) return Optional.empty();
         if (known.getOrDefault(to.address(), Charting.State.UNKNOWN) == Charting.State.UNKNOWN) return Optional.empty();
         Map<Integer, Star> byAddress = new HashMap<>();
-        for (Star s : all) byAddress.put(s.address(), s);
+        for (Star s : all) if (known.getOrDefault(s.address(), Charting.State.UNKNOWN) != Charting.State.UNKNOWN) byAddress.put(s.address(), s);
         byAddress.put(from.address(), from);
-        List<Star> nodes = new ArrayList<>();
-        for (Star s : byAddress.values())
-            if (s.address() == from.address() || known.getOrDefault(s.address(), Charting.State.UNKNOWN) != Charting.State.UNKNOWN) nodes.add(s);
-        Map<Integer, long[]> best = new HashMap<>(); // address -> {cost, hops}
+        StarGrid grid = new StarGrid(List.copyOf(byAddress.values()));
+        record Stop(Star star, long cost, int hops) {}
+        Map<Integer, Stop> best = new HashMap<>();
         Map<Integer, Integer> back = new HashMap<>();
         java.util.Set<Integer> done = new java.util.HashSet<>();
-        best.put(from.address(), new long[]{0, 0});
+        // The cheapest first, then the fewest hops, then the lowest address: the map and the server settle a tie alike.
+        java.util.PriorityQueue<Stop> next = new java.util.PriorityQueue<>(java.util.Comparator.comparingLong(Stop::cost).thenComparingInt(Stop::hops).thenComparingInt(x -> x.star().address()));
+        Stop start = new Stop(from, 0, 0);
+        best.put(from.address(), start);
+        next.add(start);
         while (true) {
-            Star at = null;
-            long[] atBest = null;
-            for (Star s : nodes) {
-                long[] b = best.get(s.address());
-                if (b == null || done.contains(s.address())) continue;
-                if (atBest == null || b[0] < atBest[0] || b[0] == atBest[0] && (b[1] < atBest[1] || b[1] == atBest[1] && s.address() < at.address())) {
-                    at = s;
-                    atBest = b;
-                }
-            }
+            Stop at = next.poll();
             if (at == null) return Optional.empty();
-            if (at.address() == to.address()) break;
-            done.add(at.address());
-            if (atBest[1] >= MOST_HOPS) continue;
-            for (Star s : nodes) {
-                if (done.contains(s.address())) continue;
-                double d = at.distance(s);
-                if (d > core.reach(at, s, reach) || d <= 0) continue;
-                long[] next = {atBest[0] + DriveRange.cost(d), atBest[1] + 1};
-                long[] had = best.get(s.address());
-                if (had == null || next[0] < had[0] || next[0] == had[0] && next[1] < had[1]) {
-                    best.put(s.address(), next);
-                    back.put(s.address(), at.address());
-                }
+            if (at.star().address() == to.address()) break;
+            if (!done.add(at.star().address()) || at.hops() >= MOST_HOPS) continue;
+            for (Star s : grid.near(at.star().x(), at.star().y(), reach)) {
+                double d = at.star().distance(s);
+                if (d <= 0 || d > core.reach(at.star(), s, reach) || done.contains(s.address())) continue;
+                Stop by = new Stop(s, at.cost() + DriveRange.cost(d), at.hops() + 1), had = best.get(s.address());
+                if (had != null && (by.cost() > had.cost() || by.cost() == had.cost() && by.hops() >= had.hops())) continue;
+                best.put(s.address(), by);
+                back.put(s.address(), at.star().address());
+                next.add(by);
             }
         }
         List<Integer> stars = new ArrayList<>();

@@ -1,0 +1,28 @@
+{
+  "kind": "hardpoint",
+  "name": "Numbfin static lance 2",
+  "description": "Use to knock power out of a system. It harms no hull and no shield. Reaches farther, for more energy.",
+  "class": "A",
+  "mass": 11,
+  "line": "numbfin_static_lance",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "static_lance", "energy": 32, "cooldown": 77, "range": 35, "damage": 0.0},
+  "cost": {"minecraft:iron_ingot": 10, "minecraft:copper_ingot": 10, "minecraft:lightning_rod": 2, "minecraft:amethyst_shard": 6},
+  "unlock": "rank6",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "DCE8E4", "trim": "3A7AA0", "engine": "34485A", "glow": "7AE8FF"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [3.5, 4, 1, 12.5, 10, 10.5, "hull"],
+    [12.5, 6, 1, 14.5, 8, 7, "trim"],
+    [1.5, 6, 1, 3.5, 8, 7, "trim"],
+    [7, 10, 1, 9, 13.5, 7, "trim"],
+    [7.2, 6.2, 9, 8.8, 7.8, 12.5, "engine", "gun"],
+    [7.4, 9.2, 9, 8.6, 10.4, 15.4, "trim", "gun"],
+    [4.8, 4.4, 9, 6.0, 5.6, 15.4, "trim", "gun"],
+    [10.0, 4.4, 9, 11.2, 5.6, 15.4, "trim", "gun"],
+    [6.7, 5.7, 12.5, 9.3, 8.3, 14.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "hardpoint",
+  "name": "Barb launcher 1",
+  "description": "Locks what you aim at and sends a missile after it. A slim round that reaches a little farther.",
+  "class": "A",
+  "mass": 8,
+  "line": "barb_launcher",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "seeker", "energy": 17, "cooldown": 100, "range": 50, "damage": 12.3},
+  "cost": {"minecraft:iron_ingot": 8, "minecraft:gunpowder": 8, "minecraft:ender_pearl": 1},
+  "unlock": "rank3",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E4D8E0", "trim": "A84A7A", "engine": "4C3E48", "glow": "FF8AC0"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [3.5, 3, 2, 12.5, 11, 9, "hull"],
+    [4.9, 4, 0.6, 11.1, 10, 10.8, "hull"],
+    [3.1, 6.4, 3, 12.9, 7.6, 8, "glow"],
+    [2.6, 4, 9, 13.4, 10, 13.6, "engine", "gun"],
+    [3.4, 5, 13.6, 7.6, 9, 14.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [8.4, 5, 13.6, 12.6, 9, 14.6, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [2.2, 10, 9.5, 13.8, 11, 13.2, "trim", "gun"]
+  ]
+}

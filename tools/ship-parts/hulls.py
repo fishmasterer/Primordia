@@ -114,6 +114,31 @@ def mantis_bridge(i, n, c):  # a wide wedge with two feelers
     return k.done()
 
 
+def kestrel_bridge(i, n, c):  # a tall block of plates, and one slit of glass under a brow from wall to wall
+    k = Kit('Iron', (3, 2, 2), [BACK, 'up', DOWN], 'front', (1, 1, 1))
+    k.b(2, 2, 0, 94, 34, 56, 'plain'); k.taper(4, 3, 56, 92, 30, 64, 'dark', n=2, dx=.4, top=.4); k.b(8, 34, 2, 88, 60, 42, 'plain'); k.b(5, 60, 4, 91, 64, 60, 'trim')
+    k.b(10, 34, 42, 86, 43, 62, 'dark'); k.canopy(12, 44, 42, 84, 55, 60.5, nx=7, nz=2); k.b(8, 55.6, 42, 88, 60, 63.5, 'dark')
+    for z in (6, 18, 30, 42): k.b(-1, 6, z, 2, 30, z + 5, 'trim'); k.b(94, 6, z, 97, 30, z + 5, 'trim')
+    for z in (8, 20, 32): k.b(6.4, 38, z, 8, 56, z + 5, 'trim'); k.b(88, 38, z, 89.6, 56, z + 5, 'trim')
+    for x in (20, 44, 68): k.b(x, 8, 63.6, x + 8, 16, 65, 'trim'); k.b(x + 2, 10, 65, x + 6, 14, 65.6, 'glow')
+    k.dome(24, 64, 20, 6); k.antenna(74, 64, 12, 13); k.antenna(78, 64, 16, 8); k.dish(56, 64, 16, 5)
+    k.headlights((32, 60), 24, 65); k.lamps(-1, 97, 32, 48)
+    return k.done()
+
+
+def mantis_long_bridge(i, n, c):  # the long wedge at full size: glass in three steps down its back
+    k = Kit('Lantern', (3, 1, 3), [BACK, DOWN], 'front', (1, 0, 2))
+    k.rnd(1, 2, 0, 95, 28, 44, 'hull', 6); k.rnd(0, 1, 3, 96, 29, 7, 'trim', 6); k.rnd(0, 1, 34, 96, 29, 38, 'trim', 6)
+    k.taper(3, 2, 44, 93, 27, 95, 'plain', n=6, dx=.6, top=.55)
+    k.canopy(28, 24, 22, 68, 32, 48, nx=4, nz=2); k.canopy(32, 18, 48, 64, 31, 72, nx=3, nz=2); k.canopy(35, 9, 72, 61, 25, 94, nx=3, nz=2)
+    for x in (6, 87): k.b(x, 12, 6, x + 3, 19, 60, 'trim'); k.b(x + .5, 13.5, 60, x + 2.5, 17.5, 61, 'glow'); k.b(x, 28, 6, x + 3, 38, 22, 'trim')
+    k.b(47, 4, 94, 49, 6, 106, 'steel'); k.b(46.5, 3.5, 106, 49.5, 6.5, 108, 'glow')
+    k.dome(18, 28, 16, 5); k.dish(78, 28, 26, 5); k.antenna(48, 28, 10, 13)
+    for x in (.8, 95.2): k.portholes(x, 14, 10, 32, 8)
+    k.headlights((38, 58), 6, 95); k.lamps(0, 96, 10, 40)
+    return k.done()
+
+
 def heron_bridge(i, n, c):  # a fortress: ribbed armour, a tower over it, a mast on top
     k = Kit('Iron', (3, 2, 3), [BACK, DOWN], 'front', (1, 1, 2))
     k.b(2, 2, 0, 94, 32, 74, 'plain'); k.taper(2, 2, 74, 94, 32, 96, 'plain', n=3, dx=.3, top=.25)
@@ -245,7 +270,7 @@ def pipes(i, n):
 
 
 COCKPITS = {'Finch cockpit': finch, 'Curlew cockpit': curlew, 'Kestrel cockpit': kestrel, 'Mantis cockpit': mantis, 'Puffin cockpit': puffin, 'Curlew bridge': curlew_bridge,
-            'Puffin bridge': puffin_bridge, 'Finch bridge': finch_bridge, 'Mantis command bridge': mantis_bridge, 'Heron bridge': heron_bridge}
+            'Puffin bridge': puffin_bridge, 'Finch bridge': finch_bridge, 'Mantis command bridge': mantis_bridge, 'Kestrel bridge': kestrel_bridge, 'Mantis bridge': mantis_long_bridge, 'Heron bridge': heron_bridge}
 # Each room's plain one, which it does the work of, and its mass beside it; then its cells.
 ROOMS = {'Iron quarters': ('quarters', 3, 1, 1), 'Dome quarters': ('quarters', 0, 1, 1), 'Parlour quarters': ('quarters', -1, 1, 1), 'Works galley': ('galley', 2, 2, 3), 'Parlour galley': ('galley', -1, 2, 3),
          'Works workshop': ('workshop', 2, 1, 2), 'Dome bunk room': ('bunk_room', 0, 1, 2), 'Lantern bunk room': ('bunk_room', -3, 1, 2)}
@@ -262,6 +287,8 @@ SAYS = {
     'Puffin bridge': 'One wide band of window under a visor, and five seats.',
     'Finch bridge': 'The round shell, three across, with glass from wall to wall.',
     'Mantis command bridge': 'A broad wedge with two feelers, light for a bridge of its class.',
+    'Kestrel bridge': 'Two decks of plate with one long slit of glass. The helm is upstairs, under the brow.',
+    'Mantis bridge': 'The long wedge at full size, three cells each way, with glass in steps down to the nose.',
     'Heron bridge': 'A fortress: ribbed walls, a tower over them and a mast on top. The helm is at the head of the tower.',
     'Iron quarters': 'The ship\'s home behind armour: the Ship\'s Nest and two bunks.', 'Dome quarters': 'The ship\'s home in a round white shell: the Ship\'s Nest and two bunks.',
     'Parlour quarters': 'The ship\'s home in wood and brass: the Ship\'s Nest and two bunks.', 'Works galley': 'A mess hall two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.',

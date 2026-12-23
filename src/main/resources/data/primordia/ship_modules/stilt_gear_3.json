@@ -1,0 +1,18 @@
+{
+  "kind": "gear",
+  "name": "Stilt gear 3",
+  "description": "One plain leg and a round foot.",
+  "class": "B",
+  "mass": 19,
+  "line": "stilt_gear",
+  "gives": {"hull": 4, "carry": 260},
+  "cost": {"minecraft:iron_ingot": 6},
+  "unlock": "rank5",
+  "join": ["up"],
+  "skin": {"hull": "E8E8E2", "trim": "6FA0B8", "engine": "464A54", "glow": "78DCFF"},
+  "boxes": [
+    [6.0, 6.5, 6.0, 10.0, 16, 10.0, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [3.6, 5.5, 3.6, 12.4, 6.5, 12.4, "trim", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [3.0, 14, 3.0, 13.0, 16, 13.0, "trim"]
+  ]
+}

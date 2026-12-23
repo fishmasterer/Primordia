@@ -6,6 +6,7 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarChart;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipRecord;
@@ -206,37 +207,21 @@ public final class Galaxies {
         CompoundTag t = new CompoundTag();
         t.putDouble("Radius", g.radius());
         t.putDouble("CoreReach", g.coreSpace().reach());
+        t.putDouble("Extent", g.extent());
         t.putInt("At", at.address());
         t.putBoolean("Orbit", orbit);
         String gloam = Empires.core().map(Map.Entry::getKey).orElse("");
-        ListTag list = new ListTag();
+        List<StarChart.Row> list = new java.util.ArrayList<>(known.size());
         new TreeMap<>(known).forEach((address, state) -> {
             Star s = g.star(address).orElseThrow();
-            CompoundTag e = new CompoundTag();
-            e.putInt("Address", address);
-            e.putDouble("X", s.x());
-            e.putDouble("Y", s.y());
-            e.putString("Kind", s.kind().id);
-            e.putString("Role", s.role().id);
             String owner = owners.getOrDefault(address, g.gloam(s) ? gloam : "");
-            if (!owner.isEmpty()) e.putString("Empire", owner);
-            if (state == Charting.State.CHARTED) { // a star only seen keeps its name and its planets to itself
-                e.putString("Name", s.name());
-                if (s.link() >= 0) e.putInt("Link", s.link());
-                e.put("Orbits", new IntArrayTag(s.planets().stream().mapToInt(Star.Stub::orbit).toArray()));
-                int[] broken = gone.apply(address);
-                if (broken.length > 0) e.put("Gone", new IntArrayTag(broken));
-                if (peoples.test(address)) e.putBoolean("People", true);
-                if (sick.containsKey(address)) e.putString("Sick", sick.get(address)); // a planet there has a sickness
-                First f = firsts.get(address);
-                if (f != null) {
-                    e.putString("By", f.player());
-                    e.putLong("Day", f.day());
-                }
-            }
-            list.add(e);
+            boolean been = state == Charting.State.CHARTED; // a star only seen keeps its name and its planets to itself
+            First f = been ? firsts.get(address) : null;
+            list.add(new StarChart.Row(address, s.x(), s.y(), s.kind(), s.role().id, been ? s.name() : "", owner, been ? s.link() : -1,
+                    been ? s.planets().stream().mapToInt(Star.Stub::orbit).toArray() : new int[0], f == null ? "" : f.player(), f == null ? 0 : f.day(),
+                    been && peoples.test(address), been ? sick.getOrDefault(address, "") : "", been ? gone.apply(address) : new int[0]));
         });
-        t.put("Stars", list);
+        t.putByteArray("Stars", StarChart.write(list));
         return t;
     }
 
@@ -298,7 +283,7 @@ public final class Galaxies {
     }
 
     static Galaxy devGalaxy() {
-        return Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        return Galaxy.reaching(42, Galaxy.DEFAULT_SIZE, 0, Galaxy.SPORE);
     }
 
     /** The star {@link #devChart} has its ship in orbit of. */
@@ -406,6 +391,13 @@ public final class Galaxies {
 
     public static CompoundTag forTestsChart(ServerPlayer p) {
         return chart(p);
+    }
+
+    /** The stars on this player's map, by address. */
+    public static Map<Integer, StarChart.Row> forTestsStars(ServerPlayer p) {
+        Map<Integer, StarChart.Row> out = new TreeMap<>();
+        for (StarChart.Row r : StarChart.read(chart(p).getByteArray("Stars"))) out.put(r.address(), r);
+        return out;
     }
 
     /** Charts a star for a player's team, with no credit or pay, as {@code galaxy reveal} does. */

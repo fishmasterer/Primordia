@@ -1,0 +1,30 @@
+{
+  "kind": "hardpoint",
+  "name": "Cinder flicker 2",
+  "description": "Hold attack to burn with quick, small rays. An even, steady light.",
+  "class": "A",
+  "mass": 11,
+  "line": "cinder_flicker",
+  "power": 1,
+  "gives": {"hull": 1, "belt": 1},
+  "gun": {"tool": "beam", "energy": 4, "cooldown": 10, "range": 14, "damage": 5.7},
+  "cost": {"minecraft:iron_ingot": 10, "minecraft:amethyst_shard": 8, "minecraft:redstone": 8},
+  "unlock": "rank6",
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "E8DCD0", "trim": "B8402E", "engine": "4A3632", "glow": "FF6A4A"},
+  "boxes": [
+    [6, 1, 3, 10, 14, 8, "engine"],
+    [3.5, 4, 1, 12.5, 10, 10.5, "hull"],
+    [12.5, 6, 1, 14.5, 8, 7, "trim"],
+    [1.5, 6, 1, 3.5, 8, 7, "trim"],
+    [7, 10, 1, 9, 13.5, 7, "trim"],
+    [5.1, 4.7, 9, 6.9, 6.5, 14.0, "glass", "gun"],
+    [5.5, 5.1, 14.0, 6.5, 6.1, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [9.1, 4.7, 9, 10.9, 6.5, 14.0, "glass", "gun"],
+    [9.5, 5.1, 14.0, 10.5, 6.1, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [7.1, 8.1, 9, 8.9, 9.9, 14.0, "glass", "gun"],
+    [7.5, 8.5, 14.0, 8.5, 9.5, 14.8, "glow", {"do": "glow", "on": "fire", "from": 0.55, "to": 1}, "gun"],
+    [5, 4.6, 10, 11, 9.9, 11, "trim", "gun"]
+  ]
+}

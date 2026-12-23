@@ -206,6 +206,9 @@ final class SpaceDraw {
 
     private static final int CLOUDS = 1100, GRAINS = 1700, FAR = 260;
     private static Puff[] dust;
+    /** The Reach's, for a galaxy that goes {@link #beyondOut} times as far as its core. */
+    private static Puff[] beyond;
+    private static double beyondOut;
     private static double[][] far;
 
     /**
@@ -231,8 +234,32 @@ final class SpaceDraw {
         return out;
     }
 
-    /** The far sky and the spiral of a galaxy {@code radius} across the half, {@code k} bright, on a view {@code w} by {@code h}. */
-    void galaxy(double radius, double k, double w, double h) {
+    /** The same for the Reach round it, {@code out} times as far out: thinner, along the arms as they open. */
+    private static Puff[] reach(double out) {
+        SplittableRandom r = new SplittableRandom(17);
+        Puff[] all = new Puff[CLOUDS + GRAINS];
+        for (int i = 0; i < all.length; i++) {
+            boolean cloud = i < CLOUDS;
+            double way = Math.sqrt(1 + (out * out - 1) * r.nextDouble()); // even over the ground it covers
+            double bell = (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) / 1.5;
+            boolean loose = r.nextDouble() < (cloud ? 0.12 : 0.35);
+            double a = loose ? r.nextDouble() * 2 * Math.PI : Galaxy.arm(r.nextInt(Galaxy.ARMS), 1 + Math.log(way)) + bell * (cloud ? 0.4 : 0.55);
+            double h = (r.nextDouble() - 0.5) * 0.05, pick = r.nextDouble();
+            int rgb = pick < 0.12 ? 0xE884B8 : pick < 0.3 ? 0x9A86F0 : pick < 0.42 ? 0x6FD6D0 : 0x7FA4F4;
+            double edge = 1 - 0.7 * way / out;
+            all[i] = cloud ? new Puff(Math.cos(a) * way, Math.sin(a) * way, h, (0.035 + r.nextDouble() * 0.05) * out, rgb, 0.17 * edge)
+                    : new Puff(Math.cos(a) * way, Math.sin(a) * way, h, 0, 0xCFDCFF, (0.15 + 0.4 * r.nextDouble()) * edge);
+        }
+        return all;
+    }
+
+    /**
+     * The far sky and the spiral of a galaxy {@code k} bright, on a view {@code w} by {@code h}.
+     *
+     * @param radius how far out its core goes
+     * @param extent how far out it goes in all, its Reach among it
+     */
+    void galaxy(double radius, double extent, double k, double w, double h) {
         if (dust == null) {
             dust = dust();
             SplittableRandom r = new SplittableRandom(5);
@@ -245,6 +272,22 @@ final class SpaceDraw {
             if (d[2] > -0.15) continue;
             glow(cx + d[0] / -d[2] * h, cy - d[1] / -d[2] * h, 0.8 + f[2], 0xBFD0F0, 0.25 + 0.4 * f[2]);
         }
+        double out = extent / radius;
+        if (out > 1.05 && (beyond == null || beyondOut != out)) {
+            beyond = reach(out);
+            beyondOut = out;
+        }
+        puffs(dust, radius, k, w, h);
+        if (out > 1.05) puffs(beyond, radius, k, w, h);
+        MapCamera.Spot core = camera.spot(0, 0, 0);
+        if (core.shown()) {
+            double u = radius * camera.scale(core.depth());
+            glow(x(core), y(core), Math.min(u * 0.42, h * 2), 0xFF9A4A, 0.4 * k);
+            glow(x(core), y(core), Math.min(u * 0.2, h), 0xFFD9A0, 0.55 * k);
+        }
+    }
+
+    private void puffs(Puff[] dust, double radius, double k, double w, double h) {
         for (Puff p : dust) {
             MapCamera.Spot s = camera.spot(p.x * radius, p.y * radius, p.h * radius);
             if (!s.shown()) continue;
@@ -253,12 +296,6 @@ final class SpaceDraw {
             double near = p.r == 0 ? 1 : Math.max(0, 1 - size / (h * 0.8)) / (1 + 4 * size / h);
             if (near == 0 || Math.abs(s.x()) > w / 2 + size || Math.abs(s.y()) > h / 2 + size) continue;
             glow(x(s), y(s), size, p.rgb, p.k * k * near);
-        }
-        MapCamera.Spot core = camera.spot(0, 0, 0);
-        if (core.shown()) {
-            double u = radius * camera.scale(core.depth());
-            glow(x(core), y(core), Math.min(u * 0.42, h * 2), 0xFF9A4A, 0.4 * k);
-            glow(x(core), y(core), Math.min(u * 0.2, h), 0xFFD9A0, 0.55 * k);
         }
     }
 }
