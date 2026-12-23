@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.CrewRules;
+import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Sanctuary;
@@ -138,6 +140,20 @@ public final class VoyageTests {
         var two = beaten.withTowed(7).withBody(b);
         check("another body: a new generation, as crippled as the last", two.generation() == 2 && two.crippled() && two.towed() == 7 && two.current(2, b));
         check("a quarter of the hull is enough to fight", ShipRules.stillCrippled(0.24) && !ShipRules.stillCrippled(0.25));
+        var flown = CrewRules.Flown.NONE;
+        check("nobody is crew who never flew along", !flown.crew(0) && !flown.crew(1_000_000));
+        for (int i = 0; i < 11; i++) flown = flown.and(5, 100 + 5 * i);
+        check("under a minute together isn't enough", !flown.crew(150));
+        flown = flown.and(5, 155);
+        check("a minute together is, for ten minutes", flown.crew(155) && flown.crew(755) && !flown.crew(756));
+        check("a long time apart starts it again", flown.and(5, 756).seconds() == 5 && flown.and(5, 700).seconds() == 65);
+        check("a patched ship is fit and no more", !ShipRules.stillCrippled(CrewRules.patched(0.01)) && CrewRules.patched(0.01) == ShipRules.FIT);
+        for (var j : List.of(new EmpireJob(EmpireJob.Kind.ARMADA, "3", 2, CrewRules.ARMADA_PAY, 8), new EmpireJob(EmpireJob.Kind.SWEEP, "3|4|5", 3, CrewRules.SWEEP_PAY, 7),
+                new EmpireJob(EmpireJob.Kind.SWEEP, "3|4|5", 3, 1, 7)))
+            check("a job for two ships pays its parts and no more: " + j.kind(), j.kind().crew() && CrewRules.part(j) * j.need() + CrewRules.last(j) == j.pay() && CrewRules.last(j) > 0);
+        check("the second wave is the larger, and more ships meet more in all", CrewRules.wave(0, 2) < CrewRules.wave(1, 2)
+                && CrewRules.wave(1, 4) * 4 > CrewRules.wave(1, 2) * 2);
+        check("patched once in ten minutes", CrewRules.mayPatch(-1, 0) && !CrewRules.mayPatch(100, 699) && CrewRules.mayPatch(100, 700));
         check("one tow a day, for a crippled ship", ShipRules.mayTow(true, -1, 0) && ShipRules.mayTow(true, 3, 4) && !ShipRules.mayTow(true, 4, 4) && !ShipRules.mayTow(false, -1, 4));
         check("the old body is stale", !two.current(1, a));
         check("fuel never goes below zero", two.withFuel(-5).fuel() == 0);

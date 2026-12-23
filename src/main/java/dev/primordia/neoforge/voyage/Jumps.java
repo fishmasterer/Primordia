@@ -121,6 +121,16 @@ public final class Jumps {
         t.put("Scan", Landings.scan(p));
         t.put("Waters", Climates.waters(p.server));
         t.put("Hunts", Hunts.chart(p));
+        t.put("Crew", Crews.chart(p));
+        t.put("Alarms", ColonyThreats.chart(p));
+        return t;
+    }
+
+    /** What the star map says of those a player knows: their teammates, and colonies under threat. */
+    public static CompoundTag forTestsChart(ServerPlayer p) {
+        CompoundTag t = new CompoundTag();
+        t.put("Crew", Crews.chart(p));
+        t.put("Alarms", ColonyThreats.chart(p));
         return t;
     }
 
