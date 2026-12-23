@@ -128,6 +128,8 @@ public final class PlanetCompass {
                 if (c.seen().contains(team)) out.add(new Entry(Mark.CAMP, "", at));
                 else if (pulse && Math.hypot(c.x() + 0.5 - p.getX(), c.z() + 0.5 - p.getZ()) <= Bearings.PULSE_RANGE) out.add(new Entry(Mark.UNKNOWN, "", at));
             }));
+            if (pulse) for (var relic : RelicHunt.buried(p, id)) if (Math.hypot(relic.x() + 0.5 - p.getX(), relic.z() + 0.5 - p.getZ()) <= Bearings.PULSE_RANGE)
+                out.add(new Entry(Mark.UNKNOWN, "", new BlockPos(relic.x(), 0, relic.z())));
             var life = made.recipe().life();
             if (pulse && life.apex() && !firsts.contains(SurveyRules.APEX) && Math.hypot(life.lairX() + 0.5 - p.getX(), life.lairZ() + 0.5 - p.getZ()) <= Bearings.PULSE_RANGE)
                 out.add(new Entry(Mark.UNKNOWN, "", new BlockPos(life.lairX(), 0, life.lairZ())));
@@ -136,7 +138,13 @@ public final class PlanetCompass {
         data.ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).ifPresent(s -> ships.get().put(p.getUUID(), GlobalPos.of(s.level().dimension(), s.blockPosition())));
         GlobalPos ship = ships.get().get(p.getUUID());
         if (ship != null && ship.dimension() == level.dimension()) out.add(new Entry(Mark.SHIP, "", ship.pos()));
+        out.addAll(FindWork.marks(p));
         return new Payload(true, out);
+    }
+
+    /** Where a player's ship was last seen, if that was in the world they are in. */
+    static Optional<BlockPos> ship(ServerPlayer p) {
+        return Optional.ofNullable(ships.get().get(p.getUUID())).filter(s -> s.dimension() == p.level().dimension()).map(GlobalPos::pos);
     }
 
     /** Heights that would only make the strip be sent again as a player climbs are left out. */

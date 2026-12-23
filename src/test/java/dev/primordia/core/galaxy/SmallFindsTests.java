@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.SmallFinds.Deck;
 import dev.primordia.core.galaxy.SmallFinds.Kind;
 import dev.primordia.core.voyage.Bearings;
 import dev.primordia.core.voyage.Enclosure;
+import dev.primordia.core.voyage.FindTasks;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.SurveyRules;
 
@@ -24,6 +25,8 @@ public final class SmallFindsTests {
         walk();
         shut();
         compass();
+        minerals();
+        tasks();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -129,6 +132,42 @@ public final class SmallFindsTests {
         check("turning past a round changes nothing", near(Bearings.off(3, 7, 725), Bearings.off(3, 7, 5)));
         check("the strip shows what is ahead", Bearings.shown(80) && !Bearings.shown(-140));
         check("its middle is its middle, and its end its end", Bearings.at(0, 180) == 0 && Bearings.at(Bearings.SPAN / 2, 180) == 90);
+    }
+
+    private static void minerals() {
+        Set<String> looks = new HashSet<>();
+        for (int l = 0; l < dev.primordia.core.planetgen.PlanetRoller.looks(); l++) looks.add(dev.primordia.core.planetgen.PlanetRoller.ofLook(l, 7).kind());
+        Set<String> worlds = new HashSet<>(), stories = new HashSet<>();
+        for (PlanetMinerals.Mineral m : PlanetMinerals.Mineral.values()) {
+            check(m + " is of a real kind of world, and its only mineral", looks.contains(m.world) && worlds.add(m.world));
+            check(m + " has a story planet of its own", m.story.isEmpty() || stories.add(m.story) && PlanetMinerals.ofStory("primordia:" + m.story).get() == m);
+        }
+        for (String k : looks) check(k + " has a mineral", worlds.contains(k) || k.equals("Anomaly"));
+        check("the Kiln has none", PlanetMinerals.ofStory("primordia:kiln").isEmpty() && PlanetMinerals.ofStory("").isEmpty());
+    }
+
+    private static void tasks() {
+        int shut = 0;
+        for (Site.Kind k : Site.Kind.values()) {
+            if (FindTasks.of(k) != FindTasks.Task.NONE) shut++;
+            check(k + " either has something to do or does something, never both", FindTasks.of(k) == FindTasks.Task.NONE || dev.primordia.core.voyage.FindRules.use(k).isEmpty());
+            check(k + " has pieces if it wants pieces", FindTasks.of(k) == FindTasks.Task.PIECES == FindTasks.pieces(k) > 0);
+            for (int turn = 0; turn < 4; turn++) for (long seed = 0; seed < 40; seed++) {
+                Site s = new Site(k, 300, -200, turn, seed);
+                for (int[] at : FindTasks.spots(s)) {
+                    double far = Math.hypot(at[0] - s.x(), at[1] - s.z());
+                    check(k + "'s pieces lie near it, clear of it unless they are part of it", k == Site.Kind.BONES ? far <= k.radius + 2 : far > k.radius + 8 && far < k.radius + 34);
+                }
+            }
+        }
+        check("eight finds keep their chest shut", shut == 8);
+        Site road = new Site(Site.Kind.CAUSEWAY, 0, 0, 1, 7);
+        int[] end = SiteShapes.where(road, SiteShapes.Role.CHEST), from = FindTasks.start(road);
+        double run = Math.hypot(end[0] - from[0], end[2] - from[1]);
+        check("a run is as long as the road, and a sprint makes it with time in hand", run > 105 && run / 5.6 < FindTasks.RUN * 0.75);
+        int waves = 0;
+        for (int i = 0; i <= FindTasks.HOLD; i++) if (FindTasks.wave(i)) waves++;
+        check("hunters come twice while the stones wake, with time to deal with them", waves == 2 && !FindTasks.wave(FindTasks.HOLD - 5));
     }
 
     private static boolean near(double a, double b) {

@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "lamp",
+ "pattern": [
+  " M ",
+  "MTM",
+  " M "
+ ],
+ "key": {
+  "M": {
+   "item": "primordia:cinderite"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  }
+ },
+ "result": {
+  "id": "primordia:cinderite_lamp",
+  "count": 4
+ }
+}

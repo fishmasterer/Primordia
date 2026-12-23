@@ -229,7 +229,7 @@ public final class PlanetToolGameTests {
         PlanetRecipe m = TestPlanets.moon(new PlanetId("gametest-seas" + helper.getLevel().getGameTime(), 0), 56);
         // Everywhere under water but for its spires: every open column shows the sea.
         PlanetRecipe wet = new PlanetRecipe(m.id(), m.name(), m.seed(), m.archetype(), m.gravity(), List.of(), 140, "minecraft:water", m.palette(), m.skyColor(), m.fogColor(),
-                m.ground(), m.script(), m.life(), m.kind(), m.sites(), m.dealt());
+                m.ground(), m.script(), m.life(), m.kind(), m.sites(), m.dealt(), m.deep());
         var server = helper.getLevel().getServer();
         String id = wet.id().dimension();
         ServerLevel level = RuntimePlanets.make(server, wet);

@@ -33,7 +33,9 @@
     [
       "primordia:scald_ore_gold",
       "primordia:scald_ore_iron",
-      "primordia:scald_ore_diamond"
+      "primordia:scald_ore_diamond",
+      "primordia:mineral_seams",
+      "primordia:cave_life"
     ],
     [],
     [],

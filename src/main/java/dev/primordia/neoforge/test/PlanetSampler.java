@@ -4,12 +4,15 @@ import com.mojang.logging.LogUtils;
 import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetRises;
 import dev.primordia.core.galaxy.PlanetSites;
 import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.PlanetScore;
 import dev.primordia.core.planetgen.RolledPlanet;
 import dev.primordia.core.terrain.LandForm;
+import dev.primordia.core.terrain.PlanetDepth;
+import dev.primordia.core.terrain.Rise;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,7 +42,7 @@ import java.util.Locale;
  * test runs. {@code -PplanetSamples=50:7:3} starts from another number (7) and makes only every planet from the
  * fourth on (3), to go on with a run that was stopped. {@code -PplanetSamples=looks} makes one planet of every look,
  * {@code sites} the ground round one of every kind of site, and {@code forms} one planet of every land form, round the
- * spot that shows it best.
+ * spot that shows it best. {@code rises} makes two planets of every kind of {@link Rise}, round their first group.
  */
 public final class PlanetSampler {
     private PlanetSampler() {}
@@ -55,13 +58,14 @@ public final class PlanetSampler {
         if (asked == null) return;
         String[] parts = asked.split(":");
         boolean looks = parts[0].equals("looks");
-        boolean sites = parts[0].equals("sites"), forms = parts[0].equals("forms");
-        int count = looks || sites || forms ? PlanetRoller.looks() : Integer.parseInt(parts[0]), from = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+        boolean sites = parts[0].equals("sites"), forms = parts[0].equals("forms"), rises = parts[0].equals("rises");
+        int count = looks || sites || forms || rises ? PlanetRoller.looks() : Integer.parseInt(parts[0]), from = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
         long seed = parts.length > 1 ? Long.parseLong(parts[1]) : 1;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
             try {
                 Path to = Path.of(System.getProperty("primordia.planetSamples.to"));
                 if (sites) sites(e.getServer(), to, seed);
+                else if (rises) rises(e.getServer(), to, seed);
                 else if (forms) forms(e.getServer(), to, seed);
                 else sample(e.getServer(), to, count, seed, from, looks);
             } catch (IOException x) {
@@ -159,6 +163,31 @@ public final class PlanetSampler {
         }
         Files.write(dir.resolve("planets.tsv"), index);
         Files.write(dir.resolve("forms.tsv"), named); // which form each is; planets.tsv keeps its columns for Render
+    }
+
+    /** Two planets of every kind of rise, each round the first of them. */
+    private static void rises(MinecraftServer server, Path dir, long seed) throws IOException {
+        Files.createDirectories(dir);
+        radius = 8;
+        List<String> index = new ArrayList<>();
+        String star = "sample-" + Long.toHexString(System.currentTimeMillis());
+        for (int i = 0; i < Rise.Kind.values().length * 2; i++) {
+            Rise.Kind kind = Rise.Kind.values()[i / 2];
+            RolledPlanet p = PlanetRoller.ofLook((int) Math.floorMod(StampField.mix(seed + i), PlanetRoller.looks()), StampField.mix(seed * 1000003 + i));
+            PlanetRecipe bare = p.recipe(new PlanetId(star, i), "Sample " + i, PlanetFamily.BARREN);
+            List<Rise> rises = PlanetRises.lay(bare, kind);
+            LOG.info("PlanetSampler: {} {} on {}: {}", rises.size(), kind, p.look(), rises);
+            middle = new ChunkPos(rises.getFirst().x() >> 4, rises.getFirst().z() >> 4);
+            ServerLevel level = RuntimePlanets.make(server, bare.withDepth(PlanetDepth.PLAIN.with(rises)));
+            String name = String.format(Locale.ROOT, "p%02d", i);
+            long start = System.nanoTime();
+            save(level, dir, name);
+            LOG.info("PlanetSampler: made in {} ms", (System.nanoTime() - start) / 1000000);
+            regions(level, dir, name);
+            Rise first = rises.getFirst();
+            index.add(line(i, p) + "\t" + kind.id() + "=" + (first.x() - (middle.x - radius) * 16) + "=" + (first.z() - (middle.z - radius) * 16) + "=" + first.top() + "=" + first.reach() + "=" + first.turn());
+        }
+        Files.write(dir.resolve("planets.tsv"), index);
     }
 
     /** A planet's line in planets.tsv. */

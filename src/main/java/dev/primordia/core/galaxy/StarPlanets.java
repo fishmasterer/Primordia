@@ -80,6 +80,8 @@ public final class StarPlanets {
             PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
             out.add(planet.withSites(PlanetSites.roll(planet, turn)));
         }
-        return PlanetCharacters.deal(star, system, out, deal);
+        List<PlanetRecipe> dealt = new ArrayList<>();
+        for (PlanetRecipe r : PlanetCharacters.deal(star, system, out, deal)) dealt.add(PlanetRises.deepen(r, PlanetCharacters.turn(star, system.worlds().get(dealt.size()).stub().index())));
+        return dealt;
     }
 }

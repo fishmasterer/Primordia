@@ -1,0 +1,35 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "AAA",
+  "DGD",
+  "BBB"
+ ],
+ "key": {
+  "A": {
+   "item": "primordia:moonpearl"
+  },
+  "B": {
+   "item": "primordia:carnelite"
+  },
+  "D": {
+   "item": "minecraft:diamond"
+  },
+  "G": {
+   "type": "neoforge:components",
+   "items": "primordia:gear_jump_pack",
+   "components": {
+    "minecraft:custom_data": "{Tier:1}"
+   },
+   "strict": false
+  }
+ },
+ "result": {
+  "id": "primordia:gear_jump_pack",
+  "count": 1,
+  "components": {
+   "minecraft:custom_data": "{Tier:2}"
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "brick_stairs",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "primordia:cinderite_bricks"
+  }
+ },
+ "result": {
+  "id": "primordia:cinderite_brick_stairs",
+  "count": 4
+ }
+}

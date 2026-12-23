@@ -1,0 +1,35 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "AAA",
+  "DGD",
+  "BBB"
+ ],
+ "key": {
+  "A": {
+   "item": "primordia:mossjade"
+  },
+  "B": {
+   "item": "primordia:tidestone"
+  },
+  "D": {
+   "item": "minecraft:diamond"
+  },
+  "G": {
+   "type": "neoforge:components",
+   "items": "primordia:gear_mender",
+   "components": {
+    "minecraft:custom_data": "{Tier:1}"
+   },
+   "strict": false
+  }
+ },
+ "result": {
+  "id": "primordia:gear_mender",
+  "count": 1,
+  "components": {
+   "minecraft:custom_data": "{Tier:2}"
+  }
+ }
+}

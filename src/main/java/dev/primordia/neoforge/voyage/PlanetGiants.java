@@ -106,6 +106,8 @@ public final class PlanetGiants {
                 out.add(new GiantLoop.Held(ChunkPos.getX(c) * 16 + 8, ChunkPos.getZ(c) * 16 + 8, 12)));
         for (var o : Voyage.Data.get(level.getServer()).allOutposts())
             if (o.dim().equals(id(level))) out.add(new GiantLoop.Held(o.x(), o.z(), TerraRules.REACH));
+        // Rises were laid clear of the line as it was first drawn; bent round somebody's land, it must miss them too.
+        if (!out.isEmpty()) for (var r : level.recipe().depth().rises()) out.add(new GiantLoop.Held(r.x(), r.z(), r.reach()));
         return out;
     }
 

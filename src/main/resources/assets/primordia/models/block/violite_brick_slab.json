@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "primordia:block/violite_bricks",
+  "top": "primordia:block/violite_bricks",
+  "side": "primordia:block/violite_bricks"
+ }
+}

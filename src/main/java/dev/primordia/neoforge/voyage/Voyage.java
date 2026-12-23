@@ -195,7 +195,9 @@ public final class Voyage {
         WorldBreaker.register();
         StoryFlights.register();
         Finds.register();
+        FindWork.register();
         Underfoot.register();
+        Minerals.register(modBus);
         PlanetCompass.register();
         Deeds.register(modBus);
         Catalogues.register(modBus);

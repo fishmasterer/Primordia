@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "block",
+ "pattern": [
+  "SSS",
+  "SMS",
+  "SSS"
+ ],
+ "key": {
+  "S": {
+   "tag": "minecraft:stone_crafting_materials"
+  },
+  "M": {
+   "item": "primordia:tidestone"
+  }
+ },
+ "result": {
+  "id": "primordia:tidestone_block",
+  "count": 8
+ }
+}

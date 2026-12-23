@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "primordia:block/carnelite_brick_slab"
+  },
+  "type=double": {
+   "model": "primordia:block/carnelite_bricks"
+  },
+  "type=top": {
+   "model": "primordia:block/carnelite_brick_slab_top"
+  }
+ }
+}

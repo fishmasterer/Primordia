@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "primordia:mossjade_block"
+ },
+ "result": {
+  "id": "primordia:mossjade_bricks",
+  "count": 1
+ }
+}

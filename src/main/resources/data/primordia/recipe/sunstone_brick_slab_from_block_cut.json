@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "primordia:sunstone_block"
+ },
+ "result": {
+  "id": "primordia:sunstone_brick_slab",
+  "count": 2
+ }
+}

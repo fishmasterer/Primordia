@@ -34,7 +34,9 @@
       "minecraft:ore_gold",
       "minecraft:ore_diamond",
       "minecraft:ore_lapis",
-      "minecraft:ore_redstone"
+      "minecraft:ore_redstone",
+      "primordia:mineral_seams",
+      "primordia:cave_life"
     ],
     [],
     [],

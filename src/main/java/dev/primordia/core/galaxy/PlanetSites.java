@@ -21,13 +21,14 @@ public final class PlanetSites {
     static final int FROM_PAD = 110, FROM_MIDDLE = 760, APART = 200, FROM_LAIR = 70;
     private static final int TRIES = 500;
     /**
-     * Every kind once, in the order of the deck's first round. Fixed: changing it changes the finds of every planet
+     * Every kind found on land once, in the order of the deck's first round. Fixed: changing it changes the finds of every planet
      * nobody has landed on yet (a landed one keeps its own, in its recipe).
      */
     public static final List<Site.Kind> DECK;
 
     static {
         List<Site.Kind> deck = new ArrayList<>(List.of(Site.Kind.values()));
+        deck.removeIf(Site.Kind::sunk); // dealt beside the deck, so the deal never moves
         Collections.shuffle(deck, new Random(0x5173D3A1L));
         DECK = List.copyOf(deck);
     }
@@ -115,7 +116,20 @@ public final class PlanetSites {
         List<Site> out = new ArrayList<>();
         Set<Integer> regions = new TreeSet<>();
         for (Site.Kind kind : kinds) place(planet, ground, dress, r, kind, out, regions).ifPresent(out::add);
+        sea(planet, ground, dress, out).ifPresent(out::add);
         return out;
+    }
+
+    /** The three that lie under a sea. */
+    public static final List<Site.Kind> SUNK = List.of(Site.Kind.DOME, Site.Kind.SHELL, Site.Kind.VENTS);
+    /** How much water stands over the floor where one lies, at least and at most. */
+    static final int SHALLOW = 12, DARK = 45;
+
+    /** What lies under a planet's sea, if it has one deep enough: one find beside those it was dealt, by rolls of its own. */
+    private static java.util.Optional<Site> sea(PlanetRecipe planet, Ground ground, DressingField dress, List<Site> out) {
+        if (!planet.sea()) return java.util.Optional.empty();
+        Random r = new Random(planet.seed() ^ 0x23EF65CD2F328943L);
+        return place(planet, ground, dress, r, SUNK.get(r.nextInt(SUNK.size())), out, new TreeSet<>());
     }
 
     /** One find of a kind on a planet, wherever it fits, beside none other: for tests and the sample pictures. */
@@ -126,7 +140,7 @@ public final class PlanetSites {
 
     /** Where a find of a kind goes, if it goes anywhere: on a planet that already has {@code out}. */
     private static java.util.Optional<Site> place(PlanetRecipe planet, Ground ground, DressingField dress, Random r, Site.Kind kind, List<Site> out, Set<Integer> regions) {
-        if (kind == Site.Kind.DOCK && !planet.sea()) return java.util.Optional.empty();
+        if ((kind == Site.Kind.DOCK || kind.sunk()) && !planet.sea()) return java.util.Optional.empty();
         for (int i = 0; i < TRIES; i++) {
             int x = r.nextInt(FROM_MIDDLE * 2 + 1) - FROM_MIDDLE, z = r.nextInt(FROM_MIDDLE * 2 + 1) - FROM_MIDDLE, turn = r.nextInt(4);
             if (!clear(planet, out, kind, x, z)) continue;
@@ -160,7 +174,9 @@ public final class PlanetSites {
             int px = x + d[0], pz = z + d[1];
             double y = ground.height(px, pz);
             if (ground.field().fill(px, pz) != null) return false; // a pool in a crater
-            if (fluid && y <= planet.seaLevel() + 1 && kind != Site.Kind.CAUSEWAY) return false;
+            if (kind.sunk()) {
+                if (y > planet.seaLevel() - SHALLOW || y < planet.seaLevel() - DARK) return false;
+            } else if (fluid && y <= planet.seaLevel() + 1 && kind != Site.Kind.CAUSEWAY) return false;
             low = Math.min(low, y);
             high = Math.max(high, y);
             if (high - low > kind.level) return false;
@@ -170,7 +186,7 @@ public final class PlanetSites {
             double mid = ground.height(x, z);
             return !fluid || mid > planet.seaLevel() + 1;
         }
-        return !fluid || low > planet.seaLevel() + 1;
+        return kind.sunk() || !fluid || low > planet.seaLevel() + 1;
     }
 
     private static int[][] square(Site.Kind kind) {

@@ -2893,8 +2893,8 @@ public final class TownGameTests {
 
             var page = dev.primordia.neoforge.voyage.PlanetLife.page(p);
             var entry = page.planets().stream().filter(e -> e.id().equals(hush)).findFirst().orElseThrow();
-            // Everything but the landing itself, which only being on Hush records.
-            helper.assertTrue(entry.done() == entry.lines().size() - 1 && entry.family().equals("Lithic"), "The journal page is filled: " + entry.done() + " of " + entry.lines().size());
+            // Everything but the landing itself, which only being on Hush records, and its mineral, which nobody has dug.
+            helper.assertTrue(entry.done() == entry.lines().size() - 2 && entry.family().equals("Lithic"), "The journal page is filled: " + entry.done() + " of " + entry.lines().size());
             helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.read(dev.primordia.neoforge.voyage.PlanetLife.write(page)).equals(page), "The page survives the trip to the client");
             helper.succeed();
         } finally {

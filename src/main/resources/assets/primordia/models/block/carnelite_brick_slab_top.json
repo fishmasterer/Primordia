@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "primordia:block/carnelite_bricks",
+  "top": "primordia:block/carnelite_bricks",
+  "side": "primordia:block/carnelite_bricks"
+ }
+}

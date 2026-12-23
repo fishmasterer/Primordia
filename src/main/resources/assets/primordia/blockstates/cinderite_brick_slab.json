@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "primordia:block/cinderite_brick_slab"
+  },
+  "type=double": {
+   "model": "primordia:block/cinderite_bricks"
+  },
+  "type=top": {
+   "model": "primordia:block/cinderite_brick_slab_top"
+  }
+ }
+}

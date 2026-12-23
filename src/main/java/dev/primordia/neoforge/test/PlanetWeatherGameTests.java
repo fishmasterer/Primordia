@@ -52,7 +52,7 @@ public final class PlanetWeatherGameTests {
     private static PlanetRecipe planet(String name, long seed, Weather weather) {
         PlanetRecipe m = TestPlanets.moon(new PlanetId("gametest-weather-" + name, 0), seed);
         PlanetRecipe base = new PlanetRecipe(m.id(), m.name(), m.seed(), "rolled_barren", m.gravity(), List.of(), m.seaLevel(), m.fluid(), m.palette(),
-                0x78A7FF, 0xC0D8FF, m.ground(), m.script(), m.life(), m.kind(), m.sites(), Optional.empty());
+                0x78A7FF, 0xC0D8FF, m.ground(), m.script(), m.life(), m.kind(), m.sites(), Optional.empty(), m.deep());
         return base.withCharacter(PlanetCharacter.none(base.life()).withDay(new Day(24_000, Spin.NOON)).withWeather(weather));
     }
 

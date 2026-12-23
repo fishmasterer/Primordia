@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "lamp",
+ "pattern": [
+  " M ",
+  "MTM",
+  " M "
+ ],
+ "key": {
+  "M": {
+   "item": "primordia:sunstone"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  }
+ },
+ "result": {
+  "id": "primordia:sunstone_lamp",
+  "count": 4
+ }
+}

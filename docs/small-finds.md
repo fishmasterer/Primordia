@@ -10,7 +10,7 @@ None of it pays credits or spice: Space is Spore's, and this is Minecraft's walk
 ## Small finds
 
 One block, `primordia:small_find`, of thirteen kinds. A planet has six, dealt from its seed, in about a third of its
-chunks (half where nothing lives).
+chunks, and in twice as many where nothing lives ([Dead worlds](#dead-worlds)).
 
 | Kind | What it does | Where |
 | --- | --- | --- |
@@ -61,3 +61,12 @@ strip's end when it is behind you), Landing Beacon, teammates, finds and camps y
 as a "?" within 300 blocks. Using the Survey Lens on nothing, or ringing a chime crystal, is a pulse: for a minute every small
 find, find, camp and lair you don't know within 150 blocks is a "?". Look at a mark to read what it is and how far. The
 server works the marks out once a second and sends them when they change.
+
+## Dead worlds
+
+About four planets in ten have no life. They are a digger's worlds, not empty ones:
+
+- Twice the small finds, always with star stones and puffcaps among them.
+- A puffcap there throws you the way you look as well as up, so a light world is crossed in leaps.
+- Twice the seams of the planet's [mineral](minerals.md).
+- One relic always buried, and a second on half of them ([relics](relics.md)). A pulse of the lens shows one within 150 blocks as a "?".

@@ -435,7 +435,11 @@ public final class Underfoot {
         LootParams params = new LootParams.Builder(p.serverLevel()).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
         net.minecraft.network.chat.MutableComponent names = net.minecraft.network.chat.Component.empty();
         boolean any = false;
-        for (ItemStack s : table.getRandomItems(params, FindRules.shareSeed(deck.seed(), kind.ordinal(), ChunkPos.asLong(pos), p.getUUID()))) {
+        long share = FindRules.shareSeed(deck.seed(), kind.ordinal(), ChunkPos.asLong(pos), p.getUUID());
+        List<ItemStack> found = new java.util.ArrayList<>(table.getRandomItems(params, share));
+        // A geode holds a piece or two of the planet's own mineral besides.
+        if (kind == Kind.GEODE) Minerals.of(p.serverLevel()).ifPresent(m -> found.addFirst(new ItemStack(Minerals.set(m).piece().get(), 1 + (int) (share & 1))));
+        for (ItemStack s : found) {
             if (any) names.append(", ");
             names.append(s.getCount() > 1 ? s.getCount() + " " : "").append(s.getHoverName());
             any = true;
@@ -446,7 +450,7 @@ public final class Underfoot {
     }
 
     /** A marker stone tells of the nearest find a player hasn't been to or been told of: it is on their compass from then on. */
-    private static void point(ServerPlayer p, ServerLevel level, String id) {
+    static void point(ServerPlayer p, ServerLevel level, String id) {
         List<Site> sites = level instanceof PlanetLevel made ? made.recipe().sites() : List.of();
         Set<String> firsts = new java.util.HashSet<>(PlanetLife.firsts(p, id));
         for (int i = 0; i < sites.size(); i++) if (firsts.contains(PlanetCompass.TOLD + i)) firsts.add(SurveyRules.SITE + i);
@@ -478,9 +482,14 @@ public final class Underfoot {
     }
 
     /** About eight blocks up at home's weight and higher where a body weighs less, and down softly. */
+    /** How hard a dead world's puffcap throws a body forward, in blocks a tick. */
+    private static final double LEAP = 1.1;
+
     private static void throwUp(ServerPlayer p, Planet planet) {
+        // Where nothing lives they grow fat, and throw a body the way it looks: a leap of forty blocks or so on a light world.
+        double on = planet.life().isNone() ? LEAP : 0, yaw = Math.toRadians(p.getYRot());
         Vec3 v = p.getDeltaMovement();
-        p.setDeltaMovement(v.x * 1.5, 1.25 * Math.sqrt(Math.min(1.5, planet.gravity())), v.z * 1.5);
+        p.setDeltaMovement(v.x * 1.5 - Math.sin(yaw) * on, 1.25 * Math.sqrt(Math.min(1.5, planet.gravity())), v.z * 1.5 + Math.cos(yaw) * on);
         p.hurtMarked = true;
         p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false, true));
     }

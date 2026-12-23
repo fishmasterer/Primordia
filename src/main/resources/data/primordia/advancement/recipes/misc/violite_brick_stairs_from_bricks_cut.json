@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_it": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "primordia:violite"
+     }
+    ]
+   }
+  },
+  "has_the_recipe": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "primordia:violite_brick_stairs_from_bricks_cut"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_it",
+   "has_the_recipe"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "primordia:violite_brick_stairs_from_bricks_cut"
+  ]
+ }
+}

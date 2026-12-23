@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "bricks",
+ "pattern": [
+  "BB",
+  "BB"
+ ],
+ "key": {
+  "B": {
+   "item": "primordia:violite_block"
+  }
+ },
+ "result": {
+  "id": "primordia:violite_bricks",
+  "count": 4
+ }
+}

@@ -66,8 +66,7 @@ bent into one big shape of nine (`LandForm`), each one feature large enough to s
 - **Cost.** Each form reads at most two more noises a column; a planet with its re-rolls takes about a fifth longer.
 - **Saved planets are untouched.** A recipe's `land` with no `form` is plain, and plain is never written, so a recipe
   reads and writes as it did. `upgradeSavedPlanets` never changes ground.
-- **Not here:** caves, hollow worlds and floating islands want 3D density, not a height (layer 3 of
-  [the terrain plan](planet-terrain-plan.md)).
+- **Not here:** caves, and land that hangs over land, want 3D density, not a height: [planet depth](planet-depth.md).
 - **Names.** "Land form" is a code and docs word; a player reads a form's name from orbit once that read is in.
 
 ## Regions
@@ -233,6 +232,24 @@ kinds, and a planet has one to three of them, so the fifth planet still shows so
     planet's other finds (`FindMarkers`).
   - The **ice tomb**'s creature is designed like the planet's species but numbered from 90 (`FindRules.EXTINCT`), so
     it never meets a living one. The reader gets the journal line; the team gets a species' DNA once.
+- **Small tasks** (`FindTasks`, game side `voyage/FindWork`; `FindTaskGameTests`). Eight finds keep their chest shut to a player
+  until something short is done. Trying the chest says what, and the compass shows where. It is done for whoever of the
+  team is within 64 blocks, pays each 30 DNA once, and is kept with the player's firsts (`task:<n>`). One under way is in
+  memory only: a restart or 30 seconds with nobody by begins it again. No block changes.
+
+  | Find | Task |
+  | --- | --- |
+  | `stones` | Stand among them for 30 seconds while hunters come twice |
+  | `hall` | Beat the alpha that sleeps by the chest |
+  | `wreck`, `vault` | Pick up three lock pieces, or two key stones, 12 to 30 blocks out |
+  | `bones` | Look at the skull, the ribs and the tail |
+  | `causeway` | Run it from the ramp to the broken end in 34 seconds |
+  | `probe` | Carry its core to your ship, your Landing Beacon or a pad. A blow makes you drop it; it is shared out where it is brought |
+  | `mine` | Carry the last load up into daylight |
+
+  Four are open, as getting there is the task, and give something besides: the `tower` shows the team the planet's finds for a
+  day and lets you glide down, the `well` empties the hazard meter, the `idol` points to a find you don't know, and the
+  `dock`'s sunk hull holds air to breathe. The well and the mine also give a few pieces of the planet's mineral.
 - **A new kind** is a constant in `Site.Kind`, a card in the deck (every kind is), a shape in `SiteShapes` with one
   chest (and one `USE` block if it is worked by hand), a loot table, and its lang lines
   (`primordia.msg.voyage.life.site.<kind>` with `.1` to `.3`, and the journal's `site_<kind>`).

@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "lamp",
+ "pattern": [
+  " M ",
+  "MTM",
+  " M "
+ ],
+ "key": {
+  "M": {
+   "item": "primordia:tidestone"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  }
+ },
+ "result": {
+  "id": "primordia:tidestone_lamp",
+  "count": 4
+ }
+}

@@ -145,7 +145,7 @@ public final class RelicHunt {
         int sites = dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, planetId).map(r -> r.sites().size()).orElse(0);
         boolean waymark = planet.ring() != 0 && planet.life().hasWaymark();
         boolean made = dev.primordia.core.galaxy.PlanetId.ofDimension(planetId).isPresent();
-        return Relics.on(server.overworld().getSeed(), planetId, sites, waymark, made && !planet.life().isNone(), dev.primordia.core.galaxy.PlanetRecipe.EDGE);
+        return Relics.on(server.overworld().getSeed(), planetId, sites, waymark, !made ? Relics.Ground.STORY : planet.life().isNone() ? Relics.Ground.DEAD : Relics.Ground.LIVING, dev.primordia.core.galaxy.PlanetRecipe.EDGE);
     }
 
     // ---- finding -----------------------------------------------------------------------------------------------
@@ -170,20 +170,23 @@ public final class RelicHunt {
      */
     static boolean lens(ServerPlayer p, String planetId, boolean ask) {
         if (!(p.level() instanceof PlanetLevel)) return false;
-        Record r = Voyage.Data.get(p.server).relics;
-        UUID team = team(p.server, p.getUUID());
-        for (Relics.Placed x : on(p.server, planetId)) {
-            if (x.where() != Relics.Where.BURIED || Record.had(r.spots, team, p.getUUID(), planetId + "|" + x.key())) continue;
-            double dx = x.x() + 0.5 - p.getX(), dz = x.z() + 0.5 - p.getZ(), d = Math.hypot(dx, dz);
-            if (d <= Relics.DIG_RANGE) {
-                find(p, planetId, x);
-                return true;
-            }
-            if (!ask) return false;
-            Notify.bar(p, Notify.Tone.HINT, "voyage.relic.lens", (int) Math.round(d), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
+        Relics.Placed x = buried(p, planetId).stream().min(java.util.Comparator.comparingDouble(b -> Math.hypot(b.x() + 0.5 - p.getX(), b.z() + 0.5 - p.getZ()))).orElse(null);
+        if (x == null) return false;
+        double dx = x.x() + 0.5 - p.getX(), dz = x.z() + 0.5 - p.getZ(), d = Math.hypot(dx, dz);
+        if (d <= Relics.DIG_RANGE) {
+            find(p, planetId, x);
             return true;
         }
-        return false;
+        if (!ask) return false;
+        Notify.bar(p, Notify.Tone.HINT, "voyage.relic.lens", (int) Math.round(d), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
+        return true;
+    }
+
+    /** The buried relics of a planet that a player's team hasn't dug up. */
+    static List<Relics.Placed> buried(ServerPlayer p, String planetId) {
+        Record r = Voyage.Data.get(p.server).relics;
+        UUID team = team(p.server, p.getUUID());
+        return on(p.server, planetId).stream().filter(x -> x.where() == Relics.Where.BURIED && !Record.had(r.spots, team, p.getUUID(), planetId + "|" + x.key())).toList();
     }
 
     /** Gives a team its relic from a spot, once, and never twice to one player, whichever team they are in. Returns whether it did. */

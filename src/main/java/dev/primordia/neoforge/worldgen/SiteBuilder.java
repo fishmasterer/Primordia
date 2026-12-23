@@ -49,8 +49,9 @@ public final class SiteBuilder {
         }
     }
 
-    /** The first free height over the ground here, as the planet makes it, whether or not the chunk is there; or nothing under water. */
+    /** The first free height over the ground here, as the planet makes it, whether or not the chunk is there; or nothing under water, or by a {@link dev.primordia.core.terrain.Rise}. */
     public static java.util.OptionalInt ground(PlanetLevel level, int x, int z) {
+        for (var r : level.recipe().depth().rises()) if (r.covers(x, z)) return java.util.OptionalInt.empty();
         var gen = level.getChunkSource().getGenerator();
         var random = level.getChunkSource().randomState();
         int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);

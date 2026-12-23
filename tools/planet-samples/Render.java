@@ -105,7 +105,8 @@ public final class Render {
             Render r = new Render(samples, p[0], airs);
             if (p.length > 10) { // a site: only that
                 String[] site = p[10].split("=");
-                ImageIO.write(r.ofSite(site[0], Integer.parseInt(site[1]), Integer.parseInt(site[2]), Integer.parseInt(site[3])), "jpg", out.resolve(p[0] + "-" + site[0] + ".jpg").toFile());
+                if (site.length > 4) ImageIO.write(r.ofRise(Integer.parseInt(site[1]), Integer.parseInt(site[2]), Integer.parseInt(site[3]), Integer.parseInt(site[4]), Double.parseDouble(site[5])), "jpg", out.resolve(p[0] + "-" + site[0] + ".jpg").toFile());
+                else ImageIO.write(r.ofSite(site[0], Integer.parseInt(site[1]), Integer.parseInt(site[2]), Integer.parseInt(site[3])), "jpg", out.resolve(p[0] + "-" + site[0] + ".jpg").toFile());
                 continue;
             }
             for (int region = 0; region < airs.size(); region++) {
@@ -369,6 +370,29 @@ public final class Render {
             }
         }
         return picture(cx, cy, cz, turn, Math.toRadians(-4), 190);
+    }
+
+    /** An isle, an arch or a table from the ground a way off, from whichever side shows most of it. */
+    private BufferedImage ofRise(int x, int z, int high, int reach, double runs) {
+        double far = reach * 2.2 + 18, best = -1e9, bx = 0, by = 0, bz = 0, turn = 0;
+        int low = high + 64; // the samples count up from the bottom of the world
+        for (int q = 0; q < 32; q++) {
+            double w = q * Math.PI / 16, cx = x + .5 - Math.cos(w) * far, cz = z + .5 - Math.sin(w) * far, cy = top((int) cx, (int) cz) + 5, seen = 0;
+            for (int up = -30; up <= 4; up += 4) for (int side = -reach; side <= reach; side += 6) {
+                double dx = x - Math.sin(w) * side - cx, dy = low + up - cy, dz = z + Math.cos(w) * side - cz, length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (!cast(cx, cy, cz, dx / length, dy / length, dz / length, length - reach, null)) seen++;
+            }
+            seen += 30 * Math.abs(Math.sin(w - runs)); // an arch is seen across
+            if (cy > low - 14) seen -= 60; // from below, to see what it hangs over
+            if (seen > best) {
+                best = seen;
+                bx = cx;
+                by = cy;
+                bz = cz;
+                turn = w;
+            }
+        }
+        return picture(bx, by, bz, turn, Math.atan2(low - reach * .5 - 8 - by, far), 260);
     }
 
     /** A site, from a little above it: from its front (a skeleton's head, or else its door), and where least stands in the way. */

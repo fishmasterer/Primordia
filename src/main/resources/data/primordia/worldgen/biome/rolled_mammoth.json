@@ -26,7 +26,9 @@
     [],
     [],
     [
-      "primordia:planet_ores"
+      "primordia:planet_ores",
+      "primordia:mineral_seams",
+      "primordia:cave_life"
     ],
     [],
     [],

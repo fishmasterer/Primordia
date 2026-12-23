@@ -451,7 +451,7 @@ public final class JournalGuide {
             new Page("gear", "Captain's gear", List.of(
                     "Captain's gear is worn on foot beside your armour: one shield, one piece to move with and one helper. Use a piece to put it on, or press the three slots left of your armour in the inventory. It stays on when you die.",
                     "Badges give it as you explore: surveying species and planets, landing, taking Waymarks' marks, dealing with apexes and finishing relic sets. Each badge tier gives that tier of its piece. The Deeds tab says which.",
-                    "Empires sell the first two tiers in their Shipyard, one kind each, to a town they like. The third tier is only earned, and fits only who earned it.",
+                    "An empire that likes your town sells the first two tiers. You can also craft them, from minerals in a planet's cave walls, cliffs and sea floor: six pieces for the first, three each of two kinds for the second. The third is only earned.",
                     "A Shield Band takes a few hits, then fills again after 10 quiet seconds. It doesn't stop hunger or magic, nor another player's hits unless the server lets creatures fight players.",
                     "Press Jump in the air with a Jump Pack, or hold it with a Glider to sail. Striders make you sprint faster. None of the three works inside a ship.",
                     "Press [key:power] on foot to use your helper. A Mender heals you and the friends beside you. A Pack Caller brings your pack to you, quick and tough for a while. Then it rests.")),

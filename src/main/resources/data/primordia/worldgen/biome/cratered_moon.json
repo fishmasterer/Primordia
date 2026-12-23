@@ -25,7 +25,10 @@
     [],
     [],
     [],
-    [],
+    [
+      "primordia:mineral_seams",
+      "primordia:cave_life"
+    ],
     [],
     [],
     [],

@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "primordia:block/mossjade_brick_slab"
+  },
+  "type=double": {
+   "model": "primordia:block/mossjade_bricks"
+  },
+  "type=top": {
+   "model": "primordia:block/mossjade_brick_slab_top"
+  }
+ }
+}

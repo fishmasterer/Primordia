@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "primordia:block/rimeglass_bricks",
+  "top": "primordia:block/rimeglass_bricks",
+  "side": "primordia:block/rimeglass_bricks"
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "group": "lamp",
+ "pattern": [
+  " M ",
+  "MTM",
+  " M "
+ ],
+ "key": {
+  "M": {
+   "item": "primordia:violite"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  }
+ },
+ "result": {
+  "id": "primordia:violite_lamp",
+  "count": 4
+ }
+}

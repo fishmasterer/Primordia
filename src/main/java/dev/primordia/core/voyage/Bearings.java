@@ -15,7 +15,7 @@ public final class Bearings {
 
     /** What a mark is, in the order they are drawn: later ones over earlier. */
     public enum Mark {
-        UNKNOWN, POD, FIND, CAMP, BEACON, SHIP;
+        UNKNOWN, POD, FIND, CAMP, BEACON, SHIP, GOAL;
 
         public final String id = name().toLowerCase(java.util.Locale.ROOT);
     }

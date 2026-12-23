@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "primordia:cinderite_block"
+ },
+ "result": {
+  "id": "primordia:cinderite_bricks",
+  "count": 1
+ }
+}

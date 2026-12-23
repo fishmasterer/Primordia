@@ -139,6 +139,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Small find | One of the things underfoot on a planet, there for each player once: a glow pod, a geode, old bones | pickup, node, resource |
 | Glow pod | The small find that gives back some of what a planet's hazard takes | oxygen plant, battery |
 | Storm bloom | A small find that opens only in a storm | |
+| Mineral | What one kind of planet has in its rock and no other: Moonpearl, Cinderite, Sunstone, Tidestone, Carnelite, Mossjade, Rimeglass, Violite. For captain's gear and building, never sold | ore, resource, material |
+| Seam | A mineral where it shows in a cave wall, a cliff or the sea floor | vein, node, deposit |
 | Pulse | What the Survey Lens sends out when used on nothing: unknown things nearby show on the compass as "?" | scan, ping |
 | Compass | The strip at the top of the screen on foot on a planet | radar, minimap |
 | Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |

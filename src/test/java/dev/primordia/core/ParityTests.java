@@ -120,14 +120,14 @@ public final class ParityTests {
 
     static void relicPlacement() {
         check("ten sets of five", Relics.Set.values().length == 10 && Relics.all().size() == 50 && new java.util.HashSet<>(Relics.all()).size() == 50);
-        var a = Relics.on(42, "primordia:planet_3_1", 4, false, true, 1000);
-        check("the same world has the same relics", a.equals(Relics.on(42, "primordia:planet_3_1", 4, false, true, 1000)));
+        var a = Relics.on(42, "primordia:planet_3_1", 4, false, Relics.Ground.LIVING, 1000);
+        check("the same world has the same relics", a.equals(Relics.on(42, "primordia:planet_3_1", 4, false, Relics.Ground.LIVING, 1000)));
         check("another seed, other relics somewhere", java.util.stream.IntStream.range(0, 20).anyMatch(i ->
-                !Relics.on(42, "primordia:planet_" + i, 4, false, true, 1000).equals(Relics.on(43, "primordia:planet_" + i, 4, false, true, 1000))));
+                !Relics.on(42, "primordia:planet_" + i, 4, false, Relics.Ground.LIVING, 1000).equals(Relics.on(43, "primordia:planet_" + i, 4, false, Relics.Ground.LIVING, 1000))));
         int sites = 0, held = 0, buried = 0, n = 600;
         boolean keysUnique = true, inside = true, valid = true;
         for (int i = 0; i < n; i++) {
-            var on = Relics.on(7, "primordia:planet_" + i, 3, i % 5 == 0, true, 1000);
+            var on = Relics.on(7, "primordia:planet_" + i, 3, i % 5 == 0, Relics.Ground.LIVING, 1000);
             sites += 3;
             java.util.Set<String> keys = new java.util.HashSet<>();
             for (var x : on) {
@@ -142,7 +142,14 @@ public final class ParityTests {
         check("about 40 in 100 sites hold one: " + share, share > 0.33 && share < 0.47);
         check("about one planet in three has one buried: " + buriedShare, buriedShare > 0.26 && buriedShare < 0.41);
         check("each spot is its own, inside the charted land, with a real relic", keysUnique && inside && valid);
-        check("a lifeless planet has nothing buried", Relics.on(7, "primordia:planet_9", 0, false, false, 1000).isEmpty());
+        check("a story planet has nothing buried", Relics.on(7, "primordia:hush", 0, false, Relics.Ground.STORY, 1000).isEmpty());
+        int dead = 0;
+        for (int i = 0; i < 200; i++) {
+            var on = Relics.on(7, "primordia:planet_" + i, 0, false, Relics.Ground.DEAD, 1000);
+            check("a dead world has one or two buried, each its own", (on.size() == 1 || on.size() == 2) && on.stream().map(Relics.Placed::key).distinct().count() == on.size());
+            dead += on.size();
+        }
+        check("and about half have two: " + dead, dead > 260 && dead < 340);
     }
 
     static void relicSets() {

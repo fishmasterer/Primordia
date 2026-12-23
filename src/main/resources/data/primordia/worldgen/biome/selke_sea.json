@@ -29,7 +29,9 @@
       "minecraft:ore_iron_middle",
       "minecraft:ore_copper",
       "minecraft:ore_gold",
-      "minecraft:ore_lapis"
+      "minecraft:ore_lapis",
+      "primordia:mineral_seams",
+      "primordia:cave_life"
     ],
     [],
     [],
