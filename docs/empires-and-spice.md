@@ -176,8 +176,9 @@ Where each kind is fired today:
 | `deal_broken` | an ally's ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
-| `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one yet) |
-| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended`, `used_great_weapon` | tuned and named; fired by the later briefs that add the act |
+| `galactic_bad` | a tool with a galactic number: every empire holding a star within its radius of your home hears (no tool has one) |
+| `used_great_weapon` | a planet broken (`docs/planet-tools.md`, "The World breaker"): every empire the town has met with a star within 44 of it, never decays; the Gloam are glad |
+| `job_taken`, `job_failed`, `gift_accepted`, `trade_declined`, `demand_refused`, `tribute_withheld`, `good_offer`, `bad_offer`, `joined_alliance`, `ship_downed`, `ally_ship_downed`, `citizen_taken`, `goods_stolen`, `city_flooded`, `city_panicked`, `species_ended` | tuned and named; fired by the later briefs that add the act |
 
 The old once-a-day rule, boredom (`bored_after` is no longer read) and the philosophy's one-off lean at first
 meeting are gone: repeats, fading and fit do their work.

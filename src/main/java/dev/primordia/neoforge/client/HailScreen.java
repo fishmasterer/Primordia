@@ -317,9 +317,12 @@ public class HailScreen extends Screen {
         /** A Monolith ({@link EmpireRules#sellsMonoliths}). */
         static final String MONOLITH = "monolith";
 
-        /** Mending, a refill or a Monolith: something with a name and a rule of its own, which is sold even when the yard is shut. */
+        /** A charge for the World breaker. */
+        static final String CHARGE = "charge";
+
+        /** Mending, a refill, a Monolith or a charge: something with a name and a rule of its own, which is sold even when the yard is shut. */
         boolean apart() {
-            return MEND.equals(id) || REFILL.equals(id) || MONOLITH.equals(id);
+            return MEND.equals(id) || REFILL.equals(id) || MONOLITH.equals(id) || CHARGE.equals(id);
         }
 
         /** The tool this is a licence for, or null. */
@@ -343,6 +346,7 @@ public class HailScreen extends Screen {
         if (yard().contains("Mend")) out.add(new Good(Good.MEND, null, yard().getCompound("Mend").getInt("Price"), yard().getCompound("Mend").getString("No")));
         if (yard().contains("Refill")) out.add(new Good(Good.REFILL, null, yard().getCompound("Refill").getInt("Price"), yard().getCompound("Refill").getString("No")));
         if (yard().contains("Monolith")) out.add(new Good(Good.MONOLITH, null, yard().getCompound("Monolith").getInt("Price"), yard().getCompound("Monolith").getString("No")));
+        if (yard().contains("Charge")) out.add(new Good(Good.CHARGE, null, yard().getCompound("Charge").getInt("Price"), yard().getCompound("Charge").getString("No")));
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));

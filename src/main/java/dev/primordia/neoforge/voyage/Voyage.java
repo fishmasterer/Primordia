@@ -188,6 +188,7 @@ public final class Voyage {
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
         PlanetGiants.register();
         CreatureTools.register();
+        WorldBreaker.register();
         Finds.register();
         Deeds.register(modBus);
         Catalogues.register(modBus);
@@ -219,6 +220,7 @@ public final class Voyage {
                 e.accept(KILN_FIRE_ITEM.get());
                 e.accept(RELIC_CASE_ITEM.get());
                 e.accept(MONOLITH_ITEM.get());
+                e.accept(WorldBreaker.CHARGE.get());
                 e.accept(Lockers.LOCKER_ITEM.get());
             }
         });
@@ -1099,6 +1101,8 @@ public final class Voyage {
         final Kiln.Record kiln = new Kiln.Record();
         /** Each team's relics (Spore parity C2). */
         final RelicHunt.Record relics = new RelicHunt.Record();
+        /** Broken planets, and what keeps one from being broken. */
+        final WorldBreaker.Record breaker = new WorldBreaker.Record();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -1457,6 +1461,7 @@ public final class Voyage {
             CompoundTag ut = new CompoundTag();
             turrets.forEach((k, at) -> ut.putLong(k, at.asLong()));
             tag.put("UberTurrets", ut);
+            if (!breaker.isEmpty()) tag.put("Breaker", breaker.write());
             if (!enlarged.isEmpty()) {
                 CompoundTag en = new CompoundTag();
                 enlarged.forEach((k, e) -> {
@@ -1539,6 +1544,7 @@ public final class Voyage {
                     d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.key(), o));
             CompoundTag ut = tag.getCompound("UberTurrets");
             for (String k : ut.getAllKeys()) d.turrets.put(k, BlockPos.of(ut.getLong(k)));
+            d.breaker.read(tag.getCompound("Breaker"));
             CompoundTag en = tag.getCompound("Enlarged");
             for (String k : en.getAllKeys())
                 if (en.getCompound(k).hasUUID("Id")) d.enlarged.put(k, new CreatureTools.Enlarged(en.getCompound(k).getUUID("Id"), en.getCompound(k).getLong("Day"), en.getCompound(k).getBoolean("Dead")));

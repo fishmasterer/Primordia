@@ -104,6 +104,7 @@ public final class ItemLessons {
             Map.entry("relic", "planets"),
             Map.entry("relic_case", "planets"),
             Map.entry("monolith", "planet_peoples"),
+            Map.entry("breaker_charge", "world_breaker"),
             Map.entry("ship_locker", "ship_inside"),
             Map.entry("outpost_kit", "colonies"),
             Map.entry("uber_turret", "raiders"),

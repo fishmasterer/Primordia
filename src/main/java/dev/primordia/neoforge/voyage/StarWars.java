@@ -194,6 +194,23 @@ public final class StarWars {
         for (int s : left) if (!others.contains(s) && !anothersJob(server, town, empire, s)) EmpireHails.gain(server, town, empire, s, "ceded");
     }
 
+    /** The planet of a star that whoever holds it lives on, by id. */
+    static Optional<String> living(MinecraftServer server, Star s) {
+        Optional<String> began = EmpireRealms.Data.get(server).young.stream().filter(y -> y.home() == s.address()).map(YoungEmpire::planet).findFirst();
+        return began.or(() -> Optional.of(EmpireLand.raisedPlanet(s)).filter(i -> i >= 0).map(i -> dev.primordia.core.galaxy.StarPlanets.id(s.address(), i).dimension()));
+    }
+
+    /** The world an empire lived on at a star was broken: nobody holds the star now, and an empire with none left is no more. */
+    static void lost(MinecraftServer server, UUID town, int star, String planet, String empire) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        EmpireRealms.land(server).remove(star);
+        d.raw.remove(star);
+        d.settled.remove(planet);
+        d.setDirty();
+        Jobs.withdraw(server, town, star);
+        if (EmpireLand.of(EmpireRealms.land(server), empire).isEmpty()) Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.ended", name(empire));
+    }
+
     private static String captures(UUID town, String empire) {
         return Talks.mark("captures", town, empire);
     }

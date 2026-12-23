@@ -214,6 +214,7 @@ public final class Tinting {
             chunk.getData(PAINT.get()).put(cell, s.biome);
             // It changes no block, so nothing else would keep this chunk through a prune.
             PlanetChanges.changed(level, chunk);
+            WorldBreaker.built(level);
             chunk.setUnsaved(true);
             s.dirty.add(chunk.getPos().toLong());
             s.moved++;

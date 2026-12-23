@@ -200,6 +200,12 @@ public final class EmpireYards {
             m.putString("No", dev.primordia.core.voyage.EmpireRules.monolithRefusal(e, Empires.relation(p.server, town, empireId).stance(), dev.primordia.neoforge.money.Money.reach(p, town)).orElse(""));
             t.put("Monolith", m);
         }
+        if (WorldBreaker.open(p) && !e.core()) {
+            CompoundTag c = new CompoundTag();
+            c.putInt("Price", dev.primordia.core.voyage.fight.WorldBreaking.PRICE);
+            c.putString("No", WorldBreaker.saleRefusal(p, town, empireId).orElse(""));
+            t.put("Charge", c);
+        }
         t.put("Tools", tools(e.trait(), part -> tool(p, town, place, empireId, part, found, money).orElse("")));
         t.put("Gear", CaptainGear.goods(p, town, place, empireId, e));
         return t;

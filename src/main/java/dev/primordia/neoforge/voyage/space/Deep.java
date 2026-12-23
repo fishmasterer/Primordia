@@ -151,7 +151,9 @@ public final class Deep {
         var biome = reg.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, NAME));
         // Its own copy of the galaxy: chunks are made off the server thread.
         Galaxy galaxy = Galaxies.galaxy(server);
-        openLevel(server, KEY, new LevelStem(type, new DeepChunks(new FixedBiomeSource(biome), galaxy)));
+        DeepChunks chunks = new DeepChunks(new FixedBiomeSource(biome), galaxy);
+        dev.primordia.neoforge.voyage.WorldBreaker.gone(server).forEach(chunks::gone);
+        openLevel(server, KEY, new LevelStem(type, chunks));
         LOG.info("Opened the Deep: {} stars", galaxy.size());
     }
 
@@ -221,22 +223,30 @@ public final class Deep {
             was.add(files);
             layouts.get().clear();
         }
-        return layouts.get().computeIfAbsent(star.address(), a -> layout(star, files));
+        return layouts.get().computeIfAbsent(star.address(), a -> layout(star, files, dev.primordia.neoforge.voyage.WorldBreaker.gone(server, a)));
     }
 
-    private static SystemLayout layout(Star star, Map<String, Planet> files) {
+    /** A star's planets are not what they were: it is laid out afresh, and everyone there is told. */
+    public static void changed(MinecraftServer server, Star star) {
+        layouts.get().remove(star.address());
+        if (level(server).getChunkSource().getGenerator() instanceof DeepChunks c) c.gone(star.address(), dev.primordia.neoforge.voyage.WorldBreaker.gone(server, star.address()));
+        CompoundTag now = write(layout(server, star), star, Galaxies.galaxy(server), server);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (Integer.valueOf(star.address()).equals(where.get().get(p.getUUID()))) Net.send(p, new DeepPayloads.System(now));
+    }
+
+    private static SystemLayout layout(Star star, Map<String, Planet> files, java.util.Set<Integer> gone) {
         List<SystemLayout.Place> story = new ArrayList<>();
         if (star.role() != Star.Role.NONE) new TreeMap<>(files).forEach((id, f) -> {
             if (f.starRole() == star.role()) story.add(new SystemLayout.Place(id, f.name(), f.orbit(), f.angle(), f.gravity()));
         });
-        return SystemLayout.of(star, story);
+        return SystemLayout.of(star, story, gone);
     }
 
     /** A star of a made-up galaxy as {@link #write} sends it, for development screenshots (DevShots) with no world open. */
     public static CompoundTag devSystem(java.util.function.Predicate<Star> which) {
         Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
         Star star = g.stars().stream().filter(which).findFirst().orElseThrow();
-        return write(layout(star, Planets.all()), star, g, null);
+        return write(layout(star, Planets.all(), java.util.Set.of()), star, g, null);
     }
 
     /** A planet's ball: its star and which body it is. */

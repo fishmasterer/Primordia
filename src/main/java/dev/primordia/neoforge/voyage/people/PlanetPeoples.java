@@ -622,6 +622,11 @@ public final class PlanetPeoples {
         put(server, p);
     }
 
+    /** The planet is gone, and its people with it. */
+    public static void forget(MinecraftServer server, String planet) {
+        PlanetPeoplesData.get(server).remove(planet);
+    }
+
     public static void forTestsForget(MinecraftServer server, String planet) {
         PlanetPeoplesData.get(server).remove(planet);
         landed.get().clear();

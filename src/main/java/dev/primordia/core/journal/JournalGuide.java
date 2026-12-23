@@ -383,6 +383,11 @@ public final class JournalGuide {
                     "A Mind wipe makes a people forget what your town stole, whom it lifted and how it scared them. It never forgets a war or a bomb. The World mind wipe reaches every city and camp on the planet.",
                     "The Enlarger makes a giant of a wild creature: one a planet at a time, one a day. The Species ender ends a species on a planet for good, and empires hear of it. Neither works where another town has its colony.",
                     "The Species shaper makes a new species out of one you have met, and the Species maker makes one from a bare body with the parts you have found. Both open the editor, cost no DNA and put up to five in your hold.")),
+            new Page("world_breaker", "The World breaker", List.of(
+                    "The World breaker ends a planet for good. The badges Stood your ground 3 or Founder 3 open it. Each shot takes a Breaker charge from the ship's bay, which empires' Shipyards sell to whoever may fit it.",
+                    "In space, look at a planet and hold use for 10 seconds. Keep the ship still. Everyone in the star system sees it and is told: one hit through your shield stops it, and the charge is kept.",
+                    "It never works on a planet where anybody has a colony, claimed land, dug or built, where anybody is or left a ship, or where another town has a job. An empire's planet can only be broken by a town at war with it.",
+                    "Break the world an empire lives on and it loses that star. Empires that know your town and hold a star nearby never forget it, and Wardens least of all. Only the Gloam are pleased.")),
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
@@ -505,7 +510,7 @@ public final class JournalGuide {
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal", "catalogue")));
 
     /**

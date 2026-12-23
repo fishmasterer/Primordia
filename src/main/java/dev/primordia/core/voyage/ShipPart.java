@@ -154,7 +154,10 @@ public enum ShipPart {
             Hull.cost("minecraft:amethyst_shard", 8, "minecraft:egg", 4, "minecraft:copper_ingot", 8)),
     SPECIES_MAKER("species_maker", "Species maker", Slot.BELT, 0, 0, 0, 0, 0, 0, "badge:species_maker",
             "Use to make a new species from a bare body, with every part you have found. Up to five of them go into your hold. It costs no DNA.",
-            Hull.cost("minecraft:amethyst_shard", 12, "minecraft:egg", 8, "minecraft:diamond", 1));
+            Hull.cost("minecraft:amethyst_shard", 12, "minecraft:egg", 8, "minecraft:diamond", 1)),
+    WORLD_BREAKER("world_breaker", "World breaker", Slot.BELT, 0, 0, 0, 0, 0, 0, "badge:world_breaker",
+            "In a star system, look at a planet and hold use for 10 seconds, keeping still. It ends the planet for good and takes one Breaker charge from the bay. It never works where anybody has built, or is.",
+            Hull.cost("minecraft:netherite_ingot", 1, "minecraft:diamond", 8, "minecraft:end_crystal", 1));
 
     /**
      * What a use of this does to the climate of the planet it is used over by what it hits, besides its own work. Most

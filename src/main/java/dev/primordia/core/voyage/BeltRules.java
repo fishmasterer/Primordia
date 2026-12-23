@@ -46,6 +46,7 @@ public final class BeltRules {
             case FIREWORKS, MIND_WIPE -> new Tool(false, false, 60, 100, 0, 0);
             case CROP_CIRCLER -> new Tool(false, false, 30, 200, 0, 0);
             case WORLD_WIPE, ENLARGER, SPECIES_ENDER, SPECIES_SHAPER, SPECIES_MAKER -> new Tool(false, false, 90, 200, 48, 0);
+            case WORLD_BREAKER -> new Tool(false, true, 95, 200, dev.primordia.core.voyage.fight.WorldBreaking.RANGE, 0);
             case KINDLING -> new Tool(false, false, 90, 200, 0, 0);
             // These are paid for by the column ({@link Sculpt#energy}); this is the least a tank needs to start.
             case SHAPER, TINTER -> new Tool(false, true, 1, 1, 0, 0);

@@ -10,9 +10,11 @@ import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipStats;
+import dev.primordia.core.voyage.fight.WorldBreaking;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Dependency-free checks for the Deep: where each star's sun, planets and belt are, and how ships move among them. Run with {@code ./gradlew deepTests}. */
 public final class DeepTests {
@@ -31,6 +33,7 @@ public final class DeepTests {
         upAndArrivals();
         steering();
         speeds();
+        worldBreaking();
         asteroids();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -179,6 +182,37 @@ public final class DeepTests {
 
     static double speed(ShipLayout l) {
         return DeepRules.perTick(ShipStats.of(l).speed()) * 20;
+    }
+
+    /** The World breaker: what it may not be used on, aiming, and a system with a planet gone. */
+    static void worldBreaking() {
+        var ok = new WorldBreaking.Target(true, true, false, false, false, false, false, true, Optional.empty());
+        check("an empty world may be broken", WorldBreaking.refusal(ok).isEmpty());
+        check("not on a server that turned it off", WorldBreaking.refusal(new WorldBreaking.Target(false, true, false, false, false, false, false, true, Optional.empty())).equals(Optional.of("off")));
+        check("nor a story's planet", WorldBreaking.refusal(new WorldBreaking.Target(true, false, false, false, false, false, false, true, Optional.empty())).equals(Optional.of("story")));
+        check("nor one with a colony, a claim, a block or somebody on it",
+                WorldBreaking.refusal(new WorldBreaking.Target(true, true, true, false, false, false, false, true, Optional.empty())).equals(Optional.of("colony"))
+                        && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, true, false, false, false, true, Optional.empty())).equals(Optional.of("claimed"))
+                        && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, true, false, false, true, Optional.empty())).equals(Optional.of("built"))
+                        && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, true, false, true, Optional.empty())).equals(Optional.of("someone")));
+        check("nor at another town's star, in peace, or where another town has a stake",
+                WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, false, true, true, Optional.empty())).equals(Optional.of("anothers_star"))
+                        && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, false, false, false, Optional.of("pact"))).equals(Optional.of("no_war"))
+                        && WorldBreaking.refusal(new WorldBreaking.Target(true, true, false, false, false, false, false, true, Optional.of("pact"))).equals(Optional.of("pact")));
+        check("a charge is Spore's 5,000,000", WorldBreaking.PRICE == 320);
+        check("a look meets a ball at its near side", Math.abs(WorldBreaking.meets(0, 0, 0, 1, 0, 0, 100, 0, 0, 20) - 80) < 1e-9);
+        check("not beside it, behind or from inside", WorldBreaking.meets(0, 0, 0, 1, 0, 0, 100, 30, 0, 20) < 0 && WorldBreaking.meets(0, 0, 0, -1, 0, 0, 100, 0, 0, 20) < 0 && WorldBreaking.meets(100, 0, 0, 1, 0, 0, 100, 0, 0, 20) < 0);
+        check("the rubble is always the same and stays where the planet was", WorldBreaking.rubble(24, 5).equals(WorldBreaking.rubble(24, 5)) && WorldBreaking.rubble(24, 5).stream().allMatch(l -> Math.hypot(l.x(), l.z()) <= 25 && Math.abs(l.y()) <= 7));
+        boolean kept = true, belts = true;
+        int bare = 0;
+        for (Star s : Galaxy.generate(42, 300).stars()) for (Star.Stub gone : s.planets()) {
+            SystemLayout was = SystemLayout.of(s, List.of()), now = SystemLayout.of(s, List.of(), java.util.Set.of(gone.index()));
+            kept &= now.bodies().equals(was.bodies().stream().filter(b -> b.index() != gone.index() || b.kind() != SystemLayout.Kind.GENERATED).toList());
+            belts &= now.belt().isPresent() && (was.belt().isEmpty() || now.belt().equals(was.belt()));
+            if (was.belt().isEmpty()) bare++;
+        }
+        check("with a planet gone the others are where they were", kept);
+        check("and its rubble makes a belt where there was none", belts && bare > 0);
     }
 
     static void asteroids() {

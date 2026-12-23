@@ -57,6 +57,25 @@ The new species has its own id, counts as met by its maker, and as many go to th
 
 The cheer values, the 64 blocks and the energy are our numbers.
 
+## The World breaker
+
+Spore's Planet Buster (`WorldBreaking`, `WorldBreaker`). Spore's needs Conqueror 5 or Colonist 5 and each shot is bought for 5,000,000
+sporebucks. Ours is a belt tool opened by Stood your ground 3 or Founder 3, and each shot takes a Breaker charge from the ship's
+bay, sold by any empire's Shipyard for 320 (Spore's price by `EmpireRules.fromSpore`) to a pilot who may fit the tool.
+
+- Fired in space: the pilot looks at a planet within 400 blocks and holds use for 10 seconds, the ship within 8 blocks of where it
+  began. The beam is seen, and the sound and news of it reach everyone in the star system. Losing any hull stops it, and the charge is kept.
+- The planet leaves the map, the Deep and every list of places to go; rubble stays where it was, and a belt if the star had none. Its
+  dimension's files are kept on disk. Its peoples, sickness, climate, landing beacons and jobs go. If an empire lived on it, nobody
+  holds the star afterwards, and no empire settles there again.
+- Every empire the town has met with a star within 44 of it (Spore: 10 parsecs) feels `used_great_weapon`.
+
+**For many players** (ours). It is refused, with the reason said, on: the home system and the story's planets; a planet with anybody's
+colony, claim or sanctuary, the pilot's own too; one where any player ever placed, broke or shaped anything, or that was kept before
+this was watched for; one where anybody is, logged out or left a ship; a star another town holds; one an empire holds, unless the
+town is at war with it and nothing of another town's stands in the way (`StarWars.barred`); and one another town has a job on. The
+server option `worldBreaker` turns it off.
+
 ## The marks tools and weapons leave
 
 In Spore every tool carries twelve numbers: what a hit does to the planet's air, water and heat, for each of four things it can

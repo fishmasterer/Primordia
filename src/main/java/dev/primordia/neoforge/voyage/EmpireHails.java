@@ -169,6 +169,7 @@ public final class EmpireHails {
         if (act.equals("drop")) return !e.core() && JobDeeds.drop(p, town, empireId, index(arg));
         if (act.equals("job")) return !e.core() && Empires.relation(server, town, empireId).stance() != Stance.WAR && Jobs.handIn(p, town, empireId, index(arg));
         if (act.equals("mend")) return EmpireYards.mend(p, empireId, e);
+        if (act.equals("charge")) return WorldBreaker.buy(p, town, empireId, e);
         if (act.equals("refill")) return EmpireYards.refill(p, empireId, e);
         if (act.equals("licence") || act.equals("buyship")) return EmpireYards.act(p, town, place, empireId, e, act, arg);
         Map<String, String> refusals = refusals(p, town, place, empireId, e);

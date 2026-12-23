@@ -158,6 +158,7 @@ public final class ShipTools {
         /** The Shaper's work while use is held. */
         @Nullable Sculpting.Stroke stroke;
         @Nullable Tinting.Stroke tint;
+        @Nullable WorldBreaker.Charge charge;
 
         Held(ShipPart part) {
             this.part = part;
@@ -422,7 +423,7 @@ public final class ShipTools {
         Optional<BeltRules.Refusal> no = refusal(p, ship, part);
         if (ship.crippled() && !setDown) no = Optional.of(BeltRules.Refusal.CRIPPLED);
         // A held tool that is still cooling starts by itself when it is ready.
-        if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown)) {
+        if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown && part != ShipPart.WORLD_BREAKER)) {
             refuse(p, no.get(), part);
             return;
         }
@@ -441,6 +442,7 @@ public final class ShipTools {
             }
             if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, dev.primordia.core.voyage.Sculpt.Mode.of(mode));
             if (part == ShipPart.TINTER && (h.tint = Tinting.stroke(p, (ServerLevel) ship.level(), mode)) == null) return;
+            if (part == ShipPart.WORLD_BREAKER && (h.charge = WorldBreaker.start(p, ship)) == null) return;
             if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
             else letGo((ServerLevel) ship.level(), h);
             return;
@@ -518,6 +520,7 @@ public final class ShipTools {
         // Paid for by the column, and it works every tick, so its cooldown is nothing to tell anyone.
         if (h.part == ShipPart.SHAPER) return Sculpting.work(level, ship, p, h.stroke);
         if (h.part == ShipPart.TINTER) return Tinting.work(level, ship, p, h.tint);
+        if (h.part == ShipPart.WORLD_BREAKER) return WorldBreaker.work(level, ship, p, h.charge);
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
@@ -877,6 +880,11 @@ public final class ShipTools {
     }
 
     /** A tool is ready again at once, as if its cooldown had passed. */
+    /** Whether anyone aboard is holding a tool down. */
+    public static boolean forTestsHolding(ShipEntity ship) {
+        return !ship.belt.held.isEmpty();
+    }
+
     public static void forTestsReady(ShipEntity ship) {
         ship.belt.readyAt.clear();
     }

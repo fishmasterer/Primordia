@@ -953,6 +953,13 @@ public final class ShipMesh {
                 raw(b, -0.75f, 1.5f, -5, 0.75f, 2.75f, -2, Mat.TRIM);
                 raw(b, -0.5f, 1.75f, -5.4f, 0.5f, 2.5f, -5, Mat.CORE);
             }
+            case WORLD_BREAKER -> {
+                raw(b, -2, 0.5f, -1, 2, 3.5f, 4, Mat.HULL);
+                raw(b, -1.5f, 1, -4, -0.75f, 3, -1, Mat.TRIM);
+                raw(b, 0.75f, 1, -4, 1.5f, 3, -1, Mat.TRIM);
+                raw(b, -0.6f, 1.4f, -5.5f, 0.6f, 2.6f, -1, Mat.CORE);
+                raw(b, -2.4f, 1.5f, 0.5f, 2.4f, 2.5f, 1.5f, Mat.GLOW);
+            }
             case SPECIES_SHAPER, SPECIES_MAKER -> {
                 raw(b, -2, 0.5f, -2, 2, 1.5f, 2, Mat.HULL);
                 raw(b, -1.5f, 1.5f, -1.5f, 1.5f, 4, 1.5f, Mat.GLASS);

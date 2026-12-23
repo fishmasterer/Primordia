@@ -94,6 +94,7 @@ public final class Monoliths {
         for (int i = 0; i < MonolithBlock.TALL; i++)
             level.setBlock(foot.above(i), Voyage.MONOLITH.get().defaultBlockState().setValue(MonolithBlock.PART, i), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         PlanetChanges.changed(level, level.getChunkAt(foot));
+        dev.primordia.neoforge.voyage.WorldBreaker.built(level);
         String planet = level.dimension().location().toString(), team = PlanetPeoples.team(p.server, p.getUUID());
         PlanetPeople people = UpliftRules.start(PlanetPeoples.of(p.server, planet).orElseThrow(), team, foot.getX(), foot.getY(), foot.getZ(), WorldClock.day(p.server));
         PlanetPeoples.put(p.server, people);

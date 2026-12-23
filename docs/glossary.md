@@ -206,6 +206,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Mind wipe, World mind wipe | Ship tools that make a people forget thefts and liftings (names are placeholders) | mind erase |
 | Enlarger, Species ender | Ship tools that make a wild creature a giant, and end a species on a planet (names are placeholders) | supersizer, eradicator |
 | Species shaper, Species maker | Ship tools that open the editor to make a new species, out of one you have met or from a bare body (names are placeholders) | creature tweaker, creature creator |
+| World breaker, Breaker charge | The ship tool that ends a planet for good, and the item each shot of it takes (names are placeholders) | planet buster, planet killer |
 | Colours (of a planet) | The sky and water a team chose for a Living planet of its own, in the Outpost screen | theme, skin |
 | Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |

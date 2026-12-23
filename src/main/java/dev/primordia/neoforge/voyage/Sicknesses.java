@@ -335,9 +335,14 @@ public final class Sicknesses {
         Planets.all().forEach((id, p) -> { if (p.reachable() && !p.life().isNone()) out.add(id); });
         for (var r : RuntimePlanets.all(server)) {
             Planet p = r.planet();
-            if (!p.life().isNone() && !out.contains(r.id().dimension())) out.add(r.id().dimension());
+            if (!p.life().isNone() && !WorldBreaker.broken(server, r.id().dimension()) && !out.contains(r.id().dimension())) out.add(r.id().dimension());
         }
         return out;
+    }
+
+    /** The planet is gone, and its sickness with it. */
+    static void forget(MinecraftServer server, String planet) {
+        if (Data.get(server).cases.remove(planet) != null) Data.get(server).setDirty();
     }
 
     /** The star a planet circles. */

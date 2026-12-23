@@ -45,6 +45,8 @@ public final class ToolBadges {
         // Creature Tweaker and Creature Creator: Traveler 2 or Cleaner 3.
         m.put("species_shaper", List.of(new Need("star_charted", "Stargazer", 1), new Need("creature_lifted", "Beam me up", 2)));
         m.put("species_maker", List.of(new Need("star_charted", "Stargazer", 1), new Need("creature_lifted", "Beam me up", 2)));
+        // Planet Buster: Conqueror 5 or Colonist 5.
+        m.put("world_breaker", List.of(new Need("war_party_beaten", "Stood your ground", 3), new Need("colony_founded", "Founder", 3)));
         // Not a ship tool, but opened the same way: an Embassy, by Diplomat 5 or Traveler 5.
         m.put("embassy", List.of(DIPLOMAT_3, new Need("star_charted", "Stargazer", 3)));
         NEEDS = java.util.Collections.unmodifiableMap(m);

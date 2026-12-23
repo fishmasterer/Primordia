@@ -301,6 +301,10 @@ public final class JournalScenes {
                     step("Cheer a people from the sky.", "They like your town more.", you(Spot.LEFT), item("minecraft:firework_rocket", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Work on a wild creature.", "Look at it, then use the tool.", you(Spot.LEFT), item("minecraft:golden_carrot", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Make a species of your own.", "Up to five go in the hold.", you(Spot.LEFT), item("minecraft:egg", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("world_breaker", List.of(
+                    step("Fit a World breaker.", "Buy a Breaker charge.", item("primordia:launch_pad", Spot.LEFT), item("primordia:breaker_charge", Spot.RIGHT)),
+                    step("Look at a planet, hold use.", "Keep still for 10 seconds.", you(Spot.LEFT), item("primordia:breaker_charge", Spot.ABOVE_MID)),
+                    step("Empires remember it.", "They never forget.", you(Spot.LEFT), item("minecraft:fire_charge", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("hailing", List.of(
                     step("Press Hail at an empire's star.", "Or talk to its envoy.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Greet them your way.", "Friendly, proud or plain.", you(Spot.LEFT), glyph("display_dance", Spot.ABOVE_MID), kin(Spot.RIGHT)),
