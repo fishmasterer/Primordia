@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.voyage.ship.Lines;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
@@ -13,7 +14,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Walk mode's list (the inventory key): every module the builder may use, by kind, to put in the slot that is picked; and
@@ -24,6 +27,9 @@ public final class WalkListScreen extends Screen {
     private double scroll;
     private int listTop, listBottom;
     private final List<Button> moduleButtons = new ArrayList<>();
+    private final Map<Button, String> modules = new HashMap<>();
+    /** The mark each line was turned to, kept while the game runs. */
+    private static final Map<String, String> MARKS = new HashMap<>();
 
     public WalkListScreen() {
         super(Component.literal(Tidepool.tr("voyage.walk.list")));
@@ -37,6 +43,7 @@ public final class WalkListScreen extends Screen {
     @Override
     protected void init() {
         moduleButtons.clear();
+        modules.clear();
         int y = 8, x = 8;
         Button build = Button.builder(Component.literal(Tidepool.tr("voyage.walk.build")), b -> {
             WalkClient.send("build", "", 0, 0, 0, 0);
@@ -83,7 +90,7 @@ public final class WalkListScreen extends Screen {
         List<int[]> heights = new ArrayList<>();
         for (int c = 0; c < cols; c++) heights.add(new int[]{listTop});
         for (ModuleKind k : ModuleKind.values()) {
-            List<String> ids = WalkRules.ofKind(k, WalkClient.found(), WalkClient.built());
+            List<String> ids = WalkRules.rows(k, WalkClient.found(), WalkClient.built(), MARKS);
             if (ids.isEmpty()) continue;
             // The shortest column takes the next kind.
             int best = 0;
@@ -96,8 +103,10 @@ public final class WalkListScreen extends Screen {
                     WalkClient.hold(id);
                     Tidepool.click();
                     onClose();
-                }).bounds(cx, cy, COL - 6, ROW - 2).tooltip(Tooltip.create(Component.literal(v.name() + "\n" + v.description()))).build();
+                }).bounds(cx, cy, COL - 6, ROW - 2).tooltip(Tooltip.create(Component.literal(v.name() + "\n" + v.description()
+                        + (v.line().isEmpty() ? "" : "\n" + Tidepool.tr("voyage.walk.list.marks"))))).build();
                 moduleButtons.add(b);
+                modules.put(b, id);
                 addRenderableWidget(b);
                 cy += ROW;
             }
@@ -118,6 +127,21 @@ public final class WalkListScreen extends Screen {
     /** The list moved by the wheel; what falls outside it is hidden. */
     private void place() {
         for (Button b : moduleButtons) b.visible = b.getY() >= listTop && b.getY() + b.getHeight() <= listBottom;
+    }
+
+    /** The right button turns a line's row to its next mark, with Shift to the one before; past the last comes the first. */
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 1) for (Button b : moduleButtons) {
+            if (!b.visible || !b.isMouseOver(mx, my) || Lines.of(modules.get(b)).isEmpty()) continue;
+            String id = modules.get(b), to = WalkRules.mark(id, hasShiftDown() ? -1 : 1, WalkClient.found(), WalkClient.built());
+            if (to.equals(id)) to = WalkRules.mark(id, hasShiftDown() ? 999 : -999, WalkClient.found(), WalkClient.built());
+            MARKS.put(Lines.of(to), to);
+            Tidepool.click();
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
     }
 
     @Override

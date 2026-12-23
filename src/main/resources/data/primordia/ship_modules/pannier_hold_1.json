@@ -1,0 +1,29 @@
+{
+  "kind": "hold",
+  "name": "Pannier hold",
+  "description": "Bags slung on a strong frame. Heavier than most, with more hull.",
+  "class": "A",
+  "mass": 16,
+  "line": "pannier_hold",
+  "gives": {"cargo": 9, "hull": 8},
+  "cost": {"minecraft:iron_ingot": 3, "minecraft:leather": 1},
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "D9C7A0", "trim": "7E8C5A", "engine": "6A5A44", "glow": "FFE08A"},
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14.0, 16, "hull"],
+    [2, 14.0, 1.5, 14, 15.0, 14.5, "trim"],
+    [15.5, 3, 1.8, 16.6, 10.5, 14.2, "engine"],
+    [-0.6, 3, 1.8, 0.5, 10.5, 14.2, "engine"],
+    [15.5, 8.5, 7.4, 17, 11.5, 8.6, "trim"],
+    [-1, 8.5, 7.4, 0.5, 11.5, 8.6, "trim"]
+  ],
+  "joints": [
+    {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [1], "boxes": [[2, 14.0, 1.5, 14, 14.75, 14.5, "hull"], [6.5, 14.75, 1.5, 9.5, 15.1, 14.5, "trim"]]},
+    {"side": ["front"], "with": "room", "boxes": [[2, 14.0, 14.5, 14, 14.75, 16, "hull"], [6.5, 14.75, 14.5, 9.5, 15.1, 16, "trim"]]},
+    {"side": ["back"], "with": "room", "boxes": [[2, 14.0, 0, 14, 14.75, 1.5, "hull"], [6.5, 14.75, 0, 9.5, 15.1, 1.5, "trim"]]},
+    {"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 12.75, 16.75, "hull"], [3, 6, 16.75, 13, 8.5, 17.4, "trim"]]},
+    {"side": ["back"], "with": "open", "boxes": [[3, 3, -0.5, 13, 11.0, 0, "engine"]]},
+    {"side": ["right"], "with": "joined", "hide": [2, 4]},
+    {"side": ["left"], "with": "joined", "hide": [3, 5]}
+  ]
+}

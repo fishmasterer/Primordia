@@ -1,0 +1,30 @@
+{
+  "kind": "cell",
+  "name": "Cistern cell",
+  "description": "A banded tank in a thick wall: it holds the most and adds hull, and it is heavy.",
+  "class": "A",
+  "mass": 66,
+  "line": "cistern_cell",
+  "gives": {"hull": 10, "energy": 6},
+  "cost": {"minecraft:copper_ingot": 20, "minecraft:iron_ingot": 12},
+  "unlock": "rank6",
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "skin": {"hull": "DDE2E4", "trim": "5C8A9A", "engine": "4E5A62", "glow": "7CE0FF"},
+  "boxes": [
+    [1.5, 1.5, 1.5, 14.5, 14, 14.5, "engine"],
+    [1, 3.0, 1, 15, 4.0, 15, "trim"],
+    [1, 5.5, 1, 15, 6.5, 15, "trim"],
+    [1, 8.0, 1, 15, 9.0, 15, "trim"],
+    [1, 10.5, 1, 15, 11.5, 15, "trim"],
+    [12.5, 0, 1, 15, 1.5, 15, "trim"],
+    [1, 0, 1, 3.5, 1.5, 15, "trim"],
+    [14.5, 3.5, 7, 15.4, 12.5, 9, "glow", {"do": "stretch", "on": "energy", "axis": "y", "from": 0.04, "to": 1}],
+    [0.6, 3.5, 7, 1.5, 12.5, 9, "glow", {"do": "stretch", "on": "energy", "axis": "y", "from": 0.04, "to": 1}],
+    [5.5, 14, 5.5, 10.5, 14.9, 10.5, "hull"]
+  ],
+  "joints": [
+    {"side": ["right"], "with": "joined", "hide": [7]},
+    {"side": ["left"], "with": "joined", "hide": [8]},
+    {"side": ["up"], "with": "joined", "hide": [9]}
+  ]
+}

@@ -150,6 +150,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_catalogue} (Catalogues.Data): the cards each player wrote down, their favourites, and the shared shelf. */
+    public static final Migrations<CompoundTag> CATALOGUE = Versioned.nbt("catalogue")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -532,7 +537,76 @@ public final class SaveFormats {
     /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps, by planet (0.31.x, P5-a). */
     public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::campsRememberByKind)
             .build();
+
+    /**
+     * P5-b: a camp keeps one memory a kind for each team, as brief G's engine does, where P5-a kept a list of events.
+     * Events of a kind are summed into one, and {@code weight} becomes {@code value}.
+     */
+    static CompoundTag campsRememberByKind(CompoundTag in) {
+        CompoundTag peoples = in.getCompound("peoples");
+        for (String planet : peoples.getAllKeys()) {
+            CompoundTag people = peoples.getCompound(planet);
+            // Nobody is uplifting a people yet.
+            if (!people.contains("uplift")) {
+                CompoundTag up = new CompoundTag();
+                up.putString("team", "");
+                up.putLong("day", -1);
+                people.put("uplift", up);
+            }
+            net.minecraft.nbt.ListTag camps = people.getList("camps", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (net.minecraft.nbt.Tag ct : camps) {
+                if (!(ct instanceof CompoundTag camp)) continue;
+                // No young counted apart, no harm, and no need yet.
+                if (!camp.contains("life")) {
+                    CompoundTag need = new CompoundTag();
+                    need.putString("kind", "NONE");
+                    need.putLong("since", 0);
+                    need.putInt("other", -1);
+                    need.putString("item", "");
+                    need.putInt("progress", 0);
+                    need.putLong("met_day", -1);
+                    need.put("paid", new net.minecraft.nbt.ListTag());
+                    CompoundTag life = new CompoundTag();
+                    life.putInt("young", 0);
+                    life.putInt("harm", 0);
+                    life.put("need", need);
+                    camp.put("life", life);
+                }
+                if (!camp.contains("teams", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
+                CompoundTag memories = camp.getCompound("teams").getCompound("memories");
+                for (String team : memories.getAllKeys()) {
+                    java.util.Map<String, CompoundTag> byKind = new java.util.LinkedHashMap<>();
+                    for (net.minecraft.nbt.Tag mt : memories.getList(team, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                        if (!(mt instanceof CompoundTag m)) continue;
+                        String kind = m.getString("kind");
+                        double value = m.contains("value") ? m.getDouble("value") : m.getInt("weight");
+                        CompoundTag into = byKind.computeIfAbsent(kind, k -> {
+                            CompoundTag t = new CompoundTag();
+                            t.putString("kind", k);
+                            t.putDouble("value", 0);
+                            t.putLong("day", 0);
+                            t.putInt("times", 1);
+                            t.putString("by", "");
+                            return t;
+                        });
+                        into.putDouble("value", into.getDouble("value") + value);
+                        into.putLong("day", Math.max(into.getLong("day"), m.getLong("day")));
+                    }
+                    net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+                    for (CompoundTag t : byKind.values()) {
+                        // Within the kind's caps, as the engine keeps it.
+                        var row = dev.primordia.core.galaxy.people.PeopleMemory.row(t.getString("kind"));
+                        t.putDouble("value", Math.max(row.min(), Math.min(row.max(), t.getDouble("value"))));
+                        if (t.getDouble("value") != 0) out.add(t);
+                    }
+                    memories.put(team, out);
+                }
+            }
+        }
+        return in;
+    }
 
     static CompoundTag planetsKeepTheirLife(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("planets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {

@@ -249,6 +249,11 @@ public final class JournalScenes {
                     step("Use it on nothing to find the Waymark.", "The planet's apex guards it.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), wild(Spot.RIGHT)),
                     step("Survey every species to calm the apex.", "Each apex answers one display.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Take the Waymark's mark.", "The apex leaves the planet's parts.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("tribes", List.of(
+                    step("Find a camp by its smoke.", "Nobody may build inside its ring.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("primordia:survey_lens", Spot.ABOVE_LEFT)),
+                    step("Give the chief food, or drop it by the fire.", "Gifts win them as far as Liked.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), wild(Spot.RIGHT)),
+                    step("Do what the chief asks.", "A need met is the best thing you can do.", you(Spot.LEFT), item("minecraft:fern", Spot.MID), wild(Spot.RIGHT)),
+                    step("Win every camp over.", "Friendly camps join you as allies.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
                     step("Take the Waymarks' marks.", "They open the Kiln on the galaxy map.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
@@ -304,6 +309,10 @@ public final class JournalScenes {
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
                     step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("catalogue", List.of(
+                    step("Go near what you want to keep.", "It gets a card by itself.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Open the Catalogue tab.", "Type to find a card.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("Share a design you made.", "Others can copy it.", you(Spot.LEFT), item("primordia:ship_plan", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("ranks", List.of(
                     step("Every badge tier adds points.", "Points make your rank.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), item("primordia:survey_lens", Spot.RIGHT)),
                     step("Rank 3 opens planet tools.", "And the Beam and Seeker.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), item("minecraft:piston", Spot.RIGHT)),

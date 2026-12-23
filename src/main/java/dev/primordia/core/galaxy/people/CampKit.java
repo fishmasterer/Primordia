@@ -40,6 +40,13 @@ public final class CampKit {
         return CampPlan.kit("planet", wall, wallAlt, roof, fence, top, under, plant, wall, under, rock);
     }
 
+    /** The small plant of the region a camp stands in (what a sick camp of another region asks for), or "" if it has none. */
+    public static String plant(PlanetRecipe planet, int x, int z) {
+        Dressing d = dressing(planet, x, z);
+        if (d != null) for (Dressing.Thing t : d.things()) if (!t.wet() && t.shape() == Dressing.Shape.COVER) return t.body();
+        return "";
+    }
+
     /** The top block of the ground where a camp stands, which its clearing is graded into. */
     public static String ground(PlanetRecipe planet, int x, int z) {
         Dressing d = dressing(planet, x, z);

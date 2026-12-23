@@ -17,7 +17,9 @@
     [15.5, 2, 3.5, 16, 12, 12.5, "engine"],
     [0, 6, 2, 0.5, 9, 14, "trim"],
     [2.5, 14, 2, 13.5, 15, 14, "trim"],
-    [16, 0.5, 4, 17, 2, 12, "engine", "ramp"]
+    [16, 0.5, 3.5, 28.5, 1.75, 12.5, "engine", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [16, 1.75, 3.5, 28.5, 2.25, 4, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}],
+    [16, 1.75, 12, 28.5, 2.25, 12.5, "trim", "ramp", {"do": "swing", "on": "ramp", "axis": "z", "at": [16, 1.75, 8], "from": -40, "to": 90, "span": [0.05, 1], "ease": true, "sided": true}]
   ],
   "joints": [
     {"side": ["back", "front", "left", "right", "up", "down"], "with": "joined", "hide": [3], "boxes": [
