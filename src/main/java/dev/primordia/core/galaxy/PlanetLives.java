@@ -42,6 +42,14 @@ public final class PlanetLives {
         return new SplittableRandom(seed ^ 0x3C6EF372FE94F82BL).nextDouble() >= DEAD;
     }
 
+    /** This share of moons has air and life; the rest are bare, as most of Spore's are. */
+    public static final double LIVING_MOONS = 0.2;
+
+    /** Whether a gas giant's moon is one of the few with air and life. One that isn't has neither, whatever {@link #alive} says of its seed. */
+    public static boolean moonLives(long seed) {
+        return alive(seed) && new SplittableRandom(seed ^ 0x1F83D9ABFB41BD6BL).nextDouble() < LIVING_MOONS / (1 - DEAD);
+    }
+
     public static List<PlanetFamily> families(Climate climate, List<String> hazards, boolean sea) {
         for (String id : hazards) {
             Hazard h = Hazard.byId(id).orElse(null);
