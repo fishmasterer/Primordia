@@ -111,7 +111,7 @@ public final class StarshipTests {
         check("no route to an unknown star", Routes.plot(g, home, far, Map.of(), reach).isEmpty());
         check("no route to where you are", Routes.plot(g, home, home, all, reach).isEmpty());
         check("the plot only stops at stars it was given", Routes.plot(g.stars().stream().filter(s -> Set.of(home.address(), far.address()).contains(s.address())).toList(),
-                home, far, all, reach).isEmpty());
+                home, far, all, reach, g.coreSpace()).isEmpty());
     }
 
     static void fighting() {

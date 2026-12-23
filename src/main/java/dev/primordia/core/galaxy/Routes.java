@@ -55,11 +55,11 @@ public final class Routes {
      * @param known what the team knows of each star; only charted and seen stars are stopped at
      */
     public static Optional<Route> plot(Galaxy g, Star from, Star to, Map<Integer, Charting.State> known, double reach) {
-        return plot(g.stars(), from, to, known, reach);
+        return plot(g.stars(), from, to, known, reach, g.coreSpace());
     }
 
     /** The same, among these stars only: a map that knows only some of the galaxy plots the route the server will. */
-    public static Optional<Route> plot(List<Star> all, Star from, Star to, Map<Integer, Charting.State> known, double reach) {
+    public static Optional<Route> plot(List<Star> all, Star from, Star to, Map<Integer, Charting.State> known, double reach, CoreSpace core) {
         if (from.address() == to.address() || reach <= 0) return Optional.empty();
         if (known.getOrDefault(to.address(), Charting.State.UNKNOWN) == Charting.State.UNKNOWN) return Optional.empty();
         Map<Integer, Star> byAddress = new HashMap<>();
@@ -90,7 +90,7 @@ public final class Routes {
             for (Star s : nodes) {
                 if (done.contains(s.address())) continue;
                 double d = at.distance(s);
-                if (d > reach || d <= 0) continue;
+                if (d > core.reach(at, s, reach) || d <= 0) continue;
                 long[] next = {atBest[0] + DriveRange.cost(d), atBest[1] + 1};
                 long[] had = best.get(s.address());
                 if (had == null || next[0] < had[0] || next[0] == had[0] && next[1] < had[1]) {

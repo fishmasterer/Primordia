@@ -94,7 +94,12 @@ public final class Deeds {
 
     /** What one of a player's badges has counted so far. */
     public static int count(ServerPlayer p, String badge) {
-        return Badges.get(badge).flatMap(b -> Data.get(p.server).peek(p.getUUID()).map(r -> r.count(b))).orElse(0);
+        return count(p.server, p.getUUID(), badge);
+    }
+
+    /** The same for someone who may not be on. */
+    static int count(MinecraftServer server, UUID player, String badge) {
+        return Badges.get(badge).flatMap(b -> Data.get(server).peek(player).map(r -> r.count(b))).orElse(0);
     }
 
     /** The most any one of a player's team (them and their town's members) has counted on a badge: for guidance a crew shares. */

@@ -41,6 +41,7 @@ import dev.primordia.core.voyage.VoidRules;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -53,14 +54,14 @@ public final class VoyageTests {
     static void firstFlights() {
         var first = dev.primordia.core.voyage.FirstFlights.State.FIRST;
         var steps = dev.primordia.core.voyage.FirstFlights.Step.values();
-        check("flight school begins with its seven marks", first.on(steps[0]) && steps[0].need == 7 && dev.primordia.core.voyage.FirstFlights.goal(first, "").orElseThrow().need() == 7);
+        check("flight school begins with its seven marks", first.on(steps[0]) && steps[0].need == 7 && dev.primordia.core.voyage.FirstFlights.goal(first, "", 1).orElseThrow().need() == 7);
         check("a step ends with the last of it, and not before", first.counted(6).on(steps[0]) && first.counted(6).done() == 6 && first.counted(6).counted(1).on(steps[1]) && first.counted(9).done() == 0);
         var s = first.withStar(12);
         int n = 0, drive = -1;
         boolean lines = true;
         while (s.at().isPresent() && n < 50) {
             if (!s.grounded() && drive < 0) drive = n;
-            var g = dev.primordia.core.voyage.FirstFlights.goal(s, "Vela").orElseThrow();
+            var g = dev.primordia.core.voyage.FirstFlights.goal(s, "Vela", 2).orElseThrow();
             lines &= !g.text().isBlank() && g.need() == s.at().get().need;
             s = s.withPlace("a|1|2").counted(s.at().get().need);
             lines &= s.place().isEmpty() && s.star() == 12;
@@ -68,7 +69,7 @@ public final class VoyageTests {
         }
         check("every step has its line, and its place is its own", lines && n == steps.length);
         check("the drive comes with the wreck", drive == dev.primordia.core.voyage.FirstFlights.Step.RUINS.ordinal());
-        check("after the last there is nothing more", s.counted(1).equals(s) && dev.primordia.core.voyage.FirstFlights.goal(s, "").isEmpty() && !s.grounded());
+        check("after the last there is nothing more", s.counted(1).equals(s) && dev.primordia.core.voyage.FirstFlights.goal(s, "", 1).isEmpty() && !s.grounded());
         boolean apart = true;
         for (int i = 0; i < 7; i++) {
             double[] a = dev.primordia.core.voyage.FirstFlights.mark(i), b = dev.primordia.core.voyage.FirstFlights.mark((i + 1) % 7);
@@ -852,15 +853,29 @@ public final class VoyageTests {
     }
 
     static void threats() {
-        int came = 0;
-        boolean same = true;
-        for (long day = 0; day < 4000; day++) {
-            var t = Threats.today(5, "town|hush", day, 0);
-            same &= t.equals(Threats.today(5, "town|hush", day, 0));
-            if (t.isPresent()) came++;
+        int[] came = new int[13];
+        boolean same = true, calm = true;
+        for (int n : new int[]{1, 2, 3, 6, 12}) {
+            Map<String, Long> founded = new java.util.HashMap<>();
+            for (int i = 0; i < n; i++) founded.put("hush#" + i, 0L);
+            long last = Long.MIN_VALUE / 2;
+            for (long day = 3; day < 8000; day++) {
+                var t = Threats.today(5, "town", day, founded, last, 1);
+                same &= t.equals(Threats.today(5, "town", day, founded, last, 1));
+                if (t.isEmpty()) continue;
+                calm &= day - last > Threats.CALM;
+                last = day;
+                came[n]++;
+            }
         }
-        check("a threat comes about one dawn in eight, and the day decides it", same && came > 350 && came < 650);
-        check("a new colony is left alone", Threats.today(5, "a", 12, 10).isEmpty() && Threats.today(5, "a", 10, 10).isEmpty());
+        check("a threat comes about one dawn in nine to a town with one colony, and the day decides it: " + came[1], same && came[1] > 780 && came[1] < 1000);
+        check("two colonies draw more, three more still: " + came[2] + ", " + came[3], came[2] > came[1] * 1.5 && came[3] > came[2] * 1.2);
+        check("six or twelve draw no more than three: a threat every three or four dawns at most: " + came[6], came[6] == came[3] && came[12] == came[3] && came[3] < 8000 / 3);
+        check("there is a calm day after each", calm);
+        check("a new colony is left alone", java.util.stream.LongStream.range(10, 13).allMatch(d -> Threats.today(5, "a", d, Map.of("x", 10L), Long.MIN_VALUE / 2, 1).isEmpty()));
+        boolean old = true;
+        for (long day = 10; day < 300; day++) old &= Threats.today(5, "a", day, Map.of("new", day - 1, "old", 0L), Long.MIN_VALUE / 2, 1).map(c -> c.colony().equals("old")).orElse(true);
+        check("a raid never falls on the new one in place of an old one", old);
         check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 2);
         check("a turret halves it and two stop it", Threats.loss(16, 1, false, 10) == 2 && Threats.loss(16, 2, false, 10) == 0 && Threats.loss(16, 2, true, 10) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);

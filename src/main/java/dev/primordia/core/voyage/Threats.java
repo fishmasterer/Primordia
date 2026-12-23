@@ -1,18 +1,24 @@
 package dev.primordia.core.voyage;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * What can go wrong at a colony (the anti-grind contract: nothing bad happens while you can't answer it). At most once
- * a day, and never while the whole team is offline, a colony may be raided or its land fall sick. With one of the team
+ * a day for a whole town, however many colonies it has, with a calm day after each, and never while the whole team is offline, a colony may be raided or its land fall sick. With one of the team
  * online who has a ship it is a fight they can go to; if nobody comes the colony's turrets settle it, and the most it
  * can cost is a quarter of the spice in the store. Pure.
  */
 public final class Threats {
     private Threats() {}
 
-    /** Dawns between threats, on average, at one colony. */
+    /** Dawns between threats, on average, for a town with one colony. */
     public static final int ONE_IN = 8;
+    /** Colonies past this many bring no more threats: a town is raided at most as often as one with this many. */
+    public static final int COUNTED = 3;
+    /** Whole days a town is left alone after a threat, or after a planet in its reach fell sick. */
+    public static final int CALM = 1;
     /** Dawns a new colony is left alone. */
     public static final int PEACE = 3;
     /** Ticks the team has to reach a colony in their system before its turrets settle it. */
@@ -30,19 +36,31 @@ public final class Threats {
         }
     }
 
-    /** What happens to a colony today, the same however often it is asked. */
-    public static Optional<Kind> today(long seed, String colony, long day, long founded) {
-        return today(seed, colony, day, founded, 1);
+    /** What comes today, and to which colony. */
+    public record Coming(String colony, Kind kind) {}
+
+    /** Whether a town is still being left alone after its last trouble. */
+    public static boolean calm(long day, long lastTrouble) {
+        return day - lastTrouble <= CALM;
     }
 
-    /** As above, with raids that many times more rarely (Pirates-B-Gone's 3); blights come as often. */
-    public static Optional<Kind> today(long seed, String colony, long day, long founded, int raidsRarer) {
-        if (day - founded < PEACE) return Optional.empty();
-        long h = SpiceRules.mix(seed ^ SpiceRules.mix(colony.hashCode() * 31L + day));
-        if (Math.floorMod(h, (long) ONE_IN) != 0) return Optional.empty();
+    /**
+     * What happens to a town's colonies today, the same however often it is asked: at most one thing, to one of them.
+     * More colonies draw more of it, up to {@link #COUNTED}, so a town that settles many worlds isn't called away all day.
+     *
+     * @param founded     the day each colony was founded, by its key; one younger than {@link #PEACE} is left alone
+     * @param lastTrouble the day of the town's last threat or sickness, or a very small number if never
+     * @param raidsRarer  raids come that many times more rarely (Pirates-B-Gone's 3); blights come as often
+     */
+    public static Optional<Coming> today(long seed, String town, long day, Map<String, Long> founded, long lastTrouble, int raidsRarer) {
+        if (calm(day, lastTrouble)) return Optional.empty();
+        List<String> open = founded.entrySet().stream().filter(e -> day - e.getValue() >= PEACE).map(Map.Entry::getKey).sorted().toList();
+        if (open.isEmpty()) return Optional.empty();
+        long h = SpiceRules.mix(seed ^ SpiceRules.mix(town.hashCode() * 31L + day));
+        if (Math.floorMod(h, (long) ONE_IN) >= Math.min(COUNTED, open.size())) return Optional.empty();
         Kind k = ((h >> 20) & 1) == 0 ? Kind.RAID : Kind.BLIGHT;
         if (k == Kind.RAID && Math.floorMod(h >> 24, (long) Math.max(1, raidsRarer)) != 0) return Optional.empty();
-        return Optional.of(k);
+        return Optional.of(new Coming(open.get((int) Math.floorMod(SpiceRules.mix(h), (long) open.size())), k));
     }
 
     /**

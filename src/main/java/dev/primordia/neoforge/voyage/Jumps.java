@@ -178,6 +178,8 @@ public final class Jumps {
         // A generated planet: its star must be in reach, and the server must have room for it. The pilot stays on the map if not.
         Optional<dev.primordia.core.galaxy.PlanetId> made = planet == null ? Optional.empty() : dev.primordia.core.galaxy.PlanetId.ofDimension(planet.dimension());
         Optional<String> not = made.isEmpty() || viaFold ? Optional.empty() : Landings.refusal(p, target);
+        // The Kiln is never one jump away: the ship must be at a star the last hop starts from.
+        if (planet != null && planet.ring() == 0 && !viaFold && !Galaxies.reaches(p, Galaxies.at(p), planet)) not = Optional.of("voyage.jump.kiln_far");
         if (not.isEmpty() && made.isPresent()) not = Optional.of(Landings.open(p.server, made.get()).refusal()).filter(s -> !s.isEmpty());
         if (not.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, not.get());

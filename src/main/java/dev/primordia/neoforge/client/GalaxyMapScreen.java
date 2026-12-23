@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.Clues;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
+import dev.primordia.core.galaxy.CoreSpace;
 import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.EmpireLand;
@@ -103,6 +104,8 @@ public class GalaxyMapScreen extends Screen {
     private record Thing(double depth, Runnable draw) {}
 
     private int fuel, tank, drive, reach;
+    /** The Gloam's space, where the drive reaches less far. */
+    private CoreSpace core = new CoreSpace(0, 0);
     private String here;
     private CompoundTag cover;
     /** What the generated planets show from orbit, by id ({@link dev.primordia.neoforge.voyage.Landings#scan}). */
@@ -198,6 +201,7 @@ public class GalaxyMapScreen extends Screen {
         design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
         radius = galaxy.getDouble("Radius");
+        core = new CoreSpace(radius * dev.primordia.core.galaxy.Galaxy.GLOAM, galaxy.getDouble("CoreReach"));
         at = galaxy.getInt("At");
         orbit = galaxy.getBoolean("Orbit");
         stars.clear();
@@ -431,6 +435,7 @@ public class GalaxyMapScreen extends Screen {
     private int cost(World w) {
         if (w.planet == null || flies() && star == at) return 0;
         if (w.read()) return orbit && at == star ? 0 : DriveRange.cost(stars.get(at).distance(stars.get(star)));
+        if (w.planet.ring() == 0) return orbit && at == star ? 0 : DriveRange.cost(stars.get(at).distance(stars.get(star)));
         return DriveRange.planetCost(PlanetRules.fuel(w.id, w.planet), stars.get(at).distance(stars.get(star)), orbit && at == star);
     }
 
@@ -448,6 +453,7 @@ public class GalaxyMapScreen extends Screen {
         if (!p.reachable()) return "closed";
         if (p.ring() == 0 && waymarks < waymarksNeeded) return "kiln_shut";
         if (p.ring() > drive) return "ring_locked";
+        if (p.ring() == 0 && at != star && !inReach(stars.get(at), stars.get(star))) return !flies() ? "kiln_far" : route().isPresent() ? null : "kiln_route";
         if (w.read() && at != star && stars.get(at).distance(stars.get(star)) > reach) return "star_far";
         if (PlanetRules.tooHeavy(p, reach, cost(w))) return "too_heavy";
         if (fuel < cost(w)) return "no_fuel";
@@ -457,13 +463,21 @@ public class GalaxyMapScreen extends Screen {
     /** Why a hop to the picked star can't happen, by the same rules the server uses; null if it can. */
     private String hopRefusal() {
         Dot from = stars.get(at), to = stars.get(star);
-        Star a = new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of());
-        Star b = new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of());
-        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, reach, fuel);
+        Star a = plain(from), b = plain(to);
+        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, core.reach(a, b, reach), fuel);
         // In space a star past reach is a route of hops, and a hop the tank can't pay the hull may: the server says which.
         if (flies() && no.filter(Charting.Refusal.OUT_OF_RANGE::equals).isPresent()) return route().isPresent() ? null : "no_route";
         if (flies() && no.filter(Charting.Refusal.NO_FUEL::equals).isPresent()) return null;
         return no.map(r -> r.name().toLowerCase(Locale.ROOT)).orElse(null);
+    }
+
+    private static Star plain(Dot d) {
+        return new Star(d.address, d.x, d.y, "", d.kind, Star.Role.NONE, -1, List.of());
+    }
+
+    /** Whether the ship hops from one star to another at once. */
+    private boolean inReach(Dot from, Dot to) {
+        return from.distance(to) <= core.reach(plain(from), plain(to), reach);
     }
 
     private long routeFor = Long.MIN_VALUE;
@@ -476,7 +490,7 @@ public class GalaxyMapScreen extends Screen {
         routeFor = key;
         route = Optional.empty();
         Dot from = stars.get(at), to = stars.get(star);
-        if (!flies() || from == null || to == null || at == star || from.distance(to) <= reach) return route;
+        if (!flies() || from == null || to == null || at == star || inReach(from, to)) return route;
         List<Star> all = new ArrayList<>();
         java.util.Map<Integer, Charting.State> known = new java.util.HashMap<>();
         for (Dot d : stars.values()) {
@@ -484,7 +498,7 @@ public class GalaxyMapScreen extends Screen {
             known.put(d.address, d.charted() ? Charting.State.CHARTED : Charting.State.SEEN);
         }
         route = Routes.plot(all, new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of()),
-                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach);
+                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach, core);
         return route;
     }
 
@@ -934,7 +948,7 @@ public class GalaxyMapScreen extends Screen {
             double close = near(d), x = space.x(s), y = space.y(s), real = sun(d) * camera.scale(s.depth());
             // A dot when far; its true size once the camera is beside it.
             double r = Math.max(d.charted() ? 1.25 : 0.85, Math.min(real, 2.6 + (real - 2.6) * close));
-            boolean inReach = from.distance(d) <= reach;
+            boolean inReach = inReach(from, d);
             double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6) * (dimmed.contains(d.address) ? 0.2 : 1);
             var pair = d.kind == Star.Kind.BINARY ? dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y) : null;
             int c = colour(pair == null ? d.kind : pair.primary()) & 0xFFFFFF;
@@ -1280,7 +1294,7 @@ public class GalaxyMapScreen extends Screen {
         if (star != at) {
             double far = stars.get(at).distance(d);
             y = wrap(g, Tidepool.tr("voyage.chart.away", Math.round(far)), x, y, w, T.muted());
-            if (far <= reach) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
+            if (inReach(stars.get(at), d)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
             else if (route().isPresent())
                 y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
         }
@@ -1330,7 +1344,9 @@ public class GalaxyMapScreen extends Screen {
                     y = wrap(g, Tidepool.tr("voyage.chart.cover", pct), x, y, w, pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);
                 }
             }
-            if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
+            if (p.ring() == 0 && !locked && at != star && route().isPresent())
+                y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
+            else if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
         }
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why." + why, p == null ? 0 : p.ring()), x, y + 3, w, WARN);
     }

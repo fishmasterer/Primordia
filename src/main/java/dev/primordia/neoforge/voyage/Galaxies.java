@@ -114,7 +114,14 @@ public final class Galaxies {
         Optional<Star> own = Landings.star(p.server, id);
         if (own.isPresent()) return orbiting(p).filter(own.get()::equals).isPresent() ? 0 : DriveRange.cost(at(p).distance(own.get()));
         Star to = galaxy(p.server).role(planet.starRole());
+        if (planet.ring() == 0) return orbiting(p).filter(to::equals).isPresent() ? 0 : DriveRange.cost(at(p).distance(to)); // the Kiln costs what the last hop does
         return DriveRange.planetCost(PlanetRules.fuel(id, planet), at(p).distance(to), orbiting(p).filter(to::equals).isPresent());
+    }
+
+    /** Whether this pilot's ship makes the hop from a star to a planet's. */
+    public static boolean reaches(ServerPlayer p, Star from, Planet planet) {
+        Star to = galaxy(p.server).role(planet.starRole());
+        return from.distance(to) <= galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p));
     }
 
     // ---- hopping and charting ---------------------------------------------------------------------------------
@@ -142,9 +149,10 @@ public final class Galaxies {
         Voyage.Data v = Voyage.Data.get(p.server);
         Optional<ShipRecord> rec = Voyage.flown(p);
         Star from = at(p), to = galaxy(p.server).star(address).orElse(null);
+        double reach = to == null ? 0 : galaxy(p.server).coreSpace().reach(from, to, Jumps.reach(p));
         Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
                 ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,
-                known(p).getOrDefault(address, Charting.State.UNKNOWN), Jumps.reach(p), rec.map(ShipRecord::fuel).orElse(0));
+                known(p).getOrDefault(address, Charting.State.UNKNOWN), reach, rec.map(ShipRecord::fuel).orElse(0));
         if (no.isEmpty() && to != null && to.role() != Star.Role.HOME && StoryFlights.grounded(p)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.flight.no_drive");
             return false;
@@ -197,6 +205,7 @@ public final class Galaxies {
                                      java.util.function.IntPredicate peoples, Map<Integer, String> sick, java.util.function.IntFunction<int[]> gone) {
         CompoundTag t = new CompoundTag();
         t.putDouble("Radius", g.radius());
+        t.putDouble("CoreReach", g.coreSpace().reach());
         t.putInt("At", at.address());
         t.putBoolean("Orbit", orbit);
         String gloam = Empires.core().map(Map.Entry::getKey).orElse("");

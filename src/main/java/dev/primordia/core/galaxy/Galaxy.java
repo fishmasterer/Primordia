@@ -49,6 +49,7 @@ public final class Galaxy {
     /** The address of each shell's first star, and after the last shell the number of stars. */
     private final List<Integer> shells;
     private final double extent;
+    private final CoreSpace coreSpace;
 
     private Galaxy(int size, double radius, List<Star> stars) {
         this(size, radius, List.copyOf(stars), null, List.of(stars.size()));
@@ -61,6 +62,7 @@ public final class Galaxy {
         this.core = core == null ? this : core;
         this.shells = List.copyOf(shells);
         grid = new StarGrid(stars);
+        coreSpace = core == null ? CoreSpace.of(stars, stars.get(0), radius * GLOAM) : core.coreSpace;
         extent = core == null ? radius : Math.max(radius, stars.stream().mapToDouble(s -> Math.hypot(s.x(), s.y())).max().orElse(radius));
     }
 
@@ -108,6 +110,9 @@ public final class Galaxy {
     public boolean gloam(Star s) {
         return s.distance(centre()) <= radius * GLOAM;
     }
+
+    /** The Gloam's space, where no ship hops far. */
+    public CoreSpace coreSpace() { return coreSpace; }
 
     /** A galaxy with this many shells of Reach round its core. */
     public static Galaxy generate(long seed, int core, int shells) {

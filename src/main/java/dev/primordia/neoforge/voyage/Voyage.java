@@ -420,6 +420,7 @@ public final class Voyage {
         boolean ship = Data.get(p.server).ship(p.getUUID()).map(r -> r.body() != null).orElse(false);
         boolean done = dev.primordia.neoforge.data.Evolution.get(p).stages().completed().contains(Stage.VOYAGE);
         return new dev.primordia.core.voyage.VoyageGuide.State(pad, ship,
+                p.getInventory().contains(s -> s.is(SURVEY_LENS.get())), Jumps.drive(p),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.PLANET_LANDED),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPECIES_SURVEYED),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED),
