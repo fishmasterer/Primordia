@@ -72,6 +72,7 @@ public final class ItemLessons {
             Map.entry("town_chest", "goods"),
             Map.entry("town_blueprint", "building"),
             Map.entry("cheer", "building"),
+            Map.entry("protest_sign", "town"),
             Map.entry("atlas", "cities"),
             Map.entry("claim_post", "cities"),
             Map.entry("signal_post", "travel"),

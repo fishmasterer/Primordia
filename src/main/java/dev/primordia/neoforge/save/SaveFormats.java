@@ -561,6 +561,35 @@ public final class SaveFormats {
     /** World data {@code primordia_towns} (TownSavedData). */
     public static final Migrations<CompoundTag> TOWNS = Versioned.nbt("towns")
             .step(0, Versioned.introduced())
+            // Version 2: town moods. Towns from before start a little happy, so none finds itself unhappy on the first load.
+            .step(1, t -> {
+                net.minecraft.nbt.ListTag moods = new net.minecraft.nbt.ListTag();
+                for (net.minecraft.nbt.Tag town : t.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    net.minecraft.nbt.Tag id = ((CompoundTag) town).get("Id");
+                    if (id == null) continue;
+                    CompoundTag m = new CompoundTag();
+                    m.put("Town", id.copy());
+                    m.putDouble("Mood", 60);
+                    for (String count : new String[] {"Angry", "Low", "Civic", "CivicCount"}) m.putInt(count, 0);
+                    m.putBoolean("Walls", false);
+                    CompoundTag timed = new CompoundTag();
+                    for (String day : new String[] {"FestivalDay", "PartyDay", "RaidDay"}) timed.putLong(day, -1);
+                    timed.putInt("FestivalStars", 0);
+                    timed.putBoolean("RaidBeaten", false);
+                    m.put("Timed", timed);
+                    CompoundTag unrest = new CompoundTag();
+                    unrest.putString("Kind", "CALM");
+                    unrest.putLong("Since", -1);
+                    unrest.putInt("Days", 0);
+                    unrest.putBoolean("Held", false);
+                    unrest.putString("Cause", "FOOD");
+                    unrest.putInt("Value", 0);
+                    m.put("Unrest", unrest);
+                    moods.add(m);
+                }
+                t.put("Moods", moods);
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */

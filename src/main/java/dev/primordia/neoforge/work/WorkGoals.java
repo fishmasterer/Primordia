@@ -187,7 +187,7 @@ public final class WorkGoals {
             if (dev.primordia.neoforge.nest.NestJobs.lives(c) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent()) ticksPerBlock = dev.primordia.core.job.DayRoutine.faster(ticksPerBlock);
             index = -1;
             target = null;
-            ticksPerBlock = (int) Math.round(ticksPerBlock / dev.primordia.neoforge.nest.NestCare.speed(c));
+            ticksPerBlock = dev.primordia.neoforge.civ.Moods.pace(c, (int) Math.round(ticksPerBlock / dev.primordia.neoforge.nest.NestCare.speed(c)));
             cooldown = ticksPerBlock;
             stuck = 0;
         }

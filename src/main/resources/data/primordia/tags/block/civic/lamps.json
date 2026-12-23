@@ -1,0 +1,12 @@
+{
+  "values": [
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "minecraft:redstone_lamp",
+    "minecraft:sea_lantern",
+    "minecraft:glowstone",
+    "minecraft:shroomlight",
+    "minecraft:end_rod",
+    "#minecraft:candles"
+  ]
+}

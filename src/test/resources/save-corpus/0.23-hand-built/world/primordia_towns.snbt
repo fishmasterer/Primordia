@@ -1,0 +1,51 @@
+{
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "temple",
+            Order: [I; 1521529777, -680965463, -1452458224, 1396605155],
+            Quarter: "NORTH_EAST",
+            Town: [I; -795490665, -1935982520, -1443936405, -545088056]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "granary",
+            Order: [I; 2046897963, 1404126318, -1691242604, -990667789],
+            Quarter: "NORTH_EAST",
+            Town: [I; -795490665, -1935982520, -1443936405, -545088056]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            Town: [I; -795490665, -1935982520, -1443936405, -545088056],
+            Wealth: 30L,
+            WealthOver: 0,
+            WealthToday: 0
+        }
+    ],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 7488395, -59, -8385223],
+            Id: [I; -795490665, -1935982520, -1443936405, -545088056],
+            Leader: [I; -394446406, 1752580732, -1951576807, -52074832],
+            Level: 0,
+            Name: "Oakmere",
+            Style: "HEARTHBOUND"
+        }
+    ],
+    Version: 2
+}

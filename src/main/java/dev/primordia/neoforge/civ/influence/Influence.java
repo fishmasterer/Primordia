@@ -69,7 +69,7 @@ public final class Influence {
         }
         int cheer = dev.primordia.core.civ.TownEffects.cheer(TownSavedData.get(server).buildings(t.id()),
                 dev.primordia.neoforge.civ.Towns.size(server, t).rings);
-        return InfluenceRules.town(done, t.level(), cheer, kindred);
+        return InfluenceRules.town(done, t.level(), cheer, kindred).withMood(dev.primordia.neoforge.civ.Moods.renown(server, t));
     }
 
     /** A town's Renown total, for the Trade route's Builder check and the ledger. */
