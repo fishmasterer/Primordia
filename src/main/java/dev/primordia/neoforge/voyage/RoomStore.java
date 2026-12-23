@@ -1,0 +1,104 @@
+package dev.primordia.neoforge.voyage;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * What a ship's rooms keep beside their blocks, saved with the plot (interiors brief R1): each player's locker, the Galley's
+ * larder, and who placed and broke what lately. Kept by plot, so it stays with the ship's inside through refits and the hangar.
+ */
+public final class RoomStore {
+    /** Slots each player has in the lockers of a ship, and in its larder. */
+    public static final int LOCKER = 18, LARDER = 9;
+    /** Changes remembered for the owner, newest last. */
+    public static final int LOG = 200;
+
+    /** One block placed or broken: by whom, what, and when (game time). */
+    public record Change(UUID who, String name, String block, boolean placed, long when) {}
+
+    final Map<UUID, NonNullList<ItemStack>> lockers = new LinkedHashMap<>();
+    final NonNullList<ItemStack> larder = NonNullList.withSize(LARDER, ItemStack.EMPTY);
+    final Deque<Change> log = new ArrayDeque<>();
+
+    /** A player's own locker slots: the same 18 in every locker of the ship. */
+    public NonNullList<ItemStack> locker(UUID who) {
+        return lockers.computeIfAbsent(who, k -> NonNullList.withSize(LOCKER, ItemStack.EMPTY));
+    }
+
+    public NonNullList<ItemStack> larder() {
+        return larder;
+    }
+
+    /** Whether any locker of the ship, or its larder, holds anything: such a ship isn't scrapped. */
+    public boolean lockersHoldAnything() {
+        return lockers.values().stream().anyMatch(l -> l.stream().anyMatch(s -> !s.isEmpty())) || larder.stream().anyMatch(s -> !s.isEmpty());
+    }
+
+    public void note(Change c) {
+        log.addLast(c);
+        while (log.size() > LOG) log.removeFirst();
+    }
+
+    public java.util.List<Change> log() {
+        return java.util.List.copyOf(log);
+    }
+
+    boolean empty() {
+        return !lockersHoldAnything() && log.isEmpty();
+    }
+
+    CompoundTag write(int plot, HolderLookup.Provider reg) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("Plot", plot);
+        ListTag ls = new ListTag();
+        lockers.forEach((who, items) -> {
+            if (items.stream().allMatch(ItemStack::isEmpty)) return;
+            CompoundTag l = new CompoundTag();
+            l.putUUID("Who", who);
+            ContainerHelper.saveAllItems(l, items, reg);
+            ls.add(l);
+        });
+        t.put("Lockers", ls);
+        CompoundTag lard = new CompoundTag();
+        ContainerHelper.saveAllItems(lard, larder, reg);
+        t.put("Larder", lard);
+        ListTag lg = new ListTag();
+        for (Change c : log) {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Who", c.who());
+            e.putString("Name", c.name());
+            e.putString("Block", c.block());
+            e.putBoolean("Placed", c.placed());
+            e.putLong("When", c.when());
+            lg.add(e);
+        }
+        t.put("Log", lg);
+        return t;
+    }
+
+    static RoomStore read(CompoundTag t, HolderLookup.Provider reg) {
+        RoomStore s = new RoomStore();
+        for (Tag x : t.getList("Lockers", Tag.TAG_COMPOUND)) {
+            CompoundTag l = (CompoundTag) x;
+            if (!l.hasUUID("Who")) continue;
+            ContainerHelper.loadAllItems(l, s.locker(l.getUUID("Who")), reg);
+        }
+        ContainerHelper.loadAllItems(t.getCompound("Larder"), s.larder, reg);
+        for (Tag x : t.getList("Log", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) x;
+            if (e.hasUUID("Who")) s.note(new Change(e.getUUID("Who"), e.getString("Name"), e.getString("Block"), e.getBoolean("Placed"), e.getLong("When")));
+        }
+        return s;
+    }
+}
