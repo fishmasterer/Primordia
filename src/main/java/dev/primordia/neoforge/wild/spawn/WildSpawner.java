@@ -74,10 +74,17 @@ public final class WildSpawner {
 
     /** One pass for a player: count, look for a column, pick a niche, place the herd. */
     public static Result pass(ServerLevel level, ServerPlayer player, long seed) {
-        SpawnerRules.Config cfg = config();
+        SpawnerRules.Config usual = config(), cfg = usual;
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet && !planet.recipe().life().homes().isEmpty())
+            cfg = usual.on(planet.recipe().character().grade(), dev.primordia.core.wild.PlanetNatives.ecology(planet.recipe()));
         if (cfg.density() <= 0) return Result.FULL;
         Random random = new Random(seed);
         Census census = census(level, player.position().x, player.position().z);
+        int space = Integer.MAX_VALUE;
+        if (cfg != usual || level instanceof dev.primordia.neoforge.worldgen.PlanetLevel) { // one planet holds only so many, however many teams are on it
+            space = SpawnerRules.planetRoom(wildOn(level), census.creatures, cfg, usual);
+            if (space <= 0) return Result.FULL;
+        }
         // Cheap early stop: if even the most generous cap is reached, skip the world lookups.
         if (census.creatures >= Math.round(cfg.hardLimit() * cfg.density())) return Result.FULL;
         int[] d = SpawnerRules.column(random);
@@ -121,12 +128,23 @@ public final class WildSpawner {
         if (!room && !cond.points().isEmpty()) return Result.FULL;
         Optional<SpawnRules.Pick> pick = SpawnRules.pick(checks, odds(), id -> census.byNiche.getOrDefault(id, 0), random);
         if (pick.isEmpty()) return Result.NOTHING_FITS;
-        spawnHerd(level, pick.get(), new BlockPos(x, pick.get().point().y(), z), random.nextLong());
+        if (space < pick.get().niche().herdMin()) return Result.FULL;
+        spawnHerd(level, pick.get(), new BlockPos(x, pick.get().point().y(), z), random.nextLong(), space);
         return Result.SPAWNED;
     }
 
     /** Places a picked herd around {@code at}, all one species, with the spawned mark. Returns the members placed. */
     public static List<CreatureEntity> spawnHerd(ServerLevel level, SpawnRules.Pick pick, BlockPos at, long seed) {
+        return spawnHerd(level, pick, at, seed, Integer.MAX_VALUE);
+    }
+
+    /** The spawner's own creatures in a whole level. */
+    public static int wildOn(ServerLevel level) {
+        return level.getEntities(Primordia.CREATURE.get(), c -> c.isAlive() && c.wildMark() != null).size();
+    }
+
+    /** @param most the most members it may have */
+    private static List<CreatureEntity> spawnHerd(ServerLevel level, SpawnRules.Pick pick, BlockPos at, long seed, int most) {
         Random random = new Random(seed);
         Niche niche = pick.niche();
         SpawnGroupData herd;
@@ -140,7 +158,7 @@ public final class WildSpawner {
         }
         long herdId = seed == 0 ? 1 : seed;
         List<CreatureEntity> out = new ArrayList<>();
-        for (int i = 0; i < pick.herd(); i++) {
+        for (int i = 0; i < Math.min(most, pick.herd()); i++) {
             BlockPos pos = i == 0 ? at : near(level, at, niche.context(), random);
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) break;
@@ -235,7 +253,7 @@ public final class WildSpawner {
     }
 
     /**
-     * Why a creature is never removed right now, or null. What is never removed: anything owned, herd-nest and nest-kept members, giants and apexes, anything named,
+     * Why a creature is never removed right now, or null. What is never removed: anything owned, herd-nest and nest-kept members, giants and apexes, anything brought from another world by ship, anything named,
      * ridden or leashed, anything in a fight, downed or mid-Impress, and a creature someone interacted with lately.
      * Spawner alphas rotate with their herd, so herds don't leave a permanent alpha behind.
      */
@@ -244,6 +262,7 @@ public final class WildSpawner {
         if (c.isTame() || c.groupOwner().isPresent()) return "owned";
         if (c.homeNest() != null || c.keptAt() != null) return "nest";
         if (c.isGiant() || c.isApex()) return "giant or apex";
+        if (c.getPersistentData().contains(dev.primordia.neoforge.voyage.Sanctuaries.TAG)) return "brought";
         if (c.isPersistenceRequired() && !c.isAlpha()) return "named"; // a name tag; alphas rotate with their herd
         if (c.isPassenger() || c.isVehicle() || c.isLeashed()) return "ridden or leashed";
         if (c.isDowned()) return "downed";

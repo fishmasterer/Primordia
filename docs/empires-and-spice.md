@@ -27,6 +27,17 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
   quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
 - A colony's route can only be set to a post that buys its spice.
+- **Spice trades through the hold, as in Spore** (interiors brief R1; the decomp's `SPSpaceTrading.cpp` checks the ship's
+  cargo on every trade). A post buys spice only out of the hold of the trader's ship, and what it sells goes into that hold
+  (`Cargo`): the ship they ride or stand inside, else their own that is out within 64 blocks in the same world. A friend
+  flying the owner's ship trades from that ship's hold. A purchase that won't fit is refused ("No room in the hold") and no
+  credits move; each stack is held to the game's own 64. With no ship near, the screen's rows say "Bring your ship".
+  Gifts of spice and jobs that ask for spice take it from the hold too. Collecting at the Outpost block fills the hold of
+  a ship near by, and the rest goes to pockets, since carrying is not selling. Spice can still be carried in pockets, to
+  load and unload by hand; it just isn't sold from there.
+- Spice, job freight and relics are **ship goods** (the item tag `primordia:ship_goods`). Inside a ship, any container but
+  the ship's own hold hands them back as it is closed: to the player's pockets, then the hold, then by the door. So no room
+  of chests stands in for holds.
 - The first sale of each spice pays 40 DNA. Later sales pay credits only.
 
 ## Credits
@@ -142,6 +153,7 @@ Where each kind is fired today:
 | `compliment`, `insult` | new choices on the Diplomacy topic, once a day each |
 | `spoke`, `visit` | the first dealing in a day: a hail (answered or made), or a landing at their post |
 | `ignored_hail` | a call of theirs that lapses unanswered (not a greeting) |
+| `sanctuary` | the town's sanctuary planet reached 5, 10 or 20 species, once each; Wardens feel it most, then Scholars |
 | `gift`, `rare_gift`, `trade_done` | a gift of spice (sized by its worth), a rare one, a lot bought or sold |
 | `job_done` | a job handed in, sized by its standing |
 | `embassy` | each dawn while the embassy stands and you are not at war (max 20) |
@@ -219,8 +231,7 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
 chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job never expires and is replaced only when
-it is done. Your home town offers three too, from the galaxy map at your home star. Raising a world, healing its
-wildlife and escorting a ship are written and off (`Kind.live`) until those are in the game.
+it is done. Your home town offers three too, from the galaxy map at your home star.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
 empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
@@ -256,6 +267,53 @@ the job count, so two towns get different hunts and asking again draws nothing n
 space. Clues are made on the server; the map dims stars only from what the team's map already holds (a seen star's
 place, a charted star's kind). Nothing happens while the town is offline: there is no timer. Settings: `clueHunts`
 (offer hunts at all) and `clueHelp` (off: no dimming, only the words).
+
+Empires (not your town) also ask for four more:
+
+| Job | Offered when | Done when | Pays |
+| --- | --- | --- | --- |
+| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 40, +8 |
+| Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 24, +7 |
+| Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
+| Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
+
+Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
+off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
+of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
+
+**Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disaster
+mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
+its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
+sick there already, and never within 3 days of the last. Colony worlds can fall sick too, but only for a town with a
+colony there, so no town's colony is put at stake by another's roll. A sanctuary (`docs/young-worlds.md`) never falls sick. Every town with a colony there is told, any of
+them may cure it, and a day counts only once someone of each has been online. Their blights are separate
+(`docs/colonies.md`). One species is ill, and the town hears of it (brief H makes this an incoming call from whoever
+holds the star). While anyone is on that planet its sick creatures come out in herds of 2 to 4 a short walk away, every
+30 seconds while fewer are out than are left to destroy, named Sick, slowed and coughing green. They are never saved:
+one 96 blocks from everyone, or saved with its chunk, goes, and more come out, at most 15 a sickness in all
+(`Case.mustered`). Killed, one drops nothing and pays no DNA or experience; the galaxy map marks the star.
+
+Destroy 6 with the ship's weapons (a kill credited to a player, or to the pilot of the ship that fired). One taken up in
+the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys it 40 DNA and 24 credits; the empire that holds
+the star remembers a `job_done` of size 6, and does the town's Cure jobs there. The town has 4 days, and a day counts only if
+someone of the town was online for it. If its people kill more than 4 healthy wild creatures on that planet meanwhile,
+or the days run out, it fails: the species is gone from that planet (`Data.gone`: it leaves `PlanetLife.species` and
+never spawns there again, and the loaded ones go, until a player sets one down there from a ship: then it lives
+there again, as Spore lets you restock a planet), the empire holding the star remembers a `species_ended` (Spore's extinction event), open Cure jobs fail
+with word, and if it is a colony world the planet drops a level (`Climates.dropLevel`: the climate falls back
+with it, and the devices can raise it again). The game test server never rolls a sickness by itself.
+
+| Spore | Primordia | Difference, and why |
+| --- | --- | --- |
+| A planet in your empire's space gets an eco-disaster; you get a call | a planet in your town's reach falls sick; you get the news (a call after brief H) | none to speak of |
+| Kill the infected creatures with weapons, a set number | destroy 6 sick creatures with ship weapons | none |
+| Abducting one counts | the Lift beam counts, and the creature dies in the beam | none |
+| Killing too many healthy ones fails | more than 4 healthy wild kills by the town fails | only the town's own kills count, so a stranger can't fail it for you |
+| A time limit | 4 days, counted only on days the town is online | so nobody loses a planet while asleep or away |
+| Failing loses the species from the planet | the same | none |
+| Failing costs standing with the empire | a `species_ended` memory with whoever holds the star | none |
+| Failing on your colony costs a level | the planet drops a level | none |
+| Any planet in your space | any planet with life in reach, but only for a town with someone online | fair for many towns on one server |
 
 ### Empires with minds (brief I)
 
@@ -403,7 +461,7 @@ hail before can still be done, by the same acts and the same server checks; the 
 - It gives the town the **Kindling**: a belt tool every member may then fit, with 42 charges for the town, never
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
-  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: both gauges to 50 and every row of life counted, so it
+  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
   holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.

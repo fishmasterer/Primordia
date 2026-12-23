@@ -50,7 +50,8 @@ public final class NicheSpecies {
         if (!planet.life().homes().isEmpty()) {
             int region = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome);
             String biomeId = SpawnProbe.biomeId(biome);
-            return CACHE.computeIfAbsent(planet.seed() + "/" + biomeId + "/" + region + planet.life().homes() + planet.gravity(), k ->
+            return CACHE.computeIfAbsent(planet.seed() + "/" + biomeId + "/" + region + planet.life().homes() + planet.gravity()
+                    + "/" + planet.character().grade() + dev.primordia.core.wild.PlanetNatives.ecology(planet), k ->
                     Habitats.resolve(biomeId, SpawnProbe.biomeTags(biome)).withNiches(dev.primordia.core.wild.PlanetNatives.niches(planet, region)));
         }
         var all = resolve(planet.seed(), biome);

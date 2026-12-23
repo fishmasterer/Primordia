@@ -542,7 +542,7 @@ public final class GalaxyTests {
                 && PlanetLives.families(Climate.MILD, List.of(), true).contains(PlanetFamily.ABYSSAL));
     }
 
-    /** Every region of a living planet has a plant eater and a hunter, a sea has a swimmer, and gravity picks their bodies. */
+    /** Every region of a living planet that is neither poor nor odd has a plant eater and a hunter ({@code PlanetLifeTests} has the rest), a sea has a swimmer, and gravity picks their bodies. */
     private static void natives() {
         boolean fed = true, told = true, apart = true, tinted = true, bodies = true;
         int several = 0, alive = 0;
@@ -556,7 +556,9 @@ public final class GalaxyTests {
             var all = PlanetNatives.of(r);
             told &= all.size() == r.life().species() && all.equals(PlanetNatives.of(r)) && (r.sea() || !r.life().homes().contains(PlanetNatives.SEA)) && r.life().homes().get(0) >= 0;
             if (r.life().homes().stream().filter(h -> h >= 0).count() > 1) several++;
-            for (int region = 0; region <= r.script().regions().size(); region++) {
+            boolean usual = r.character().grade() != dev.primordia.core.galaxy.PlanetCharacter.Grade.POOR && Set.of(dev.primordia.core.galaxy.PlanetCharacter.Ecology.PLAIN,
+                    dev.primordia.core.galaxy.PlanetCharacter.Ecology.NIGHT).contains(PlanetNatives.ecology(r));
+            for (int region = 0; usual && region <= r.script().regions().size(); region++) {
                 var here = PlanetNatives.on(r, region);
                 fed &= here.stream().anyMatch(n -> n.role() == PlanetNatives.Role.PREY) && here.stream().anyMatch(n -> n.role() == PlanetNatives.Role.HUNTER);
             }

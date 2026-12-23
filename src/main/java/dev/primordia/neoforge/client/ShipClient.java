@@ -308,7 +308,6 @@ public final class ShipClient {
                 WalkClient.drawPlan(s, pose, buffers);
             }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
-            if (s.work() == null && !HelmClient.inside(s)) ShipFeel.cone(s, now, pose, buffers);
             now = ShipAnim.Moment.STILL;
             pose.popPose();
             // One of the two draws the gangway between them.
@@ -475,22 +474,7 @@ public final class ShipClient {
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }
-            if (flames != null && Minecraft.getInstance().renderBuffers() != null) {
-                VertexConsumer fire = Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(RenderType.entityTranslucentEmissive(modules()));
-                for (ShipMesh.Face f : flames) {
-                    float b = at.bright(f.motions());
-                    if (b < 0.02f) continue;
-                    int argb = (int) (255 * Math.min(1, b)) << 24 | 0xFFFFFF;
-                    float[][] uv = {{f.u(), f.v()}, {f.u() + f.w(), f.v()}, {f.u() + f.w(), f.v() + f.h()}, {f.u(), f.v() + f.h()}};
-                    float[] fn = normal(f.side());
-                    for (int k = 0; k < 4; k++) {
-                        System.arraycopy(f.corners()[k], 0, c, 0, 3);
-                        at.place(f.motions(), c);
-                        fire.addVertex(last, c[0] / 16f, c[1] / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
-                                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(last, fn[0], fn[1], fn[2]);
-                    }
-                }
-            }
+            if (flames != null && Minecraft.getInstance().renderBuffers() != null) ShipPlumes.draw(flames, at, last.pose());
         }
 
         /** A colour at this share of its brightness, never quite out: an unlit lamp still shows its glass. */

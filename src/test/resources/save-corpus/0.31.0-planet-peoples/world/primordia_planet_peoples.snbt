@@ -1,0 +1,116 @@
+{
+    DataVersion: 1,
+    peoples: {
+        "primordia:galaxy/12/1": {
+            bonds: [
+                {
+                    a: 0,
+                    b: 1,
+                    tie: "FEUD"
+                },
+                {
+                    a: 0,
+                    b: 2,
+                    tie: "FRIENDS"
+                },
+                {
+                    a: 1,
+                    b: 2,
+                    tie: "WARY"
+                }
+            ],
+            camps: [
+                {
+                    built: 1b,
+                    chief_down_until: 0L,
+                    food: 22,
+                    huts: 5,
+                    hungry: 0,
+                    index: 0,
+                    name: "Oruvi",
+                    population: 11,
+                    room: 12,
+                    teams: {
+                        lifted: [
+                            "6f1e2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b"
+                        ],
+                        memories: {
+                            "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a": [
+                                {
+                                    day: 39L,
+                                    kind: "from_sky",
+                                    weight: 10
+                                },
+                                {
+                                    day: 40L,
+                                    kind: "stole_one",
+                                    weight: -20
+                                }
+                            ]
+                        },
+                        met: {
+                            "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a": "AWE"
+                        },
+                        seen: [
+                            "town:0b6c1b0e-6a52-4d2f-9a51-3f2c1d0e9b8a"
+                        ]
+                    },
+                    tools: 1,
+                    trait: "CURIOUS",
+                    turn: 2,
+                    x: 240,
+                    z: -180
+                },
+                {
+                    built: 0b,
+                    chief_down_until: 41L,
+                    food: 4,
+                    huts: 5,
+                    hungry: 1,
+                    index: 1,
+                    name: "Telka",
+                    population: 3,
+                    room: 9,
+                    teams: {
+                        lifted: [],
+                        memories: {},
+                        met: {},
+                        seen: []
+                    },
+                    tools: 1,
+                    trait: "WARLIKE",
+                    turn: 0,
+                    x: 520,
+                    z: 30
+                },
+                {
+                    built: 0b,
+                    chief_down_until: 0L,
+                    food: 14,
+                    huts: 5,
+                    hungry: 0,
+                    index: 2,
+                    name: "Ammo",
+                    population: 7,
+                    room: 7,
+                    teams: {
+                        lifted: [],
+                        memories: {},
+                        met: {
+                            "player:3a1d5c7e-2b4f-4a6c-8e0d-1f3b5d7f9a2c": "SPEARS"
+                        },
+                        seen: []
+                    },
+                    tools: 1,
+                    trait: "STUBBORN",
+                    turn: 3,
+                    x: 60,
+                    z: 410
+                }
+            ],
+            day: 40L,
+            planet: "primordia:galaxy/12/1",
+            seed: -4417281937465521L
+        }
+    }
+}

@@ -154,9 +154,13 @@ public final class Sculpting {
         return level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().defaultFluid() : Blocks.AIR.defaultBlockState();
     }
 
-    /** The y of the sea's top block, or {@link Sculpt#NONE} on a world without a sea. */
-    static int seaTop(ServerLevel level) {
-        return seaOf(level).isAir() ? Sculpt.NONE : level.getChunkSource().getGenerator().getSeaLevel() - 1; // Level.getSeaLevel is 63 on every world
+    /** The y of the sea's top block at a column, or {@link Sculpt#NONE} on a world without a sea. */
+    static int seaTop(ServerLevel level, int x, int z) {
+        return seaOf(level).isAir() ? Sculpt.NONE : dev.primordia.neoforge.worldgen.Seas.level(level.getChunkSource().getGenerator(), x, z) - 1; // Level.getSeaLevel is 63 on every world
+    }
+
+    public static int forTestsSeaTop(ServerLevel level, int x, int z) {
+        return seaTop(level, x, z);
     }
 
     private static BlockState stoneOf(ServerLevel level) {
@@ -185,7 +189,6 @@ public final class Sculpting {
         final boolean planet;
         final Set<Block> own;
         final BlockState stone, sea;
-        final int seaTop;
         private final List<Off> off = new ArrayList<>();
         private final List<Outpost> ownColonies = new ArrayList<>();
         /** Whose land each chunk is, and what the world built there. */
@@ -206,7 +209,6 @@ public final class Sculpting {
             own = level instanceof PlanetLevel made ? made.ownGround() : Set.of();
             stone = stoneOf(level);
             sea = seaOf(level);
-            seaTop = Sculpting.seaTop(level);
             String dim = Planets.dim(level);
             if (planet) {
                 String id = here.get().getKey();
@@ -450,7 +452,7 @@ public final class Sculpting {
             if (y == Sculpt.NONE) return 0;
             int to = y + at[2];
             // Ground that goes under the sea's height lets the sea in, and ground that rises pushes it out.
-            int water = s.scene.seaTop != Sculpt.NONE && to < s.scene.seaTop && to < y ? s.scene.seaTop : Sculpt.NONE;
+            int seaTop = seaTop(level, at[0], at[1]), water = seaTop != Sculpt.NONE && to < seaTop && to < y ? seaTop : Sculpt.NONE;
             Refusal no = refusal(s.scene, chunk, at[0], at[1], y, to, water);
             if (no != null) {
                 s.no = worse(s.no, no);
@@ -518,7 +520,7 @@ public final class Sculpting {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.river.dry");
             return false;
         }
-        Sculpt.River river = Sculpt.river(a.getX(), a.getZ(), here.getX(), here.getZ(), Sculpt.riverHalf(Deeds.rank(p)), seaTop(level), (x, z) -> ground(level, x, z));
+        Sculpt.River river = Sculpt.river(a.getX(), a.getZ(), here.getX(), here.getZ(), Sculpt.riverHalf(Deeds.rank(p)), seaTop(level, a.getX(), a.getZ()), (x, z) -> ground(level, x, z));
         if (river.no().isPresent()) {
             String key = switch (river.no().get()) {
                 case SHORT -> "voyage.river.short";
@@ -552,9 +554,10 @@ public final class Sculpting {
 
     /** Sets or clears the first point, and shows it to the crew. */
     private static void from(ShipEntity ship, @Nullable BlockPos at) {
+        int sea = at == null ? Sculpt.NONE : seaTop((ServerLevel) ship.level(), at.getX(), at.getZ());
         ship.belt.ground.from = at;
         for (var e : ship.getPassengers())
-            if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.RiverFrom(at != null, at == null ? 0 : at.getX(), at == null ? 0 : at.getZ(), seaTop((ServerLevel) ship.level())));
+            if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.RiverFrom(at != null, at == null ? 0 : at.getX(), at == null ? 0 : at.getZ(), sea));
     }
 
     /** Every tick of a ship: the river it is digging goes on, whichever tool is in hand. */

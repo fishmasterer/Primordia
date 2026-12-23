@@ -56,10 +56,10 @@ public final class ColonyDesk {
     }
 
     static void open(ServerPlayer p, Outpost o) {
-        Net.send(p, new Show(screen(p.server, Outposts.current(p.server, o))));
+        Net.send(p, new Show(screen(p, Outposts.current(p.server, o))));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home, {@code tint} colours the sky and water. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -74,6 +74,12 @@ public final class ColonyDesk {
             case "tint" -> {
                 if (!Tinting.choose(p, o, arg)) return false;
             }
+            case "sanctuary" -> {
+                if (!Sanctuaries.declare(p, o)) return false;
+            }
+            case "sanctuary_end" -> {
+                if (!Sanctuaries.end(p, o)) return false;
+            }
             case "home" -> {
                 return Outposts.home(p);
             }
@@ -85,7 +91,14 @@ public final class ColonyDesk {
         return true;
     }
 
-    /** Everything the screen shows. */
+    /** Everything the screen shows this player. */
+    public static CompoundTag screen(ServerPlayer p, Outpost o) {
+        CompoundTag t = screen(p.server, o);
+        Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
+        return t;
+    }
+
+    /** What it shows any of the town. */
     public static CompoundTag screen(MinecraftServer server, Outpost o) {
         CompoundTag t = new CompoundTag();
         Climates.World w = Climates.world(server, o.planet());
@@ -93,7 +106,9 @@ public final class ColonyDesk {
         t.putLong("Pos", Outposts.pos(o).asLong());
         t.putString("Planet", Climates.name(o.planet()));
         t.putInt("Level", stage.ordinal());
-        t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat()});
+        t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.water()});
+        t.putIntArray("Marked", w.marks.last());
+        t.putBoolean("Flooded", Climates.flooded(server, o));
         t.putInt("ClimateLevel", w.climate.level());
         t.putInt("Unfilled", w.climate.unfilled());
         t.putInt("Rooted", w.climate.rooted());
@@ -120,7 +135,7 @@ public final class ColonyDesk {
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
         t.putInt("Cheer", ColonyRules.cheer(o));
-        t.putInt("Lots", ColonyRules.made(o, stage));
+        t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));

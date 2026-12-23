@@ -23,6 +23,13 @@ final class DryFeet {
         return boss.isInWater() && boss.rush().swims() && !c.has(Abilities.SWIM) && !c.isAmphibious();
     }
 
+    /** Whether {@code c} is in the water and on its way out of it. Packmates let it by: one swimming at the edge would hold it in for seconds. */
+    static boolean climbsOut(CreatureEntity c) {
+        if (!c.isTame() || !c.isInWater()) return false;
+        CreatureEntity boss = c.packFight().placeBoss();
+        return boss != null && keeps(c, boss);
+    }
+
     /** The dry spot to stand on for someone who would like to be at {@code to}; null to stay where it is. */
     static Vec3 near(CreatureEntity c, Vec3 to) {
         List<CreatureEntity> pack = c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(REACH * 2, 4, REACH * 2),

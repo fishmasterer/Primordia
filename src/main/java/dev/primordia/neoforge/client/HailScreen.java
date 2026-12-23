@@ -703,7 +703,15 @@ public class HailScreen extends Screen {
         if (j == null) return "";
         String name = j.kind() == EmpireJob.Kind.DELIVER ? Spice.byId(j.target()).map(HailScreen::spiceName).orElse(j.target()) : t.getString("Name");
         if (j.kind().hunt()) return Tidepool.tr("voyage.job." + j.kind().id, j.clues().size(), name);
-        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name);
+        if (j.kind() == EmpireJob.Kind.BRING) { // a plant or spice is named here, in the player's language
+            String[] parts = j.target().split("\\|", -1);
+            if (parts.length > 1 && parts[0].equals("spice")) name = Spice.byId(parts[1]).map(HailScreen::spiceName).orElse(name);
+            else if (parts.length > 1 && parts[0].equals("plant")) {
+                var id = net.minecraft.resources.ResourceLocation.tryParse(parts[1]);
+                if (id != null) name = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription().getString();
+            }
+        }
+        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name, t.getString("Where"));
     }
 
     @Override
@@ -1027,17 +1035,19 @@ public class HailScreen extends Screen {
         g.drawString(font, Tidepool.tr("voyage.envoy.col_pays", SpiceRules.LOT), x + 140, y, T.muted(), false);
         y += 10;
         String own = data.getString("Native"), craved = data.getString("Craves");
+        // Spice trades through the ship's hold, as in Spore: with no ship near, the rows say so and nothing else changes.
+        boolean near = !data.contains("HoldNear") || data.getBoolean("HoldNear");
         for (Row r : rows()) {
             if (r.spice.id.equals(picked)) g.fill(x, y, x + w - (r.spice.id.equals(own) ? 64 : 0), y + ROW - 1, 0x40F2C14E);
             g.fill(x + 2, y + 2, x + 10, y + 10, 0xFF12263E);
             g.fill(x + 3, y + 3, x + 9, y + 9, 0xFF000000 | r.spice.colour);
             g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
-            g.drawString(font, String.valueOf(r.held), x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
+            g.drawString(font, near ? String.valueOf(r.held) : "—", x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
             g.drawString(font, r.pays == 0 ? "—" : r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr(data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, T.muted(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, near ? T.muted() : WARN, false);
     }
 
     private void diplomacy(GuiGraphics g, int x, int w) {

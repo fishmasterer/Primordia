@@ -283,7 +283,7 @@ public final class JournalScenes {
                     step("Press [key:inside] to get up.", "Walk about the ship in flight.", you(Spot.LEFT), key("inside", Spot.ABOVE_LEFT), item("minecraft:chest", Spot.RIGHT)))),
             new Scene("planet_tools", List.of(
                     step("Fit a planet tool to the belt.", "From rank 3.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:piston", Spot.MID), item("primordia:moonsalt", Spot.RIGHT)),
-                    step("Push the air or the heat.", "Once a day for each.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), item("minecraft:grass_block", Spot.RIGHT)),
+                    step("Push air, heat or water.", "Once a day for each.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Shape the ground below.", "Scroll for raise, lower, level, smooth.", you(Spot.LEFT), item("minecraft:piston", Spot.ABOVE_MID), item("minecraft:dirt", Spot.RIGHT)),
                     step("Dig a river line.", "Use it at each end.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.MID), item("minecraft:sand", Spot.RIGHT)))),
             new Scene("hailing", List.of(
@@ -353,9 +353,14 @@ public final class JournalScenes {
                     step("Park your ship to carry more.", "It charges there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand climate devices by your colony.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:air_pump", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
-                    step("Air and heat move every dawn.", "Bring both close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
+                    step("The gauges move every dawn.", "Bring all three close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("sickness", List.of(
+                    step("A planet falls sick.", "The map marks its star.", wild(Spot.LEFT), item("minecraft:slime_ball", Spot.ABOVE_LEFT), item("minecraft:compass", Spot.RIGHT)),
+                    step("Find the sick herds.", "They cough green.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:slime_ball", Spot.ABOVE_MID)),
+                    step("Destroy 6 with the ship's weapons.", "The Lift beam counts too.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:fire_charge", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Cured, it pays.", "Run out of days and the species is gone.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
             new Scene("empires", List.of(
                     step("Your outpost gathers spice.", "Collect it at the Outpost block.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("primordia:moonsalt", Spot.ABOVE_RIGHT)),
                     step("Sell it at a Trade Post.", "By the lot of 4, for [money].", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("primordia:trade_tally", Spot.RIGHT)),

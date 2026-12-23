@@ -37,16 +37,15 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 
 /**
- * Speed you can feel (parts-and-flight.md 5b), drawn on each player's own game from what every ship already sends: puffs from
- * the small jets, the ground kicked up below, vapour off the wing tips, streaks of wind past the glass, a pale cone at the nose
- * at top speed, a wider view, a shake on a boost, and in the Deep the stars bunched ahead and drawn into lines
+ * Speed you can feel (parts-and-flight.md 5b), drawn on each player's own game from what every ship already sends: the
+ * ground kicked up below, vapour off the wing tips, streaks of wind past the glass, a wider view, a shake on a boost, and in the Deep the stars bunched ahead and drawn into lines
  * ({@link DeepSky}). The server sends nothing for any of it. Each part has a client setting.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class ShipFeel {
     private ShipFeel() {}
 
-    /** Ships further off than this, in blocks, make no puffs or dust. */
+    /** Ships further off than this, in blocks, kick up no dust. */
     private static final double NEAR = 96;
 
     static boolean flames() {
@@ -133,44 +132,12 @@ public final class ShipFeel {
         RandomSource r = mc.level.random;
         for (Entity en : mc.level.entitiesForRendering()) {
             if (!(en instanceof ShipEntity s) || s.work() != null || s.distanceToSqr(mc.player) > NEAR * NEAR) continue;
-            jets(mc, s, r);
             if (wind() && !Deep.is(s.level())) {
                 wash(mc, s, r);
                 vapour(mc, s, r);
             }
         }
         ShipSounds.tick(mc, me);
-    }
-
-    // ---- the small jets ---------------------------------------------------------------------------------------
-
-    /** Puffs from the jets on the side away from where the ship is pushed: a slide, a climb, a brake or a hard turn. */
-    private static void jets(Minecraft mc, ShipEntity s, RandomSource r) {
-        if (s.getControllingPassenger() == null || s.onGround()) return;
-        var jets = s.model().jets();
-        if (jets.size() < 8) return;
-        double[] p = s.pushed();
-        double turn = s.anim.at(1).get(ShipAnim.On.TURN);
-        boolean[] fire = new boolean[8];
-        double kick = 0.012;
-        if (p[0] > kick) fire[2] = fire[3] = true;
-        if (p[0] < -kick) fire[0] = fire[1] = true;
-        if (p[1] > kick) fire[4] = fire[5] = true;
-        if (p[2] < -kick * 1.5) fire[6] = fire[7] = true;
-        if (turn > 0.5 && r.nextInt(3) == 0) fire[2] = fire[1] = true;
-        if (turn < -0.5 && r.nextInt(3) == 0) fire[0] = fire[3] = true;
-        Vec3 v = s.position().subtract(s.xo, s.yo, s.zo);
-        for (int i = 0; i < 8; i++) {
-            if (!fire[i]) continue;
-            ShipMesh.Jet j = jets.get(i);
-            double[] at = {j.at()[0], j.at()[1], j.at()[2]};
-            Vec3 from = HelmClient.onShip(s, at, 1);
-            Vec3 out = HelmClient.onShip(s, new double[]{at[0] + j.way()[0], at[1] + j.way()[1], at[2] + j.way()[2]}, 1).subtract(from);
-            for (int k = 0; k < 2; k++) {
-                Vec3 go = v.add(out.scale(0.18 + r.nextDouble() * 0.08)).add(r.nextGaussian() * 0.02, r.nextGaussian() * 0.02, r.nextGaussian() * 0.02);
-                mc.level.addParticle(ParticleTypes.WHITE_SMOKE, from.x, from.y, from.z, go.x, go.y, go.z);
-            }
-        }
     }
 
     // ---- what the ship kicks up -------------------------------------------------------------------------------
@@ -281,32 +248,6 @@ public final class ShipFeel {
         }
         pose.popPose();
         buffers.endBatch(RenderType.lightning());
-    }
-
-    // ---- the cone at the nose ---------------------------------------------------------------------------------
-
-    /** At top speed and on a boost, in air, a pale cone flickers round the nose. Drawn in the ship's own frame. */
-    static void cone(ShipEntity s, ShipAnim.Moment m, PoseStack pose, MultiBufferSource buffers) {
-        if (!wind() || m.isStill() || Deep.is(s.level())) return;
-        double k = Mth.clamp((m.get(ShipAnim.On.SPEED) - 0.9) / 0.1, 0, 1) * 0.6 + m.get(ShipAnim.On.BOOST) * 0.6;
-        if (k < 0.05) return;
-        ShipMesh.Frame f = s.model().frame();
-        double t = m.time();
-        float flick = (float) (0.7 + 0.2 * Math.sin(t * 2.1) + 0.1 * Math.sin(t * 5.3));
-        int alpha = (int) (255 * Math.min(1, k) * 0.22 * flick);
-        if (alpha <= 2) return;
-        float r = (float) (Math.max(f.hw(), f.high() / 2) * 1.05), y = (float) (f.high() / 2), z0 = (float) (f.hl() - 0.6), z1 = (float) (f.hl() + 1.5 + 2.5 * k);
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
-        Matrix4f mat = pose.last().pose();
-        int edge = 0x00C8E6FF, tip = alpha << 24 | 0xDDEEFF;
-        int n = 14;
-        for (int i = 0; i < n; i++) {
-            double a0 = i * Math.PI * 2 / n, a1 = (i + 1) * Math.PI * 2 / n;
-            vc.addVertex(mat, (float) Math.cos(a0) * r, y + (float) Math.sin(a0) * r, z0).setColor(edge);
-            vc.addVertex(mat, (float) Math.cos(a1) * r, y + (float) Math.sin(a1) * r, z0).setColor(edge);
-            vc.addVertex(mat, 0, y, z1).setColor(tip);
-            vc.addVertex(mat, 0, y, z1).setColor(tip);
-        }
     }
 
     // ---- the view ---------------------------------------------------------------------------------------------

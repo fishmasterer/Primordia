@@ -62,8 +62,9 @@ public final class EmpireGameTests {
                 .filter(r -> r.id().startsWith(EmpireGen.ID) && !r.empire().temperament().fights()).skip(skip).findFirst().orElseThrow();
     }
 
+    /** Spice, loaded into the hold of the player's ship: it trades from there, as in Spore. */
     private static void give(ServerPlayer p, Item item, int n) {
-        for (; n > 0; n -= 64) p.getInventory().add(new ItemStack(item, Math.min(64, n)));
+        TestCargo.load(p, item, n);
     }
 
     /** Sets how a town and an empire stand, with nothing changed today. */
@@ -263,7 +264,7 @@ public final class EmpireGameTests {
                 int m = meter(p, town, id), had = Money.balance(p);
                 helper.assertTrue(Empires.act(p, place, "job", "0", false), "Handed in: " + f);
                 helper.assertTrue(Money.balance(p) == had + pay && p.getInventory().countItem(Items.EMERALD) == 0 && meter(p, town, id) == m + f.standing(), "Paid " + pay + " and thought better of");
-                if (f.kind() == EmpireJob.Kind.DELIVER) helper.assertTrue(p.getInventory().countItem(Empires.item(Spice.byId(f.target()).orElseThrow())) == 0, "The spice is handed over");
+                if (f.kind() == EmpireJob.Kind.DELIVER) helper.assertTrue(TestCargo.held(p, Empires.item(Spice.byId(f.target()).orElseThrow())) == 0, "The spice is handed over");
             }
             var open = Jobs.forTestsOpen(server, town.id(), id);
             helper.assertTrue(open.size() == EmpireJob.OPEN && open.stream().allMatch(j -> j.kind().live), "Then three jobs, none of a kind that can't be done yet: " + open);

@@ -3,7 +3,7 @@
   "name": "Choir ward shield",
   "maker": "choir",
   "base": "ward_shield",
-  "description": "A Ward shield that takes 58 in 100 off every hit, and wants 3 power.",
+  "description": "A Ward shield whose pool holds 58 in 100 of the hull, and wants 3 power.",
   "class": "A",
   "mass": 6,
   "power": 3,

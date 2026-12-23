@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.voyage.PlanetTint;
+import dev.primordia.core.voyage.Sanctuary;
 import dev.primordia.neoforge.client.editor.ValueSlider;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.ColonyRules;
@@ -26,17 +27,22 @@ import java.util.List;
 
 /**
  * A colony's screen, opened at its Outpost block. One tab is the colony: its plots, its cheer, the spice in its store
- * and where the route sells it. The other is the planet, shared by every team: its air and heat, and the rows of life
- * that hold its level. A Living planet has a third, for the colours of its sky and water. Every button sends one act; the server checks it and sends the screen again.
+ * and where the route sells it. The other is the planet, shared by every team: its air, heat and water, and the rows of life
+ * that hold its level. A Living planet has two more: the colours of its sky and
+ * water, and whether it is the town's sanctuary and what lives there. Every button sends one act; the server checks it and sends the screen again.
  */
 public class ColonyScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 360, H = 226, TAB_W = 74, TAB_H = 18, CELL = 21, CELL_W = 29;
+    private static final int W = 360, H = 226, TAB_W = 62, TAB_H = 18, CELL = 21, CELL_W = 29;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
 
     private CompoundTag data;
-    /** 0 the colony, 1 the planet, 2 its colours. */
+    private static final int COLONY = 0, PLANET = 1, COLOURS = 2, SANCTUARY = 3;
+    private static final String[] TABS = {"voyage.colony.tab_colony", "voyage.colony.tab_planet", "voyage.colony.tab_colours", "voyage.colony.tab_sanctuary"};
+
     private int tab;
+    /** Whether the button that gives the sanctuary up was pressed once. */
+    private boolean sure;
     /** The colours on the sliders, not yet chosen; null until the tab is opened. */
     private PlanetTint tint;
 
@@ -87,12 +93,16 @@ public class ColonyScreen extends Screen {
         int y = f.bottom() - 28;
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.home")), b -> { send("home", ""); onClose(); })
                 .bounds(f.x() + 12, y, 74, Tidepool.BUTTON_H).theme(T).build());
-        if (tab == 2 && tabs() < 3) tab = 1;
-        if (tab == 2) {
+        if (!tabs().contains(tab)) tab = PLANET;
+        if (tab == COLOURS) {
             colours(f, y);
             return;
         }
-        if (tab == 1 || !data.contains("Spice")) return;
+        if (tab == SANCTUARY) {
+            sanctuary(f, y);
+            return;
+        }
+        if (tab == PLANET || !data.contains("Spice")) return;
         int rx = f.x() + 178, rw = f.right() - 12 - rx;
         var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(rx, y, rw, Tidepool.BUTTON_H).theme(T).primary().build();
         take.active = data.getInt("Stored") > 0;
@@ -102,9 +112,12 @@ public class ColonyScreen extends Screen {
         addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPost(1)).bounds(rx + rw - 18, sy, 18, Tidepool.BUTTON_H).theme(T).build());
     }
 
-    /** How many tabs there are: the third only where the server offers it. */
-    private int tabs() {
-        return data.contains("Tint") ? 3 : 2;
+    /** The tabs there are: the last two only where the server offers them. */
+    private List<Integer> tabs() {
+        List<Integer> out = new java.util.ArrayList<>(List.of(COLONY, PLANET));
+        if (data.contains("Tint")) out.add(COLOURS);
+        if (data.contains("Sanctuary")) out.add(SANCTUARY);
+        return out;
     }
 
     /** Three sliders for the sky, the water and how strong both are, and a button that shows them to everyone there. */
@@ -140,6 +153,69 @@ public class ColonyScreen extends Screen {
         return List.of();
     }
 
+    // ---- the sanctuary ----------------------------------------------------------------------------------------
+
+    private static final int KIND_ROWS = 10, KIND_H = 11;
+
+    /** One button: make this planet the sanctuary, or give it up, which asks once more. */
+    private void sanctuary(Tidepool.Rect f, int buttons) {
+        CompoundTag s = data.getCompound("Sanctuary");
+        boolean here = s.getBoolean("Here");
+        String label = Tidepool.tr(!here ? "voyage.sanctuary.declare" : sure ? "voyage.sanctuary.sure" : "voyage.sanctuary.end");
+        var b = TidepoolButton.tide(Component.literal(label), x -> {
+            if (here && !sure) {
+                sure = true;
+                rebuildWidgets();
+                return;
+            }
+            sure = false;
+            send(here ? "sanctuary_end" : "sanctuary", "");
+        }).bounds(f.right() - 12 - 140, buttons, 140, Tidepool.BUTTON_H).theme(T);
+        var made = here ? b.build() : b.primary().build();
+        made.active = here ? s.getBoolean("Lead") : s.getString("No").isEmpty();
+        addRenderableWidget(made);
+    }
+
+    private List<String> sanctuary(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
+        CompoundTag s = data.getCompound("Sanctuary");
+        int x = f.x() + 12, w = f.w() - 24, y = f.y() + 48;
+        if (!s.getBoolean("Here")) {
+            y = line(g, Tidepool.tr("voyage.sanctuary.about"), x, y, w, T.text()) + 6;
+            y = line(g, Tidepool.tr("voyage.sanctuary.gives", Sanctuary.MILESTONES.get(0), Sanctuary.MILESTONES.get(1), Sanctuary.MILESTONES.get(2)), x, y, w, T.text()) + 6;
+            if (!s.getString("No").isEmpty()) line(g, Tidepool.tr("voyage.sanctuary.no." + s.getString("No"), s.getString("At")), x, y, w, WARN);
+            return List.of();
+        }
+        ListTag kinds = s.getList("Kinds", Tag.TAG_COMPOUND);
+        int n = kinds.size();
+        int counted = s.getInt("Counted");
+        boolean all = Sanctuary.tier(counted) == Sanctuary.MILESTONES.size();
+        g.drawString(font, Tidepool.tr(all ? "voyage.sanctuary.count_all" : "voyage.sanctuary.count", counted, Sanctuary.next(counted)), x, y, T.head(), false);
+        int pays = s.getInt("Pays");
+        g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", pays, Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
+        y += 27;
+        T.card(g, x, y, w, KIND_ROWS * KIND_H + 6);
+        if (n == 0) {
+            line(g, Tidepool.tr("voyage.sanctuary.empty"), x + 6, y + 5, w - 12, T.muted());
+            return List.of();
+        }
+        List<String> tip = List.of();
+        int half = w / 2, room = KIND_ROWS * 2;
+        for (int i = 0; i < Math.min(n, room); i++) {
+            int kx = x + 6 + i / KIND_ROWS * half, ky = y + 4 + i % KIND_ROWS * KIND_H;
+            if (i == room - 1 && n > room) {
+                g.drawString(font, Tidepool.tr("voyage.sanctuary.more", n - room + 1), kx, ky, T.muted(), false);
+                break;
+            }
+            CompoundTag k = kinds.getCompound(i);
+            g.drawString(font, Tidepool.fit(font, k.getString("Name"), half - 40), kx, ky, T.text(), false);
+            Tidepool.right(g, font, String.valueOf(k.getInt("N")), kx + half - 14, ky, k.getInt("N") > 1 ? T.text() : T.muted(), false);
+            if (over(mx, my, kx, ky - 1, half - 10, KIND_H)) tip = List.of(k.getString("Name"),
+                    k.getString("From").isEmpty() ? Tidepool.tr("voyage.sanctuary.from_home", k.getInt("N")) : Tidepool.tr("voyage.sanctuary.from", k.getInt("N"), k.getString("From")),
+                    Tidepool.tr("voyage.sanctuary.counts", Math.min(Sanctuary.FROM_ONE_WORLD, k.getInt("Of")), k.getInt("Of")));
+        }
+        return tip;
+    }
+
     private Tidepool.Rect tab(int i) {
         Tidepool.Rect f = frame();
         return new Tidepool.Rect(f.x() + 12 + i * (TAB_W + 4), f.y() + 24, TAB_W, TAB_H);
@@ -147,10 +223,11 @@ public class ColonyScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (int i = 0; i < tabs(); i++) {
+        List<Integer> tabs = tabs();
+        for (int i = 0; i < tabs.size(); i++) {
             Tidepool.Rect r = tab(i);
             if (mx >= r.x() && mx < r.right() && my >= r.y() && my < r.bottom()) {
-                turn(i);
+                turn(tabs.get(i));
                 Tidepool.click();
                 return true;
             }
@@ -160,11 +237,17 @@ public class ColonyScreen extends Screen {
 
     /** Turns to a tab. Also for {@link DevShots}. */
     void show(boolean planet) {
-        turn(planet ? 1 : 0);
+        turn(planet ? PLANET : COLONY);
+    }
+
+    /** Turns to the sanctuary's tab, for {@link DevShots}. */
+    void showSanctuary() {
+        turn(SANCTUARY);
     }
 
     private void turn(int to) {
         tab = to;
+        sure = false;
         rebuildWidgets();
     }
 
@@ -184,14 +267,20 @@ public class ColonyScreen extends Screen {
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("voyage.colony.title_at", data.getString("Planet")), f.cx(), f.y() + 4);
-        for (int i = 0; i < tabs(); i++) {
+        List<Integer> tabs = tabs();
+        for (int i = 0; i < tabs.size(); i++) {
             Tidepool.Rect r = tab(i);
-            boolean on = tab == i;
+            boolean on = tab == tabs.get(i);
             T.tab(g, r.x(), r.y(), r.w(), r.h(), on);
-            Tidepool.centred(g, font, Tidepool.tr(i == 0 ? "voyage.colony.tab_colony" : i == 1 ? "voyage.colony.tab_planet" : "voyage.colony.tab_colours"), r.cx(), r.y() + 5, on ? T.text() : T.muted(), false);
+            Tidepool.centred(g, font, Tidepool.tr(TABS[tabs.get(i)]), r.cx(), r.y() + 5, on ? T.text() : T.muted(), false);
         }
         Tidepool.right(g, font, Tidepool.tr("voyage.colony.level", data.getInt("Level"), stage().title), f.right() - 12, f.y() + 29, T.head(), false);
-        List<String> tip = tab == 2 ? colours(g, f) : tab == 1 ? planet(g, f, mouseX, mouseY) : colony(g, f, mouseX, mouseY);
+        List<String> tip = switch (tab) {
+            case COLOURS -> colours(g, f);
+            case SANCTUARY -> sanctuary(g, f, mouseX, mouseY);
+            case PLANET -> planet(g, f, mouseX, mouseY);
+            default -> colony(g, f, mouseX, mouseY);
+        };
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
     }
@@ -298,14 +387,14 @@ public class ColonyScreen extends Screen {
         List<String> tip = List.of();
         int x = f.x() + 12, w = f.w() - 24, y = f.y() + 48;
         int[] gauges = data.getIntArray("Gauges");
-        for (int i = 0; i < 2 && gauges.length == 2; i++) {
-            int gx = x + i * (w / 2 + 4), gw = w / 2 - 4;
-            g.drawString(font, Tidepool.tr(i == 0 ? "voyage.colony.air" : "voyage.colony.heat"), gx, y, T.text(), false);
+        for (int i = 0; i < 3 && gauges.length == 3; i++) {
+            int gw = (w - 16) / 3, gx = x + i * (gw + 8);
+            g.drawString(font, Tidepool.tr(i == 0 ? "voyage.colony.air" : i == 1 ? "voyage.colony.heat" : "voyage.colony.water"), gx, y, T.text(), false);
             Tidepool.right(g, font, Tidepool.tr("voyage.colony.gauge", gauges[i]), gx + gw, y, T.muted(), false);
             gauge(g, gx, y + 11, gw, gauges[i]);
-            if (over(mx, my, gx, y, gw, 22)) tip = List.of(Tidepool.tr("voyage.colony.gauge_tip"), Tidepool.tr("voyage.colony.gauge_tip2"),
-                    Tidepool.tr(gauges[i] < Climate.BEST ? i == 0 ? "voyage.colony.want_pump" : "voyage.colony.want_heater"
-                            : gauges[i] > Climate.BEST ? i == 0 ? "voyage.colony.want_vent" : "voyage.colony.want_cooler" : "voyage.colony.want_none"));
+            if (over(mx, my, gx, y, gw, 22)) tip = List.of(Tidepool.tr("voyage.colony.gauge_tip"), Tidepool.tr(i == 2 ? "voyage.colony.gauge_tip3" : "voyage.colony.gauge_tip2"),
+                    Tidepool.tr(gauges[i] < Climate.BEST ? i == 0 ? "voyage.colony.want_pump" : i == 1 ? "voyage.colony.want_heater" : "voyage.colony.want_water_pump"
+                            : gauges[i] > Climate.BEST ? i == 0 ? "voyage.colony.want_vent" : i == 1 ? "voyage.colony.want_cooler" : "voyage.colony.want_drain" : "voyage.colony.want_none"));
         }
         y += 27;
         g.drawString(font, Tidepool.tr("voyage.colony.devices", data.getInt("Working"), Climate.MAX_DEVICES), x, y, T.text(), false);
@@ -338,7 +427,22 @@ public class ColonyScreen extends Screen {
         }
         y += 1;
         line(g, advice(), x, y, w, data.getBoolean("Slipping") ? BAD : T.text());
+        // Beside the button: what the sea and the fighting are doing to the place.
+        String word = data.getBoolean("Flooded") ? Tidepool.tr("voyage.colony.flooded") : marked();
+        if (!word.isEmpty()) line(g, word, f.x() + 94, f.bottom() - 27, f.right() - 12 - f.x() - 94, data.getBoolean("Flooded") ? BAD : WARN);
         return tip;
+    }
+
+    /** What fighting here did to the gauges at the last dawn, or "". */
+    private String marked() {
+        int[] by = data.getIntArray("Marked");
+        List<String> said = new java.util.ArrayList<>();
+        if (by.length == 3) {
+            if (by[1] != 0) said.add(Tidepool.tr(by[1] > 0 ? "voyage.colony.marked_warmer" : "voyage.colony.marked_colder", Math.abs(by[1])));
+            if (by[0] != 0) said.add(Tidepool.tr(by[0] > 0 ? "voyage.colony.marked_thicker" : "voyage.colony.marked_thinner", Math.abs(by[0])));
+            if (by[2] != 0) said.add(Tidepool.tr(by[2] > 0 ? "voyage.colony.marked_wetter" : "voyage.colony.marked_drier", Math.abs(by[2])));
+        }
+        return said.isEmpty() ? "" : Tidepool.tr("voyage.colony.marked", String.join(", ", said));
     }
 
     /** The one thing to do next. */

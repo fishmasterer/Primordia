@@ -1,0 +1,9 @@
+{
+  "kind": "tribe_raid",
+  "check_minutes": 1,
+  "chance": 0.1,
+  "duration_seconds": 180,
+  "cooldown_days": 2,
+  "time": "night",
+  "stages": ["tribe"]
+}

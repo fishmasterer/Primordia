@@ -145,6 +145,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
+    public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -265,6 +270,7 @@ public final class SaveFormats {
             .step(7, SaveFormats::voyageTints)
             .step(8, SaveFormats::voyageCrippled)
             .step(9, SaveFormats::voyageRelics)
+            .step(10, SaveFormats::voyageWater)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -373,6 +379,32 @@ public final class SaveFormats {
         return in;
     }
 
+    /**
+     * v11 (water): a planet's gauges gain water, now and where it began. It starts at its best and the record is marked
+     * not {@code Wet}, so that the first look at the planet, which knows what kind of planet it is, gives it its own water
+     * without taking a level from it ({@code Climate.watered}). {@code Owed}, {@code Marks} and {@code Marked} are what
+     * fighting has done to the gauges: what waits, each team's day, and the last dawn's.
+     */
+    static CompoundTag voyageWater(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            int[] g = c.getIntArray("Gauges");
+            if (g.length == 4) c.putIntArray("Gauges", new int[]{g[0], g[1], 50, g[2], g[3], 50});
+            c.putBoolean("Wet", false);
+            c.put("Owed", doubles(new double[3]));
+            c.put("Marks", new net.minecraft.nbt.ListTag());
+            c.putIntArray("Marked", new int[3]);
+        }
+        return in;
+    }
+
+    /** Numbers as a list, which is how the game's own data keeps doubles. */
+    public static net.minecraft.nbt.ListTag doubles(double[] of) {
+        net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+        for (double d : of) out.add(net.minecraft.nbt.DoubleTag.valueOf(d));
+        return out;
+    }
+
     /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
     static CompoundTag voyageTints(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
@@ -473,11 +505,34 @@ public final class SaveFormats {
      * v3 (land forms): a recipe's {@code land} may carry {@code form} (a rift, a basin...). A recipe without one is plain
      * ground, as before. Nothing changes on disk: the version is there so that a release from before forms warns before
      * it saves a v3 file, which would drop the form and make the planet's new chunks plain beside the ones already made.
+     * v4 (life in grades): a character's {@code grade}, {@code giant} and {@code ecology} now decide what lives on the
+     * planet. Until v4 they were dealt and saved but read by nothing, so a kept planet has been fair and plain with no
+     * giant, and the step takes the three out for it to stay so.
      */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .step(1, Versioned.introduced())
             .step(2, Versioned.introduced())
+            .step(3, SaveFormats::planetsKeepTheirLife)
+            .build();
+
+    /** World data {@code primordia_planet_peoples} (PlanetPeoplesData): every tribe world's camps, by planet (0.31.x, P5-a). */
+    public static final Migrations<CompoundTag> PLANET_PEOPLES = Versioned.nbt("planet_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
+    static CompoundTag planetsKeepTheirLife(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("planets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag planet) || !planet.contains("character", net.minecraft.nbt.Tag.TAG_COMPOUND)) continue;
+            CompoundTag character = planet.getCompound("character");
+            for (String unread : java.util.List.of("grade", "giant", "ecology")) character.remove(unread);
+        }
+        return in;
+    }
+
+    /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
+    public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
+            .step(0, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */
@@ -639,6 +694,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_sickness} (Sicknesses): the sick planets, and when each town's reach last fell sick. */
+    public static final Migrations<CompoundTag> SICKNESS = Versioned.nbt("sickness")
             .step(0, Versioned.introduced())
             .build();
 

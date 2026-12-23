@@ -448,7 +448,7 @@ public final class EmpireHails {
         t.putInt("Spend", 64);
         ListTag jobs = new ListTag();
         jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.DELIVER, "emberpepper", 8, 40, 5), "", 5));
-        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, 18, 6), g.role(Star.Role.NEAR).name(), 3));
+        jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CORSAIRS, "near", 3, Jobs.CORSAIR_JOB_PAY + 6, 6), g.role(Star.Role.NEAR).name(), 3));
         jobs.add(Jobs.row(new dev.primordia.core.voyage.EmpireJob(dev.primordia.core.voyage.EmpireJob.Kind.CONTACT, "primordia:lumen", 1, 20, 6), Empires.all().get("primordia:lumen").name(), 0));
         t.put("Jobs", jobs);
         String maker = EmpireYards.maker(e);
