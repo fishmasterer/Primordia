@@ -30,7 +30,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # about 5 as a rule; a hung run shouldn't cost half an hour
+    timeout-minutes: 40 # about 19 as of 0.33.0; a hung run shouldn't cost an hour
     steps:
       - uses: actions/checkout@v5
 

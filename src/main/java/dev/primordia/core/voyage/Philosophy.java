@@ -15,7 +15,7 @@ import java.util.Set;
 
 /**
  * Who your earlier lives made you (Galaxy phase 8). The paths of the four stages before Voyage settle it once, on
- * entering Voyage, and it never changes after. Each philosophy has one ship power and leans one way with the empires.
+ * entering Voyage; only a strong ally's lesson changes it after ({@link #taughtBy}). Each philosophy has one ship power and leans one way with the empires.
  * Pure; the game side is {@code neoforge.voyage.Deeds} and {@code ShipPowers}. Names are placeholders.
  *
  * <p>Spore first (parity brief D1): each one is one of Spore's archetypes and its power is that archetype's, doing what
@@ -28,11 +28,11 @@ public enum Philosophy {
     SCHOLAR(Path.MIDDLE, "Scholar", Set.of("builder", "scholar"), Set.of("warlike")),
     CONQUEROR(Path.AGGRESSIVE, "Conqueror", Set.of("warlike"), Set.of("devout", "warden")),
     ZEALOT(Path.AGGRESSIVE, "Zealot", Set.of("devout"), Set.of("trader", "envoy")),
-    /** Peaceful and middle, two of each. */
-    BARD(Path.PEACEFUL, "Bard", Set.of("minstrel", "envoy"), Set.of("warlike")),
-    /** Peaceful and aggressive, two of each. */
+    /** Two middle, one of each other. */
+    BARD(Path.MIDDLE, "Bard", Set.of("minstrel", "envoy"), Set.of("warlike")),
+    /** Two aggressive, one of each other. */
     KNIGHT(Path.AGGRESSIVE, "Knight", Set.of("warden", "warlike"), Set.of("minstrel")),
-    /** Middle and aggressive, two of each. */
+    /** Peaceful and middle, two of each. */
     DIPLOMAT(Path.MIDDLE, "Diplomat", Set.of("envoy", "trader"), Set.of("warlike")),
     WANDERER(Path.NONE, "Wanderer", Set.of(), Set.of());
 
@@ -42,12 +42,10 @@ public enum Philosophy {
     public static final int LIKED = 10, DISLIKED = -5;
 
     // ---- the ship powers' numbers ----
-    /** Shepherd: how far the calm reaches and how long it lasts. */
-    public static final int CALM_RANGE = 48, CALM_SECONDS = 30;
+    /** Shepherd: how far the calm reaches and how long it lasts. A Bard's lasts Spore's two minutes. */
+    public static final int CALM_RANGE = 48, CALM_SECONDS = 30, SONG_SECONDS = 120;
     /** Warden: how far wild creatures turn friendly. It lasts a game day. */
     public static final int FRIEND_RANGE = 32;
-    /** Merchant: money for each Trade Post sold at, and the most paid at once. */
-    public static final int POST_PAYS = 8, MOST_PAID = 64;
     /** Scholar: stars within this many times the drive's range are charted. */
     public static final int CHART_RANGE = 2;
     /** Conqueror: how many raiders come and how long they stay. */
@@ -60,8 +58,8 @@ public enum Philosophy {
     public static final int SONG_RANGE = 40;
     /** Knight (Summon Mini-U): how long the ship stays. */
     public static final int ESCORT_SECONDS = 180;
-    /** Diplomat (Static Cling): how far it reaches and how long what it holds stays held. */
-    public static final int CLING_RANGE = 64, CLING_SECONDS = 20;
+    /** Diplomat (Static Cling): how far it reaches and how long what it holds stays held (Spore's two minutes). */
+    public static final int CLING_RANGE = 64, CLING_SECONDS = 120;
     /** Scientist's Gravitation Wave: how near the pilot an empire's post must be to be levelled, in blocks. */
     public static final int WAVE_RANGE = 96;
     /** Zealot's Fanatical Frenzy: days the town must play before it may turn another star. */
@@ -89,24 +87,68 @@ public enum Philosophy {
     }
 
     /**
-     * The philosophy four paths make. All four alike give the pure one; the commonest path, with at least two marks
-     * and more than any other, gives the mixed one; anything else is a Wanderer. {@link Path#NONE} is a missing mark.
+     * The philosophy four paths make, as Spore reads its four cards. Three or four of one path give its plain one
+     * (Shaman, Trader, Warrior); two of one and one of each other its mixed one (Ecologist, Bard, Knight); two and two
+     * the pair's (Zealot, Diplomat, Scientist). {@link Path#NONE} is a missing card: with only one path left they still
+     * give its plain one, two against one goes by the two, one each of two paths gives the pair's. One each of all
+     * three goes by the latest (ours: Spore doesn't say). No card at all is a Wanderer.
      */
     public static Philosophy of(List<Path> paths) {
         Map<Path, Integer> n = new EnumMap<>(Path.class);
-        for (Path p : paths) if (p != Path.NONE) n.merge(p, 1, Integer::sum);
-        Path top = commonest(n);
-        if (top == Path.NONE && n.size() == 2 && n.values().stream().allMatch(v -> v == 2)) {
-            boolean peace = n.containsKey(Path.PEACEFUL), middle = n.containsKey(Path.MIDDLE);
-            return peace && middle ? BARD : peace ? KNIGHT : DIPLOMAT;
+        Path last = Path.NONE;
+        for (Path p : paths) if (p != Path.NONE) {
+            n.merge(p, 1, Integer::sum);
+            last = p;
         }
-        if (top == Path.NONE || n.get(top) < 2) return WANDERER;
-        boolean all = n.get(top) == STAGES.size();
+        if (n.isEmpty()) return WANDERER;
+        Path top = commonest(n);
+        if (n.size() == 3) return switch (top == Path.NONE ? last : top) {
+            case PEACEFUL -> SHEPHERD;
+            case MIDDLE -> BARD;
+            default -> KNIGHT;
+        };
+        if (top == Path.NONE) return !n.containsKey(Path.MIDDLE) ? ZEALOT : n.containsKey(Path.PEACEFUL) ? DIPLOMAT : SCHOLAR;
         return switch (top) {
-            case PEACEFUL -> all ? SHEPHERD : WARDEN;
-            case MIDDLE -> all ? MERCHANT : SCHOLAR;
-            case AGGRESSIVE -> all ? CONQUEROR : ZEALOT;
-            case NONE -> WANDERER;
+            case PEACEFUL -> WARDEN;
+            case MIDDLE -> MERCHANT;
+            default -> CONQUEROR;
+        };
+    }
+
+    // ---- learning another's ways ---------------------------------------------------------------------------------
+
+    /**
+     * How large an empire must be to teach its ways ({@link Deals#tier}). Spore asks for a strong ally; the number is ours.
+     */
+    public static final int TEACHES_TIER = 3;
+
+    /** The philosophy a strong allied empire of this temperament can teach. Never the Knight or the Wanderer, as in Spore. */
+    public static Optional<Philosophy> taughtBy(String temperament) {
+        return switch (temperament) {
+            case "warden" -> Optional.of(SHEPHERD);
+            case "builder" -> Optional.of(WARDEN);
+            case "trader" -> Optional.of(MERCHANT);
+            case "scholar" -> Optional.of(SCHOLAR);
+            case "warlike" -> Optional.of(CONQUEROR);
+            case "devout" -> Optional.of(ZEALOT);
+            case "minstrel" -> Optional.of(BARD);
+            case "envoy" -> Optional.of(DIPLOMAT);
+            default -> Optional.empty();
+        };
+    }
+
+    /** The jobs that show these ways, the most telling first: the first an empire can ask for is the lesson. */
+    public List<EmpireJob.Kind> lessons() {
+        return switch (this) {
+            case SHEPHERD -> List.of(EmpireJob.Kind.BALANCE, EmpireJob.Kind.CURE, EmpireJob.Kind.TERRAFORM, EmpireJob.Kind.SURVEY);
+            case WARDEN -> List.of(EmpireJob.Kind.TERRAFORM, EmpireJob.Kind.BRING);
+            case MERCHANT -> List.of(EmpireJob.Kind.ROUND, EmpireJob.Kind.DELIVER);
+            case SCHOLAR -> List.of(EmpireJob.Kind.SURVEY, EmpireJob.Kind.CHART);
+            case CONQUEROR -> List.of(EmpireJob.Kind.STRIKE, EmpireJob.Kind.CORSAIRS);
+            case ZEALOT -> List.of(EmpireJob.Kind.CONTACT, EmpireJob.Kind.STRIKE, EmpireJob.Kind.CORSAIRS);
+            case BARD -> List.of(EmpireJob.Kind.CHEER, EmpireJob.Kind.BRING, EmpireJob.Kind.CONTACT);
+            case DIPLOMAT -> List.of(EmpireJob.Kind.FERRY, EmpireJob.Kind.CONTACT);
+            case KNIGHT, WANDERER -> List.of();
         };
     }
 
@@ -141,7 +183,7 @@ public enum Philosophy {
         return commonest(n);
     }
 
-    /** Spore's archetype this one is, by its {@code cEmpire::eArchetype} name; empty for the Wanderer, which is ours. */
+    /** Spore's archetype this one is, by its {@code cEmpire::eArchetype} name; empty for the Wanderer, Spore's captain who began in Space, who has no power. */
     public String archetype() {
         return switch (this) {
             case SHEPHERD -> "Ecologist";
@@ -168,11 +210,6 @@ public enum Philosophy {
     /** What a first meeting with an empire of this temperament adds to the meter. */
     public int standing(String temperament) {
         return likes.contains(temperament) ? LIKED : dislikes.contains(temperament) ? DISLIKED : 0;
-    }
-
-    /** The Merchant's draw for having sold at this many Trade Posts. */
-    public static int merchantPays(int posts) {
-        return Math.min(MOST_PAID, Math.max(0, posts) * POST_PAYS);
     }
 
     /** Whether a power used on {@code lastDay} (-1 for never) is ready on {@code day}. */

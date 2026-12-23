@@ -149,7 +149,7 @@ public final class Climates {
         if (!w.round) {
             // Once, for a record saved before levels were one distance: a corner that counted then keeps its level, and
             // a planet that began at T1 still begins there. After this mark, a climate that falls stays fallen.
-            if (Climate.start(w.climate.airStart(), w.climate.heatStart(), w.climate.waterStart()).level() == 0) {
+            if (Climate.start(w.climate.airStart(), w.climate.heatStart(), w.climate.ownWaterStart()).level() == 0) {
                 Climate fresh = begin(server, planetId);
                 if (fresh.level() > 0) w.climate = w.climate.withStarts(fresh.airStart(), fresh.heatStart());
             }
@@ -158,8 +158,8 @@ public final class Climates {
             d.setDirty();
         }
         if (!w.wet) {
-            // Once, for a record from before water: the planet's own, as far as that takes no level from it.
-            w.climate = w.climate.watered(begin(server, planetId).water());
+            // Once, for a record from before water: the planet's own.
+            w.climate = w.climate.watered(begin(server, planetId).ownWater());
             w.wet = true;
             d.setDirty();
         }
@@ -357,6 +357,17 @@ public final class Climates {
         }
     }
 
+    /**
+     * An empire has raised this world: its air and heat are what Spore's empires leave, and the life there holds them.
+     * Nothing changes on a planet a town has a colony on or has worked on.
+     */
+    static void raise(MinecraftServer server, String planetId) {
+        World w = world(server, planetId);
+        if (!colonies(server, planetId).isEmpty() || !w.devices.isEmpty() || !w.pushes.isEmpty() || w.climate.level() >= w.climate.raisedByEmpire().level()) return;
+        w.climate = w.climate.raisedByEmpire();
+        settle(server, w);
+    }
+
     /** A planet drops one level, as when a sick colony world loses a species (Sicknesses): its climate falls back with it. */
     static void dropLevel(MinecraftServer server, String planetId) {
         World w = world(server, planetId);
@@ -490,8 +501,8 @@ public final class Climates {
             t.putLong("Day", w.day);
             t.putInt("Granted", w.granted);
             if (w.climate != null) {
-                t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.water(),
-                        w.climate.airStart(), w.climate.heatStart(), w.climate.waterStart()});
+                t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.ownWater(),
+                        w.climate.airStart(), w.climate.heatStart(), w.climate.ownWaterStart()});
                 t.putInt("Unfilled", w.climate.unfilled());
                 t.putInt("Rooted", w.climate.rooted());
                 t.putInt("Resting", w.climate.resting());
@@ -617,7 +628,7 @@ public final class Climates {
                 .then(Commands.literal("show").executes(c -> show(c.getSource())))
                 .then(Commands.literal("set").then(Commands.argument("air", IntegerArgumentType.integer(0, 100))
                         .then(Commands.argument("heat", IntegerArgumentType.integer(0, 100)).executes(c -> change(c.getSource(),
-                                        w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat"), w.climate.water())))
+                                        w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat"), w.climate.ownWater())))
                                 .then(Commands.argument("water", IntegerArgumentType.integer(0, 100)).executes(c -> change(c.getSource(),
                                         w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat"),
                                                 IntegerArgumentType.getInteger(c, "water"))))))))
@@ -701,7 +712,7 @@ public final class Climates {
     /** Brings a planet straight to a level and holds it there. */
     public static void forTestsLevel(MinecraftServer server, String planetId, int level) {
         World w = world(server, planetId);
-        Climate from = Climate.start(w.climate.airStart(), w.climate.heatStart(), w.climate.waterStart());
+        Climate from = Climate.start(w.climate.airStart(), w.climate.heatStart(), w.climate.ownWaterStart());
         w.climate = from.raisedTo(level);
         w.granted = level;
         w.stage = TerraRules.Stage.of(level);

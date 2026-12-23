@@ -355,7 +355,7 @@ public final class JournalGuide {
                     "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
-                    "Every planet has three gauges, air, heat and water, best at 50 of each. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
+                    "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
@@ -378,7 +378,7 @@ public final class JournalGuide {
                     "Water moves the sea only in land nobody has seen yet: the coast you know stays. Above 85 it floods colonies on the shore, and they make a quarter less. Fighting over a planet marks it too, up to 2 points a gauge a day for each team.")),
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
-                    "Each post buys three spices, never its own, and refuses the rest. The one its empire craves is always among them and pays most. Prices drift a little each day and drop as you sell. The first sale of each spice pays DNA.",
+                    "Each post buys three spices, never its own, and refuses the rest. Which three, and what each pays, changes every day, and prices drop as you sell. The first sale of each spice pays DNA.",
                     "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.")),
             new Page("hailing", "Talking with empires", List.of(
                     "At a star an empire holds, press Hail on the galaxy map. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
@@ -395,26 +395,27 @@ public final class JournalGuide {
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
-                    "From 40 you can ask to ally: they may say no, and you can ask once a day. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",
+                    "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
-                    "Corsairs are raiders in the sky, more often round far stars. They circle and shoot. Bring them down with your weapons, or fly off until they give up. Your first one leaves its Ward shield for your Shipyard.",
+                    "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. All raiders are tougher and pay more the higher your team's best rank there.",
                     "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is away. Get there in 5 minutes and keep them off the Outpost block. Two Watchtowers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
-                    "You earn them by selling spice, by selling Keepsakes to market keepers, by doing jobs and from some ship powers. You spend them on market goods, spice, licences, ships, embassies and stars.",
+                    "You earn them by selling spice, by selling Keepsakes to market keepers and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
-                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
+                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
-                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
+                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools. Badges at their top tier make your fleet bigger.",
+                    "A strong empire allied with your town may offer to teach its ways through a job. Whoever hands that job in takes its philosophy and ship power; the rest of the town stays as it was. Nobody can teach you to be a Knight or a Wanderer.")),
             new Page("adventures", "Adventures", List.of(
                     "An adventure is a small mission on foot. An empire may ask your town for one under Missions, on a planet it names. Taking the relic of a ruin sometimes starts one close by.",
                     "It begins when you land there. Follow the way on the screen to a site of its own, put up for your party. The bar at the top says what to do and how it goes.",

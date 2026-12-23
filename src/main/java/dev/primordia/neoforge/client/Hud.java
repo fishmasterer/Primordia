@@ -280,12 +280,13 @@ public final class Hud {
 
     /**
      * Spore's mission line: the next goal as one line of text at the top centre, with a pip per step (or a slim bar
-     * for big counts), and no box. It steps aside while a befriending encounter holds the top of the screen. The
-     * other goals and the daily instincts are in the journal; a finished instinct shows a short pop-up.
+     * for big counts), and no box. It steps aside while a befriending encounter or a ship's key
+     * hints hold the top of the screen. The other goals and the daily instincts are in the journal; a finished instinct
+     * shows a short pop-up.
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
         var list = ClientState.hud.goals();
-        if (ClientState.hud.impressId() < 0) {
+        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys()) {
             int y = Math.max(6, bossBottom + 4);
             // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
             HudStatePayload.Goal stage = ClientState.hud.stage();

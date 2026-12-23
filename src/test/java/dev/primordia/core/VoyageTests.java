@@ -341,13 +341,13 @@ public final class VoyageTests {
         boolean packOk = true;
         boolean two = false;
         for (int i = 0; i < 200; i++) { int n = VoidRules.corsairPack(i % 2 == 0 ? 3 : 5, r); if (n < 1 || n > 2) packOk = false; if (n == 2) two = true; }
-        check("a pack is one or two, never three, however far out", packOk && two);
+        check("a pack is one or two, never three, whatever the rank", packOk && two);
         int most2 = 0, most9 = 0;
         for (int i = 0; i < 400; i++) { most2 = Math.max(most2, VoidRules.corsairPack(3, 2, r)); most9 = Math.max(most9, VoidRules.corsairPack(3, 9, r)); }
         check("two ships flying together meet up to three", most2 == 3);
         check("a group never meets more than four", most9 == 4);
-        check("two ships on the first ring meet one or two", VoidRules.corsairPack(1, 2, r) <= 2);
-        check("a pack on the first ring is one", VoidRules.corsairPack(1, r) == 1);
+        check("two ships at the first rank meet one or two", VoidRules.corsairPack(1, 2, r) <= 2);
+        check("a pack at the first rank is one", VoidRules.corsairPack(1, r) == 1);
         check("a Corsair always drops fuel", VoidRules.corsairLoot(r).containsKey("minecraft:blaze_rod"));
         check("the Ward shield halves a hit", near(VoidRules.afterWard(10, true), 5) && near(VoidRules.afterWard(10, false), 10));
         int events = 0, none = 0;
@@ -556,42 +556,48 @@ public final class VoyageTests {
     /** Water, the third gauge: it joins the level rule, has its own devices and tools, and shows on the planet. */
     static void water(Climate.Device pump) {
         var wet = Climate.Device.WATER_PUMP;
-        check("the worst gauge sets the level", Climate.start(50, 50, 50).level() == 3 && Climate.start(50, 50, 40).level() == 2 && Climate.start(50, 50, 59).level() == 3
-                && Climate.start(50, 50, 21).level() == 1 && Climate.start(50, 50, 20).level() == 0 && Climate.start(30, 50, 50).level() == 1 && Climate.start(35, 50, 72).level() == 1);
-        check("water has its own two devices", Climate.start(50, 50, 20).dawn(List.of(wet), 3, 1, true).water() == 22 && Climate.start(50, 50, 80).dawn(List.of(Climate.Device.DRAIN), 3, 1, true).water() == 78
+        check("air and heat set the level, and water never does", Climate.start(50, 50, 0).level() == 3 && Climate.start(50, 50, 100).level() == 3 && Climate.start(30, 50, 50).level() == 1);
+        boolean ranged = true;
+        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) {
+            int[] r = Climate.range(air, heat);
+            ranged &= r[0] >= 0 && r[0] <= r[1] && r[1] <= 100 && r[0] <= 40 && Climate.start(air, heat, 0).water() == r[0] && Climate.start(air, heat, 100).water() == r[1];
+        }
+        check("water stays in the range its air and heat allow, and they alone never flood a planet", ranged);
+        check("a hot planet with no air keeps none, a cold one ice, and a perfect one some", Climate.range(0, 100)[1] == 0 && Climate.range(50, 0)[0] > 15 && Climate.range(50, 50)[0] == 30 && Climate.range(50, 50)[1] == 100
+                && Climate.range(0, 0)[0] < Climate.range(100, 0)[0] && Climate.range(100, 20)[0] > Climate.range(100, 90)[0]);
+        Climate boiled = Climate.start(50, 50, 60).withGauges(5, 95, 60);
+        check("a boiled planet's water comes back when it cools", boiled.water() < 20 && boiled.withGauges(50, 50, boiled.ownWater()).water() == 60);
+        check("water has its own two devices", Climate.start(50, 50, 30).dawn(List.of(wet), 3, 1, true).water() == 32 && Climate.start(50, 50, 80).dawn(List.of(Climate.Device.DRAIN), 3, 1, true).water() == 78
                 && Climate.start(50, 50, 80).working(List.of(wet, pump)).isEmpty());
-        check("an Emitter turns to water when that is worst", Climate.start(40, 40, 10).dawn(List.of(Climate.Device.EMITTER), 3, 1, true).water() == 12);
+        check("an Emitter leaves water alone", Climate.start(40, 45, 10).push(Climate.Device.EMITTER)[0] == 2);
         check("water has its own two tools", Climate.start(20, 20, 20).pushed(Climate.Push.RAIN_BRINGER).water() == 24 && Climate.start(20, 20, 20).pushed(Climate.Push.DRY_WIND).water() == 16
                 && Climate.start(20, 20, 20).pushed(Climate.Push.RAIN_BRINGER).air() == 20);
-        check("and the same refusals", Climate.start(50, 50, 20).refusal(Climate.Push.DRY_WIND, -1, 8, true, false).equals(Optional.of(Climate.PushRefusal.THEIRS))
+        check("and the same refusals", Climate.start(50, 50, 40).refusal(Climate.Push.DRY_WIND, -1, 8, true, false).equals(Optional.of(Climate.PushRefusal.THEIRS))
                 && Climate.start(50, 50, 0).refusal(Climate.Push.DRY_WIND, -1, 8, false, false).equals(Optional.of(Climate.PushRefusal.END)));
-        check("raising a level brings the water too", Climate.start(0, 98, 5).raisedTo(3).level() == 3 && Climate.start(0, 98, 5).raisedTo(1).water() == 21);
-        Climate slips = new Climate(50, 50, 50, 50, 50, 10, Climate.GRACE, 0, 0);
+        check("raising a level brings the water too", Climate.start(0, 98, 5).raisedTo(3).level() == 3 && Climate.start(0, 98, 5).raisedTo(3).water() > 15);
+        Climate slips = new Climate(50, 50, 50, 20, 50, 10, Climate.GRACE, 0, 0);
         check("water slips back too", slips.dawn(List.of(), 0, 1, true).water() == 48);
 
-        boolean kept = true, near = true;
-        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) for (int natural = 0; natural <= 100; natural += 5) {
-            Climate old = new Climate(air, heat, 100 - air, heat, 1, 1, 0), now = old.watered(natural);
-            kept &= now.level() == old.level() && Climate.start(now.airStart(), now.heatStart(), now.waterStart()).level() == Climate.start(old.airStart(), old.heatStart()).level()
-                    && now.air() == old.air() && now.heat() == old.heat() && now.unfilled() == 1;
-            near &= old.level() > 0 || now.water() == natural;
-        }
-        check("a climate from before water keeps its level, and where it began keeps its own", kept);
-        check("one with no level to lose gets the planet's own water", near);
+        Climate raised = Climate.start(5, 90, 40).raisedByEmpire();
+        check("an empire leaves a world at air 50 and heat 65, held at T2 by its own life", raised.air() == 50 && raised.heat() == 65 && raised.level() == 2 && raised.rooted() == 2 && raised.airStart() == 5
+                && !raised.dawn(List.of(), 0, 1, true).slipping(0));
+        Climate old = new Climate(30, 60, 20, 60, 1, 1, 0), now = old.watered(77);
+        check("a climate from before water gets the planet's own and keeps the rest", now.ownWater() == 77 && now.ownWaterStart() == 77 && now.level() == old.level() && now.air() == 30 && now.unfilled() == 1);
         boolean mild = true;
         for (int i = 0; i < 300; i++) for (double sea : new double[]{0, 0.5, 1}) {
             Climate c = Climate.begin("primordia:galaxy/5_1_" + i + "/0", List.of(), sea);
-            mild &= c.level() == 1 && Climate.beginHot("primordia:galaxy/5_1_" + i + "/0", List.of(), sea).water() == c.water();
+            mild &= c.level() == 1 && Climate.beginHot("primordia:galaxy/5_1_" + i + "/0", List.of(), sea).ownWater() == c.ownWater();
         }
         check("a planet with no hazards still begins at the first level, sea or none", mild);
-        check("a planet that is all sea is wetter than one with none", Climate.begin("x:y", List.of(), 1).water() == Climate.begin("x:y", List.of(), 0).water() + 40);
-        check("the story planets' water", Climate.begin("primordia:selke", List.of(), 0).water() == 85 && Climate.begin("primordia:kiln", List.of(), 1).water() == 2);
+        check("a planet that is all sea is wetter than one with none", Climate.begin("x:y", List.of(), 1).ownWater() == Climate.begin("x:y", List.of(), 0).ownWater() + 40);
+        check("the story planets' water", Climate.begin("primordia:selke", List.of(), 0).water() == 85 && Climate.begin("primordia:kiln", List.of(), 1).ownWater() == 2
+                && Climate.begin("primordia:hush", List.of(), 0).water() == 8 && Climate.begin("primordia:scald", List.of(), 0).water() == 12 && Climate.begin("primordia:brumal", List.of(), 0).water() == 30);
 
         // Rain, looks, floods.
         int rains = 0;
         for (int i = 0; i < 1000; i++) if (WaterRules.raining(Climate.start(50, 50, 90), false, 7, i * (long) WaterRules.SPELL)) rains++;
         check("a wet planet has rain most of the time", rains > 600 && rains < 800);
-        check("a dry or airless one never, and one between has the world's weather", !WaterRules.raining(Climate.start(50, 50, 24), true, 7, 0) && !WaterRules.raining(Climate.start(5, 50, 90), true, 7, 0)
+        check("a dry or airless one never, and one between has the world's weather", !WaterRules.raining(Climate.start(50, 80, 24), true, 7, 0) && !WaterRules.raining(Climate.start(5, 50, 90), true, 7, 0)
                 && WaterRules.raining(Climate.start(50, 50, 50), true, 7, 0) && !WaterRules.raining(Climate.start(50, 50, 50), false, 7, 0));
         check("grass dries only on a dry planet", WaterRules.dry(40) == 0 && WaterRules.dry(100) == 0 && WaterRules.dry(20) == 0.5 && WaterRules.dry(0) == 0.75);
         int[] same = WaterRules.fromAfar(0x6FC06A, 0x3E86D0, 47, 47);
@@ -786,7 +792,7 @@ public final class VoyageTests {
                 && c.destroy().harmed().harmed().harmed().harmed().harmed().dawn().dawn().dawn().dawn().failed().isEmpty());
         var climate = dev.primordia.core.voyage.Climate.start(20, 50).raisedTo(2);
         var damp = dev.primordia.core.voyage.Climate.start(20, 50, 12).raisedTo(3).fellTo(1);
-        check("and its water stays as it was", damp.level() == 1 && damp.water() == dev.primordia.core.voyage.Climate.start(20, 50, 12).raisedTo(3).water() && damp.waterStart() == 12);
+        check("and its water stays as it was", damp.level() == 1 && damp.ownWater() == 12 && damp.ownWaterStart() == 12);
         check("a planet's climate can fall a level, and no further than asked", climate.level() == 2 && climate.fellTo(1).level() == 1 && climate.fellTo(0).level() == 0
                 && climate.fellTo(2).equals(climate) && dev.primordia.core.voyage.Climate.start(20, 50).raisedTo(3).fellTo(2).level() == 2);
         // Over a long while, a team's reach falls sick about one dawn in three once allowed, never closer than the gap.
@@ -822,10 +828,10 @@ public final class VoyageTests {
         }
         check("a threat comes about one dawn in eight, and the day decides it", same && came > 350 && came < 650);
         check("a new colony is left alone", Threats.today(5, "a", 12, 10).isEmpty() && Threats.today(5, "a", 10, 10).isEmpty());
-        check("the most lost is a quarter", Threats.loss(16, 0, false) == 4 && Threats.loss(3, 0, false) == 0);
-        check("a turret halves it and two stop it", Threats.loss(16, 1, false) == 2 && Threats.loss(16, 2, false) == 0 && Threats.loss(16, 2, true) == 0);
+        check("the most lost is a quarter", Threats.loss(16, 0, false, 10) == 4 && Threats.loss(3, 0, false, 10) == 0 && Threats.loss(16, 0, false, 1) == 2);
+        check("a turret halves it and two stop it", Threats.loss(16, 1, false, 10) == 2 && Threats.loss(16, 2, false, 10) == 0 && Threats.loss(16, 2, true, 10) == 0);
         check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
-        check("full stakes risk the store", Threats.loss(16, 0, true) == 16);
+        check("full stakes risk the store", Threats.loss(16, 0, true, 1) == 16);
     }
 
     static void colonies() {
@@ -885,57 +891,42 @@ public final class VoyageTests {
         java.util.Set<String> planets = new java.util.HashSet<>();
         for (var s : dev.primordia.core.voyage.Spice.values()) planets.add(s.planet);
         check("no two spices share a planet", planets.size() == dev.primordia.core.voyage.Spice.values().length && S != null);
-        boolean drift = true, differs = false;
-        for (long day = 0; day < 200; day++) {
-            double d = dev.primordia.core.voyage.SpiceRules.drift(42, "hush", glow, day);
-            drift &= d >= 0.9 && d <= 1.1;
-            differs |= Math.abs(d - dev.primordia.core.voyage.SpiceRules.drift(42, "selke", glow, day)) > 0.01;
-        }
-        check("prices drift a tenth either way, and differ between stars", drift && differs);
-        check("the same day and star give everyone the same price", dev.primordia.core.voyage.SpiceRules.drift(7, "primordia:hush", moon, 3) == dev.primordia.core.voyage.SpiceRules.drift(7, "hush", moon, 3));
-        var R = dev.primordia.core.voyage.SpiceRules.class;
-        boolean three = true, neverOwn = true, cravedIn = true, inRange = true, steady = true;
+        boolean three = true, neverOwn = true, inRange = true, sameForAll = true;
+        int redrawn = 0, draws = 0;
         java.util.Set<Double> shares = new java.util.HashSet<>();
-        java.util.Set<java.util.Set<dev.primordia.core.voyage.Spice>> sets = new java.util.HashSet<>();
-        for (long seed = 0; seed < 40; seed++) for (var own : dev.primordia.core.voyage.Spice.values()) {
-            var craved = dev.primordia.core.voyage.Spice.values()[(int) ((seed + own.ordinal()) % 7)];
-            var w = dev.primordia.core.voyage.SpiceRules.wants(seed, own.planet, Optional.of(own), Optional.of(craved));
+        for (long day = 0; day < 40; day++) for (var own : dev.primordia.core.voyage.Spice.values()) {
+            var w = dev.primordia.core.voyage.SpiceRules.wants(7, own.planet, Optional.of(own), day);
             three &= w.size() == dev.primordia.core.voyage.SpiceRules.WANTED;
             neverOwn &= !w.containsKey(own);
-            cravedIn &= craved == own || w.containsKey(craved) && w.get(craved) >= 0.6 * dev.primordia.core.voyage.SpiceRules.CRAVED - 1e-9;
-            for (var e : w.entrySet()) {
-                double share = e.getKey() == craved ? e.getValue() / dev.primordia.core.voyage.SpiceRules.CRAVED : e.getValue();
+            for (double share : w.values()) {
                 inRange &= share >= 0.6 - 1e-9 && share <= 3.0 + 1e-9;
                 shares.add(Math.round(share * 1000) / 1000.0);
             }
-            sets.add(w.keySet());
-            steady &= w.equals(dev.primordia.core.voyage.SpiceRules.wants(seed, "primordia:" + own.planet, Optional.of(own), Optional.of(craved)));
+            sameForAll &= w.equals(dev.primordia.core.voyage.SpiceRules.wants(7, "primordia:" + own.planet, Optional.of(own), day));
+            draws++;
+            if (!w.equals(dev.primordia.core.voyage.SpiceRules.wants(7, own.planet, Optional.of(own), day + 1))) redrawn++;
         }
-        check("as in Spore, a post buys three spices, never its own", three && neverOwn && R != null);
-        check("the craved spice is always among them, worth half as much again", cravedIn);
+        check("as in Spore, a post buys three spices, never its own", three && neverOwn);
         check("each is priced at one of ten steps from 0.6 to 3 times its worth", inRange && shares.size() == 10 && shares.contains(0.6) && shares.contains(3.0));
-        check("posts want different spices, and a post's wants stay put", sets.size() > 10 && steady);
+        check("the three and their prices are drawn again each day, the same for everyone", sameForAll && redrawn > draws * 0.95);
         boolean noCounterProfit = true, runsPay = false, glutBites = true, alliedMore = true, unwanted = true;
-        var hushWants = dev.primordia.core.voyage.SpiceRules.wants(9, "hush", Optional.of(moon), Optional.empty()).keySet();
-        var bought = hushWants.iterator().next();
+        int ask = dev.primordia.core.voyage.SpiceRules.asks(moon, false);
         for (long day = 0; day < 300; day++) {
-            int ask = dev.primordia.core.voyage.SpiceRules.asks(moon, "hush", 9, day, false);
-            noCounterProfit &= dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", Optional.of(moon), Optional.of(moon), 9, day, 0, false) == 0;
-            for (var s : dev.primordia.core.voyage.Spice.values()) {
-                int p = dev.primordia.core.voyage.SpiceRules.pays(s, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, false);
-                unwanted &= hushWants.contains(s) == (p > 0);
-            }
+            var hushWants = dev.primordia.core.voyage.SpiceRules.wants(9, "hush", Optional.of(moon), day).keySet();
+            var bought = hushWants.iterator().next();
+            noCounterProfit &= dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", Optional.of(moon), 9, day, 0, false) == 0;
+            for (var s : dev.primordia.core.voyage.Spice.values()) unwanted &= hushWants.contains(s) == (dev.primordia.core.voyage.SpiceRules.pays(s, "hush", Optional.of(moon), 9, day, 0, false) > 0);
             for (var post : List.of("selke", "scald", "brumal", "verdance", "loft", "fallow"))
-                runsPay |= dev.primordia.core.voyage.SpiceRules.pays(moon, post, dev.primordia.core.voyage.Spice.ofPlanet(post), Optional.empty(), 9, day, 0, false) > ask;
-            glutBites &= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 6, false) < dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, false);
-            alliedMore &= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, true) >= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, day, 0, false);
+                runsPay |= dev.primordia.core.voyage.SpiceRules.pays(moon, post, dev.primordia.core.voyage.Spice.ofPlanet(post), 9, day, 0, false) > ask;
+            int full = dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), 9, day, 0, false), glutted = dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), 9, day, 6, false);
+            glutBites &= glutted < full && glutted >= 1;
+            alliedMore &= dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), 9, day, 0, true) >= full;
         }
         check("a post never buys its own spice back, and pays nothing for spices it doesn't want", noCounterProfit && unwanted);
         check("carrying spice to a post that wants it pays", runsPay);
         check("a glut lowers the price and an ally's post pays more", glutBites && alliedMore);
         check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 9) == 6);
         check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 1) == 4 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 4) == 0);
-        check("a wanted spice's price is never nothing", dev.primordia.core.voyage.SpiceRules.pays(bought, "hush", Optional.of(moon), Optional.empty(), 9, 1, 6, false) >= 1);
         check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
         check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
         check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.BARREN) == 2
@@ -982,8 +973,6 @@ public final class VoyageTests {
                 @SuppressWarnings("unchecked")
                 var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
                 java.util.function.BiFunction<String, Double, Double> n = (k, d) -> m.get(k) == null ? d : (Double) m.get(k);
-                java.util.Map<dev.primordia.core.voyage.mind.EmpireMind.Act, Integer> costs = new java.util.EnumMap<>(dev.primordia.core.voyage.mind.EmpireMind.Act.class);
-                if (m.get("costs") != null) ((java.util.Map<?, ?>) m.get("costs")).forEach((k, v) -> costs.put(dev.primordia.core.voyage.mind.EmpireMind.Act.byId((String) k).orElseThrow(), ((Double) v).intValue()));
                 java.util.Map<dev.primordia.core.voyage.mind.EmpireMind.Act, List<dev.primordia.core.voyage.mind.MindWeights.Row>> acts = new java.util.EnumMap<>(dev.primordia.core.voyage.mind.EmpireMind.Act.class);
                 if (m.get("acts") != null) ((java.util.Map<?, ?>) m.get("acts")).forEach((k, v) -> acts.put(dev.primordia.core.voyage.mind.EmpireMind.Act.byId((String) k).orElseThrow(),
                         ((List<?>) v).stream().map(r -> {
@@ -994,7 +983,7 @@ public final class VoyageTests {
                                     d.applyAsDouble("stars"), d.applyAsDouble("developed"));
                         }).toList()));
                 all.put("primordia:" + f.getFileName().toString().replace(".json", ""), new dev.primordia.core.voyage.mind.MindWeights(n.apply("turn_chance", -1.0), n.apply("floor", 0.0),
-                        n.apply("jitter", -1.0), costs, acts));
+                        n.apply("jitter", -1.0), acts));
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

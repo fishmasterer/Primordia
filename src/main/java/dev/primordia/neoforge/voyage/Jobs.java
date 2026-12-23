@@ -310,6 +310,12 @@ public final class Jobs {
         List<EmpireJob> choices = choices(server, town, giver, here, b.serial);
         if (finished != null) choices = choices.stream().filter(c -> c.kind() != finished.kind() || !c.target().equals(finished.target())).toList();
         long seed = Empires.seed(server) ^ Empires.key(town, giver).hashCode() * 0x9E3779B97F4A7C15L;
+        // A strong ally's lesson, when one is drawn.
+        JobDeeds.lesson(server, town, giver, b, choices, seed).ifPresent(j -> {
+            b.serial++;
+            b.open.add(started(server, town, giver, j).offered().withChain(j.chain(), ""));
+            d.setDirty();
+        });
         // A chain's next step takes a place first, if one is due.
         JobDeeds.chainStep(server, town, giver, b, choices, seed).ifPresent(j -> {
             b.serial++;
@@ -545,6 +551,7 @@ public final class Jobs {
                 row.putInt("ChainStep", dev.primordia.core.voyage.JobChain.stepOf(j.chain()));
                 row.putInt("ChainSteps", c.steps().size());
             });
+            JobDeeds.ways(j).ifPresent(f -> row.putString("Ways", f.id()));
             switch (j.kind()) {
                 case DEFEND, STRIKE -> row.putString("Where", Empires.get(JobDeeds.part(j.target(), 1)).map(Empire::name).orElse(""));
                 case CULL -> row.putString("Where", Planets.get(JobDeeds.part(j.target(), 0)).flatMap(planet -> PlanetLife.species(p.serverLevel(), planet).stream()

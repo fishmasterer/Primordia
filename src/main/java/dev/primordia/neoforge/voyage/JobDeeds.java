@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.JobChain;
+import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
@@ -463,11 +464,48 @@ public final class JobDeeds {
         return Optional.of(j.withChain(JobChain.mark(id, step), s.text()));
     }
 
+    /** What a lesson job carries as its chain: the philosophy it teaches comes after. */
+    private static final String WAYS = "ways:";
+
+    /** The philosophy a job teaches whoever hands it in, if it is a lesson. */
+    static Optional<Philosophy> ways(EmpireJob j) {
+        return j.chain().startsWith(WAYS) ? Philosophy.byId(JobChain.idOf(j.chain()).substring(WAYS.length())) : Optional.empty();
+    }
+
+    /**
+     * Spore's change of archetype: a strong ally offers to teach its ways, through a job that shows them. Offered only
+     * while someone of the town isn't of those ways, one draw in four, and not again for {@link JobChain#AGAIN} days
+     * after one is done or failed. The one who hands it in becomes that; nobody else in the town changes.
+     */
+    static Optional<EmpireJob> lesson(MinecraftServer server, UUID town, String giver, EmpireRealms.Board b, List<EmpireJob> choices, long seed) {
+        if (giver.equals(Jobs.TOWN) || b.open.stream().anyMatch(j -> !j.chain().isEmpty())) return Optional.empty();
+        Empire e = Empires.get(giver).orElse(null);
+        Philosophy f = e == null || e.core() ? null : Philosophy.taughtBy(e.trait()).orElse(null);
+        if (f == null || EmpireDeals.tier(server, giver, e) < Philosophy.TEACHES_TIER || Empires.relation(server, town, giver).stance() != dev.primordia.core.faction.Stance.ALLIED) return Optional.empty();
+        String id = WAYS + f.id();
+        if (WorldClock.day(server) - b.chains.getOrDefault(id, JobChain.State.NEW).failed() < JobChain.AGAIN) return Optional.empty();
+        if (Math.floorMod(new java.util.SplittableRandom(seed ^ id.hashCode() ^ b.serial).nextInt(), LESSON_ODDS) != 0) return Optional.empty();
+        if (TownSavedData.get(server).get(town).map(t -> RivalCities.members(server, t).stream()
+                .noneMatch(m -> Deeds.philosophy(server, m).filter(x -> x != f).isPresent())).orElse(true)) return Optional.empty();
+        for (EmpireJob.Kind k : f.lessons())
+            for (EmpireJob j : choices)
+                if (j.kind() == k && b.open.stream().noneMatch(j::same)) return Optional.of(j.withChain(JobChain.mark(id, 0), ""));
+        return Optional.empty();
+    }
+
+    /** One draw in this many is a lesson, when one could be (ours). */
+    private static final int LESSON_ODDS = 4;
+
     /** A chain's step was handed in: on to the next, and the chain's reward after the last. */
     static void chainDone(ServerPlayer p, UUID town, String giver, EmpireJob j) {
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         EmpireRealms.Board b = d.boards.get(Empires.key(town, giver));
         String id = JobChain.idOf(j.chain());
+        ways(j).ifPresent(f -> {
+            if (b != null) b.chains.put(id, JobChain.State.NEW.failed(WorldClock.day(p.server))); // the same rest as a failed one
+            d.setDirty();
+            Deeds.teach(p, f);
+        });
         JobChain chain = chain(id).orElse(null);
         if (b == null || chain == null) return;
         JobChain.State st = b.chains.getOrDefault(id, JobChain.State.NEW).done(chain);

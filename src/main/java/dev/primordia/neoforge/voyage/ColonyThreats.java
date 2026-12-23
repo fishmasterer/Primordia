@@ -35,6 +35,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.RaidRules;
+import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.voyage.fight.ShipKind;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -212,7 +213,8 @@ public final class ColonyThreats {
 
     private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s) {
         if (UberTurrets.of(server, o).isPresent()) return 0; // nothing gets past an Uber Turret
-        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o, s), PrimordiaConfig.COLONY_FULL_STAKES.get());
+        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o, s), PrimordiaConfig.COLONY_FULL_STAKES.get(),
+                Deeds.topRank(server, o.town(), p -> true));
         if (lost > 0) Empires.setStored(server, o, had - lost);
         return lost;
     }
@@ -478,21 +480,20 @@ public final class ColonyThreats {
         return RaidRules.mayOpen(robbed, age);
     }
 
-    /** A raid's ships, sized by the colony's worth: Corsairs that wait high over the colony, then come in. */
+    /** A raid's ships, sized by the town's rank: Corsairs that wait high over the colony, then come in. */
     private static List<Voids.CorsairEntity> ships(ServerLevel level, Outpost o, ServerPlayer first) {
         List<Voids.CorsairEntity> out = new ArrayList<>();
         BlockPos core = Outposts.pos(o);
-        int worth = RaidRules.worth((int) o.buildings().stream().filter(TownBuilding.Placed::done).count());
-        List<ShipKind> kinds = RaidRules.colonyRaid(worth);
-        int ring = Planets.get(o.planet()).map(dev.primordia.core.voyage.Planet::ring).orElse(1);
+        int rank = Deeds.rankAround(first);
         java.util.Random r = Voids.random(level);
+        List<ShipKind> kinds = RankScale.colonyRaid(rank, r);
         for (int i = 0; i < kinds.size(); i++) {
             double turn = Math.PI * 2 * i / kinds.size() + level.random.nextDouble() * 0.5, way = 40;
             Voids.CorsairEntity c = Voids.CORSAIR.get().create(level);
             if (c == null) continue;
+            c.step = RankScale.step(rank);
             c.fly(false, kinds.get(i), r);
             c.raiding = true;
-            c.ring = ring;
             c.moveTo(core.getX() + Math.cos(turn) * way, Math.min(core.getY() + 24, level.getMaxBuildHeight() - 12), core.getZ() + Math.sin(turn) * way, 0, 0);
             if (level.addFreshEntity(c)) out.add(c);
         }

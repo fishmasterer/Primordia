@@ -539,7 +539,7 @@ public class HailScreen extends Screen {
             int sum = sums[i], at = i;
             String label = switch (choosing) {
                 case "gift" -> Tidepool.tr("voyage.deal.gift." + dev.primordia.core.voyage.Deals.GIFTS[i], Tidepool.money(sum));
-                case "peace" -> sum == 0 ? Tidepool.tr("voyage.deal.just_stop") : Tidepool.money(sum);
+                case "peace" -> Tidepool.money(sum);
                 case "strike" -> Tidepool.tr("voyage.deal.strike.target", strikes.getCompound(i).getString("Star"), Tidepool.money(sum));
                 default -> Tidepool.money(sum);
             };
@@ -1136,7 +1136,7 @@ public class HailScreen extends Screen {
             case "self" -> {
                 CompoundTag mind = told.getCompound("Mind");
                 if (mind.contains("Arms")) {
-                    y = wrap(g, Tidepool.tr("voyage.talk.self_means", mind.getInt("Arms"), mind.getInt("Strength"), Tidepool.tr("voyage.wealth." + mind.getString("Wealth"))), x, y, w, T.text(), 2) + 2;
+                    y = wrap(g, Tidepool.tr("voyage.talk.self_means", mind.getInt("Arms"), mind.getInt("Strength")), x, y, w, T.text(), 2) + 2;
                     String q = mind.getString("Quirk");
                     if (!q.equals("none") && !q.isEmpty())
                         y = wrap(g, Tidepool.tr("voyage.talk.self_quirk", Tidepool.tr("voyage.quirk." + q), Tidepool.tr("voyage.quirk_about." + q)), x, y, w, T.muted(), 2) + 2;
@@ -1270,6 +1270,7 @@ public class HailScreen extends Screen {
             CompoundTag j = jobs.get(i);
             if (clues.isEmpty() && !j.getString("Text").isEmpty() && jobs.size() > 1) { // a chain's step among others: its words on hover
                 List<String> lines = new ArrayList<>();
+                if (j.contains("Ways")) lines.add(Tidepool.tr("voyage.job.ways", Tidepool.tr("philosophy." + j.getString("Ways"))));
                 if (j.contains("ChainTitle")) lines.add(Tidepool.tr("voyage.job.chain", j.getString("ChainTitle"), j.getInt("ChainStep") + 1, j.getInt("ChainSteps")));
                 for (var l : font.split(Component.literal(j.getString("Text")), 200)) {
                     StringBuilder b = new StringBuilder();

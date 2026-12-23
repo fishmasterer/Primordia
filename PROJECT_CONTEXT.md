@@ -16,7 +16,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer` on PRs, and once a day on main. Wait for the green Tests check before merging.
   A PR with only docs (`*.md`, `docs/`, `tools/`; not `docs/glossary.md`, which a test reads) gets no Tests check and can merge without one. Merges to main are not tested
   again, to save Actions minutes: if main moved a lot since your last push, merge it in and run `./gradlew build` first.
-  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run of about five minutes.
+  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run of about 19 minutes (stopped at 40).
   The game tests run once, with no retry: a flaky test is a bug to fix at its cause (fixed seeds, no wall-clock or
   tick-order guesses, only the test's own entities and players), never a reason to skip it. `TestPlayers.mock(helper)`
   makes a mock player that leaves when its test is done (vanilla's stay for the whole run).
@@ -86,6 +86,9 @@ recap card at each stage change.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
 - Empires' own ships are `Voids.CorsairEntity`s of the type `empire_ship` (`corsair()` is false, `empire()` names whose);
   `voyage/EmpireFleets` makes them near players and never saves them. Anything that fires by itself asks `hostileTo(player)`.
+- What Spore reads the player's level for goes through `core/voyage/fight/RankScale` with `Deeds.rankAround(player)` (the highest rank of
+  the town's members in the same world) or `Deeds.topRank`. Don't scale a fight by ring, party size or ship.
+- `Climate.water()` is what a planet shows; `ownWater()` is what is saved. Only air and heat set a level.
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): three vehicles with a siege job or plating count in a siege, first
   come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
   vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a

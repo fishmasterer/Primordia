@@ -802,4 +802,51 @@ public final class SpaceJobGameTests {
             forget(r);
         }
     }
+
+    /** Spore's change of archetype: a strong ally offers a lesson, and whoever hands it in is of its ways. */
+    @GameTest(template = "floor", batch = "space_job_chain", timeoutTicks = 100)
+    public static void aStrongAllyTeachesItsWays(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        String giver = EmpireRealms.realms(server).keySet().stream().filter(id -> Empires.get(id).map(e -> !e.core() && e.trait().equals("trader")).orElse(false))
+                .sorted().findFirst().orElse(null);
+        var land = EmpireRealms.forTestsLand(server);
+        List<Integer> lent = new java.util.ArrayList<>();
+        try {
+            helper.assertTrue(giver != null, "A Trader empire");
+            dev.primordia.neoforge.voyage.Deeds.forTestsSettle(r.p, java.util.Collections.nCopies(4, dev.primordia.core.lineage.Path.PEACEFUL));
+            Relations.restore(server, Side.town(r.town.id()), Empire.side(giver), new Relation(80, Stance.NEUTRAL, 0, 0, 0));
+            for (var s : dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars())
+                if (lent.size() < 7 && s.role() == dev.primordia.core.galaxy.Star.Role.NONE && !land.containsKey(s.address())) {
+                    land.put(s.address(), giver);
+                    lent.add(s.address());
+                }
+            helper.assertTrue(lesson(server, r, giver) == null, "Not from a stranger");
+            Relations.restore(server, Side.town(r.town.id()), Empire.side(giver), new Relation(80, Stance.ALLIED, 0, 0, 0));
+            EmpireJob j = lesson(server, r, giver);
+            helper.assertTrue(j != null && j.chain().equals("ways:merchant#0") && (j.kind() == EmpireJob.Kind.ROUND || j.kind() == EmpireJob.Kind.DELIVER), "An ally offers a lesson: " + j);
+            EmpireJob give = new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 1, 10, 5).withChain(j.chain(), "");
+            Jobs.forTestsPut(server, r.town.id(), giver, List.of(give));
+            helper.assertTrue(Jobs.forTestsRows(r.p, r.town.id(), giver).getCompound(0).getString("Ways").equals("merchant"), "It says what it teaches");
+            TestCargo.load(r.p, Empires.item(Spice.byId("moonsalt").orElseThrow()), 1);
+            helper.assertTrue(Empires.act(r.p, EmpireLand.STAR + EmpireRealms.realms(server).get(giver).home(), "job", "0", false), "Handed in");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Deeds.philosophy(r.p).orElseThrow() == dev.primordia.core.voyage.Philosophy.MERCHANT, "And they are a Merchant now");
+            helper.assertTrue(lesson(server, r, giver) == null, "Nobody is left to teach");
+            helper.succeed();
+        } finally {
+            lent.forEach(land::remove);
+            r.p.getInventory().clearContent();
+            if (giver != null) EmpireRealms.forTestsForget(server, r.town.id(), r.p.getUUID(), giver);
+            forget(r);
+        }
+    }
+
+    /** The lesson an empire offers within forty fresh boards, or null. */
+    private static EmpireJob lesson(MinecraftServer server, ShipToolsGameTests.Rig r, String giver) {
+        for (int i = 0; i < 40; i++) {
+            Jobs.forTestsPut(server, r.town.id(), giver, List.of());
+            for (EmpireJob j : Jobs.forTestsOpen(server, r.town.id(), giver)) if (j.chain().startsWith("ways:")) return j;
+        }
+        return null;
+    }
 }

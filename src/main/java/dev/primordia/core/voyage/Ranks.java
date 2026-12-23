@@ -3,8 +3,8 @@ package dev.primordia.core.voyage;
 import java.util.Map;
 
 /**
- * Voyage's ten ranks, from badge points ({@link Badges#points}). A rank opens tool tiers and a bigger fleet, and
- * takes nothing away. Pure. The names are lang keys under {@code primordia.ui.rank.}.
+ * Voyage's ten ranks, from badge points ({@link Badges#points}). A rank opens tool tiers and takes
+ * nothing away. Pure. The names are lang keys under {@code primordia.ui.rank.}.
  */
 public final class Ranks {
     private Ranks() {}
@@ -40,8 +40,11 @@ public final class Ranks {
         return rank >= toolRank(tool);
     }
 
-    /** Allied ships that may follow a pilot of this rank: one to four. */
-    public static int fleet(int rank) {
-        return rank >= 9 ? 4 : rank >= 7 ? 3 : rank >= 4 ? 2 : 1;
+    /** The most allied ships that may follow a pilot, as in Spore. */
+    public static final int MOST_ALLIES = 5;
+
+    /** Allied ships that may follow a pilot with this many master badges (those at their top tier): one for every two, and one to begin with. */
+    public static int fleet(int masters) {
+        return Math.max(1, Math.min(MOST_ALLIES, masters / 2));
     }
 }

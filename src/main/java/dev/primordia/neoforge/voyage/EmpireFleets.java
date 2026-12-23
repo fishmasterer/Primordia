@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
+import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
@@ -44,7 +45,8 @@ import java.util.UUID;
  * lost; firing on them brings interceptors. Merchants fly between a star's planets by the clock.
  *
  * <p>For many players: a town meets one flight at a star however many of its ships are there; there are never more than
- * {@link FleetRules#MOST_SHIPS} such ships about one place; and all of it is near players only, and never saved.
+ * {@link FleetRules#MOST_SHIPS} such ships about one place; a ship is as tough as the rank of the town it fights, never
+ * of another town that is there too; and all of it is near players only, and never saved.
  */
 public final class EmpireFleets {
     private EmpireFleets() {}
@@ -67,14 +69,46 @@ public final class EmpireFleets {
         final List<CorsairEntity> flight = new ArrayList<>();
     }
 
-    /** A planet's own ships. */
+    /** A planet's own ships: one set that a town at peace shares with everyone, and one for each town the planet fights. */
     private static final class Guard {
+        final String planet;
+        /** The town these fight, or null for the set that fights nobody. */
+        @Nullable final UUID against;
         String empire = "";
         Vec3 middle = Vec3.ZERO;
         final List<CorsairEntity> ships = new ArrayList<>();
         /** Lost ships still to be built again, and the second the first of them was lost. */
         int lost;
         long lostAt;
+
+        Guard(String planet, @Nullable UUID against) {
+            this.planet = planet;
+            this.against = against;
+        }
+
+        /** The same ships, now for this town, or for nobody. */
+        Guard turned(@Nullable UUID town) {
+            Guard g = new Guard(planet, town);
+            g.empire = empire;
+            g.middle = middle;
+            g.lost = lost;
+            g.lostAt = lostAt;
+            g.ships.addAll(ships);
+            for (CorsairEntity c : g.ships) c.against = town;
+            return g;
+        }
+    }
+
+    private static String key(String planet, @Nullable UUID against) {
+        return planet + "|" + (against == null ? "" : against);
+    }
+
+    /** The town the planet's ships fight when this player's comes, or null while they have no quarrel. */
+    @Nullable
+    private static UUID foe(MinecraftServer server, @Nullable UUID town, String planet, String empireId) {
+        if (town == null) return null;
+        Visit v = visits.get().get(planet + "|" + town);
+        return v != null && v.struck || hostile(server, town, empireId) ? town : null;
     }
 
     private static final ServerScoped<Map<String, Visit>> visits = ServerScoped.of(HashMap::new); // memory-only: the ships are never saved, so a restart ends every visit
@@ -96,7 +130,7 @@ public final class EmpireFleets {
     }
 
     /** What a place is called here: a star's space, or a planet. */
-    private static String place(net.minecraft.world.level.Level level, Vec3 at) {
+    static String place(net.minecraft.world.level.Level level, Vec3 at) {
         return Deep.is(level) ? "#" + Deep.systemOf(level, at).map(Star::address).orElse(-1) : Planets.dim(level);
     }
 
@@ -112,6 +146,7 @@ public final class EmpireFleets {
         if (c.duty == CorsairEntity.Duty.TRADE || !awake(p.server)) return false;
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         if (town == null || c.against != null && !c.against.equals(town)) return false;
+        if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) return false; // a town the planet fights has ships of its own to meet
         Visit v = visits.get().get(place(c.level(), c.position()) + "|" + town);
         return v != null && v.struck || hostile(p.server, town, c.empire);
     }
@@ -164,6 +199,13 @@ public final class EmpireFleets {
             }
             return over;
         });
+        for (var x : List.copyOf(guards.get().entrySet())) {
+            Guard g = x.getValue();
+            if (g.against == null || foe(server, g.against, g.planet, g.empire) != null) continue;
+            // The quarrel is over: they are the planet's again, or leave if it has others.
+            guards.get().remove(x.getKey());
+            if (guards.get().putIfAbsent(key(g.planet, null), g.turned(null)) != null) g.ships.forEach(EmpireFleets::leave);
+        }
         guards.get().values().removeIf(g -> {
             for (var it = g.ships.iterator(); it.hasNext(); ) {
                 CorsairEntity c = it.next();
@@ -215,9 +257,10 @@ public final class EmpireFleets {
     }
 
     @Nullable
-    private static CorsairEntity make(ServerLevel level, String empireId, Empire e, ShipKind kind, CorsairEntity.Duty duty, Vec3 at) {
+    private static CorsairEntity make(ServerPlayer met, ServerLevel level, String empireId, Empire e, ShipKind kind, CorsairEntity.Duty duty, Vec3 at) {
         CorsairEntity c = Voids.EMPIRE_SHIP.get().create(level);
         if (c == null) return null;
+        c.step = RankScale.step(Deeds.rankAround(met));
         c.flyFor(empireId, e, kind, duty, Voids.random(level));
         double top = Deep.is(level) ? at.y : Math.min(at.y, VoyageRules.ceiling(level.getMaxBuildHeight()) - 2);
         c.moveTo(at.x, top, at.z, 0, 0);
@@ -240,7 +283,7 @@ public final class EmpireFleets {
         int n = FleetRules.room(FleetRules.INTERCEPTORS, about(level, p.position()));
         for (int i = 0; i < n; i++) {
             double a = level.getRandom().nextDouble() * Math.PI * 2;
-            CorsairEntity c = make(level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
+            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
             if (c == null) continue;
             c.against = town;
             c.prey = p.getUUID();
@@ -256,7 +299,9 @@ public final class EmpireFleets {
 
     /** A planet an empire holds has its ships in the air over its post, or over whoever is there first. */
     private static void guard(ServerPlayer p, ServerLevel level, String empireId, Empire e) {
-        Guard g = guards.get().computeIfAbsent(Planets.dim(level), k -> new Guard());
+        String planet = Planets.dim(level);
+        UUID foe = foe(p.server, Voyage.town(p).map(Town::id).orElse(null), planet, empireId);
+        Guard g = guards.get().computeIfAbsent(key(planet, foe), k -> new Guard(planet, foe));
         if (!g.empire.equals(empireId)) { // the planet changed hands
             g.ships.forEach(EmpireFleets::leave);
             g.ships.clear();
@@ -265,11 +310,13 @@ public final class EmpireFleets {
         }
         if (g.ships.isEmpty()) g.middle = middle(p, level);
         if (p.position().distanceTo(g.middle.add(0, p.getY() - g.middle.y, 0)) > NEAR) return;
-        int want = FleetRules.ownShips(EmpireMinds.means(p.server, empireId).arms()) - g.lost - g.ships.size();
+        int want = RankScale.ownShips(Deeds.rankAround(p)) - g.lost - g.ships.size();
         want = FleetRules.room(want, about(level, g.middle));
         for (int i = 0; i < want; i++) {
-            CorsairEntity c = make(level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.GUARD, round(g.middle, i * 7, 0));
-            if (c != null) g.ships.add(c);
+            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.GUARD, round(g.middle, i * 7, 0));
+            if (c == null) continue;
+            c.against = foe;
+            g.ships.add(c);
         }
     }
 
@@ -298,9 +345,19 @@ public final class EmpireFleets {
         Visit v = visits.get().computeIfAbsent(place(c.level(), c.position()) + "|" + town, k -> new Visit());
         v.seen = Math.max(v.seen, now(by.server));
         v.struck = true;
+        if (c.duty == CorsairEntity.Duty.GUARD && c.against == null) turn(Planets.dim(c.level()), town, RankScale.step(Deeds.rankAround(by)));
         if (v.helpAt != 0) return;
         v.helpAt = now(by.server) + FleetRules.HELP_SECONDS;
         Empires.get(c.empire).ifPresent(e -> Notify.chat(by, Notify.Tone.DANGER, "voyage.fleet.called", e.name(), FleetRules.HELP_SECONDS));
+    }
+
+    /** A planet's ships turn on the town that fired on them, and are as tough as that town's rank makes them from then on. */
+    private static void turn(String planet, UUID town, int step) {
+        if (guards.get().containsKey(key(planet, town))) return; // it has some of its own to fight already
+        Guard calm = guards.get().remove(key(planet, null));
+        if (calm == null) return;
+        guards.get().put(key(planet, town), calm.turned(town));
+        for (CorsairEntity c : calm.ships) if (c.isAlive()) c.toughen(step);
     }
 
     /**
@@ -341,7 +398,7 @@ public final class EmpireFleets {
         String key = place(level, p.position());
         CorsairEntity had = merchants.get().get(key);
         if (had != null && had.isAlive() && !had.isRemoved() || FleetRules.room(1, about(level, at)) == 0 || lost.get().getOrDefault(key, -1L) == leg(p.server)) return;
-        CorsairEntity c = make(level, empireId, e, ShipKind.MERCHANT, CorsairEntity.Duty.TRADE, at);
+        CorsairEntity c = make(p, level, empireId, e, ShipKind.MERCHANT, CorsairEntity.Duty.TRADE, at);
         if (c != null) merchants.get().put(key, c);
     }
 
@@ -364,9 +421,10 @@ public final class EmpireFleets {
         second(p.server);
     }
 
-    /** A planet's own ships, over this player's planet. */
+    /** A planet's own ships, over this player's planet: those that fight their town, or else those that fight nobody. */
     public static List<CorsairEntity> forTestsGuards(ServerPlayer p) {
-        Guard g = guards.get().get(Planets.dim(p.level()));
+        String planet = Planets.dim(p.level());
+        Guard g = guards.get().getOrDefault(key(planet, Voyage.town(p).map(Town::id).orElse(null)), guards.get().get(key(planet, null)));
         return g == null ? List.of() : List.copyOf(g.ships);
     }
 

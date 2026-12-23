@@ -68,7 +68,6 @@ public final class ColonyDesk {
             case "collect" -> Empires.collect(p, o);
             case "sell" -> {
                 if (!arg.isEmpty() && Empires.postEmpire(p.server, arg).isEmpty()) return false;
-                if (!arg.isEmpty() && Climates.spice(p.server, o.planet()).filter(sp -> !Empires.wants(p.server, arg).contains(sp)).isPresent()) return false;
                 Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
             }
             case "tint" -> {
@@ -155,12 +154,13 @@ public final class ColonyDesk {
             if (v != null) t.putIntArray("Vent", new int[]{v[0], v[1], (int) Math.round(Math.sqrt(o.distanceSq(v[0], v[1])))});
             ListTag posts = new ListTag();
             for (String planet : new java.util.TreeMap<>(Empires.owners(server)).keySet()) {
-                // Only the posts that buy this spice, as each buys three; the one the route sells to stays listed.
-                if (!planet.equals(o.sells()) && !Empires.wants(server, planet).contains(s)) continue;
+                // Every post but the spice's own: what each buys is drawn again each day, so one that pays nothing today may tomorrow.
+                if (Empires.nativeSpice(server, planet).filter(n -> n == s).isPresent()) continue;
                 CompoundTag e = new CompoundTag();
                 e.putString("Planet", planet);
                 e.putString("Name", Climates.name(planet));
-                e.putInt("Pays", SpiceRules.byRoute(Empires.pays(server, o.town(), planet, s)));
+                int pays = Empires.pays(server, o.town(), planet, s);
+                e.putInt("Pays", pays == 0 ? 0 : SpiceRules.byRoute(pays));
                 posts.add(e);
             }
             t.put("Posts", posts);
