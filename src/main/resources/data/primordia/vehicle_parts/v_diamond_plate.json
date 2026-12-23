@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Diamond plate",
+  "description": "Adds 20 hull. Two facing front, or one on each side, take 60% off hits from there.",
+  "mass": 5,
+  "cost": {"minecraft:diamond": 2},
+  "join": ["back"],
+  "limit": 4,
+  "open": "front",
+  "skin": {"hull": "D2D8DE", "trim": "D6D6D6", "engine": "5CD6CC", "glow": "9AFFF4"},
+  "vehicle": {"group": "armour", "kin": "plate", "hull": 20, "armour": 60, "soft": true, "is": "diamond_plating"},
+  "boxes": [
+    [0.5, 2, 0, 15.5, 16, 2, "engine"],
+    [0, 1, 0.2, 16, 3, 3, "engine"],
+    [0, 14.5, 0.2, 16, 16.5, 3, "engine"],
+    [2, 5, 1.6, 4, 7, 3, "engine"],
+    [12, 5, 1.6, 14, 7, 3, "engine"],
+    [2, 11, 1.6, 4, 13, 3, "engine"],
+    [12, 11, 1.6, 14, 13, 3, "engine"]
+  ]
+}

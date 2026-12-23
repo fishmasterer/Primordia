@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Potted plant",
+  "description": "A little green. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:flower_pot": 1},
+  "join": ["down"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [5, 0, 5, 11, 5, 11, "engine"],
+    [4.4, 4, 4.4, 11.6, 5.6, 11.6, "engine"],
+    [7.4, 5.6, 7.4, 8.6, 10, 8.6, "wood"],
+    [5, 9, 5, 11, 14, 11, "hull"],
+    [6.4, 14, 6.4, 9.6, 16, 9.6, "hull"]
+  ]
+}

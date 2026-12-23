@@ -45,6 +45,7 @@ public final class CivTests {
         rivalCityLayout();
         atlasView();
         tradeRoute();
+        cityPrice();
         tradeContracts();
         guardRules();
         siegeRules();
@@ -199,14 +200,16 @@ public final class CivTests {
     }
 
     static void playerSieges() {
-        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 0).isEmpty());
-        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, 100, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, 100, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 161, false, 5, 0, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, true, 5, 0, 0).isPresent());
-        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 6, 0).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 9).isPresent()
-                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 9, 6, 9).isEmpty());
+        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 0, 0).isEmpty());
+        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, true, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, false, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 161, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, true, 5, 0, 0).isPresent());
+        check("player siege: not on the day the war was declared", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, true, 100, false, 5, 0, 0).isPresent()
+                && !dev.primordia.core.civ.war.PlayerSiegeRules.warned(10, 10) && dev.primordia.core.civ.war.PlayerSiegeRules.warned(10, 11));
+        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 6, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 5, 0, 9).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, true, 100, false, 9, 6, 9).isEmpty());
         check("player siege: fought once a defender was on at midday", dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(true, 10, 10) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.FIGHT
                 && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 12) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT
                 && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 13) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.GUARDS_ONLY);
@@ -403,8 +406,8 @@ public final class CivTests {
         var lvl2 = dev.primordia.core.civ.TownLevel.costOf(2);
         var fresh = new dev.primordia.core.civ.TownSteps.State(false, 14, 0, 0, 28, 0);
         var rung = new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 28, 28, 1);
-        var far = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, false, false, 0, 100, false, false, false, 420, "north");
-        var near = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, false, false, 0, 100, false, false, false, 330, "east");
+        var far = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, false, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
+        var near = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, false, false, Bar.TRADE, 0, 100, false, false, false, 330, "east");
         java.util.function.BiFunction<dev.primordia.core.civ.TownSteps.State, List<dev.primordia.core.civ.CivGuide.City>, dev.primordia.core.civ.CivGuide.State> at =
                 (town, cities) -> new dev.primordia.core.civ.CivGuide.State(town, 0, cities.size(), false, false, 0, false, lvl2, 0, 0, cities);
 
@@ -420,7 +423,7 @@ public final class CivTests {
                 && next.get(1).text().equals("Visit a rival city: 330 blocks east (use your Atlas)") && next.get(2).text().startsWith("Level 2 needs wealth"));
         check("goal lines fit two HUD lines", next.stream().allMatch(g -> g.text().length() <= 80) && pinned.text().length() <= 80);
 
-        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, 0, 100, false, false, false, 420, "north");
+        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
         var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, near));
         var win = dev.primordia.core.civ.CivGuide.steps(builtUp);
         check("a met city comes before an unmet one, with one named way in", win.get(0).text().equals("Win Elvale with festivals: first build a Temple from the Town Hall"));
@@ -429,11 +432,11 @@ public final class CivTests {
                 dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MERCHANT, false).startsWith("by trade") && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MARTIAL, true).startsWith("by force")
                         && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.DEVOUT, true).contains("invite"));
 
-        var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, 35, 100, true, false, false, 330, "east");
+        var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, Bar.TRADE, 35, 100, true, false, false, 330, "east");
         var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, going))).orElseThrow();
-        check("the city furthest along is the one to work on, with its loyalty", prog.text().startsWith("Win Ashford: loyalty 35 of 100") && prog.have() == 35 && prog.need() == 100);
+        check("the city furthest along is the one to work on, with its fullest bar", prog.text().startsWith("Win Ashford: trade 35 of 100") && prog.have() == 35 && prog.need() == 100);
 
-        var held = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, true, 100, 100, true, false, false, 330, "east");
+        var held = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, true, Bar.TRADE, 100, 100, true, false, false, 330, "east");
         var all = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, false, false, 3, true, lvl2, 9, 0, List.of(held));
         check("every city won: build the Spire", dev.primordia.core.civ.CivGuide.steps(all).get(0).text().startsWith("Build the Unity Spire")
                 && dev.primordia.core.civ.CivGuide.stageGoal(all).orElseThrow().text().startsWith("Goal: raise the last banner"));
@@ -739,25 +742,44 @@ public final class CivTests {
         RivalCity m = city(1, RivalTrait.MERCHANT);
         var s0 = CityStanding.fresh(m.id(), java.util.UUID.randomUUID(), 0);
         var a = RivalCityRules.addLoyalty(s0, m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
-        check("a Merchant takes trade at 1.5", a.delta() == 30 && a.standing().loyalty() == 30 && a.standing().lastGainDay() == 1 && !a.joined());
-        var hostile = RivalCityRules.addLoyalty(s0.withLoyalty(45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
-        check("a hostile city caps loyalty at 50", hostile.standing().loyalty() == 50);
-        var join = RivalCityRules.addLoyalty(s0.withLoyalty(90), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
-        check("at 100 a city joins as a Partner by trade", join.joined() && join.standing().held().orElseThrow().kind() == HeldKind.PARTNER
-                && join.standing().held().orElseThrow().seat());
-        var blocked = RivalCityRules.addLoyalty(s0.withLoyalty(90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1);
-        check("a city another town holds won't join you without war", !blocked.joined() && blocked.standing().held().isEmpty());
-        check("a siege makes it Occupied, a festival Kindred", RivalCityRules.kindFor(LoyaltySource.SIEGE) == HeldKind.OCCUPIED
-                && RivalCityRules.kindFor(LoyaltySource.FEAST) == HeldKind.KINDRED);
-        check("a loss never goes below 0", RivalCityRules.addLoyalty(s0.withLoyalty(5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().loyalty() == 0);
+        check("a Merchant takes trade at 1.5", a.delta() == 30 && a.standing().bar(Bar.TRADE) == 30 && a.standing().lastGainDay() == 1 && !a.joined());
+        boolean one = true;
+        for (LoyaltySource src : LoyaltySource.values()) {
+            var fed = RivalCityRules.addLoyalty(s0, m, 20, src, false, 0, false, true, 1).standing();
+            for (Bar b : Bar.values()) one &= (fed.bar(b) > 0) == (b == src.bar);
+            one &= fed.loyalty() == 0;
+        }
+        check("each source fills its own bar and no other, and never loyalty", one);
+        check("trade and Fairs fill Trade, festivals and landmarks Influence, a siege Force", LoyaltySource.FAIR.bar == Bar.TRADE
+                && LoyaltySource.REQUEST.bar == Bar.TRADE && LoyaltySource.MONUMENT.bar == Bar.SWAY && LoyaltySource.GAMES.bar == Bar.SWAY && LoyaltySource.SIEGE.bar == Bar.FORCE);
+        var hostile = RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
+        check("a hostile city caps a bar at 50", hostile.standing().bar(Bar.TRADE) == 50);
+        var join = RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1);
+        check("a full Influence bar wins the city as Kindred at full loyalty", join.joined() && !join.forSale() && join.standing().held().orElseThrow().kind() == HeldKind.KINDRED
+                && join.standing().held().orElseThrow().seat() && join.standing().loyalty() == 100);
+        var sale = RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
+        check("a full Trade bar only puts the city up for sale", !sale.joined() && sale.forSale() && sale.standing().held().isEmpty());
+        check("and says so once", !RivalCityRules.addLoyalty(sale.standing(), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1).forSale());
+        check("bars don't add up", !RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90).withBar(Bar.SWAY, 50), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1).joined());
+        var blocked = RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, true, true, 1);
+        check("a city another town holds won't join you", !blocked.joined() && blocked.standing().held().isEmpty());
+        check("nor is it for sale", !RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1).forSale());
+        check("a siege makes it Occupied, a festival Kindred, a purchase Partner", Bar.FORCE.wins == HeldKind.OCCUPIED && Bar.SWAY.wins == HeldKind.KINDRED && Bar.TRADE.wins == HeldKind.PARTNER);
+        check("a loss never goes below 0", RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().footing() == 0);
+        var mine = s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true), 50);
+        check("a won siege fills Force", mine.bar(Bar.FORCE) == 100 && mine.loyalty() == 50);
+        var cared = RivalCityRules.addLoyalty(mine, m, 10, LoyaltySource.REQUEST, false, 0, false, true, 1).standing();
+        check("at a held city every source moves loyalty and no bar", cared.loyalty() == 60 && cared.bars().equals(mine.bars()));
+        check("a city let go leaves what is left in the bar that won it", mine.released(25).bars().equals(new Bars(0, 0, 25)) && mine.released(25).loyalty() == 0 && !mine.released(25).holds());
+        check("one that joined with its neighbours leaves it in the fullest", s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.JOINED, 0, true, true), 50).released(25).bars().equals(new Bars(0, 25, 0)));
 
-        var idle = s0.withLoyalty(40);
-        check("no decay in the first idle days", RivalCityRules.onlineDay(idle, 2, false, false).loyalty() == 40);
-        check("then 2 a day", RivalCityRules.onlineDay(idle, 3, false, false).loyalty() == 38);
-        check("an online day counts once", RivalCityRules.onlineDay(RivalCityRules.onlineDay(idle, 3, false, false), 3, false, false).loyalty() == 38);
+        var idle = s0.withBar(Bar.TRADE, 40).withBar(Bar.SWAY, 30);
+        check("no decay in the first idle days", RivalCityRules.onlineDay(idle, 2, false, false).bar(Bar.TRADE) == 40);
+        check("then Trade falls 2 a day, and only Trade", RivalCityRules.onlineDay(idle, 3, false, false).bars().equals(new Bars(38, 30, 0)));
+        check("an online day counts once", RivalCityRules.onlineDay(RivalCityRules.onlineDay(idle, 3, false, false), 3, false, false).bar(Bar.TRADE) == 38);
         var occ = s0.withLoyalty(27).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true)));
         var rebelled = RivalCityRules.onlineDay(occ, 1, false, false);
-        check("an Occupied city below 25 rebels and stays at 25", rebelled.held().isEmpty() && rebelled.loyalty() == 25);
+        check("an Occupied city below 25 rebels and stays at 25", rebelled.held().isEmpty() && rebelled.bars().equals(new Bars(0, 0, 25)));
         check("two guards posted calm an Occupied city: +5 a day, so it doesn't rebel",
                 RivalCityRules.onlineDay(occ, 1, false, false, true).loyalty() == 27 + RivalCityRules.OCCUPIED_UPKEEP + RivalCityRules.GUARDED
                         && RivalCityRules.onlineDay(occ, 1, false, false, true).holds());
@@ -970,10 +992,10 @@ public final class CivTests {
                 && AtlasView.direction(-10, 0).equals("west"));
         check("hostile caps loyalty at 50", AtlasView.loyaltyCap(-60, false).value() == 50);
         check("held by another town: capped at 75 and the card says how to win it over", AtlasView.loyaltyCap(0, true).value() == 75
-                && AtlasView.loyaltyCap(0, true).why().contains("ahead of their loyalty"));
+                && AtlasView.loyaltyCap(0, true).why().contains("above their loyalty"));
 
         RivalCity c = city(1, RivalTrait.MARTIAL);
-        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withLoyalty(30).logged(1, 12, "a Feast", false)
+        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withBar(Bar.SWAY, 30).logged(1, 12, "a Feast", false)
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true, false);
         var card = AtlasView.card(c, s, 0, 0, 7, standing, false, java.util.Map.of("minecraft:sand", "Sand"));
@@ -981,9 +1003,55 @@ public final class CivTests {
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         check("relation with every modifier beside it", card.contains("Relation -13") && card.contains("  -10 Martial")
                 && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
-        check("loyalty with its cap and the log", card.stream().anyMatch(l -> l.startsWith("Your loyalty 30/100"))
+        check("the three bars with their cap and the log", card.stream().anyMatch(l -> l.startsWith("Trade 0, Influence 30, Force 0 of 100"))
                 && card.contains("  +12 a Feast"));
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
+    }
+
+    static void cityPrice() {
+        var tuning = dev.primordia.core.civ.CivTuning.now();
+        double v = 1000 * tuning.moneyScale(), band = CityPrice.band(), bit = band / 1000;
+        check("the band is 1200 before the money's scale", Math.abs(band - 1200 * tuning.moneyScale()) < 1e-9);
+        check("a tenth of the band under the price still sells", CityPrice.answer(v - band / 10 + bit, v) == CityPrice.Answer.SOLD
+                && CityPrice.answer(v - band / 10 - bit, v) == CityPrice.Answer.LOW);
+        check("up to the band over it is a plain sale, from there a generous one", CityPrice.answer(v + band - bit, v) == CityPrice.Answer.SOLD
+                && CityPrice.answer(v + band, v) == CityPrice.Answer.GENEROUS);
+        check("up to the band under it is too low, more than that an insult", CityPrice.answer(v - band, v) == CityPrice.Answer.LOW
+                && CityPrice.answer(v - band - bit, v) == CityPrice.Answer.INSULT);
+        check("opinion moves 0, +20, -10 and -30", CityPrice.Answer.SOLD.relation() == 0 && CityPrice.Answer.GENEROUS.relation() == 20
+                && CityPrice.Answer.LOW.relation() == -10 && CityPrice.Answer.INSULT.relation() == -30);
+        check("five offers, a Merchant city's a quarter dearer", CityPrice.offers(2, RivalTrait.DEVOUT).size() == 5
+                && CityPrice.usual(2, RivalTrait.MERCHANT) == 1.25 * CityPrice.usual(2, RivalTrait.DEVOUT)
+                && CityPrice.offers(2, RivalTrait.DEVOUT).get(2) == Math.round(CityPrice.usual(2, RivalTrait.DEVOUT)));
+        var town = new java.util.UUID(3, 4);
+        boolean inside = true, moves = false, sells = true;
+        for (int day = 0; day < 400; day++) {
+            var city = new java.util.UUID(day % 7, 9);
+            double mood = CityPrice.mood(town, city, day);
+            inside &= mood >= 0.85 && mood < 1.15 && mood == CityPrice.mood(town, city, day);
+            moves |= Math.abs(mood - CityPrice.mood(town, city, day + 1)) > 0.05;
+            for (int level = 1; level <= 5; level++) sells &= CityPrice.answer(CityPrice.offers(level, RivalTrait.DEVOUT).get(4), CityPrice.usual(level, RivalTrait.DEVOUT) * mood).sold;
+        }
+        check("the hidden price is within 15% of the usual, the same twice in a day, and new the next", inside && moves);
+        check("the highest offer always buys the city", sells);
+        for (int level = 1; level <= 5; level++) {
+            var heard = java.util.EnumSet.noneOf(CityPrice.Answer.class);
+            for (int day = 0; day < 400; day++)
+                for (int offer : CityPrice.offers(level, RivalTrait.DEVOUT)) heard.add(CityPrice.answer(offer, CityPrice.usual(level, RivalTrait.DEVOUT) * CityPrice.mood(town, town, day)));
+            check("each of the four answers can happen at level " + level, heard.size() == CityPrice.Answer.values().length);
+        }
+        check("one offer a day, day 0 included", !CityPrice.asked(0, 0) && CityPrice.asked(1, 0) && !CityPrice.asked(1, 1));
+        try {
+            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price_per_level\":500}}"));
+            var t = dev.primordia.core.civ.CivTuning.now();
+            check("a pack's file changes what it names and leaves the rest", t.bars().pricePerLevel() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
+            boolean refused = false;
+            try { dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"money_scale\":0}")); } catch (RuntimeException e) { refused = true; }
+            check("a file with no sense in it is refused", refused);
+        } finally {
+            dev.primordia.core.civ.CivTuning.use(null);
+        }
+        check("and without one the mod's own numbers hold", dev.primordia.core.civ.CivTuning.now().equals(tuning));
     }
 
     static void tradeRoute() {
@@ -1044,13 +1112,6 @@ public final class CivTests {
                 TradeContracts.offer(3, wants, TradeRoute.Grade.ROAD, RivalTrait.DEVOUT, 10).item().equals("FOOD")
                         && TradeContracts.offer(3, wants, TradeRoute.Grade.ROAD, RivalTrait.BUILDER, 10).item().equals("MATERIALS"));
         check("late after its day", !c1.late(13) && c1.late(14));
-        check("the buyout: 20 wealth a level, 10% off per contract on time", TradeContracts.price(3, 0) == 60 && TradeContracts.price(3, 3) == 42);
-        check("the buyout needs the third contract, +50 and 75", TradeContracts.buyoutRefusal(false, 60, 80, 99, 40, false).orElseThrow() == TradeContracts.Refusal.NOT_OFFERED
-                && TradeContracts.buyoutRefusal(true, 40, 80, 99, 40, false).orElseThrow() == TradeContracts.Refusal.RELATION
-                && TradeContracts.buyoutRefusal(true, 60, 70, 99, 40, false).orElseThrow() == TradeContracts.Refusal.LOYALTY
-                && TradeContracts.buyoutRefusal(true, 60, 80, 30, 40, false).orElseThrow() == TradeContracts.Refusal.WEALTH
-                && TradeContracts.buyoutRefusal(true, 60, 80, 99, 40, false).isEmpty());
-        check("never a city another town holds", TradeContracts.buyoutRefusal(true, 60, 80, 99, 40, true).orElseThrow() == TradeContracts.Refusal.HELD);
         check("the card line names the job, the time left and the reward",
                 TradeContracts.describe(c1, 11, s -> s.equals("minecraft:wheat") ? "Wheat" : s).equals("A bulk order: 0/48 Wheat, 2 days left. Reward: Trading post: your crews bring back its speciality"));
     }
@@ -1135,14 +1196,14 @@ public final class CivTests {
         for (int i = 0; i < SiegeRules.gateWithRam(false); i++) g = SiegeRules.gateTick(g, false, false, true);
         check("a ram fills a palisade gate in 30 s", g > 0.999);
         check("an unworked gate keeps its progress", SiegeRules.gateTick(0.4, true, false, false) == 0.4);
-        check("the square takes 3/4/5 minutes by size", SiegeRules.hold(CitySize.VILLAGE) == 3600
-                && SiegeRules.hold(CitySize.TOWN) == 4800 && SiegeRules.hold(CitySize.CITY) == 6000);
+        check("the square takes 90/120/150 seconds by size", SiegeRules.hold(CitySize.VILLAGE) == 1800
+                && SiegeRules.hold(CitySize.TOWN) == 2400 && SiegeRules.hold(CitySize.CITY) == 3000);
         double m = 0;
         for (int i = 0; i < SiegeRules.hold(CitySize.TOWN); i++) m = SiegeRules.meterTick(m, CitySize.TOWN, true, false, false, false);
         check("a clean hold fills the meter in time", m > 0.999);
         check("a defender in the square pauses it", SiegeRules.meterTick(0.5, CitySize.TOWN, true, true, false, false) == 0.5);
-        check("an empty square drains at twice the rate",
-                Math.abs(SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, false) - (0.5 - 2.0 / 4800)) < 1e-9);
+        check("an empty square drains at the rate it fills",
+                Math.abs(SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, false) - (0.5 - 1.0 / 2400)) < 1e-9);
         check("a watching catapult stops the drain", SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, true) == 0.5);
         check("a large body fills faster",
                 SiegeRules.meterTick(0, CitySize.CITY, true, false, true, false) > SiegeRules.meterTick(0, CitySize.CITY, true, false, false, false));
@@ -1150,10 +1211,13 @@ public final class CivTests {
                 SiegeRules.beat(0.49, 0.5) == SiegeRules.Beat.RALLY && SiegeRules.beat(0.99, 1) == SiegeRules.Beat.CAPTAIN
                         && SiegeRules.beat(0.6, 0.7) == SiegeRules.Beat.NONE);
         check("dawn keeps half the meter only if the banner stands", SiegeRules.kept(0.8, true) == 0.4 && SiegeRules.kept(0.8, false) == 0);
+        check("dawn waits for a last stand while somebody is there, and not for ever", SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, true, 0)
+                && SiegeRules.dawnWaits(SiegeRules.Phase.BELL, true, 0) && !SiegeRules.dawnWaits(SiegeRules.Phase.OPEN, true, 0)
+                && !SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, false, 0) && !SiegeRules.dawnWaits(SiegeRules.Phase.CAPTAIN, true, SiegeRules.OVERTIME));
         double fast = SiegeRules.gateTick(0, true, true, false, 20);
         check("a second at a stone gate is 20 ticks of it", Math.abs(fast - 20.0 / 4800) < 1e-12);
         check("a second in the square is 20 ticks of it",
-                Math.abs(SiegeRules.meterTick(0, CitySize.VILLAGE, true, false, false, false, 20) - 20.0 / 3600) < 1e-12);
+                Math.abs(SiegeRules.meterTick(0, CitySize.VILLAGE, true, false, false, false, 20) - 20.0 / 1800) < 1e-12);
         check("each gateway belongs to its side", SiegeRules.Gate.of(0, -9, 9) == SiegeRules.Gate.NORTH && SiegeRules.Gate.of(1, 9, 9) == SiegeRules.Gate.SOUTH
                 && SiegeRules.Gate.of(-9, 1, 9) == SiegeRules.Gate.WEST && SiegeRules.Gate.of(9, -1, 9) == SiegeRules.Gate.EAST);
         check("a gate's face: outside is past the ring", java.util.Arrays.equals(SiegeRules.Gate.EAST.face(9, 2), new int[]{11, 0})
@@ -1298,10 +1362,10 @@ public final class CivTests {
     static void livingCities() {
         var MR = dev.primordia.core.civ.rival.MarketRules.class;
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper sells a free city's lot for 4, a held city's for 3, a Partner's for 2",
-                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 4
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 3
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 2);
+        check("a keeper sells a free city's lot for 200, a held city's for 150, a Partner's for 100",
+                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 200
+                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 150
+                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 100);
         check("a hostile city won't sell", dev.primordia.core.civ.rival.MarketRules.price(-50, none).isEmpty()
                 && dev.primordia.core.civ.rival.MarketRules.price(-49, none).isPresent());
         check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1

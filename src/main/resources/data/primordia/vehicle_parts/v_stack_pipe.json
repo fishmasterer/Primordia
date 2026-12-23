@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Chimney",
+  "description": "A tall pipe. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["down"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [5.6, 0.0, 7.01, 10.4, 15.0, 8.99, "engine"],
+    [5.6, -0.02, 7.01, 10.4, 15.02, 8.99, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [5.6, -0.04, 7.01, 10.4, 15.04, 8.99, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [5.6, -0.06, 7.01, 10.4, 15.06, 8.99, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [4.86, 13.0, 6.7, 11.14, 16.0, 9.3, "trim"],
+    [4.86, 12.98, 6.7, 11.14, 16.02, 9.3, "trim", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [4.86, 12.96, 6.7, 11.14, 16.04, 9.3, "trim", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [4.86, 12.94, 6.7, 11.14, 16.06, 9.3, "trim", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}]
+  ]
+}

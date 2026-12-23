@@ -3,9 +3,10 @@
 Influence wins rival cities without entering them: they come to you. It follows
 `research/civilization-win-routes.md` section 3, with Fable's recommended answers (Feast and Song first, visitors
 capped like visible citizens). Code: `core/civ/influence/InfluenceRules` (numbers, tested by `./gradlew influenceTests`)
-and `neoforge/civ/influence` (`Influence`, `Visitors`, `Festivals`, `InfluenceData`). Every loyalty change goes
+and `neoforge/civ/influence` (`Influence`, `Visitors`, `Festivals`, `InfluenceData`). Every change goes
 through the shared hook `RivalCities.addLoyalty`, tagged MONUMENT, VISITOR, FEAST, SONG or PUSHBACK, so each city's
-trait likes or resists it as the Atlas card says. Progress shows on the card's Influence line.
+trait likes or resists it as the Atlas card says. At a city you don't hold they fill its Influence bar and no other
+([city-bars.md](city-bars.md)); at one you hold they move its loyalty. Progress shows on the card's Influence line.
 
 ## Renown
 
@@ -16,7 +17,7 @@ uses it).
 
 ## Every online day
 
-- Each landmark pulls +6 loyalty a day from cities within 256 blocks, falling to nothing at 768. Only two count.
+- Each landmark pulls +6 Influence a day from cities within 256 blocks, falling to nothing at 768. Only two count.
 - If a rival city near the target has more Renown than your town, your pull there is halved.
 - A more renowned rival near a city you hold pulls it away by 3 a day (1 for a Kindred city).
 - Each met city in range sends 1 to 3 visitors.
@@ -25,7 +26,7 @@ uses it).
 
 They arrive at the town's edge on the side their city lies, only while a member is within 64 blocks of the Hall, at
 most 6 at a time, and they are never saved. A visitor that walks past a Granary or Market, sees a Temple and isn't
-hurt goes home impressed: +2 loyalty, doubled if you greeted it with a display its species likes (social stance,
+hurt goes home impressed: +2 Influence, doubled if you greeted it with a display its species likes (social stance,
 then a display key near it). Players can't hurt visitors. A chat line says why one went home unimpressed.
 
 ## Festivals
@@ -47,7 +48,7 @@ is about +30. Festivals are 2 online days apart. If the host leaves the stage, t
 
 ## The Grand Festival and Kindred cities
 
-A city at loyalty 75 or more that has been a guest of honour twice sends an envoy. Hold a festival with it as the only
+A city whose Influence bar is at 75 or more that has been a guest of honour twice sends an envoy. Hold a festival with it as the only
 guest of honour and score two stars, and it joins that night as Kindred; its banner goes up on your stage. Otherwise
 it joins at 100 as usual.
 

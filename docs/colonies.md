@@ -153,10 +153,10 @@ block's screen on a Living planet.
 ## Uber Turret
 
 Spore's: bought, placed on your own planet, and nothing that raids it gets past (`neoforge/voyage/UberTurrets`). It is sold
-on the Planet tab of the Outpost block's screen for 48 credits, stands within 48 blocks of the Outpost, one a colony, and
+on the Planet tab of the Outpost block's screen for 2,400 credits, stands within 48 blocks of the Outpost, one a colony, and
 fires every 2 seconds, for 40, at the nearest raider, Corsair or enemy empire's ship within 96 blocks. A raid nobody answers takes
 nothing from a colony that has one. The range, damage and rate are ours; the price is Spore's 750,000 at the rate of
-`EmpireRules.SPOREBUCKS` (its Embassy cost 500,000 and ours costs 32).
+`EmpireRules.SPOREBUCKS` (its Embassy cost 500,000 and ours costs 1,600).
 
 For many players: it fires at players' ships only while their town is at war with its own and the server allows PvP, and
 only then may they break it, five times slower. It never fires at players while nobody of its town is on. It holds a beam on

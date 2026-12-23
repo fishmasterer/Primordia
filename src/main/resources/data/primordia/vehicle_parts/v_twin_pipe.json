@@ -1,0 +1,32 @@
+{
+  "kind": "structure",
+  "name": "Twin blast pipes",
+  "description": "Up to 15 speed in the air on wings, or 6 under a gas bag. Needs an engine.",
+  "mass": 7,
+  "cost": {"minecraft:iron_ingot": 8, "minecraft:blaze_powder": 2},
+  "join": ["back"],
+  "limit": 2,
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "propeller", "top": 15, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0.67, 6.62, 0.0, 7.33, 9.38, 13.0, "hull"],
+    [0.67, 6.62, -0.02, 7.33, 9.38, 13.02, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 8], "from": 45.0, "to": 45.0}],
+    [0.67, 6.62, -0.04, 7.33, 9.38, 13.04, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 8], "from": 90.0, "to": 90.0}],
+    [0.67, 6.62, -0.06, 7.33, 9.38, 13.06, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 8], "from": 135.0, "to": 135.0}],
+    [0.3, 6.47, 13.0, 7.7, 9.53, 15.0, "trim"],
+    [0.3, 6.47, 12.98, 7.7, 9.53, 15.02, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 8], "from": 45.0, "to": 45.0}],
+    [0.3, 6.47, 12.96, 7.7, 9.53, 15.04, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 8], "from": 90.0, "to": 90.0}],
+    [0.3, 6.47, 12.94, 7.7, 9.53, 15.06, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 8], "from": 135.0, "to": 135.0}],
+    [2, 6, 14, 6, 10, 15.6, "glow", {"do": "flicker", "on": "speed", "from": 0.1, "to": 0.7}],
+    [8.67, 6.62, 0.0, 15.33, 9.38, 13.0, "hull"],
+    [8.67, 6.62, -0.02, 15.33, 9.38, 13.02, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 8], "from": 45.0, "to": 45.0}],
+    [8.67, 6.62, -0.04, 15.33, 9.38, 13.04, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 8], "from": 90.0, "to": 90.0}],
+    [8.67, 6.62, -0.06, 15.33, 9.38, 13.06, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 8], "from": 135.0, "to": 135.0}],
+    [8.3, 6.47, 13.0, 15.7, 9.53, 15.0, "trim"],
+    [8.3, 6.47, 12.98, 15.7, 9.53, 15.02, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 8], "from": 45.0, "to": 45.0}],
+    [8.3, 6.47, 12.96, 15.7, 9.53, 15.04, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 8], "from": 90.0, "to": 90.0}],
+    [8.3, 6.47, 12.94, 15.7, 9.53, 15.06, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 8], "from": 135.0, "to": 135.0}],
+    [10, 6, 14, 14, 10, 15.6, "glow", {"do": "flicker", "on": "speed", "from": 0.1, "to": 0.7}]
+  ]
+}

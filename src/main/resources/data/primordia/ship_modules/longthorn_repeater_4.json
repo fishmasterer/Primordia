@@ -9,7 +9,7 @@
   "gives": {"hull": 3, "belt": 1},
   "gun": {"tool": "pulse_cannon", "energy": 2, "cooldown": 10, "range": 48, "damage": 5.6},
   "cost": {"minecraft:iron_ingot": 18, "minecraft:diamond": 1, "minecraft:blaze_rod": 6, "minecraft:redstone": 6},
-  "unlock": "rank9",
+  "unlock": "rank8",
   "join": ["back", "left", "right", "up", "down"],
   "open": "front",
   "skin": {"hull": "E9E4D6", "trim": "7C8A52", "engine": "4C5044", "glow": "FFD27A"},

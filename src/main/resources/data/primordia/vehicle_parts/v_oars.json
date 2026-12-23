@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Oars",
+  "description": "Up to 8 speed on any water. Rowing takes one seat.",
+  "mass": 2,
+  "cost": {"minecraft:copper_ingot": 3, "minecraft:stick": 2},
+  "join": ["left"],
+  "limit": 2,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "boat", "kin": "oars", "top": 8, "row": true, "ways": "ahead", "soft": true, "on": ["sea"], "is": "oars"},
+  "boxes": [
+    [-5, 14.3, 3.3, 17, 15.7, 4.7, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [0, 15, 4], "from": -24, "to": -24}, {"do": "swing", "on": "drift", "axis": "y", "at": [0, 15, 4], "from": 0, "to": 26}],
+    [17, 13.2, 2.3, 24, 16.8, 3.1, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [0, 15, 4], "from": -24, "to": -24}, {"do": "swing", "on": "drift", "axis": "y", "at": [0, 15, 4], "from": 0, "to": 26}],
+    [-1, 13, 2.8, 1, 16.6, 5.2, "engine"],
+    [-5, 14.3, 11.3, 17, 15.7, 12.7, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [0, 15, 12], "from": -24, "to": -24}, {"do": "swing", "on": "drift", "axis": "y", "at": [0, 15, 12], "from": 0, "to": 26}],
+    [17, 13.2, 10.3, 24, 16.8, 11.1, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [0, 15, 12], "from": -24, "to": -24}, {"do": "swing", "on": "drift", "axis": "y", "at": [0, 15, 12], "from": 0, "to": 26}],
+    [-1, 13, 10.8, 1, 16.6, 13.2, "engine"]
+  ]
+}

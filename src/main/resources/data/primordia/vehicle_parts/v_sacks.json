@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Pile of sacks",
+  "description": "Adds 8 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 2,
+  "cost": {"#minecraft:wool": 4, "minecraft:string": 2},
+  "join": ["down", "up"],
+  "limit": 6,
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 8, "power": 2, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [1.2, 0, 1.6, 8.0, 5.1, 8.4, "cloth"],
+    [2.22, 5.1, 2.62, 6.98, 6.8, 7.38, "cloth"],
+    [3.58, 6.8, 3.98, 5.62, 8.5, 6.02, "wood"],
+    [8.0, 0, 2.6, 14.8, 5.1, 9.4, "hull"],
+    [9.02, 5.1, 3.62, 13.78, 6.8, 8.38, "hull"],
+    [10.38, 6.8, 4.98, 12.42, 8.5, 7.02, "wood"],
+    [4.6, 0, 8.2, 11.4, 5.1, 15.0, "cloth"],
+    [5.62, 5.1, 9.22, 10.38, 6.8, 13.98, "cloth"],
+    [6.98, 6.8, 10.58, 9.02, 8.5, 12.62, "wood"],
+    [5, 6, 4, 11, 10.5, 10, "cloth"],
+    [5.9, 10.5, 4.9, 10.1, 12, 9.1, "cloth"],
+    [7.1, 12, 6.1, 8.9, 13.5, 7.9, "wood"]
+  ]
+}

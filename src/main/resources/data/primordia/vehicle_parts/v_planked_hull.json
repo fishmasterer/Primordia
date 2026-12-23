@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Lapped hull section",
+  "description": "Floats 20 weight and adds 8 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 5},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 8, "float": 20, "ways": "along"},
+  "boxes": [
+    [3, 0, 0, 13, 2, 16, "wood"],
+    [2.4, 2.0, 0, 13.6, 5.5, 16, "wood"],
+    [1.6, 5.5, 0, 14.4, 9.0, 16, "hull"],
+    [0.8, 9.0, 0, 15.2, 12.5, 16, "wood"],
+    [-0.0, 12.5, 0, 16.0, 16.0, 16, "hull"],
+    [-0.6, 14.5, -0.1, 2.4, 16.6, 16.1, "trim"],
+    [13.6, 14.5, -0.1, 16.6, 16.6, 16.1, "trim"]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Long bolt thrower",
+  "description": "Shoots bolts as every bolt thrower does, and adds 2 hull.",
+  "mass": 3,
+  "cost": {"#minecraft:logs": 2, "minecraft:iron_ingot": 6, "minecraft:string": 6},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "bolt_thrower", "hull": 2, "power": 4, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "wood"],
+    [7, 2, 7, 9, 8, 9, "engine"],
+    [7, 8, -6, 9, 10.6, 22, "engine"],
+    [-2, 8.4, 16, 18, 10, 17.6, "engine"],
+    [6, 10.6, -4, 10, 12, 4, "hull"]
+  ]
+}

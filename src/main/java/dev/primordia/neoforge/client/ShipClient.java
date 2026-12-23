@@ -366,7 +366,7 @@ public final class ShipClient {
                 int[] own = cell < 0 ? null : cells.get(cell);
                 return switch (m) {
                     case HULL -> own != null ? own[0] : plates;
-                    case TRIM -> own != null ? own[1] : trim;
+                    case TRIM, CLOTH -> own != null ? own[1] : trim;
                     case GLOW -> own != null ? own[2] : glow;
                     default -> 0xFFFFFF;
                 };

@@ -5,6 +5,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
@@ -338,7 +339,9 @@ public final class RivalCities {
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
-        for (var e : split.town().entrySet()) ledger = ledger.receive(e.getKey(), e.getValue());
+        double mood = dev.primordia.neoforge.civ.Moods.pay(server, t); // a happy town's cities pay it more wealth, an angry one's less
+        for (var e : split.town().entrySet())
+            ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
     }
@@ -359,8 +362,8 @@ public final class RivalCities {
         if (online - started.get()[0] < 2) return;
         for (UUID id : atlas) {
             CityStanding s = data.standing(id, t.id(), online);
-            if (s.holds() || s.attacked() || heldByAnotherNotAtWar(server, id, t.id())) continue;
-            join(server, id, t.id(), HeldKind.JOINED, Math.max(s.loyalty(), RivalCityRules.FORCE_JOIN));
+            if (s.holds() || s.attacked() || heldByAnother(server, id, t.id())) continue;
+            join(server, id, t.id(), HeldKind.JOINED, Math.max(s.footing(), RivalCityRules.FORCE_JOIN));
         }
     }
 
@@ -380,10 +383,18 @@ public final class RivalCities {
         return RivalCityRules.standing(c.trait(), near, false);
     }
 
-    public static boolean heldByAnotherNotAtWar(MinecraftServer server, UUID city, UUID town) {
-        for (CityStanding s : RivalCityData.get(server).standingsOf(city))
-            if (!s.town().equals(town) && s.holds() && !Relations.atWar(server, Side.town(town), Side.town(s.town()))) return true;
-        return false;
+    /**
+     * Whether another town holds this city, which closes every route to it (trade, influence, mop-up). War opens it only
+     * to the siege of a war declared for it ({@code war.TownWars.cityWar}), whose winner first makes the holder leave.
+     */
+    public static boolean heldByAnother(MinecraftServer server, UUID city, UUID town) {
+        return holder(server, city).filter(h -> !h.equals(town)).isPresent();
+    }
+
+    /** The town that holds this city, if one does. */
+    public static Optional<UUID> holder(MinecraftServer server, UUID city) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city)) if (s.holds()) return Optional.of(s.town());
+        return Optional.empty();
     }
 
     static boolean seatFree(MinecraftServer server, UUID city) {
@@ -391,7 +402,15 @@ public final class RivalCities {
         return true;
     }
 
-    /** A loyalty change from a route, tagged by its source. Returns the change applied. */
+    /** Whether the city can't join this town however well it stands there: a free city, one another town holds, or one a rival city took in. */
+    static boolean closed(MinecraftServer server, UUID city, UUID town) {
+        return FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town);
+    }
+
+    /**
+     * A change from a route, tagged by its source: to the loyalty of a city the town holds, else to the source's bar
+     * ({@link RivalCityRules#addLoyalty}). Returns the change applied.
+     */
     public static int addLoyalty(MinecraftServer server, UUID city, UUID town, int amount, LoyaltySource source, boolean lessRenowned) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
@@ -400,16 +419,18 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town) || FreeCities.is(server, city), seatFree(server, city), online);
-        // Courting a city another town holds: loyalty stops at the challenge cap (rival multiplayer design, step 6).
-        if (a.delta() > 0 && Contest.courtingHeld(server, city, town) && a.standing().loyalty() > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
-            int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.loyalty());
-            a = new RivalCityRules.Applied(a.standing().withLoyalty(top), top - s.loyalty(), a.joined());
+                closed(server, city, town), seatFree(server, city), online);
+        // Courting a city another town holds: each bar stops at the challenge cap (rival multiplayer design, step 6).
+        if (a.delta() > 0 && !s.holds() && Contest.courtingHeld(server, city, town) && a.standing().bar(source.bar) > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
+            int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.bar(source.bar));
+            a = new RivalCityRules.Applied(a.standing().withBar(source.bar, top), top - s.bar(source.bar), false, false);
         }
         data.put(a.standing());
         if (a.delta() != 0)
-            NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
+            NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(),
+                    s.holds() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
         if (a.joined()) joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+        if (a.forSale()) Notify.eventAll(server, members(server, t.get()), "town", "civ.trade_deals.for_sale", c.get().name());
         return a.delta();
     }
 
@@ -421,17 +442,26 @@ public final class RivalCities {
         data.put(data.standing(city, town, online).logged(online, amount, reason, true));
     }
 
-    /** Sets a town's loyalty outright (a defender displaced to 25, a siege's 50). */
+    /** Sets how a town stands with a city outright: its loyalty if the town holds it, else its fullest bar. */
     public static void setLoyalty(MinecraftServer server, UUID city, UUID town, int loyalty, String reason) {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
-        data.put(s.withLoyalty(loyalty).logged(online, loyalty - s.loyalty(), reason, false));
+        data.put(s.withFooting(loyalty).logged(online, loyalty - s.footing(), reason, false));
     }
 
-    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
+    /** Sets one bar of a town outright, or its loyalty if it holds the city. */
+    public static void setBar(MinecraftServer server, UUID city, UUID town, Bar bar, int value, String reason) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        CityStanding s = data.standing(city, town, online);
+        if (s.holds()) setLoyalty(server, city, town, value, reason);
+        else data.put(s.withBar(bar, value).logged(online, value - s.bar(bar), reason, false));
+    }
+
+    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
-        if (FreeCities.is(server, city) || heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
+        if (closed(server, city, town)) return false;
         RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
@@ -440,20 +470,20 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         if (s.holds()) return false;
-        data.put(s.withLoyalty(loyalty).withHeld(Optional.of(new CityStanding.Held(kind, online, seatFree(server, city), true))));
+        data.put(s.won(new CityStanding.Held(kind, online, seatFree(server, city), true), loyalty));
         joined(server, c.get(), t.get(), kind);
         return true;
     }
 
-    /** The town no longer holds the city; its loyalty there becomes {@code loyalty}. The seat passes on. */
-    public static void leave(MinecraftServer server, UUID city, UUID town, int loyalty, String why) {
+    /** The town no longer holds the city; {@code left} stays in the bar it was won by. The seat passes on. */
+    public static void leave(MinecraftServer server, UUID city, UUID town, int left, String why) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
         Optional<CityStanding> s = data.existing(city, town);
         if (c.isEmpty() || t.isEmpty() || s.isEmpty() || !s.get().holds()) return;
         long online = TownSavedData.get(server).onlineDays(town);
-        data.put(s.get().withHeld(Optional.empty()).withLoyalty(loyalty).logged(online, 0, why, false));
+        data.put(s.get().released(left).logged(online, 0, why, false));
         left(server, c.get(), t.get(), why);
     }
 

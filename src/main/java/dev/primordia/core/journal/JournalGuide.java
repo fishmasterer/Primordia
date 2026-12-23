@@ -158,14 +158,15 @@ public final class JournalGuide {
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.")),
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
-                    "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
+                    "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("winning", "Winning a city", List.of(
-                    "A city joins you when your loyalty there is high enough. Its card on the Atlas shows your loyalty, the loyalty it needs, and how far each of the three ways has come. Each trait likes some ways and resists others, so read the card first.",
+                    "Each city has three bars for your town: Trade, Influence and Force. They don't add up, so fill any one of them to 100. The city's card on the Atlas shows all three. Each trait likes some ways and resists others, so read the card first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
-                    "Festivals: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
-                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. Martial cities respect it.",
-                    "Mind the relation too. At -50 a city turns Hostile and your loyalty there stops at 50 until gifts and deliveries mend it.")),
+                    "With the Trade bar full, your leader or a steward names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
+                    "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
+                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk, and winning it fills the bar at once. Martial cities respect it.",
+                    "Mind the relation too. At -50 a city turns Hostile and your bars there stop at 50 until gifts and deliveries mend it.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you. A hunter also breaks off from a Spawnling that wears what it fears, such as a spark gland or spikes.",
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
@@ -243,10 +244,16 @@ public final class JournalGuide {
             new Page("defence", "Guards and sieges", List.of(
                     "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards.",
-                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk, and while the banner stands, a failed night keeps half the siege meter.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk. If dawn ends it, the banner keeps half the siege meter. A stone-walled city takes a ram, or two nights on foot.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+            new Page("town_wars", "War with another town", List.of(
+                    "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Open the Hall's Towns button and name that town your rival. A full day later you can declare war.",
+                    "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
+                    "It is fought at the first dusk after one of the defenders is online at midday, or after 3 days without one. Hold the square until the meter fills. Dawn means the defenders held.",
+                    "Nobody dies: a beaten fighter gets up on their own side's ground, drops nothing, and counts in the square again after 20 seconds. One siege ends the war.",
+                    "Your Town Hall, buildings, chests, land and home cities are always safe. A home city is a Charter city, one within 256 blocks of your Hall, or one of the first two you won.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "By day, use your War Banner to open the siege camp. Your crews assemble vehicles there from your town's blueprints, at a Workshop's cost and time. A war party has three places for vehicles with a siege part or plating.",
                     "A ram breaks a gate and a catapult hits engines. A bolt thrower shoots where its rider looks. Bring a siege tower to a shut gate's side of the wall and use it: it takes you over to the winch, and 10 seconds there open the gate.",
@@ -257,7 +264,8 @@ public final class JournalGuide {
             new Page("last_stand", "A city's last stand", List.of(
                     "With the square yours, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
                     "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
-                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.")),
+                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.",
+                    "Once the last stand begins, dawn doesn't end the siege for 5 minutes, as long as one of your party stays in the city.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
@@ -415,7 +423,7 @@ public final class JournalGuide {
                     "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
-                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 32 [money]: stand it by their post for 1 a day, up to 50.",
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
                     "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
                     "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
@@ -436,7 +444,7 @@ public final class JournalGuide {
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
-                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them, one for one, up to a limit each day. They never change back.")),
+                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
@@ -515,7 +523,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "last_stand", "orders", "spire")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

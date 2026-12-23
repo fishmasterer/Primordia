@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Torch",
+  "description": "A torch in a bracket. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:torch": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [6.6, 3, 0, 9.4, 5, 5, "engine"],
+    [7, 2, 3, 9, 10, 5, "wood"],
+    [6.6, 10, 2.6, 9.4, 14, 5.4, "glow", {"do": "flicker", "on": "speed", "from": 0.5, "to": 0.9}]
+  ]
+}

@@ -169,8 +169,8 @@ public final class DealTests {
         check("none under 50", Deals.purseChance(true, 49, false) == 0);
         check("generous from 50, others from 70", Deals.purseChance(true, 50, false) == 0.25 && Deals.purseChance(false, 69, false) == 0 && Deals.purseChance(false, 70, false) == 0.1);
         int fair = Deals.prices(1).giftFair();
-        check("a fair gift, by the quirk, to fives", Math.abs(Deals.purse(1, 1) - fair) <= 2.5 && Math.abs(Deals.purse(1, 1.25) - 1.25 * fair) <= 2.5 && Deals.purse(4, 1) > Deals.purse(1, 1));
-        check("never under five", Deals.purse(1, 0) == 5);
+        check("a fair gift, by the quirk, to 250s", Math.abs(Deals.purse(1, 1) - fair) <= 125 && Math.abs(Deals.purse(1, 1.25) - 1.25 * fair) <= 125 && Deals.purse(4, 1) > Deals.purse(1, 1));
+        check("never under 250", Deals.purse(1, 0) == 250);
     }
 
     /** Whether these sums stand in this ratio, whatever the scale of the money. */

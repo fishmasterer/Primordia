@@ -86,15 +86,15 @@ public record Bank(Map<UUID, Purse> purses, Map<UUID, TownFund> funds, Map<UUID,
     /** Emeralds a player may still change today, by the server's limit and what fits. */
     public int changeable(UUID player, long today, int limit) {
         Changed c = changed.getOrDefault(player, new Changed(today, 0));
-        return Math.min(purse(player).room(), MoneyRules.left(limit, c.day(), c.emeralds(), today));
+        return Math.min(purse(player).room() / MoneyRules.EMERALD, MoneyRules.left(limit, c.day(), c.emeralds(), today));
     }
 
-    /** A player changes emeralds, one for one. Refused past the day's limit. */
+    /** A player changes emeralds, for {@link MoneyRules#EMERALD} each. Refused past the day's limit. */
     public Optional<Bank> change(UUID player, long today, int limit, int n) {
         if (n <= 0 || n > changeable(player, today, limit)) return Optional.empty();
         Changed c = changed.get(player);
         int before = c != null && c.day() == today ? c.emeralds() : 0;
-        return Optional.of(new Bank(purses, funds, put(changed, player, new Changed(today, before + n)), told).earn(player, n));
+        return Optional.of(new Bank(purses, funds, put(changed, player, new Changed(today, before + n)), told).earn(player, n * MoneyRules.EMERALD));
     }
 
     public Bank tell(UUID player) {

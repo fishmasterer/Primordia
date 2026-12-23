@@ -219,6 +219,7 @@ public final class SaveFormats {
             // v8 (empires in the Reach): Land leaves out the Reach's stars that are still their first holder's, and optional
             // Freed lists those nobody holds. An older world has no Reach, so the step changes nothing.
             .step(7, tag -> tag)
+            .step(8, SaveFormats::realmsFiftyfold)
             .build();
 
     /**
@@ -287,7 +288,65 @@ public final class SaveFormats {
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::moneyFiftyfold)
             .build();
+
+    /**
+     * What money was multiplied by when it took Spore's own numbers (Spore's 1,000 had been 20 here). Part of two old steps,
+     * so it never changes, whatever prices do.
+     */
+    private static final int FIFTYFOLD = 50;
+
+    /** An amount of money from before that, as it is now: no more than a purse holds, either way. */
+    private static int fiftyfold(long was) {
+        long most = dev.primordia.core.money.Purse.MAX, held = Math.max(-most, Math.min(most, was));
+        return (int) Math.max(-most, Math.min(most, held * FIFTYFOLD));
+    }
+
+    /** v2 (Spore's numbers): every purse, every town fund and every move in its log is 50 times as much. Emeralds changed are still emeralds. */
+    static CompoundTag moneyFiftyfold(CompoundTag in) {
+        CompoundTag purses = in.getCompound("Purses"), funds = in.getCompound("Funds");
+        for (String k : purses.getAllKeys()) purses.putInt(k, fiftyfold(purses.getInt(k)));
+        for (String k : funds.getAllKeys()) {
+            CompoundTag f = funds.getCompound(k);
+            f.putInt("Balance", fiftyfold(f.getInt("Balance")));
+            for (net.minecraft.nbt.Tag t : f.getList("Log", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag move = (CompoundTag) t;
+                move.putInt("Amount", fiftyfold(move.getInt("Amount")));
+            }
+        }
+        return in;
+    }
+
+    /**
+     * v9 (Spore's numbers): the money empires had already named is 50 times as much, as every purse is ({@link #moneyFiftyfold}):
+     * what an open job pays, a tribute demanded, a gift offered, the sum in a waiting call about any of those, and what an
+     * empire sues for peace with.
+     */
+    static CompoundTag realmsFiftyfold(CompoundTag in) {
+        CompoundTag boards = in.getCompound("Boards"), marks = in.getCompound("Marks"), calls = in.getCompound("Calls"), means = in.getCompound("Means");
+        for (String k : boards.getAllKeys())
+            for (net.minecraft.nbt.Tag t : boards.getCompound(k).getList("Open", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag job = (CompoundTag) t;
+                job.putInt("Pay", fiftyfold(job.getInt("Pay")));
+            }
+        for (String k : marks.getAllKeys())
+            if (k.startsWith("tribute_sum|") || k.startsWith("purse_sum|")) marks.putLong(k, fiftyfold(marks.getLong(k)));
+        for (String k : calls.getAllKeys())
+            for (net.minecraft.nbt.Tag t : calls.getList(k, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag call = (CompoundTag) t;
+                // A sum alone, or sum|planet when they sue. Any other call's words are about something else.
+                if (!java.util.Set.of("sue", "demand", "purse").contains(call.getString("Kind"))) continue;
+                String[] arg = call.getString("Arg").split("\\|", 2);
+                if (!arg[0].matches("\\d{1,10}")) continue;
+                call.putString("Arg", fiftyfold(Long.parseLong(arg[0])) + (arg.length > 1 ? "|" + arg[1] : ""));
+            }
+        for (String k : means.getAllKeys()) {
+            CompoundTag m = means.getCompound(k);
+            m.putInt("SueSum", fiftyfold(m.getInt("SueSum")));
+        }
+        return in;
+    }
 
     /** World data {@code primordia_deeds} (Deeds): each player's philosophy, badge counts and tiers paid. */
     public static final Migrations<CompoundTag> DEEDS = Versioned.nbt("deeds")
@@ -561,6 +620,35 @@ public final class SaveFormats {
     /** World data {@code primordia_towns} (TownSavedData). */
     public static final Migrations<CompoundTag> TOWNS = Versioned.nbt("towns")
             .step(0, Versioned.introduced())
+            // Version 2: town moods. Towns from before start a little happy, so none finds itself unhappy on the first load.
+            .step(1, t -> {
+                net.minecraft.nbt.ListTag moods = new net.minecraft.nbt.ListTag();
+                for (net.minecraft.nbt.Tag town : t.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    net.minecraft.nbt.Tag id = ((CompoundTag) town).get("Id");
+                    if (id == null) continue;
+                    CompoundTag m = new CompoundTag();
+                    m.put("Town", id.copy());
+                    m.putDouble("Mood", 60);
+                    for (String count : new String[] {"Angry", "Low", "Civic", "CivicCount"}) m.putInt(count, 0);
+                    m.putBoolean("Walls", false);
+                    CompoundTag timed = new CompoundTag();
+                    for (String day : new String[] {"FestivalDay", "PartyDay", "RaidDay"}) timed.putLong(day, -1);
+                    timed.putInt("FestivalStars", 0);
+                    timed.putBoolean("RaidBeaten", false);
+                    m.put("Timed", timed);
+                    CompoundTag unrest = new CompoundTag();
+                    unrest.putString("Kind", "CALM");
+                    unrest.putLong("Since", -1);
+                    unrest.putInt("Days", 0);
+                    unrest.putBoolean("Held", false);
+                    unrest.putString("Cause", "FOOD");
+                    unrest.putInt("Value", 0);
+                    m.put("Unrest", unrest);
+                    moods.add(m);
+                }
+                t.put("Moods", moods);
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */
@@ -576,7 +664,53 @@ public final class SaveFormats {
     /** World data {@code primordia_rival_cities} (RivalCityData). */
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::rivalCitiesBars)
             .build();
+
+    /**
+     * v2 (three bars): a town's one {@code Loyalty} at a city it doesn't hold becomes one of {@code TradeBar},
+     * {@code SwayBar} and {@code ForceBar}; the other two start empty, so nobody loses what they had. It goes to the
+     * route that brought in the most, by what its kept counts were worth in loyalty; with no counts, to the route of the
+     * newest gain in the card's log; with none, to trade. A city the town holds keeps its loyalty, with its bars empty.
+     * The count of contracts finished on time goes: it only took money off the old fixed price.
+     */
+    static CompoundTag rivalCitiesBars(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Standings", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            CompoundTag trade = c.getCompound("Progress").getCompound("trade");
+            trade.remove("contractsOnTime");
+            for (String bar : java.util.List.of("TradeBar", "SwayBar", "ForceBar")) c.putInt(bar, 0);
+            if (c.contains("Held")) continue;
+            CompoundTag influence = c.getCompound("Progress").getCompound("influence"), force = c.getCompound("Progress").getCompound("force");
+            // A crate gave about 4 loyalty, an impressed visitor 2 and a festival 10; a city that rebelled kept 25.
+            int byTrade = trade.getInt("deliveries") * 4, bySway = influence.getInt("impressed") * 2 + influence.getInt("festivals") * 10,
+                    byForce = force.getInt("unrestUntil") > 0 ? 25 : 0;
+            String bar = "TradeBar";
+            if (byTrade + bySway + byForce > 0) {
+                if (bySway > byTrade && bySway >= byForce) bar = "SwayBar";
+                else if (byForce > byTrade) bar = "ForceBar";
+            } else {
+                for (net.minecraft.nbt.Tag e : c.getList("Events", net.minecraft.nbt.Tag.TAG_COMPOUND)) { // newest first
+                    CompoundTag x = (CompoundTag) e;
+                    String of = x.getBoolean("Relation") || x.getInt("Amount") <= 0 ? null : RIVAL_CITY_GAINS_V1.get(x.getString("What"));
+                    if (of == null) continue;
+                    bar = of;
+                    break;
+                }
+            }
+            c.putInt(bar, c.getInt("Loyalty"));
+            c.putInt("Loyalty", 0);
+        }
+        return in;
+    }
+
+    /** The words v1's log used for each gain, and the bar that gain fills since v2. Never changes with the words in use now. */
+    private static final java.util.Map<String, String> RIVAL_CITY_GAINS_V1 = java.util.Map.ofEntries(
+            java.util.Map.entry("a delivery", "TradeBar"), java.util.Map.entry("a bulk delivery", "TradeBar"), java.util.Map.entry("a Fair", "TradeBar"),
+            java.util.Map.entry("a citizen's request filled", "TradeBar"), java.util.Map.entry("a Feast", "SwayBar"),
+            java.util.Map.entry("a Song festival", "SwayBar"), java.util.Map.entry("the Games", "SwayBar"), java.util.Map.entry("your landmark", "SwayBar"),
+            java.util.Map.entry("an impressed visitor", "SwayBar"), java.util.Map.entry("your banner mast", "SwayBar"),
+            java.util.Map.entry("the siege", "ForceBar"), java.util.Map.entry("won a siege", "ForceBar"));
 
     /**
      * World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran.

@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Curled horns",
+  "description": "A pair of horns. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:bone": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [1, 6, 0, 5, 10, 4, "trim"],
+    [-1, 8, 2, 3, 14, 6, "trim"],
+    [0.0, 13, 5, 2.4, 15.4, 11, "trim"],
+    [11, 6, 0, 13, 10, 4, "trim"],
+    [13, 8, 2, 15, 14, 6, "trim"],
+    [13.6, 13, 5, 16.0, 15.4, 11, "trim"]
+  ]
+}

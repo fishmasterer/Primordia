@@ -272,10 +272,10 @@ else (`ShipyardTests.makers` checks that none is better in everything). An empir
 Every variant is heavier and dearer than its plain module, and many want more power too.
 
 - The yard is a tab of the hail screen, and only at a star the empire holds.
-- A licence is a find, `maker:<line>:<base>`. It costs 32 credits times the module's class, once, and the module is then
+- A licence is a find, `maker:<line>:<base>`. It costs 1,600 credits times the module's class, once, and the module is then
   built for its items like any other.
 - Every empire has three ships of its own on offer (`Yards.offers`, from the seed and the empire's id): two of class A at
-  96 credits and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
+  4,800 credits and one of class B at 9,600. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
   brings more licences than its price would buy alone: that is the bargain, and why it takes a free place in the hangar. It owes all
   it is worth (`ShipRecord.owed`), so taking it apart gives nothing.
 - Neither goes round a pilot rank.
@@ -284,7 +284,7 @@ Every variant is heavier and dearer than its plain module, and many want more po
 
 ![An empire's Shipyard](shipyard-empire-yard.png)
 ![A ship of each maker](shipyard-makers.png)
-- A Builder or Warden empire also licenses the ship's climate tools (`Yards.TOOLS`, 32 credits each, standing 20) to pilots
+- A Builder or Warden empire also licenses the ship's climate tools (`Yards.TOOLS`, 1,600 credits each, standing 20) to pilots
   whose rank is too low for them. The find is `tool:<id>`.
 
 ## Hulks
@@ -329,7 +329,7 @@ takes a pip from their Weapons or Shield one time in three, never their Engines 
 party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
-seconds, so the Corsair job for three pays 18 credits and 6 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
+seconds, so the Corsair job for three pays 900 credits and 300 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
 and 2 and at most two after: three fighters beat an average starter pilot at every step (and the bands above are for the first step; at rank 10 the same ship has eight times the hull and shield, so one takes about 4 minutes with a plain cannon), so a lone pilot's pack
 stays at two until players fly bigger ships (`VoidRules.MOST_IN_PACK`). Each more piloted ship within 64 blocks brings
 one more, up to four. The pack is also held to a threat budget by kind (`RaidRules.threat`): a fighter is 2, a raider
@@ -667,6 +667,7 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 | Particle beam | none | the late weapon (rank 6): hold attack to strike within 56 blocks, 1 on shields and 1 on hulls. Less a second than the Beam up close, and the thirstiest weapon there is | ours (Starfield's particle beams) |
 | Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while the mark has just been hit, so it never adds to the crew's own shot. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
 | Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One of each tool a ship. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects | Starfield's 155 ship weapons by maker, class and style |
+| Weapons by rank | stronger lasers, pulses and missiles are unlocked and bought | a ship gets stronger by its parts: nothing multiplies a gun's own numbers. Each rank from 3 to 10 opens weapons, and in every line a mark that opens later is no weaker than the ones before (`ShipyardTests.ranksOpenStronger`). Mark numbers go by class first, so a class B mark 3 can open before a class A mark 2 | Starfield's weapons, unlocked as Spore's are |
 | Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
 | Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
 

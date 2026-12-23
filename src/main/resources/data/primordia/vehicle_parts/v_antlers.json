@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Antlers",
+  "description": "Branching antlers. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:stick": 2},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [10, 0, 7, 11.4, 9, 9, "wood"],
+    [10, 8, 7, 16, 9.4, 9, "wood"],
+    [14.6, 9, 7, 16, 16, 9, "wood"],
+    [12, 9, 7.4, 13.2, 13, 8.8, "wood"],
+    [4.6, 0, 7, 6, 9, 9, "wood"],
+    [0, 8, 7, 6, 9.4, 9, "wood"],
+    [0, 9, 7, 1.4, 16, 9, "wood"],
+    [2.8, 9, 7.4, 4, 13, 8.8, "wood"]
+  ]
+}

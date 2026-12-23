@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Riveted patch",
+  "description": "A mended spot. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [2, 3, 0, 14, 13, 1, "hull"],
+    [2.8, 3.8, 0.8, 4.2, 5.2, 1.8, "engine"],
+    [2.8, 10.8, 0.8, 4.2, 12.2, 1.8, "engine"],
+    [7.3, 3.8, 0.8, 8.7, 5.2, 1.8, "engine"],
+    [7.3, 10.8, 0.8, 8.7, 12.2, 1.8, "engine"],
+    [11.8, 3.8, 0.8, 13.2, 5.2, 1.8, "engine"],
+    [11.8, 10.8, 0.8, 13.2, 12.2, 1.8, "engine"]
+  ]
+}

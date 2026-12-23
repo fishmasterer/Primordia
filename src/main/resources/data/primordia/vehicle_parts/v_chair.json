@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Chair",
+  "description": "Seats 1, and adds 2 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 2, "seats": 1, "ways": "any"},
+  "boxes": [
+    [2, 0, 3, 3.6, 5, 4.6, "wood"],
+    [12.4, 0, 3, 14, 5, 4.6, "wood"],
+    [2, 0, 10.4, 3.6, 5, 12, "wood"],
+    [12.4, 0, 10.4, 14, 5, 12, "wood"],
+    [1.5, 5, 2.5, 14.5, 7, 12.5, "wood"],
+    [3, 7, 3.4, 13, 8.2, 12.4, "cloth"],
+    [2.5, 7, 1.6, 13.5, 20, 3.4, "hull"],
+    [3.4, 9, 3.4, 12.6, 18.5, 4.2, "cloth"]
+  ]
+}

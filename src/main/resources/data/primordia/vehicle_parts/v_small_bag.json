@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Small gas bag",
+  "description": "Lifts 12 weight once a burner heats it.",
+  "mass": 1,
+  "cost": {"#minecraft:wool": 5, "minecraft:string": 2},
+  "join": ["front", "back", "left", "right", "down"],
+  "limit": 3,
+  "size": [1, 2, 1],
+  "vehicle": {"group": "air", "kin": "gas_bag", "bag": 12, "soft": true, "on": ["air"], "ways": "any"},
+  "boxes": [
+    [3.25, 4.5, 3.25, 12.75, 7.16, 12.75, "cloth"],
+    [-0.17, 7.16, -0.17, 16.17, 11.15, 16.17, "cloth"],
+    [-1.5, 11.15, -1.5, 17.5, 16.85, 17.5, "cloth"],
+    [-0.17, 16.85, -0.17, 16.17, 20.84, 16.17, "cloth"],
+    [3.25, 20.84, 3.25, 12.75, 23.5, 12.75, "cloth"],
+    [-0.4, 13, -0.4, 16.4, 14.4, 16.4, "trim"],
+    [4, 0, 4, 5, 5, 5, "wood"],
+    [4, 0, 11, 5, 5, 12, "wood"],
+    [11, 0, 4, 12, 5, 5, "wood"],
+    [11, 0, 11, 12, 5, 12, "wood"]
+  ]
+}

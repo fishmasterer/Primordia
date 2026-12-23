@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Propeller",
+  "description": "Up to 12 speed in the air on wings, or 6 under a gas bag. Needs an engine to turn it.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 3, "minecraft:stick": 2},
+  "join": ["back"],
+  "limit": 2,
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "propeller", "top": 12, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
+  "boxes": [
+    [6.8, -5, 10.4, 9.2, 21, 11.6, "wood", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6.8, -5, 10.4, 9.2, 21, 11.6, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 90, "to": 90}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6, 6, 9.5, 10, 10, 13.5, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [5, 5, 0, 11, 11, 9, "hull"]
+  ]
+}

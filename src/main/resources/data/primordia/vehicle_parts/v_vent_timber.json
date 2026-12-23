@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Vented timber body",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [1, 7, 0, 15, 16, 16, "wood"],
+    [0, 7, 0.5, 16, 8.4, 15.5, "hull"],
+    [0, 9.6, 0.5, 16, 11.0, 15.5, "hull"],
+    [0, 12.2, 0.5, 16, 13.6, 15.5, "hull"],
+    [0, 14.8, 0.5, 16, 16.2, 15.5, "hull"]
+  ]
+}

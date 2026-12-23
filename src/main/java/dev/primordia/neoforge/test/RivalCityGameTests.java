@@ -333,6 +333,51 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** Playtest 23 Dec ("civilians just stay around the square"): on a siege's night everyone but the defenders goes in. */
+    @GameTest(template = "floor", batch = "rival_city_folk_siege", timeoutTicks = 600)
+    public static void citizensGoInsideOnASiegeNight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity c = city(helper, 14000, body.id());
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        // Held loaded: a citizen in a chunk that unloads would look like one gone indoors.
+        java.util.function.Consumer<Boolean> hold = on -> {
+            int half = RivalCityLayout.maxFootprint();
+            for (int x = laid.x() - half >> 4; x <= laid.x() + half >> 4; x++) for (int z = laid.z() - half >> 4; z <= laid.z() + half >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        java.util.function.LongSupplier out = () -> RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
+        long was = level.getDayTime();
+        level.setDayTime(18000);
+        RivalCityWorld.forTestsTownsfolk(level, laid);
+        helper.assertTrue(out.getAsLong() > 0, "On a quiet night the watch is out");
+        var town = new dev.primordia.core.civ.Town(UUID.randomUUID(), UUID.randomUUID(), "Farhold",
+                new dev.primordia.core.civ.Town.Hall(laid.dim(), laid.x() + 400, 64, laid.z()), dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        dev.primordia.neoforge.civ.TownSavedData.get(server).put(town);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, c.id(), town.id(), laid.dim(), new BlockPos(laid.x(), laid.y() + 1, laid.z() - 60));
+        RivalCityWorld.forTestsTownsfolk(level, laid);
+        helper.assertTrue(out.getAsLong() > 0, "Declared only: the watch stays out until the fight");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, c.id(), true);
+        helper.onEachTick(() -> { if (helper.getTick() % 20 == 0 && helper.getTick() < 340) RivalCityWorld.forTestsTownsfolk(level, laid); });
+        helper.runAfterDelay(345, () -> {
+            helper.assertTrue(out.getAsLong() == 0, "Everyone is indoors, still out: " + out.getAsLong());
+            dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, c.id());
+            RivalCityWorld.forTestsTownsfolk(level, laid);
+            helper.assertTrue(out.getAsLong() > 0, "And out again after it");
+            level.setDayTime(was);
+            dev.primordia.neoforge.civ.TownSavedData.get(server).remove(town.id());
+            RivalCityWorld.forTestsHide(server, c.id());
+            hold.accept(false);
+            RivalCityWorld.forget(server, c.id());
+            helper.succeed();
+        });
+    }
+
     /** 0.24.10 playtest: a raised city stood on a sheer dirt cliff. The ground round it now slopes down to the land. */
     @GameTest(template = "floor", batch = "rival_city_taper")
     public static void theGroundRoundACitySlopesIntoTheLand(GameTestHelper helper) {

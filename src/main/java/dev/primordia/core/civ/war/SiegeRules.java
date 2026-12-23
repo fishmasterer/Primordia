@@ -44,12 +44,16 @@ public final class SiegeRules {
 
     // ---- the square -------------------------------------------------------------------------------------------------
 
-    /** Ticks of clean holding a siege needs: 3 minutes for a village, 4 for a town, 5 for a city (4.4). */
+    /**
+     * Ticks of clean holding a siege needs: 90 s for a village, 2 minutes for a town, 2 and a half for a city. Half of
+     * spec 4.4's times: with a gate to break, the garrison to beat and the chief after it, a night was too short
+     * (playtest 23 Dec).
+     */
     public static int hold(CitySize size) {
         return switch (size) {
-            case VILLAGE -> 3 * MINUTE;
-            case TOWN -> 4 * MINUTE;
-            case CITY -> 5 * MINUTE;
+            case VILLAGE -> 90 * SECOND;
+            case TOWN -> 120 * SECOND;
+            case CITY -> 150 * SECOND;
         };
     }
 
@@ -58,7 +62,7 @@ public final class SiegeRules {
 
     /**
      * One tick of the siege meter: fills while an attacker stands in the square and no defender does; pauses while a
-     * defender is there; drains at twice the fill rate when no attacker is, unless a crewed catapult sees the square.
+     * defender is there; drains at the fill rate when no attacker is, unless a crewed catapult sees the square.
      */
     public static double meterTick(double meter, CitySize size, boolean attackerInSquare, boolean defenderInSquare,
                                    boolean largeBody, boolean catapultWatching) {
@@ -72,7 +76,7 @@ public final class SiegeRules {
         if (attackerInSquare && !defenderInSquare) return Math.min(1, meter + rate * (largeBody ? LARGE_BODY : 1));
         if (attackerInSquare) return meter;
         if (catapultWatching) return meter;
-        return Math.max(0, meter - 2 * rate);
+        return Math.max(0, meter - rate);
     }
 
     /** What the defence does as the meter passes its marks (4.5 steps 5 and 6). */
@@ -89,6 +93,14 @@ public final class SiegeRules {
     public static final int BELL_HOLD = 5 * SECOND;
 
     // ---- the night --------------------------------------------------------------------------------------------------
+
+    /** A last stand that has begun goes on this long after dawn, so the clock can't take the chief from under a party that got that far. */
+    public static final int OVERTIME = 5 * MINUTE;
+
+    /** Whether dawn waits: the chief is out or has yielded, somebody of the party is still there, and there is time left. */
+    public static boolean dawnWaits(Phase phase, boolean party, int overtime) {
+        return (phase == Phase.CAPTAIN || phase == Phase.BELL) && party && overtime < OVERTIME;
+    }
 
     /** If dawn comes first: half the meter is kept for the next night if the War Banner still stands, else nothing. */
     public static double kept(double meter, boolean bannerStands) {
@@ -188,10 +200,10 @@ public final class SiegeRules {
 
     /** Why a town may not declare on a city now, or empty. */
     public static java.util.Optional<String> declareRefusal(boolean inTown, boolean byDay, double fromGate, boolean holdsIt,
-                                                            boolean heldByAnotherNotAtWar, boolean alreadyBesieged) {
+                                                            boolean heldByAnother, boolean alreadyBesieged) {
         if (!inTown) return java.util.Optional.of("Only a town can declare a siege. Found or join one first.");
         if (holdsIt) return java.util.Optional.of("This city is already yours.");
-        if (heldByAnotherNotAtWar) return java.util.Optional.of("Another town holds this city. Be at war with that town first.");
+        if (heldByAnother) return java.util.Optional.of("Another town holds this city. Only a war declared for it lets you besiege it.");
         if (alreadyBesieged) return java.util.Optional.of("This city is already under siege.");
         if (!byDay) return java.util.Optional.of("Plant a War Banner by day. The siege opens at the next dusk.");
         if (fromGate > BANNER_RANGE) return java.util.Optional.of("Plant the banner within " + BANNER_RANGE + " blocks of the city's gate.");

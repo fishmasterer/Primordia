@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Iron deck",
+  "description": "A floor to stand on. 8 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 8, "deck": true},
+  "boxes": [
+    [0, 12.5, 0, 16, 16, 16, "hull"],
+    [1, 9, 0, 3, 12.5, 16, "engine"],
+    [7, 9, 0, 9, 12.5, 16, "engine"],
+    [13, 9, 0, 15, 12.5, 16, "engine"]
+  ]
+}

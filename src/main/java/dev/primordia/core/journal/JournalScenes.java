@@ -224,6 +224,11 @@ public final class JournalScenes {
                     step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
                     step("Plant a War Banner to besiege.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("The siege opens at dusk.", "Hold the banner through the night.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("town_wars", List.of(
+                    step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
+                    step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),
+                    step("Hold the square at dusk.", "Dawn means they held.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), kin(Spot.RIGHT)),
+                    step("One siege ends the war.", "Nobody dies, nothing is dropped.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("spire", List.of(
                     step("Win the cities on your Atlas.", "Each one is a banner.", item("primordia:atlas", Spot.LEFT), item("minecraft:white_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),
@@ -350,7 +355,7 @@ public final class JournalScenes {
             new Scene("money", List.of(
                     step("Sell spice, or do a job.", "It goes straight into your purse.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Pay into your town's fund.", "Stewards buy stars with it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
-                    step("Change emeralds at a Trade Post.", "One for one, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+                    step("Change emeralds at a Trade Post.", "50 [money] each, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("deeds", List.of(
                     step("Your four lives settle your philosophy.", "It is fixed when Voyage begins.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), glyph("order_defend", Spot.ABOVE_MID)),
                     step("Press [key:power] at the helm.", "Your ship power, once a day.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),

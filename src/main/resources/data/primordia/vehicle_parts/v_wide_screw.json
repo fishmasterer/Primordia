@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Gilded screw",
+  "description": "Up to 12 speed on any water. Needs an engine to turn it.",
+  "mass": 4,
+  "cost": {"minecraft:gold_ingot": 4, "minecraft:iron_ingot": 2},
+  "join": ["front"],
+  "limit": 2,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "boat", "kin": "driven_boat", "top": 12, "driven": true, "ways": "ahead", "soft": true, "on": ["sea"]},
+  "boxes": [
+    [7, -2.4, 3.0, 9, 10.4, 4.4, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, -2.4, 3.05, 9, 10.4, 4.45, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 45.0, "to": 45.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, -2.4, 3.1, 9, 10.4, 4.5, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, -2.4, 3.15, 9, 10.4, 4.55, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 135.0, "to": 135.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [6.4, 2.4, 2, 9.6, 5.6, 6, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, 3, 6, 9, 5, 16, "engine"],
+    [6, 5, 11, 10, 9, 16, "hull"]
+  ]
+}

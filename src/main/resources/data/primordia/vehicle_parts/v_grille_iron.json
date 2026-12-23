@@ -1,0 +1,26 @@
+{
+  "kind": "structure",
+  "name": "Grilled iron nose",
+  "description": "Tougher, and heavier. Adds 9 hull.",
+  "mass": 4,
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 9, "ways": "ahead"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [0, 6, 0, 16, 16, 13, "hull"],
+    [1, 7, 13, 15, 15, 14, "engine"],
+    [1.5, 7, 13.5, 2.7, 15, 15.4, "engine"],
+    [4.4, 7, 13.5, 5.6, 15, 15.4, "engine"],
+    [7.4, 7, 13.5, 8.6, 15, 15.4, "engine"],
+    [10.3, 7, 13.5, 11.5, 15, 15.4, "engine"],
+    [13.2, 7, 13.5, 14.4, 15, 15.4, "engine"],
+    [-0.7, 7, 0.8, 16.7, 8.2, 2.0, "engine"],
+    [-0.7, 7, 11, 16.7, 8.2, 12.2, "engine"],
+    [-0.7, 14, 0.8, 16.7, 15.2, 2.0, "engine"],
+    [-0.7, 14, 11, 16.7, 15.2, 12.2, "engine"]
+  ]
+}

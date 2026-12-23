@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Scales",
+  "description": "Rows of round scales. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [1, 1.4, 1.6, 5, 5.8, 2.6, "trim"],
+    [6, 1.4, 1.6, 10, 5.8, 2.6, "hull"],
+    [11, 1.4, 1.6, 15, 5.8, 2.6, "trim"],
+    [3, 5.4, 1.2, 7, 9.8, 2.2, "hull"],
+    [8, 5.4, 1.2, 12, 9.8, 2.2, "trim"],
+    [1, 9.4, 0.8, 5, 13.8, 1.8, "trim"],
+    [6, 9.4, 0.8, 10, 13.8, 1.8, "hull"],
+    [11, 9.4, 0.8, 15, 13.8, 1.8, "trim"],
+    [0.8, 1, 0, 15.2, 14.4, 0.8, "hull"]
+  ]
+}

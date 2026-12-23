@@ -46,26 +46,26 @@ public final class AtlasView {
         return DIRS[i];
     }
 
-    /** The loyalty a town can reach with a city now, and why it stops there. */
+    /** How far a town's bars at a city, or its loyalty there, can go now, and why they stop there. */
     public record Cap(int value, String why) {}
 
-    public static Cap loyaltyCap(int relation, boolean heldByAnotherNotAtWar) {
+    public static Cap loyaltyCap(int relation, boolean heldByAnother) {
         if (relation <= RivalCityRules.HOSTILE)
             return new Cap(RivalCityRules.HOSTILE_LOYALTY_CAP, "hostile: capped at " + RivalCityRules.HOSTILE_LOYALTY_CAP + " until relation is above " + RivalCityRules.HOSTILE);
-        if (heldByAnotherNotAtWar) return new Cap(ContestRules.CHALLENGE_CAP, "another town holds it: stay ahead of their loyalty for "
+        if (heldByAnother) return new Cap(ContestRules.CHALLENGE_CAP, "another town holds it: get one bar above their loyalty and stay ahead for "
                 + ContestRules.OVERTAKE_DAYS + " of their days and it comes over to you, unless it is one of their home cities");
-        return new Cap(RivalCityRules.JOIN, "it joins you at " + RivalCityRules.JOIN);
+        return new Cap(RivalCityRules.JOIN, "fill any one to win it. With Trade full, its market keeper hears your offer to buy it");
     }
 
     /** The routes a card reports, with the progress keys each shows. */
     public static final List<String> ROUTES = List.of("trade", "influence", "force");
 
     /**
-     * The card for a met city, one line each: who it is, where, the relation and every modifier, loyalty and its
-     * cap, the board, and how far each route has come.
+     * The card for a met city, one line each: who it is, where, the relation and every modifier, the three bars
+     * (or its loyalty) and their cap, the board, and how far each route has come.
      */
     public static List<String> card(RivalCity c, CityStanding s, int hx, int hz, int meter, List<RivalCityRules.Modifier> standing,
-                                    boolean heldByAnotherNotAtWar, Map<String, String> goodsNames) {
+                                    boolean heldByAnother, Map<String, String> goodsNames) {
         List<String> out = new ArrayList<>();
         out.add(c.trait().displayName + ": " + c.trait().description);
         out.add("Level " + c.level() + " " + c.size().displayName.toLowerCase() + ", " + c.citizens() + " citizens, "
@@ -76,8 +76,9 @@ public final class AtlasView {
         out.add("Relation " + signed(relation) + (relation <= RivalCityRules.HOSTILE ? " (hostile)" : relation >= RivalCityRules.TREATY ? " (a treaty is offered)" : ""));
         for (RivalCityRules.Modifier m : standing) out.add("  " + signed(m.amount()) + " " + m.text());
         if (meter != 0) out.add("  " + signed(meter) + " gifts, deliveries and deeds (fades 1 a day)");
-        Cap cap = loyaltyCap(relation, heldByAnotherNotAtWar);
-        out.add("Your loyalty " + s.loyalty() + "/" + cap.value() + ": " + cap.why());
+        Cap cap = loyaltyCap(relation, heldByAnother);
+        if (s.holds()) out.add("Its loyalty to you " + s.loyalty() + "/" + RivalCityRules.JOIN);
+        else out.add(bars(s.bars()) + " of " + cap.value() + ": " + cap.why());
         s.held().ifPresent(h -> out.add("Answers to you as " + h.kind().name().toLowerCase() + (h.seat() ? ", you hold its seat" : "")));
         for (CityStanding.Event e : s.events()) out.add("  " + signed(e.amount()) + " " + e.what());
         if (!c.wants().isEmpty()) {
@@ -92,6 +93,18 @@ public final class AtlasView {
             else out.add(cap(route) + ": " + (p.isEmpty() ? "not started" : summary(p)));
         }
         return out;
+    }
+
+    /** The three bars in one line: "Trade 40, Influence 10, Force 0". */
+    public static String bars(Bars bars) {
+        List<String> parts = new ArrayList<>();
+        for (Bar b : Bar.values()) parts.add(b.displayName + " " + bars.get(b));
+        return String.join(", ", parts);
+    }
+
+    /** How the town stands with the city in a few words: "loyalty 60" of one it holds, else its fullest bar, "trade 40". */
+    public static String footing(CityStanding s) {
+        return (s.holds() ? "loyalty" : s.bars().lead().displayName.toLowerCase(java.util.Locale.ROOT)) + " " + s.footing();
     }
 
     /** The Force route's progress keys: a siege declared, the meter kept from a failed night (percent). */
@@ -112,7 +125,7 @@ public final class AtlasView {
         int done = Integer.bitCount(p.getOrDefault(TradeContracts.DONE, 0));
         String contract = p.getOrDefault(TradeContracts.TIER, 0) > 0 ? ", a contract on offer" : "";
         return "Trade: a " + g.displayName.toLowerCase() + " (" + g.perDay + " a day), " + p.getOrDefault(TradeRoute.DELIVERIES, 0)
-                + " deliveries made, " + done + "/3 contracts kept" + contract + (done == 3 ? ", buyout on offer" : "");
+                + " deliveries made, " + done + "/3 contracts kept" + contract;
     }
 
     static String summary(Map<String, Integer> p) {

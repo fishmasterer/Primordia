@@ -45,7 +45,7 @@ import java.util.UUID;
  * met share the ledger's meter and stance. A leader can denounce another town (Rival, a warning that war may come),
  * offer an alliance (both leaders must agree, at meter 70), end one, and set the town Peaceful or Open (after
  * {@link TownDiplomacy#MODE_DELAY_DAYS} online days). The list is {@code /town towns}, the Hall's Towns button, or
- * another town's Hall. War itself is not here yet. Allies already share their ally land policy through the ledger.
+ * another town's Hall. War is {@code war.TownWars}. Allies already share their ally land policy through the ledger.
  */
 public final class Diplomacy {
     private Diplomacy() {}

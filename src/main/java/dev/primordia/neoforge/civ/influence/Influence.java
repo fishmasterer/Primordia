@@ -69,7 +69,7 @@ public final class Influence {
         }
         int cheer = dev.primordia.core.civ.TownEffects.cheer(TownSavedData.get(server).buildings(t.id()),
                 dev.primordia.neoforge.civ.Towns.size(server, t).rings);
-        return InfluenceRules.town(done, t.level(), cheer, kindred);
+        return InfluenceRules.town(done, t.level(), cheer, kindred).withMood(dev.primordia.neoforge.civ.Moods.renown(server, t));
     }
 
     /** A town's Renown total, for the Trade route's Builder check and the ledger. */
@@ -158,7 +158,7 @@ public final class Influence {
             if (s.noVisitorsUntil() <= online)
                 Visitors.queue(t.id(), id, InfluenceRules.visitors(id.getMostSignificantBits(), online));
             CityStanding now = data.existing(id, t.id()).orElse(s);
-            if (!now.holds() && InfluenceRules.envoy(now.loyalty(), now.progress(ROUTE, HONOURED)) && now.progress(ROUTE, ENVOY) == 0) {
+            if (!now.holds() && InfluenceRules.envoy(now.bar(dev.primordia.core.civ.rival.Bar.SWAY), now.progress(ROUTE, HONOURED)) && now.progress(ROUTE, ENVOY) == 0) {
                 RivalCities.putProgress(server, id, t.id(), ROUTE, ENVOY, (int) Math.max(1, online));
                 tell(server, t, Notify.text("civ.influence.sends_envoy_hold_festival", c.name(), c.name()).withStyle(ChatFormatting.GOLD));
             }

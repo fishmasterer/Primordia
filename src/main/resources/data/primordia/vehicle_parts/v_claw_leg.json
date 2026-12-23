@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Clawed leg",
+  "description": "Carries 20 weight. Steps up a block and ignores the ground, at three-quarters of 7 speed.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["left"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "wheels", "hull": 4, "carry": 20, "top": 7, "rough": 1, "step": true, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "legs"},
+  "boxes": [
+    [-4, 8, 6.5, 3, 11, 9.5, "engine"],
+    [2.4, 5, 5, 7, 13, 11, "hull", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [3.4, -3, 5, 6, 6, 8, "trim", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [2, -5.5, 4, 3.4, -3, 13, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [4, -5.5, 5, 5.4, -3, 14, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [6, -5.5, 4, 7.4, -3, 13, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}]
+  ]
+}

@@ -4,6 +4,8 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -11,7 +13,10 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
+import dev.primordia.core.money.Bank;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.money.Money;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -28,9 +33,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Trade's contracts and buyout (civilization-win-routes.md 2.1 steps 4 and 5) on top of {@link TradeRoutes}: a city
- * offers a job at loyalty 25, 50 and 75; each leaves a reward; with relation +50 and loyalty 75 the town can buy the
- * city at its market, or keep delivering to 100 and it joins for free.
+ * Trade's contracts (civilization-win-routes.md 2.1 step 4) and buying a city ({@link CityPrice}) on top of
+ * {@link TradeRoutes}: a city offers a job with its Trade bar at 25, 50 and 75, and each leaves a reward. With the bar
+ * full, the town's leader or a steward may offer to buy the city at its market, once a day.
  */
 public final class TradeDeals {
     private TradeDeals() {}
@@ -100,7 +105,7 @@ public final class TradeDeals {
                 cur = Optional.empty();
             }
             if (cur.isEmpty()) {
-                Optional<Integer> tier = TradeContracts.due(s.loyalty(), get(server, cityId, town.id(), TradeContracts.DONE), false, online,
+                Optional<Integer> tier = TradeContracts.due(s.bar(Bar.TRADE), get(server, cityId, town.id(), TradeContracts.DONE), false, online,
                         get(server, cityId, town.id(), TradeContracts.RETRY));
                 if (tier.isPresent()) {
                     TradeContracts.Contract offer = TradeContracts.offer(tier.get(), c.get().wants(),
@@ -133,76 +138,116 @@ public final class TradeDeals {
     }
 
     static void complete(MinecraftServer server, UUID cityId, Town town, TradeContracts.Contract c) {
-        long online = TownSavedData.get(server).onlineDays(town.id());
         put(server, cityId, town.id(), TradeContracts.DONE, get(server, cityId, town.id(), TradeContracts.DONE) | TradeContracts.bit(c.tier()));
-        if (!c.late(online)) put(server, cityId, town.id(), TradeContracts.ON_TIME, get(server, cityId, town.id(), TradeContracts.ON_TIME) + 1);
         clear(server, cityId, town.id());
         RivalCities.addRelation(server, cityId, town.id(), 5, "a contract kept");
         String name = RivalCityData.get(server).get(cityId).map(RivalCity::name).orElse("The city");
-        tell(server, town, Notify.text("civ.trade_deals.contract_kept", name, TradeContracts.reward(c.tier()).text, (c.tier() == 3 ? " Talk to its market keeper to sign the buyout." : "")), ChatFormatting.GOLD);
+        tell(server, town, Notify.text("civ.trade_deals.contract_kept", name, TradeContracts.reward(c.tier()).text), ChatFormatting.GOLD);
     }
 
     // ---- at the keeper --------------------------------------------------------------------------------------------
 
-    /** Sneak-use on an open route: pay a shortage, or sign the buyout. */
-    static void sign(ServerPlayer p, RivalCity c, Town town) {
+    /** Pays a shortage from the town's stockpile, if that is the contract on offer. */
+    static void payShortage(ServerPlayer p, RivalCity c, Town town) {
         var server = p.server;
-        Optional<TradeContracts.Contract> cur = current(server, c.id(), town.id());
+        Optional<TradeContracts.Contract> cur = current(server, c.id(), town.id()).filter(x -> x.kind() == TradeContracts.Kind.SHORTAGE);
+        if (cur.isEmpty()) return;
         TownSavedData towns = TownSavedData.get(server);
-        if (cur.isPresent() && cur.get().kind() == TradeContracts.Kind.SHORTAGE) {
-            Resource r = Resource.valueOf(cur.get().item());
-            var ledger = towns.ledger(town.id());
-            if (ledger.amount(r) < cur.get().need()) {
-                Notify.bar(p, Notify.Tone.DANGER, "civ.trade_deals.stockpile_holds_shortage_needs", ledger.amount(r), r.name().toLowerCase(), cur.get().need());
-                return;
-            }
-            towns.putLedger(town.id(), ledger.spend(Map.of(r, (long) cur.get().need())));
-            complete(server, c.id(), town, cur.get());
+        Resource r = Resource.valueOf(cur.get().item());
+        var ledger = towns.ledger(town.id());
+        if (ledger.amount(r) < cur.get().need()) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.trade_deals.stockpile_holds_shortage_needs", ledger.amount(r), r.name().toLowerCase(), cur.get().need());
             return;
         }
-        buyout(p, c, town);
+        towns.putLedger(town.id(), ledger.spend(Map.of(r, (long) cur.get().need())));
+        complete(server, c.id(), town, cur.get());
     }
 
-    /** Buys the city at its market: it joins the town as a Partner. Returns whether it did. */
-    public static boolean buyout(ServerPlayer p, RivalCity c, Town town) {
+    // ---- buying the city ------------------------------------------------------------------------------------------
+
+    /** Whether the city's Trade bar is full, so that it can be bought. */
+    static boolean forSale(MinecraftServer server, RivalCity c, Town town) {
+        CityStanding s = RivalCityData.get(server).standing(c.id(), town.id(), TownSavedData.get(server).onlineDays(town.id()));
+        return !s.holds() && s.bar(Bar.TRADE) >= RivalCityRules.JOIN && !RivalCities.closed(server, c.id(), town.id());
+    }
+
+    /** Whether the town has made the city its offer today. */
+    static boolean asked(MinecraftServer server, UUID city, UUID town) {
+        return CityPrice.asked(get(server, city, town, CityPrice.OFFER_DAY), TownSavedData.get(server).onlineDays(town));
+    }
+
+    /** Why this player can't make the city this offer for their town now, or empty. */
+    public static Optional<CityPrice.Refusal> offerRefusal(ServerPlayer p, RivalCity c, Town town, int price) {
         var server = p.server;
-        TownSavedData towns = TownSavedData.get(server);
-        long online = towns.onlineDays(town.id());
-        int loyalty = RivalCityData.get(server).standing(c.id(), town.id(), online).loyalty();
-        long price = TradeContracts.price(c.level(), get(server, c.id(), town.id(), TradeContracts.ON_TIME));
-        var ledger = towns.ledger(town.id());
-        int relation = RivalCities.relation(server, c, town);
-        Optional<TradeContracts.Refusal> no = TradeContracts.buyoutRefusal(done(server, c.id(), town.id(), 3), relation, loyalty,
-                ledger.amount(Resource.WEALTH), price, RivalCities.heldByAnotherNotAtWar(server, c.id(), town.id()));
-        if (no.isPresent()) {
-            p.displayClientMessage(Component.literal(switch (no.get()) { // a refusal: the action bar
-                case NOT_OFFERED -> c.name() + " isn't for sale yet: keep its three contracts first, or deliver until it joins at 100.";
-                case HELD -> "Another town holds " + c.name() + ". It won't join you unless you are at war with them.";
-                case RELATION -> "The buyout needs relation +" + TradeContracts.BUYOUT_RELATION + "; it is " + relation + ".";
-                case LOYALTY -> "The buyout needs loyalty " + TradeContracts.BUYOUT_LOYALTY + "; it is " + loyalty + ".";
-                case WEALTH -> "The buyout costs " + price + " wealth; your stockpile holds " + ledger.amount(Resource.WEALTH) + ".";
-            }).withStyle(ChatFormatting.RED), true);
-            return false;
-        }
-        towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, price)));
-        boolean joined = RivalCities.join(server, c.id(), town.id(), HeldKind.PARTNER, Math.max(loyalty, TradeContracts.BUYOUT_LOYALTY));
-        if (!joined) {
-            towns.putLedger(town.id(), towns.ledger(town.id()).receive(Resource.WEALTH, price));
-            return false;
-        }
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
-        return true;
+        if (FreeCities.is(server, c.id())) return Optional.of(CityPrice.Refusal.FREE_CITY);
+        if (RivalCities.closed(server, c.id(), town.id())) return Optional.of(CityPrice.Refusal.HELD);
+        if (!forSale(server, c, town)) return Optional.of(CityPrice.Refusal.NOT_FULL);
+        if (!Money.spends(p, town.id())) return Optional.of(CityPrice.Refusal.RANK);
+        if (asked(server, c.id(), town.id())) return Optional.of(CityPrice.Refusal.ASKED);
+        if (Money.payer(p, town.id(), price).isEmpty()) return Optional.of(CityPrice.Refusal.MONEY);
+        return Optional.empty();
     }
 
-    /** What the keeper says about contracts and the buyout. */
+    /** What a refusal says, on a button and on the action bar. */
+    static Component words(CityPrice.Refusal no, RivalCity c, Town town, int price) {
+        return switch (no) {
+            case NOT_FULL -> Notify.text("civ.trade_deals.not_for_sale", c.name(), RivalCityRules.JOIN);
+            case FREE_CITY -> Notify.text("civ.trade_deals.free_city", c.name());
+            case HELD -> Notify.text("civ.trade_deals.answers_elsewhere", c.name());
+            case RANK -> Notify.text("civ.trade_deals.rank", town.name());
+            case ASKED -> Notify.text("civ.trade_deals.asked", c.name());
+            case MONEY -> Notify.text("civ.trade_deals.no_money", Money.text(price));
+        };
+    }
+
+    /**
+     * The town offers to buy the city: {@code pick} is which of {@link CityPrice#offers}. A sale is paid from the town's
+     * fund (or the buyer's own purse) and the city joins as a Partner. A refusal costs no money and leaves the bar full.
+     * Returns the city's answer, or empty if the offer couldn't be made.
+     */
+    public static Optional<CityPrice.Answer> offer(ServerPlayer p, RivalCity c, Town town, int pick) {
+        var server = p.server;
+        List<Integer> offers = CityPrice.offers(c.level(), c.trait());
+        if (pick < 0 || pick >= offers.size()) return Optional.empty();
+        int price = offers.get(pick);
+        Optional<CityPrice.Refusal> no = offerRefusal(p, c, town, price);
+        if (no.isPresent()) {
+            p.displayClientMessage(words(no.get(), c, town, price).copy().withStyle(ChatFormatting.RED), true);
+            return Optional.empty();
+        }
+        long online = TownSavedData.get(server).onlineDays(town.id());
+        CityPrice.Answer answer = CityPrice.answer(price, CityPrice.usual(c.level(), c.trait()) * CityPrice.mood(town.id(), c.id(), online));
+        if (answer.sold && !buy(p, c, town, price)) return Optional.empty();
+        put(server, c.id(), town.id(), CityPrice.OFFER_DAY, (int) (online + 1));
+        if (answer.relation() != 0) RivalCities.addRelation(server, c.id(), town.id(), answer.relation(), answer.sold ? "a generous price" : "a poor offer");
+        if (answer.sold) p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
+        return Optional.of(answer);
+    }
+
+    /** Pays for the city and joins it to the town as a Partner. If it can't join after all, the money goes back where it came from. */
+    private static boolean buy(ServerPlayer p, RivalCity c, Town town, int price) {
+        Optional<Bank.Payer> by = Money.payer(p, town.id(), price);
+        if (by.isEmpty() || !Money.payForTown(p, town.id(), price, MoneyRules.CITY)) return false;
+        if (RivalCities.join(p.server, c.id(), town.id(), HeldKind.PARTNER, RivalCityRules.JOIN)) return true;
+        if (by.get() == Bank.Payer.FUND) Money.earnFund(p.server, town.id(), price, MoneyRules.CITY);
+        else Money.earn(p, price, MoneyRules.CITY);
+        p.displayClientMessage(words(CityPrice.Refusal.HELD, c, town, price).copy().withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
+    /** What the keeper says about contracts, and about buying the city. */
     static Optional<String> status(MinecraftServer server, RivalCity c, Town town) {
         long online = TownSavedData.get(server).onlineDays(town.id());
-        Optional<TradeContracts.Contract> cur = current(server, c.id(), town.id());
-        if (cur.isPresent()) return Optional.of(TradeContracts.describe(cur.get(), online, RivalCityWorld::itemName));
-        if (done(server, c.id(), town.id(), 3))
-            return Optional.of("The buyout: " + TradeContracts.price(c.level(), get(server, c.id(), town.id(), TradeContracts.ON_TIME))
-                    + " wealth, with relation +" + TradeContracts.BUYOUT_RELATION + " and loyalty " + TradeContracts.BUYOUT_LOYALTY + ". Sign it with me.");
-        return Optional.empty();
+        List<String> out = new java.util.ArrayList<>();
+        current(server, c.id(), town.id()).ifPresent(x -> out.add(TradeContracts.describe(x, online, RivalCityWorld::itemName)));
+        if (forSale(server, c, town)) {
+            if (asked(server, c.id(), town.id())) out.add(c.name() + " has heard your offer for today.");
+            else {
+                out.add(c.name() + " can be bought. Your leader or a steward may make one offer a day.");
+                if (done(server, c.id(), town.id(), 3)) out.add(CityPrice.hint(CityPrice.mood(town.id(), c.id(), online)));
+            }
+        }
+        return out.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", out));
     }
 
     /** A trading post's crews bring back a little of the city's speciality on a day they delivered. */

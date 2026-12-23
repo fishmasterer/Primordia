@@ -1,6 +1,6 @@
 {
-  "price_scale": 0.000064,
-  "small_scale": 0.001,
+  "price_scale": 0.0032,
+  "small_scale": 0.05,
   "star_offers": [500000, 1000000, 3000000, 5000000, 10000000],
   "peace_offers": [40000, 50000, 60000, 70000, 80000],
   "peace_poor_under": 5000,

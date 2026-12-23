@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Bar grille",
+  "description": "Upright bars in a frame. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [1, 2, 0, 15, 14, 0.8, "engine"],
+    [2.0, 3, 0.6, 3.4, 13, 2, "trim"],
+    [4.6, 3, 0.6, 6.0, 13, 2, "trim"],
+    [7.2, 3, 0.6, 8.6, 13, 2, "trim"],
+    [9.8, 3, 0.6, 11.2, 13, 2, "trim"],
+    [12.4, 3, 0.6, 13.8, 13, 2, "trim"],
+    [0.6, 13, 0, 15.4, 14.6, 2.2, "hull"],
+    [0.6, 1.4, 0, 15.4, 3, 2.2, "hull"]
+  ]
+}

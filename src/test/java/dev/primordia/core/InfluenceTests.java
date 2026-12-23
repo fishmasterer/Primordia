@@ -194,11 +194,11 @@ public final class InfluenceTests {
                 && !InfluenceRules.grandWin(false, 1, 3));
         // A festival's tag wins a Kindred city through the shared hook.
         RivalCity c = city(1, RivalTrait.DEVOUT);
-        CityStanding s = CityStanding.fresh(c.id(), UUID.randomUUID(), 0).withLoyalty(90);
+        CityStanding s = CityStanding.fresh(c.id(), UUID.randomUUID(), 0).withBar(dev.primordia.core.civ.rival.Bar.SWAY, 90);
         var a = RivalCityRules.addLoyalty(s, c, 10, LoyaltySource.SONG, false, 0, false, true, 3);
         check("a Song past 100 joins as Kindred", a.joined() && a.standing().held().orElseThrow().kind() == HeldKind.KINDRED && a.delta() == 10);
         var m = RivalCityRules.addLoyalty(s, c, 6, LoyaltySource.MONUMENT, false, 0, false, true, 3);
-        check("landmark pull counts as a gain", m.standing().lastGainDay() == 3 && m.delta() == 6);
+        check("landmark pull fills Influence and does nothing for an idle trade route", m.standing().lastGainDay() == 0 && m.delta() == 6);
     }
 
     static void kindred() {

@@ -16,20 +16,22 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,13 +45,17 @@ import java.util.UUID;
  * with players as the raiders: an attacker declares by day near the defender's Hall; the siege is fought at the next
  * dusk after a defender was online at midday, or against the guards alone at half stakes after
  * {@link PlayerSiegeRules#ABSENT_DAYS} days without one. Attackers win by holding the square until its meter fills;
- * dawn means the defenders held. Anyone knocked out between the two sides gets up again at once and drops nothing.
- * Only the war's aim is at stake; chests, buildings, land and the Hall are never touched.
+ * dawn means the defenders held, and either result ends the war. Only players count in the square, since attackers can't
+ * hurt a town's guards on its own land. A fighter of either side who would die is knocked out instead, drops nothing and
+ * gets up at once. Only tribute is at stake; chests, buildings, land and the Hall are never touched. A war for a city is
+ * fought at that city instead ({@link Sieges}).
  */
 public final class PlayerSieges {
     private PlayerSieges() {}
 
     static final int SECOND = 20;
+    /** player → when a knocked-out fighter counts in the square again */
+    private static final ServerScoped<Map<UUID, Long>> benched = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds
 
     /** A siege waiting for dusk: who, when declared, where the attackers gather, and the last day a defender was seen at midday. */
     public record Pending(UUID attacker, long declaredDay, BlockPos gather, long seenDay) {}
@@ -113,7 +119,7 @@ public final class PlayerSieges {
 
     public static void register() {
         WorldClock.every(SECOND, PlayerSieges::tick);
-        NeoForge.EVENT_BUS.addListener(PlayerSieges::hurt);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, PlayerSieges::dying);
         NeoForge.EVENT_BUS.addListener(PlayerSieges::commands);
     }
 
@@ -123,6 +129,19 @@ public final class PlayerSieges {
 
     public static Optional<Active> active(MinecraftServer server, UUID defender) {
         return Optional.ofNullable(Fights.get(server).get().get(defender));
+    }
+
+    /** Whether a siege at either town's Hall by the other is set or being fought. */
+    static boolean set(MinecraftServer server, UUID a, UUID b) {
+        return pending(server, b).filter(x -> x.attacker().equals(a)).isPresent() || pending(server, a).filter(x -> x.attacker().equals(b)).isPresent()
+                || opposed(server, a, b);
+    }
+
+    /** Why the defender is safe from this attacker for now ({@link PlayerSiegeRules#safe}), or empty. */
+    static Optional<String> safe(MinecraftServer server, UUID attacker, UUID defender) {
+        Data d = Data.get(server);
+        return PlayerSiegeRules.safe(TownSavedData.get(server).onlineDays(defender), d.immune.getOrDefault(defender, 0L),
+                d.sameAttacker.getOrDefault(key(attacker, defender), 0L));
     }
 
     /** Whether two towns are the two sides of a siege being fought now. */
@@ -152,14 +171,9 @@ public final class PlayerSieges {
         if (t.isEmpty() || o.isEmpty() || defender.equals(t.get().id())) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return false; }
         if (!TownWars.switchOn()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", "War between towns is off on this server."); return false; }
         if (!Roles.check(p, t.get(), TownRoles.Act.WAR_BANNER)) return false;
-        Data d = Data.get(server);
-        long online = TownSavedData.get(server).onlineDays(defender);
-        double dist = p.level().dimension().location().toString().equals(o.get().hall().dim())
-                ? Math.hypot(p.getX() - o.get().hall().x(), p.getZ() - o.get().hall().z()) : Double.MAX_VALUE;
-        Optional<String> no = PlayerSiegeRules.refusal(TownWars.war(server, t.get().id(), defender).isPresent(), byDay, dist,
-                d.pending.containsKey(defender) || Fights.get(server).get().containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
-                d.sameAttacker.getOrDefault(key(t.get().id(), defender), 0L));
+        Optional<String> no = refusal(p, t.get(), o.get(), byDay);
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        Data d = Data.get(server);
         d.pending.put(defender, new Pending(t.get().id(), WorldClock.day(server), p.blockPosition(), -1));
         d.setDirty();
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t.get()));
@@ -168,6 +182,20 @@ public final class PlayerSieges {
                 p.blockPosition().getX(), p.blockPosition().getZ());
         Diplomacy.tellAllies(server, defender, Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", o.get().name(), t.get().name());
         return true;
+    }
+
+    /** Why this player's town can't besiege the other's Hall now, or empty. */
+    public static Optional<String> refusal(ServerPlayer p, Town t, Town o, boolean byDay) {
+        MinecraftServer server = p.server;
+        Optional<TownWars.War> war = TownWars.between(server, t.id(), o.id());
+        if (war.isPresent() && war.get().aim() != TownDiplomacy.Aim.TRIBUTE)
+            return Optional.of("This war is for " + aimWords(server, t.id(), o.id()) + ". Only that city can be besieged, with a War Banner.");
+        Data d = Data.get(server);
+        double dist = p.level().dimension().location().toString().equals(o.hall().dim())
+                ? Math.hypot(p.getX() - o.hall().x(), p.getZ() - o.hall().z()) : Double.MAX_VALUE;
+        return PlayerSiegeRules.refusal(war.isPresent(), war.map(w -> PlayerSiegeRules.warned(w.since(), WorldClock.day(server))).orElse(false), byDay, dist,
+                d.pending.containsKey(o.id()) || Fights.get(server).get().containsKey(o.id()), TownSavedData.get(server).onlineDays(o.id()),
+                d.immune.getOrDefault(o.id(), 0L), d.sameAttacker.getOrDefault(key(t.id(), o.id()), 0L));
     }
 
     static String aimWords(MinecraftServer server, UUID a, UUID b) {
@@ -204,7 +232,7 @@ public final class PlayerSieges {
         for (Map.Entry<UUID, Pending> e : new ArrayList<>(d.pending.entrySet())) {
             UUID defender = e.getKey();
             Pending p = e.getValue();
-            if (TownWars.war(server, p.attacker(), defender).isEmpty() || !TownWars.switchOn()) {
+            if (!forTribute(server, p.attacker(), defender)) {
                 d.pending.remove(defender);
                 d.setDirty();
                 continue;
@@ -229,15 +257,21 @@ public final class PlayerSieges {
         }
     }
 
+    /** Whether two towns are at war for tribute, the only war fought at a Hall. */
+    static boolean forTribute(MinecraftServer server, UUID a, UUID b) {
+        return TownWars.between(server, a, b).filter(w -> w.aim() == TownDiplomacy.Aim.TRIBUTE).isPresent();
+    }
+
     /** One second of a siege: dawn ends it for the defenders; the square's meter fills while only attackers hold it. */
     static void step(MinecraftServer server, Active a, boolean night) {
         Optional<Town> t = TownSavedData.get(server).get(a.defender());
         Optional<ServerLevel> level = t.flatMap(x -> TownRaids.level(server, x));
-        if (t.isEmpty() || level.isEmpty() || TownWars.war(server, a.attacker(), a.defender()).isEmpty()) { Fights.get(server).remove(a.defender()); return; }
+        if (t.isEmpty() || level.isEmpty() || !forTribute(server, a.attacker(), a.defender())) { Fights.get(server).remove(a.defender()); return; }
         if (!night) { Fights.get(server).remove(a.defender()); finish(server, a.attacker(), a.defender(), false, false); return; }
         Town town = t.get();
-        boolean attackerIn = !level.get().getEntitiesOfClass(ServerPlayer.class, TownRaids.squareBox(town), e -> fighter(server, a.attacker(), e)).isEmpty();
-        boolean defenderIn = !level.get().getEntitiesOfClass(LivingEntity.class, TownRaids.squareBox(town), e -> TownRaids.foe(server, town, e)).isEmpty();
+        List<ServerPlayer> square = level.get().getEntitiesOfClass(ServerPlayer.class, TownRaids.squareBox(town), e -> !benched(server, e.getUUID()));
+        boolean attackerIn = square.stream().anyMatch(e -> fighter(server, a.attacker(), e, true));
+        boolean defenderIn = square.stream().anyMatch(e -> fighter(server, a.defender(), e, true));
         Active now = a.withMeter(TownRaidRules.meterTick(a.meter(), attackerIn, defenderIn, SECOND));
         Fights.get(server).put(now);
         for (ServerPlayer p : level.get().players())
@@ -246,32 +280,44 @@ public final class PlayerSieges {
         if (now.meter() >= 1) { Fights.get(server).remove(now.defender()); finish(server, now.attacker(), now.defender(), true, false); }
     }
 
-    /** A member of {@code town} able to fight. */
-    static boolean fighter(MinecraftServer server, UUID town, ServerPlayer p) {
-        return p.isAlive() && !p.isSpectator() && !p.isCreative()
+    /** A member of {@code town} able to fight ({@code alive}: still up, as one whose death is being settled isn't). */
+    static boolean fighter(MinecraftServer server, UUID town, ServerPlayer p, boolean alive) {
+        return (!alive || p.isAlive()) && p.gameMode.isSurvival()
                 && TownSavedData.get(server).get(town).map(t -> RivalCities.members(server, t).contains(p.getUUID())).orElse(false);
     }
 
     static List<ServerPlayer> present(MinecraftServer server, ServerLevel level, UUID town, Town at) {
         List<ServerPlayer> out = new ArrayList<>();
         net.minecraft.world.phys.Vec3 h = net.minecraft.world.phys.Vec3.atCenterOf(TownRaids.hall(at));
-        for (ServerPlayer p : level.players()) if (fighter(server, town, p) && p.position().distanceTo(h) <= TownRaidRules.PRESENT) out.add(p);
+        for (ServerPlayer p : level.players()) if (fighter(server, town, p, true) && p.position().distanceTo(h) <= TownRaidRules.PRESENT) out.add(p);
         return out;
     }
 
-    /** Nobody dies in a siege between towns: a blow that would down a fighter sends them back to their side's ground, whole. */
-    static void hurt(LivingIncomingDamageEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer victim) || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
-        if (victim.getHealth() - e.getAmount() > 0.5f) return;
-        MinecraftServer server = victim.server;
+    /**
+     * Nobody dies in a siege between towns: whatever kills a fighter of either side near it (not the void or /kill) only
+     * knocks them out, back to their side's ground.
+     */
+    static void dying(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        MinecraftServer server = p.server;
         for (Active a : Fights.get(server).get().values()) {
-            boolean vd = fighter(server, a.defender(), victim), va = fighter(server, a.attacker(), victim);
-            boolean bd = fighter(server, a.defender(), by), ba = fighter(server, a.attacker(), by);
-            if (!((vd && ba) || (va && bd))) continue;
+            Optional<Town> t = TownSavedData.get(server).get(a.defender());
+            if (t.isEmpty() || TownWars.between(server, a.attacker(), a.defender()).isEmpty() || !TownRaids.near(t.get(), p.level(), p.position())) continue;
+            boolean defends = fighter(server, a.defender(), p, false);
+            if (!defends && !fighter(server, a.attacker(), p, false)) continue;
             e.setCanceled(true);
-            knockOut(server, victim, vd ? TownSavedData.get(server).get(a.defender()).map(TownRaids::hall).orElse(a.gather()) : a.gather());
+            knockOut(server, p, defends ? TownRaids.hall(t.get()) : a.gather());
             return;
         }
+        Sieges.knockedOutAt(p).ifPresent(at -> {
+            e.setCanceled(true);
+            knockOut(server, p, at);
+        });
+    }
+
+    /** Whether a fighter was knocked out so lately that they don't count in the square yet. */
+    static boolean benched(MinecraftServer server, UUID player) {
+        return WorldClock.now(server) < benched.get().getOrDefault(player, 0L);
     }
 
     /** Public for tests: a fighter goes down and gets up again at {@code at}, whole, with everything they carried. */
@@ -279,52 +325,56 @@ public final class PlayerSieges {
         p.setHealth(p.getMaxHealth());
         p.clearFire();
         p.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
-        Notify.bar(p, Notify.Tone.NOTE, "civ.player_sieges.knocked_out");
+        benched.get().put(p.getUUID(), WorldClock.now(server) + PlayerSiegeRules.BENCHED);
+        Notify.bar(p, Notify.Tone.NOTE, "civ.player_sieges.knocked_out", PlayerSiegeRules.BENCHED / SECOND);
     }
 
     // ---- the result ---------------------------------------------------------------------------------------------
 
-    /** Applies the war's aim, notes the siege for the war, and starts the defender's safe days. Public for tests. */
+    /** Moves the tribute, starts the safe days and ends the war. Public for tests. */
     public static void finish(MinecraftServer server, UUID attacker, UUID defender, boolean attackerWon, boolean half) {
         TownSavedData towns = TownSavedData.get(server);
-        Optional<TownWars.War> war = TownWars.war(server, attacker, defender);
-        String what = "";
-        if (war.isPresent() && war.get().aim() == TownDiplomacy.Aim.CITY && war.get().city() != null) {
-            UUID city = war.get().city();
-            if (attackerWon) {
-                RivalCities.setLoyalty(server, city, defender, PlayerSiegeRules.CITY_OPEN, "lost a siege");
-                RivalCities.setLoyalty(server, city, attacker, PlayerSiegeRules.CITY_OPEN, "won a siege");
-            } else {
-                int l = RivalCityData.get(server).existing(city, attacker).map(s -> s.loyalty()).orElse(0);
-                RivalCities.setLoyalty(server, city, attacker, Math.max(0, l + PlayerSiegeRules.CITY_REPULSED), "a siege was beaten off");
-            }
-            String name = RivalCityData.get(server).get(city).map(c -> c.name()).orElse("the city");
-            what = attackerWon ? "an open seat at " + name : (-PlayerSiegeRules.CITY_REPULSED) + " loyalty at " + name;
-        } else {
-            UUID from = attackerWon ? defender : attacker, to = attackerWon ? attacker : defender;
-            var src = towns.ledger(from);
-            var dst = towns.ledger(to);
-            List<String> parts = new ArrayList<>();
-            for (Resource r : attackerWon ? Resource.values() : new Resource[]{Resource.WEALTH}) {
-                long n = attackerWon ? PlayerSiegeRules.tribute(src.amount(r), half) : PlayerSiegeRules.repulsed(src.amount(r), half);
-                if (n <= 0) continue;
-                src = src.receive(r, -n);
-                dst = dst.receive(r, n);
-                parts.add(n + " " + r.name().toLowerCase());
-            }
-            towns.putLedger(from, src);
-            towns.putLedger(to, dst);
-            what = parts.isEmpty() ? "nothing" : String.join(", ", parts);
-        }
-        TownWars.sieged(server, attacker, defender);
-        Data d = Data.get(server);
-        long online = towns.onlineDays(defender);
-        d.immune.put(defender, online + PlayerSiegeRules.IMMUNE_ANY);
-        d.sameAttacker.put(key(attacker, defender), online + PlayerSiegeRules.IMMUNE_SAME);
-        d.setDirty();
+        String what = attackerWon ? pay(server, defender, attacker, Resource.values(), n -> PlayerSiegeRules.tribute(n, half))
+                : repulsed(server, attacker, defender, half);
         String a = towns.get(attacker).map(Town::name).orElse("?"), b = towns.get(defender).map(Town::name).orElse("?");
         tellBoth(server, attacker, defender, attackerWon ? Notify.Tone.DANGER : Notify.Tone.NEWS,
                 attackerWon ? "civ.player_sieges.attackers_won" : "civ.player_sieges.defenders_held", a, b, what, half ? " (half stakes: no defender came)" : "");
+        settle(server, attacker, defender, attackerWon);
+    }
+
+    /**
+     * After any siege of a war: this attacker leaves the defender be for a while, everyone does if the defender lost (a
+     * siege lost on purpose must not buy its target safe days), and the war is over.
+     */
+    static void settle(MinecraftServer server, UUID attacker, UUID defender, boolean attackerWon) {
+        Data d = Data.get(server);
+        long online = TownSavedData.get(server).onlineDays(defender);
+        if (attackerWon) d.immune.put(defender, online + PlayerSiegeRules.IMMUNE_ANY);
+        d.sameAttacker.put(key(attacker, defender), online + PlayerSiegeRules.IMMUNE_SAME);
+        d.setDirty();
+        TownWars.end(server, attacker, defender);
+    }
+
+    /** A beaten attacker pays a share of its wealth. Returns what it paid, in words. */
+    static String repulsed(MinecraftServer server, UUID attacker, UUID defender, boolean half) {
+        return pay(server, attacker, defender, new Resource[]{Resource.WEALTH}, n -> PlayerSiegeRules.repulsed(n, half));
+    }
+
+    private static String pay(MinecraftServer server, UUID from, UUID to, Resource[] goods, java.util.function.LongUnaryOperator share) {
+        TownSavedData towns = TownSavedData.get(server);
+        var src = towns.ledger(from);
+        var dst = towns.ledger(to);
+        List<String> parts = new ArrayList<>();
+        for (Resource r : goods) {
+            long n = share.applyAsLong(src.amount(r));
+            if (n <= 0) continue;
+            src = src.receive(r, -n);
+            dst = dst.receive(r, n);
+            parts.add(n + " " + r.name().toLowerCase());
+        }
+        towns.putLedger(from, src);
+        towns.putLedger(to, dst);
+        return parts.isEmpty() ? "nothing" : String.join(", ", parts);
     }
 
     static void tellBoth(MinecraftServer server, UUID a, UUID b, Notify.Tone tone, String key, Object... args) {

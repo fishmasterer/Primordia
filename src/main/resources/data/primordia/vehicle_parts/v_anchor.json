@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Anchor",
+  "description": "An anchor on a hook. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [7.2, 3, 0.6, 8.8, 13, 2, "engine"],
+    [5, 11, 0.6, 11, 12.4, 2, "engine"],
+    [3, 2, 0.6, 13, 3.6, 2, "engine"],
+    [3, 3.6, 0.6, 4.6, 6.4, 2, "engine"],
+    [11.4, 3.6, 0.6, 13, 6.4, 2, "engine"],
+    [6.8, 13, 0, 9.2, 15, 2.2, "engine"]
+  ]
+}

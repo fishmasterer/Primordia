@@ -35,7 +35,7 @@ public final class Sickness {
     /** One dawn in this many, once the gap is over, a planet in reach falls sick. */
     public static final int ONE_IN = 3;
     /** What curing it pays: DNA and money to whoever destroys the last one, and the size of the job done that whoever holds the star hears of. */
-    public static final int DNA = 40, PAY = 24, STANDING = 6;
+    public static final int DNA = 40, PAY = 1_200, STANDING = 6;
 
     /** Why a sickness failed. */
     public enum Failure { TIME, HARM }

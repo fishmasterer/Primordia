@@ -199,7 +199,7 @@ public class ColonyScreen extends Screen {
         boolean all = Sanctuary.tier(counted) == Sanctuary.MILESTONES.size();
         g.drawString(font, Tidepool.tr(all ? "voyage.sanctuary.count_all" : "voyage.sanctuary.count", counted, Sanctuary.next(counted)), x, y, T.head(), false);
         int pays = s.getInt("Pays");
-        g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", pays, Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
+        g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", Tidepool.number(pays), Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
         y += 27;
         T.card(g, x, y, w, KIND_ROWS * KIND_H + 6);
         if (n == 0) {
@@ -359,7 +359,7 @@ public class ColonyScreen extends Screen {
         // A post that no longer buys this spice pays nothing: the spice waits in the store until the route is moved.
         boolean stalled = at >= 0 && posts().getCompound(at).getInt("Pays") == 0;
         String to = at < 0 ? Tidepool.tr("voyage.colony.keep") : stalled ? Tidepool.tr("voyage.colony.sells_none", posts().getCompound(at).getString("Name"))
-                : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), posts().getCompound(at).getInt("Pays"));
+                : Tidepool.tr("voyage.colony.sells", posts().getCompound(at).getString("Name"), Tidepool.number(posts().getCompound(at).getInt("Pays")));
         Tidepool.centred(g, font, Tidepool.fit(font, to, rw - 42), rx + rw / 2, by + 6, at < 0 ? T.text() : stalled ? BAD : GOOD, false);
         if (over(mx, my, rx + 20, by, rw - 40, 20)) tip = List.of(Tidepool.tr("voyage.colony.sell_tip"), Tidepool.tr("voyage.colony.sell_tip2"));
         return tip;

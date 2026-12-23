@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Wedge timber nose",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "vehicle": {"group": "body", "hull": 3, "ways": "ahead"},
+  "boxes": [
+    [0, 5, 0, 16, 13, 4, "hull"],
+    [1.5, 5, 4, 14.5, 12, 8, "hull"],
+    [3.5, 5, 8, 12.5, 11, 12, "hull"],
+    [6, 5, 12, 10, 10, 16, "hull"],
+    [7, 10, 2, 9, 14, 13, "trim"]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Arched timber body",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [0, 7, 0, 16, 11, 16, "hull"],
+    [1.5, 11, 0, 14.5, 14, 16, "hull"],
+    [4, 14, 0, 12, 16, 16, "hull"],
+    [-0.3, 9, -0.2, 16.3, 10.5, 16.2, "trim"]
+  ]
+}

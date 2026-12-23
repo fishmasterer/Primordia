@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Swept timber tail",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "ways": "ahead"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [0, 6, 9, 16, 16, 16, "hull"],
+    [1, 7, 4, 15, 15, 9, "hull"],
+    [3, 8, 0, 13, 13.5, 4, "hull"],
+    [6.5, 13, 0, 9.5, 19, 7, "trim"]
+  ]
+}

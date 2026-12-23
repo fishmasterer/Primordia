@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Basket",
+  "description": "Seats 2, and adds 3 hull.",
+  "mass": 2,
+  "cost": {"minecraft:stick": 8, "minecraft:string": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 3, "seats": 2, "ways": "any"},
+  "boxes": [
+    [1, 0, 1, 15, 2, 15, "wood"],
+    [1, 2, 1, 15, 11, 2.4, "wood"],
+    [1, 2, 13.6, 15, 11, 15, "wood"],
+    [1, 2, 2.4, 2.4, 11, 13.6, "wood"],
+    [13.6, 2, 2.4, 15, 11, 13.6, "wood"],
+    [0.4, 10.6, 0.4, 15.6, 12.4, 2.6, "cloth"],
+    [0.4, 10.6, 13.4, 15.6, 12.4, 15.6, "cloth"],
+    [0.4, 10.6, 2.6, 2.6, 12.4, 13.4, "cloth"],
+    [13.4, 10.6, 2.6, 15.6, 12.4, 13.4, "cloth"],
+    [4, 2, 4, 12, 5, 9, "wood"]
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "structure",
+  "name": "Cube",
+  "description": "A plain shape. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [4, 0, 4, 12, 8, 12, "hull"]
+  ]
+}

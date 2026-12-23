@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "High bow",
+  "description": "Floats 20 weight and adds 7 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 5},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "vehicle": {"group": "body", "hull": 7, "float": 20, "ways": "ahead"},
+  "boxes": [
+    [2, 0, 0, 14, 4, 6, "hull"],
+    [0, 4, 0, 16, 16, 5, "hull"],
+    [2, 5, 5, 14, 18, 9, "hull"],
+    [4.5, 7, 9, 11.5, 21, 12, "hull"],
+    [6.8, 8, 12, 9.2, 26, 15, "trim"]
+  ]
+}

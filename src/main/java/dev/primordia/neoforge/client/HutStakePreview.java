@@ -153,9 +153,16 @@ public final class HutStakePreview {
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
         for (var link : dev.primordia.core.civ.TownEffects.links(placed, site.plot(), kind, plan.rings())) {
             y -= 0.3;
-            label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), (link.cheer() > 0 ? "+" : "") + link.cheer() + " mood: " + link.text(),
-                    link.cheer() > 0 ? 0xFF8CE08C : 0xFFFF8060);
+            List<String> gives = new java.util.ArrayList<>();
+            if (link.cheer() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.mood", signed(link.cheer())));
+            if (link.wealth() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.wealth", signed(link.wealth())));
+            label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), String.join(", ", gives) + ": " + link.text(),
+                    link.cheer() + link.wealth() >= 0 ? 0xFF8CE08C : 0xFFFF8060);
         }
+    }
+
+    private static String signed(int n) {
+        return (n > 0 ? "+" : "") + n;
     }
 
     /**
@@ -269,6 +276,14 @@ public final class HutStakePreview {
             }
             case HUNGRY -> new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF);
             case CANT_REACH -> ItemStack.EMPTY;
+            case MOOD -> new ItemStack(switch (dev.primordia.core.civ.mood.TownMood.Source.byId(status.detail()).orElse(dev.primordia.core.civ.mood.TownMood.Source.LINKS)) {
+                case FOOD -> net.minecraft.world.item.Items.BREAD;
+                case HOMES -> net.minecraft.world.item.Items.RED_BED;
+                case WORK -> net.minecraft.world.item.Items.IRON_SHOVEL;
+                case LEISURE -> net.minecraft.world.item.Items.NOTE_BLOCK;
+                case SAFETY -> net.minecraft.world.item.Items.SHIELD;
+                default -> net.minecraft.world.item.Items.BRICKS;
+            });
             case STUCK -> new ItemStack(switch (dev.primordia.core.job.Reason.code(status.detail())) {
                 case dev.primordia.core.job.Reason.NOTHING_RIPE -> net.minecraft.world.item.Items.WHEAT_SEEDS;
                 case dev.primordia.core.job.Reason.NO_PREY -> net.minecraft.world.item.Items.BONE;
@@ -283,6 +298,8 @@ public final class HutStakePreview {
     private static String statusWords(dev.primordia.core.companion.StatusBoard.Entry status) {
         if (status.reason() == dev.primordia.core.companion.StatusBoard.Reason.STUCK)
             return dev.primordia.neoforge.client.ui.Tidepool.tr("jobs.waiting", TotemScreen.reasonText(status.detail()));
+        if (status.reason() == dev.primordia.core.companion.StatusBoard.Reason.MOOD)
+            return dev.primordia.neoforge.client.ui.Tidepool.tr("town.mood.want." + status.detail());
         return status.reason() == dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM
                 ? net.minecraft.network.chat.Component.translatable(status.reason().key(), itemName(status.detail())).getString()
                 : net.minecraft.network.chat.Component.translatable(status.reason().key()).getString();

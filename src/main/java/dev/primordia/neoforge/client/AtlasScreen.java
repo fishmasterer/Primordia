@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,7 +21,7 @@ public class AtlasScreen extends Screen {
     private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226;
     private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, POST = 0xFF7A4A1E,
-            NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10;
+            NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10, PALE = 0xFFB9AC8C;
 
     private OpenAtlasPayload atlas;
     private int selected = -1;
@@ -165,7 +166,8 @@ public class AtlasScreen extends Screen {
             var c = atlas.cities().get(hover);
             List<String> tip = new ArrayList<>();
             tip.add(c.name() + (c.met() ? ", " + c.size() : " (rumoured)"));
-            if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + "/" + c.loyaltyCap() + (c.held().isEmpty() ? "" : ", " + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held())));
+            if (c.met() && c.held().isEmpty()) tip.add("Relation " + c.relation() + ". " + dev.primordia.core.civ.rival.AtlasView.bars(c.bars()));
+            else if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + (c.held().isEmpty() ? "" : ", " + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held())));
             tip.add("Click for its card");
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         }
@@ -202,7 +204,7 @@ public class AtlasScreen extends Screen {
         T.heading(g, font, "Trade routes", x, y, w);
         y += 14;
         y = wrap(g, "Open a route at a city's market keeper (use it to talk). Then hand that keeper crates of one item: each crate "
-                + "raises your relation and its loyalty. A road or a rail all the way to the city lets you deliver more a day.", x, y, w, T.cardMuted());
+                + "raises your relation and fills its Trade bar. A road or a rail all the way to the city lets you deliver more a day.", x, y, w, T.cardMuted());
         if (atlas.routes().isEmpty()) y = wrap(g, "You haven't met a rival city yet. Rings on the map are rumours of where they are.", x, y + 6, w, T.cardText());
         for (var route : atlas.routes()) {
             y += 8;
@@ -273,15 +275,34 @@ public class AtlasScreen extends Screen {
             y += 10;
             Tidepool.relationBar(g, x, y, w, c.relation());
             y += 8;
-            g.drawString(font, "Loyalty " + c.loyalty() + "/" + c.loyaltyCap(), x, y, T.cardText(), false);
-            y += 10;
-            T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
-            y += 10;
+            if (c.held().isEmpty()) y = bars(g, c, x, y, w);
+            else {
+                g.drawString(font, "Loyalty " + c.loyalty(), x, y, T.cardText(), false);
+                y += 10;
+                T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
+                y += 10;
+            }
         }
         for (String line : c.card()) {
             if (y > s.bottom() - 10) break;
             y = wrap(g, line, x, y, w, line.startsWith("  ") ? T.cardMuted() : T.cardText());
         }
+    }
+
+    /** A city not yet yours: how full each of its three bars is, the fullest in gold and the others pale. */
+    private int bars(GuiGraphics g, OpenAtlasPayload.City c, int x, int y, int w) {
+        int label = 0;
+        for (Bar b : Bar.values()) label = Math.max(label, font.width(b.displayName));
+        for (Bar b : Bar.values()) {
+            int v = c.bars().get(b);
+            boolean lead = v > 0 && b == c.bars().lead();
+            String n = Integer.toString(v);
+            g.drawString(font, b.displayName, x, y, lead ? T.cardText() : T.cardMuted(), false);
+            T.bar(g, x + label + 4, y + 2, w - label - 26, v / 100.0, lead ? GOLD : PALE);
+            g.drawString(font, n, x + w - font.width(n), y, lead ? T.cardText() : T.cardMuted(), false);
+            y += 10;
+        }
+        return y + 2;
     }
 
     private int legend(GuiGraphics g, int x, int y, int colour, String text) {

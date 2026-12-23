@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Blast pipe",
+  "description": "Up to 14 speed in the air on wings, or 6 under a gas bag. Needs an engine.",
+  "mass": 6,
+  "cost": {"minecraft:iron_ingot": 6, "minecraft:blaze_powder": 1},
+  "join": ["back"],
+  "limit": 2,
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "propeller", "top": 14, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
+  "boxes": [
+    [2.46, 5.7, 0.0, 13.54, 10.3, 12.0, "hull"],
+    [2.46, 5.7, -0.02, 13.54, 10.3, 12.02, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 45.0, "to": 45.0}],
+    [2.46, 5.7, -0.04, 13.54, 10.3, 12.04, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 90.0, "to": 90.0}],
+    [2.46, 5.7, -0.06, 13.54, 10.3, 12.06, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 135.0, "to": 135.0}],
+    [1.72, 5.4, 12.0, 14.28, 10.6, 15.0, "trim"],
+    [1.72, 5.4, 11.98, 14.28, 10.6, 15.02, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 45.0, "to": 45.0}],
+    [1.72, 5.4, 11.96, 14.28, 10.6, 15.04, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 90.0, "to": 90.0}],
+    [1.72, 5.4, 11.94, 14.28, 10.6, 15.06, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 135.0, "to": 135.0}],
+    [4.75, 4.75, 14.0, 11.25, 11.25, 15.6, "glow", {"do": "flicker", "on": "speed", "from": 0.1, "to": 0.7}],
+    [4.75, 4.75, 13.98, 11.25, 11.25, 15.62, "glow", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 90.0, "to": 90.0}, {"do": "flicker", "on": "speed", "from": 0.1, "to": 0.7}]
+  ]
+}

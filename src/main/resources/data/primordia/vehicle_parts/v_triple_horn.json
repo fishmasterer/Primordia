@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Triple horn",
+  "description": "Parked within 64 blocks of a city, +2 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "mass": 8,
+  "cost": {"minecraft:copper_ingot": 9, "minecraft:goat_horn": 1},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "sway", "kin": "voice", "power": 5, "voice": 2},
+  "boxes": [
+    [6, 0, 5, 10, 5, 9, "wood"],
+    [6, 5, 1, 10, 9, 8, "engine"],
+    [1.6, 4.6, 6, 4.4, 7.4, 11, "engine"],
+    [0.2, 3.2, 11, 5.8, 8.8, 15, "trim"],
+    [11.6, 4.6, 6, 14.4, 7.4, 11, "engine"],
+    [10.2, 3.2, 11, 15.8, 8.8, 15, "trim"],
+    [6.6, 11.6, 6, 9.4, 14.4, 11, "engine"],
+    [5.2, 10.2, 11, 10.8, 15.8, 15, "trim"]
+  ]
+}

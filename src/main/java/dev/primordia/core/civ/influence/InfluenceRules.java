@@ -25,10 +25,19 @@ public final class InfluenceRules {
     public static final int RENOWN_LANDMARK = 10, RENOWN_DISTRICT = 4, RENOWN_BUILDING = 1, RENOWN_LEVEL = 3, RENOWN_CHEER = 2;
 
     /** What a city's Renown adds up, so the Town Hall ledger can show each part beside its number. */
-    public record Renown(int landmarks, int districts, int buildings, int level, int cheer, int kindred) {
+    public record Renown(int landmarks, int districts, int buildings, int level, int cheer, int kindred, int mood) {
+        public Renown(int landmarks, int districts, int buildings, int level, int cheer, int kindred) {
+            this(landmarks, districts, buildings, level, cheer, kindred, 0);
+        }
+
+        /** With what the town's mood adds: a joyful town is spoken of, a riot too. */
+        public Renown withMood(int m) {
+            return new Renown(landmarks, districts, buildings, level, cheer, kindred, m);
+        }
+
         public int total() {
             return Math.max(0, landmarks * RENOWN_LANDMARK + districts * RENOWN_DISTRICT + buildings * RENOWN_BUILDING
-                    + level * RENOWN_LEVEL + cheer * RENOWN_CHEER + kindred);
+                    + level * RENOWN_LEVEL + cheer * RENOWN_CHEER + kindred + mood);
         }
 
         /** One line per part, for the ledger. */
@@ -39,8 +48,9 @@ public final class InfluenceRules {
             if (districts > 0) out.add("  +" + districts * RENOWN_DISTRICT + " " + districts + (districts == 1 ? " district" : " districts"));
             if (buildings > 0) out.add("  +" + buildings * RENOWN_BUILDING + " " + buildings + " finished buildings");
             if (level > 0) out.add("  +" + level * RENOWN_LEVEL + " town level " + level);
-            if (cheer != 0) out.add("  " + (cheer > 0 ? "+" : "") + cheer * RENOWN_CHEER + " mood " + cheer);
+            if (cheer != 0) out.add("  " + (cheer > 0 ? "+" : "") + cheer * RENOWN_CHEER + " building links " + cheer);
             if (kindred > 0) out.add("  +" + kindred + " your Kindred cities");
+            if (mood != 0) out.add("  " + (mood > 0 ? "+" : "") + mood + (mood > 0 ? " a joyful town" : " a riot"));
             return out;
         }
     }
@@ -318,7 +328,7 @@ public final class InfluenceRules {
     /** The share of buyers after the guests' market wants; the rest want everyday goods. */
     public static final double WANTED_BUYER = 0.6;
     /** Money a sale pays into the town's fund, and the extra for a good the city's board wants. */
-    public static final int FAIR_PAY = 2, FAIR_WANT_PAY = 1;
+    public static final int FAIR_PAY = 100, FAIR_WANT_PAY = 50;
 
     /** A buyer's order: an item id, how many, and whether the city's board wants it. */
     public record Lot(String item, int count, boolean wanted) {
@@ -356,9 +366,9 @@ public final class InfluenceRules {
 
     public static final int GRAND_LOYALTY = 75, GRAND_HONOURED = 2, GRAND_STARS = 2;
 
-    /** A city that has been guest of honour twice and stands at 75 or more sends an envoy. */
-    public static boolean envoy(int loyalty, int honoured) {
-        return loyalty >= GRAND_LOYALTY && honoured >= GRAND_HONOURED;
+    /** A city that has been guest of honour twice and whose Influence bar is at 75 or more sends an envoy. */
+    public static boolean envoy(int influence, int honoured) {
+        return influence >= GRAND_LOYALTY && honoured >= GRAND_HONOURED;
     }
 
     /** It joins that night if it was the only guest of honour and the festival scored two stars or more. */

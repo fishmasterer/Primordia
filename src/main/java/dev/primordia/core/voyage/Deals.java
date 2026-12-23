@@ -217,7 +217,7 @@ public final class Deals {
     /** Each empire's own sum and chance, from its seed, and a lower chance for one that fights. */
     public static Sue sue(int tier, boolean fights, long seed) {
         double r = roll(seed), s = roll(seed * 31 + 7);
-        int sum = (int) Math.round(prices(tier).peaceBase * (0.5 + r) / 10.0) * 10;
+        int sum = (int) Math.round(prices(tier).peaceBase * (0.5 + r) / 500.0) * 500;
         double chance = (fights ? 0.3 : 0.5) + 0.4 * s;
         return new Sue(sum, chance);
     }
@@ -317,8 +317,8 @@ public final class Deals {
         return meter >= 70 ? 0.1 : 0;
     }
 
-    /** What they send: their tier's fair gift, times how much their quirk gives, rounded to fives. */
+    /** What they send: their tier's fair gift, times how much their quirk gives, rounded to 250s. */
     public static int purse(int tier, double quirkGifts) {
-        return Math.max(5, (int) Math.round(prices(tier).giftFair() * quirkGifts / 5) * 5);
+        return Math.max(250, (int) Math.round(prices(tier).giftFair() * quirkGifts / 250) * 250);
     }
 }

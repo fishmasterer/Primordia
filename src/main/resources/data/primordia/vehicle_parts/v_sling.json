@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Sling catapult",
+  "description": "Lobs at wall posts as every catapult does.",
+  "mass": 2,
+  "cost": {"#minecraft:logs": 3, "minecraft:redstone": 4, "minecraft:string": 6},
+  "join": ["down", "back", "front"],
+  "limit": 1,
+  "size": [1, 1, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "catapult", "hull": 0, "power": 4, "ways": "ahead", "on": ["land"], "is": "catapult"},
+  "boxes": [
+    [1, 0, 0, 4, 4, 30, "wood"],
+    [12, 0, 0, 15, 4, 30, "wood"],
+    [2, 4, 16, 4, 16, 19, "wood"],
+    [12, 4, 16, 14, 16, 19, "wood"],
+    [2, 14, 16, 14, 17, 19, "wood"],
+    [4, 5.5, 12.5, 12, 8.5, 15.5, "engine"],
+    [7.3, 6, 0, 8.7, 8, 14, "wood", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}],
+    [5, 5, -6, 11, 6, 0, "cloth", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}],
+    [6.4, 6, -5, 9.6, 9, -2, "engine", {"do": "swing", "on": "spool", "axis": "x", "at": [8, 7, 14], "from": 0, "to": 70}]
+  ]
+}

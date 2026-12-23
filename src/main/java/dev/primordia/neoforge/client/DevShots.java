@@ -1880,7 +1880,7 @@ public final class DevShots {
                 var kept = new net.minecraft.nbt.CompoundTag(); // a sanctuary's board, to see the last tab
                 kept.putBoolean("Here", true);
                 kept.putBoolean("Lead", true);
-                kept.putInt("Pays", 8);
+                kept.putInt("Pays", 400);
                 kept.putInt("Counted", 10);
                 var board = new net.minecraft.nbt.ListTag();
                 for (String kind : new String[]{"Pig", "Longneck", "Sheep", "Marsh Strider", "Rabbit", "Ember Runner", "Ocelot", "Hush Drifter", "Frog", "Chicken", "Cow", "Verdant Grazer"}) {

@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Round bow",
+  "description": "Floats 20 weight and adds 5 hull.",
+  "mass": 1,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "vehicle": {"group": "body", "hull": 5, "float": 20, "ways": "ahead"},
+  "boxes": [
+    [1, 1, 0, 15, 4, 8, "hull"],
+    [0, 4, 0, 16, 16, 6, "hull"],
+    [1.2, 4, 6, 14.8, 16, 10, "hull"],
+    [3.4, 4.5, 10, 12.6, 16, 13, "hull"],
+    [6, 6, 13, 10, 16, 15, "hull"],
+    [-0.6, 14.6, 0, 16.6, 16.6, 6.2, "trim"]
+  ]
+}

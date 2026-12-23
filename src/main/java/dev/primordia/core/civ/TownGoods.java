@@ -60,6 +60,12 @@ public final class TownGoods {
         return (int) Math.floor(base * coop(players));
     }
 
+    /** The day's cap with the town's mood: {@code pay} multiplies what it takes in of wealth, and never makes it nothing. */
+    public static int dailyCap(Resource r, int citizens, int players, double pay) {
+        int cap = dailyCap(r, citizens, players);
+        return r != Resource.WEALTH || cap == 0 ? cap : Math.max(1, (int) Math.round(cap * pay));
+    }
+
     /** A solo town's cap. */
     public static int dailyCap(Resource r, int citizens) {
         return dailyCap(r, citizens, 1);
@@ -105,8 +111,13 @@ public final class TownGoods {
      * the overflow band ({@link #overflowCap}); the rest waits.
      */
     public static Intake intake(Ledger l, Value v, int count, int citizens, int players, long today) {
+        return intake(l, v, count, citizens, players, today, 1);
+    }
+
+    /** The same in a town whose mood multiplies its wealth by {@code pay}. */
+    public static Intake intake(Ledger l, Value v, int count, int citizens, int players, long today, double pay) {
         Resource r = v.good();
-        Converted full = convert(v, count, l.room(r, citizens, players, today));
+        Converted full = convert(v, count, l.room(r, citizens, players, today, pay));
         Ledger after = full.added() > 0 ? l.takeIn(r, full.added(), today) : l;
         int left = count - full.itemsUsed();
         Value quarter = new Value(r, v.amount(), v.per() * OVERFLOW_DIVISOR);
@@ -156,7 +167,11 @@ public final class TownGoods {
 
         /** How much more of {@code r} the chests may take today at full value, also kept under the store's cap. */
         public int room(Resource r, int citizens, int players, long today) {
-            return Math.max(0, Math.min(dailyCap(r, citizens, players) - takenToday(r, today), space(r)));
+            return room(r, citizens, players, today, 1);
+        }
+
+        public int room(Resource r, int citizens, int players, long today, double pay) {
+            return Math.max(0, Math.min(dailyCap(r, citizens, players, pay) - takenToday(r, today), space(r)));
         }
 
         public int room(Resource r, int citizens, long today) {

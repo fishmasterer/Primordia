@@ -514,7 +514,7 @@ public final class SpaceJobGameTests {
         MinecraftServer server = r.p.server;
         try {
             friends(r);
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(EmpireJob.Kind.ROUND, "moonsalt|a|b|c", 3, 48, 6).offered()));
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(EmpireJob.Kind.ROUND, "moonsalt|a|b|c", 3, 2_400, 6).offered()));
             helper.assertTrue(Jobs.forTestsRows(r.p, r.town.id(), EMPIRE).getCompound(0).getInt("Left") == 6, "The board shows six days left");
             for (int i = 0; i < 4; i++) dev.primordia.neoforge.voyage.JobDeeds.forTestsDawn(server, java.util.Set.of());
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).left() == 6, "Days nobody played don't count");
@@ -747,20 +747,20 @@ public final class SpaceJobGameTests {
         try {
             friends(r);
             String moon = toMoon(helper, r, "round", made);
-            EmpireJob job = new EmpireJob(EmpireJob.Kind.ROUND, "moonsalt|" + moon + "|primordia:elsewhere|" + moon, 3, 48, 6).offered();
+            EmpireJob job = new EmpireJob(EmpireJob.Kind.ROUND, "moonsalt|" + moon + "|primordia:elsewhere|" + moon, 3, 2_400, 6).offered();
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job));
             r.p.getInventory().clearContent();
             int money = Money.balance(r.p);
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
-            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && Money.balance(r.p) == money + 12, "The first stop, paid a quarter: " + (Money.balance(r.p) - money));
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1 && Money.balance(r.p) == money + 600, "The first stop, paid a quarter: " + (Money.balance(r.p) - money));
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "The second stop is elsewhere: in order");
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(job.kind(), job.target(), 3, 0, 2, 48, 6, "")));
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(new EmpireJob(job.kind(), job.target(), 3, 0, 2, 2_400, 6, "")));
             money = Money.balance(r.p);
             r.p.getInventory().clearContent();
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3 && Money.balance(r.p) == money, "The last stop pays nothing yet");
-            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 48 - 2 * 12, "The rest at hand-in");
+            helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 2_400 - 2 * 600, "The rest at hand-in");
             helper.succeed();
         } finally {
             r.p.getInventory().clearContent();

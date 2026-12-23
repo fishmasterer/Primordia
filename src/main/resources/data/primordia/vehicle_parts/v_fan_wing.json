@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Slatted wing",
+  "description": "Lifts 20 weight. A plane also needs a propeller and a tail fin.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 5, "minecraft:stick": 2},
+  "join": ["left"],
+  "limit": 6,
+  "size": [2, 1, 1],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "wing", "wing": 20, "hull": 1, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [0, 6, 1.0, 30, 7, 3.4, "wood"],
+    [0, 7, 3.8, 30, 8, 6.2, "wood"],
+    [0, 6, 6.6, 30, 7, 9.0, "wood"],
+    [0, 7, 9.4, 30, 8, 11.8, "wood"],
+    [0, 6, 12.2, 30, 7, 14.6, "wood"],
+    [3, 5.6, 1, 4.4, 8.6, 15, "engine"],
+    [15, 5.6, 1, 16.4, 8.6, 15, "engine"],
+    [28, 5.6, 1, 29.4, 8.6, 15, "engine"]
+  ]
+}

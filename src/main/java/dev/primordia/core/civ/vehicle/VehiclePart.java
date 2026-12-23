@@ -60,7 +60,7 @@ public enum VehiclePart {
     public enum Kind { CHASSIS, MOTION, JOB, EXTRA }
 
     public enum Domain {
-        LAND, SEA, ANY;
+        LAND, SEA, /** Only vehicles built from parts fly ({@link FrameStats#domain}). */ AIR, ANY;
 
         public boolean fits(Domain chassis) {
             return this == ANY || this == chassis;

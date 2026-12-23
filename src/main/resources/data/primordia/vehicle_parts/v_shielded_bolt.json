@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Shielded bolt thrower",
+  "description": "Shoots bolts as every bolt thrower does, and adds 9 hull.",
+  "mass": 6,
+  "cost": {"#minecraft:logs": 3, "minecraft:iron_ingot": 12, "minecraft:string": 6},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "bolt_thrower", "hull": 9, "power": 6, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "wood"],
+    [7, 2, 7, 9, 8, 9, "engine"],
+    [6.5, 8, -2, 9.5, 11, 18, "wood"],
+    [0, 8.5, 13, 16, 10.5, 15, "engine"],
+    [0, 3, 9, 6, 17, 10.4, "hull"],
+    [10, 3, 9, 16, 17, 10.4, "hull"],
+    [6, 12, 9, 10, 17, 10.4, "hull"]
+  ]
+}

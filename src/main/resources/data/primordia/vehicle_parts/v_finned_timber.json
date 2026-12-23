@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Finned timber tail",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [1, 7, 0, 15, 14, 16, "hull"],
+    [0.4, 12, 0, 2.0, 16, 9, "trim"],
+    [0.4, 12, 0, 2.0, 19, 3, "trim"],
+    [14, 12, 0, 15.6, 16, 9, "trim"],
+    [14, 12, 0, 15.6, 19, 3, "trim"]
+  ]
+}

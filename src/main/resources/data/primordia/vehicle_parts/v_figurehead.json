@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Figurehead",
+  "description": "A carved head for the front. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [6, 3, 0, 10, 8, 5, "wood"],
+    [5, 6, 4, 11, 12, 9, "hull"],
+    [6, 6, 9, 10, 9, 13, "hull"],
+    [5, 12, 4, 6.5, 16, 6, "trim"],
+    [9.5, 12, 4, 11, 16, 6, "trim"]
+  ]
+}

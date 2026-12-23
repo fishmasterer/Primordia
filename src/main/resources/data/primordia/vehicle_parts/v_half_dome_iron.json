@@ -1,0 +1,26 @@
+{
+  "kind": "structure",
+  "name": "Hooded iron cabin",
+  "description": "Seats 2 behind glass, and adds 8 hull.",
+  "mass": 5,
+  "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 8, "seats": 2},
+  "boxes": [
+    [0.5, 0, 0.5, 15.5, 2, 15.5, "engine"],
+    [0.5, 2, 0.5, 15.5, 7, 2, "hull"],
+    [0.5, 2, 14, 15.5, 7, 15.5, "hull"],
+    [0.5, 2, 2, 2, 7, 14, "hull"],
+    [14, 2, 2, 15.5, 7, 14, "hull"],
+    [4, 2, 3, 12, 5, 9, "cloth"],
+    [1, 7, 0.8, 15, 18, 5, "hull"],
+    [1, 15, 5, 15, 18, 10, "hull"],
+    [1.6, 7, 5, 3, 15, 13, "glass"],
+    [13, 7, 5, 14.4, 15, 13, "glass"],
+    [3, 7, 13, 13, 12, 14.4, "glass"],
+    [0, 2.4, 0, 16, 3.7, 16, "engine"],
+    [0, 6, 0, 16, 7.3, 16, "engine"]
+  ]
+}

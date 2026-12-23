@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Cart bed",
+  "description": "A bed with low sides: 8 cargo. One crate can stand on it.",
+  "mass": 6,
+  "cost": {"#minecraft:planks": 5, "minecraft:stick": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "body", "kin": "bed", "hull": 6, "cargo": 8, "bed": true},
+  "boxes": [
+    [0, 7, 0, 16, 10, 16, "wood"],
+    [2, 5, 1, 14, 7, 4, "wood"],
+    [2, 5, 12, 14, 7, 15, "wood"],
+    [0, 10, 0, 1.5, 18, 16, "hull"],
+    [14.5, 10, 0, 16, 18, 16, "hull"],
+    [1.5, 10, 0, 14.5, 18, 1.5, "hull"],
+    [1.5, 10, 14.5, 14.5, 18, 16, "hull"],
+    [-0.5, 16.5, -0.2, 2, 18.6, 16.2, "trim"],
+    [14, 16.5, -0.2, 16.5, 18.6, 16.2, "trim"]
+  ],
+  "joints": [
+    {"side": ["back"], "with": "joined", "hide": [5], "boxes": []},
+    {"side": ["front"], "with": "joined", "hide": [6], "boxes": []}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Speaking horn",
+  "description": "Parked within 64 blocks of a city, +1 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "mass": 3,
+  "cost": {"minecraft:copper_ingot": 6, "minecraft:goat_horn": 1},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "sway", "kin": "voice", "power": 3, "voice": 1, "is": "speaking_horn"},
+  "boxes": [
+    [6, 0, 5, 10, 5, 9, "wood"],
+    [6.5, 5, 0, 9.5, 8, 7, "engine"],
+    [5.5, 4, 7, 10.5, 9, 11, "engine"],
+    [4, 2.5, 11, 12, 10.5, 14, "engine"],
+    [2.5, 1, 14, 13.5, 12, 16, "trim"]
+  ]
+}

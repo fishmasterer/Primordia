@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Low timber body",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "ways": "any"},
+  "boxes": [
+    [0, 5, 0, 16, 11, 16, "hull"],
+    [2, 11, 0, 14, 12, 16, "wood"],
+    [-0.3, 8, -0.2, 16.3, 9.5, 16.2, "trim"]
+  ]
+}

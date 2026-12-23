@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Great crate",
+  "description": "Adds 16 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 6,
+  "cost": {"minecraft:chest": 4},
+  "join": ["down", "up"],
+  "limit": 6,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "4A3524", "glow": "FFB040"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 16, "power": 6, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [0.4, 0.2, 0.4, 15.6, 15.8, 15.6, "wood"],
+    [0, 0, 0, 1.4, 16, 1.4, "engine"],
+    [0, 0, 14.6, 1.4, 16, 16.0, "engine"],
+    [14.6, 0, 0, 16.0, 16, 1.4, "engine"],
+    [14.6, 0, 14.6, 16.0, 16, 16.0, "engine"],
+    [0, 14.6, 0, 16, 16, 1.4, "engine"],
+    [0, 14.6, 14.6, 16, 16, 16, "engine"],
+    [-0.3, 6, 2, 16.3, 9, 14, "hull"]
+  ]
+}

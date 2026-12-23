@@ -1,0 +1,45 @@
+{
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [],
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 0, 0, 0, 1],
+            CutSince: -1L,
+            Events: [{Amount: 10, Day: 9L, Relation: 0b, What: "a Feast"}],
+            LastDecay: 9L,
+            LastGain: 9L,
+            LastVisit: 8L,
+            Loyalty: 60,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {trade: {open: 1, deliveries: 9, contractsDone: 3, contractsOnTime: 2}, influence: {impressed: 2}},
+            Town: [I; 0, 0, 1, 0],
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; 0, 0, 0, 6],
+            CutSince: -1L,
+            Events: [{Amount: 8, Day: 9L, Relation: 0b, What: "your visit"}],
+            Held: {Kind: "KINDRED", OwnWin: 1b, Seat: 1b, Since: 4L},
+            LastDecay: 9L,
+            LastGain: 9L,
+            LastVisit: 8L,
+            Loyalty: 80,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {influence: {festivals: 3}},
+            Town: [I; 0, 0, 1, 0],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    WantFilled: {}
+}
