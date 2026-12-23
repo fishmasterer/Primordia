@@ -149,7 +149,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Crippled; Tow | A player's ship with no hull left: slow and out of the fight until a dock mends it, with everything aboard. A tow brings it to one | wrecked, destroyed |
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a ship, crippled until a pad mends it, or take it apart to learn a module | loot, dismantle |
+| Adrift; Terms | An AI ship with its engines out and its shield empty: it stops and waits, and will hand over its strongbox and half its cargo for passage | disabled, surrender |
+| Strike colours | An AI ship that is beaten stops fighting and will hear terms | surrender, yield |
 | Strongbox | The money a ship carries. Shot down, it sometimes breaks open and pays a third; taken whole, it pays all | loot box, chest |
+| Mark; Aimed fire | The ship your pilot has picked out, and stepping the aim to one of its systems to knock pips out instead of breaking the hull | lock, target |
 | Fighter, Bomber, Raider | The kinds of Corsair ship, after Spore's raids: fighters hunt ships, bombers hit buildings, raiders steal spice | drone, thief |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Ship door | The bay door, hatch or helm you go through between a ship and its rooms; the screen goes dark for a moment | loading, teleport, portal |
@@ -233,7 +236,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
-| Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Double star | A star with two suns, one of six pairs of blue giant, yellow sun and red dwarf; its planets see the second trail the first. On screen, "Twin stars" | binary |
 | Storm cell | A drifting circle 150 to 300 blocks across where a planet's weather falls; clear outside it | weather zone, storm front |
 | Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
@@ -269,7 +272,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
 | Lost Cargo; Ship's Log | What a hunt brings back: from a sealed case on a planet, or from a drifting ship in the Deep. Sealed to the town that hunts it | quest item, loot |
-| Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
+| Trade pact | An agreement that an empire pays a tenth more, and whose bar, filling each day, lets you make an offer for a star | treaty |
+| Offer | A sum you name for a star or for peace, one of five; an empire weighs it against its own price | bid |
 | Embassy | Bought with credits; raises your standing with an empire by one a day, up to 20 | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
@@ -284,8 +288,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
-| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |
+| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes but the last (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
+| Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |

@@ -19,6 +19,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
     public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
     public static final ModConfigSpec.BooleanValue RAIDS;
+    public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
@@ -83,6 +84,8 @@ public final class PrimordiaConfig {
                 "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
                 .define("raids", true);
+        BOARDING = b.comment("Boarding AI ships that are adrift. Off: an adrift ship only offers terms (cargo for passage).")
+                .define("boarding", true);
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);

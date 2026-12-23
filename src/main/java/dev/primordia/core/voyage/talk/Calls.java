@@ -34,6 +34,13 @@ public final class Calls {
         ALLIANCE(3, Say.CALL_ALLIANCE),
         /** They have asked for peace and paid for it. */
         PEACE(5, Say.CALL_PEACE),
+        /**
+         * Losing, they sue for peace with a sum of their own; the town accepts or refuses ({@code arg} is sum|planet).
+         * It outweighs every other call (a war call is moot once they sue) and never lapses: it waits to be seen.
+         */
+        SUE(7, Say.CALL_SUE),
+        /** A pact's bar has filled: a star of theirs is for sale. */
+        SALE(3, Say.CALL_SALE),
         /** They have declared war. */
         WAR(6, Say.CALL_WAR);
 
@@ -85,7 +92,7 @@ public final class Calls {
 
     /** Drops calls that have waited too long, and returns them. */
     public static List<Call> lapse(List<Call> waiting, long today) {
-        List<Call> gone = waiting.stream().filter(c -> today - c.day() > DAYS).toList();
+        List<Call> gone = waiting.stream().filter(c -> c.kind() != Kind.SUE && today - c.day() > DAYS).toList();
         waiting.removeAll(gone);
         return gone;
     }

@@ -201,8 +201,12 @@ public final class Standing {
      * to standing is a memory, recorded by whoever changed it.
      */
     static RelationLedger.StanceResult setStance(MinecraftServer server, UUID town, String empireId, Stance to) {
+        return setStance(server, town, empireId, to, false);
+    }
+
+    static RelationLedger.StanceResult setStance(MinecraftServer server, UUID town, String empireId, Stance to, boolean agreed) {
         Memories.Bond b = bond(server, town, empireId);
-        RelationLedger.StanceResult res = Relations.setStance(server, Side.town(town), Empire.side(empireId), to);
+        RelationLedger.StanceResult res = Relations.setStance(server, Side.town(town), Empire.side(empireId), to, agreed);
         if (res == RelationLedger.StanceResult.CHANGED) sync(server, town, empireId, b);
         return res;
     }

@@ -22,6 +22,7 @@ import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.ShipPowers;
 import dev.primordia.neoforge.voyage.Voids;
 import dev.primordia.neoforge.voyage.Voyage;
@@ -167,9 +168,9 @@ public final class DeedGameTests {
     // ---- ship powers -------------------------------------------------------------------------------------------
 
     @GameTest(template = "floor", batch = "voyage_deeds_1")
-    public static void aShepherdCalmsEveryoneNear(GameTestHelper helper) {
+    public static void aBardCalmsEveryoneNear(GameTestHelper helper) {
         with(helper, t -> {
-            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.SHEPHERD, "All peaceful");
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.BARD, "Two peaceful, two middle");
             Mob zombie = t.zombie();
             zombie.setTarget(t.p);
             helper.assertTrue(zombie.getTarget() == t.p, "It hunts them first");
@@ -183,19 +184,66 @@ public final class DeedGameTests {
             ShipPowers.forTestsEnd(t.p);
             zombie.setTarget(t.p);
             helper.assertTrue(zombie.getTarget() == t.p && bystander.hurt(t.level.damageSources().mobAttack(zombie), 2), "Until it wears off");
+        }, P, M, P, M);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_2")
+    public static void aShepherdLiftsAPairOfEverySpecies(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.SHEPHERD, "All peaceful");
+            List<Mob> hens = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                var hen = t.add(EntityType.CHICKEN.create(t.level));
+                hen.moveTo(t.pad.getX() + 1.5 + i, t.pad.getY() + 1, t.pad.getZ() + 3.5);
+                t.level.addFreshEntity(hen);
+                hens.add(hen);
+            }
+            Mob zombie = t.zombie();
+            int before = dev.primordia.neoforge.voyage.Specimens.aboard(t.ship()).size();
+            t.use();
+            int lifted = dev.primordia.neoforge.voyage.Specimens.aboard(t.ship()).size() - before;
+            helper.assertTrue(lifted == 2 && hens.stream().filter(Entity::isAlive).count() == 1, "A pair of the species, not the third: " + lifted + " in a bay of " + t.ship().stats().room());
+            helper.assertTrue(ShipPowers.calm(zombie), "The monster is calmed beside it");
         }, P, P, P, P);
     }
 
     @GameTest(template = "floor", batch = "voyage_deeds_2")
-    public static void aWardenBefriendsWildCreatures(GameTestHelper helper) {
+    public static void aKnightCallsAnEscort(GameTestHelper helper) {
         with(helper, t -> {
-            CreatureEntity wild = t.creature(-1);
-            Mob zombie = t.zombie();
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.KNIGHT, "Two peaceful, two aggressive");
             t.use();
-            wild.setTarget(t.p);
-            zombie.setTarget(t.p);
-            helper.assertTrue(wild.getTarget() == null, "The wild creature leaves players alone");
-            helper.assertTrue(zombie.getTarget() == t.p, "Monsters aren't befriended");
+            var escorts = t.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.EmpireShips.AllyShip.class, t.ship().getBoundingBox().inflate(24));
+            helper.assertTrue(escorts.size() == 1, "One ship joins: " + escorts.size());
+            escorts.forEach(t::add);
+            helper.assertTrue(!escorts.get(0).shouldBeSaved(), "Never saved, so a restart can't leave it for good");
+            ShipPowers.forTestsRested(t.p);
+            t.keeps("One escort at a time");
+        }, P, A, P, A);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_2")
+    public static void aDiplomatHoldsShipsStill(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.DIPLOMAT, "Two middle, two aggressive");
+            t.keeps("Nothing to hold");
+            CreatureEntity raider = t.creature(-1);
+            ShipPowers.forTestsEnlist(raider, "first");
+            raider.setTarget(t.p);
+            var corsair = t.add(Voids.forTestsCorsair(t.level, t.pad.above(12)));
+            t.use();
+            helper.assertTrue(ShipPowers.calm(raider) && ShipPowers.calm(corsair) && raider.getTarget() == null, "Held, Corsair and all");
+            helper.assertTrue(raider.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "And still");
+        }, M, A, M, A);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_2")
+    public static void aWardenHasAReturnTicket(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.WARDEN, "Mostly peaceful");
+            t.keeps("Home already");
+            t.ship().teleportTo(t.x, 120, t.z);
+            t.use();
+            helper.assertTrue(atPad(t), "Over the pad: " + t.ship().position());
         }, P, P, P, M);
     }
 
@@ -260,6 +308,52 @@ public final class DeedGameTests {
             one.setTarget(t.p);
             helper.assertTrue(one.getTarget() == t.p, "Then they remember whose side they were on");
         }, A, A, A, P);
+    }
+
+    // ---- stage powers (Spore parity D1) --------------------------------------------------------------------------
+
+    /** First Strike (Tide Pool, aggressive) and Claws (Creature, aggressive): harder blows, never on a player. */
+    @GameTest(template = "floor", batch = "voyage_deeds_2")
+    public static void firstStrikeAndClawsHitHarder(GameTestHelper helper) {
+        with(helper, t -> {
+            t.p.stopRiding();
+            Mob zombie = t.zombie();
+            zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            zombie.setHealth(100);
+            zombie.hurt(t.level.damageSources().playerAttack(t.p), 4);
+            float first = 100 - zombie.getHealth();
+            zombie.invulnerableTime = 0;
+            float had = zombie.getHealth();
+            zombie.hurt(t.level.damageSources().playerAttack(t.p), 4);
+            float second = had - zombie.getHealth();
+            // A zombie's armour takes a little off each; the shares still show.
+            helper.assertTrue(second > 4 + dev.primordia.core.voyage.StagePower.CLAWS_DAMAGE / 2, "Claws on foot: " + second);
+            helper.assertTrue(first > second * 1.3, "The first blow does more: " + first + " then " + second);
+        }, A, A, M, M);
+    }
+
+    /** Charge (Tide Pool, middle) and Mend (Tide Pool, peaceful) are one stage's two roads: each pilot has their own. */
+    @GameTest(template = "floor", batch = "voyage_deeds_2", skyAccess = true)
+    public static void mendPatchesAStillShip(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.MEND) && !Deeds.holds(t.p, dev.primordia.core.voyage.StagePower.CHARGE), "Peaceful in the Tide Pool: Mend");
+            ShipEntity ship = t.ship();
+            ship.setHealth(ship.getMaxHealth() / 2);
+            ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            float before = ship.getHealth();
+            ShipTools.forTestsSecond(ship);
+            helper.assertTrue(ship.getHealth() > before, "It mends while still: " + before + " to " + ship.getHealth());
+            ship.forTestsHit();
+            before = ship.getHealth();
+            ShipTools.forTestsSecond(ship);
+            helper.assertTrue(ship.getHealth() == before, "Not just after a hit");
+            ship.kill(); // crippled, never destroyed
+            helper.assertTrue(ship.crippled(), "Crippled");
+            ship.forTestsUnhit();
+            before = ship.getHealth();
+            ShipTools.forTestsSecond(ship);
+            helper.assertTrue(ship.getHealth() == before && ship.crippled(), "Never a crippled ship: only a dock mends that");
+        }, P, M, M, M);
     }
 
     /** Home from far off in the same world, and from another planet, with the pilot still at the helm. */

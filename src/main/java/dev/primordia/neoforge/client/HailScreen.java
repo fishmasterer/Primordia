@@ -118,6 +118,8 @@ public class HailScreen extends Screen {
     /** The server answered an act with the call as it stands now. */
     public void refresh(CompoundTag next) {
         read(next);
+        choosing = "";
+        breaking = false;
         rebuildWidgets();
     }
 
@@ -147,13 +149,23 @@ public class HailScreen extends Screen {
     }
 
     private boolean plea() {
-        return !first() && talk().contains("Plea");
+        return !first() && (talk().contains("Plea") || sue());
+    }
+
+    /** Whether they sue for peace on this call, with a sum of their own: answered like a plea. */
+    private boolean sue() {
+        return !first() && talk().contains("Sue");
     }
 
     /** Whether they are offering an alliance, to be answered yes or no before anything else. */
     private boolean offer() {
         return !first() && !plea() && talk().getBoolean("Offer");
     }
+
+    /** The deal whose offers are shown in place of the options (gift, star or peace), or "". */
+    private String choosing = "";
+    /** Breaking an alliance asks to be pressed twice. */
+    private boolean breaking;
 
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
@@ -259,17 +271,19 @@ public class HailScreen extends Screen {
         List<Option> out = new ArrayList<>();
         boolean allied = data.getString("Stance").equals("ALLIED");
         CompoundTag no = data.getCompound("No"), asks = data.getCompound("Asks?");
-        if (data.contains("Pact")) out.add(new Option("", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.hail.pact_done", data.getInt("Pact"), EmpireRules.LOTS_FOR_STAR), ""));
-        else out.add(new Option("pact", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.hail.pact_line"), whyNo(no.getString("pact"))));
+        if (data.contains("Pact")) out.add(new Option("", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.deal.pact_bar", data.getInt("Pact")), ""));
+        else out.add(new Option("pact", Tidepool.tr("voyage.hail.pact"), Tidepool.tr("voyage.deal.pact_line", data.getInt("PactsHeld"), data.getInt("PactCap")), whyNo(no.getString("pact"))));
         out.add(data.getBoolean("Embassy") ? new Option("", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.hail.embassy_done"), "")
                 : new Option("embassy", Tidepool.tr("voyage.talk.embassy"), Tidepool.tr("voyage.talk.embassy_line", Tidepool.money(EmpireRules.EMBASSY_PRICE)), whyNo(no.getString("embassy"))));
-        out.add(allied ? new Option("end", Tidepool.tr("voyage.envoy.end"), Tidepool.tr("voyage.hail.end_line"), whyNo(asks.getString("END_ALLIANCE")))
-                : new Option("ally", Tidepool.tr("voyage.envoy.ally"), Tidepool.tr("voyage.hail.ally_line"), whyNo(asks.getString("ALLY"))));
+        out.add(allied ? new Option("end", Tidepool.tr(breaking ? "voyage.deal.end_confirm" : "voyage.envoy.end"), Tidepool.tr("voyage.hail.end_line"), whyNo(asks.getString("END_ALLIANCE")))
+                : new Option("ally", Tidepool.tr("voyage.envoy.ally"), Tidepool.tr("voyage.deal.ally_line", Tidepool.tr("voyage.deal.chance." + data.getString("AllyChance"))),
+                        data.getBoolean("AllyAsked") ? Tidepool.tr("voyage.deal.why_asked") : war() ? whyNo("not_now") : ""));
         out.add(new Option("ship", Tidepool.tr(data.getBoolean("Ship") ? "voyage.hail.ship_send" : "voyage.hail.ship"), Tidepool.tr("voyage.hail.ship_line"), whyNo(no.getString("ship"))));
-        out.add(data.contains("StarPrice") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.talk.star_line", Tidepool.money(data.getInt("StarPrice")), EmpireRules.LOTS_FOR_STAR), whyNo(no.getString("star")))
+        out.add(data.contains("StarOffers") ? new Option("star", Tidepool.tr("voyage.talk.star"), Tidepool.tr("voyage.deal.star_line", Tidepool.money(data.getIntArray("StarOffers")[2])),
+                data.getBoolean("StarAsked") ? Tidepool.tr("voyage.deal.why_asked") : whyNo(no.getString("star")))
                 : new Option("", Tidepool.tr("voyage.hail.star_none"), Tidepool.tr("voyage.hail.star_none_line"), ""));
         out.add(new Option("demand", Tidepool.tr("voyage.hail.demand"), Tidepool.tr("voyage.hail.demand_line"), whyNo(no.getString("demand"))));
-        out.add(war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), Tidepool.tr("voyage.hail.peace_line"), whyNo(asks.getString("PEACE")))
+        out.add(war() ? new Option("peace", Tidepool.tr("voyage.envoy.peace"), Tidepool.tr("voyage.deal.peace_line"), data.contains("PeaceOffers") ? "" : whyNo("not_now"))
                 : new Option("war", Tidepool.tr("voyage.envoy.war"), Tidepool.tr("voyage.hail.war_line"), whyNo(asks.getString("WAR"))));
         return out;
     }
@@ -378,8 +392,9 @@ public class HailScreen extends Screen {
             return;
         }
         if (plea()) {
-            button(Tidepool.tr("voyage.talk.plea_yes", name()), x, top + 14, w, true, true, () -> send("plea_yes", ""));
-            button(Tidepool.tr("voyage.talk.plea_no"), x, top + 58, w, true, false, () -> send("plea_no", ""));
+            String yes = sue() ? "sue_yes" : "plea_yes", no = sue() ? "sue_no" : "plea_no";
+            button(sue() ? Tidepool.tr("voyage.deal.sue_yes", Tidepool.money(talk().getInt("Sue"))) : Tidepool.tr("voyage.talk.plea_yes", name()), x, top + 14, w, true, true, () -> send(yes, ""));
+            button(Tidepool.tr(sue() ? "voyage.deal.sue_no" : "voyage.talk.plea_no"), x, top + 58, w, true, false, () -> send(no, ""));
             return;
         }
         if (offer()) {
@@ -419,15 +434,19 @@ public class HailScreen extends Screen {
             }
             case MISSIONS -> jobButtons(x, w, top);
             case DIPLOMACY -> {
-                List<Option> options = options();
                 int half = (w - 4) / 2;
+                if (!choosing.isEmpty()) {
+                    choices(x, half, top);
+                    return;
+                }
+                List<Option> options = options();
                 for (int i = 0; i < options.size(); i++) {
                     Option o = options.get(i);
-                    optionButtons.put(button(o.label, x + (i % 2) * (half + 4), top + (i / 2) * OPTION_H, half, OPTION_H - 2, o.open(), false, () -> send(o.act, "")), o);
+                    optionButtons.put(button(o.label, x + (i % 2) * (half + 4), top + (i / 2) * OPTION_H, half, OPTION_H - 2, o.open(), false, () -> pick(o.act)), o);
                 }
-                // The eighth place: a gift is given from the trade board, where the spice is chosen.
-                Option gift = new Option("gift", Tidepool.tr("voyage.talk.gift"), Tidepool.tr("voyage.talk.gift_line", talk().getInt("GiftAny"), talk().getInt("GiftCraved")), "");
-                optionButtons.put(button(gift.label, x + half + 4, top + 3 * OPTION_H, half, OPTION_H - 2, data.getBoolean("Gifts"), false, () -> turnTo(Topic.TRADE)), gift);
+                // The eighth place: a gift, of credits in three sizes or of spice from the trade board.
+                Option gift = new Option("gift", Tidepool.tr("voyage.talk.gift"), Tidepool.tr("voyage.deal.gift_line", talk().getInt("GiftAny"), talk().getInt("GiftCraved")), "");
+                optionButtons.put(button(gift.label, x + half + 4, top + 3 * OPTION_H, half, OPTION_H - 2, data.getBoolean("Gifts"), false, () -> pick("gift")), gift);
                 // The last row: a kind word or a hard one, each once a day.
                 String[] words = {"compliment", "insult"};
                 for (int i = 0; i < words.length; i++) {
@@ -458,6 +477,62 @@ public class HailScreen extends Screen {
                 }
             }
         }
+    }
+
+    /** An option pressed: a deal with offers opens them, breaking an alliance asks again, anything else is asked. */
+    private void pick(String act) {
+        switch (act) {
+            case "gift", "star", "peace" -> {
+                choosing = act;
+                rebuildWidgets();
+            }
+            case "end" -> {
+                if (breaking) send(act, "");
+                else {
+                    breaking = true;
+                    rebuildWidgets();
+                }
+            }
+            default -> send(act, "");
+        }
+    }
+
+    /** The offers of the deal being chosen, in the options' grid, and a way back. */
+    private void choices(int x, int half, int top) {
+        int[] sums = switch (choosing) {
+            case "gift" -> data.getIntArray("GiftMoney");
+            case "star" -> data.getIntArray("StarOffers");
+            default -> data.getIntArray("PeaceOffers");
+        };
+        int[] left = data.getIntArray("GiftLeft");
+        int balance = data.getInt("Balance");
+        for (int i = 0; i < sums.length; i++) {
+            int sum = sums[i], at = i;
+            String label = switch (choosing) {
+                case "gift" -> Tidepool.tr("voyage.deal.gift." + dev.primordia.core.voyage.Deals.GIFTS[i], Tidepool.money(sum));
+                case "peace" -> sum == 0 ? Tidepool.tr("voyage.deal.just_stop") : Tidepool.money(sum);
+                default -> Tidepool.money(sum);
+            };
+            boolean can = switch (choosing) {
+                case "gift" -> data.getBoolean("Gifts") && balance >= sum;
+                case "star" -> data.getCompound("No").getString("star").isEmpty() && !data.getBoolean("StarAsked") && data.getInt("Spend") >= sum;
+                default -> balance >= sum;
+            };
+            String tip = switch (choosing) {
+                case "gift" -> i < left.length && left[i] > 0 ? Tidepool.tr("voyage.deal.gift_left", left[i]) : Tidepool.tr("voyage.deal.gift_none");
+                case "star" -> Tidepool.tr("voyage.deal.star_tip");
+                default -> Tidepool.tr("voyage.deal.peace_tip");
+            };
+            String act = choosing.equals("gift") ? "giftmoney" : choosing;
+            var b = button(label, x + (i % 2) * (half + 4), top + (i / 2) * OPTION_H, half, OPTION_H - 2, can, i == sums.length - 1, () -> send(act, String.valueOf(at)));
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip)));
+        }
+        int next = sums.length;
+        if (choosing.equals("gift")) {
+            button(Tidepool.tr("voyage.deal.gift_spice"), x + (next % 2) * (half + 4), top + (next / 2) * OPTION_H, half, OPTION_H - 2, data.getBoolean("Gifts"), false, () -> turnTo(Topic.TRADE));
+            next++;
+        }
+        button(Tidepool.tr("voyage.deal.back"), x + (next % 2) * (half + 4), top + (next / 2) * OPTION_H, half, OPTION_H - 2, true, false, () -> { choosing = ""; rebuildWidgets(); });
     }
 
     private void jobButtons(int x, int w, int top) {
@@ -663,9 +738,15 @@ public class HailScreen extends Screen {
             String[] tones = {"warm", "proud", "plain"};
             for (int i = 0; i < tones.length; i++) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.tone." + tones[i] + "_line"), w), x, top() + 14 + i * 33 + Tidepool.BUTTON_H + 2, T.muted(), false);
         } else if (plea()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.plea", talk().getString("Plea")), w), x, top(), T.head(), false);
-            wrap(g, Tidepool.tr("voyage.talk.plea_yes_line", talk().getString("Plea")), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
-            wrap(g, Tidepool.tr("voyage.talk.plea_no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+            if (sue()) {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.deal.sue", name()), w), x, top(), T.head(), false);
+                wrap(g, Tidepool.tr("voyage.deal.sue_yes_line"), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+                wrap(g, Tidepool.tr("voyage.deal.sue_no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+            } else {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.plea", talk().getString("Plea")), w), x, top(), T.head(), false);
+                wrap(g, Tidepool.tr("voyage.talk.plea_yes_line", talk().getString("Plea")), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+                wrap(g, Tidepool.tr("voyage.talk.plea_no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+            }
         } else if (offer()) {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.offer", name()), w), x, top(), T.head(), false);
             wrap(g, Tidepool.tr("voyage.talk.offer_yes_line"), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
@@ -970,6 +1051,10 @@ public class HailScreen extends Screen {
     }
 
     private void diplomacy(GuiGraphics g, int x, int w) {
+        if (!choosing.isEmpty()) {
+            wrap(g, Tidepool.tr("voyage.deal.choose." + choosing, name()), x, top() + 5 * OPTION_H + 1, w, T.muted(), 2);
+            return;
+        }
         Option shown = null;
         for (var e : optionButtons.entrySet()) if (e.getKey().isHoveredOrFocused()) shown = e.getValue();
         int y = top() + 5 * OPTION_H + 1;
