@@ -31,6 +31,7 @@ public final class EmpireTests {
         VoyageTests.loadTemperaments();
         temperaments();
         generation();
+        reach();
         sixtyDays();
         wars();
         rules();
@@ -116,6 +117,86 @@ public final class EmpireTests {
         }
         return new Played(land, events);
     }
+
+    /** The empires past the core: worked out shell by shell, so a world given more stars later keeps every one it had. */
+    static void reach() {
+        for (long seed = 1; seed <= 4; seed++) {
+            String at = " (seed " + seed + ")";
+            Galaxy core = Galaxy.generate(seed, 300), less = Galaxy.reaching(seed, 300, 0, 3000), g = Galaxy.reaching(seed, 300, 0, 9000);
+            var first = EmpireGen.generate(core, seed, written());
+            check("the core's empires are the same with a Reach" + at, first.equals(EmpireGen.generate(g, seed, written())));
+            check("no Reach, no more empires" + at, EmpireGen.reach(core, seed).isEmpty());
+            var some = EmpireGen.reach(less, seed);
+            var all = EmpireGen.reach(g, seed);
+            check("the same seed, the same empires in the Reach" + at, new ArrayList<>(all.entrySet()).equals(new ArrayList<>(EmpireGen.reach(g, seed).entrySet())));
+            check("more shells change none of those there were" + at, new ArrayList<>(all.entrySet()).subList(0, some.size()).equals(new ArrayList<>(some.entrySet())));
+            int wanted = 0;
+            for (int k = 0; k < g.shells(); k++) wanted += g.shell(k).size() / EmpireGen.STARS_EACH;
+            check("one for every twelve stars of a shell, found " + all.size() + " of " + wanted + at, all.size() == wanted);
+            Set<Integer> held = new HashSet<>(EmpireLand.start(first).keySet());
+            Set<String> names = new HashSet<>(), traits = new HashSet<>();
+            boolean legal = true, alone = true, placed = true, own = true;
+            for (var r : all.values()) {
+                own &= g.shell(shell(g, r.home())).stream().map(Star::address).toList().containsAll(r.stars());
+                placed &= r.id().equals(EmpireGen.REACH + r.home()) && r.home() >= core.size() && r.stars().get(0) == r.home() && !g.stars().get(r.home()).planets().isEmpty();
+                for (int s : r.stars()) {
+                    alone &= held.add(s);
+                    legal &= EmpireGen.holdable(g, g.stars().get(s));
+                }
+                names.add(r.empire().name());
+                traits.add(r.empire().trait());
+            }
+            check("each is named by its home star, out in the Reach, with a planet" + at, placed);
+            check("each begins with stars of its own shell" + at, own);
+            check("no star has two holders, and none is one nobody may hold" + at, alone && legal);
+            check("no two share a name (" + names.size() + ")" + at, names.size() == all.size());
+            check("all eight temperaments are out there" + at, traits.size() == 8);
+        }
+        long before = System.nanoTime();
+        Galaxy spore = Galaxy.reaching(42, 300, 0, 42_010);
+        long made = System.nanoTime();
+        var core = EmpireGen.generate(spore, 42, written());
+        var all = EmpireGen.reach(spore, 42);
+        long took = (System.nanoTime() - made) / 1_000_000;
+        System.out.println(spore.size() + " stars in " + (made - before) / 1_000_000 + " ms, " + all.size() + " empires in the Reach in " + took + " ms");
+        check("Spore's number of stars has thousands of empires (" + all.size() + "), soon made", all.size() > 3000 && took < 20_000);
+        int print = 0;
+        for (var r : all.values()) print = print * 31 + (r.id() + r.empire().name() + r.empire().trait() + r.empire().colour() + r.empire().craved() + r.stars() + r.people()).hashCode();
+        check("worlds stand on these never changing: " + print, print == PRINT);
+
+        // A war among thousands: whatever an awake empire is in is looked at, and what is far from everyone isn't.
+        Map<String, EmpireGen.Realm> realms = new LinkedHashMap<>(core);
+        realms.putAll(all);
+        List<String> ids = List.copyOf(all.keySet());
+        RelationLedger ledger = new RelationLedger();
+        java.util.Random r = new java.util.Random(5);
+        for (int i = 0; i < 4000; i++) {
+            String a = ids.get(r.nextInt(ids.size())), b = ids.get(r.nextInt(ids.size()));
+            if (!a.equals(b)) ledger.restore(Empire.side(a), Empire.side(b), new Relation(-60, i % 2 == 0 ? Stance.WAR : Stance.NEUTRAL, DAY, 0, 0));
+        }
+        Set<String> awake = new java.util.TreeSet<>(ids.subList(0, 20));
+        List<String> dealing = EmpirePolitics.dealing(ledger, realms.keySet(), awake);
+        check("everyone an awake empire has met is dealt with, in order", awake.stream().allMatch(a -> dealing.contains(a) && ledger.relationsOf(Empire.side(a)).keySet().stream().allMatch(s -> dealing.contains(Empire.idOf(s))))
+                && dealing.equals(dealing.stream().sorted().toList()));
+        check("so is all the core, and not the thousands asleep (" + dealing.size() + ")", dealing.containsAll(core.keySet()) && dealing.size() < 200);
+        check("with nobody named awake, everyone is", EmpirePolitics.dealing(ledger, realms.keySet(), null).size() == realms.size());
+        Map<Integer, String> land = EmpireLand.start(realms);
+        String one = ids.get(7);
+        Set<String> mine = EmpireLand.neighbours(spore, realms, land, one);
+        Set<String> near = new HashSet<>();
+        for (int s : all.get(one).stars()) for (var x : land.entrySet())
+            if (!x.getValue().equals(one) && spore.stars().get(s).distance(spore.stars().get(x.getKey())) <= EmpireLand.REACH) near.add(x.getValue());
+        check("an empire of the Reach has the written ones and those a hop away for neighbours", near.stream().allMatch(o -> mine.contains(EmpirePolitics.pair(one, o)))
+                && mine.stream().allMatch(p -> near.stream().anyMatch(o -> p.equals(EmpirePolitics.pair(one, o))) || core.values().stream().anyMatch(c -> c.people() == 0 && p.equals(EmpirePolitics.pair(one, c.id())))));
+    }
+
+    private static int shell(Galaxy g, int address) {
+        for (int k = 0; k < g.shells(); k++) if (address <= g.shell(k).get(g.shell(k).size() - 1).address()) return k;
+        return -1;
+    }
+
+    /** What the Reach's empires come to for seed 42 and Spore's number of stars. */
+    private static final int PRINT = -853378708;
 
     static void sixtyDays() {
         int wars = 0, taken = 0, settled = 0;

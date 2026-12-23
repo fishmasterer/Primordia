@@ -453,7 +453,7 @@ public final class Talks {
                 out.put("Mind", EmpireMinds.describe(server, empireId)); // its quirk, arms, strength and wealth
             }
             case "neighbours" -> {
-                Set<String> pairs = EmpireLand.neighbours(g, EmpireRealms.realms(server), EmpireRealms.land(server));
+                Set<String> pairs = EmpireLand.neighbours(g, EmpireRealms.realms(server), EmpireRealms.land(server), empireId);
                 for (var x : EmpireRealms.everyone(server).entrySet()) {
                     if (x.getKey().equals(empireId) || !pairs.contains(EmpirePolitics.pair(empireId, x.getKey()))) continue;
                     CompoundTag r = new CompoundTag();

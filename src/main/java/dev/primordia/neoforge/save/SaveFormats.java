@@ -216,6 +216,9 @@ public final class SaveFormats {
                 tag.remove("Treasury");
                 return tag;
             })
+            // v8 (empires in the Reach): Land leaves out the Reach's stars that are still their first holder's, and optional
+            // Freed lists those nobody holds. An older world has no Reach, so the step changes nothing.
+            .step(7, tag -> tag)
             .build();
 
     /**

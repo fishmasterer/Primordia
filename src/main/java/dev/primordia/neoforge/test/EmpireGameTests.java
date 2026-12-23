@@ -62,6 +62,34 @@ public final class EmpireGameTests {
                 .filter(r -> r.id().startsWith(EmpireGen.ID) && !r.empire().temperament().fights()).skip(skip).findFirst().orElseThrow();
     }
 
+    /** Who holds the Reach's stars is saved as what changed since the world was made, and comes back the same. */
+    @GameTest(template = "floor", batch = "save")
+    public static void theReachIsSavedByWhatChanged(GameTestHelper helper) {
+        var reg = helper.getLevel().registryAccess();
+        java.util.Map<Integer, String> start = java.util.Map.of(1300, "primordia:realm_r1300", 1301, "primordia:realm_r1300", 1302, "primordia:realm_r1302", 1303, "primordia:realm_r1302");
+        var d = EmpireRealms.Data.forTestsReach(java.util.Map.of(5, "primordia:vashti"), start);
+        helper.assertTrue(d.forTestsLand().size() == 5, "Everyone has the stars they began with: " + d.forTestsLand());
+        helper.assertTrue(d.save(new net.minecraft.nbt.CompoundTag(), reg).getCompound("Land").size() == 1, "And none of it is saved");
+        d.forTestsLand().put(1301, "primordia:realm_r1302"); // taken
+        d.forTestsLand().remove(1303); // given up
+        d.forTestsLand().put(1400, "primordia:realm_r1300"); // settled
+        var now = java.util.Map.copyOf(d.forTestsLand());
+        var tag = d.save(new net.minecraft.nbt.CompoundTag(), reg);
+        helper.assertTrue(tag.getCompound("Land").size() == 3 && java.util.Arrays.equals(tag.getIntArray("Freed"), new int[]{1303}), "Only what changed is saved: " + tag.get("Land") + tag.get("Freed"));
+        // Saved again before anybody asks who holds what, it loses nothing.
+        var back = d.forTestsAgain(reg).forTestsAgain(reg);
+        back.forTestsFill(start);
+        helper.assertTrue(back.forTestsLand().equals(now), "It survives a restart: " + back.forTestsLand());
+        // More shells later bring their own empires, and give back nothing.
+        var more = new java.util.HashMap<>(start);
+        more.put(2000, "primordia:realm_r2000");
+        back.forTestsFill(more);
+        helper.assertTrue(back.forTestsLand().size() == now.size() + 1 && !back.forTestsLand().containsKey(1303), "More stars change none of it: " + back.forTestsLand());
+        back.forTestsLand().put(1303, "primordia:vashti");
+        helper.assertTrue(!back.save(new net.minecraft.nbt.CompoundTag(), reg).contains("Freed"), "A star held again isn't free");
+        helper.succeed();
+    }
+
     /** Spice, loaded into the hold of the player's ship: it trades from there, as in Spore. */
     private static void give(ServerPlayer p, Item item, int n) {
         TestCargo.load(p, item, n);

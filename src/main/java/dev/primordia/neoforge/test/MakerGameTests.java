@@ -94,7 +94,8 @@ public class MakerGameTests {
         ServerPlayer p = y.p;
         try {
             int price = dev.primordia.core.voyage.EmpireRules.MONOLITH_PRICE;
-            for (var e : EmpireRealms.realms(p.server).entrySet()) {
+            // All the core's, and a few past it: a galaxy of full size has thousands, and each makes its yard's ships here.
+            for (var e : EmpireRealms.realms(p.server).entrySet().stream().limit(40).toList()) {
                 String place = EmpireLand.STAR + e.getValue().home();
                 boolean sells = dev.primordia.core.voyage.EmpireRules.sellsMonoliths(e.getValue().empire().trait());
                 helper.assertTrue(Empires.screen(p, place).getCompound("Yard").contains("Monolith") == sells, "Offered by " + e.getValue().empire().trait() + ": " + sells);
@@ -163,7 +164,7 @@ public class MakerGameTests {
 
             var gloam = Empires.core().orElseThrow();
             helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Ships", 10).size() == 3 && Makers.of(gloam.getValue().trait()).equals("gloam"), "The Gloam's line is theirs");
-            for (String m : Makers.line("gloam")) for (String e : EmpireRealms.realms(p.server).keySet())
+            for (String m : Makers.line("gloam")) for (String e : EmpireRealms.realms(p.server).keySet().stream().limit(40).toList())
                 helper.assertTrue(!Empires.act(p, EmpireLand.STAR + EmpireRealms.realms(p.server).get(e).home(), "licence", m, false), "Which nobody sells");
         } finally {
             y.cleanUp();
