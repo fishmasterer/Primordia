@@ -7,7 +7,7 @@ import java.util.Optional;
  * middle column and a floor, so a ship keeps its cells when its class changes. Widths are odd: the mirror needs a middle.
  */
 public enum ShipClass {
-    A(5, 3, 7), B(5, 4, 9), C(7, 5, 9);
+    A(5, 3, 7), B(5, 4, 9), C(9, 5, 15);
 
     /** The build space, in cells. */
     public final int wide, high, length;
@@ -24,6 +24,15 @@ public enum ShipClass {
 
     public boolean holds(int x, int y, int z) {
         return x >= x0 && x < x0 + wide && y >= 0 && y < high && z >= z0 && z < z0 + length;
+    }
+
+    /** The most class C took across and along before it grew: what every deck for it has room over. */
+    private static final int WAS_WIDE = 7, WAS_LONG = 9;
+
+    /** Whether a cell is one only a class C ship since it grew can have. */
+    public static boolean far(int x, int z) {
+        int x0 = (5 - WAS_WIDE) / 2, z0 = (7 - WAS_LONG) / 2;
+        return x < x0 || x >= x0 + WAS_WIDE || z < z0 || z >= z0 + WAS_LONG;
     }
 
     public static Optional<ShipClass> byLetter(char c) {

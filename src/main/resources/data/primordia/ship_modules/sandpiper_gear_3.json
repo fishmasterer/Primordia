@@ -8,7 +8,7 @@
   "gives": {"hull": 5, "carry": 330},
   "cost": {"minecraft:iron_ingot": 7},
   "unlock": "rank5",
-  "join": ["up"],
+  "join": ["up", "left"],
   "skin": {"hull": "ECE8DA", "trim": "8A9A6A", "engine": "6A6A5A", "glow": "E0FF9A"},
   "boxes": [
     [2.9, 6, 7.2, 4.3, 15, 8.8, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],

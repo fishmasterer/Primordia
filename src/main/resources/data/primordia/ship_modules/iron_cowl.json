@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Iron cowl",
+  "description": "A sloped plate for the edge of a roof or the front of a wall.",
+  "class": "A",
+  "mass": 9,
+  "gives": {"hull": 5},
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["back", "left", "right", "down"],
+  "skin": {"hull": "70747E", "trim": "AA2C28", "engine": "2E303A", "glow": "FFC46A"},
+  "boxes": [
+    [0.5, 0.0, 0.0, 15.5, 15.0, 3.2, "hull"],
+    [0.88, 0.0, 3.2, 15.12, 12.6, 6.4, "hull"],
+    [1.25, 0.0, 6.4, 14.75, 10.2, 9.6, "hull"],
+    [1.62, 0.0, 9.6, 14.38, 7.8, 12.8, "hull"],
+    [2.0, 0.0, 12.8, 14.0, 5.4, 16.0, "hull"],
+    [0.0, 1.0, 0.0, 16.0, 5.0, 3.0, "trim"],
+    [4.0, 14.0, 0.5, 12.0, 15.5, 2.5, "engine"],
+    [6.0, 2.0, 16.0, 10.0, 3.0, 16.4, "glow"]
+  ]
+}

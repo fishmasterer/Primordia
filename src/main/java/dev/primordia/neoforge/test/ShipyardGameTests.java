@@ -565,7 +565,7 @@ public final class ShipyardGameTests {
 
     private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;"
             + "truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231;docking_collar=0144").orElseThrow();
-    private static final ShipLayout HAVEN = ShipLayout.decode("m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
+    static final ShipLayout HAVEN = ShipLayout.decode("m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
             + "great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234;docking_collar=0144").orElseThrow();
 
     private static void unlockFinds(ServerPlayer p) {
@@ -803,6 +803,13 @@ public final class ShipyardGameTests {
             helper.assertTrue(Decks.forTestsState(y.p, pad, a).ready() && y.p.getInventory().countItem(Decks.PLATE_ITEM.get()) == 29, "One plate laid from the pocket");
             Decks.forTestsPress(y.p, pad, b);
             helper.assertTrue(Decks.forTestsState(y.p, pad, b).missing() == 72 - 29 && y.p.getInventory().countItem(Decks.PLATE_ITEM.get()) == 0, "As many as there are toward a bigger one: " + Decks.forTestsState(y.p, pad, b));
+
+            // A ship that reaches out over a class C deck wants clear air there; one from before class C grew doesn't.
+            BlockPos beyond = pad.offset(3, 2, 12);
+            int free = Decks.forTestsFar(y.p, pad).blocked();
+            y.level.setBlockAndUpdate(beyond, Blocks.STONE.defaultBlockState());
+            helper.assertTrue(Decks.forTestsFar(y.p, pad).blocked() == free + 1 && Decks.forTestsState(y.p, pad, ShipClass.C).blocked() == 0, "Only in the way of the biggest");
+            y.level.removeBlock(beyond, false);
 
             // A tree on it is in the way, and nobody cuts it but the player.
             for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());

@@ -668,7 +668,7 @@ public final class ShipMesh {
         List<Face> out = new ArrayList<>();
         for (Placed of : room) for (ShipLayout.Cell p : of.cells()) for (Side s : new Side[]{Side.LEFT, Side.RIGHT, Side.FRONT, Side.BACK}) {
             // The wall on that side of the cell, a block thick, and how far along it the glass goes.
-            int x = (p.x() - ShipClass.C.x0) * Rooms.ACROSS, y = p.y() * Rooms.UP, z = (p.z() - ShipClass.C.z0) * Rooms.ACROSS;
+            int x = (p.x() - Rooms.CELL_X) * Rooms.ACROSS, y = p.y() * Rooms.UP, z = (p.z() - Rooms.CELL_Z) * Rooms.ACROSS;
             int wx = s.x > 0 ? x + Rooms.ACROSS : x, wz = s.z > 0 ? z + Rooms.ACROSS : z, first = 9, last = -1;
             for (int a = 1; a < Rooms.ACROSS; a++) if (shell.at(s.x != 0 ? wx : x + a, y + 1, s.x != 0 ? z + a : wz) == Rooms.Piece.WINDOW) {
                 first = Math.min(first, a);

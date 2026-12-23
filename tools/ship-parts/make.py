@@ -6,51 +6,17 @@ in phase 1 whose group has shapes below, and the list of them (resources/primord
     python3 tools/ship-parts/make.py sheet.png  also draw every mark, to look at (needs Pillow)
 
 parts.csv has each part's numbers. This file has how each line looks, what it says and what it costs. Coordinates are
-sixteenths of a cell: x to the right, y up, z to the nose. A row's phase says when it is built: move it to 1 to add that mark.
+sixteenths of a cell: x to the right, y up, z to the nose. kit.py is what they are drawn with, and hulls.py has the cockpits, rooms
+and hull shapes. PLACES says how many cells a mark fills and where it joins. A row's phase says when it is built: move it to 1 to add that mark.
 """
 import csv, json, os, re, sys
 
+import hulls
+from kit import ALL, Shape, grow
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources')
 OUT, LIST = os.path.join(ROOT, 'data/primordia/ship_modules'), os.path.join(ROOT, 'primordia/ship_lines.txt')
-ALL = ['back', 'front', 'left', 'right', 'up', 'down']
 
-
-class Shape:
-    """A module's boxes. One put on a side goes when something is joined there, so that nothing sticks into it."""
-
-    def __init__(self, join=ALL, open_=None, skin=None):
-        self.boxes, self.joints, self.on, self.join, self.open, self.skin = [], [], {}, join, open_, skin
-
-    def add(self, x0, y0, z0, x1, y1, z1, mat, *how, side=None):
-        if side: self.on.setdefault(side, []).append(len(self.boxes))
-        self.boxes.append([round(v, 2) for v in (x0, y0, z0, x1, y1, z1)] + [mat, *how])
-        return self
-
-    def both(self, x0, y0, z0, x1, y1, z1, mat, *how, side=None):
-        """The box and its mirror image; {@code side} is the right one's."""
-        self.add(x0, y0, z0, x1, y1, z1, mat, *how, side=side)
-        return self.add(16 - x1, y0, z0, 16 - x0, y1, z1, mat, *how, side={'right': 'left'}.get(side, side))
-
-    def when(self, side, with_, boxes=(), hide=()):
-        j = {'side': side, 'with': with_}
-        if hide: j['hide'] = list(hide)
-        if boxes: j['boxes'] = [list(b) for b in boxes]
-        self.joints.append(j)
-        return self
-
-    def json(self):
-        joints = self.joints + [{'side': [s], 'with': 'joined', 'hide': at} for s, at in self.on.items()]
-        d = {'join': self.join}
-        if self.open: d['open'] = self.open
-        if self.skin: d['skin'] = dict(zip(('hull', 'trim', 'engine', 'glow'), self.skin))
-        d['boxes'] = [b + FOLD if b[7:] == ['gear'] else b for b in self.boxes]
-        if joints: d['joints'] = joints
-        return d
-
-
-# How a leg folds up, in steps, and a ramp swings on its foot: as the plain gear's and the plain door's.
-FOLD = [{'do': 'swing', 'on': 'gear', 'axis': 'x', 'at': [8, 15, 8], 'to': 90, 'span': [0.15, 0.75], 'ease': True},
-        {'do': 'slide', 'on': 'gear', 'axis': 'y', 'to': 4, 'span': [0.6, 0.85], 'ease': True}]
 HINGE = {'do': 'swing', 'on': 'ramp', 'axis': 'z', 'at': [16, 1.6, 8], 'from': -40, 'to': 90, 'span': [0.05, 1], 'ease': True, 'sided': True}
 
 
@@ -160,6 +126,66 @@ def pantry(i, n):  # shelves of round lids
     return s
 
 
+def barrow_vault(i, n):  # the crate under a lead-grey hood
+    s = barrow(0, 1)
+    s.skin = ('A9ADB2', 'D08A3A', '3E4248', 'FFD65A')
+    s.both(15.8, 4, 3, 16.8, 12.5, 13, 'engine', side='right').both(16.8, 7.4, 5, 17.1, 8.6, 11, 'trim', side='right')
+    return s.add(3, 14, 3, 13, 15.2, 13, 'engine', side='up')
+
+
+def coffer_vault(i, n):  # the strongbox with a wheel on its door
+    s = shell(('8E98A2', '3E6A8C', '2E343E', '8AD8FF'))
+    s.both(15.5, 1.5, 1.5, 16.6, 13.5, 14.5, 'engine', side='right').both(16.6, 6.6, 4, 17.2, 8.4, 12, 'trim', side='right').both(16.6, 3.5, 7.1, 17.2, 11.5, 8.9, 'trim', side='right')
+    return s.both(16.6, 11.8, 2.5, 16.9, 12.6, 13.5, 'glow', side='right')
+
+
+# ---- equipment -----------------------------------------------------------------------------------------------------
+
+def baffle(i, n):  # ribbed ears on a drum, a pair for each mark
+    s = Shape(['down'], None, ('DADDD8', '4E7A66', '3A4442', '9CFFC8'))
+    s.add(3, 0, 3, 13, 2, 13, 'engine').add(5, 2, 5, 11, 5, 11, 'hull').add(6, 5, 6, 10, 5.6, 10, 'glow')
+    for k in range(i + 1):
+        z = 8 + (k - i / 2) * 4.5
+        s.both(11, 2.6, z - 1.4, 12.5, 4.4, z + 1.4, 'engine').both(12.5, 1.6, z - 1.8, 13.6, 7.5, z + 1.8, 'trim').both(13.6, 2.6, z - 1, 14.2, 6.6, z + 1, 'hull')
+    return s
+
+
+def grounding(i, n):  # a copper net over a low back
+    s = Shape(['down'], None, ('C8C4BA', 'C87A3E', '4A443C', '8AE0FF'))
+    s.add(1.5, 0, 1.5, 14.5, 2, 14.5, 'hull').add(3, 2, 3, 13, 3.2, 13, 'engine')
+    for k in range(4):
+        a = 2 + k * 3.7
+        s.add(a, 2, 1, a + 0.9, 3.9, 15, 'trim').add(1, 2, a, 15, 3.7, a + 0.9, 'trim')
+    for x in (1.2, 13.4):
+        for z in (1.2, 13.4): s.add(x, 2, z, x + 1.4, 6, z + 1.4, 'engine').add(x + 0.2, 6, z + 0.2, x + 1.2, 6.8, z + 1.2, 'glow')
+    return s
+
+
+def chaff(i, n):  # seed heads in a rack, ready to fly
+    s = Shape(['down'], None, ('E6E0CC', 'B8483A', '4C463E', 'FFD88A'))
+    s.add(2, 0, 2, 14, 2, 14, 'engine')
+    for x in (2.6, 6.4, 10.2):
+        for z in (2.6, 6.4, 10.2): s.add(x, 2, z, x + 3.2, 5.5, z + 3.2, 'hull').add(x + 0.5, 5.5, z + 0.5, x + 2.7, 6.6, z + 2.7, 'trim').add(x + 1.2, 6.6, z + 1.2, x + 2, 7.4, z + 2, 'engine')
+    return s
+
+
+def seed_reactor(i, n):  # one bright seed held in a small husk
+    s = Shape(FBU + ['down'], None, ('EDE6D2', '7E9A4E', '4A4A3C', 'E6FF7A'))
+    s.add(2, 0, 2, 14, 2, 14, 'engine').add(6, 5, 4.5, 10, 10, 11.5, 'core').add(5, 2, 5, 11, 5, 11, 'hull')
+    s.both(10.4, 2, 3.5, 12, 11, 12.5, 'hull').both(12, 3, 5, 13, 9, 11, 'trim')
+    for z in (1.5, 13): s.add(4, 2, z, 12, 9, z + 1.5, 'trim')
+    return s.add(4, 11, 3.5, 12, 12.4, 12.5, 'hull').add(6, 12.4, 6, 10, 16, 10, 'engine')
+
+
+def outrigger(i, n):  # an open box of struts with a pad on every side
+    s = Shape(ALL, None, ('D8D8D2', '5A7FA0', '464A54', '78DCFF'))
+    for a in (3, 11):
+        for b in (3, 11): s.add(a, b, 3, a + 2, b + 2, 13, 'hull').add(a, 5, b, a + 2, 11, b + 2, 'hull').add(5, a, b, 11, a + 2, b + 2, 'hull')
+    s.add(6, 6, 0, 10, 10, 16, 'engine').add(6, 0, 6, 10, 16, 10, 'engine').add(0, 6, 6, 16, 10, 10, 'engine')
+    for lo, hi in ((0, 1), (15, 16)): s.add(4, 4, lo, 12, 12, hi, 'trim').add(lo, 4, 4, hi, 12, 12, 'trim').add(4, lo, 4, 12, hi, 12, 'trim')
+    return s
+
+
 # ---- landing gear --------------------------------------------------------------------------------------------------
 
 def stilt(i, n):
@@ -243,6 +269,16 @@ def collar(skin, r, depth, reach, sides):
     return s
 
 
+def handclasp(i, n):
+    """One that stands on a roof and opens upward."""
+    s, out = Shape(['down'], 'up', ('E8E8E2', '5AA0A0', '464A54', '78FFE0')), {'do': 'slide', 'on': 'collar', 'axis': 'y', 'to': 2}
+    s.add(1, 0, 1, 15, 2.5, 15, 'trim').add(2, 2.5, 2, 14, 5.5, 14, 'hull').add(3, 5.5, 3, 13, 6, 13, 'engine')
+    s.add(3, 6, 3, 13, 7.6, 4.5, 'trim', out).add(3, 6, 11.5, 13, 7.6, 13, 'trim', out).add(3, 6, 4.5, 4.5, 7.6, 11.5, 'trim', out).add(11.5, 6, 4.5, 13, 7.6, 11.5, 'trim', out)
+    s.add(4.5, 6, 4.5, 11.5, 6.3, 11.5, 'glow', {'do': 'glow', 'on': 'collar', 'from': 0.5, 'to': 1})
+    for x in (3, 7.2, 11.4): s.add(x, 3.2, 14, x + 1.6, 4.8, 14.6, 'glow').add(x, 3.2, 1.4, x + 1.6, 4.8, 2, 'glow')
+    return s
+
+
 # ---- power and flight ------------------------------------------------------------------------------------------------
 # These have marks in every class, so they take their mark's class too: 0, 1 or 2.
 
@@ -315,18 +351,43 @@ def vice_heavy(i, n, c):  # the vice, armoured
     return s.add(4, 15, 4, 12, 16.2, 12, 'hull', side='up')
 
 
+def bell(x, y, r, z0, z1, wall, mat, corners):
+    """One ring of a nozzle, eight-sided on a big one."""
+    c, w = (0.3 * r if corners else 0), wall
+    out = [[x - r + c, y + r - w, x + r - c, y + r], [x - r + c, y - r, x + r - c, y - r + w], [x - r, y - r + max(c, w), x - r + w, y + r - max(c, w)], [x + r - w, y - r + max(c, w), x + r, y + r - max(c, w)]]
+    if corners:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                a, b = sorted((x + sx * (r - 0.36 * c), x + sx * (r - c - 0.3 * w))), sorted((y + sy * (r - 0.36 * c), y + sy * (r - c - 0.3 * w)))
+                out.append([a[0], b[0], a[1], b[1]])
+    return [[a, b, z0, d, e, z1, mat] for a, b, d, e in out]
+
+
 def nozzles(s, at):
     """Closes an engine's back when something is behind it, and gives it bells and flames when nothing is: at has (x, y, radius)."""
-    s.join, s.open, bells = ['front', 'left', 'right', 'up', 'down'], 'back', []
+    s.join, s.open, s.jets = ['front', 'left', 'right', 'up', 'down'], 'back', at
+    return s
+
+
+def burning(s, long_):
+    """The nozzles of an engine this many cells long: on a longer one they stand clear of the casing, inside the first cell."""
+    bells, back = [], 0 if long_ == 1 else 7.5
+    if back:  # the casing starts where the nozzles end
+        draw = lambda v: back + v * (16 * long_ - back) / (16 * long_)
+        for b in s.boxes: b[2], b[5] = round(draw(b[2]), 2), round(draw(b[5]), 2)
     throttle = lambda a, b: {'do': 'glow', 'on': 'throttle', 'from': a, 'to': b}
-    for x, y, r in at:
-        s.add(x - r + 1, y - r + 1, 0, x + r - 1, y + r - 1, 1, 'glow', throttle(0.55, 1))
-        for b in ([x - r, y + r - 1, x + r, y + r], [x - r, y - r, x + r, y - r + 1], [x - r, y - r + 1, x - r + 1, y + r - 1], [x + r - 1, y - r + 1, x + r, y + r - 1]):
-            bells.append([b[0], b[1], -1.25, b[2], b[3], 1.5, 'engine'])
-        w = r - 0.35
-        bells.append([x - 0.35, y - r + 1, -1.5, x + 0.35, y + r - 1, -0.1, 'engine', {'do': 'swing', 'on': 'turn', 'axis': 'y', 'at': [x, y, -0.1], 'to': 28}])
+    for x, y, r in s.jets:
+        big, wall = r >= 3.5, 0.8 if r < 3.5 else 1
+        s.add(x - r + 1, y - r + 1, back, x + r - 1, y + r - 1, back + 1, 'glow', throttle(0.55, 1))
+        if back:  # throat, gimbal ring, three widening rings and a lip
+            for f, z0, z1, m in ((0.66, 5.6, 7.5, 'engine'), (0.8, 5, 5.6, 'trim'), (0.78, 3.4, 5, 'engine'), (0.89, 1.6, 3.4, 'engine'), (1, 0, 1.6, 'engine'), (1.04, -0.6, 0, 'trim')): bells += bell(x, y, r * f, z0, z1, wall, m, big)
+            for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)): bells.append([x + dx - (0.4 if dx <= 0 else 0) - (0.4 if dx < 0 else 0), y + dy - (0.4 if dy <= 0 else 0) - (0.4 if dy < 0 else 0), 0.4, x + dx + (0.4 if dx >= 0 else 0) + (0.4 if dx > 0 else 0), y + dy + (0.4 if dy >= 0 else 0) + (0.4 if dy > 0 else 0), 5.4, 'trim'])
+        else:
+            for f, z0, z1, m in ((0.88, 0.2, 1.5, 'engine'), (1, -1.1, 0.2, 'engine'), (1.04, -1.5, -1.1, 'trim')): bells += bell(x, y, r * f, z0, z1, wall, m, big)
+        w, tail = r - 0.35, 0 if back else -1.5
+        bells.append([x - 0.35, y - r + 1, tail, x + 0.35, y + r - 1, tail + 1.4, 'engine', {'do': 'swing', 'on': 'turn', 'axis': 'y', 'at': [x, y, tail + 1.4], 'to': 28}])
         for q, on, z, a, b in ((0.62, 'throttle', -4.6 * r - 3, 0.35, 0.5), (0.34, 'throttle', -2.7 * r - 1.5, 0.66, 0.95), (0.5, 'boost', -8 * r - 6, 0.42, 0.6)):
-            bells.append([x - w * q, y - w * q, round(z, 2), x + w * q, y + w * q, 0.1, 'flame', {'do': 'stretch', 'on': on, 'axis': '-z', 'to': 1},
+            bells.append([x - w * q, y - w * q, round(z, 2), x + w * q, y + w * q, back + 0.1, 'flame', {'do': 'stretch', 'on': on, 'axis': '-z', 'to': 1},
                           {'do': 'glow', 'on': on, 'from': a, 'to': b}, {'do': 'flicker', 'on': 'throttle' if on == 'throttle' else 'boost', 'to': 0.3}])
     return s.when(['back'], 'open', [[round(v, 3) if isinstance(v, float) else v for v in b] for b in bells])
 
@@ -569,9 +630,10 @@ WAYS = {
 SHAPES = {
     'Gourd cell': gourd, 'Cistern cell': cistern, 'Flask cell': flask, 'Waterskin cell': waterskin, 'Great gourd cell': great_gourd,
     'Pannier hold': pannier, 'Barrow hold': barrow, 'Creel hold': creel, 'Coffer hold': coffer, 'Granary hold': granary, 'Pantry hold': pantry,
+    'Barrow vault': barrow_vault, 'Coffer vault': coffer_vault, 'Baffle': baffle, 'Grounding mesh': grounding, 'Chaff pods': chaff, 'Seed reactor': seed_reactor, 'Outrigger mount': outrigger,
     'Stilt gear': stilt, 'Cat paw gear': cat_paw, 'Anvil gear': anvil_gear, 'Sandpiper gear': sandpiper, 'Pin gear': pin,
     'Drawbridge bay door': drawbridge, 'Long tongue bay door': long_tongue, 'Broad step bay door': broad_step, 'Foreman bay door': foreman, 'Velvet bay door': velvet,
-    'Handclasp collar': lambda i, n: collar(('E8E8E2', '5AA0A0', '464A54', '78FFE0'), 5.5, 1.8, 2, False),
+    'Handclasp collar': handclasp,
     'Handclasp slim collar': lambda i, n: collar(('F0F0EC', '8AB0C0', '5A606A', 'A0E8FF'), 4, 1.4, 1.5, False),
     'Crossing collar': lambda i, n: collar(('E2DCD0', 'B07A3A', '54483C', 'FFC870'), 5.8, 1.6, 2, True),
     'Reach collar': lambda i, n: collar(('E8E4F0', '7A6AC0', '4A4660', 'C0A8FF'), 4.6, 2, 3.5, False),
@@ -597,6 +659,13 @@ SAYS = {
     'Great gourd cell': 'A pressed double gourd: light and tough together, for some power.',
     'Pannier hold': 'Bags slung on a strong frame. Heavier than most, with more hull.',
     'Barrow hold': 'A crate in an open frame: the lightest way to carry a load, and the thinnest wall.',
+    'Barrow vault': 'A crate under a grey hood that no scanner sees into: Corsairs find you a little less.',
+    'Coffer vault': 'A strongbox no scanner sees into. Corsairs find you less.',
+    'Baffle': 'Ribbed ears that muddle a scanner. Corsairs find you a good deal less. Only the best such part aboard counts.',
+    'Grounding mesh': 'A copper net. What an EM weapon stuns is back in half the time, and a Ward shield refills a little faster.',
+    'Chaff pods': 'Bright seed heads that muddle missiles. Other crews need half as long again to lock onto you.',
+    'Seed reactor': 'A small second reactor for a little more power. It goes beside the ship\'s own.',
+    'Outrigger mount': 'A frame with a pad on every side, to hang guns and tools from. One more slot on the tool belt.',
     'Creel hold': 'A ribbed hold, a little of everything.',
     'Coffer hold': 'A strongbox that packs itself. Light for its room, and it wants power.',
     'Granary hold': 'Great round bins for long hauls, with a wall to match.',
@@ -643,6 +712,11 @@ SAYS = {
     'Greenshell ward shield': 'A plate over its light, which adds hull of its own.',
     'Vigil ward shield': 'A guard\'s ward: a deep, quick pool that is heavy and wants power.',
 }
+
+SAYS.update(hulls.SAYS)
+BY_CLASS.update(hulls.COCKPITS)
+SHAPES.update({name: hulls.room(name.split()[0], wide, long_) for name, (_, _, wide, long_) in hulls.ROOMS.items()})
+SHAPES.update({name: draw for name, (draw, _, _) in hulls.HULLS.items()})
 
 SAYS.update({f'{line} {style}': f'{says} {GUNS[line][3]}' for line in GUNS for style, says in WAYS.items()})
 
@@ -694,12 +768,44 @@ def cost(kind, line, m):
                         'seeker': {'minecraft:gunpowder': 8, 'minecraft:ender_pearl': 1}, 'static_lance': {copper: 10, 'minecraft:lightning_rod': 2, amethyst: 6}}[g['tool']].items(): out[item] = out.get(item, 0) + n * (2 + c) // 2
         if m.get('turret'): out['minecraft:observer'] = 1
         return out
+    if kind == 'cockpit':
+        k = m['hull'] // 8
+        return [{iron: 2 + 2 * k, 'minecraft:glass': 8}, {iron: 12 + 2 * k, 'minecraft:glass': 16, diamond: 2}, {'minecraft:iron_block': 2 + k, 'minecraft:glass': 24, diamond: 4}][c]
+    if kind == 'tool_mount': return {iron: 2}
+    if kind == 'fitting':
+        if m.get('make'): return {iron: 6, copper: 6, blaze: 2, diamond: 1}
+        if m.get('em'): return {copper: 12, amethyst: 4, diamond: 1}
+        if m.get('lock'): return {iron: 4, 'minecraft:paper': 8, 'minecraft:gunpowder': 4}
+        return {iron: 4, amethyst: 2 * int(m['rank']) // 2}
+    if kind == 'structure': return {iron: 1 + m['hull'] // 2}
     raise KeyError(kind)
 
 
-GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar'}
-GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill']
-SINGLE = ('collar', 'reactor', 'drive', 'shield')
+# How many cells a mark fills, across, up and along, and the sides it joins on, for each one that isn't a single cell that joins as
+# its line does. They go by the parts of other games that players will want to build the ships of. Most sizes are judged by eye.
+FBU, FBD = ['front', 'back', 'up'], ['front', 'back', 'down']
+PLACES = {
+    'Pulseheart reactor 1': (1, 1, FBU), 'Knot reactor 4': (1, 1, FBU), 'Lanternwell reactor 7': (1, 1, FBU + ['down']), 'Pinlock reactor 1': (1, 2, FBU), 'Brightseed reactor 5': (1, 2, FBU),
+    'Longcoil reactor 2': (1, 2, FBU), 'Stormjar reactor 4': (1, 2, FBU + ['down']), 'Vice reactor 1': (2, 2, FBU + ['down']), 'Shearwater reactor 3': (2, 2, FBU + ['down']), 'Vice Heavy reactor 4': (2, 2, FBU + ['down']),
+    'Skimmer engine 1': (1, 1, ['front', 'up', 'down']), 'Marlin engine 3': (1, 2, ['front', 'left', 'right']), 'Dayfly engine 2': (1, 1, ['front', 'left', 'right']), 'Pearl engine 5': (1, 2, ['front', 'left']),
+    'Skimmer engine 10': (1, 2, ['front', 'up', 'down']), 'Pearl engine 13': (1, 2, ['front', 'left']), 'Dayfly engine 9': (1, 2, ['front', 'left', 'right']), 'Marlin engine 15': (1, 3, ['front', 'left', 'right']),
+    'Pearl engine 20': (1, 3, ['front', 'left']), 'Harrier engine 1': (1, 2, ['front', 'left', 'right']),
+    'Slipstone drive 1': (1, 1, FBD), 'Bellows drive 3': (1, 1, FBD), 'Vigil drive 1': (1, 1, FBD), 'Farstep drive 5': (1, 2, FBD), 'Bellows drive 7': (1, 2, FBD), 'Thimble drive 5': (1, 1, FBD + ['up']),
+    'Slipstone drive 10': (2, 2, FBD), 'Farstep drive 7': (2, 2, FBD),
+    'Cistern cell 5': (1, 2, ALL),
+    'Palisade ward shield 3': (1, 1, ['down']), 'Tortoise ward shield 2': (1, 1, ['down']), 'Glance ward shield 1': (1, 1, ['down']), 'Palisade ward shield 11': (1, 1, ['down']), 'Greenshell ward shield 2': (1, 1, ['down']),
+    'Vigil ward shield 1': (1, 1, ['down']), 'Glance ward shield 9': (1, 1, ['down']), 'Tortoise ward shield 11': (2, 1, ['down']), 'Moonshell ward shield 5': (2, 1, ['down']),
+    'Creel hold 3': (1, 2, ALL), 'Granary hold 4': (2, 2, ALL), 'Coffer hold 5': (1, 2, ALL), 'Coffer vault 2': (1, 2, ALL), 'Pantry hold 4': (1, 2, ALL),
+    'Drawbridge bay door': (1, 1, ['up']), 'Foreman bay door': (1, 2, ['up']), 'Reach collar': (1, 1, ['left']),
+    'Anvil gear 3': (1, 2, ['up']), 'Sandpiper gear 3': (1, 1, ['up', 'left']),
+}
+# Lines made of the same thing over and over: a longer one has more of it.
+REPEATS = ('Pinlock reactor', 'Longcoil reactor', 'Shearwater reactor', 'Bellows drive', 'Creel hold', 'Pantry hold', 'Anvil gear')
+
+
+GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Cockpits': 'cockpit', 'Rooms': 'cabin', 'Structure': 'structure', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar', 'Equipment': 'fitting'}
+GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill', 'stations', 'found', 'em', 'lock']
+SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
 
 
 def parts():
@@ -714,7 +820,14 @@ def parts():
         built = sum(r['phase'] == '1' for r in marks)
         for i, r in enumerate(marks):
             if r['phase'] != '1': continue
-            kind, m = GROUPS[r['group']], dict(f.split('=') for f in r['numbers'].split(';'))
+            kind, room = GROUPS[r['group']], {}
+            if design == 'Outrigger mount': kind = 'tool_mount'
+            if kind == 'cabin':  # as its plain one, but for its mass
+                room = json.load(open(os.path.join(OUT, hulls.ROOMS[design][0] + '.json')))
+                m = {**room['gives'], 'mass': room['mass'] + hulls.ROOMS[design][1], 'power': room.get('power', 0)}
+            elif kind == 'structure': m = {'hull': hulls.HULLS[design][1], 'mass': hulls.HULLS[design][2]}
+            else: m = dict(f.split('=') for f in r['numbers'].split(';'))
+            if kind == 'cockpit': m['stations'] = m['seats']
             finds, gun = [m.pop('needs')] if 'needs' in m else [], None
             if kind == 'hardpoint':
                 gun = {'tool': m.pop('tool'), **{k: int(m.pop(k)) for k in ('energy', 'cooldown', 'range')}, 'damage': float(m.pop('damage'))}
@@ -728,11 +841,18 @@ def parts():
             if m.get('power'): d['power'] = m['power']
             d['gives'] = {k: m[k] for k in GIVES if m.get(k) and (m[k] != 100 or k not in ('mend', 'spool', 'refill'))}
             if gun: d['gun'] = gun
-            d['cost'] = cost(kind, r['line'], m)
-            if int(r['rank']) > 1: finds.append('rank' + r['rank'])
+            d['cost'] = room.get('cost') or cost(kind, r['line'], m)
+            if room: d['room'] = room['room']
+            if room.get('unlock'): finds.append(room['unlock'])
+            elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])
             if finds: d['unlock'] = '+'.join(finds)
-            if kind in SINGLE: d['limit'] = 1
-            d.update((BY_CLASS[design](i, len(marks), m['class']) if design in BY_CLASS else SHAPES[design](i, len(marks))).json())
+            if kind in SINGLE or kind == 'fitting': d['limit'] = 1
+            shape = BY_CLASS[design](i, len(marks), m['class']) if design in BY_CLASS else SHAPES[design](i, len(marks))
+            wide, long_, join = PLACES.get(r['name'], (1, 2 if kind == 'hardpoint' and m['class'] == 2 and 'turret' not in m else 1, shape.join))
+            if (wide, long_) != (1, 1): grow(shape, (wide, 1, long_), design in REPEATS)
+            if hasattr(shape, 'jets'): burning(shape, long_)
+            shape.join = list(join)
+            d.update(shape.json())
             out.append((id_, d))
     return out
 

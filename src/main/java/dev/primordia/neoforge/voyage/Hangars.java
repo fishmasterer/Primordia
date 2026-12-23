@@ -440,7 +440,7 @@ public final class Hangars {
                 dev.primordia.core.voyage.ship.ShipClass size = dev.primordia.core.voyage.ship.ShipClass.byLetter(msg.text().isEmpty() ? ' ' : msg.text().charAt(0)).orElse(null);
                 if (size == null) return;
                 if (msg.n() > 0) Decks.lay(p, msg.pos(), size);
-                else Decks.show(p, msg.pos(), size);
+                else Decks.show(p, msg.pos(), size, msg.text().endsWith("+"));
                 if (msg.n() > 0) dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.DeckNow(Decks.write(p, msg.pos())));
                 return; // the screen keeps what is being built in it
             }

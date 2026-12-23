@@ -47,6 +47,7 @@ public final class ShipGoals {
         ShipStats now = ShipStats.of(l);
         for (String id : Modules.ids()) {
             ModuleVariant v = Modules.get(id).orElseThrow();
+            if (v.room() != null && v.skin() != null) continue; // a house style: the plain room does the same, and fits where this may not
             ShipLayout with = fitted(l, id, v);
             if (with == null) continue;
             ShipStats then = ShipStats.of(with);

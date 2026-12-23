@@ -10,7 +10,7 @@
   "cost": {"minecraft:ender_pearl": 4, "minecraft:diamond": 2, "minecraft:leather": 4},
   "unlock": "ring2+rank4",
   "limit": 1,
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "join": ["front", "back", "down"],
   "skin": {"hull": "E4D4B8", "trim": "A0603A", "engine": "5C4032", "glow": "FFC070"},
   "boxes": [
     [2, 2, 2.0, 14, 14, 3.65, "engine"],
