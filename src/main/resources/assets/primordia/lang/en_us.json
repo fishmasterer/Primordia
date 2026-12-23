@@ -3947,6 +3947,7 @@
   "primordia.ui.voyage.editor.gives.gun_em": "stuns a system each %1$s s, %2$s blocks",
   "primordia.ui.voyage.editor.gives.shot": "%s energy a shot",
   "primordia.ui.voyage.editor.gives.refill": "shield refill",
+  "primordia.ui.voyage.editor.gives.stations": "crew can work %s of the gunner, operator and engine stations",
   "primordia.ui.voyage.editor.gives.mend": "system repair speed",
   "primordia.ui.voyage.editor.gives.throw": "throws %s mass its whole range",
   "primordia.ui.voyage.editor.gives.spool": "jump charge time",
