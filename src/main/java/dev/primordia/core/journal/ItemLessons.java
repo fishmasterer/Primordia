@@ -77,6 +77,7 @@ public final class ItemLessons {
             Map.entry("claim_post", "cities"),
             Map.entry("signal_post", "travel"),
             Map.entry("waystation", "travel"),
+            Map.entry("survey_flag", "travel"),
             Map.entry("vehicle_workshop", "vehicles"),
             Map.entry("charter", "charters"),
             Map.entry("guard_post", "defence"),

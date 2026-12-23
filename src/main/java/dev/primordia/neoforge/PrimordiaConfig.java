@@ -24,6 +24,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
+    /** Earthworks crews and rival cities pave roads (docs/roads.md). */
+    public static final ModConfigSpec.BooleanValue ROADS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
@@ -99,6 +101,8 @@ public final class PrimordiaConfig {
         RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
                 "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")
                 .define("rivalCityBuilds", true);
+        ROADS = b.comment("Towns' Earthworks crews, and rival cities, pave roads in the world along their trade routes, on natural ground nobody else has claimed.",
+                "Off: nobody paves, and no road, bridge or road outpost is built or mended. Roads already laid stay.").define("roads", true);
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",

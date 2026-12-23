@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "kind=bridge_site": {
+   "model": "primordia:block/road_marker_bridge_site"
+  },
+  "kind=cutting": {
+   "model": "primordia:block/road_marker_cutting"
+  },
+  "kind=tunnel": {
+   "model": "primordia:block/road_marker_tunnel"
+  }
+ }
+}

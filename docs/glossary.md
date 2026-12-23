@@ -339,6 +339,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
+| Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
+| Earthworks | The job-board job (the shovel) whose citizens pave roads | road crew, diggers |
+| Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
+| Survey Flag | The item that moves a stretch of a road to the way you walk | |
+| Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
+| Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 
 ## Messages
 

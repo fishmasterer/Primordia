@@ -114,6 +114,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Cheer.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
         dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -918,6 +919,58 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Earthworks pave a route's line at dawn, deck a stream on the way, and the finished road counts as a Road. */
+    @GameTest(template = "floor", batch = "town_roads", timeoutTicks = 200)
+    public static void earthworksPaveTheRouteLineAndDeckAStream(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        cities.put(withTrait(cities.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER));
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        // A strip of grass with a stream across it, and the route's line along it.
+        for (int x = 0; x < 7; x++) for (int z = 1; z < 6; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), x == 3 ? Blocks.WATER : Blocks.GRASS_BLOCK);
+            for (int y = 1; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        helper.setBlock(new BlockPos(5, 1, 3), Blocks.SHORT_GRASS);
+        BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
+        var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
+                new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        var road = dev.primordia.neoforge.civ.road.Roads.lay(server, helper.getLevel(), town.id(), cityId, line);
+        helper.assertTrue(road.length() == 7 && road.plan().reach() == 7, "Surveyed: 7 columns, a stream the crew can deck: " + road.plan());
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 10));
+        dev.primordia.neoforge.civ.road.Roads.forTestsCrew = 1;
+        try {
+            long had = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, town);
+            long spent = had - towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+            helper.assertTrue(road.progress() == 7 && spent == 4, "One citizen paves it at dawn for 4 materials: " + road.progress() + ", " + spent + " " + road.plan());
+            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, helper.getLevel(), town, road, 100);
+            helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(1, 0, 3));
+            helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(5, 0, 2));
+            helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(6, 0, 4));
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(3, 0, 3));
+            helper.assertBlockPresent(Blocks.OAK_FENCE, new BlockPos(3, 1, 1));
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, 1, 3));
+            helper.assertTrue(road.finished() && dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town)
+                    == dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, "Paved end to end: the route is a Road");
+            helper.assertTrue(dev.primordia.neoforge.civ.road.Roads.ledgerLine(server, town).orElse("").contains("is paved"), "The ledger says so");
+            var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+            helper.assertTrue(view.roads().size() == 1 && view.roads().get(0).paved() == view.roads().get(0).xs().size(), "The Atlas draws it paved");
+        } finally {
+            dev.primordia.neoforge.civ.road.Roads.forTestsCrew = -1;
+        }
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** Robbers stop caravans to other teams' towns too: beat them and the crate reaches that town's Market. */
     @GameTest(template = "floor", batch = "town_robbery_town", timeoutTicks = 200)
     public static void robbersHoldACaravanBoundForAnotherTeamsTown(GameTestHelper helper) {
@@ -964,6 +1017,192 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).forgetTown(a.id());
             towns.remove(b.id());
         }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Holes in a paved road are mended once a day, no crew works a claim that isn't its town's, and a broken ride draws no line. */
+    @GameTest(template = "floor", batch = "town_roads_claims", timeoutTicks = 200)
+    public static void roadCrewsLeaveClaimsAloneAndMendHoles(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        for (int x = 0; x < 7; x++) for (int z = 1; z < 6; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+            for (int y = 1; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
+        var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
+                new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        // The arena is the town's own land here, so a road built by someone else is on another's claim.
+        UUID stranger = UUID.randomUUID();
+        helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), a).map(o -> o.id().equals(town.id())).orElse(false), "The town owns the ground");
+        var theirs = dev.primordia.neoforge.civ.road.Roads.lay(server, level, stranger, cityId, line);
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(theirs, 7);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, java.util.Optional.empty(), theirs, 100);
+        helper.assertTrue(theirs.laid() == 7, "Their road's books go on");
+        for (int x = 0; x < 7; x++) helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(x, 0, 3));
+        dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(stranger);
+        // A city paving toward the town stops at the town's land too.
+        var partner = dev.primordia.neoforge.civ.road.Roads.lay(server, level, cityId, town.id(), line.reversed());
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(partner, 7);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, java.util.Optional.empty(), partner, 100);
+        for (int x = 0; x < 7; x++) helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(x, 0, 3));
+        dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(cityId);
+
+        TownSavedData.get(server).putLedger(town.id(), TownSavedData.get(server).ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 10));
+        long stock = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        var ours = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), cityId, line);
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(ours, 7);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
+        helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(3, 0, 3));
+        helper.setBlock(new BlockPos(3, 0, 3), Blocks.AIR);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 0, 3));
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsNextDay(ours);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
+        helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(3, 0, 3));
+        helper.assertTrue(TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == stock - 1, "Mending it took a material");
+        // A player's planks over the road stay as they are, with nothing filled in under them.
+        helper.setBlock(new BlockPos(3, 0, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.OAK_PLANKS);
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsNextDay(ours);
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, ours, 100);
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 0, 3));
+        dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(town.id());
+
+        // A rise too steep to follow: the marker is put back when broken, and one payment pays for one stop.
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++)
+            helper.setBlock(new BlockPos(x, y, z), y == 0 || y <= 5 && x >= 4 ? Blocks.GRASS_BLOCK : Blocks.AIR);
+        var steep = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), cityId, line);
+        dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(steep, steep.plan().reach());
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, steep, 100);
+        BlockPos marker = dev.primordia.neoforge.civ.road.Roads.forTestsMarker(steep).orElseThrow();
+        var markerBlock = dev.primordia.neoforge.civ.road.RoadBlocks.ROAD_MARKER.get();
+        helper.assertTrue(level.getBlockState(marker).is(markerBlock), "A marker stands");
+        level.setBlockAndUpdate(marker, Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, steep, 100);
+        marker = dev.primordia.neoforge.civ.road.Roads.forTestsMarker(steep).orElseThrow();
+        helper.assertTrue(level.getBlockState(marker).is(markerBlock), "Broken, it is put back");
+        TownSavedData.get(server).putLedger(town.id(), TownSavedData.get(server).ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 200));
+        stock = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        dev.primordia.neoforge.civ.road.Roads.forTestsMarkerUsed(p, marker);
+        long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        dev.primordia.neoforge.civ.road.Roads.forTestsMarkerUsed(p, marker);
+        helper.assertTrue(after < stock && after == TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS),
+                "Paid once: " + stock + ", " + after);
+        helper.assertTrue(!level.getBlockState(marker).is(markerBlock) && steep.plan().reach() == 7, "The marker goes and the crew can cut through");
+        dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(town.id());
+
+        // A ride draws a line; one broken by a jump far off draws none.
+        BlockPos at = p.blockPosition();
+        dev.primordia.neoforge.civ.road.Roads.rideHome(p);
+        dev.primordia.neoforge.civ.road.Roads.rideStep(p);
+        p.moveTo(at.getX() + 0.5 + 40, at.getY(), at.getZ() + 0.5);
+        dev.primordia.neoforge.civ.road.Roads.rideStep(p);
+        p.moveTo(at.getX() + 0.5 + 400, at.getY(), at.getZ() + 0.5);
+        dev.primordia.neoforge.civ.road.Roads.rideStep(p);
+        dev.primordia.neoforge.civ.road.Roads.arrived(p, town, cityId, "Here");
+        helper.assertTrue(dev.primordia.neoforge.civ.road.Roads.line(server, town.id(), cityId).isEmpty(), "A leap is no ride");
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        dev.primordia.neoforge.civ.road.Roads.rideHome(p);
+        dev.primordia.neoforge.civ.road.Roads.rideStep(p);
+        for (int far = 20; far <= 60; far += 20) {
+            p.moveTo(at.getX() + 0.5 + far, at.getY(), at.getZ() + 0.5);
+            dev.primordia.neoforge.civ.road.Roads.rideStep(p);
+        }
+        dev.primordia.neoforge.civ.road.Roads.arrived(p, town, cityId, "Here");
+        helper.assertTrue(dev.primordia.neoforge.civ.road.Roads.line(server, town.id(), cityId).isPresent(), "A ride there is");
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_outposts", timeoutTicks = 200)
+    public static void waystationsGrowAndCaravansWalkTheRoad(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        cities.put(withTrait(cities.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER));
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10)
+                .receive(dev.primordia.core.sim.Resource.MATERIALS, 200));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+            for (int y = 1; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
+        var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
+                new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), cityId, line);
+        BlockPos post = helper.absolutePos(new BlockPos(3, 1, 5));
+        level.setBlockAndUpdate(post, dev.primordia.neoforge.civ.travel.Waystations.WAYSTATION.get().defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, post), "The Waystation stands");
+        var stone = new dev.primordia.neoforge.civ.Spire.Stone(level.dimension().location().toString(), post);
+        var posts = dev.primordia.neoforge.civ.travel.Waystations.Data.get(server);
+        for (int i = 0; i < 20; i++)
+            dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, i % 2 == 0 ? "minecraft:sand" : "minecraft:oak_log", 1000);
+        helper.assertTrue(posts.crates(stone) == 20 && posts.stage(stone) == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP,
+                "20 crates passed: a rest stop (" + posts.crates(stone) + ", " + posts.stage(stone) + ")");
+        dev.primordia.neoforge.civ.road.Outposts.forTestsPass(server);
+        // The test floor is walled with barriers, so only what fits inside it is checked; the rest is left to the barriers.
+        helper.assertTrue(posts.built(stone) == 1 && level.getBlockState(post.offset(3, 0, 1)).is(Blocks.SPRUCE_FENCE)
+                && !level.getBlockState(post.offset(2, 0, -3)).is(Blocks.OAK_FENCE), "Its lean-to is built, and nothing on the road");
+
+        // The day's caravan walks the road in the morning, where the timetable has it: a trader of the town's body.
+        var tribes = TribeSavedData.get(server);
+        var tr = tribes.get(town.id()).orElseThrow();
+        tribes.put(tr.withCopy(new ChiefCopy(dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(), Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED)));
+        long was = level.getDayTime();
+        level.setDayTime(was - Math.floorMod(was, 24000L) + 3000);
+        try {
+            dev.primordia.neoforge.civ.road.RoadCaravans.forTestsTick(server);
+            var shown = dev.primordia.neoforge.civ.road.RoadCaravans.forTestsShown(town.id(), cityId);
+            helper.assertTrue(shown.isPresent() && dev.primordia.neoforge.civ.road.RoadCaravans.isCaravanOf(shown.get(), town.id()),
+                    "A member nearby sees the town's caravan on the road");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.forTestsFoe(server, town, shown.get()), "Robbers would go for the cart");
+            level.setDayTime(was - Math.floorMod(was, 24000L) + 13000);
+            dev.primordia.neoforge.civ.road.RoadCaravans.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.road.RoadCaravans.forTestsShown(town.id(), cityId).isEmpty() && shown.get().isRemoved(), "Gone by dusk");
+        } finally {
+            level.setDayTime(was);
+        }
+
+        // 60 crates and 40 materials: an outpost, whose Signal Post joins the town's network.
+        for (int i = 0; i < 40; i++)
+            dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, i % 2 == 0 ? "minecraft:sand" : "minecraft:oak_log", 1000);
+        long m = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsRaise(p, post)
+                && posts.stage(stone) == dev.primordia.core.civ.road.WaystationRules.Stage.OUTPOST
+                && towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == m - 40, "Raised to an outpost for 40 materials");
+        dev.primordia.neoforge.civ.road.Outposts.forTestsPass(server);
+        helper.assertTrue(posts.built(stone) == 2, "Its palisade, tower and stall are built");
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.network(server, town).stream()
+                .anyMatch(sp -> sp.land().equals(dev.primordia.neoforge.civ.road.Outposts.land(stone))), "Its Signal Post links to the town's");
+        helper.assertTrue(dev.primordia.neoforge.civ.road.RoadCaravans.rest(server, town.id(), cityId) >= 0, "Caravans rest here");
+
+        dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).remove(dev.primordia.neoforge.civ.road.Outposts.land(stone));
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) for (int y = 0; y <= 6; y++) {
+            BlockPos at = post.offset(x, y, z);
+            var st = level.getBlockState(at);
+            if (st.is(Blocks.CAMPFIRE) || st.is(Blocks.RED_BED) || st.is(Blocks.SPRUCE_FENCE) || st.is(Blocks.SPRUCE_SLAB) || st.is(Blocks.OAK_FENCE)
+                    || st.is(Blocks.COBBLESTONE) || st.is(Blocks.SPRUCE_LOG) || st.is(Blocks.SPRUCE_PLANKS) || st.is(Blocks.LADDER) || st.is(Blocks.BARREL)
+                    || st.is(Blocks.RED_WOOL) || st.is(dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get()))
+                level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        }
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -1020,11 +1259,11 @@ public final class TownGameTests {
             helper.assertTrue(after > before && dev.primordia.neoforge.civ.rival.TradeRoutes.doneToday(server, cityId, town.id()) == 1, "The crate got through: " + before + " -> " + after);
 
             // Waystations every 200 blocks along the road guard it: no more robbery, and each costs 20 materials.
-            double length = dev.primordia.neoforge.civ.travel.Waystations.length(town, city);
+            double length = dev.primordia.neoforge.civ.travel.Waystations.length(server, town, city);
             for (double at = 250; dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isPresent() && at < length + 200; at += 200) {
                 towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 20));
                 long m = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
-                helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, dev.primordia.neoforge.civ.travel.Waystations.point(town, city, at)), "Placed");
+                helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, dev.primordia.neoforge.civ.travel.Waystations.point(server, town, city, at)), "Placed");
                 helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == m - 20, "Paid for");
             }
             helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isEmpty(), "Guarded end to end");

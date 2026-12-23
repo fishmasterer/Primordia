@@ -72,6 +72,9 @@ public final class JobCatalogue {
         // Senses, speed, wings.
         put(m, new JobDef(SCOUT, JobDef.TRIBE, "minecraft:spyglass", JobDef.ALWAYS, Roles.IDLE, 9,
                 new RoleSkills.Weights(0.1, Map.of("perception", 0.35, "speed", 0.3, "wings", 0.25)), List.of(Tasks.SCOUT)));
+        // Size and attack (breaking ground), arms.
+        put(m, new JobDef(Roles.EARTHWORKS, JobDef.TRIBE, "minecraft:iron_shovel", JobDef.TOWN, Roles.IDLE, 10,
+                new RoleSkills.Weights(0.1, Map.of("size", 0.35, "attack", 0.2, "arms", 0.25)), List.of(Tasks.PAVE)));
         BUILTIN = java.util.Collections.unmodifiableMap(m);
     }
 
