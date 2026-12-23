@@ -52,7 +52,7 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Server → client: the exposure meter, 0 to 1, and the hazard filling it ("" when nothing is). */
+    /** Server → client: the exposure meter, 0 to 1, and the hazard filling it ("" once it is empty and you are out of its reach). */
     public record Exposure(float meter, String hazard) implements CustomPacketPayload {
         public static final Type<Exposure> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "exposure"));
         public static final StreamCodec<ByteBuf, Exposure> STREAM_CODEC = StreamCodec.composite(

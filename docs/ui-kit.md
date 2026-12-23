@@ -147,6 +147,10 @@ and `_plate`.
 - Right of the hotbar: stance medallion (V) then the ability or display slots (moves right for the offhand slot or
   the hotbar attack indicator).
 - Beside the hunger bar: diet icon (survival only).
+- Over the hunger bar, only while a planet's hazard is reaching you or wearing off (`client/HazardHud.java`): ten marks of
+  what it takes from your body (breath, water, inner fire, shell, sight), how it feels for a moment beside them, and from
+  halfway the seconds left. The hazard also closes in from the edge of the screen (`hazardEdges` in the client config).
+  The rules are in `core/voyage/HazardSense.java`, the art in `tools/art/make_hazards.py`.
 - Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.
 
 ## Vanilla menus (and other mods' menus)

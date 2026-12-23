@@ -248,7 +248,7 @@ public final class Voyage {
         r.playToClient(dev.primordia.neoforge.worldgen.PlanetAir.TYPE, dev.primordia.neoforge.worldgen.PlanetAir.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkies.arrive(msg)));
         r.playToClient(VoyagePayloads.Exposure.TYPE, VoyagePayloads.Exposure.STREAM_CODEC,
-                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.exposure(msg)));
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.HazardHud.exposure(msg)));
         r.playToClient(VoyagePayloads.KilnScene.TYPE, VoyagePayloads.KilnScene.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kilnScene(msg)));
         r.playToClient(VoyagePayloads.PlanetPages.TYPE, VoyagePayloads.PlanetPages.STREAM_CODEC,
