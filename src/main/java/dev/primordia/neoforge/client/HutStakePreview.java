@@ -148,10 +148,11 @@ public final class HutStakePreview {
         if (!ok) return;
         var placed = plan.placed();
         double y = (bp.map(Blueprint::sizeY).orElse(3)) + 0.5;
-        String district = dev.primordia.core.civ.TownEffects.districtFor(placed, plot.get().quarter(), kind).displayName + " district"
-                + (site.ward() ? ", fills the ward" : "");
-        label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
-        for (var link : dev.primordia.core.civ.TownEffects.links(placed, site.plot(), kind, plan.rings())) {
+        String district = dev.primordia.core.civ.TownEffects.districtFor(placed, plot.get().quarter(), kind).map(d -> d.displayName + " district"
+                + (site.ward() ? ", fills the ward" : "")).orElse("");
+        if (!district.isEmpty()) label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
+        var stands = site.ward() ? site.plot().ward().orElse(List.of(site.plot())) : List.of(site.plot());
+        for (var link : dev.primordia.core.civ.TownEffects.links(placed, stands, kind, plan.rings())) {
             y -= 0.3;
             List<String> gives = new java.util.ArrayList<>();
             if (link.cheer() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.mood", signed(link.cheer())));

@@ -20,8 +20,9 @@ import java.util.List;
  *
  * @param moneyScale what one unit of a price in the notes the stage is built from is worth in our money
  * @param bars       winning a city: its price and what it thinks of an offer
+ * @param dealings   what a town and a rival city's chief may agree on, short of winning it
  */
-public record CivTuning(double moneyScale, Bars bars) {
+public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
     /** The file, in {@code data/primordia}. */
     public static final String FILE = "civ_tuning.json";
 
@@ -45,6 +46,40 @@ public record CivTuning(double moneyScale, Bars bars) {
                 throw new IllegalArgumentException("a price must be above 0, and its roll run from low to high");
             if (offers.isEmpty() || offers.size() > MAX_OFFERS) throw new IllegalArgumentException("1 to " + MAX_OFFERS + " offers");
             for (double o : offers) if (!(o > 0)) throw new IllegalArgumentException("every offer is above 0");
+        }
+    }
+
+    /**
+     * Sums are before {@code moneyScale}.
+     *
+     * @param gifts           the gifts a member may give, smallest first
+     * @param giftPerPoint    how much of a gift is worth one point of relation
+     * @param treatyGiftShare a city already under treaty takes a gift for one part in this many
+     * @param wordSteps       steps of opinion a kind word gains, and a hard one costs
+     * @param pactPays        what a city pays the town that stands with it against another
+     * @param pactBreak       what a town pays to break that pact
+     * @param pactFrom        the relation from which a city may agree to one
+     * @param pactSure        the relation from which it is as likely to as it gets
+     * @param pactMost        how likely that is, 0 to 1
+     * @param tributePerLevel what a city asks to raid another, and demands of a weaker town, for each of its levels
+     * @param hireFrom        the relation a city wants before it can be paid to raid
+     * @param raidReach       how far from it a city goes to raid for a pact or for pay, in blocks
+     * @param demandDays      days with a leader or steward on before a demand left unanswered counts as refused
+     * @param refuseSteps     steps of opinion a refusal costs
+     * @param spareDays       online days a city that was paid leaves the town be
+     * @param pauseDays       online days without decay while the town stops its own trade
+     */
+    public record Dealings(List<Double> gifts, double giftPerPoint, int treatyGiftShare, int wordSteps, double pactPays, double pactBreak,
+                           int pactFrom, int pactSure, double pactMost, double tributePerLevel, int hireFrom, int raidReach,
+                           int demandDays, int refuseSteps, int spareDays, int pauseDays) {
+        public Dealings {
+            gifts = List.copyOf(gifts);
+            if (gifts.isEmpty() || gifts.size() > MAX_OFFERS) throw new IllegalArgumentException("1 to " + MAX_OFFERS + " gifts");
+            for (double g : gifts) if (!(g > 0)) throw new IllegalArgumentException("every gift is above 0");
+            if (!(giftPerPoint > 0) || treatyGiftShare < 1) throw new IllegalArgumentException("gift_per_point is above 0 and treaty_gift_share at least 1");
+            if (pactPays < 0 || pactBreak < 0 || !(tributePerLevel > 0)) throw new IllegalArgumentException("a sum can't be below 0, and tribute_per_level is above 0");
+            if (pactSure <= pactFrom || pactMost < 0 || pactMost > 1) throw new IllegalArgumentException("pact_sure is above pact_from, and pact_most from 0 to 1");
+            if (demandDays < 1 || spareDays < 0 || pauseDays < 0) throw new IllegalArgumentException("days can't be below 0, and demand_days is at least 1");
         }
     }
 
@@ -91,7 +126,31 @@ public record CivTuning(double moneyScale, Bars bars) {
                     b.has("insult_steps") ? b.get("insult_steps").getAsInt() : bars.insult(),
                     b.has("generous_steps") ? b.get("generous_steps").getAsInt() : bars.generous());
         }
-        return new CivTuning(scale, bars);
+        Dealings dealings = otherwise == null ? null : otherwise.dealings();
+        if (o.has("dealings")) dealings = readDealings(o.getAsJsonObject("dealings"), dealings);
+        return new CivTuning(scale, bars, dealings);
+    }
+
+    private static Dealings readDealings(JsonObject d, Dealings was) {
+        List<Double> gifts = new ArrayList<>();
+        if (d.has("gifts")) for (JsonElement e : d.getAsJsonArray("gifts")) gifts.add(e.getAsDouble());
+        else gifts.addAll(was.gifts());
+        return new Dealings(gifts,
+                d.has("gift_per_point") ? d.get("gift_per_point").getAsDouble() : was.giftPerPoint(),
+                d.has("treaty_gift_share") ? d.get("treaty_gift_share").getAsInt() : was.treatyGiftShare(),
+                d.has("word_steps") ? d.get("word_steps").getAsInt() : was.wordSteps(),
+                d.has("pact_pays") ? d.get("pact_pays").getAsDouble() : was.pactPays(),
+                d.has("pact_break") ? d.get("pact_break").getAsDouble() : was.pactBreak(),
+                d.has("pact_from") ? d.get("pact_from").getAsInt() : was.pactFrom(),
+                d.has("pact_sure") ? d.get("pact_sure").getAsInt() : was.pactSure(),
+                d.has("pact_most") ? d.get("pact_most").getAsDouble() : was.pactMost(),
+                d.has("tribute_per_level") ? d.get("tribute_per_level").getAsDouble() : was.tributePerLevel(),
+                d.has("hire_from") ? d.get("hire_from").getAsInt() : was.hireFrom(),
+                d.has("raid_reach") ? d.get("raid_reach").getAsInt() : was.raidReach(),
+                d.has("demand_days") ? d.get("demand_days").getAsInt() : was.demandDays(),
+                d.has("refuse_steps") ? d.get("refuse_steps").getAsInt() : was.refuseSteps(),
+                d.has("spare_days") ? d.get("spare_days").getAsInt() : was.spareDays(),
+                d.has("pause_days") ? d.get("pause_days").getAsInt() : was.pauseDays());
     }
 
     private static CivTuning bundled() {

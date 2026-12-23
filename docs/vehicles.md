@@ -66,3 +66,13 @@ is looks. Riders sit on the seat parts, and the front bench drives (`FrameStats.
 `ShipClient.ShipRenderer`, at half the size, and its wheels, oars, arms and rudders move by the ship's channels
 (`ShipAnim`): SPEED for what rolls, DRIFT for a stroke or a step, SPOOL for a catapult's arm, a ram and a tower's ramp, TURN
 for rudders, AIM for a bolt thrower.
+
+## Walking on one
+
+A vehicle with 4 or more Deck parts (`VehicleTuning.WALK_DECKS`; any part whose file says `"deck": true`) is solid to
+players on foot, and carries them while someone else drives. It works as on a ship: `FrameStats.solid` gives the boxes, a
+block to a cell and without the soft parts, `HullWalk` does the steps, and the walker's own game does the walking
+(`OnHull`, for any entity that is `Decked`). The server only lets them be off the ground (`VehicleEntity.holdWalkers`).
+
+Walkers are no crew and take no seat. The vehicle still moves as its one box: where a deck meets the land, the land takes
+the walker off. One that is knocked out holds nobody. Citizens, creatures and items are not carried.

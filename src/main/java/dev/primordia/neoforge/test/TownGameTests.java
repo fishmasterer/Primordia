@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownFounding;
@@ -13,6 +14,7 @@ import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.civ.TownHallBlock;
@@ -1529,6 +1531,164 @@ public final class TownGameTests {
         towns.tickOnlineDay(town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).isPresent(), "A new one tomorrow");
         data.setShown(cityId, 0, 0);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Two cities of a town's ring, met, near each other and with nothing of their own to do: the first strong, the second weak. */
+    private static List<UUID> dealers(GameTestHelper helper, Town town) {
+        var server = helper.getLevel().getServer();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        BlockPos h = helper.absolutePos(HALL);
+        for (int i = 0; i < atlas.size(); i++) {
+            var c = withTrait(data.get(atlas.get(i)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+            c = c.grown(c.level(), i == 0 ? 80 : 12, c.buildings(), dev.primordia.core.sim.Stockpile.EMPTY.add(dev.primordia.core.sim.Resource.WEALTH, 100));
+            data.put(i < 2 ? c.at(h.getX() + 300 + 300 * i, h.getY(), h.getZ()) : c);
+            data.put(data.standing(atlas.get(i), town.id(), 0).metNow());
+        }
+        return atlas;
+    }
+
+    /** Gifts, words, a pact, a paid raid and stopping trade, each at the chief of a rival city (exact Civilization, step 3). */
+    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    public static void aChiefDealsWithATown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        List<UUID> atlas = dealers(helper, town);
+        var strong = data.get(atlas.get(0)).orElseThrow();
+        var weak = data.get(atlas.get(1)).orElseThrow();
+        java.util.function.ToIntFunction<dev.primordia.core.civ.rival.RivalCity> relation = c -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, town);
+
+        // A gift comes from the giver's purse, once a day.
+        int gift = CityDealings.gifts().get(2), start = relation.applyAsInt(strong);
+        helper.assertTrue(Dealings.gift(p, strong, town, 2).isEmpty() && relation.applyAsInt(strong) == start, "No money, no gift");
+        dev.primordia.neoforge.money.Money.earn(p, gift * 2, "test");
+        helper.assertTrue(Dealings.gift(p, strong, town, 2).isPresent() && dev.primordia.neoforge.money.Money.balance(p) == gift && relation.applyAsInt(strong) == start + 40, "The large gift: +40");
+        helper.assertTrue(Dealings.gift(p, strong, town, 0).isEmpty() && dev.primordia.neoforge.money.Money.balance(p) == gift, "One gift a day");
+        // By the buttons on the chief's own screen, while it stands near.
+        var stand = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(stand); // tagged once it stands: city folk nobody placed are sent away as they join
+        stand.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, strong.id());
+        stand.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "chief");
+        for (String page : List.of(dev.primordia.neoforge.civ.rival.CityTalk.GIFT, dev.primordia.neoforge.civ.rival.CityTalk.PACT, dev.primordia.neoforge.civ.rival.CityTalk.HIRE,
+                dev.primordia.neoforge.civ.rival.CityTalk.BACK, dev.primordia.neoforge.civ.rival.CityTalk.ROUTE)) dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), page);
+        helper.assertTrue(relation.applyAsInt(strong) == start + 40 && dev.primordia.neoforge.money.Money.balance(p) == gift, "Looking through its pages does nothing");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), dev.primordia.neoforge.civ.rival.CityTalk.KIND);
+        stand.discard();
+        helper.assertTrue(relation.applyAsInt(strong) == start + 50, "A kind word: +10");
+        helper.assertTrue(Dealings.word(p, strong, town, false).isEmpty(), "One word a day");
+
+        // A pact: asked until the day it agrees. It pays the fund, a treaty stands, and the other city takes it as war.
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, strong.id(), town.id(), 100, "test");
+        int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        boolean agreed = false;
+        for (int i = 0; i < 20 && !agreed; i++) {
+            agreed = Dealings.askPact(p, strong, town, weak.id()).filter(r -> r == dev.primordia.core.civ.rival.ChiefTalk.Reply.PACT).isPresent();
+            if (agreed) break;
+            helper.assertTrue(Dealings.askPact(p, strong, town, weak.id()).isEmpty(), "One answer a day");
+            towns.tickOnlineDay(town.id());
+        }
+        helper.assertTrue(agreed && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + CityDealings.pactPays(), "It agrees and pays its share");
+        helper.assertTrue(data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).filter(o -> o.id().equals(weak.id())).isPresent(), "A pact against the weak city");
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.faction.Side.city(weak.id())).meter() <= -40, "which counts it as our war");
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, data.get(strong.id()).orElseThrow(), today), "At war, it acts");
+        helper.assertTrue(data.get(weak.id()).orElseThrow().amount(W) == 80, "and raids the weak city: " + data.get(weak.id()).orElseThrow().amount(W));
+
+        // Breaking it costs money and 50 relation.
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), CityDealings.breakCost(), "test");
+        fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        int before = relation.applyAsInt(strong);
+        helper.assertTrue(Dealings.breakPact(p, strong, town).isPresent() && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund - CityDealings.breakCost(), "Breaking it is paid for");
+        helper.assertTrue(relation.applyAsInt(strong) <= before - 50 + 10 && !data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).isEmpty(), "and remembered");
+
+        // A paid raid goes at dawn; one that can't gives the money back.
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, strong.id(), town.id(), 100, "test");
+        int price = CityDealings.tribute(strong.level());
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), price * 2, "test");
+        fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        helper.assertTrue(Dealings.hire(p, strong, town, weak.id()).isPresent() && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund - price, "The raid is paid for");
+        helper.assertTrue(Dealings.hire(p, strong, town, weak.id()).isEmpty(), "Once at a time");
+        Dealings.forTestsHiredRaids(server);
+        helper.assertTrue(data.get(weak.id()).orElseThrow().amount(W) == 64, "A fifth of its stores go: " + data.get(weak.id()).orElseThrow().amount(W));
+        helper.assertTrue(Dealings.hire(p, strong, town, weak.id()).isPresent(), "Paid again");
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, weak.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 100);
+        Dealings.forTestsHiredRaids(server);
+        helper.assertTrue(data.get(weak.id()).orElseThrow().amount(W) == 64 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund - price, "A city a town holds is never raided for pay: the money comes back");
+
+        // Trade stopped: crews stay home and nothing robs them; started again, they go.
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 50));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, strong.id()) && Dealings.trade(p, strong, town, true).isPresent() && Dealings.paused(server, strong.id(), town.id()), "Trade stops");
+        helper.assertTrue(Dealings.trade(p, strong, town, true).isEmpty() && Dealings.trade(p, strong, town, false).isPresent() && !Dealings.paused(server, strong.id(), town.id()), "and starts again");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A hostile, stronger city demands tribute; the last cities surrender, but for one another town stands by. */
+    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    public static void tributeIsDemandedAndTheLastCitiesSurrender(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        List<UUID> atlas = dealers(helper, town);
+        var strong = data.get(atlas.get(0)).orElseThrow();
+        java.util.function.IntSupplier relation = () -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, strong, town);
+
+        Dealings.dawn(server, town, true);
+        helper.assertTrue(Dealings.demand(server, town.id()).isEmpty(), "Nobody hostile, no demand");
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, strong.id(), town.id(), -70, "test");
+        Dealings.dawn(server, town, false);
+        helper.assertTrue(Dealings.demand(server, town.id()).isEmpty(), "None with raids off");
+        Dealings.dawn(server, town, true);
+        helper.assertTrue(Dealings.demand(server, town.id()).filter(c -> c.id().equals(strong.id())).isPresent(), "The strong city demands tribute");
+        helper.assertTrue(Dealings.payTribute(p, strong, town).isEmpty(), "It takes money to pay");
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), CityDealings.tribute(strong.level()), "test");
+        helper.assertTrue(Dealings.payTribute(p, strong, town).isPresent() && dev.primordia.neoforge.money.Money.fund(server, town.id()) == 0 && Dealings.truce(server, strong.id(), town.id()), "Paid, it leaves the town be");
+        Dealings.dawn(server, town, true);
+        helper.assertTrue(Dealings.demand(server, town.id()).isEmpty(), "and asks for nothing");
+        for (int i = 0; i < 3; i++) towns.tickOnlineDay(town.id());
+        helper.assertTrue(!Dealings.truce(server, strong.id(), town.id()), "for three days");
+        Dealings.dawn(server, town, true);
+        int was = relation.getAsInt();
+        for (int i = 0; i < CityDealings.demandDays(); i++) {
+            helper.assertTrue(Dealings.demand(server, town.id()).isPresent(), "It waits for its answer on day " + i);
+            Dealings.dawn(server, town, true);
+        }
+        helper.assertTrue(Dealings.demand(server, town.id()).isEmpty() && relation.getAsInt() == Math.max(-100, was - 10), "No answer is a no: " + was + " to " + relation.getAsInt());
+        Dealings.dawn(server, town, true);
+        helper.assertTrue(Dealings.demand(server, town.id()).isEmpty(), "It asked once");
+
+        // Surrender: three quarters held, most of them by influence.
+        List<UUID> ring = new java.util.ArrayList<>(atlas);
+        ring.removeIf(id -> dev.primordia.neoforge.civ.rival.FreeCities.is(server, id));
+        int need = (int) Math.ceil(ring.size() * 0.75);
+        helper.assertTrue(ring.size() - need >= 1, "Some cities are left over: " + ring.size());
+        for (int i = 0; i < need; i++) dev.primordia.neoforge.civ.rival.RivalCities.join(server, ring.get(i), town.id(),
+                i == 0 ? dev.primordia.core.civ.rival.HeldKind.PARTNER : dev.primordia.core.civ.rival.HeldKind.KINDRED, 100);
+        UUID last = ring.get(ring.size() - 1), friend = UUID.randomUUID();
+        data.put(data.standing(last, friend, 0).withTreaty(true));
+        for (int i = 0; i < 4; i++) {
+            towns.tickOnlineDay(town.id());
+            dev.primordia.neoforge.civ.rival.RivalCities.forTestsMopUp(server, town);
+        }
+        helper.assertTrue(!data.standing(last, town.id(), 0).holds(), "A city another town stands by doesn't surrender");
+        data.put(data.standing(last, friend, 0).withTreaty(false));
+        dev.primordia.neoforge.civ.rival.RivalCities.forTestsMopUp(server, town);
+        var s = data.standing(last, town.id(), 0);
+        helper.assertTrue(s.held().filter(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.JOINED).isPresent(), "Alone, it does");
+        helper.assertTrue(Dealings.mark(s) == dev.primordia.core.civ.SpireRules.Mark.LANTERN, "under the banner of the route used most");
+        data.forgetTown(friend);
         cleanUp(helper, tribe);
         helper.succeed();
     }

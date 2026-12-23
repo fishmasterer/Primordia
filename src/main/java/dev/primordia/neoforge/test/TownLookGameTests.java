@@ -63,7 +63,7 @@ public final class TownLookGameTests {
     private TownLookGameTests() {}
 
     /** A town on flat grass well off the test grid, with its people, and its leader standing by its Hall. */
-    private record Place(ServerPlayer leader, Tribe tribe, Town town, BlockPos hall, ServerLevel level) {
+    record Place(ServerPlayer leader, Tribe tribe, Town town, BlockPos hall, ServerLevel level) {
         MinecraftServer server() { return leader.server; }
 
         /** Its record as it is now, at a level. */
@@ -91,7 +91,7 @@ public final class TownLookGameTests {
             }
     }
 
-    private static Place place(GameTestHelper helper, int offset) {
+    static Place place(GameTestHelper helper, int offset) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);
@@ -118,7 +118,7 @@ public final class TownLookGameTests {
         return out;
     }
 
-    private static void done(GameTestHelper helper, Place at) {
+    static void done(GameTestHelper helper, Place at) {
         for (var b : TownSavedData.get(at.server()).buildings(at.town.id())) WorkData.get(at.server()).board().get(b.order()).ifPresent(WorkOrder::retire);
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();

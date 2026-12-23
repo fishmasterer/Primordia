@@ -109,6 +109,7 @@ public final class TradeRoutes {
             out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
+        if (Dealings.paused(server, c.id(), town.id())) out.add("Stopped: your leader or a steward can start it again with its chief.");
         TradeRoute.Grade g = grade(server, c.id(), town);
         out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id())) + ".");
         if (g != TradeRoute.Grade.RAIL)
@@ -196,6 +197,7 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.STREAK, streakItem == code ? streak + 1 : 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
+        Dealings.put(server, cityId, town.id(), dev.primordia.core.civ.rival.CityDealings.PAUSE_USED, 0);
         if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
         dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c.get()); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
@@ -206,6 +208,10 @@ public final class TradeRoutes {
     static void handOver(ServerPlayer p, RivalCity c, ItemStack held) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) return;
+        if (Dealings.paused(p.server, c.id(), t.get().id())) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.is_stopped", c.name());
+            return;
+        }
         String item = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         if (held.getCount() < TradeRoute.CRATE) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.delivery_crate_one_item", TradeRoute.CRATE);
@@ -246,7 +252,7 @@ public final class TradeRoutes {
         if (stores.isEmpty()) return 0; // no finished Market with a chest: no crews
         int made = 0;
         for (UUID cityId : data.atlas(town.id())) {
-            if (!isOpen(server, cityId, town.id()) || Robbery.holds(server, town.id(), cityId)) continue;
+            if (!isOpen(server, cityId, town.id()) || Dealings.paused(server, cityId, town.id()) || Robbery.holds(server, town.id(), cityId)) continue;
             Optional<RivalCity> c = data.get(cityId);
             if (c.isEmpty()) continue;
             // A cargo vehicle that knows this road, parked at the Market: its hold goes first and it carries more (caravan-design.md).

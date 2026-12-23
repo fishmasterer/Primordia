@@ -73,7 +73,7 @@ public final class AtlasView {
         int dx = c.x() - hx, dz = c.z() - hz;
         out.add((int) Math.round(Math.hypot(dx, dz)) + " blocks " + direction(dx, dz) + " of your Hall");
         int relation = RivalCityRules.relation(meter, standing);
-        out.add("Relation " + signed(relation) + (relation <= RivalCityRules.HOSTILE ? " (hostile)" : relation >= RivalCityRules.TREATY ? " (a treaty is offered)" : ""));
+        out.add("Relation " + signed(relation) + (relation <= RivalCityRules.HOSTILE ? " (hostile)" : relation >= RivalCityRules.TREATY ? " (it won't raid you)" : ""));
         for (RivalCityRules.Modifier m : standing) out.add("  " + signed(m.amount()) + " " + m.text());
         if (meter != 0) out.add("  " + signed(meter) + " gifts, deliveries and deeds (fades 1 a day)");
         Cap cap = loyaltyCap(relation, heldByAnother);

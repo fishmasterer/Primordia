@@ -146,6 +146,10 @@ public final class JournalScenes {
                     step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)),
                     step("Festivals.", "Invite it, then host at your Temple.", you(Spot.LEFT), item("minecraft:lectern", Spot.MID), wild(Spot.RIGHT)),
                     step("Force.", "Plant a War Banner by its gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:iron_sword", Spot.ABOVE_MID)))),
+            new Scene("dealings", List.of(
+                    step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
+                    step("Stand together.", "It goes to war beside you.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),

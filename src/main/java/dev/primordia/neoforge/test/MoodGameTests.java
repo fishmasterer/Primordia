@@ -14,6 +14,7 @@ import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Moods;
+import dev.primordia.neoforge.civ.TownBuildings;
 import dev.primordia.neoforge.civ.TownChests;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
@@ -29,6 +30,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -165,6 +167,51 @@ public final class MoodGameTests {
         level.setDayTime(was);
         TownGameTests.cleanUp(helper, tribe);
         helper.succeed();
+    }
+
+    /** A Fountain is paid for, built with its water in, and counts once in the mood; a Works takes idle citizens on. */
+    @GameTest(template = "floor", batch = "town_civic_objects", timeoutTicks = 200)
+    public static void aFountainPleasesAndAWorksGivesJobs(GameTestHelper helper) {
+        TownLookGameTests.Place at = TownLookGameTests.place(helper, 11400); // clean ground, away from the other tests' walls
+        at.people(6);
+        ServerPlayer p = at.leader();
+        Town town = at.town();
+        ServerLevel level = at.level();
+        var server = p.server;
+        TownSavedData data = TownSavedData.get(server);
+        for (var k : dev.primordia.core.civ.TownBuilding.values())
+            helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(k.blueprint()).isPresent(), "A blueprint for the " + k.displayName);
+
+        data.putLedger(town.id(), data.ledger(town.id()).receive(Resource.MATERIALS, 100));
+        long before = data.ledger(town.id()).amount(Resource.MATERIALS);
+        BlockPos plot = at.hall().offset(14, 0, 7);
+        var order = TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.FOUNTAIN, plot).orElseThrow();
+        helper.assertTrue(before - data.ledger(town.id()).amount(Resource.MATERIALS) == dev.primordia.core.civ.TownBuilding.FOUNTAIN.materials, "It is paid from the stockpile");
+        helper.assertTrue(row(server, town, TownMood.Source.CIVIC).have() == 0, "It pleases nobody before it stands");
+        var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(level, bp, new BlockPos(order.x(), order.y(), order.z()), order.turns());
+        int water = 0;
+        for (var c : dev.primordia.neoforge.work.Building.steps(bp, order.turns()))
+            if (c.id().equals("minecraft:water") && level.getFluidState(dev.primordia.neoforge.work.Building.posOf(order, c)).isSource()) water++;
+        helper.assertTrue(water == 8, "Its basin holds water: " + water);
+        data.putBuilding(town.id(), data.buildings(town.id()).get(0).finished());
+        helper.assertTrue(row(server, town, TownMood.Source.CIVIC).have() == 1, "It counts once it stands");
+        TownMood.Civic round = Moods.scan(server, town, TownMood.Civic.NONE);
+        data.removeBuilding(town.id(), order.id());
+        helper.assertTrue(Moods.scan(server, town, TownMood.Civic.NONE).all() > round.all(), "Its own lamp and stonework weren't counted beside it");
+
+        int idle = row(server, town, TownMood.Source.WORK).have();
+        data.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKS,
+                dev.primordia.core.civ.CityPlan.plots(2).get(0), java.util.UUID.randomUUID(), true));
+        helper.assertTrue(idle > 0 && row(server, town, TownMood.Source.WORK).have() == Math.max(0, idle - 5), "A Works gives five a job: " + idle);
+        for (var b : data.buildings(town.id())) data.removeBuilding(town.id(), b.order());
+        dev.primordia.neoforge.work.Building.takeDown(level, order);
+        order.retire();
+        TownLookGameTests.done(helper, at);
+    }
+
+    private static TownMood.Row row(net.minecraft.server.MinecraftServer server, Town town, TownMood.Source s) {
+        return Moods.rows(server, town).stream().filter(r -> r.source() == s).findFirst().orElseThrow();
     }
 
     /** Nobody of the town is on: its mood doesn't move. */

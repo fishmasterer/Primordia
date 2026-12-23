@@ -34,6 +34,11 @@ public final class SpireRules {
         };
     }
 
+    /** The mark of a city that surrendered: the route its town had used most, if it had used any ({@code CityDealings.mostUsed}). */
+    public static Mark mark(HeldKind kind, java.util.Optional<dev.primordia.core.civ.rival.Bar> surrenderedTo) {
+        return kind == HeldKind.JOINED && surrenderedTo.isPresent() ? mark(surrenderedTo.get().wins) : mark(kind);
+    }
+
     /**
      * The count on a Spire: the Atlas size, the town's own banners, the allied ones (before the half floor), and the
      * cities other towns hold. Those are excused from the need, no more of them than the town's own banners, so
