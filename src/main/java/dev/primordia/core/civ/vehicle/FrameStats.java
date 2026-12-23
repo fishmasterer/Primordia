@@ -204,6 +204,15 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return new Box(Math.clamp(x1 - x0 + 1 - 0.8, LEAST_WIDE, MOST_WIDE), domain(l) == Domain.SEA ? tall - 0.3 : tall);
     }
 
+    /**
+     * What someone on foot walks on and into, in blocks from the middle of its floor: nothing on one with fewer than
+     * {@link VehicleTuning#WALK_DECKS} Deck parts, and never sails, bags, banners and the like.
+     */
+    public static List<double[]> solid(ShipLayout l) {
+        if (l.modules().stream().filter(p -> VehicleParts.spec(p).map(VehiclePartSpec::deck).orElse(false)).count() < VehicleTuning.WALK_DECKS) return List.of();
+        return dev.primordia.core.voyage.ship.HullWalk.boxes(l, 1, p -> VehicleParts.spec(p).map(s -> !s.soft()).orElse(false));
+    }
+
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
     public static boolean taps(ShipLayout l) {
         return any(specs(l), Group.HARVEST);
