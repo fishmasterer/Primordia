@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Ladder",
+  "description": "Rungs up a side. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:stick": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3, 0, 0.4, 4.4, 16, 2, "wood"],
+    [11.6, 0, 0.4, 13, 16, 2, "wood"],
+    [4.4, 2, 0.8, 11.6, 3.2, 1.8, "wood"],
+    [4.4, 6, 0.8, 11.6, 7.2, 1.8, "wood"],
+    [4.4, 10, 0.8, 11.6, 11.2, 1.8, "wood"],
+    [4.4, 14, 0.8, 11.6, 15.2, 1.8, "wood"]
+  ]
+}

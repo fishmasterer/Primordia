@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Stacked chests",
+  "description": "Adds 12 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 4,
+  "cost": {"minecraft:chest": 3, "minecraft:iron_ingot": 1},
+  "join": ["down", "up"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 12, "power": 4, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [1, 0, 2, 15, 4.96, 14, "hull"],
+    [0.7, 4.96, 1.7, 15.3, 8, 14.3, "hull"],
+    [7.0, 3.2, 14, 9.0, 6.0, 14.9, "engine"],
+    [2.5, 0, 1.5, 4, 8.2, 14.5, "engine"],
+    [12, 0, 1.5, 13.5, 8.2, 14.5, "engine"],
+    [3, 8, 4, 13, 11.72, 12, "hull"],
+    [2.7, 11.72, 3.7, 13.3, 14, 12.3, "hull"],
+    [7.0, 10.4, 12, 9.0, 12.5, 12.9, "engine"],
+    [4.5, 8, 3.5, 6, 14.2, 12.5, "engine"],
+    [10, 8, 3.5, 11.5, 14.2, 12.5, "engine"]
+  ]
+}

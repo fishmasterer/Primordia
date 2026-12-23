@@ -30,7 +30,7 @@ public record Means(Quirk quirk, int arms, int fighters, int bombers, int turret
         SplittableRandom r = new SplittableRandom(salt);
         int a = Math.max(ARMS_MIN, Math.min(ARMS_MAX, arms));
         return new Means(quirk, a, 2 + a + r.nextInt(2), 1 + a / 2 + r.nextInt(2), 2 + a, 10 + 5 * a, 1 + 0.1 * a,
-                100 * (1 + a + r.nextInt(3)), 0.1 + 0.05 * r.nextInt(5));
+                5_000 * (1 + a + r.nextInt(3)), 0.1 + 0.05 * r.nextInt(5));
     }
 
     // ---- strength ------------------------------------------------------------------------------------

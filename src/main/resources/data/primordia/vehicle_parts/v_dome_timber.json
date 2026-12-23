@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Domed timber top",
+  "description": "Light. Adds 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "down"],
+  "vehicle": {"group": "body", "hull": 3, "ways": "any"},
+  "boxes": [
+    [0, 0, 0, 16, 5, 16, "hull"],
+    [1.5, 5, 1.5, 14.5, 9, 14.5, "hull"],
+    [3.5, 9, 3.5, 12.5, 12, 12.5, "hull"],
+    [-0.3, 1, -0.3, 16.3, 2.6, 16.3, "trim"]
+  ]
+}

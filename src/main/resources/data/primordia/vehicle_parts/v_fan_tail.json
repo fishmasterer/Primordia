@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Fan tail",
+  "description": "Steadies a plane, and turns it 10 degrees a second faster.",
+  "mass": 1,
+  "cost": {"minecraft:feather": 4},
+  "join": ["front"],
+  "limit": 1,
+  "vehicle": {"group": "air", "kin": "tail", "turn": 10, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [6, 3, 6, 10, 8, 16, "wood"],
+    [6.4, 6.3, -8, 9.6, 7.3, 7, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": -60, "to": -60}],
+    [6.4, 6.2, -8, 9.6, 7.2, 7, "trim", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": -40, "to": -40}],
+    [6.4, 6.1, -8, 9.6, 7.1, 7, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": -20, "to": -20}],
+    [6.4, 6.0, -8, 9.6, 7.0, 7, "trim", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": 0, "to": 0}],
+    [6.4, 6.1, -8, 9.6, 7.1, 7, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": 20, "to": 20}],
+    [6.4, 6.2, -8, 9.6, 7.2, 7, "trim", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": 40, "to": 40}],
+    [6.4, 6.3, -8, 9.6, 7.3, 7, "cloth", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 6, 7], "from": 60, "to": 60}]
+  ]
+}

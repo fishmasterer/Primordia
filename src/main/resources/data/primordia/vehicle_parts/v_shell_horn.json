@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Shell horn",
+  "description": "Parked within 64 blocks of a city, +1 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "mass": 3,
+  "cost": {"minecraft:copper_ingot": 3, "minecraft:goat_horn": 1},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "sway", "kin": "voice", "power": 3, "voice": 1},
+  "boxes": [
+    [6, 0, 5, 10, 5, 9, "wood"],
+    [5, 5, 2, 11, 10, 8, "hull"],
+    [4, 4, 8, 12, 11, 12, "hull"],
+    [3, 3, 12, 13, 12, 15, "trim"],
+    [6.4, 6.4, 0, 9.6, 9, 2, "engine"]
+  ]
+}

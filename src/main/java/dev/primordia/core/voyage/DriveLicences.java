@@ -45,7 +45,7 @@ public final class DriveLicences {
         }
     }
 
-    public static final Licence RIFT = new Licence(ShipPart.RIFT_DRIVE, 2, 160, 1, 3), HEART = new Licence(ShipPart.HEART_DRIVE, 3, 480, 2, 0);
+    public static final Licence RIFT = new Licence(ShipPart.RIFT_DRIVE, 2, 8_000, 1, 3), HEART = new Licence(ShipPart.HEART_DRIVE, 3, 24_000, 2, 0);
     public static final List<Licence> ALL = List.of(RIFT, HEART);
 
     public static Optional<Licence> of(ShipPart p) {

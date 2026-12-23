@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Box tail",
+  "description": "Steadies a plane, and turns it 20 degrees a second faster.",
+  "mass": 3,
+  "cost": {"#minecraft:planks": 2, "#minecraft:wool": 2},
+  "join": ["front"],
+  "limit": 1,
+  "vehicle": {"group": "air", "kin": "tail", "turn": 20, "ways": "ahead", "soft": true, "on": ["air"]},
+  "boxes": [
+    [6, 3, 6, 10, 8, 16, "wood"],
+    [-2, 6, 0, 18, 7, 8, "cloth"],
+    [-2, 17, 0, 18, 18, 8, "cloth"],
+    [-2, 7, 0, -1, 17, 8, "cloth"],
+    [17, 7, 0, 18, 17, 8, "cloth"],
+    [7.5, 7.5, -3, 8.5, 17, 1, "cloth", {"do": "swing", "on": "turn", "axis": "y", "at": [8.0, 12, 1], "from": 0, "to": 22}]
+  ]
+}

@@ -135,7 +135,7 @@ public final class Snap {
         return out;
     }
 
-    /** The place a module goes when the player only asks for one: where it blocks nothing, faces forward and stays close in. */
+    /** The place a module goes when the player only asks for one: where it blocks nothing, has under it what it needs, faces forward and stays close in. */
     public static Optional<Placed> best(ShipLayout l, String id) {
         int floor = VehicleParts.named(id) ? 0 : 1; // a ship starts off the ground, for its gear; a vehicle is built up from it
         if (l.modules().isEmpty()) return at(l, id, ShipLayout.MIDDLE, floor, 3, 0, false);
@@ -144,7 +144,7 @@ public final class Snap {
         double least = Double.MAX_VALUE;
         for (Placed p : points(l, id, 0, false)) {
             long blocked = FlightCheck.blocked(l.place(p)).size();
-            double score = blocked * 100 + (p.turn() == 0 ? 0 : 20) + Math.abs(p.centre()[0] - 0.5 - ShipLayout.MIDDLE) + Math.abs(p.centre()[2] - 0.5 - cz) + Math.abs(p.y() - floor) * 0.5;
+            double score = blocked * 100 + (VehicleParts.stands(l, p) ? 0 : 100) + (p.turn() == 0 ? 0 : 20) + Math.abs(p.centre()[0] - 0.5 - ShipLayout.MIDDLE) + Math.abs(p.centre()[2] - 0.5 - cz) + Math.abs(p.y() - floor) * 0.5;
             if (score < least) {
                 least = score;
                 best = p;
@@ -162,7 +162,7 @@ public final class Snap {
         if (!mirror || p.over(twin)) return List.of(p);
         ShipLayout with = l.place(p);
         boolean room = with.free(twin, null) && joins(with, twin)
-                && twin.variant().map(v -> !v.kind().single && (v.limit() == 0 || with.count(twin.id()) < v.limit())).orElse(false);
+                && twin.variant().map(v -> !v.kind().single && (v.limit() == 0 || (VehicleParts.named(twin.id()) ? VehicleParts.count(with, VehicleParts.kin(twin.id())) : with.count(twin.id())) < v.limit())).orElse(false);
         return room ? List.of(p, twin) : Collections.singletonList(p);
     }
 }

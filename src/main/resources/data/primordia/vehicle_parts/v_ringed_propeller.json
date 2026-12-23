@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Ringed propeller",
+  "description": "Up to 13 speed in the air on wings, or 6 under a gas bag. Needs an engine.",
+  "mass": 5,
+  "cost": {"minecraft:iron_ingot": 6},
+  "join": ["back"],
+  "limit": 2,
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "air", "kin": "propeller", "top": 13, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
+  "boxes": [
+    [6.8, -1, 10.4, 9.2, 17, 11.6, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6.8, -1, 10.45, 9.2, 17, 11.65, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 60.0, "to": 60.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6.8, -1, 10.5, 9.2, 17, 11.7, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 120.0, "to": 120.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [6, 6, 9.5, 10, 10, 13.5, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
+    [5, 5, 0, 11, 11, 9, "hull"],
+    [-3, 17, 8, 19, 19, 14, "hull"],
+    [-3, -3, 8, 19, -1, 14, "hull"],
+    [-3, -1, 8, -1, 17, 14, "hull"],
+    [17, -1, 8, 19, 17, 14, "hull"]
+  ]
+}

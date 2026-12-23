@@ -113,7 +113,7 @@ public final class EmpireDeeds {
             OLD_STANDING, OLD_GRUDGE, DECREE, RAIDED, RAISED_US);
 
     /** A lot of spice worth at least this much is a rare gift. */
-    public static final int RARE_BASE = 8;
+    public static final int RARE_BASE = 400;
     /** How near their post a planet tool must be used for them to care, for a tool with no radius of its own. */
     public static final int TOOL_REACH = 64;
 }

@@ -3,7 +3,7 @@
   "text": "A ship drifted for years and came down here. Its log is still at the helm. Go in by the Bay door and bring the log out.",
   "site": "derelict",
   "dna": 80,
-  "pay": 26,
+  "pay": 1300,
   "goals": [
     {
       "act": "reach"

@@ -104,9 +104,9 @@ public final class EmpireRules {
     public static final int PACT_MIN = 20;
     public static final double PACT_PAYS = 1.1;
     /** Lots sold along a pact before the empire will sell a star, and what it asks: this and this much for each planet there. */
-    public static final int LOTS_FOR_STAR = 30, STAR_PRICE = 96, STAR_PER_PLANET = 16;
+    public static final int LOTS_FOR_STAR = 30, STAR_PRICE = 4_800, STAR_PER_PLANET = 800;
     /** An embassy's price, and what it adds to the meter each dawn. */
-    public static final int EMBASSY_PRICE = 32, EMBASSY_A_DAY = 1;
+    public static final int EMBASSY_PRICE = 1_600, EMBASSY_A_DAY = 1;
     /** Days between one demand and the next, the lots of spice a met one brings, and what each answer does to the meter. */
     public static final int DEMAND_DAYS = 7, DEMAND_LOTS = 2, DEMAND_MET = -15, DEMAND_REFUSED = -10;
     /** Days an alliance lasts before the ally may give a border star, once. */
@@ -128,14 +128,14 @@ public final class EmpireRules {
     }
 
     /** Credits for a Monolith: a few good loads of spice. */
-    public static final int MONOLITH_PRICE = 240;
+    public static final int MONOLITH_PRICE = 12_000;
 
     /** How many of Spore's sporebucks one of our credits stands for: its Embassy cost 500,000 and ours {@link #EMBASSY_PRICE}. */
-    public static final int SPOREBUCKS = 500_000 / EMBASSY_PRICE;
+    public static final double SPOREBUCKS = 500_000.0 / EMBASSY_PRICE;
 
     /** Our price for something Spore sold for this many sporebucks: the same for every tool and thing bought since. */
     public static int fromSpore(int sporebucks) {
-        return Math.max(1, Math.round(sporebucks / (float) SPOREBUCKS));
+        return (int) Math.max(1, Math.round(sporebucks / SPOREBUCKS));
     }
 
     /** What an Uber Turret costs (Spore: 750,000). */

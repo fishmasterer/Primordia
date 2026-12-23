@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Strongbox",
+  "description": "Adds 4 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 1,
+  "cost": {"minecraft:iron_ingot": 2, "#minecraft:planks": 2},
+  "join": ["down", "up"],
+  "limit": 6,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 4, "power": 1, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [4, 0, 5, 12, 3.72, 11, "hull"],
+    [3.7, 3.72, 4.7, 12.3, 6, 11.3, "hull"],
+    [7.0, 2.4, 11, 9.0, 4.5, 11.9, "engine"],
+    [5.5, 0, 4.5, 7, 6.2, 11.5, "engine"],
+    [9, 0, 4.5, 10.5, 6.2, 11.5, "engine"]
+  ]
+}

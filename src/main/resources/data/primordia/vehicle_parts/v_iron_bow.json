@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Iron bow",
+  "description": "Floats 30 weight and adds 12 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 4},
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 12, "float": 30, "ways": "ahead"},
+  "boxes": [
+    [1, 0, 0, 15, 4, 7, "engine"],
+    [0, 4, 0, 16, 16, 5, "hull"],
+    [1.8, 4, 5, 14.2, 16, 9, "hull"],
+    [4.4, 3, 9, 11.6, 15, 13, "hull"],
+    [7, 0, 12, 9, 14, 16.5, "engine"]
+  ]
+}

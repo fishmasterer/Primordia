@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Star plate",
+  "description": "An eight-pointed plate. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3, 3, 0, 13, 13, 1, "trim"],
+    [3, 3, 0.1, 13, 13, 1.2, "trim", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45, "to": 45}],
+    [6, 6, 1, 10, 10, 2, "hull"]
+  ]
+}

@@ -47,8 +47,8 @@ import java.util.UUID;
  * keeps (charts, surveys, contacts); only Corsairs brought down at a star are counted here.
  */
 public final class Jobs {
-    /** A Corsair job's base pay before 6 a ring: a lone fighter takes about half a minute since ship fights (design 4.8). */
-    static final int CORSAIR_JOB_PAY = 18;
+    /** A Corsair job's base pay before 300 a ring: a lone fighter takes about half a minute since ship fights (design 4.8). */
+    static final int CORSAIR_JOB_PAY = 900;
 
     private Jobs() {}
 
@@ -397,19 +397,19 @@ public final class Jobs {
             Planet p = e.getValue();
             if (p.life().isNone() || !p.reachable()) continue;
             int all = PlanetLife.speciesIds(server.overworld(), p).size(), had = surveyed(server, town, e.getKey(), p);
-            if (had < all) out.add(new EmpireJob(EmpireJob.Kind.SURVEY, e.getKey(), Math.min(all, had + 2), 8 + 8 * p.ring(), 6));
+            if (had < all) out.add(new EmpireJob(EmpireJob.Kind.SURVEY, e.getKey(), Math.min(all, had + 2), 400 + 400 * p.ring(), 6));
         }
         Set<Integer> charted = Galaxies.Data.get(server).charted(town);
         Map<Integer, Charting.State> seen = Charting.known(g, charted, Charting.sight(2));
         seen.entrySet().stream().filter(e -> e.getValue() == Charting.State.SEEN).map(e -> g.star(e.getKey()).orElseThrow())
                 .filter(s -> s.role() == Star.Role.NONE).sorted(Comparator.comparingDouble(from::distance)).limit(6)
-                .forEach(s -> out.add(new EmpireJob(EmpireJob.Kind.CHART, String.valueOf(s.address()), 1, 16, 5)));
+                .forEach(s -> out.add(new EmpireJob(EmpireJob.Kind.CHART, String.valueOf(s.address()), 1, 800, 5)));
         for (Star.Role r : List.of(Star.Role.NEAR, Star.Role.FAR)) // where planets with Corsairs over them are, until others can be landed on
-            out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, CORSAIR_JOB_PAY + 6 * r.ring, 6));
+            out.add(new EmpireJob(EmpireJob.Kind.CORSAIRS, r.id, 3, CORSAIR_JOB_PAY + 300 * r.ring, 6));
         EmpireRealms.realms(server).values().stream().filter(r -> !r.id().equals(giver) && EmpireRealms.Data.get(server).contact(town, r.id()).isEmpty())
                 .filter(r -> !r.id().startsWith(EmpireGen.REACH) || seen.containsKey(r.home())) // of the Reach's, those on the town's map
                 .sorted(Comparator.comparingDouble(r -> from.distance(g.star(r.home()).orElseThrow()))).limit(3)
-                .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 20, 6)));
+                .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 1_000, 6)));
         if (realm != null) theirs(server, town, giver, realm, charted, out);
         return out;
     }
@@ -420,11 +420,11 @@ public final class Jobs {
         Star home = g.star(realm.home()).orElseThrow();
         List<String> planets = planetsOf(server, giver);
         for (String id : planets)
-            if (Climates.stage(server, id).ordinal() < TERRAFORM_TO) out.add(new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 2, 40, 8));
+            if (Climates.stage(server, id).ordinal() < TERRAFORM_TO) out.add(new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 2, 2_000, 8));
         Set<String> reach = Sicknesses.reach(server, town);
         for (String id : reach)
             if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).or(() -> nearest(server, town, id)).map(giver::equals).orElse(false))
-                out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 24, 7));
+                out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 1_200, 7));
         // A species the town has surveyed, to one of their planets where it doesn't live.
         Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
         if (t != null && !planets.isEmpty()) {
@@ -441,7 +441,7 @@ public final class Jobs {
                     if (!seen.contains(species)) continue;
                     String to = planets.get(Math.floorMod(species.hashCode(), planets.size()));
                     if (Planets.get(to).map(p -> PlanetLife.speciesIds(server.overworld(), p).contains(species)).orElse(true)) continue;
-                    out.add(new EmpireJob(EmpireJob.Kind.BRING, FETCH_ANIMAL + "|" + species + "|" + to + "|" + from, 1, 20 + 4 * Math.max(0, source.ring()), 6));
+                    out.add(new EmpireJob(EmpireJob.Kind.BRING, FETCH_ANIMAL + "|" + species + "|" + to + "|" + from, 1, 1_000 + 200 * Math.max(0, source.ring()), 6));
                     offered++;
                     break;
                 }
@@ -450,11 +450,11 @@ public final class Jobs {
         if (!planets.isEmpty()) {
             // A plant to grow on one of their worlds, and a spice from another; dropped there. A relic has no item yet.
             String to = planets.get(Math.floorMod(giver.hashCode(), planets.size()));
-            out.add(new EmpireJob(EmpireJob.Kind.BRING, FETCH_PLANT + "|" + FETCH_PLANTS.get(Math.floorMod((giver + to).hashCode(), FETCH_PLANTS.size())) + "|" + to + "|", 4, 18, 5));
+            out.add(new EmpireJob(EmpireJob.Kind.BRING, FETCH_PLANT + "|" + FETCH_PLANTS.get(Math.floorMod((giver + to).hashCode(), FETCH_PLANTS.size())) + "|" + to + "|", 4, 900, 5));
             Spice here = dev.primordia.core.voyage.SpiceRules.of(to, server.overworld().getSeed()).orElse(null);
             java.util.Arrays.stream(Spice.values()).filter(sp -> sp != here && sp != Spice.DUSTROOT)
                     .min(Comparator.comparingInt((Spice sp) -> Math.floorMod((giver + sp.id).hashCode(), 97)))
-                    .ifPresent(sp -> out.add(new EmpireJob(EmpireJob.Kind.BRING, FETCH_SPICE + "|" + sp.id + "|" + to + "|" + sp.planet, SpiceRules.LOT, 3 * sp.base + 8, 5)));
+                    .ifPresent(sp -> out.add(new EmpireJob(EmpireJob.Kind.BRING, FETCH_SPICE + "|" + sp.id + "|" + to + "|" + sp.planet, SpiceRules.LOT, 3 * sp.base + 400, 5)));
         }
         // To one of their other stars the town knows, else the nearest star it has charted.
         Map<Integer, Charting.State> known = Charting.known(g, charted, Charting.sight(2));
@@ -462,9 +462,9 @@ public final class Jobs {
                 .map(a -> g.star(a).orElseThrow()).sorted(Comparator.comparingDouble(home::distance)).limit(2).toList();
         if (to.isEmpty()) to = charted.stream().filter(a -> a != home.address()).map(a -> g.star(a).orElseThrow())
                 .filter(s -> s.role() != Star.Role.CENTRE).sorted(Comparator.comparingDouble(home::distance)).limit(1).toList();
-        for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
+        for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 1_200, 6));
         // An envoy to carry to the nearest of them, in a seat of the ship.
-        if (!to.isEmpty()) out.add(new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to.get(0).address()), 1, 16, 5));
+        if (!to.isEmpty()) out.add(new EmpireJob(EmpireJob.Kind.FERRY, String.valueOf(to.get(0).address()), 1, 800, 5));
         Wings.offer(server, town, giver, home, known.keySet(), out);
         Empires.get(giver).ifPresent(e -> JobDeeds.offer(server, town, giver, e, planets, out));
     }

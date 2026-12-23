@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Side fin",
+  "description": "A fin for a side. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [4, 7, 0, 14, 8.4, 3, "hull"],
+    [5, 7.1, 3, 13, 8.3, 6, "hull"],
+    [7, 7.2, 6, 12, 8.2, 9, "trim"]
+  ]
+}

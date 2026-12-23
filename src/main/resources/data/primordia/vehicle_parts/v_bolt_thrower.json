@@ -7,7 +7,7 @@
   "join": ["down"],
   "limit": 1,
   "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
-  "vehicle": {"group": "fight", "power": 5, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "vehicle": {"group": "fight", "kin": "bolt_thrower", "power": 5, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
   "boxes": [
     [5, 0, 5, 11, 2, 11, "wood"],
     [7, 2, 7, 9, 8, 9, "engine"],

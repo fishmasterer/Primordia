@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Spring leg",
+  "description": "Carries 20 weight. Steps up a block and ignores the ground, at three-quarters of 8 speed.",
+  "mass": 2,
+  "cost": {"minecraft:iron_ingot": 2, "minecraft:redstone": 2},
+  "join": ["left"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "wheels", "hull": 2, "carry": 20, "top": 8, "rough": 1, "step": true, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "legs"},
+  "boxes": [
+    [-4, 8, 6.5, 3, 11, 9.5, "engine"],
+    [2.6, 9, 5.6, 7, 13, 10.4, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [2.6, -3, 6.0, 7.0, -1.4, 10.0, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [3.2, 0, 6.6, 6.4, 1.6, 9.4, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [2.6, 3, 6.0, 7.0, 4.6, 10.0, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [3.2, 6, 6.6, 6.4, 7.6, 9.4, "engine", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [4, -4, 7.2, 5.6, 9, 8.8, "trim", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}],
+    [2, -5.5, 5, 7.6, -4, 11, "hull", {"do": "swing", "on": "drift", "axis": "x", "at": [4, 9, 8], "from": 0, "to": 22}]
+  ]
+}

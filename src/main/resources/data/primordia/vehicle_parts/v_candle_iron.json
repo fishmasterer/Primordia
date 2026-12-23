@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Iron candlestick",
+  "description": "Three candles. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_nugget": 2, "minecraft:glowstone_dust": 1},
+  "join": ["down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [6, 0, 6, 10, 1.4, 10, "engine"],
+    [7.2, 1.4, 7.2, 8.8, 7, 8.8, "engine"],
+    [2, 6, 7.2, 14, 7.4, 8.8, "engine"],
+    [2, 5.4, 7, 4, 10.4, 9, "cloth"],
+    [2.5, 10.4, 7.5, 3.5, 12.4, 8.5, "glow"],
+    [7, 7, 7, 9, 12, 9, "cloth"],
+    [7.5, 12, 7.5, 8.5, 14, 8.5, "glow"],
+    [12, 5.4, 7, 14, 10.4, 9, "cloth"],
+    [12.5, 10.4, 7.5, 13.5, 12.4, 8.5, "glow"]
+  ]
+}

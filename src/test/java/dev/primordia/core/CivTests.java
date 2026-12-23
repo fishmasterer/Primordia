@@ -1362,10 +1362,10 @@ public final class CivTests {
     static void livingCities() {
         var MR = dev.primordia.core.civ.rival.MarketRules.class;
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper sells a free city's lot for 4, a held city's for 3, a Partner's for 2",
-                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 4
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 3
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 2);
+        check("a keeper sells a free city's lot for 200, a held city's for 150, a Partner's for 100",
+                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 200
+                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 150
+                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 100);
         check("a hostile city won't sell", dev.primordia.core.civ.rival.MarketRules.price(-50, none).isEmpty()
                 && dev.primordia.core.civ.rival.MarketRules.price(-49, none).isPresent());
         check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1

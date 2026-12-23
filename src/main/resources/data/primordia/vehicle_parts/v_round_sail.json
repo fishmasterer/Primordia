@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Billowing sail",
+  "description": "Up to 8 speed, and 3 more on open sea.",
+  "mass": 4,
+  "cost": {"#minecraft:wool": 8, "minecraft:stick": 4},
+  "join": ["down"],
+  "limit": 1,
+  "size": [1, 2, 1],
+  "vehicle": {"group": "boat", "kin": "sail", "top": 8, "sail": 3, "ways": "ahead", "soft": true, "on": ["sea"], "is": "sail"},
+  "boxes": [
+    [7, 0, 7, 9, 32, 9, "wood"],
+    [9, 30, 7.7, 17, 33, 8.3, "hull", {"do": "swing", "on": "turn", "axis": "y", "at": [8, 31, 8], "from": 0, "to": 20}],
+    [4.5, 15, 9.9, 11.5, 22, 10.3, "hull"],
+    [-6, 27, 7.4, 22, 28.6, 9.2, "wood"],
+    [-5, 9, 7.4, 21, 10.2, 9.2, "wood"],
+    [-5, 23, 9.2, 21, 27, 10.4, "cloth"],
+    [-5.4, 14, 9.6, 21.4, 23, 11.6, "cloth"],
+    [-5, 10, 9.2, 21, 14, 10.4, "cloth"],
+    [4.5, 15, 11.6, 11.5, 22, 12, "hull"]
+  ]
+}

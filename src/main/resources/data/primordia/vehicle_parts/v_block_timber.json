@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Block timber side panel",
+  "description": "Light. Adds 4 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 4},
+  "join": ["front", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 4, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "wood"],
+    [12, 5, 0.2, 15, 8, 15.8, "wood"],
+    [0, 8, 0, 16, 16, 16, "hull"],
+    [-0.3, 11, -0.2, 16.3, 12.5, 16.2, "trim"]
+  ]
+}

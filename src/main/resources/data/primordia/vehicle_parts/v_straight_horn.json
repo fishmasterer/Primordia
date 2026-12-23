@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Single horn",
+  "description": "One long horn. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:bone": 1},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [6, 6, 0, 10, 10, 4, "trim"],
+    [6.6, 6.8, 4, 9.4, 9.6, 9, "trim"],
+    [7.2, 7.6, 9, 8.8, 9.2, 15, "trim"]
+  ]
+}

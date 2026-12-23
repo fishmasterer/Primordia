@@ -38,10 +38,10 @@ public final class Deals {
 
     /** One row a tier, index 0 for tier 1. */
     public static final Prices[] PRICES = {
-            new Prices(10, 25, 60, 80, 12, 8, 40),
-            new Prices(15, 38, 90, 110, 16, 10, 60),
-            new Prices(20, 50, 120, 140, 20, 12, 80),
-            new Prices(30, 75, 180, 180, 24, 16, 120),
+            new Prices(500, 1_250, 3_000, 4_000, 600, 400, 2_000),
+            new Prices(750, 1_900, 4_500, 5_500, 800, 500, 3_000),
+            new Prices(1_000, 2_500, 6_000, 7_000, 1_000, 600, 4_000),
+            new Prices(1_500, 3_750, 9_000, 9_000, 1_200, 800, 6_000),
     };
 
     public static Prices prices(int tier) {
@@ -117,9 +117,9 @@ public final class Deals {
         return p.starBase + p.starPerPlanet * Math.max(0, planets) + p.starPerLevel * Math.max(0, bestLevel);
     }
 
-    /** The sum of one of the five offers, rounded to fives. */
+    /** The sum of one of the five offers, rounded to 250s. */
     public static int offer(int worth, double part) {
-        return (int) Math.max(0, Math.round(worth * part / 5.0) * 5);
+        return (int) Math.max(0, Math.round(worth * part / 250.0) * 250);
     }
 
     /** How an offer for a star is taken. */
@@ -156,22 +156,22 @@ public final class Deals {
     // ---- peace -------------------------------------------------------------------------------------------------
 
     /** The five sums offered for peace, before the rank factor: fixed, as Spore's are, whatever the war is worth. */
-    public static final int[] PEACE_OFFERS = {10, 30, 60, 90, 150};
+    public static final int[] PEACE_OFFERS = {500, 1_500, 3_000, 4_500, 7_500};
 
     /** How much more a war costs for each rank: rank 1 pays the base, rank 10 nearly three times it. */
     public static double rankFactor(int rank) {
         return 1 + 0.2 * (Math.max(1, Math.min(Ranks.MAX, rank)) - 1);
     }
 
-    /** One of the five offers at a rank, rounded to tens. */
+    /** One of the five offers at a rank, rounded to 500s. */
     public static int peaceOffer(int index, int rank) {
-        return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank) / 10) * 10;
+        return (int) Math.round(PEACE_OFFERS[Math.max(0, Math.min(PEACE_OFFERS.length - 1, index))] * rankFactor(rank) / 500) * 500;
     }
 
     /** What each part of a war adds to its price: a day of it, a star of the town's, a star of theirs, a point of standing, and a star the town took from them in it. */
-    static final double PER_DAY = -2, PER_OWN_STAR = 4, PER_THEIR_STAR = 8, PER_STANDING = -0.6, PER_CAPTURE = -10;
+    static final double PER_DAY = -100, PER_OWN_STAR = 200, PER_THEIR_STAR = 400, PER_STANDING = -30, PER_CAPTURE = -500;
     /** No peace costs less than this, before the rank factor. */
-    public static final int PEACE_LEAST = 10;
+    public static final int PEACE_LEAST = 500;
 
     /**
      * The empire's own price for peace, as Spore works it out: how long the war has gone on, how many stars each side
@@ -200,7 +200,7 @@ public final class Deals {
     }
 
     /** How far over their price an offer must be to be a good one, and how far under it is an insult, at rank 1. */
-    static final int GOOD_OVER = 30, INSULT_UNDER = 30;
+    static final int GOOD_OVER = 1_500, INSULT_UNDER = 1_500;
 
     /** The answer to an offer of peace: the top offer is always taken, any other is weighed against their price. */
     public static PeaceAnswer peaceAnswer(int sum, int price, boolean top, int rank) {
@@ -216,7 +216,7 @@ public final class Deals {
     /** Each empire's own sum and chance, from its seed, and a lower chance for one that fights. */
     public static Sue sue(int tier, boolean fights, long seed) {
         double r = roll(seed), s = roll(seed * 31 + 7);
-        int sum = (int) Math.round(prices(tier).peaceBase * (0.5 + r) / 10.0) * 10;
+        int sum = (int) Math.round(prices(tier).peaceBase * (0.5 + r) / 500.0) * 500;
         double chance = (fights ? 0.3 : 0.5) + 0.4 * s;
         return new Sue(sum, chance);
     }
@@ -280,7 +280,7 @@ public final class Deals {
 
     /** The most targets an ally offers, and the share of the price that each turret level and each post adds. */
     public static final int STRIKE_TARGETS = 4;
-    public static final int STRIKE_PER_TURRET = 10, STRIKE_PER_BUILDING = 2, STRIKE_FLAT = 40;
+    public static final int STRIKE_PER_TURRET = 500, STRIKE_PER_BUILDING = 100, STRIKE_FLAT = 2_000;
     /** What a paid strike leaves the victim against the town that paid, as a size of {@code raided}: half a raid of its own. */
     public static final double STRIKE_PAID_GRUDGE = 0.5;
 
@@ -316,8 +316,8 @@ public final class Deals {
         return meter >= 70 ? 0.1 : 0;
     }
 
-    /** What they send: their tier's fair gift, times how much their quirk gives, rounded to fives. */
+    /** What they send: their tier's fair gift, times how much their quirk gives, rounded to 250s. */
     public static int purse(int tier, double quirkGifts) {
-        return Math.max(5, (int) Math.round(prices(tier).giftFair() * quirkGifts / 5) * 5);
+        return Math.max(250, (int) Math.round(prices(tier).giftFair() * quirkGifts / 250) * 250);
     }
 }

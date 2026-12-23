@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Sea chest",
+  "description": "Adds 8 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 2,
+  "cost": {"minecraft:chest": 2, "minecraft:copper_ingot": 1},
+  "join": ["down", "up"],
+  "limit": 6,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 8, "power": 2, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [1.6, 0, 3, 14.4, 5.58, 13, "hull"],
+    [1.3, 5.58, 2.7, 14.7, 9, 13.3, "hull"],
+    [7.0, 3.6, 13, 9.0, 6.75, 13.9, "engine"],
+    [3.1, 0, 2.5, 4.6, 9.2, 13.5, "engine"],
+    [11.4, 0, 2.5, 12.9, 9.2, 13.5, "engine"]
+  ]
+}

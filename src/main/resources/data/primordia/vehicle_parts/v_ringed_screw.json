@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Ringed screw",
+  "description": "Up to 11 speed on any water. Needs an engine to turn it.",
+  "mass": 5,
+  "cost": {"minecraft:iron_ingot": 6},
+  "join": ["front"],
+  "limit": 2,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "boat", "kin": "driven_boat", "top": 11, "driven": true, "ways": "ahead", "soft": true, "on": ["sea"]},
+  "boxes": [
+    [7, -1.4, 3.0, 9, 9.4, 4.4, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, -1.4, 3.05, 9, 9.4, 4.45, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 60.0, "to": 60.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, -1.4, 3.1, 9, 9.4, 4.5, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 120.0, "to": 120.0}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [6.4, 2.4, 2, 9.6, 5.6, 6, "engine", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 4, 4], "from": 0, "to": 50}],
+    [7, 3, 6, 9, 5, 16, "engine"],
+    [6, 5, 11, 10, 9, 16, "hull"],
+    [1, 10, 1, 15, 12, 7, "hull"],
+    [1, -4, 1, 15, -2, 7, "hull"],
+    [0, -3, 1, 2, 11, 7, "hull"],
+    [14, -3, 1, 16, 11, 7, "hull"]
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Painted eye",
+  "description": "It sees where you are going. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:wool": 1},
+  "join": ["back"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3.38, 6.09, 0.0, 12.62, 9.91, 1.0, "cloth"],
+    [3.38, 6.09, -0.02, 12.62, 9.91, 1.02, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [3.38, 6.09, -0.04, 12.62, 9.91, 1.04, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [3.38, 6.09, -0.06, 12.62, 9.91, 1.06, "cloth", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [5.23, 6.85, 0.9, 10.77, 9.15, 1.6, "hull"],
+    [5.23, 6.85, 0.88, 10.77, 9.15, 1.62, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 45.0, "to": 45.0}],
+    [5.23, 6.85, 0.86, 10.77, 9.15, 1.64, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 90.0, "to": 90.0}],
+    [5.23, 6.85, 0.84, 10.77, 9.15, 1.66, "hull", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 0], "from": 135.0, "to": 135.0}],
+    [7, 7, 1.4, 9, 9, 2.2, "engine"]
+  ]
+}

@@ -27,9 +27,9 @@ public final class FirstFlights {
 
     /** What a step is, in order. */
     public enum Step {
-        MARKS("marks", 7, 0), SCAN("scan", 1, 0), LIFT("lift", 1, 0), SICK("sick", 5, 20),
-        WRECK("wreck", 1, 0), RUINS("ruins", 1, 0), DRONES("drones", 3, 0), HOME("home", 1, 40),
-        COLONY("colony", 1, 20), EMPIRE("empire", 1, 0), SELL("sell", 1, 0), BACK("back", 1, 20);
+        MARKS("marks", 7, 0), SCAN("scan", 1, 0), LIFT("lift", 1, 0), SICK("sick", 5, 1_000),
+        WRECK("wreck", 1, 0), RUINS("ruins", 1, 0), DRONES("drones", 3, 0), HOME("home", 1, 2_000),
+        COLONY("colony", 1, 1_000), EMPIRE("empire", 1, 0), SELL("sell", 1, 0), BACK("back", 1, 1_000);
 
         public final String id;
         public final int need;

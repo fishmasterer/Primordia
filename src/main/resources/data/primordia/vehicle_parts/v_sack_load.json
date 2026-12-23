@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Sack",
+  "description": "Adds 4 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 1,
+  "cost": {"#minecraft:wool": 2, "minecraft:string": 1},
+  "join": ["down", "up"],
+  "limit": 6,
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 4, "power": 1, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [4, 0, 4, 12, 6.0, 12, "cloth"],
+    [5.2, 6.0, 5.2, 10.8, 8, 10.8, "cloth"],
+    [6.8, 8, 6.8, 9.2, 10.0, 9.2, "wood"]
+  ]
+}

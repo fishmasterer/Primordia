@@ -42,18 +42,18 @@ public final class DropRules {
     /** The least a strongbox holds for a ship of this class at strength step 0. */
     public static int strongboxMin(ShipClass c) {
         return switch (c) {
-            case A -> 6;
-            case B -> 12;
-            case C -> 24;
+            case A -> 300;
+            case B -> 600;
+            case C -> 1_200;
         };
     }
 
     /** The most a strongbox holds for a ship of this class at strength step 0. */
     public static int strongboxMax(ShipClass c) {
         return switch (c) {
-            case A -> 10;
-            case B -> 20;
-            case C -> 40;
+            case A -> 500;
+            case B -> 1_000;
+            case C -> 2_000;
         };
     }
 
