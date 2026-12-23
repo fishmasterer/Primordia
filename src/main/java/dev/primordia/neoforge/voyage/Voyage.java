@@ -409,8 +409,24 @@ public final class Voyage {
         p.server.getPlayerList().broadcastSystemMessage(Notify.text("voyage.moment.broadcast", p.getName().getString(), town)
                 .withStyle(net.minecraft.ChatFormatting.GOLD), false);
         p.serverLevel().sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2, p.getZ(), 60, 1.5, 2, 1.5, 0.1);
+        Notify.chat(p, Notify.Tone.HINT, "voyage.moment.goal", PlanetLife.kilnNeeds());
         dev.primordia.neoforge.stage.Transitions.award(p, LAUNCHED);
         Deeds.settle(p);
+    }
+
+    /** What a pilot at the helm, or a surveyor on a planet, is doing, for the prompts that help one who is stuck. */
+    public static Optional<dev.primordia.core.journal.SpacePrompts.Moment> promptMoment(ServerPlayer p) {
+        ShipEntity ship = Jumps.piloting(p).filter(s -> s.docked() == 0).orElse(null);
+        if (ship == null) {
+            boolean waymark = !(p.getVehicle() instanceof ShipEntity) && Planets.at(p.level()).filter(x -> x.life().hasWaymark()).isPresent()
+                    && p.getInventory().contains(s -> s.is(SURVEY_LENS.get())) && PlanetLife.waymarks(p) == 0;
+            return waymark ? Optional.of(new dev.primordia.core.journal.SpacePrompts.Moment(false, false, false, false, false, false, false, false, true)) : Optional.empty();
+        }
+        boolean space = dev.primordia.neoforge.voyage.space.Deep.is(p.level());
+        boolean school = StoryFlights.of(p).flatMap(dev.primordia.core.voyage.FirstFlights.State::at)
+                .filter(s -> s.ordinal() < dev.primordia.core.voyage.FirstFlights.Step.WRECK.ordinal()).isPresent();
+        return Optional.of(new dev.primordia.core.journal.SpacePrompts.Moment(true, ship.onGround(), dev.primordia.neoforge.voyage.space.Deep.leaves(p.level()), space,
+                dev.primordia.neoforge.voyage.space.Deep.courseOf(p).isPresent(), school, Jumps.drive(p) >= 2, Deeds.count(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED) > 0, false));
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */
@@ -420,6 +436,7 @@ public final class Voyage {
         boolean ship = Data.get(p.server).ship(p.getUUID()).map(r -> r.body() != null).orElse(false);
         boolean done = dev.primordia.neoforge.data.Evolution.get(p).stages().completed().contains(Stage.VOYAGE);
         return new dev.primordia.core.voyage.VoyageGuide.State(pad, ship,
+                p.getInventory().contains(s -> s.is(SURVEY_LENS.get())), Jumps.drive(p),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.PLANET_LANDED),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPECIES_SURVEYED),
                 Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED),

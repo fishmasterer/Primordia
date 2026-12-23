@@ -116,6 +116,9 @@ public final class Jumps {
         CompoundTag cover = new CompoundTag();
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), Planets.cover(p, e.getValue()));
         t.put("Cover", cover);
+        CompoundTag lacks = new CompoundTag();
+        for (var e : Planets.all().entrySet()) Planets.lacks(p, e.getValue()).ifPresent(h -> lacks.putString(e.getKey(), h.id));
+        t.put("Lacks", lacks);
         t.put("Empires", Empires.chart(p));
         t.put("Galaxy", Galaxies.chart(p));
         t.put("Scan", Landings.scan(p));
@@ -162,7 +165,9 @@ public final class Jumps {
         Optional<ShipRecord> rec = Voyage.flown(p);
         Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).or(() -> Landings.planet(p.server, target)).orElse(null);
         String homeDim = homeDim(p);
-        int cost = planet == null ? 0 : Galaxies.planetCost(p, target, planet);
+        // The Kiln is never one jump away: the ship must be at a star the last hop starts from. Said before what the hop would cost.
+        boolean kilnFar = planet != null && planet.ring() == 0 && !viaFold && !Galaxies.reaches(p, Galaxies.at(p), planet);
+        int cost = planet == null || kilnFar ? 0 : Galaxies.planetCost(p, target, planet);
         Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
                 found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), reach(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
         if (viaFold && found.isPresent() && rec.isPresent() && planet != null && planet.reachable()) refusal = Optional.empty();
@@ -178,6 +183,7 @@ public final class Jumps {
         // A generated planet: its star must be in reach, and the server must have room for it. The pilot stays on the map if not.
         Optional<dev.primordia.core.galaxy.PlanetId> made = planet == null ? Optional.empty() : dev.primordia.core.galaxy.PlanetId.ofDimension(planet.dimension());
         Optional<String> not = made.isEmpty() || viaFold ? Optional.empty() : Landings.refusal(p, target);
+        if (kilnFar) not = Optional.of("voyage.jump.kiln_far");
         if (not.isEmpty() && made.isPresent()) not = Optional.of(Landings.open(p.server, made.get()).refusal()).filter(s -> !s.isEmpty());
         if (not.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, not.get());
@@ -308,6 +314,7 @@ public final class Jumps {
         if (atOutpost) Outposts.homeIn(p, to, ground);
         else Planets.setBeacon(p, to, ground);
         p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
+        for (Entity e : riders) if (e instanceof ServerPlayer sp) Planets.advise(sp, planet);
         // Only the planets of the old chart pay for a landing and count toward a drive. A generated one is a first in
         // the journal (PlanetLife), which badges count, and its star was charted by going there.
         if (Planets.all().containsKey(id)) {

@@ -55,11 +55,11 @@ public final class Routes {
      * @param known what the team knows of each star; only charted and seen stars are stopped at
      */
     public static Optional<Route> plot(Galaxy g, Star from, Star to, Map<Integer, Charting.State> known, double reach) {
-        return plot(g.stars(), from, to, known, reach);
+        return plot(g.stars(), from, to, known, reach, g.coreSpace());
     }
 
     /** The same, among these stars only: a map that knows only some of the galaxy plots the route the server will. */
-    public static Optional<Route> plot(List<Star> all, Star from, Star to, Map<Integer, Charting.State> known, double reach) {
+    public static Optional<Route> plot(List<Star> all, Star from, Star to, Map<Integer, Charting.State> known, double reach, CoreSpace core) {
         if (from.address() == to.address() || reach <= 0) return Optional.empty();
         if (known.getOrDefault(to.address(), Charting.State.UNKNOWN) == Charting.State.UNKNOWN) return Optional.empty();
         Map<Integer, Star> byAddress = new HashMap<>();
@@ -82,7 +82,7 @@ public final class Routes {
             if (!done.add(at.star().address()) || at.hops() >= MOST_HOPS) continue;
             for (Star s : grid.near(at.star().x(), at.star().y(), reach)) {
                 double d = at.star().distance(s);
-                if (d <= 0 || done.contains(s.address())) continue;
+                if (d <= 0 || d > core.reach(at.star(), s, reach) || done.contains(s.address())) continue;
                 Stop by = new Stop(s, at.cost() + DriveRange.cost(d), at.hops() + 1), had = best.get(s.address());
                 if (had != null && (by.cost() > had.cost() || by.cost() == had.cost() && by.hops() >= had.hops())) continue;
                 best.put(s.address(), by);

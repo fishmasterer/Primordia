@@ -199,7 +199,7 @@ public final class Landings {
         if (star.isEmpty()) return Optional.empty();
         if (Galaxies.at(p).address() == star.get().address()) return Optional.empty();
         if (!Galaxies.Data.get(p.server).charted(Galaxies.team(p)).contains(star.get().address())) return Optional.of("voyage.jump.unknown");
-        return Galaxies.at(p).distance(star.get()) <= Jumps.reach(p) ? Optional.empty() : Optional.of("voyage.jump.star_far");
+        return Galaxies.at(p).distance(star.get()) <= Galaxies.galaxy(p.server).coreSpace().reach(Galaxies.at(p), star.get(), Jumps.reach(p)) ? Optional.empty() : Optional.of("voyage.jump.star_far");
     }
 
     // ---- reading a planet from orbit --------------------------------------------------------------------------
@@ -231,7 +231,9 @@ public final class Landings {
     }
 
     private static void read(ServerPlayer p, PlanetRecipe r, CompoundTag into) {
-        into.put(r.id().dimension(), read(r, Planets.cover(p, r.planet())));
+        CompoundTag t = read(r, Planets.cover(p, r.planet()));
+        t.putString("Lacks", Planets.lacks(p, r.planet()).map(h -> h.id).orElse(""));
+        into.put(r.id().dimension(), t);
     }
 
     static CompoundTag read(PlanetRecipe r, double cover) {

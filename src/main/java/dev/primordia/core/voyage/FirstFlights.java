@@ -89,19 +89,19 @@ public final class FirstFlights {
         return new double[]{Math.sin(a) * MARK_OUT, MARK_UP + (n % 2 == 0 ? 0 : 10), -Math.cos(a) * MARK_OUT};
     }
 
-    /** The goal tracker's line. {@code star} is the name of the star the wreck names. */
-    public static Optional<Goal> goal(State s, String star) {
+    /** The goal tracker's line. {@code star} is the name of the star the wreck names, {@code drive} the level of the pilot's drive. */
+    public static Optional<Goal> goal(State s, String star, int drive) {
         return s.at().map(at -> new Goal(switch (at) {
             case MARKS -> "Fly your ship through the marks of light over your town";
             case SCAN -> "Scan the shining animal near your Launch Pad";
             case LIFT -> "Lift an animal with the Lift beam and set it down in your town";
             case SICK -> "Destroy the sick animals near your Launch Pad";
             case WRECK -> "A signal: land on another planet of your home star and scan the wreck there";
-            case RUINS -> "Warp to " + star + ", land on a planet and scan the ruins there";
+            case RUINS -> drive < 2 ? "Fly home and fit the wreck's Far drive in the Shipyard" : "Warp to " + star + ", land on a planet and scan the ruins there";
             case DRONES -> "Fly up and shoot down the drones that guard the ruins";
             case HOME -> "Fly home to your Launch Pad";
             case COLONY -> "Found an outpost with the Outpost Kit you were given";
-            case EMPIRE -> "Meet an empire: hail it from the galaxy map at its star";
+            case EMPIRE -> VoyageGuide.meetEmpire(drive);
             case SELL -> "Sell spice to an envoy at a Trade Post";
             case BACK -> "Fly home to your Launch Pad";
         }, s.done(), at.need));

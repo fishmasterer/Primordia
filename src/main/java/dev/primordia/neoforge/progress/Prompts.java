@@ -4,6 +4,7 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.journal.InstinctPrompts;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
+import dev.primordia.core.journal.SpacePrompts;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.Journals;
@@ -47,6 +48,9 @@ public final class Prompts {
     /** Per player and big-creature move: hits taken, for "step aside". */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<String, Integer>>> moveHits = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: hits toward a prompt
 
+    /** Per player: what they seem stuck on in space, and for how many seconds. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map.Entry<Prompt, Integer>>> stuckInSpace = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: seconds toward a prompt
+
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
     public static void register() {
@@ -59,6 +63,7 @@ public final class Prompts {
         lastShown.get().remove(id);
         counters.get().remove(id);
         moveHits.get().remove(id);
+        stuckInSpace.get().remove(id);
     }
 
     /** Cleared between game tests. */
@@ -67,6 +72,7 @@ public final class Prompts {
         lastShown.get().clear();
         counters.get().clear();
         moveHits.get().clear();
+        stuckInSpace.get().clear();
     }
 
     /** Whether a prompt has shown to this player this session (game tests). */
@@ -139,6 +145,8 @@ public final class Prompts {
             case "sneak" -> Keys.sneak();
             case "style" -> Keys.style();
             case "orders" -> Keys.orders();
+            case "jump" -> Component.keybind("key.jump");
+            case "map" -> Component.keybind("key.primordia.galaxy_map");
             default -> Component.literal(token);
         };
     }
@@ -211,6 +219,7 @@ public final class Prompts {
         greet(p, c);
         nest(p);
         orders(p);
+        space(p);
         if (!met(p, "giants") && !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(48),
                 CreatureEntity::isGiant).isEmpty()) meet(p, "giants");
     }
@@ -274,6 +283,21 @@ public final class Prompts {
         p.serverLevel().sendParticles(p, ParticleTypes.HAPPY_VILLAGER, false, n.getX() + 0.5, n.getY() + 0.9, n.getZ() + 0.5, 6, 0.35, 0.3, 0.35, 0);
         p.serverLevel().sendParticles(p, ParticleTypes.END_ROD, false, n.getX() + 0.5, n.getY() + 1.1, n.getZ() + 0.5, 2, 0.2, 0.3, 0.2, 0.01);
         show(p, Prompt.NEST);
+    }
+
+    /** A pilot who sits still, circles below space, or drifts there with nowhere to go. */
+    private static void space(ServerPlayer p) {
+        var now = dev.primordia.neoforge.voyage.Voyage.promptMoment(p).orElse(null);
+        if (now == null) { stuckInSpace.get().remove(p.getUUID()); return; }
+        if (now.helm() && !now.grounded()) done(p, Prompt.TAKE_OFF);
+        if (now.space()) done(p, Prompt.CLIMB);
+        if (now.course()) done(p, Prompt.PICK);
+        if (now.charted()) done(p, Prompt.WARP);
+        Prompt stuck = SpacePrompts.stuck(now, x -> retired(p, x)).orElse(null);
+        if (stuck == null) { stuckInSpace.get().remove(p.getUUID()); return; }
+        int s = stuckInSpace.get().merge(p.getUUID(), Map.entry(stuck, 1),
+                (was, one) -> was.getKey() == stuck ? Map.entry(stuck, was.getValue() + 1) : one).getValue();
+        if (s >= SpacePrompts.seconds(stuck)) show(p, stuck);
     }
 
     private static void orders(ServerPlayer p) {
