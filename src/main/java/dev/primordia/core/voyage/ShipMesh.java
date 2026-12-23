@@ -159,7 +159,8 @@ public final class ShipMesh {
             for (int i = 0; i < on.size(); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(fires(placed(f, p), on.get(i), p));
         });
         float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
-        for (List<Face> some : List.of(faces, tools)) for (Face f : some) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+        // Not by a ramp, which lies out of its door when the ship is down.
+        for (List<Face> some : List.of(faces, tools)) for (Face f : some) if (f.box().moves() != Moves.RAMP) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
             lo[k] = Math.min(lo[k], c[k]);
             hi[k] = Math.max(hi[k], c[k]);
         }
