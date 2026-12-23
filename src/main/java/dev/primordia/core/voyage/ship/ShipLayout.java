@@ -477,7 +477,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
      * <p>Every other ship is still written as {@code m1} or {@code m2}, so codes from before read and look the same.
      */
     public String encode() {
-        boolean three = modules.stream().anyMatch(p -> lettered(p.x()) || lettered(p.z())) || coats.stream().anyMatch(c -> lettered(c.x()) || lettered(c.z())), two = three || paintedMore();
+        boolean three = modules.stream().anyMatch(p -> lettered(p.x()) || lettered(p.y()) || lettered(p.z())) || coats.stream().anyMatch(c -> lettered(c.x()) || lettered(c.y()) || lettered(c.z())), two = three || paintedMore();
         StringBuilder b = new StringBuilder(three ? "m3|" : two ? "m2|" : "m1|").append(name).append('|').append(hex(hullPaint)).append(',').append(hex(trimPaint));
         if (two) b.append(',').append(hex(glowPaint));
         b.append('|').append(String.join(",", belt.stream().map(p -> p.id).toList())).append('|');

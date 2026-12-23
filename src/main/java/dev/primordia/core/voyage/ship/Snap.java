@@ -64,6 +64,11 @@ public final class Snap {
      * the build box, or leave more modules hanging loose than before.
      */
     public static Optional<ShipLayout> moved(ShipLayout l, Set<Placed> some, int dx, int dy, int dz) {
+        return moved(l, some, dx, dy, dz, FlightCheck.loose(l).size());
+    }
+
+    /** @param loose how many modules hang loose before */
+    private static Optional<ShipLayout> moved(ShipLayout l, Set<Placed> some, int dx, int dy, int dz, int loose) {
         if (some.isEmpty() || !l.modules().containsAll(some)) return Optional.empty();
         List<Placed> next = new ArrayList<>(l.modules());
         next.removeAll(some);
@@ -71,15 +76,16 @@ public final class Snap {
         List<Placed> to = from.stream().map(p -> p.to(p.x() + dx, p.y() + dy, p.z() + dz, p.turn(), p.flip())).toList();
         for (Placed p : to) if (!p.cells().stream().allMatch(c -> l.shipClass().holds(c.x(), c.y(), c.z())) || next.stream().anyMatch(q -> q.over(p))) return Optional.empty();
         ShipLayout out = l.moved(from, to);
-        return FlightCheck.loose(out).size() > FlightCheck.loose(l).size() ? Optional.empty() : Optional.of(out);
+        return FlightCheck.loose(out).size() > loose ? Optional.empty() : Optional.of(out);
     }
 
     /** Every way {@link #moved} lets a group go, as steps across, up and along. */
     public static List<int[]> moves(ShipLayout l, Set<Placed> some) {
         List<int[]> out = new ArrayList<>();
         ShipClass c = l.shipClass();
+        int loose = FlightCheck.loose(l).size();
         for (int dy = -c.high; dy <= c.high; dy++) for (int dz = -c.length; dz <= c.length; dz++) for (int dx = -c.wide; dx <= c.wide; dx++)
-            if ((dx != 0 || dy != 0 || dz != 0) && moved(l, some, dx, dy, dz).isPresent()) out.add(new int[]{dx, dy, dz});
+            if ((dx != 0 || dy != 0 || dz != 0) && moved(l, some, dx, dy, dz, loose).isPresent()) out.add(new int[]{dx, dy, dz});
         return out;
     }
 

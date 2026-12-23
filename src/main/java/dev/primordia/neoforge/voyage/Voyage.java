@@ -660,6 +660,7 @@ public final class Voyage {
         Optional<ShipRecord> rec = d.ship(owner);
         Optional<ShipLayout> wanted = ShipLayout.decode(code);
         boolean mine = owner.equals(p.getUUID());
+        if (code.length() > ShipLayout.MAX_CODE) Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.too_much");
         if (wanted.isEmpty() || !atPad(p, pos) || !mine && (fresh || !Hangars.mayRebuild(p, owner))) return false;
         if (d.jobs.containsKey(owner)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.being_built");

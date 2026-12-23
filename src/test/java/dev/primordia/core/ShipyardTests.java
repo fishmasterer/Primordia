@@ -1777,6 +1777,8 @@ public final class ShipyardTests {
         check("every cell reads back", good);
         check("the last cells are a and b, the first z, y and x", ShipLayout.empty("x").place(new Placed("hold", -2, 0, 10)).encode().equals("m3|x|-,-,-||hold=z0b|")
                 && ShipLayout.decode("m3|x|-,-,-||hold=30x,309|").orElseThrow().modules().stream().map(Placed::z).sorted().toList().equals(List.of(-4, -1)));
+        ShipLayout high = ShipLayout.decode("m3|x|-,-,-||hold=0a0|").orElseThrow();
+        check("a cell too high still reads back, for the flight check to refuse", ShipLayout.decode(high.encode()).orElseThrow().equals(high));
         for (String bad : new String[]{"m1|x|-,-||hold=z0b", "m2|x|-,-,-||hold=z0b|", "m3|x|-,-,-||hold=c0b|", "m3|x|-,-||hold=z0b", "m3|x|-,-,-||hold=z0b,z0b|"})
             check("refused: " + bad, ShipLayout.decode(bad).isEmpty());
         // A flagship from end to end: a line of holds down the middle, a wing of them to each side.

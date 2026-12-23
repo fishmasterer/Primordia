@@ -3348,6 +3348,7 @@
   "primordia.msg.voyage.pad.editor_hint": "Use the pad again while your ship stands on it to open the Shipyard.",
   "primordia.msg.voyage.editor.not_parked": "Bring your ship to the pad first.",
   "primordia.msg.voyage.editor.refused": "That ship can't be built: %s",
+  "primordia.msg.voyage.editor.too_much": "That ship has more modules and paints than can be saved. Take some off.",
   "primordia.msg.voyage.editor.refitted": "Your ship is now the %s.",
   "primordia.msg.voyage.toast.refit": "Ship refitted",
   "primordia.msg.voyage.terra.too_far": "A climate device works within %s blocks of one of your town's colonies. Use it again once it stands there.",
