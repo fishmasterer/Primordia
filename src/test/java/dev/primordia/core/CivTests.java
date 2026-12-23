@@ -64,6 +64,7 @@ public final class CivTests {
         cityBuilder();
         cityWards();
         livingCities();
+        roads();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -1090,6 +1091,116 @@ public final class CivTests {
                 && dev.primordia.core.civ.ClaimNodes.day(own, 9, 0, 0).yields().isEmpty());
         var l = TownGoods.Ledger.EMPTY.receive(dev.primordia.core.sim.Resource.MATERIALS, 7);
         check("node goods skip the chest's daily intake", l.amount(dev.primordia.core.sim.Resource.MATERIALS) == 7 && l.takenToday(dev.primordia.core.sim.Resource.MATERIALS, 0) == 0);
+    }
+
+    /** Roads design steps 1 to 3: the route as a stored line, the crew's plan and day, and the projects. */
+    static void roads() {
+        var P = dev.primordia.core.civ.road.RouteLine.Point.class;
+        java.util.List<dev.primordia.core.civ.road.RouteLine.Point> pts = new java.util.ArrayList<>();
+        for (int x = 0; x <= 100; x += 3) pts = dev.primordia.core.civ.road.RouteLine.extend(pts, x, x < 50 ? 0 : x - 50);
+        check("road line: a point every 16 blocks of the ride", pts.size() >= 5 && pts.size() <= 8);
+        pts = dev.primordia.core.civ.road.RouteLine.finish(pts, 100, 50);
+        var line = new dev.primordia.core.civ.road.RouteLine(pts);
+        var cols = line.columns();
+        boolean connected = true;
+        for (int i = 1; i < cols.size(); i++)
+            connected &= Math.max(Math.abs(cols.get(i).x() - cols.get(i - 1).x()), Math.abs(cols.get(i).z() - cols.get(i - 1).z())) == 1;
+        check("road line: its columns run unbroken from the town to the city (" + cols.size() + ")", connected
+                && cols.get(0).equals(pts.get(0)) && cols.get(cols.size() - 1).equals(new dev.primordia.core.civ.road.RouteLine.Point(100, 50)));
+        var a = line.project(30, 10);
+        check("road line: Waystations measure along the real road", Math.abs(a.t() - 30) < 1 && Math.abs(a.off() - 10) < 1);
+        var bend = line.project(85, 36);
+        check("road line: past the bend it measures along the second leg", bend.t() > 70 && bend.off() < 3);
+        check("road line: a point along it", line.at(10).equals(new dev.primordia.core.civ.road.RouteLine.Point(10, 0)));
+        var moved = line.splice(1, 3, java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(25, 20),
+                new dev.primordia.core.civ.road.RouteLine.Point(40, 20)));
+        check("road line: the Survey Flag replaces the stretch between two points", moved.points().contains(new dev.primordia.core.civ.road.RouteLine.Point(25, 20))
+                && moved.points().get(0).equals(pts.get(0)) && moved.points().get(moved.points().size() - 1).equals(pts.get(pts.size() - 1)));
+
+        // The plan over flat ground with a stream, a river and a rise.
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> flat = i -> new dev.primordia.core.civ.road.RoadRules.Ground(64, false);
+        var R = dev.primordia.core.civ.road.RoadRules.class;
+        var plan = dev.primordia.core.civ.road.RoadRules.plan(200, flat, java.util.Set.of());
+        check("road plan: flat ground is road all the way", plan.reach() == 200 && plan.stop().isEmpty());
+        var day = dev.primordia.core.civ.road.RoadRules.day(0, 4, 1000, plan);
+        check("road day: four citizens pave 96 blocks for 24 materials", day.progress() == 96 && day.spent() == 24);
+        var poor = dev.primordia.core.civ.road.RoadRules.day(0, 4, 5, plan);
+        check("road day: no further than the stockpile pays", poor.progress() == 20 && poor.spent() == 5);
+        check("road day: no crew, no road", dev.primordia.core.civ.road.RoadRules.day(0, 0, 1000, plan).progress() == 0);
+        check("road day: at most four citizens", dev.primordia.core.civ.road.RoadRules.day(0, 9, 1000, plan).progress() == 96);
+        check("road cost: 500 blocks is about 125 materials", dev.primordia.core.civ.road.RoadRules.cost(
+                dev.primordia.core.civ.road.RoadRules.plan(500, flat, java.util.Set.of()), 0, 500) == 125);
+
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> stream = i ->
+                new dev.primordia.core.civ.road.RoadRules.Ground(i >= 50 && i < 60 ? 62 : 64, i >= 50 && i < 60);
+        var s = dev.primordia.core.civ.road.RoadRules.plan(100, stream, java.util.Set.of());
+        check("road plan: a stream 10 wide is decked over by the crew", s.reach() == 100 && s.cells().get(55).kind() == dev.primordia.core.civ.road.RoadRules.Kind.DECK);
+        check("road cost: a deck column costs 2 materials", dev.primordia.core.civ.road.RoadRules.cost(s, 50, 60) == 20);
+
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> river = i ->
+                new dev.primordia.core.civ.road.RoadRules.Ground(i >= 50 && i < 90 ? 62 : 64, i >= 50 && i < 90);
+        var r = dev.primordia.core.civ.road.RoadRules.plan(150, river, java.util.Set.of());
+        check("road plan: a river 40 wide stops the crew at a bridge site", r.reach() == 50 && r.stop().get().kind() == dev.primordia.core.civ.road.RoadRules.StopKind.BRIDGE_SITE
+                && r.stop().get().length() == 40);
+        check("road price: a long bridge costs 3 a column for a town, 5 for a city",
+                dev.primordia.core.civ.road.RoadRules.price(r.stop().get(), 1).get() == 120 && dev.primordia.core.civ.road.RoadRules.price(r.stop().get(), 2).get() == 200);
+        var paid = dev.primordia.core.civ.road.RoadRules.plan(150, river, java.util.Set.of(50));
+        check("road plan: a paid bridge site is built through", paid.reach() == 150 && paid.cells().get(70).kind() == dev.primordia.core.civ.road.RoadRules.Kind.LONG_DECK
+                && paid.cells().get(70).y() >= 63);
+        check("road day: the crew never passes a stop", dev.primordia.core.civ.road.RoadRules.day(40, 4, 1000, r).progress() == 50);
+
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> rise = i ->
+                new dev.primordia.core.civ.road.RoadRules.Ground(i >= 30 && i < 40 ? 72 : 64, false);
+        var c = dev.primordia.core.civ.road.RoadRules.plan(80, rise, java.util.Set.of());
+        check("road plan: a rise of 8 is a cutting", c.stop().get().kind() == dev.primordia.core.civ.road.RoadRules.StopKind.CUTTING
+                && c.stop().get().height() > 3 && c.reach() <= 30);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> hill = i ->
+                new dev.primordia.core.civ.road.RoadRules.Ground(i >= 30 && i < 60 ? 90 : 64, false);
+        check("road plan: a hill too big to cut wants a tunnel", dev.primordia.core.civ.road.RoadRules.plan(80, hill, java.util.Set.of()).stop().get().kind()
+                == dev.primordia.core.civ.road.RoadRules.StopKind.TUNNEL);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> slope = i -> new dev.primordia.core.civ.road.RoadRules.Ground(64 + i / 2, false);
+        var sl = dev.primordia.core.civ.road.RoadRules.plan(40, slope, java.util.Set.of());
+        boolean steps = sl.reach() == 40;
+        for (int i = 1; i < 40; i++) steps &= Math.abs(sl.cells().get(i).y() - sl.cells().get(i - 1).y()) <= 1;
+        check("road plan: a gentle slope is followed a block at a time", steps);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> unknown = i -> i < 20 ? new dev.primordia.core.civ.road.RoadRules.Ground(64, false) : null;
+        var u = dev.primordia.core.civ.road.RoadRules.plan(80, unknown, java.util.Set.of());
+        check("road plan: unsurveyed ground waits, but is no project", u.reach() == 20 && !u.stop().get().project());
+        // Step 4: the caravan's timetable.
+        var R2 = dev.primordia.core.civ.road.RoadRules.class;
+        check("caravan: off the road before it leaves and after it arrives", dev.primordia.core.civ.road.RoadRules.caravanAt(500, 400, 200).isEmpty()
+                && dev.primordia.core.civ.road.RoadRules.caravanAt(12000, 400, 200).isEmpty());
+        check("caravan: rests at midday where the rest stop is", dev.primordia.core.civ.road.RoadRules.caravanAt(6000, 400, 150).getAsDouble() == 150);
+        double early = dev.primordia.core.civ.road.RoadRules.caravanAt(3000, 400, 200).getAsDouble(), late = dev.primordia.core.civ.road.RoadRules.caravanAt(9000, 400, 200).getAsDouble();
+        check("caravan: walks out in the morning and on in the afternoon", early > 0 && early < 200 && late > 200 && late < 400);
+        // Step 5: rival lines.
+        var g = dev.primordia.core.civ.road.RouteLine.gate(0, 0, 45, 300, 40);
+        check("rival road: leaves by the gate facing the partner", g.x() == 45 && g.z() == 0);
+        var straight = dev.primordia.core.civ.road.RouteLine.straight(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(160, 0));
+        check("rival road: a point every 16 blocks", straight.size() == 11);
+        var existing = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(40, 20),
+                new dev.primordia.core.civ.road.RouteLine.Point(80, 20), new dev.primordia.core.civ.road.RouteLine.Point(120, 20)));
+        var merged = dev.primordia.core.civ.road.RouteLine.merge(straight, java.util.List.of(existing));
+        check("rival road: joins a road within 32 blocks instead of running beside it", merged.contains(new dev.primordia.core.civ.road.RouteLine.Point(80, 20))
+                && merged.get(0).equals(straight.get(0)) && merged.get(merged.size() - 1).equals(straight.get(straight.size() - 1)));
+        var far = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(40, 90),
+                new dev.primordia.core.civ.road.RouteLine.Point(80, 90), new dev.primordia.core.civ.road.RouteLine.Point(120, 90)));
+        check("rival road: past the end of a road it doesn't join", !dev.primordia.core.civ.road.RouteLine.merge(straight, java.util.List.of(existing))
+                .contains(new dev.primordia.core.civ.road.RouteLine.Point(160, 20)));
+        check("rival road: a road far off is left alone", dev.primordia.core.civ.road.RouteLine.merge(straight, java.util.List.of(far)).equals(straight));
+        check("partner road: the line run from the other end", existing.reversed().points().get(0).equals(new dev.primordia.core.civ.road.RouteLine.Point(120, 20)));
+        // Step 6: Waystations grow.
+        var W = dev.primordia.core.civ.road.WaystationRules.Stage.class;
+        check("waystation: a rest stop at 20 crates, by itself", dev.primordia.core.civ.road.WaystationRules.grown(dev.primordia.core.civ.road.WaystationRules.Stage.POST, 19)
+                == dev.primordia.core.civ.road.WaystationRules.Stage.POST && dev.primordia.core.civ.road.WaystationRules.grown(dev.primordia.core.civ.road.WaystationRules.Stage.POST, 20)
+                == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP);
+        check("waystation: an outpost only paid for, at 60 crates", !dev.primordia.core.civ.road.WaystationRules.mayRaiseOutpost(dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP, 59)
+                && dev.primordia.core.civ.road.WaystationRules.mayRaiseOutpost(dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP, 60)
+                && dev.primordia.core.civ.road.WaystationRules.grown(dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP, 200) == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP);
+        check("job boards: a shovel is the Earthworks job, four at most",
+                dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL).equals(dev.primordia.core.sim.Roles.EARTHWORKS)
+                && dev.primordia.core.civ.JobBoardRules.targets(1, java.util.Collections.nCopies(6, dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL), 0)
+                        .get().get(dev.primordia.core.sim.Roles.EARTHWORKS) == 4);
     }
 
     static void check(String name, boolean ok) {

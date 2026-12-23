@@ -230,7 +230,9 @@ public final class JournalGuide {
             new Page("travel", "Roads and travel", List.of(
                     "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
                     "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
-                    "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.")),
+                    "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.",
+                    "Your first ride to a city with an open route draws the line of your road. Hang a shovel on a job board and an Earthworks citizen paves it each dawn from your town's materials. A finished road counts as a Road.",
+                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge or cutting, build it by hand, or walk a new line with a Survey Flag.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",

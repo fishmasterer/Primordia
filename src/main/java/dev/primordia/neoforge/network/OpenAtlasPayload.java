@@ -17,7 +17,7 @@ import java.util.function.Function;
  */
 public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
-                               List<Route> routes, List<Spring> springs)
+                               List<Route> routes, List<Spring> springs, List<Road> roads)
         implements CustomPacketPayload {
     public static final Type<OpenAtlasPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_atlas"));
 
@@ -50,6 +50,12 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
      * A wellspring: its name, who has it ("free", "eyed", "city", "town", or "yours"), and one line on how it stands.
      */
     public record Spring(int x, int z, String name, String state, String line) {}
+
+    /**
+     * A road's line, a point every few blocks: the first {@code paved} points are paved, the rest surveyed. {@code red}
+     * when robbers have made it a red road; {@code stopX}/{@code stopZ} where the crew waits ({@code stopped}).
+     */
+    public record Road(String to, List<Integer> xs, List<Integer> zs, int paved, boolean red, boolean stopped, int stopX, int stopZ) {}
 
     public static final StreamCodec<FriendlyByteBuf, OpenAtlasPayload> STREAM_CODEC = StreamCodec.of(OpenAtlasPayload::write, OpenAtlasPayload::read);
 
@@ -105,6 +111,16 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(s.state);
             buf.writeUtf(s.line, 512);
         });
+        list(b, m.roads, (buf, r) -> {
+            buf.writeUtf(r.to);
+            list(buf, r.xs, FriendlyByteBuf::writeInt);
+            list(buf, r.zs, FriendlyByteBuf::writeInt);
+            buf.writeVarInt(r.paved);
+            buf.writeBoolean(r.red);
+            buf.writeBoolean(r.stopped);
+            buf.writeInt(r.stopX);
+            buf.writeInt(r.stopZ);
+        });
     }
 
     static OpenAtlasPayload read(FriendlyByteBuf b) {
@@ -118,7 +134,9 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readUtf()));
         List<Route> routes = list(b, buf -> new Route(buf.readUtf(), buf.readBoolean(), list(buf, bb -> bb.readUtf(512))));
         List<Spring> springs = list(b, buf -> new Spring(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(512)));
-        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs);
+        List<Road> roads = list(b, buf -> new Road(buf.readUtf(), list(buf, FriendlyByteBuf::readInt), list(buf, FriendlyByteBuf::readInt),
+                buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readInt(), buf.readInt()));
+        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads);
     }
 
     static <T> void list(FriendlyByteBuf b, List<T> items, BiConsumer<FriendlyByteBuf, T> w) {

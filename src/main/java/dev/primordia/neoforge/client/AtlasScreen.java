@@ -19,6 +19,7 @@ import java.util.List;
 public class AtlasScreen extends Screen {
     private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226;
+    private static final int ROAD = 0xFF8A6A44;
     private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, POST = 0xFF7A4A1E,
             NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10;
 
@@ -95,6 +96,16 @@ public class AtlasScreen extends Screen {
         for (int q = 1; q <= 4; q++) ring(g, m.cx(), m.y() + m.h() / 2, (int) Math.round((m.w() / 2.0 - 6) * q / 4), 0x40000000);
         g.drawString(font, "N", m.cx() - 2, m.y() + 4, T.cardMuted(), false);
         for (var n : atlas.nodes()) dot(g, sx(m, n.x()), sy(m, n.z()), 1, NODE);
+        // Roads: paved stretches solid, surveyed ones dashed, red roads in red, a cross where the crew waits.
+        for (var r : atlas.roads()) {
+            int colour = r.red() ? WAR : ROAD;
+            for (int i = 1; i < r.xs().size(); i++)
+                line(g, sx(m, r.xs().get(i - 1)), sy(m, r.zs().get(i - 1)), sx(m, r.xs().get(i)), sy(m, r.zs().get(i)), colour, i >= r.paved());
+            if (r.stopped()) {
+                int x = sx(m, r.stopX()), y = sy(m, r.stopZ());
+                for (int k = -2; k <= 2; k++) { dot(g, x + k, y + k, 0, WAR); dot(g, x + k, y - k, 0, WAR); }
+            }
+        }
         for (var p : atlas.posts()) {
             int x = sx(m, p.x()), y = sy(m, p.z());
             g.fill(x, y - 4, x + 1, y + 2, POST);
@@ -315,6 +326,16 @@ public class AtlasScreen extends Screen {
                 g.fill(x - 2, y - 1, x + 3, y + 3, colour);
                 g.fill(x - 1, y - 2, x + 2, y - 1, INK);
             }
+        }
+    }
+
+    /** A line a pixel wide; dashed for a stretch still to be paved. */
+    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int colour, boolean dashed) {
+        int n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (int i = 0; i <= n; i++) {
+            if (dashed && (i / 2) % 2 == 1) continue;
+            int x = x0 + (n == 0 ? 0 : Math.round((float) (x1 - x0) * i / n)), y = y0 + (n == 0 ? 0 : Math.round((float) (y1 - y0) * i / n));
+            g.fill(x, y, x + 1 + (dashed ? 0 : 1), y + 1 + (dashed ? 0 : 1), colour);
         }
     }
 

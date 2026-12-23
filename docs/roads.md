@@ -1,0 +1,25 @@
+# Roads
+
+Rules in `core/civ/road`, the game side in `neoforge/civ/road`. World data `primordia_roads`. Server setting `roads`.
+Tests: `CivTests`, and in `TownGameTests` `earthworksPaveTheRouteLineAndDeckAStream`,
+`roadCrewsLeaveClaimsAloneAndMendHoles` and `waystationsGrowAndCaravansWalkTheRoad`.
+
+- **The line.** The first ride from a town's land to a city with an open route is kept as the road's line, a point every
+  16 blocks, with the ground surveyed on the way. `Waystations` and `Robbery` measure along it through `Roads.line`; a
+  route without one (and every route to another team's town) is a straight line, as before.
+- **The crew.** Citizens with the Earthworks job (a shovel on a job board, 4 at most) pave 24 columns each at dawn,
+  1 material for 4 columns. The books move at dawn; the blocks go down when that land is loaded (`RoadLayer`). A
+  finished road counts as a Road grade without a ride (`TradeRoutes.grade`).
+- **Stops.** Water or a ravine wider than 24, a rise of 4 to 10, or a hill stops the crew at a Road Marker, which any
+  member can pay at. A Survey Flag moves a stretch of the line. A hill needing a tunnel only takes a new line until
+  the Shaper's Hall is built.
+- **Only natural ground changes**, on wild land or the town's own, never on another owner's claim: every block
+  goes through `RoadLayer.set`, which asks `mayWork`. A city's crew never changes a player town's land.
+- **Holes** are filled once a day, each stretch of 16 columns on its own when it is loaded.
+- **Offline towns** pave nothing and spend nothing: a dawn counts only with a member on.
+- **Shown, never saved.** The crew at the road head, the day's caravan and outpost guards are made when a player is near
+  and dropped if they are ever saved with a chunk (`Roads.register`).
+- **Rival roads** (`RivalRoads`) run gate to gate between Merchant partners, and a partner city paves a town's line from
+  its own end.
+- **Waystations** count crates: a rest stop at 20, and at 60 a road outpost for 40 materials, with two guards who join
+  an ambush within 64 blocks and a stall that sells the route city's goods (`KeeperMarket`).

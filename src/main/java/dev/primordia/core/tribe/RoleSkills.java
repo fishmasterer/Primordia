@@ -47,7 +47,7 @@ public final class RoleSkills {
     /** The five first tribe roles, the ones with mastery ranks (TribeUpgrades). */
     public static final List<String> ROLES = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER);
 
-    /** Every tribe job, in default job order: the five roles, the Healer, the town's Miner and Crier, the Hauler and the Scout. */
+    /** Every tribe job, in default job order: the five roles, the Healer, the town's Miner and Crier, the Hauler, the Scout and the town's Earthworks crew. */
     public static final List<String> JOBS = dev.primordia.core.job.JobCatalogue.tribeIds();
 
     /**

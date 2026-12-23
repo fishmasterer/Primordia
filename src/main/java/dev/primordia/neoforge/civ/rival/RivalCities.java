@@ -289,6 +289,7 @@ public final class RivalCities {
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
             long online = towns.onlineDays(t.id());
             for (UUID id : data.citiesOf(t.id())) {
                 Optional<RivalCity> c = data.get(id);
@@ -318,6 +319,7 @@ public final class RivalCities {
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
         WellspringWorld.newDay(server);
+        dev.primordia.neoforge.civ.road.RivalRoads.newDay(server); // Merchants and partners pave their roads (roads design, step 5)
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {

@@ -575,6 +575,7 @@ public final class Towns {
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(stat("attack", "Raid", "Raid|" + (raid.startsWith("Raid: ") ? raid.substring(6) : raid)));
         dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(l -> parts.add(stat("miss", "Robbers", "Robbers|" + l)));
+        dev.primordia.neoforge.civ.road.Roads.ledgerLine(server, town).ifPresent(l -> parts.add(stat("role_builder", "Roads", "Roads|" + l)));
         return String.join("\n", parts);
     }
 

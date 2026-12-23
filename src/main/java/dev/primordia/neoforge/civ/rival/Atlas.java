@@ -146,11 +146,12 @@ public final class Atlas {
                     WellspringWorld.line(server, s, t)));
             points.add(new int[]{s.x(), s.z()});
         }
+        List<OpenAtlasPayload.Road> roads = dev.primordia.neoforge.civ.road.Roads.atlas(server, t);
         boolean here = p.level().dimension().location().toString().equals(dim);
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         int radius = AtlasView.radius(hx, hz, points);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs));
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads));
     }
 
     /** Open routes first, then the rest, each by name. */
