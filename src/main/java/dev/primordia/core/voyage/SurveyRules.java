@@ -21,11 +21,13 @@ public final class SurveyRules {
     /** The firsts, as saved. A surveyed species is {@link #SPECIES} followed by its id, a found site {@link #SITE} by its number. */
     public static final String LANDED = "landed", SPECIES = "species:", ALL_SPECIES = "all_species", APEX_SEEN = "apex_seen",
             APEX = "apex", APEX_CALMED = "apex_calmed", WAYMARK = "waymark", LIVING = "living",
-            SITE = "site:", ALL_SITES = "all_sites";
+            SITE = "site:", ALL_SITES = "all_sites", GIANT = "giant_seen";
 
     /** The landing itself is paid by the jump ({@link PlanetRules#firstLandingDna}); here it only opens the planet's page. */
     public static final int SPECIES_DNA = 25, ALL_SPECIES_DNA = 50, APEX_SEEN_DNA = 30, APEX_DNA = 200, WAYMARK_DNA = 150,
-            SITE_DNA = 30, ALL_SITES_DNA = 60;
+            SITE_DNA = 30, ALL_SITES_DNA = 60, GIANT_DNA = 60;
+    /** Finishing a planet's survey pays this much for each of its species, and never less than {@link #ALL_SPECIES_DNA}. */
+    public static final int EACH_SPECIES_DNA = 10;
     /** You have found a site once you stand this close to its edge. */
     public static final int SITE_RANGE = 6;
     /** How far a Survey Lens reads a creature. */
@@ -43,10 +45,16 @@ public final class SurveyRules {
             case ALL_SITES -> ALL_SITES_DNA;
             case ALL_SPECIES -> ALL_SPECIES_DNA;
             case APEX_SEEN -> APEX_SEEN_DNA;
+            case GIANT -> GIANT_DNA;
             case APEX, LIVING -> APEX_DNA; // a dead world made Living is that world's apex
             case WAYMARK -> WAYMARK_DNA;
             default -> 0;
         };
+    }
+
+    /** What surveying every one of a planet's species pays, once: a rich world is worth the longer stay. */
+    public static int allSpeciesDna(int species) {
+        return Math.max(ALL_SPECIES_DNA, EACH_SPECIES_DNA * species);
     }
 
     /** How many of a planet's species are in a player's firsts. */
@@ -158,6 +166,11 @@ public final class SurveyRules {
 
     /** @param sites the planet's sites, in the order its recipe has them */
     public static PlanetPage.Entry page(String id, Planet planet, List<String[]> species, List<Site> sites, Set<String> firsts, double cover) {
+        return page(id, planet, species, false, sites, firsts, cover);
+    }
+
+    /** @param giant whether a giant roams the planet */
+    public static PlanetPage.Entry page(String id, Planet planet, List<String[]> species, boolean giant, List<Site> sites, Set<String> firsts, double cover) {
         List<PlanetPage.Line> lines = new ArrayList<>();
         boolean made = dev.primordia.core.galaxy.PlanetId.ofDimension(id).isPresent(); // a generated planet: landing is counted, not paid
         lines.add(new PlanetPage.Line("landed", "", firsts.contains(LANDED), made ? 0 : PlanetRules.firstLandingDna(planet)));
@@ -167,7 +180,7 @@ public final class SurveyRules {
                 boolean done = firsts.contains(SPECIES + s[0]);
                 lines.add(new PlanetPage.Line(done ? "species" : "species_unknown", done ? s[1] : "", done, SPECIES_DNA));
             }
-            if (!species.isEmpty()) lines.add(new PlanetPage.Line("all_species", "", firsts.contains(ALL_SPECIES), ALL_SPECIES_DNA));
+            if (!species.isEmpty()) lines.add(new PlanetPage.Line("all_species", "", firsts.contains(ALL_SPECIES), allSpeciesDna(species.size())));
             if (life.hasWaymark() && !life.hasApex()) {
                 lines.add(new PlanetPage.Line("living", "", firsts.contains(LIVING), APEX_DNA));
                 lines.add(new PlanetPage.Line("waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
@@ -180,6 +193,7 @@ public final class SurveyRules {
                 if (life.hasWaymark()) lines.add(new PlanetPage.Line(planet.ring() == 0 ? "rekindle" : "waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
             }
         }
+        if (giant || firsts.contains(GIANT)) lines.add(new PlanetPage.Line("giant_seen", "", firsts.contains(GIANT), GIANT_DNA));
         for (int i = 0; i < sites.size(); i++) {
             boolean done = firsts.contains(SITE + i);
             lines.add(new PlanetPage.Line(done ? "site_" + sites.get(i).kind().id() : "site_unknown", "", done, SITE_DNA));
