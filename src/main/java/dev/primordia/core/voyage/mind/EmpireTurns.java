@@ -82,6 +82,8 @@ public final class EmpireTurns {
         /** Trade pacts each empire has with towns. */
         public Map<String, Integer> pacts = Map.of();
         public Towns towns = Towns.NONE;
+        /** Stars no empire holds that a town counts as its own (its colonies'), by town holder: what an empire's turn may act toward. */
+        public Map<Integer, String> townAt = Map.of();
         /** The empires that are no realm (the Gloam), so their wars keep their fixed rule. */
         public Map<String, Empire> core = Map.of();
         /** The world clock and a day's ticks on it, for the ledger's stance times. */
@@ -112,7 +114,10 @@ public final class EmpireTurns {
 
         @Override public Galaxy galaxy() { return galaxy; }
 
-        @Override public String holder(int star) { return land.get(star); }
+        @Override public String holder(int star) {
+            String h = land.get(star);
+            return h != null ? h : townAt.get(star);
+        }
 
         @Override public boolean raw(int star) { return raw.contains(star); }
 
@@ -164,7 +169,7 @@ public final class EmpireTurns {
             return treasury.computeIfAbsent(empire, k -> (long) means(k).startTreasury());
         }
 
-        void spend(String empire, long credits) {
+        public void spend(String empire, long credits) {
             treasury.put(empire, Math.max(0, treasury(empire) - credits));
         }
     }

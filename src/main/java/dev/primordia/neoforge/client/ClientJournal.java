@@ -64,6 +64,8 @@ public final class ClientJournal {
             case "orders" -> PlayerFormClient.ORDERS;
             case "power" -> PlayerFormClient.SHIP_POWER;
             case "look" -> HelmClient.LOOK;
+            case "cut" -> HelmClient.CUT;
+            case "boost" -> HelmClient.BOOST;
             case "powerleft" -> ShipPowerClient.LEFT;
             case "powerright" -> ShipPowerClient.RIGHT;
             case "powermore" -> ShipPowerClient.MORE;

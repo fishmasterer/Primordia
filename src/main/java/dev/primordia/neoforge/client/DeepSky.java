@@ -9,6 +9,8 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.PlanetCharacter;
+import dev.primordia.core.galaxy.PlanetHeavens;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.neoforge.Primordia;
@@ -67,6 +69,7 @@ final class DeepSky extends DimensionSpecialEffects {
         RenderSystem.enableBlend();
         RenderSystem.setShaderColor(1, 1, 1, 1);
         double warp = DeepClient.warping();
+        bendFrom();
         glows(b -> {
             dust(b, view);
             stars(b, view);
@@ -135,7 +138,10 @@ final class DeepSky extends DimensionSpecialEffects {
                         haze ? 9 + r.nextDouble() * 9 : 0.09 + r.nextDouble() * 0.12, rgb, haze ? 0.16 + r.nextDouble() * 0.1 : 0.25 + 0.5 * r.nextDouble());
             }
         }
-        for (Speck s : specks) glow(b, view, s.x, s.y, s.z, s.r, s.rgb, s.k);
+        for (Speck s : specks) {
+            if (s.r > 5) glow(b, view, s.x, s.y, s.z, s.r, s.rgb, s.k);
+            else bent(b, view, s.x, s.y, s.z, s.r, s.rgb, s.k);
+        }
     }
 
     /** The stars of the map, each where it is from here. */
@@ -147,8 +153,8 @@ final class DeepSky extends DimensionSpecialEffects {
             if (kind == Star.Kind.BLACK_HOLE) continue; // nothing to see from afar
             double x = Math.cos(a) * Math.cos(up) * SHELL, y = Math.sin(up) * SHELL, z = Math.sin(a) * Math.cos(up) * SHELL;
             int c = GalaxyMapScreen.colour(kind) & 0xFFFFFF;
-            glow(b, view, x, y, z, 0.5 + 0.9 * k, c, 0.75 * k + 0.15);
-            glow(b, view, x, y, z, 0.18 + 0.3 * k, 0xFFFFFF, 0.6 + 0.4 * k);
+            bent(b, view, x, y, z, 0.5 + 0.9 * k, c, 0.75 * k + 0.15);
+            bent(b, view, x, y, z, 0.18 + 0.3 * k, 0xFFFFFF, 0.6 + 0.4 * k);
         }
     }
 
@@ -205,9 +211,47 @@ final class DeepSky extends DimensionSpecialEffects {
                 SystemLayout.Body sun = s.sun();
                 double[] light = {sun.x() - b.x(), sun.y() - b.y(), sun.z() - b.z()};
                 glows(g -> glow(g, view, x, y, z, r * 2, p.air, 0.75)); // its air
-                ball(view, x, y, z, r, p.land, p.sea, sun.kind() == SystemLayout.Kind.SUN ? light : null, b.seed(), 0);
+                double[] lit = sun.kind() == SystemLayout.Kind.SUN ? light : null;
+                PlanetCharacter.Sky heavens = b.kind() == SystemLayout.Kind.GENERATED ? DeepClient.heavens(b.id()) : null;
+                if (heavens != null) around(view, x, y, z, r, heavens, lit, b.seed(), seconds, false);
+                ball(view, x, y, z, r, p.land, p.sea, lit, b.seed(), 0);
+                if (heavens != null) around(view, x, y, z, r, heavens, lit, b.seed(), seconds, true);
             }
         }
+    }
+
+    /**
+     * A made planet's moons and ring round its ball, as its sky shows them from the ground (docs/planet-sky.md): the
+     * half behind the ball first, the half in front after it.
+     */
+    private static void around(Matrix4f view, double x, double y, double z, double r, PlanetCharacter.Sky heavens, double[] light, long seed, double seconds, boolean near) {
+        for (int i = 0; i < heavens.moons().size(); i++) {
+            PlanetCharacter.Moon m = heavens.moons().get(i);
+            double a = PlanetHeavens.orbit(i, m, seconds / 40) * 2 * Math.PI, out = r * (2.6 + 1.3 * i), tilt = Math.toRadians(PlanetHeavens.tilt(i, m));
+            double mx = Math.cos(a) * out, my = Math.sin(a) * Math.sin(tilt) * out, mz = Math.sin(a) * Math.cos(tilt) * out;
+            if ((mx * x + my * y + mz * z < 0) != near) continue;
+            ball(view, x + mx, y + my, z + mz, r * 0.16 * m.size(), m.colour(), SpaceDraw.shade(m.colour(), 0.75) & 0xFFFFFF, light, seed + i, 0);
+        }
+        PlanetCharacter.Ring ring = heavens.ring();
+        if (ring.kind() == PlanetCharacter.RingKind.NONE) return;
+        double[] edges = PlanetHeavens.ringEdges(ring.kind());
+        double lean = Math.toRadians(12 + ring.tilt());
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int steps = 96, argb = (ring.kind() == PlanetCharacter.RingKind.BROAD ? 0xA0 : 0xC8) << 24 | ring.colour() & 0xFFFFFF;
+        for (int i = 0; i < steps; i++) {
+            double a0 = 2 * Math.PI * i / steps, a1 = 2 * Math.PI * (i + 1) / steps, am = (a0 + a1) / 2;
+            double fx = Math.cos(am), fy = Math.sin(am) * Math.sin(lean), fz = Math.sin(am) * Math.cos(lean);
+            if ((fx * x + fy * y + fz * z < 0) != near) continue;
+            for (double[] c : new double[][]{{a0, edges[0]}, {a0, edges[1]}, {a1, edges[1]}, {a1, edges[0]}}) {
+                double cr = c[1] * r;
+                b.addVertex(view, (float) (x + Math.cos(c[0]) * cr), (float) (y + Math.sin(c[0]) * Math.sin(lean) * cr), (float) (z + Math.sin(c[0]) * Math.cos(lean) * cr)).setColor(argb);
+            }
+        }
+        MeshData mesh = b.build();
+        if (mesh == null) return;
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.defaultBlendFunc();
+        BufferUploader.drawWithShader(mesh);
     }
 
     /** What is falling into a black hole: a tilted ring of light, the far side of it or the near. */
@@ -255,6 +299,48 @@ final class DeepSky extends DimensionSpecialEffects {
     private static double[] spot(double i, double j, double spin) {
         double down = Math.PI * j / TALL, round = 2 * Math.PI * i / ROUND + spin;
         return new double[]{Math.sin(down) * Math.cos(round), Math.cos(down), Math.sin(down) * Math.sin(round)};
+    }
+
+    // ---- speed: light bent round a fast ship (parts-and-flight.md 5b) -----------------------------------------
+
+    /** How hard the light bends this frame, and the way the ship goes. */
+    private static double bendK, fx, fy, fz;
+    private static boolean lines;
+
+    private static void bendFrom() {
+        bendK = ShipFeel.bend();
+        Vec3 w = ShipFeel.way();
+        fx = w.x;
+        fy = w.y;
+        fz = w.z;
+        lines = bendK > 0 && ShipFeel.boosting();
+    }
+
+    /**
+     * A star as seen from a fast ship: those ahead bunch toward the nose and turn blue, those behind spread out and redden.
+     * On a boost each is drawn out into a short line of fading dots.
+     */
+    private static void bent(BufferBuilder b, Matrix4f view, double x, double y, double z, double r, int rgb, double k) {
+        if (bendK <= 0.001) {
+            glow(b, view, x, y, z, r, rgb, k);
+            return;
+        }
+        double len = Math.sqrt(x * x + y * y + z * z), dx = x / len, dy = y / len, dz = z / len, cos = dx * fx + dy * fy + dz * fz;
+        double px = dx - fx * cos, py = dy - fy * cos, pz = dz - fz * cos, plen = Math.sqrt(px * px + py * py + pz * pz);
+        if (plen < 1e-5) {
+            glow(b, view, x, y, z, r, rgb, k);
+            return;
+        }
+        px /= plen;
+        py /= plen;
+        pz /= plen;
+        int steps = lines ? 4 : 1;
+        for (int i = 0; i < steps; i++) {
+            double beta = bendK * (1 - 0.18 * i), c = dev.primordia.core.voyage.ship.SpeedFeel.seen(cos, beta), sn = Math.sqrt(Math.max(0, 1 - c * c));
+            double shift = dev.primordia.core.voyage.ship.SpeedFeel.shift(cos, beta);
+            glow(b, view, (fx * c + px * sn) * len, (fy * c + py * sn) * len, (fz * c + pz * sn) * len, r,
+                    dev.primordia.core.voyage.ship.SpeedFeel.tint(rgb, shift), k * Math.min(1.6, shift) * (1 - 0.22 * i));
+        }
     }
 
     // ---- warp -------------------------------------------------------------------------------------------------

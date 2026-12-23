@@ -2,6 +2,7 @@ package dev.primordia.core.planetgen;
 
 import dev.primordia.core.planetgen.PlanetLooks.Look;
 import dev.primordia.core.planetgen.RolledPlanet.Climate;
+import dev.primordia.core.terrain.LandForm;
 import dev.primordia.core.terrain.StampField;
 
 import java.util.ArrayList;
@@ -30,18 +31,34 @@ public final class PlanetRoller {
      *             stars a few places apart don't get the same one, and none of them needs to know the others' planets
      */
     public static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near, int turn) {
-        List<Look> deck = anomaly(seed, near) ? PlanetLooks.ALL.stream().filter(l -> l.kind().equals(PlanetLooks.ANOMALY)).toList() : deck(climate);
+        return roll(seed, climate, near, turn, turn * 5);
+    }
+
+    /**
+     * As {@link #roll(long, Climate, List, int)}, with land forms dealt by the galaxy's own order.
+     *
+     * @param before how many planets come before its star's in the order a pilot meets them (a star's {@code turn}).
+     *               Land forms are dealt round that order, a card a planet, so planets side by side differ in shape
+     */
+    public static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near, int turn, int before) {
+        boolean rare = anomaly(seed, near);
+        List<Look> deck = rare ? PlanetLooks.ALL.stream().filter(l -> l.kind().equals(PlanetLooks.ANOMALY)).toList() : deck(climate);
         int step = 5;
         while (gcd(step, deck.size()) > 1) step += 2;
-        int card = Math.floorMod((turn * 7L + near.size()) * step, deck.size());
+        // The anomalies, dealt by the galaxy's order too, so one a few planets on is another.
+        int card = Math.floorMod((rare ? (long) before + near.size() : turn * 7L + near.size()) * step, deck.size());
+        // Land forms are dealt from one order for all looks, a card on for each planet, so planets side by side differ
+        // in shape.
+        int form = (int) Math.floorMod((long) before + near.size() + 2, 9240);
         RolledPlanet best = null;
         double least = Double.MAX_VALUE;
+        int twins = 0;
         for (int i = 0; i < TRIES; i++) {
             Look look = deck.get(card);
             Draft draft = new Draft(StampField.mix(seed + i * 0x9E3779B97F4A7C15L));
             // Turned by the star too, so a look that comes round again a few stars on wears other colours.
             draft.palette = look.palettes().get(Math.floorMod(turn, look.palettes().size()));
-            RolledPlanet p = write(draft, look, climate, true);
+            RolledPlanet p = write(draft, look, climate, true, form, twins > 0);
             double alike = near.stream().mapToDouble(p::likeness).max().orElse(0);
             boolean twin = alike >= RolledPlanet.TWIN;
             // The cheap question first: a twin is not worth judging unless nothing better turns up.
@@ -51,7 +68,12 @@ public final class PlanetRoller {
                 best = p;
             }
             if (wrong == 0) break;
-            if (twin) card = (card + 1) % deck.size();
+            if (twin) {
+                // A twin by its land form deals the next form; a twin by its look, the next look.
+                if (p.form() != LandForm.Kind.PLAIN && near.stream().anyMatch(o -> o.form() == p.form())) form++;
+                else card = (card + 1) % deck.size();
+                twins++;
+            }
         }
         return best;
     }
@@ -100,15 +122,79 @@ public final class PlanetRoller {
         return p;
     }
 
-    /** One roll of a look, unjudged, with the regions it was written with. */
-    static RolledPlanet write(Draft d, Look look, Climate climate) {
-        return write(d, look, climate, false);
+    /**
+     * A planet of one land form, for tests and for looking at: of a look that lists it, picked by the seed, the best
+     * of a few rolls. Plain ground is any look's.
+     */
+    public static RolledPlanet ofForm(LandForm.Kind form, long seed) {
+        List<Look> looks = PlanetLooks.ALL.stream().filter(l -> forms(l).contains(form)).toList();
+        if (looks.isEmpty()) throw new IllegalArgumentException("No look goes with " + form);
+        Look of = looks.get((int) Math.floorMod(StampField.mix(seed ^ 0x1B873593L), looks.size()));
+        Climate climate = of.climates().stream().sorted().findFirst().orElseThrow();
+        RolledPlanet p = null;
+        for (int i = 0; i < TRIES; i++) {
+            Draft d = new Draft(StampField.mix(seed + i * 0x9E3779B97F4A7C15L));
+            compose(d, of);
+            d.form = form;
+            p = d.done(of.kind(), of.name(), climate, of.air());
+            if (PlanetScore.of(p).faults().isEmpty()) break;
+        }
+        return p;
     }
 
-    /** @param mix whether some of its regions may be another look's */
-    private static RolledPlanet write(Draft d, Look look, Climate climate, boolean mix) {
+    /**
+     * The order land forms are dealt in, the same for every look, so planets a few places apart get different ones
+     * whatever their looks. A look that doesn't take the card dealt takes the next one on that it does.
+     */
+    private static final LandForm.Kind[] FORM_ORDER = {LandForm.Kind.RIFT, LandForm.Kind.SINKS, LandForm.Kind.PLAIN, LandForm.Kind.SPINE,
+            LandForm.Kind.NEEDLES, LandForm.Kind.CONTINENTS, LandForm.Kind.BASIN, LandForm.Kind.PLAIN, LandForm.Kind.MAZE, LandForm.Kind.SHELVES};
+
+    /**
+     * The form dealt as card {@code card} to a look that takes {@code takes}. A look takes its forms in the one order,
+     * so the same look a few planets on is always dealt another. Plain is passed over when rolling again after a twin.
+     */
+    static LandForm.Kind dealForm(List<LandForm.Kind> takes, int card, boolean again) {
+        List<LandForm.Kind> deck = new ArrayList<>();
+        for (LandForm.Kind k : FORM_ORDER) if (takes.contains(k) && !deck.contains(k)) deck.add(k);
+        if (deck.isEmpty()) return LandForm.Kind.PLAIN;
+        LandForm.Kind k = deck.get(Math.floorMod(card, deck.size()));
+        return again && k == LandForm.Kind.PLAIN && deck.size() > 1 ? deck.get(Math.floorMod(card + 1, deck.size())) : k;
+    }
+
+    /** The land forms a look's planets are dealt from, plain first. */
+    static List<LandForm.Kind> forms(Look look) {
+        Draft d = new Draft(1);
+        compose(d, look);
+        return d.forms();
+    }
+
+    /** Where a look is in the list, by its name. */
+    public static int lookIndex(String name) {
+        for (int i = 0; i < PlanetLooks.ALL.size(); i++) if (PlanetLooks.ALL.get(i).name().equals(name)) return i;
+        throw new IllegalArgumentException("No look " + name);
+    }
+
+    /** The names of the looks that go with a land form. */
+    public static List<String> looksWith(LandForm.Kind form) {
+        return PlanetLooks.ALL.stream().filter(l -> forms(l).contains(form)).map(Look::name).toList();
+    }
+
+    /** One roll of a look, unjudged, with the regions it was written with, on plain ground. */
+    static RolledPlanet write(Draft d, Look look, Climate climate) {
+        compose(d, look);
+        return d.done(look.kind(), look.name(), climate, look.air());
+    }
+
+    /**
+     * @param mix  whether some of its regions may be another look's
+     * @param form  which card of the look's land forms it is dealt; 0 is plain
+     * @param again whether this is a roll again after a twin. Plain ground is never a twin by its form, so it would
+     *              soak up every roll again and turn up more than its share: a roll again passes it over
+     */
+    private static RolledPlanet write(Draft d, Look look, Climate climate, boolean mix, int form, boolean again) {
         compose(d, look);
         if (mix && !look.kind().equals(PlanetLooks.ANOMALY)) mix(d, look, climate);
+        d.form = dealForm(d.forms(), form, again);
         return d.done(look.kind(), look.name(), climate, look.air());
     }
 

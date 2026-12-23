@@ -206,7 +206,11 @@ public final class EmpireMind {
             return held < EmpireLand.SETTLED_MAX && settleable(v.galaxy(), star) && !v.closed(star) && !v.playerAt(star) ? 1 << Act.SETTLE.ordinal() : 0;
         if (k == Looked.OWN) return v.raw(star) && !v.playerAt(star) ? 1 << Act.DEVELOP.ordinal() : 0;
         String h = looked.holder(star);
-        if (town(h) && !v.open(looked.self, h)) return 0;
+        if (town(h)) {
+            if (!v.open(looked.self, h)) return 0;
+            // Toward a town: friendly or hostile while at peace, and a raid only once at war (which comes after a warning or a demand).
+            return k == Looked.NEUTRAL ? 1 << Act.ALLY.ordinal() | 1 << Act.WAR.ordinal() : k == Looked.ENEMY ? 1 << Act.RAID.ordinal() : 0;
+        }
         int out = 1 << Act.ALLY.ordinal() | 1 << Act.WAR.ordinal();
         // A raid only at a developed world, and never at an ally's.
         if (k != Looked.ALLY && !v.raw(star)) out |= 1 << Act.RAID.ordinal();

@@ -254,6 +254,10 @@ public final class JournalScenes {
                     step("Look at a creature for its Might.", "One number for how strong it is.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Each takes its place round a boss.", "Bruisers in front, Healers far out.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Hold [key:orders] for fight commands.", "A tap sends all at your target.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("tidepool_boss", List.of(
+                    step("A great shadow glides past.", "From step 3. It leaves you be.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), wild(Spot.RIGHT)),
+                    step("Bite it at step 4 to start.", "Watch for its gulp and sweep.", you(Spot.LEFT), glyph("ability_lunge", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Bite the weak spot that glows.", "Only that bite counts.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("bosses", List.of(
                     step("Dodge its big move.", "Red glints can't be braced.", you(Spot.LEFT), glyph("ability_roar", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Strike while it pants.", "Its head is down, its hide open.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),

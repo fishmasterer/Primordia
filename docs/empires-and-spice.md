@@ -49,6 +49,8 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
   bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
   Emeralds a route had already sent to a pad before this still unload there.
+- **Downed ships** sometimes drop a little, Spore's rule: by the ship's kind and its owners' strength, paid to whoever
+  brought it down with the reason `ship_drop`. A Corsair pays 2 to 5 one time in four. See `docs/shipyard.md`, Hulks.
 - **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
   with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 
@@ -322,6 +324,37 @@ tells its quirk, arms, strength and wealth (a word, never the sum).
 **Saved** in `primordia_realms` v4: `Raw`, `Minds` (keyed `who>of`), `Treasury`, `Means`, `Raids`. An older world gets
 every empire's means and treasury from the seed the first time they are asked for, and all its stars count as
 developed.
+
+**Toward towns (I2).** A town's colony stars that no empire holds (outside its home system) are the town's in a turn's
+eyes: an empire's score can pick an act there like anywhere else (`player` is one of the ten inputs). What it comes to
+is `TowardTown`:
+
+- **Shielded.** A town with nobody on, or with no colony outside its home system, is never acted toward. Neither is
+  one the empire has not met once it has had its first word.
+- **First word**, once, to a town not yet met: a **welcome** call from the alliance act, a **warning** call from the
+  war act. Answering it is how they meet.
+- **The alliance act** calls with an **alliance offer** when the alliance curve on its opinion is over one half (a
+  meter over 25), and with a plain **friendly** call otherwise. An offer is answered on the call: yes makes the
+  alliance there and then, with no roll and short of the standing asking needs (70), so long as the meter is still over 25. The town answers
+  once for all its members. A warning from the same empire takes the offer's place.
+- **The war act** demands **tribute** once while the meter is above the empire's war line (until deals land, brief H,
+  the demand comes as a warning call), and at or under the line declares war, but only if it warned or demanded on an
+  earlier day (the rule `TalkRules.declaresNow` keeps). Mending things or making peace clears both the warning and
+  the demand, so the next war needs fresh ones. A town only learns of war from a call; nothing is declared on a town
+  with nobody on.
+- **Raids** come only once at war: a real raid on one of the town's colonies at that star (`ColonyThreats`), a fight
+  if one of the town is in that system and its turrets' affair if not, a quarter of its store at most, once a day,
+  never on Peaceful, and never while the town is offline. The raiders wear the empire's body.
+
+Each act that does something costs the empire what the act costs, as among empires.
+
+**Allies take your side.** Spore's shared enemies is the flat -50 above, so an empire friendly with you scores raids on
+your enemy up and the reverse. When your ally raids an empire you are at war with, your town hears of it ("Your ally
+strikes at your enemy at ..."); when such a raid is won with one of your town at that star, your ally feels
+`shared_enemy` toward you. `EmpireMinds.raid(server, raider, star)` makes a raid from outside a turn (brief H's paid
+strikes): at an empire's developed star, as a turn does; at a town's colony star, a raid on the colony.
+
+Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lines in `empire_lines/common.json`.
 
 ## Talking with empires
 

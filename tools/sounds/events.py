@@ -145,6 +145,13 @@ EVENTS = {
     "SHIP_HIT": ("ship.hit", "Hull is hit", [("entity.zombie.attack_iron_door", 1, 1, 1)], {"spread": True}),
     "AIRLOCK_OUT": ("ship.airlock_shut", "Ship door shuts", [("block.iron_door.close", 1, 1, 1)], {}),
     "AIRLOCK_IN": ("ship.airlock_open", "Ship door opens", [("block.iron_door.open", 1, 1, 1)], {}),
+    "SHIP_ENGINE_IDLE": ("ship.engine_idle", "Ship engine idles", [("primordia:ship/engine_idle", 1, 1, 1)], {}),
+    "SHIP_ENGINE_THRUST": ("ship.engine_thrust", "Ship engine burns", [("primordia:ship/engine_thrust", 1, 1, 1)], {}),
+    "SHIP_ENGINE_BOOST": ("ship.engine_boost", "Ship boosts", [("primordia:ship/engine_boost", 1, 1, 1)], {}),
+    "SHIP_DEEP_HUM": ("ship.deep_hum", "Hull hums", [("primordia:ship/deep_hum", 1, 1, 1)], {}),
+    "SHIP_SPOOL": ("ship.spool", "Star drive charges", [("primordia:ship/spool", 1, 1, 1)], {}),
+    "SHIP_JUMP": ("ship.jump", "Ship jumps", [("primordia:ship/jump", 1, 1, 1)], {}),
+    "SHIP_GEAR": ("ship.gear", "Landing gear moves", [("primordia:ship/gear", 1, 1, 1)], {}),
 
     # ---- interface ------------------------------------------------------------------------------------
     "EDITOR_PLACE": ("editor.place", "Part added", [("primordia:editor/place1", 1, 1, 1), ("primordia:editor/place2", 1, 1, 1), ("primordia:editor/place3", 1, 1, 1)], {"spread": True}),

@@ -150,6 +150,11 @@ public class HailScreen extends Screen {
         return !first() && talk().contains("Plea");
     }
 
+    /** Whether they are offering an alliance, to be answered yes or no before anything else. */
+    private boolean offer() {
+        return !first() && !plea() && talk().getBoolean("Offer");
+    }
+
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
     }
@@ -373,6 +378,11 @@ public class HailScreen extends Screen {
             button(Tidepool.tr("voyage.talk.plea_no"), x, top + 58, w, true, false, () -> send("plea_no", ""));
             return;
         }
+        if (offer()) {
+            button(Tidepool.tr("voyage.talk.offer_yes", name()), x, top + 14, w, true, true, () -> send("offer_yes", ""));
+            button(Tidepool.tr("voyage.talk.offer_no"), x, top + 58, w, true, false, () -> send("offer_no", ""));
+            return;
+        }
         if (remote() && topic != Topic.ASK) return;
         switch (topic) {
             case TRADE -> {
@@ -482,7 +492,7 @@ public class HailScreen extends Screen {
             voiced = said.length();
             return true;
         }
-        if (!first() && !plea()) for (Topic t : Topic.values()) {
+        if (!first() && !plea() && !offer()) for (Topic t : Topic.values()) {
             int[] b = tabBounds(t);
             int y = f.y() + 24 + SAY_H + 3;
             if (mx >= b[0] && mx < b[0] + b[1] && my >= y && my < y + TAB_H) {
@@ -490,7 +500,7 @@ public class HailScreen extends Screen {
                 return true;
             }
         }
-        if (topic == Topic.TRADE && !first() && !plea() && !remote()) {
+        if (topic == Topic.TRADE && !first() && !plea() && !offer() && !remote()) {
             List<Row> rows = rows();
             for (int i = 0; i < rows.size(); i++) {
                 int y = top() + 10 + i * ROW;
@@ -526,7 +536,7 @@ public class HailScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         // Left and right turn through the topics, for a controller's pad as for the keys.
-        if (!town() && !first() && !plea() && getFocused() == null && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT || key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT)) {
+        if (!town() && !first() && !plea() && !offer() && getFocused() == null && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT || key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT)) {
             int n = Topic.values().length;
             turnTo(Topic.values()[(topic.ordinal() + (key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? 1 : n - 1)) % n]);
             return true;
@@ -652,6 +662,10 @@ public class HailScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.plea", talk().getString("Plea")), w), x, top(), T.head(), false);
             wrap(g, Tidepool.tr("voyage.talk.plea_yes_line", talk().getString("Plea")), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
             wrap(g, Tidepool.tr("voyage.talk.plea_no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+        } else if (offer()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.talk.offer", name()), w), x, top(), T.head(), false);
+            wrap(g, Tidepool.tr("voyage.talk.offer_yes_line"), x, top() + 14 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
+            wrap(g, Tidepool.tr("voyage.talk.offer_no_line"), x, top() + 58 + Tidepool.BUTTON_H + 2, w, T.muted(), 2);
         } else {
             for (Topic t : Topic.values()) {
                 int[] b = tabBounds(t);
@@ -669,7 +683,7 @@ public class HailScreen extends Screen {
             }
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (!first() && !plea() && !remote() && topic == Topic.MISSIONS) clueTip(g, mouseX, mouseY, x, w);
+        if (!first() && !plea() && !offer() && !remote() && topic == Topic.MISSIONS) clueTip(g, mouseX, mouseY, x, w);
         // What they remember, in full, under the cursor.
         int hy = f.y() + 24 + STAGE_H + 64;
         List<Remembered> rows = remembered();

@@ -2,7 +2,7 @@
   "ambient_light": 0.0,
   "bed_works": true,
   "coordinate_scale": 1.0,
-  "effects": "minecraft:overworld",
+  "effects": "primordia:planet",
   "has_ceiling": false,
   "has_raids": false,
   "has_skylight": true,
@@ -16,7 +16,7 @@
     "max_inclusive": 7,
     "min_inclusive": 0
   },
-  "natural": false,
+  "natural": true,
   "piglin_safe": false,
   "respawn_anchor_works": false,
   "ultrawarm": false

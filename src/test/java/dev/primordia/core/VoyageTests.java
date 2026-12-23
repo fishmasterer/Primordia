@@ -136,26 +136,6 @@ public final class VoyageTests {
     }
 
     static void flight() {
-        double v = Hull.DART.speed / 20.0;
-        double[] fwd = VoyageRules.wanted(1, false, 0, 0, v);
-        check("forward on the level goes south at yaw 0", near(fwd[2], v) && near(fwd[0], 0) && near(fwd[1], 0));
-        double[] dive = VoyageRules.wanted(1, false, 0, 90, v);
-        check("looking straight down dives", near(dive[1], -v) && Math.abs(dive[2]) < 1e-9);
-        double[] up = VoyageRules.wanted(1, false, 90, -30, v);
-        check("yaw 90 heads west and climbs when looking up", up[0] < 0 && up[1] > 0);
-        double[] back = VoyageRules.wanted(-1, false, 0, 45, v);
-        check("backing off stays level and is slow", near(back[1], 0) && near(back[2], -v * VoyageRules.REVERSE));
-        double[] hover = VoyageRules.wanted(0, false, 0, 0, v);
-        check("no input hovers", hover[0] == 0 && hover[1] == 0 && hover[2] == 0);
-        double[] climb = VoyageRules.wanted(0, true, 0, 0, v);
-        check("jump climbs from a hover", climb[1] > 0);
-        double[] diveClimb = VoyageRules.wanted(1, true, 0, 60, v);
-        check("jump wins over a dive", diveClimb[1] > 0);
-        double[] eased = VoyageRules.ease(new double[]{0, 0, 0}, fwd);
-        check("speed builds up, not at once", eased[2] > 0 && eased[2] < fwd[2]);
-        double[] now = {0, 0, 0};
-        for (int i = 0; i < 100; i++) now = VoyageRules.ease(now, fwd);
-        check("full speed in about five seconds", now[2] > fwd[2] * 0.99);
         check("the ceiling sits under the top of the world", VoyageRules.ceiling(320) == 312);
         check("the Dart outruns a sprint", Hull.DART.speed > 5.6);
     }

@@ -79,7 +79,7 @@ public final class HerdRhythmGoal extends Goal {
     public static Phase phaseOf(CreatureEntity c) {
         var level = c.level();
         long id = herdId(c);
-        return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.get().getOrDefault(id, level.getDayTime()), level.getGameTime(), id);
+        return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.get().getOrDefault(id, dev.primordia.neoforge.worldgen.PlanetDays.hours(level)), level.getGameTime(), id);
     }
 
     @Override
