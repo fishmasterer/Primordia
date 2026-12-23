@@ -96,6 +96,14 @@ public final class Voids {
     /** The most hull any ship may have. */
     static final double MOST_HULL = 16_384;
 
+    /**
+     * How many times tougher than a first level ship this is. Turrets and allied ships hit that much harder, so they
+     * bring a ship down in as many shots at any level; players' own guns don't.
+     */
+    static float toughness(LivingEntity e) {
+        return e instanceof CorsairEntity c ? (float) dev.primordia.core.voyage.fight.NpcShip.strength(c.step()) : 1;
+    }
+
     /** Makes a ship one of this kind at a strength step (tests). */
     public static void forTestsKind(CorsairEntity c, ShipKind kind, int step) {
         c.kind = kind;

@@ -18,8 +18,8 @@ public final class TerraRules {
     public enum Stage {
         BARREN("Barren", 1, 0, 4, 1, "Nothing grows. One colony of 4 buildings can hold on here."),
         SHELTERED("Sheltered", 1, 0, 6, 0.5, "Soil forms, colonies have room for 6 buildings, and the planet's hazards take twice as long to hurt."),
-        SETTLED("Settled", 2, 1, 8, 0.25, "Grass spreads. The planet holds 2 colonies of 8 buildings, and each makes 1 more lot a day."),
-        LIVING("Living", 3, 2, 10, 0, "The whole planet is alive. It holds 3 colonies, each fills all 10 plots and makes 2 more lots a day, and its hazards are gone.");
+        SETTLED("Settled", 2, 1, 12, 0.25, "Grass spreads. The planet holds 2 colonies of 12 buildings, and each makes 1 more lot a day."),
+        LIVING("Living", 3, 2, 20, 0, "The whole planet is alive. It holds 3 colonies, each has room for 20 buildings and makes 2 more lots a day, and its hazards are gone.");
 
         public final String title;
         /** Colonies that can work on the planet at once, counting every team's. The rest sleep. */
@@ -27,7 +27,7 @@ public final class TerraRules {
         /** Lots a day, and spice a dawn, it adds to each colony. */
         public final int lots;
         /**
-         * Buildings each colony may have, as Spore caps a colony's buildings by the planet's level. Ones raised before
+         * Buildings each colony may have: Spore's 6, 12 and 20 for its three levels, and 4 of ours on land with none, as Spore caps a colony's buildings by the planet's level. Ones raised before
          * a planet fell stay standing; only new plans wait for the level to come back.
          */
         public final int buildings;

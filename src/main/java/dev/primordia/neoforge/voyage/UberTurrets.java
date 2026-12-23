@@ -168,15 +168,10 @@ public final class UberTurrets {
         aim.held = 0;
         if (best instanceof Voids.CorsairEntity c) c.byTurret = true;
         // No entity behind the shot: nobody gains or loses standing, money or a hulk by it. A ship's shield takes it first.
-        best.hurt(level.damageSources().generic(), players(best) ? Math.min(HURT, best.getMaxHealth() * MOST_OF_A_SHIP) : HURT * strength(best));
+        best.hurt(level.damageSources().generic(), players(best) ? Math.min(HURT, best.getMaxHealth() * MOST_OF_A_SHIP) : HURT * Voids.toughness(best));
         Voids.trail(level, from, to, ParticleTypes.END_ROD);
         level.playSound(null, at, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.5f, 1.6f);
         return true;
-    }
-
-    /** How many times harder it hits a tougher raider: as many as the raider's hull is, so it brings a ship down in as many shots at any level. */
-    private static float strength(LivingEntity e) {
-        return e instanceof Voids.CorsairEntity c ? (float) dev.primordia.core.voyage.fight.NpcShip.strength(c.step()) : 1;
     }
 
     /** Whether it is a player's ship. */

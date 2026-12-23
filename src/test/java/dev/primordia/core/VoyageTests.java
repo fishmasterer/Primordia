@@ -925,7 +925,17 @@ public final class VoyageTests {
         check("a datapack planet sends something", !ColonyRules.products("mypack:far").isEmpty());
 
         var plot = dev.primordia.core.civ.CityPlan.plots(ColonyRules.RINGS);
-        check("an outpost has a village's ten plots", plot.size() == 10);
+        check("a colony has thirty plots, a village's ten first among them", plot.size() == 30 && plot.containsAll(dev.primordia.core.civ.CityPlan.plots(2)));
+        check("Spore's 6, 12 and 20 buildings, and 4 on Barren land", java.util.Arrays.stream(TerraRules.Stage.values()).map(s -> s.buildings).toList().equals(List.of(4, 6, 12, 20)));
+        Outpost full = o;
+        for (int i = 0; i < 20; i++) {
+            check("there is room for building " + (i + 1), ColonyRules.room(full, TerraRules.Stage.LIVING));
+            full = full.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(i), UUID.randomUUID(), true));
+        }
+        check("and none for a 21st", !ColonyRules.room(full, TerraRules.Stage.LIVING));
+        check("a planet that fell takes no plans", !ColonyRules.room(full, TerraRules.Stage.SETTLED));
+        check("only the first ten Houses bring kin", ColonyRules.colonists(full) == 22 && ColonyRules.colonists(full, 1) == 24
+                && ColonyRules.made(full, TerraRules.Stage.LIVING) == 23);
         Outpost unbuilt = o.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(0), UUID.randomUUID(), false));
         check("a house still being built adds nothing", ColonyRules.made(unbuilt, TerraRules.Stage.BARREN) == 1);
         Outpost grown = o.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(0), UUID.randomUUID(), true))
