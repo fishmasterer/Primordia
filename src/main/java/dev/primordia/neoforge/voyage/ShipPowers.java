@@ -127,7 +127,7 @@ public final class ShipPowers {
     /** What one on your side fights: monsters, war parties, Corsairs, and anything hunting a player. */
     private static boolean foe(Sway s, LivingEntity e) {
         if (!e.isAlive() || e instanceof Player || sway(e).filter(o -> o.mood != Mood.FRIENDLY).isPresent()) return false;
-        if (e instanceof Voids.CorsairEntity || e instanceof Enemy || party(e)) return true;
+        if (e instanceof Voids.CorsairEntity c && c.corsair() || e instanceof Enemy || party(e)) return true;
         if (e instanceof CreatureEntity c && c.isTame()) return false;
         return e instanceof Mob m && m.getTarget() instanceof Player;
     }

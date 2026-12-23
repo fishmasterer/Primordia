@@ -317,6 +317,7 @@ public final class EmpireHails {
     static void second(ServerPlayer p) {
         Talks.second(p);
         EmpireShips.second(p);
+        EmpireFleets.second(p);
         Star at = Galaxies.orbiting(p).orElse(null);
         var gloam = Empires.core().orElse(null);
         Town town = Voyage.town(p).orElse(null);

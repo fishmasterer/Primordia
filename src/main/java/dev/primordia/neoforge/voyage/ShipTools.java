@@ -612,7 +612,7 @@ public final class ShipTools {
         LivingEntity best = null;
         double bestDot = 0.94; // about 20 degrees off the crosshair
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
-                e -> e != ship && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && mayHurt(p, ship, e))) {
+                e -> e != ship && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && mayHurt(p, ship, e) && quarrel(p, e))) {
             Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
             double dot = to.normalize().dot(look);
             if (to.length() <= range && dot > bestDot && p.hasLineOfSight(e)) {
@@ -760,7 +760,7 @@ public final class ShipTools {
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
         dev.primordia.neoforge.voyage.people.PlanetCities.struck(level, at.x, at.z, shooter);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e) && quarrel(shooter, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
             if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);
         }
@@ -803,6 +803,11 @@ public final class ShipTools {
         if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return Sieges.fightable(server, e, p);
         if (e instanceof Enemy) return true;
         return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.HURT_ANIMALS);
+    }
+
+    /** Not an empire's ship that has no quarrel with this player: only a shot aimed at one hits it, never a blast or a lock. */
+    static boolean quarrel(ServerPlayer p, LivingEntity e) {
+        return !(e instanceof Voids.CorsairEntity c) || c.hostileTo(p);
     }
 
     /** A ship left with nobody aboard is safe from other players while nobody of its owner's town is there to answer. */
