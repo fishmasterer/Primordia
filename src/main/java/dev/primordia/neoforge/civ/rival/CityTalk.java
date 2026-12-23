@@ -93,7 +93,7 @@ public final class CityTalk {
     }
 
     private static String sum(int n) {
-        return String.format(java.util.Locale.ROOT, "%,d", n) + " [money]";
+        return Money.number(n) + " [money]";
     }
 
     /** The chief's screen after a dealing: its answer, where the town stands now, and what else can be done. */
