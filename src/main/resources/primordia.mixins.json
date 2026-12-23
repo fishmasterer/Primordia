@@ -4,6 +4,8 @@
   "package": "dev.primordia.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "PlanetRainMixin",
+    "PlanetSeaMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin"
   ],
@@ -11,6 +13,7 @@
     "AbstractButtonMixin",
     "AbstractSliderButtonMixin",
     "AbstractWidgetInvoker",
+    "BiomeMixin",
     "CameraMixin",
     "LocalPlayerMixin",
     "TabButtonMixin",

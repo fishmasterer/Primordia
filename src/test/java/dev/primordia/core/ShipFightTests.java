@@ -1,9 +1,14 @@
 package dev.primordia.core;
 
+import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.fight.DropRules;
+import dev.primordia.core.voyage.fight.NpcShip;
+import dev.primordia.core.voyage.fight.NpcShips;
+import dev.primordia.core.voyage.fight.RaidRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.ship.ShipClass;
 
+import java.util.List;
 import java.util.Random;
 
 /** Dependency-free checks for ship fights: Spore's money drop, and later the ship mind, aimed fire and adrift. Run with {@code ./gradlew shipFightTests}. */
@@ -16,6 +21,11 @@ public final class ShipFightTests {
         dropSizes();
         dropGrowsWithStrengthOnly();
         dropBelowTakenWhole();
+        raidKinds();
+        targets();
+        raidMix();
+        flyingPack();
+        towersAndCases();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -101,6 +111,66 @@ public final class ShipFightTests {
         // A fighter's average worth per kill, beside a lot of spice (10 to 40): pocket change, as in Spore.
         double perKill = DropRules.chance(ShipKind.FIGHTER) * mean(ShipKind.FIGHTER, 1);
         check("a Corsair fighter pays under 1 credit a kill on average (" + String.format("%.2f", perKill) + ")", perKill < 1.0 && perKill > 0.4);
+    }
+
+    /** Brief W1's three kinds, from their data files, beside a Corsair's numbers. */
+    static void raidKinds() {
+        NpcShip f = NpcShips.of(ShipKind.FIGHTER), b = NpcShips.of(ShipKind.BOMBER), r = NpcShips.of(ShipKind.RAIDER);
+        check("each bundled file is its own kind", f.kind() == ShipKind.FIGHTER && b.kind() == ShipKind.BOMBER && r.kind() == ShipKind.RAIDER);
+        check("hulls: fighter 0.7, bomber 1.6, raider 1.0 of a Corsair", f.hull() == 0.7 && b.hull() == 1.6 && r.hull() == 1.0);
+        check("fighters are fast, bombers slow", f.speed() > r.speed() && r.speed() > b.speed());
+        check("a fighter's pulse is a Corsair's", f.damage() == 4f && f.fireTicks() == 50);
+        check("bombers drop a charge every 6 seconds; nobody else does", b.chargeSeconds() == 6 && b.chargeHits() > 0 && f.chargeSeconds() == 0 && r.chargeSeconds() == 0);
+        check("a raider holds over the store 20 seconds", r.holdSeconds() == 20 && f.holdSeconds() == 0 && b.holdSeconds() == 0);
+        check("a kind without its own file falls back to a fighter's numbers", NpcShips.of(ShipKind.MERCHANT).kind() == ShipKind.FIGHTER);
+        boolean refused = false;
+        try {
+            NpcShip.read(JsonParser.parseString("{\"kind\":\"fighter\",\"hull\":0,\"speed\":1,\"weapon\":{\"damage\":1,\"every\":10},\"targets\":[\"ships\"]}"));
+        } catch (IllegalArgumentException e) {
+            refused = true;
+        }
+        boolean refused2 = false;
+        try {
+            NpcShip.read(JsonParser.parseString("{\"kind\":\"tank\",\"hull\":1,\"speed\":1,\"weapon\":{\"damage\":1,\"every\":10},\"targets\":[\"ships\"]}"));
+        } catch (IllegalArgumentException e) {
+            refused2 = true;
+        }
+        check("a file with no hull, or a kind that doesn't exist, is refused", refused && refused2);
+    }
+
+    static void targets() {
+        NpcShip f = NpcShips.of(ShipKind.FIGHTER), b = NpcShips.of(ShipKind.BOMBER), r = NpcShips.of(ShipKind.RAIDER);
+        check("fighters go for ships first, then turrets", f.first() == NpcShip.Target.SHIPS && f.goesFor(NpcShip.Target.TURRETS) && !f.goesFor(NpcShip.Target.STORE));
+        check("bombers go for buildings, then turrets, never ships", b.first() == NpcShip.Target.BUILDINGS && b.goesFor(NpcShip.Target.TURRETS) && !b.goesFor(NpcShip.Target.SHIPS));
+        check("raiders go for the store and nothing else", r.targets().equals(List.of(NpcShip.Target.STORE)));
+    }
+
+    static void raidMix() {
+        check("a small colony sees two fighters and a raider", RaidRules.colonyRaid(0).equals(List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.RAIDER)));
+        check("worth 4 adds a bomber", RaidRules.colonyRaid(4).stream().filter(k -> k == ShipKind.BOMBER).count() == 1 && RaidRules.colonyRaid(3).size() == 3);
+        check("a large colony: three fighters, a raider, two bombers", RaidRules.colonyRaid(20).size() == 6
+                && RaidRules.colonyRaid(20).stream().filter(k -> k == ShipKind.BOMBER).count() == 2 && RaidRules.colonyRaid(20).stream().filter(k -> k == ShipKind.FIGHTER).count() == 3);
+        boolean grows = true, oneRaider = true;
+        for (int w = 1; w < 30; w++) {
+            grows &= RaidRules.colonyRaid(w).size() >= RaidRules.colonyRaid(w - 1).size();
+            oneRaider &= RaidRules.colonyRaid(w).stream().filter(k -> k == ShipKind.RAIDER).count() == 1;
+        }
+        check("a raid never shrinks as a colony grows, and always has one raider", grows && oneRaider);
+        check("worth is the finished buildings, never below 0", RaidRules.worth(5) == 5 && RaidRules.worth(-2) == 0);
+    }
+
+    static void flyingPack() {
+        check("Corsairs met in flight are fighters", RaidRules.flyingPack(3, false).equals(List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.FIGHTER)));
+        check("with spice aboard one of them is a raider", RaidRules.flyingPack(3, true).equals(List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.RAIDER))
+                && RaidRules.flyingPack(1, true).equals(List.of(ShipKind.RAIDER)));
+        check("the pack's size is the ring's, spice or not", RaidRules.flyingPack(2, true).size() == 2 && RaidRules.flyingPack(0, true).isEmpty());
+    }
+
+    static void towersAndCases() {
+        check("a watchtower stands until its third charge", RaidRules.towerStands(0) && RaidRules.towerStands(2) && !RaidRules.towerStands(3));
+        check("a dropped case: the robbed team at once, anyone after 5 minutes", RaidRules.mayOpen(true, 0) && !RaidRules.mayOpen(false, 0)
+                && !RaidRules.mayOpen(false, 299) && RaidRules.mayOpen(false, 300));
+        check("a case outlasts its team-only time", RaidRules.CASE_LASTS > RaidRules.CASE_TEAM_SECONDS);
     }
 
     private static double mean(ShipKind k, int step) {

@@ -125,7 +125,7 @@ public final class PlanetWeathers {
     }
 
     private static int[] gauges(Climate c) {
-        return new int[]{c.air(), c.heat(), c.airStart(), c.heatStart()};
+        return new int[]{c.air(), c.heat(), c.water(), c.airStart(), c.heatStart(), c.waterStart()};
     }
 
     /** Half the width of a planet's charted area, where its cells start. */

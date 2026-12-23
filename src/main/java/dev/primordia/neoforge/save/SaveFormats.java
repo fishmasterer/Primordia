@@ -257,6 +257,7 @@ public final class SaveFormats {
             .step(7, SaveFormats::voyageTints)
             .step(8, SaveFormats::voyageCrippled)
             .step(9, SaveFormats::voyageRelics)
+            .step(10, SaveFormats::voyageWater)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -363,6 +364,32 @@ public final class SaveFormats {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (!((CompoundTag) t).contains("Pushes")) ((CompoundTag) t).put("Pushes", new net.minecraft.nbt.ListTag());
         return in;
+    }
+
+    /**
+     * v11 (water): a planet's gauges gain water, now and where it began. It starts at its best and the record is marked
+     * not {@code Wet}, so that the first look at the planet, which knows what kind of planet it is, gives it its own water
+     * without taking a level from it ({@code Climate.watered}). {@code Owed}, {@code Marks} and {@code Marked} are what
+     * fighting has done to the gauges: what waits, each team's day, and the last dawn's.
+     */
+    static CompoundTag voyageWater(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            int[] g = c.getIntArray("Gauges");
+            if (g.length == 4) c.putIntArray("Gauges", new int[]{g[0], g[1], 50, g[2], g[3], 50});
+            c.putBoolean("Wet", false);
+            c.put("Owed", doubles(new double[3]));
+            c.put("Marks", new net.minecraft.nbt.ListTag());
+            c.putIntArray("Marked", new int[3]);
+        }
+        return in;
+    }
+
+    /** Numbers as a list, which is how the game's own data keeps doubles. */
+    public static net.minecraft.nbt.ListTag doubles(double[] of) {
+        net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+        for (double d : of) out.add(net.minecraft.nbt.DoubleTag.valueOf(d));
+        return out;
     }
 
     /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
@@ -489,6 +516,11 @@ public final class SaveFormats {
         }
         return in;
     }
+
+    /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
+    public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
+            .step(0, Versioned.introduced())
+            .build();
 
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
