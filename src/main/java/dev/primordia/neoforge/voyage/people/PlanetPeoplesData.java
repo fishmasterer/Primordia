@@ -10,6 +10,7 @@ import dev.primordia.core.galaxy.people.City;
 import dev.primordia.core.faction.Memory;
 import dev.primordia.core.galaxy.people.Need;
 import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.core.galaxy.people.Uplift;
 import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
@@ -156,9 +157,15 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(Codec.INT, "united", -1).forGetter(Cities::united),
             WorldCodecs.field(PROGRAM, "program", Cities.Program.NONE).forGetter(Cities::program)).apply(i, (c, n, p, m, calm, united, program) -> new Cities(c, n, p, m, calm, united, program).mended()));
 
-    private static final Codec<PlanetPeople.Uplift> UPLIFT = RecordCodecBuilder.create(i -> i.group(
-            WorldCodecs.field(Codec.STRING, "team", "").forGetter(PlanetPeople.Uplift::team),
-            WorldCodecs.field(Codec.LONG, "day", -1L).forGetter(PlanetPeople.Uplift::day)).apply(i, PlanetPeople.Uplift::new));
+    private static final Codec<Uplift> UPLIFT = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(Codec.STRING, "team", "").forGetter(Uplift::team),
+            WorldCodecs.field(Codec.INT, "camp", -1).forGetter(Uplift::camp),
+            WorldCodecs.field(Codec.INT, "city", -1).forGetter(Uplift::city),
+            WorldCodecs.field(Codec.INT, "x", 0).forGetter(Uplift::x),
+            WorldCodecs.field(Codec.INT, "y", 0).forGetter(Uplift::y),
+            WorldCodecs.field(Codec.INT, "z", 0).forGetter(Uplift::z),
+            WorldCodecs.field(Codec.INT, "dawns", 0).forGetter(Uplift::dawns),
+            WorldCodecs.field(Codec.BOOL, "done", false).forGetter(Uplift::done)).apply(i, Uplift::new));
 
     static final Codec<PlanetPeople> PEOPLE = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("planet").forGetter(PlanetPeople::planet),
@@ -167,7 +174,7 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(WorldCodecs.list(CAMP), "camps", List.of()).forGetter(PlanetPeople::camps),
             WorldCodecs.field(WorldCodecs.list(BOND), "bonds", List.of()).forGetter(PlanetPeople::bonds),
             WorldCodecs.field(WorldCodecs.list(Codec.STRING), "allies", List.of()).forGetter(PlanetPeople::allies),
-            WorldCodecs.field(UPLIFT, "uplift", PlanetPeople.Uplift.NONE).forGetter(PlanetPeople::uplift),
+            WorldCodecs.field(UPLIFT, "uplift", Uplift.NONE).forGetter(PlanetPeople::uplift),
             CITIES.optionalFieldOf("cities").forGetter(PlanetPeople::cities)).apply(i, (planet, seed, day, camps, bonds, allies, uplift, cities) ->
                     new PlanetPeople(planet, seed, day, camps, bonds, allies, uplift, cities.filter(c -> !c.cities().isEmpty()))));
 

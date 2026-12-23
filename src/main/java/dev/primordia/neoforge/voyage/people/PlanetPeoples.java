@@ -13,6 +13,7 @@ import dev.primordia.core.galaxy.people.PeopleMood;
 import dev.primordia.core.galaxy.people.PeopleRules;
 import dev.primordia.core.galaxy.people.PeopleSim;
 import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.core.galaxy.people.UpliftRules;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -98,6 +99,7 @@ public final class PlanetPeoples {
         PlanetCities.register();
         PlanetCitizens.register();
         PlanetRoads.register();
+        Monoliths.register();
         PeopleDeals.register();
     }
 
@@ -153,19 +155,6 @@ public final class PlanetPeoples {
         if (out != p.get()) put(server, out);
     }
 
-    /**
-     * Brief E2's hook: a team begins raising a tribe world toward cities. The people remember it kindly and the record
-     * keeps who and when; P6 builds the city over the days after.
-     */
-    public static void uplift(MinecraftServer server, String planet, String team) {
-        Optional<PlanetPeople> p = of(server, planet);
-        if (p.isEmpty() || !p.get().uplift().none()) return;
-        long day = WorldClock.day(server);
-        PlanetPeople out = p.get().withUplift(new PlanetPeople.Uplift(team, day));
-        for (int i = 0; i < out.camps().size(); i++) out = PeopleMood.remember(out, i, team, PeopleMemory.UPLIFTED, 1, day).people();
-        put(server, out);
-    }
-
     /** Camps of a planet at Friendly with a town: each is one free House's worth of hands to its colony there. */
     public static int friends(MinecraftServer server, String planet, UUID town) {
         String team = Side.town(town).key();
@@ -189,19 +178,38 @@ public final class PlanetPeoples {
             PlanetPeople p = found.get();
             // Its dawns pass only while someone is in its star system.
             boolean here = PlanetId.ofDimension(p.planet()).map(id -> starsWithPlayers.contains(id.star())).orElse(false);
-            if (p.cities().isPresent()) {
-                PlanetCities.tick(level, p, here, today, online);
-                continue;
-            }
             List<PeopleSim.Event> events = List.of();
             if (here && p.day() < today) {
-                PeopleSim.Result r = PeopleSim.catchUp(p, today, new PeopleSim.World(PeopleRules.lands(level.recipe(), p), online, PeopleDeals.options(level, p)));
+                UpliftRules.Lived r = live(level, p, today, online);
                 p = r.people();
-                events = r.events();
+                events = r.camps();
                 put(server, p);
+                if (p.cities().isPresent()) PlanetCities.tell(level, p, r.cities());
+                Monoliths.tell(level, p, r.raised());
             }
-            for (Camp c : p.camps()) camp(level, p, c, events);
+            for (Camp c : p.camps()) {
+                if (p.grown(c.index())) PeopleMembers.hide(server, PeopleMembers.key(p.planet(), c.index()));
+                else camp(level, p, c, events);
+            }
+            if (p.cities().isPresent()) PlanetCities.tick(level, of(server, p.planet()).orElse(p));
         }
+    }
+
+    /** A planet's dawns up to today, somebody being in its star system. */
+    private static UpliftRules.Lived live(PlanetLevel level, PlanetPeople p, long today, Set<String> online) {
+        MinecraftServer server = level.getServer();
+        var world = new PeopleSim.World(p.camps().isEmpty() ? List.of() : PeopleRules.lands(level.recipe(), p), online,
+                p.camps().isEmpty() ? List.of() : PeopleDeals.options(level, p));
+        boolean[] vents = new boolean[0];
+        if (p.cities().isPresent()) {
+            int[] works = CityRules.vents(p.cities().get(), dev.primordia.neoforge.voyage.Climates.vents(server, p.planet()));
+            vents = new boolean[works.length];
+            for (int i = 0; i < works.length; i++) vents[i] = works[i] >= 0;
+        }
+        String star = PlanetId.ofDimension(p.planet()).map(PlanetId::star).orElse(""), raising = p.uplift().team();
+        boolean teamHere = p.uplift().rising() && server.getPlayerList().getPlayers().stream()
+                .anyMatch(pl -> Integer.toString(Galaxies.at(pl).address()).equals(star) && team(server, pl.getUUID()).equals(raising));
+        return UpliftRules.live(p, today, world, vents, PrimordiaConfig.get(PrimordiaConfig.PEOPLES_REACH_SPACE), teamHere);
     }
 
     private static void camp(PlanetLevel level, PlanetPeople p, Camp c, List<PeopleSim.Event> events) {

@@ -122,17 +122,8 @@ public final class PlanetCities {
 
     // ---- once a second ----------------------------------------------------------------------------------------
 
-    static void tick(PlanetLevel level, PlanetPeople p, boolean watched, long today, Set<String> online) {
+    static void tick(PlanetLevel level, PlanetPeople p) {
         MinecraftServer server = level.getServer();
-        if (watched && p.day() < today) {
-            int[] works = CityRules.vents(p.cities().orElseThrow(), Climates.vents(server, p.planet()));
-            boolean[] vents = new boolean[works.length];
-            for (int i = 0; i < works.length; i++) vents[i] = works[i] >= 0;
-            CitySim.Caught c = CitySim.catchUp(p, today, vents, PrimordiaConfig.get(PrimordiaConfig.PEOPLES_REACH_SPACE), online);
-            p = c.people();
-            PlanetPeoples.put(server, p);
-            tell(level, p, c.events());
-        }
         if (level.players().isEmpty()) {
             for (City c : p.cities().orElseThrow().cities()) hide(level, p, c);
             PlanetRoads.hide(level);
