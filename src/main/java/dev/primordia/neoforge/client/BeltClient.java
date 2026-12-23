@@ -263,7 +263,7 @@ public final class BeltClient {
             if (left > 0) cooling.put(p, Math.min(1, left));
         });
         draw(g, s.design(), Math.min(selected, s.design().belt().size() - 1), cooling, s.energyShown(), s.stats().tank() * BeltRules.UNIT,
-                s.wardUp(), s.loadShown(), s.stats().room(), ShipClient.speciesPaint(mc.player));
+                s.wardUp(), s.loadShown(), s.stats().room(), ShipClient.speciesPaint(mc.player), s.shieldMax() <= 0 ? 1 : s.shieldPool() / s.shieldMax());
         e.setCanceled(true);
     }
 
@@ -284,6 +284,12 @@ public final class BeltClient {
      */
     static void draw(GuiGraphics g, dev.primordia.core.voyage.ship.ShipLayout d, int inHand, Map<ShipPart, Float> cooling, int energy, int full,
                      boolean ward, int load, int bay, int paint) {
+        draw(g, d, inHand, cooling, energy, full, ward, load, bay, paint, 1);
+    }
+
+    /** @param pool how full the raised Ward shield's pool is, 0 to 1 */
+    static void draw(GuiGraphics g, dev.primordia.core.voyage.ship.ShipLayout d, int inHand, Map<ShipPart, Float> cooling, int energy, int full,
+                     boolean ward, int load, int bay, int paint, float pool) {
         Font font = Minecraft.getInstance().font;
         int n = d.belt().size(), w = n * SLOT + 2, x = (g.guiWidth() - w) / 2, y = g.guiHeight() - 22;
         g.fill(x, y, x + w, y + 22, 0xD0081C24);
@@ -322,7 +328,7 @@ public final class BeltClient {
         g.drawString(font, amount, rx + bw + 4, y + 12, 0xFFB8D8DC, true);
         int ly = y + 1;
         if (ward) {
-            left(g, font, Tidepool.tr("voyage.belt.ward"), x - 6, ly, side, 0xFF8AE8F8);
+            left(g, font, Tidepool.tr("voyage.belt.ward", Math.round(100 * Math.max(0, Math.min(1, pool)))), x - 6, ly, side, pool < 0.25f ? 0xFFF08A5A : 0xFF8AE8F8);
             ly += 11;
         }
         if (load > 0) left(g, font, Tidepool.tr("voyage.belt.load", load, bay), x - 6, ly, side, 0xFFF2F8F8);

@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -200,5 +201,121 @@ public final class WildEventGameTests {
             WildEventDirector.ForTests.end(live);
             helper.succeed();
         });
+    }
+
+    // ---- the 13:10 section: Spore's own mechanics -------------------------------------------------------------------
+
+    /** A hungry pack comes for its player from two sides, two to four of one species; all down, the fighters are paid. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 100)
+    public static void creatureAttackComesFromTwoSides(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 3.5, 3.5);
+        BlockPos one = helper.absolutePos(new BlockPos(1, 1, 1)), two = helper.absolutePos(new BlockPos(4, 1, 4)); // clear of the test's walls, which would push a big body out
+        WildEventDirector.Live live = WildEventDirector.ForTests.creatureAttack(p, one, two);
+        helper.assertTrue(live != null, "The attack starts");
+        int dna = Evolution.get(p).dna();
+        helper.runAfterDelay(3, () -> {
+            var pack = List.copyOf(WildEventDirector.ForTests.attackPack(live));
+            helper.assertTrue(pack.size() >= 2 && pack.size() <= 4, "Two to four hunters come: " + pack.size());
+            boolean fromOne = pack.stream().anyMatch(c -> c.distanceToSqr(one.getCenter()) < 9), fromTwo = pack.stream().anyMatch(c -> c.distanceToSqr(two.getCenter()) < 9);
+            helper.assertTrue(fromOne && fromTwo, "They come from both sides: " + pack.stream().map(c -> helper.relativePos(c.blockPosition()).toShortString()).toList());
+            helper.assertTrue(pack.stream().map(c -> dev.primordia.neoforge.social.Social.species(c)).distinct().count() == 1, "One species, one pack");
+        });
+        // Their own minds may glance elsewhere for a tick; the event turns them back to the player within half a second.
+        boolean[] allAfter = {false};
+        helper.onEachTick(() -> {
+            var pack = List.copyOf(WildEventDirector.ForTests.attackPack(live));
+            if (allAfter[0] || helper.getTick() < 4 || pack.isEmpty() || !pack.stream().allMatch(c -> c.getTarget() == p)) return;
+            allAfter[0] = true;
+            for (CreatureEntity c : pack) c.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(allAfter[0], "They are all after the player");
+            helper.assertTrue(WildEventDirector.ForTests.attackBeaten(live) && !WildEventDirector.ForTests.running(live), "The pack is beaten");
+            helper.assertTrue(Evolution.get(p).dna() >= dna + dev.primordia.core.wild.events.EventCreatureRules.ATTACK_DNA, "The one who fought it is paid");
+        });
+    }
+
+    /** Out at sea the Tidemaw comes up under a swimmer, wherever they swim. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 600)
+    public static void tidemawRisesUnderASwimmer(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+            for (int y = -3; y <= 0; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
+            helper.setBlock(new BlockPos(x, -4, z), Blocks.STONE);
+        }
+        ServerPlayer p = creature(helper, 3.5, 3.5);
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 0.2, 3.5)));
+        WildEventDirector.Live live = WildEventDirector.ForTests.tidemawDeep(p, helper.absolutePos(new BlockPos(3, 0, 3)));
+        boolean[] hit = {false};
+        helper.onEachTick(() -> {
+            p.moveTo(helper.absoluteVec(new Vec3(3.5, 0.2, 3.5)));
+            if (p.getHealth() < p.getMaxHealth() && p.getLastDamageSource() != null && p.getLastDamageSource().getEntity() == WildEventDirector.ForTests.creature(live)) hit[0] = true;
+            p.setHealth(p.getMaxHealth());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0], "Its lunge comes up under the swimmer");
+            WildEventDirector.ForTests.end(live);
+        });
+    }
+
+    /** The Visitors come first for the wild kin of a creature in a player's pack, even past a nearer stranger. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 60)
+    public static void visitorsTakePackKinFirst(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0.5, 0.5);
+        var kinBody = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        CreatureEntity mate = wild(helper, 1.5, 0.5);
+        mate.setGenome(kinBody);
+        mate.tame(p);
+        CreatureEntity stranger = wild(helper, 2.5, 2.5);
+        CreatureEntity kin = wild(helper, 6.5, 6.5);
+        kin.setGenome(kinBody);
+        helper.runAfterDelay(2, () -> {
+            CreatureEntity pick = WildEventDirector.ForTests.visitorsWouldTake(p, List.of(p));
+            helper.assertTrue(pick == kin, "They come for the pack mate's kin: " + (pick == stranger ? "the stranger" : String.valueOf(pick)));
+            helper.succeed();
+        });
+    }
+
+    /** Losing a fight, a player gets an Allied herd close by, unasked, once a day. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 60)
+    public static void alliedHerdComesToAPlayerInTrouble(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0.5, 0.5);
+        CreatureEntity ally = wild(helper, 5.5, 5.5);
+        CreatureEntity foe = wild(helper, 1.5, 1.5);
+        String species = dev.primordia.neoforge.social.Social.species(ally);
+        dev.primordia.neoforge.faction.Relations.changeStanding(p, species, 100);
+        helper.runAfterDelay(2, () -> {
+            var source = helper.getLevel().damageSources().mobAttack(foe);
+            p.setHealth(p.getMaxHealth());
+            WildEventDirector.ForTests.hurtInFight(p, source);
+            helper.assertTrue(!ally.isHelping(), "Not while the player is well");
+            p.setHealth(p.getMaxHealth() * 0.2f);
+            WildEventDirector.ForTests.hurtInFight(p, source);
+            helper.assertTrue(ally.isHelping(), "The Allied herd comes to help");
+            CreatureEntity second = wild(helper, 6.5, 4.5);
+            second.setGenome(ally.genome().orElseThrow());
+            WildEventDirector.ForTests.hurtInFight(p, source);
+            helper.assertTrue(!second.isHelping(), "Only once a day");
+            p.setHealth(p.getMaxHealth());
+            helper.succeed();
+        });
+    }
+
+    /** A Visitors' catch whose body no longer reads is dropped alone: the days, the running events and the shards stay. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 20)
+    public static void anUnreadableCatchDropsAloneFromTheLedger(GameTestHelper helper) {
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        var ledger = dev.primordia.core.wild.events.EventLedger.EMPTY
+                .happened(dev.primordia.core.wild.events.WildEvents.area(0, 0), WildEventKind.STARFALL, 3)
+                .withShard(new dev.primordia.core.wild.events.EventLedger.Shard("minecraft:overworld", 1, 2, 3, 40))
+                .withTaken(new dev.primordia.core.wild.events.EventLedger.Taken("sp", "Kin", body, 2, "minecraft:overworld", 5, 6));
+        CompoundTag saved = (CompoundTag) WildEventData.write(ledger);
+        CompoundTag bad = new CompoundTag();
+        bad.putString("Species", "gone");
+        bad.putString("Body", "not a body");
+        ((net.minecraft.nbt.ListTag) saved.get("Taken")).add(bad);
+        var back = WildEventData.read(saved);
+        helper.assertTrue(back.taken().size() == 1 && back.taken().get(0).species().equals("sp"), "Only the unreadable catch is dropped: " + back.taken().size());
+        helper.assertTrue(back.lastDay().equals(ledger.lastDay()) && back.shards().equals(ledger.shards()), "The days and shards stay");
+        helper.succeed();
     }
 }

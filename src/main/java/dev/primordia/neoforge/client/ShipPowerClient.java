@@ -45,7 +45,7 @@ public final class ShipPowerClient {
             MORE = key("power_more", GLFW.GLFW_KEY_UP), LESS = key("power_less", GLFW.GLFW_KEY_DOWN), SEAT = key("next_seat", GLFW.GLFW_KEY_B),
             INSIDE = key("go_inside", GLFW.GLFW_KEY_I), DOCK = key("dock", GLFW.GLFW_KEY_O);
 
-    private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A;
+    private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A, KNOCKED = 0xFFE05A4A;
     private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
     /** The keys are named for this long after you sit down, in milliseconds. */
     private static final long HINT = 12000;
@@ -107,7 +107,7 @@ public final class ShipPowerClient {
         String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
         // The owner has the helm and stays there.
         String keys = hint && s.seatOf(mc.player) != 0 ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";
-        if (power) draw(g, name, s.power(), s.powerWanted(), s.stats().powerMade(), picked,
+        if (power) draw(g, name, s.power(), s.powerWanted(), s.stats().powerMade(), picked, java.util.Arrays.stream(PowerSystem.values()).mapToInt(s::knocked).toArray(),
                 hint && s.getControllingPassenger() != mc.player ? Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
                         MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()) : "");
         if (hint) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.seat.inside", INSIDE.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, g.guiHeight() / 5 + 24, TEXT);
@@ -163,6 +163,11 @@ public final class ShipPowerClient {
      * @param hint which keys to use, or "" when they have been shown long enough
      */
     static void draw(GuiGraphics g, String seat, PowerRules.Sharing now, PowerRules.Sharing wants, int made, int picked, String hint) {
+        draw(g, seat, now, wants, made, picked, new int[PowerSystem.values().length], hint);
+    }
+
+    /** @param knocked pips a hit has knocked out of each system, drawn red at the top of what it has until they mend */
+    static void draw(GuiGraphics g, String seat, PowerRules.Sharing now, PowerRules.Sharing wants, int made, int picked, int[] knocked, String hint) {
         Font font = Tidepool.font();
         int most = 1;
         for (PowerSystem s : PowerSystem.values()) most = Math.max(most, wants.of(s) + PowerRules.BOOST);
@@ -178,7 +183,8 @@ public final class ShipPowerClient {
             for (int i = 0; i < wants.of(s) + PowerRules.BOOST; i++) {
                 int top = floor - (i + 1) * pip + 1, bottom = floor - i * pip;
                 boolean has = i < now.of(s), boost = i >= wants.of(s);
-                if (has) g.fill(cx + 2, top, cx + COLUMN - 3, bottom, boost ? TEAL : GOLD);
+                boolean out = has && i >= now.of(s) - knocked[s.ordinal()];
+                if (has) g.fill(cx + 2, top, cx + COLUMN - 3, bottom, out ? KNOCKED : boost ? TEAL : GOLD);
                 else if (!boost) g.fill(cx + 2, top, cx + COLUMN - 3, bottom, EMPTY);
                 else g.fill(cx + 8, bottom - 1, cx + COLUMN - 9, bottom, EMPTY);
             }
