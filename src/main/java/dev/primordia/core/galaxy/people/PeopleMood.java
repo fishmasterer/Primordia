@@ -102,6 +102,17 @@ public final class PeopleMood {
             }));
         }
         PlanetPeople out = p.withCamps(camps);
+        if (out.cities().isPresent()) {
+            Cities all = out.cities().get();
+            for (City c : all.cities())
+                for (String team : List.copyOf(c.memories().keySet())) {
+                    Map<String, Memory> m = new java.util.LinkedHashMap<>(c.of(team));
+                    Set<String> fed = new HashSet<>();
+                    m.forEach((k, x) -> { if (x.day() >= day) fed.add(k); });
+                    if (Memories.fade(m, PeopleMemory::row, online.contains(team), fed)) all = all.city(c.index(), x -> x.withMemories(team, m));
+                }
+            out = out.withCities(all);
+        }
         for (int i = 0; i < out.camps().size(); i++)
             for (String team : List.copyOf(out.camps().get(i).feared())) out = calm(out, i, team);
         return out;
@@ -180,8 +191,19 @@ public final class PeopleMood {
                 }
             }));
         }
-        if (!changed) return p;
         PlanetPeople out = p.withCamps(camps);
+        if (p.cities().isPresent()) {
+            Cities all = p.cities().get();
+            for (City c : all.cities()) {
+                if (!c.memories().containsKey(from) && !c.seen().contains(from)) continue;
+                changed = true;
+                Map<String, Memory> into = new java.util.LinkedHashMap<>(c.of(to));
+                c.of(from).forEach((k, m) -> into.merge(k, m, (a, b) -> Math.abs(a.value()) >= Math.abs(b.value()) ? a : b));
+                all = all.city(c.index(), x -> (x.seen().contains(from) ? x.seenBy(to) : x).withMemories(to, into).withMemories(from, Map.of()));
+            }
+            out = out.withCities(all);
+        }
+        if (!changed) return p;
         if (out.allies().contains(from)) out = out.withAllies(replace(out.allies(), from, to));
         return out;
     }

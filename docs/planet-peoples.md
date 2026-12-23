@@ -1,15 +1,17 @@
-# Planet peoples: tribe worlds
+# Planet peoples: tribe worlds and city worlds
 
 A generated planet whose `Tech` is `TRIBE` ([Generated planets](generated-planets.md#character)) has a people: one
 species on a body with hands, in two to four camps. This page is what is built of them (brief P5-a, "the camps,
-alive") and how a visitor deals with them on foot (brief P5-b: gifts, trade, needs, raids, rewards). Cities are P6. Names are
+alive"), how a visitor deals with them on foot (brief P5-b: gifts, trade, needs, raids, rewards), and the people of a
+`CITY` or `NATIONS` planet (brief P6-a, [Cities](#cities)). Dealing with cities is P6-b. Names are
 placeholders: see the [glossary](glossary.md).
 
 ## The record
 
 `core/galaxy/people` (no Minecraft imports) holds a planet's people as plain data; the game keeps it in world data
-`primordia_planet_peoples` by planet id (`PlanetPeoplesData`, save format `planet_peoples` v2, corpus sets
-`0.31.0-planet-peoples` and `0.32.0-planet-peoples`; v1 to v2 folds P5-a's list of events into one memory a kind). The record is the truth: the camp's blocks and its members are views of it, as in
+`primordia_planet_peoples` by planet id (`PlanetPeoplesData`, save format `planet_peoples` v3, corpus sets
+`0.31.0-planet-peoples`, `0.32.0-planet-peoples` and `0.32.0-planet-cities`; v1 to v2 folds P5-a's list of events into one memory a kind,
+and v3 may hold cities). The record is the truth: the camp's blocks and its members are views of it, as in
 [off-screen groups](off-screen-groups.md). It is not `RivalTribe`: a rival belongs to one player tribe and is won once,
 a planet's people belong to the planet and are met by every team.
 
@@ -195,3 +197,77 @@ dawn.
   lot yet.
 - **The chief's sign** is particles over its head by the fire, not at the totem.
 - **Uplift** only records the team and day and the memory; P6 and brief E2 turn the world.
+
+## Cities
+
+A planet whose `Tech` is `CITY` has one walled city; a `NATIONS` planet has three to five cities of two or three
+nations. They are the planet's, the same for every team, and are kept in the same record as camps
+(`PlanetPeople.cities`). They are not the home world's rival cities and share no data with them, only code: the plan
+(`CityBuilder`), the streets and townsfolk (`RivalCityWorld`), the wall engines and the gate rules (`SiegeRules`).
+
+| Piece | What it is |
+|---|---|
+| `Cities` | A planet's cities, its nations (a colour and a `RivalTrait`), how each two nations stand (`PEACE`, `TRADE`, `WAR`), war parties on the road, and the space program |
+| `City` | Its place, who founded it and who holds it, a name, a size, wealth (0 to 100), garrison, wall engines, wall, how far it is built, who has seen it and what it remembers of each team |
+| `CityRules` | Founding from the recipe, the ranges, which city works which vent, and how a city takes a ship |
+| `CitySim` | A dawn, as numbers |
+| `CityRoads` | Where carts and war parties are, from the time of day alone, so nothing about them is saved |
+| `CityLook` | The plan in the planet's own ground, trunks and leaves, and the launch tower |
+
+Tests: `PlanetCityTests` (`./gradlew peopleCityTests`), `PlanetCityGameTests`.
+
+**Founding.** The first city of a nation is a City, the rest are Towns. There is always one war, and with three nations
+one trade as well; the other pairs are drawn by seed.
+
+**Building** (`PlanetCities`). A city is laid the first time a player comes within 250 blocks, a few rows at a time and
+only on loaded ground, never twice. It takes the founder's look and the holder's colour, so a city that falls is painted
+over and never torn down. A city whose ground was claimed first is skipped, and the log says so.
+
+**Held ground.** The plan and a ring of 24 blocks round it are held as a camp's circle is: the same rules for players,
+explosions, pistons, fluids, claims, colonies and the Shaper.
+
+**Daily life** (`PlanetCitizens`, `PlanetRoads`), seen within 96 blocks and numbers otherwise:
+
+- Up to 16 citizens work by day, meet at the square and go home at night. They can't be lifted yet (P6-b).
+- A city earns 2 wealth a dawn, 2 more from a spice vent within 200 blocks (the nearest, one city to a vent) and 3 from
+  each cart. Wealth mends its garrison, engines and wall.
+- Nations at trade send a cart each way by day. It keeps to the straight line between the two gates and is hidden while
+  that line crosses water.
+- A nation at war sends three to five vehicles at its nearest enemy city every four dawns. They march by day, camp at
+  dusk out of the wall engines' range, and assault the gate at night with the siege's gate rules. With nobody there to see it the fight
+  is worked out from garrison, engines, wall and party. A city that falls changes nation and colour.
+- When one nation holds every city the wars end. 20 dawns later a launch tower begins to rise beside its largest city,
+  and 20 dawns after that its people have reached space. The young empire that follows comes with brief E2. The server
+  option `peoplesReachSpace` turns the program off.
+
+**When a ship comes near** (150 blocks, with somebody aboard), by what the city remembers of that ship's team:
+
+| Answer | When | What is seen |
+|---|---|---|
+| Crowd | It thinks no worse than nothing of the team | Citizens come out and stare. The first time is remembered as "came from the sky" (+10) |
+| Indoors | It thinks badly of the team, or its people are Hermits who have never met it | Everyone goes in |
+| Panic | The ship stays low and slow over the city for 30 seconds, or uses a tool over it | The bells ring and everyone runs in (-10, once a day) |
+| Guns | The team harmed it in the last three dawns | The ballista on each corner shoots at the ship within 64 blocks. A creak and a dotted line warn first, and walls, trees and hills stop the shot (-20 for the harm, once a day) |
+
+The engines shoot at that team's ship only, and never at a crippled one.
+
+**Multiplayer.** Cities, wars and the space program are everyone's; moods and who has seen a city are a team's. War
+parties go for cities only, and fight a player only if struck. No city falls, no war ends and no program moves on unless a
+player was in the star system for that dawn; after a longer absence at most three quiet dawns of work and trade are
+caught up. No number depends on how many players are there. `planetPeoples` off leaves built cities standing, empty and held.
+
+### Spore, ours, differences
+
+| Spore | Ours | Difference, and why |
+|---|---|---|
+| A planet's civilisations hold cities in their colour, with wealth, vehicles and turrets | Nations of three to five cities, wealth, carts and war parties, a ballista on each corner | none to speak of |
+| Cities change hands and one civilisation wins the planet | The same, by war parties | Two nations at peace fall out after 12 quiet dawns, or some planets would never end |
+| A civilised planet reaches space | A launch tower, then a young empire (E2) | A lone city doesn't start by itself; it needs a Monolith, so a player sees a cause |
+| Citizens panic at a ship and turrets answer harm | The same, by team | A crowd that cheers is ours |
+| Seen from above | Walls, streets, carts and sieges at a player's own height | First person |
+
+### Departures from brief P6-a
+
+- Dawns and the road's hours are the world clock's, as for camps.
+- War is unseen as often as not, so a siege is shown only at its gate: the fight inside the walls is numbers.
+- The founder's look stays when a city falls. Only the colour changes.

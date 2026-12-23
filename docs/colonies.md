@@ -100,6 +100,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   Bring every raider down before it takes anything and the rest break off. The size follows the colony's worth (its
   finished buildings), never who comes: two fighters and a raider, a bomber at 4, a third fighter at 6, a second
   bomber at 8. Blights are still the planet's own creatures gone mad.
+- No colony is founded within 64 blocks of a camp's or a city's held ground (`docs/planet-peoples.md`).
 - A planet with a colony can fall sick like any planet with life (`docs/empires-and-spice.md`, "Sick planets"), on top
   of its colonies' blights. If the sickness fails, the colony's planet drops a level.
 

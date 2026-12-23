@@ -52,6 +52,12 @@ public final class PeopleMemory {
     /** The team raised the people toward cities (brief E2's hook). */
     public static final String UPLIFTED = "uplifted";
 
+    // A city's.
+    /** A ship frightened the city (Spore's "city panicked"). */
+    public static final String PANICKED = "panicked";
+    /** A ship or its people hurt the city. */
+    public static final String CITY_HARMED = "harmed";
+
     /** Each kind's row: base, repeat the same day, lowest, highest, fade a dawn, and a multiplier of the event's size. */
     public static final Map<String, DeedTuning> ROWS;
 
@@ -74,6 +80,8 @@ public final class PeopleMemory {
         m.put(NEED_MET, new DeedTuning(25, 1, 0, 60, 0.5, 1));
         m.put(TOOK_SIDES, new DeedTuning(-1, 1, -40, 0, 1, 1));
         m.put(UPLIFTED, new DeedTuning(30, 0, 0, 30, 0, 1));
+        m.put(PANICKED, new DeedTuning(-10, 0, -30, 0, 1, 1));
+        m.put(CITY_HARMED, new DeedTuning(-20, 0, -80, 0, 1, 1));
         ROWS = java.util.Collections.unmodifiableMap(m);
     }
 

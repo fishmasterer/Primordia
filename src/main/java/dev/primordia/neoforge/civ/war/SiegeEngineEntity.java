@@ -40,7 +40,7 @@ public class SiegeEngineEntity extends Entity {
         return all[Math.floorMod(entityData.get(KIND), all.length)];
     }
 
-    void setKind(EngineRules.Kind k) {
+    public void setKind(EngineRules.Kind k) {
         entityData.set(KIND, k.ordinal());
     }
 
@@ -48,7 +48,7 @@ public class SiegeEngineEntity extends Entity {
         return entityData.get(OUT);
     }
 
-    void setOut(boolean out) {
+    public void setOut(boolean out) {
         entityData.set(OUT, out);
     }
 
