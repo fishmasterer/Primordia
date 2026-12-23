@@ -207,6 +207,19 @@ public final class Standing {
         return res;
     }
 
+    /** An alliance they offered on a call and the town accepted: made from peace whatever the meter (brief I2). */
+    static RelationLedger.StanceResult alliedOnOffer(MinecraftServer server, UUID town, String empireId) {
+        Memories.Bond b = bond(server, town, empireId);
+        Side a = Side.town(town), e = Empire.side(empireId);
+        dev.primordia.core.faction.Relation r = Relations.get(server, a, e);
+        if (r.stance() != dev.primordia.core.faction.Stance.NEUTRAL) return RelationLedger.StanceResult.ALREADY;
+        long now = dev.primordia.neoforge.clock.WorldClock.now(server);
+        if (r.stanceSince() > 0 && now - r.stanceSince() < dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) return RelationLedger.StanceResult.TOO_SOON;
+        Relations.restore(server, a, e, r.withStance(dev.primordia.core.faction.Stance.ALLIED, Math.max(1, now)));
+        sync(server, town, empireId, b);
+        return RelationLedger.StanceResult.CHANGED;
+    }
+
     /** Peace wipes the slate: every memory goes, and the war is left as one grudge. */
     static void peace(MinecraftServer server, UUID town, String empireId) {
         Empire e = Empires.get(empireId).orElse(null);

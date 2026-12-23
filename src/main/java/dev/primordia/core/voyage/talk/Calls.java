@@ -18,6 +18,10 @@ public final class Calls {
     public enum Kind {
         /** A pilot has come into the space of an empire their town has not met. */
         GREET(1, Say.CALL_GREET),
+        /** An alliance-minded empire's first word to a town whose colonies have come near: a welcome. */
+        WELCOME(1, Say.CALL_WELCOME),
+        /** A plain friendly word, from an empire that likes the town but not yet enough to offer an alliance. */
+        FRIENDLY(2, Say.CALL_FRIENDLY),
         /** The town did something they liked, or didn't. */
         THANKS(2, Say.CALL_THANKS), ANGER(2, Say.CALL_ANGER),
         /** Another empire has declared war on them, and they ask the town to stand with them ({@code arg} is that empire). */
@@ -26,6 +30,8 @@ public final class Calls {
         GIFT(3, Say.CALL_GIFT),
         /** They are close to declaring war. */
         WARNING(4, Say.CALL_WARNING),
+        /** They offer an alliance: answered, it is made, with no roll. */
+        ALLIANCE(5, Say.CALL_ALLIANCE),
         /** They have asked for peace and paid for it. */
         PEACE(5, Say.CALL_PEACE),
         /** They have declared war. */

@@ -10,7 +10,18 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.EmpirePolitics;
+import dev.primordia.core.voyage.mind.EmpireMind;
 import dev.primordia.core.voyage.mind.EmpireTurns;
+import dev.primordia.core.voyage.mind.TowardTown;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.talk.Calls;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.neoforge.voyage.ColonyThreats;
+import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Planets;
+import dev.primordia.neoforge.voyage.Talks;
+import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.core.voyage.mind.Means;
 import dev.primordia.core.voyage.mind.Quirk;
 import dev.primordia.neoforge.Primordia;
@@ -26,6 +37,7 @@ import dev.primordia.neoforge.voyage.Standing;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -33,6 +45,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /** Empires with minds in the world (brief I): who wakes, turns at dawn, raids, quirks, and what is saved. */
 @GameTestHolder(Primordia.MODID)
@@ -64,17 +77,21 @@ public final class MindGameTests {
         Map<Integer, String> before = new java.util.TreeMap<>(EmpireRealms.forTestsLand(server));
         List<EmpirePolitics.Event> news = new java.util.ArrayList<>();
         // A fortnight of dawns, each with its turns taken at once.
+        EmpireMinds.forTestsQueue(server); // whatever an earlier dawn left
+        Set<String> ever = new java.util.TreeSet<>(awake);
         for (long d = day + 1; d <= day + 14; d++) {
             news.addAll(Empires.dawn(server, d));
+            Set<String> now = EmpireMinds.forTestsAwake(server); // other tests' players and colonies wake their neighbours too
+            ever.addAll(now);
             for (String id : EmpireMinds.forTestsQueue(server)) {
-                helper.assertTrue(awake.contains(id), "Only an awake empire takes a turn: " + id);
+                helper.assertTrue(now.contains(id), "Only an awake empire takes a turn: " + id);
                 news.addAll(EmpireMinds.forTestsTurn(server, id).events());
             }
         }
         EmpireTurns.World w = EmpireMinds.forTestsWorld(server);
         helper.assertTrue(awake.stream().allMatch(id -> w.treasury.containsKey(id) && w.means.containsKey(id)), "The awake empires have treasuries and means");
         boolean farStill = true;
-        for (var e : before.entrySet()) if (!awake.contains(e.getValue()) && !e.getValue().equals(EmpireRealms.forTestsLand(server).get(e.getKey()))) farStill = false;
+        for (var e : before.entrySet()) if (!ever.contains(e.getValue()) && !e.getValue().equals(EmpireRealms.forTestsLand(server).get(e.getKey()))) farStill = false;
         helper.assertTrue(farStill, "Nothing far from the player changes hands");
         String saved = EmpireRealms.Data.get(server).forTestsMinds();
         helper.assertTrue(EmpireRealms.Data.forTestsReload(server).forTestsMinds().equals(saved), "And it outlives a restart: " + saved);
@@ -141,6 +158,156 @@ public final class MindGameTests {
         } finally {
             w.means.put(id, was);
             EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
+        }
+        helper.succeed();
+    }
+
+    // ---- toward towns (I2) ------------------------------------------------------------------------------------
+
+    private static void stand(MinecraftServer server, UUID town, String id, int meter, Stance stance) {
+        Relations.restore(server, Side.town(town), Empire.side(id), new Relation(meter, stance, 0, 0, 0));
+    }
+
+    private static int starOf(MinecraftServer server, String planet) {
+        return Galaxies.galaxy(server).role(Planets.get(planet).orElseThrow().starRole()).address();
+    }
+
+    /** A town with no colony outside its home system is shielded: never demanded of, whatever an empire thinks of it. Once it has one, it is. */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
+    public static void aShieldedTownIsNeverDemandedOf(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Shieldby");
+        MinecraftServer server = p.server;
+        String id = "primordia:korrund";
+        int line = Empires.get(id).orElseThrow().temperament().declaresAt();
+        String far = "primordia:fallow";
+        try {
+            stand(server, town.id(), id, line + 5, Stance.NEUTRAL);
+            helper.assertTrue(!EmpireMinds.forTestsOpen(server, id, town.id()), "With no colony out, the town is shielded");
+            long day = WorldClock.day(server);
+            for (long d = day + 1; d <= day + 30; d++) {
+                Empires.dawn(server, d);
+                for (String e : EmpireMinds.forTestsQueue(server)) EmpireMinds.forTestsTurn(server, e);
+            }
+            helper.assertTrue(!EmpireMinds.forTestsDemanded(server, town.id(), id)
+                    && Talks.forTestsCalls(p).stream().noneMatch(c -> c.arg().equals("tribute")), "A month of turns, and no tribute is demanded");
+            Voyage.Data.get(server).putOutpost(Outpost.found(town.id(), far, far, 0, 100, 0, day));
+            helper.assertTrue(EmpireMinds.forTestsOpen(server, id, town.id()), "A colony in another system opens it");
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.WAR, starOf(server, far), town.id()) == TowardTown.Step.DEMAND
+                    && Talks.forTestsCalls(p).stream().anyMatch(c -> c.empire().equals(id) && c.kind() == Calls.Kind.WARNING && c.arg().equals("tribute")),
+                    "Then a war-minded empire above its war line demands tribute, with a call: " + Talks.forTestsCalls(p));
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.WAR, starOf(server, far), town.id()) == TowardTown.Step.NOTHING, "Once");
+        } finally {
+            Outposts.forTestsForget(server, town.id());
+            EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
+        }
+        helper.succeed();
+    }
+
+    /** An empire that likes a town well enough offers an alliance on a call; answered yes, it is made, with no roll and short of the usual standing. */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
+    public static void anOfferedAllianceIsMadeOnTheCall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Offerton");
+        MinecraftServer server = p.server;
+        String id = "primordia:vashti", call = Talks.CALL + id;
+        try {
+            stand(server, town.id(), id, 20, Stance.NEUTRAL);
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.FRIENDLY, "Liked a little: a friendly call");
+            stand(server, town.id(), id, 40, Stance.NEUTRAL);
+            helper.assertTrue(EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.ALLY, 0, town.id()) == TowardTown.Step.OFFER
+                    && Talks.forTestsCalls(p).stream().anyMatch(c -> c.kind() == Calls.Kind.ALLIANCE), "Liked well: an offer of alliance: " + Talks.forTestsCalls(p));
+            helper.assertTrue(Empires.act(p, call, "answer", "", true) && Empires.screen(p, call).getCompound("Talk").getBoolean("Offer"), "Answered, the offer stands on the screen");
+            helper.assertTrue(Empires.act(p, call, "offer_yes", "", true), "The town accepts");
+            helper.assertTrue(Empires.relation(server, town.id(), id).stance() == Stance.ALLIED && Talks.forTestsCalls(p).isEmpty(), "And they are allies, at a standing short of what asking needs");
+        } finally {
+            Empires.ask(server, town.id(), id, dev.primordia.core.voyage.EmpireRules.Ask.END_ALLIANCE);
+            EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
+            stand(server, town.id(), id, 0, Stance.NEUTRAL);
+        }
+        helper.succeed();
+    }
+
+    /** An empire's raid on a colony is a real raid: a fight if one of the town is in that system, the turrets' affair if not, and nothing at all while the town is away. */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
+    public static void aWatchedRaidOnAColonyIsAFight(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Raidmoor");
+        MinecraftServer server = p.server;
+        String id = "primordia:korrund", near = "primordia:hush", far = "primordia:fallow";
+        long day = WorldClock.day(server);
+        UUID away = UUID.randomUUID();
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // raids are off on Peaceful
+        try {
+            Voyage.Data.get(server).putOutpost(Outpost.found(town.id(), near, near, 0, 100, 0, day - 30).struck(day - 1));
+            Voyage.Data.get(server).putOutpost(Outpost.found(town.id(), far, far, 0, 100, 0, day - 30).struck(day - 1));
+            Voyage.Data.get(server).putOutpost(Outpost.found(away, far, far, 0, 100, 0, day - 30).struck(day - 1));
+            helper.assertTrue(EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, near)), "A raid on the colony in the player's own system");
+            Outpost watched = Voyage.Data.get(server).outposts(town.id()).get(near);
+            helper.assertTrue(ColonyThreats.forTestsWaiting(watched), "Waits for a fight, with one of the town there to answer it");
+            Empires.forTestsAgeStore(server, town.id(), far, 100);
+            int full = Empires.stored(server, town.id(), far);
+            helper.assertTrue(EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, far)), "A raid on a colony nobody is near");
+            Outpost unseen = Voyage.Data.get(server).outposts(town.id()).get(far);
+            int now = Empires.stored(server, town.id(), far);
+            helper.assertTrue(!ColonyThreats.forTestsWaiting(unseen) && now >= full - full / 4, "Settled by its turrets at once, a quarter at most lost: " + full + " to " + now);
+            helper.assertTrue(!EmpireMinds.forTestsRaidColony(server, id, town.id(), starOf(server, far)), "And not twice in a day");
+            // A town with nobody on: 30 dawns of a hostile neighbour at war, and nothing is taken.
+            stand(server, away, id, -90, Stance.WAR);
+            Empires.forTestsAgeStore(server, away, far, 100);
+            int had = Empires.stored(server, away, far);
+            for (int i = 0; i < 30; i++) {
+                helper.assertTrue(!EmpireMinds.forTestsRaidColony(server, id, away, starOf(server, far))
+                        && EmpireMinds.forTestsTowardTown(server, id, EmpireMind.Act.RAID, starOf(server, far), away) == TowardTown.Step.NOTHING, "Dawn " + i + ": no raid on a town with nobody on");
+                Empires.dawn(server, day + 1 + i);
+            }
+            helper.assertTrue(Empires.stored(server, away, far) >= had && Voyage.Data.get(server).outposts(away).get(far).threat() < day, "The offline town lost nothing");
+        } finally {
+            server.setDifficulty(difficulty, true);
+            Outposts.forTestsForget(server, town.id());
+            Outposts.forTestsForget(server, away);
+            Relations.restore(server, Side.town(away), Empire.side(id), new Relation(0, Stance.NEUTRAL, 0, 0, 0));
+            EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Allies take your side: an empire friendly with a town and one that hates it think the worse of each other
+     * (Spore's shared enemies), it raids your enemy, and if one of the town saw it win, it is glad of you.
+     */
+    @GameTest(template = "floor", batch = "voyage_minds", timeoutTicks = 100)
+    public static void anAllyRaidsYourEnemy(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Sidewell");
+        MinecraftServer server = p.server;
+        String ally = "primordia:vashti", enemy = "primordia:tessellate";
+        Side sa = Empire.side(ally), sb = Empire.side(enemy);
+        Relation was = Relations.get(server, sa, sb);
+        try {
+            int apart = EmpireTurns.fixed(EmpireMinds.forTestsWorld(server), ally, enemy);
+            stand(server, town.id(), ally, 90, Stance.ALLIED);
+            stand(server, town.id(), enemy, -90, Stance.WAR);
+            int shared = EmpireTurns.fixed(EmpireMinds.forTestsWorld(server), ally, enemy);
+            helper.assertTrue(shared == apart + EmpireTurns.SHARED_ENEMY, "Your friend and your enemy share you as a grudge: " + apart + " to " + shared);
+            int star = EmpireRealms.forTestsBorderStar(server, enemy);
+            EmpireMinds.forTestsWorld(server).raw.remove(star); // raids are only at developed worlds
+            helper.assertTrue(EmpireMinds.raid(server, ally, star), "Your ally strikes at your enemy");
+            helper.assertTrue(EmpireMinds.forTestsWorld(server).raids.stream().anyMatch(r -> r.raider().equals(ally) && r.victim().equals(enemy)), "A raid under way");
+            // Won where one of the town saw it: the ally is glad of a friend who shares its enemy.
+            int home = Galaxies.at(p).address();
+            int before = Empires.relation(server, town.id(), ally).meter();
+            stand(server, town.id(), ally, 40, Stance.ALLIED);
+            EmpireMinds.forTestsHappened(server, List.of(new EmpirePolitics.Event(EmpirePolitics.Kind.RAID_WON, ally, enemy, EmpireLand.STAR + home, WorldClock.day(server))));
+            helper.assertTrue(Empires.relation(server, town.id(), ally).meter() > 40, "Seen, the win is felt as a shared enemy: " + Empires.relation(server, town.id(), ally).meter() + " (was " + before + ")");
+        } finally {
+            Relations.restore(server, sa, sb, was);
+            EmpireMinds.forTestsWorld(server).raids.removeIf(r -> r.raider().equals(ally));
+            EmpireMinds.forTestsWorld(server).minds.keySet().removeIf(k -> k.contains(ally) && k.contains(enemy));
+            EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), ally);
+            stand(server, town.id(), ally, 0, Stance.NEUTRAL);
+            stand(server, town.id(), enemy, 0, Stance.NEUTRAL);
         }
         helper.succeed();
     }

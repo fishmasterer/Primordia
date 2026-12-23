@@ -12,6 +12,12 @@ import dev.primordia.core.voyage.mind.EmpireMind;
 import dev.primordia.core.voyage.mind.EmpireTurns;
 import dev.primordia.core.voyage.mind.Means;
 import dev.primordia.core.voyage.mind.MindWeights;
+import dev.primordia.core.voyage.mind.TowardTown;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Threats;
+import dev.primordia.core.voyage.talk.Calls;
+import dev.primordia.neoforge.PrimordiaConfig;
+import net.minecraft.world.Difficulty;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.content.ContentPipeline;
@@ -118,7 +124,31 @@ public final class EmpireMinds {
         w.core = core;
         w.now = WorldClock.now(server);
         w.dayTicks = RelationRules.STANCE_COOLDOWN_TICKS;
+        // Towns: the stars of their colonies that no empire holds, outside their home system, are what a turn can act toward.
+        int home = w.galaxy.home().address();
+        Map<Integer, String> townAt = new TreeMap<>();
+        EmpireRealms.townStars(server).forEach((star, town) -> { if (star != home && !w.land.containsKey(star)) townAt.put(star, EmpireLand.TOWN + town); });
+        w.townAt = townAt;
+        Set<UUID> open = opened(server, home);
+        w.towns = (empire, holder) -> {
+            UUID town = UUID.fromString(holder.substring(EmpireLand.TOWN.length()));
+            if (!open.contains(town)) return false;
+            // Not met yet: only a first word, once; after it, nothing until they meet.
+            return Relations.ledger(server).known(Side.town(town), Empire.side(empire)) || !d.marks.containsKey(Talks.mark("first", town, empire));
+        };
         return w;
+    }
+
+    /**
+     * The towns an empire's turn may turn toward at all: someone of the town is on, and it has a colony outside its
+     * home system. Every other town is shielded, and only greets, trades and answers.
+     */
+    static Set<UUID> opened(MinecraftServer server, int home) {
+        Set<UUID> on = new TreeSet<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Voyage.town(p).map(Town::id).ifPresent(on::add);
+        Set<UUID> out = new TreeSet<>();
+        EmpireRealms.colonies(server, (star, town) -> { if (star != home && on.contains(town)) out.add(town); });
+        return out;
     }
 
     /** The stars online players are at now. */
@@ -171,10 +201,88 @@ public final class EmpireMinds {
     static EmpireTurns.Turn turn(MinecraftServer server, String id) {
         EmpireTurns.World w = world(server);
         EmpireTurns.Turn t = EmpireTurns.turn(w, id, WorldClock.day(server));
+        t.decision().choice().filter(c -> EmpireMind.town(c.target())).ifPresent(c -> towardTown(server, w, id, c));
         EmpireRealms.Data.get(server).setDirty();
         Relations.data(server).setDirty();
         Empires.happened(server, t.events());
         return t;
+    }
+
+    /** What an act toward a town comes to ({@link TowardTown}): a call, a declaration, or a raid on one of its colonies. */
+    static TowardTown.Step towardTown(MinecraftServer server, EmpireTurns.World w, String id, EmpireMind.Choice c) {
+        Empire e = Empires.get(id).orElse(null);
+        UUID town = UUID.fromString(c.target().substring(EmpireLand.TOWN.length()));
+        if (e == null || EmpireHails.online(server, town).isEmpty()) return TowardTown.Step.NOTHING; // nothing comes to a town with nobody on
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        long today = WorldClock.day(server);
+        var r = Empires.relation(server, town, id);
+        boolean met = Relations.ledger(server).known(Side.town(town), Empire.side(id));
+        String first = Talks.mark("first", town, id), demand = Talks.mark("demand", town, id), warn = Talks.mark("warn", town, id);
+        long since = -1;
+        for (String k : List.of(demand, warn)) if (d.marks.containsKey(k)) since = Math.max(since, today - d.marks.get(k));
+        TowardTown.Step step = TowardTown.step(e, c.act(), met, d.marks.containsKey(first), r.stance(), r.meter(), d.marks.containsKey(demand), since);
+        boolean done = switch (step) {
+            case NOTHING -> false;
+            case WELCOME, WARNING -> {
+                if (!met) d.marks.put(first, today);
+                if (step == TowardTown.Step.WARNING) d.marks.putIfAbsent(warn, today);
+                Talks.callTown(server, town, id, step == TowardTown.Step.WELCOME ? Calls.Kind.WELCOME : Calls.Kind.WARNING, "", 0);
+                yield true;
+            }
+            case OFFER -> { Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
+            case FRIENDLY -> { Talks.callTown(server, town, id, Calls.Kind.FRIENDLY, "", 0); yield true; }
+            case DEMAND -> {
+                // Tribute is demanded once. Until deals land (brief H), the demand comes as a warning call.
+                d.marks.put(demand, today);
+                Talks.callTown(server, town, id, Calls.Kind.WARNING, "tribute", 0);
+                yield true;
+            }
+            case DECLARE -> Empires.theyDeclare(server, town, id, e);
+            case RAID -> raidColony(server, id, town, c.star());
+        };
+        if (done) {
+            w.spend(id, MindWeights.of(e.trait()).cost(c.act()));
+            d.setDirty();
+        }
+        return done ? step : TowardTown.Step.NOTHING;
+    }
+
+    /**
+     * An empire raids one of a town's colonies at a star: a real raid ({@link ColonyThreats}), a fight if one of the
+     * town is in the system and its turrets' business if not, capped as every raid is, and never while the town is
+     * offline or a colony was struck today already.
+     */
+    static boolean raidColony(MinecraftServer server, String raider, UUID town, int star) {
+        if (EmpireHails.online(server, town).isEmpty() || !PrimordiaConfig.RAIDS.get() || server.getWorldData().getDifficulty() == Difficulty.PEACEFUL) return false;
+        long today = WorldClock.day(server);
+        var g = Galaxies.galaxy(server);
+        for (Outpost o : new TreeMap<>(Voyage.Data.get(server).outposts(town)).values()) {
+            Integer at = Planets.get(o.planet()).map(p -> g.role(p.starRole()).address()).orElse(null);
+            if (at == null || at != star || o.threat() >= today) continue;
+            ColonyThreats.strike(server, o, Threats.Kind.RAID, raider);
+            Empires.tell(server, town, dev.primordia.neoforge.util.Notify.Tone.DANGER, "voyage.empire.raids_colony", Empires.get(raider).map(Empire::name).orElse(""), Climates.name(o.planet()));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * A raid paid for or ordered from outside an empire's own turn (brief H's paid strikes): at an empire's star it
+     * is a raid as a turn makes one, settled at the next dawn; at a town's colony star, a raid on a colony. Returns
+     * whether one was made.
+     */
+    public static boolean raid(MinecraftServer server, String raider, int star) {
+        if (Empires.get(raider).isEmpty()) return false;
+        EmpireTurns.World w = world(server);
+        String victim = w.holder(star);
+        if (victim == null || victim.equals(raider)) return false;
+        if (EmpireMind.town(victim)) return raidColony(server, raider, UUID.fromString(victim.substring(EmpireLand.TOWN.length())), star);
+        if (Empires.get(victim).isEmpty() || w.raw(star)) return false;
+        List<EmpirePolitics.Event> events = EmpireTurns.raid(w, raider, victim, star, WorldClock.day(server));
+        EmpireRealms.Data.get(server).setDirty();
+        Relations.data(server).setDirty();
+        Empires.happened(server, events);
+        return true;
     }
 
     // ---- what is told of them ---------------------------------------------------------------------------------
@@ -194,8 +302,11 @@ public final class EmpireMinds {
 
     // ---- for tests --------------------------------------------------------------------------------------------
 
+    /** The turns queued, taken off the queue: a test takes them itself, at once. */
     public static List<String> forTestsQueue(MinecraftServer server) {
-        return new ArrayList<>(queue.get());
+        List<String> out = new ArrayList<>(queue.get());
+        queue.get().clear();
+        return out;
     }
 
     public static EmpireTurns.Turn forTestsTurn(MinecraftServer server, String id) {
@@ -204,6 +315,29 @@ public final class EmpireMinds {
 
     public static EmpireTurns.World forTestsWorld(MinecraftServer server) {
         return world(server);
+    }
+
+    /** What an act of an empire's turn toward a town at one of its stars comes to, as if its score had picked it. */
+    public static TowardTown.Step forTestsTowardTown(MinecraftServer server, String id, EmpireMind.Act act, int star, UUID town) {
+        return towardTown(server, world(server), id, new EmpireMind.Choice(act, star, EmpireLand.TOWN + town, 2));
+    }
+
+    public static boolean forTestsRaidColony(MinecraftServer server, String raider, UUID town, int star) {
+        return raidColony(server, raider, town, star);
+    }
+
+    /** Whether an empire's turn may act toward a town now (it is not shielded). */
+    public static boolean forTestsOpen(MinecraftServer server, String id, UUID town) {
+        return world(server).open(id, EmpireLand.TOWN + town);
+    }
+
+    /** Whether an empire has demanded tribute of a town. */
+    public static boolean forTestsDemanded(MinecraftServer server, UUID town, String id) {
+        return EmpireRealms.Data.get(server).marks.containsKey(Talks.mark("demand", town, id));
+    }
+
+    public static void forTestsHappened(MinecraftServer server, List<EmpirePolitics.Event> events) {
+        Empires.happened(server, events);
     }
 
     public static Set<String> forTestsAwake(MinecraftServer server) {
