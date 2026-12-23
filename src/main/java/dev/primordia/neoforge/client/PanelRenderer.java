@@ -61,6 +61,10 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
 
     @Override
     public void render(Interiors.PanelBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (be.getBlockState().is(Interiors.LARDER.get())) {
+            larder(be, pose, buffers);
+            return;
+        }
         VoyagePayloads.Ride r = RideClient.now();
         RideRules.Place at = r == null ? null : RideClient.place(partial);
         if (at == null) return;
@@ -187,6 +191,34 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         bar(s, "warp", r.warping(), 36, TEAL);
         bar(s, "hull", r.hull(), 48, r.hull() < 0.3 ? RED : TEAL);
         bar(s, "energy", r.tank(), 60, ORANGE);
+    }
+
+    /** The Larder's door: a smaller display set flat in it, with what the ship's food store holds. */
+    private void larder(Interiors.PanelBlockEntity be, PoseStack pose, MultiBufferSource buffers) {
+        dev.primordia.core.voyage.ship.LarderShelf shelf = RideClient.larder();
+        if (shelf.slots() == 0) return; // not told yet
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - be.getBlockState().getValue(Interiors.PanelBlock.FACING).toYRot()));
+        pose.translate(0, 14 / 16f, 7 / 16f + 0.003f);
+        pose.scale(1 / 160f, -1 / 160f, 1 / 160f);
+        pose.translate(-WIDE / 2f, 0, 0);
+        Screen s = new Screen(pose, buffers);
+        s.box(0, 0, WIDE, HIGH, DARK);
+        pose.translate(0, 0, 0.4f);
+        s.text(ui("larder"), 8, 5, TEXT, 0, 1);
+        s.text(Component.translatable("primordia.ui.voyage.panel.slots", shelf.used(), shelf.slots()), WIDE - 8, 6, FAINT, 1, 0.75f);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+        if (shelf.rows().isEmpty()) s.text(ui("larder.empty"), 8, 20, FAINT, 0, 0.75f);
+        for (int i = 0; i < shelf.rows().size(); i++) {
+            var row = shelf.rows().get(i);
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(row.item());
+            Component name = id == null ? Component.literal(row.item()) : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id).getDescription();
+            s.fit(name, 8, 19 + i * 10, i == 0 ? TEAL : TEXT, 0, WIDE - 40);
+            s.text(Component.literal(String.valueOf(row.count())), WIDE - 8, 19 + i * 10, TEXT, 1, 1);
+        }
+        bar(s, "larder.full", shelf.full(), 62, ORANGE);
+        pose.popPose();
     }
 
     /** The gunner's sight: the ships near this one with its nose up, the nearest of them and how far off it is, and the hull. */

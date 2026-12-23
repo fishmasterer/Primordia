@@ -75,6 +75,16 @@ public final class RideClient {
     }
 
     private static VoyagePayloads.Charted charted;
+    private static dev.primordia.core.voyage.ship.LarderShelf larder = dev.primordia.core.voyage.ship.LarderShelf.EMPTY;
+
+    public static void larder(dev.primordia.core.voyage.ship.LarderShelf shelf) {
+        larder = shelf;
+    }
+
+    /** What the Larder of the ship this player is inside shows on its door. */
+    static dev.primordia.core.voyage.ship.LarderShelf larder() {
+        return larder;
+    }
 
     public static void charted(VoyagePayloads.Charted c) {
         charted = c;
@@ -123,6 +133,7 @@ public final class RideClient {
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         forget();
+        larder = dev.primordia.core.voyage.ship.LarderShelf.EMPTY;
         RideCrew.clear();
         RideOutside.forget();
         RideSky.undress();

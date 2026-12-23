@@ -131,6 +131,10 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
 - **The Gunner's Desk has a display like the cockpit's.** It is a panel as the Helm is (`Interiors.PanelBlock`, drawn by
   `PanelRenderer.guns`): a sight with the ships near this one, nose up, how far off the nearest is, and the hull.
   It reads what the client already has of the ride, so nothing new is sent.
+- **The Larder shows its food on its door.** A smaller display of the same kind, flat in the door: how many slots are in
+  use, the four foods there are most of, and a bar of how full it is. The server tells each player inside a ship what
+  that ship's Larder holds (`LarderShown`, packet `ship_larder`): names and counts only (`LarderShelf`), to those inside
+  that ship, checked once a second and sent only when it has changed.
 
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 
