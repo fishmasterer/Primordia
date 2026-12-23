@@ -10,21 +10,25 @@ import java.util.Locale;
 
 /**
  * One kind of ship that isn't a player's, as its data file sets it ({@code data/<ns>/ships/npc/<kind>.json}, brief W).
- * Every number is a share of, or beside, a Corsair's ({@code VoidRules.CORSAIR_*}), so the kinds stay in step when a
- * Corsair is tuned.
+ * Hull and shield pool are the boarding design's (section 4.7) at strength step 1, tuned by {@link FightModel} so fights
+ * last as long as section 4.6 asks; they grow with the owners' strength ({@link #hullAt}), never with the players.
  *
  * @param kind     which kind, for the money drop and the rules that read it
- * @param hull     its hull, as a share of a Corsair's
+ * @param hull     its hull at strength step 1
+ * @param shield   its Ward shield's pool at strength step 1, raised from the start
  * @param speed    how fast it flies, as a share of a Corsair's
- * @param damage   what its pulse does to a hull
+ * @param damage   what its pulse does (a ballistic hit, as a Corsair's)
  * @param fireTicks how often it fires, in ticks
+ * @param accuracy the share of its shots that hit
  * @param targets  what it goes for, first to last
  * @param chargeSeconds a bomber drops a charge this often, in seconds, or 0 for none
  * @param chargeHits what one charge does to a colony building, in hits (it never touches terrain)
  * @param holdSeconds a raider holds over the spice store this long before it takes its share, or 0
+ * @param runAt    it runs when its hull is at or under this share; 0 never runs
+ * @param strikes  it may strike its colours, beaten and alone (merchants and lone Corsairs; never a warship)
  */
-public record NpcShip(ShipKind kind, double hull, double speed, float damage, int fireTicks, List<Target> targets,
-                      int chargeSeconds, int chargeHits, int holdSeconds) {
+public record NpcShip(ShipKind kind, double hull, double shield, double speed, float damage, int fireTicks, double accuracy, List<Target> targets,
+                      int chargeSeconds, int chargeHits, int holdSeconds, double runAt, boolean strikes) {
 
     /** What a ship goes for. */
     public enum Target {
@@ -47,9 +51,26 @@ public record NpcShip(ShipKind kind, double hull, double speed, float damage, in
 
     public NpcShip {
         if (hull <= 0 || speed <= 0 || damage < 0 || fireTicks <= 0) throw new IllegalArgumentException("A ship needs a hull, a speed and a rate of fire");
+        if (shield < 0 || accuracy < 0 || accuracy > 1 || runAt < 0 || runAt >= 1) throw new IllegalArgumentException("Shield, accuracy or runAt out of range");
         if (chargeSeconds < 0 || chargeHits < 0 || holdSeconds < 0) throw new IllegalArgumentException("No negative times");
         if (targets.isEmpty()) throw new IllegalArgumentException("A ship needs something to go for");
         targets = List.copyOf(targets);
+    }
+
+    /** What its hull and pool are times at a strength step: 1 up to step 1, rising to 1.5 at the top. */
+    public static double strength(int step) {
+        int s = DropRules.step(step);
+        return s <= 1 ? 1 : 1 + 0.5 * (s - 1) / (DropRules.MAX_STEP - 1);
+    }
+
+    /** Its hull at a strength step. */
+    public float hullAt(int step) {
+        return (float) (hull * strength(step));
+    }
+
+    /** Its shield pool at a strength step. */
+    public float shieldAt(int step) {
+        return (float) (shield * strength(step));
     }
 
     public boolean goesFor(Target t) {
@@ -69,8 +90,10 @@ public record NpcShip(ShipKind kind, double hull, double speed, float damage, in
             JsonArray t = o.getAsJsonArray("targets");
             for (JsonElement e : t) targets.add(Target.of(e.getAsString()));
             JsonObject c = o.has("charge") ? o.getAsJsonObject("charge") : null;
-            return new NpcShip(kind, o.get("hull").getAsDouble(), o.get("speed").getAsDouble(), w.get("damage").getAsFloat(), w.get("every").getAsInt(), targets,
-                    c == null ? 0 : c.get("every").getAsInt(), c == null ? 0 : c.get("hits").getAsInt(), o.has("hold") ? o.get("hold").getAsInt() : 0);
+            return new NpcShip(kind, o.get("hull").getAsDouble(), o.has("shield") ? o.get("shield").getAsDouble() : 0, o.get("speed").getAsDouble(),
+                    w.get("damage").getAsFloat(), w.get("every").getAsInt(), w.has("accuracy") ? w.get("accuracy").getAsDouble() : 0.7, targets,
+                    c == null ? 0 : c.get("every").getAsInt(), c == null ? 0 : c.get("hits").getAsInt(), o.has("hold") ? o.get("hold").getAsInt() : 0,
+                    o.has("runAt") ? o.get("runAt").getAsDouble() : 0, o.has("strikes") && o.get("strikes").getAsBoolean());
         } catch (RuntimeException e) {
             throw e instanceof IllegalArgumentException iae ? iae : new IllegalArgumentException("Not a ship kind: " + e.getMessage(), e);
         }

@@ -1,0 +1,10 @@
+{
+  "kind": "gunship",
+  "hull": 400,
+  "shield": 220,
+  "speed": 0.7,
+  "weapon": { "damage": 0.6, "every": 40, "accuracy": 0.7 },
+  "targets": ["ships", "turrets"],
+  "runAt": 0.2,
+  "strikes": false
+}

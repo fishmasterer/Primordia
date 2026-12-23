@@ -1,8 +1,11 @@
 {
   "kind": "raider",
-  "hull": 1.0,
+  "hull": 100,
+  "shield": 30,
   "speed": 1.1,
-  "weapon": { "damage": 3, "every": 60 },
+  "weapon": { "damage": 2, "every": 60, "accuracy": 0.6 },
   "targets": ["store"],
-  "hold": 20
+  "hold": 20,
+  "runAt": 0.5,
+  "strikes": true
 }

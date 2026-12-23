@@ -3208,8 +3208,8 @@ public final class TownGameTests {
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(level.getServer());
         // A Corsair has a raider's thin hull, and brought down by a player it drops blaze rods and gives up its Ward shield.
         var c = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(level, at);
-        helper.assertTrue(c.getMaxHealth() == (float) (dev.primordia.core.voyage.VoidRules.CORSAIR_HULL * dev.primordia.core.voyage.fight.NpcShips.of(dev.primordia.core.voyage.fight.ShipKind.FIGHTER).hull()),
-                "A Corsair is a fighter, with 0.7 of a Corsair's hull: " + c.getMaxHealth());
+        helper.assertTrue(c.getMaxHealth() == c.kindHull() && c.kindHull() >= 90 && c.kindHull() <= 135 && c.wardUp() && c.shieldPool() == c.shieldMax() && c.shieldMax() >= 40,
+                "A Corsair is a fighter: its kind's hull and a raised shield, by its ring: " + c.getMaxHealth() + ", " + c.shieldMax());
         helper.assertTrue(c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "No boarding a Corsair");
         c.hurt(level.damageSources().playerAttack(p), 1000f);
         helper.assertTrue(!c.isAlive(), "Brought down");

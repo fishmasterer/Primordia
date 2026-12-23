@@ -2,6 +2,9 @@ package dev.primordia.core;
 
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.fight.DropRules;
+import dev.primordia.core.voyage.fight.FightModel;
+import dev.primordia.core.voyage.fight.ShipMind;
+import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
@@ -26,6 +29,9 @@ public final class ShipFightTests {
         raidMix();
         flyingPack();
         towersAndCases();
+        strength();
+        minds();
+        fightBands();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -117,12 +123,15 @@ public final class ShipFightTests {
     static void raidKinds() {
         NpcShip f = NpcShips.of(ShipKind.FIGHTER), b = NpcShips.of(ShipKind.BOMBER), r = NpcShips.of(ShipKind.RAIDER);
         check("each bundled file is its own kind", f.kind() == ShipKind.FIGHTER && b.kind() == ShipKind.BOMBER && r.kind() == ShipKind.RAIDER);
-        check("hulls: fighter 0.7, bomber 1.6, raider 1.0 of a Corsair", f.hull() == 0.7 && b.hull() == 1.6 && r.hull() == 1.0);
+        check("hulls and pools at step 1 (design 4.7): fighter 90/40, bomber 160/120, raider 100/30", f.hull() == 90 && f.shield() == 40
+                && b.hull() == 160 && b.shield() == 120 && r.hull() == 100 && r.shield() == 30);
         check("fighters are fast, bombers slow", f.speed() > r.speed() && r.speed() > b.speed());
-        check("a fighter's pulse is a Corsair's", f.damage() == 4f && f.fireTicks() == 50);
+        check("a fighter fires every 50 ticks", f.fireTicks() == 50 && f.accuracy() > 0 && f.accuracy() <= 1);
         check("bombers drop a charge every 6 seconds; nobody else does", b.chargeSeconds() == 6 && b.chargeHits() > 0 && f.chargeSeconds() == 0 && r.chargeSeconds() == 0);
         check("a raider holds over the store 20 seconds", r.holdSeconds() == 20 && f.holdSeconds() == 0 && b.holdSeconds() == 0);
-        check("a kind without its own file falls back to a fighter's numbers", NpcShips.of(ShipKind.MERCHANT).kind() == ShipKind.FIGHTER);
+        boolean all = true;
+        for (ShipKind k : ShipKind.values()) all &= NpcShips.of(k).kind() == k;
+        check("every kind has its own file", all);
         boolean refused = false;
         try {
             NpcShip.read(JsonParser.parseString("{\"kind\":\"fighter\",\"hull\":0,\"speed\":1,\"weapon\":{\"damage\":1,\"every\":10},\"targets\":[\"ships\"]}"));
@@ -171,6 +180,70 @@ public final class ShipFightTests {
         check("a dropped case: the robbed team at once, anyone after 5 minutes", RaidRules.mayOpen(true, 0) && !RaidRules.mayOpen(false, 0)
                 && !RaidRules.mayOpen(false, 299) && RaidRules.mayOpen(false, 300));
         check("a case outlasts its team-only time", RaidRules.CASE_LASTS > RaidRules.CASE_TEAM_SECONDS);
+    }
+
+    static void strength() {
+        NpcShip f = NpcShips.of(ShipKind.FIGHTER);
+        check("hull and pool are the file's up to step 1, and half again at the top", f.hullAt(0) == 90 && f.hullAt(1) == 90 && f.hullAt(DropRules.MAX_STEP) == 135
+                && f.shieldAt(DropRules.MAX_STEP) == 60);
+        boolean grows = true;
+        for (int st = 1; st <= DropRules.MAX_STEP; st++) grows &= f.hullAt(st) >= f.hullAt(st - 1);
+        check("hulls never shrink with strength", grows && NpcShip.strength(99) == 1.5 && NpcShip.strength(-1) == 1);
+    }
+
+    static void minds() {
+        NpcShip fighter = NpcShips.of(ShipKind.FIGHTER), gun = NpcShips.of(ShipKind.GUNSHIP), flag = NpcShips.of(ShipKind.FLAGSHIP), merchant = NpcShips.of(ShipKind.MERCHANT);
+        check("a fighter at full strength makes strafing runs", ShipMind.stance(fighter, seen(1, 1, true)) == ShipMind.Stance.PASS);
+        check("a gunship presses", ShipMind.stance(gun, seen(1, 1, true)) == ShipMind.Stance.PRESS);
+        check("under a third of its shield it mends", ShipMind.stance(gun, seen(0.9, 0.2, true)) == ShipMind.Stance.MEND);
+        check("with its Weapons out it mends", ShipMind.stance(gun, new ShipMind.Seen(1, 1, true, true, false, true, true, false)) == ShipMind.Stance.MEND);
+        check("a fighter runs at 30% hull", ShipMind.stance(fighter, new ShipMind.Seen(0.3, 0.5, true, false, false, true, true, false)) == ShipMind.Stance.RUN
+                && ShipMind.stance(fighter, new ShipMind.Seen(0.31, 0.5, true, false, false, true, true, false)) != ShipMind.Stance.RUN);
+        check("a merchant runs at 60%, a gunship at 20%, a flagship never", ShipMind.stance(merchant, new ShipMind.Seen(0.6, 1, true, false, false, true, true, false)) == ShipMind.Stance.RUN
+                && ShipMind.stance(gun, new ShipMind.Seen(0.21, 1, true, false, false, true, true, false)) != ShipMind.Stance.RUN
+                && ShipMind.stance(flag, new ShipMind.Seen(0.01, 1, true, false, false, true, true, false)) != ShipMind.Stance.RUN);
+        check("with its Drive out it can't run", ShipMind.stance(fighter, new ShipMind.Seen(0.1, 0.5, true, false, true, true, true, false)) != ShipMind.Stance.RUN);
+        check("beaten, shield down and alone, a fighter strikes its colours", ShipMind.stance(fighter, new ShipMind.Seen(0.35, 0, true, false, false, true, false, false)) == ShipMind.Stance.STRIKE);
+        check("not with a friend near, nor with its shield up", ShipMind.stance(fighter, new ShipMind.Seen(0.35, 0, true, false, false, true, true, false)) != ShipMind.Stance.STRIKE
+                && ShipMind.stance(fighter, new ShipMind.Seen(0.35, 0.5, true, false, false, true, false, false)) != ShipMind.Stance.STRIKE);
+        check("warships never strike", ShipMind.stance(gun, new ShipMind.Seen(0.1, 0, true, false, true, true, false, false)) != ShipMind.Stance.STRIKE
+                && ShipMind.stance(flag, new ShipMind.Seen(0.1, 0, true, false, true, true, false, false)) != ShipMind.Stance.STRIKE);
+        check("a gunship near what it guards stays by it", ShipMind.stance(gun, new ShipMind.Seen(1, 1, true, false, false, true, true, true)) == ShipMind.Stance.GUARD);
+        check("pips: to weapons to press, to the drive to run, to the shield to mend", ShipMind.favours(ShipMind.Stance.PRESS) == PowerSystem.WEAPONS
+                && ShipMind.favours(ShipMind.Stance.RUN) == PowerSystem.DRIVE && ShipMind.favours(ShipMind.Stance.MEND) == PowerSystem.SHIELD);
+        check("it fires only pressing, passing or guarding", ShipMind.fires(ShipMind.Stance.PASS) && !ShipMind.fires(ShipMind.Stance.RUN) && !ShipMind.fires(ShipMind.Stance.STRIKE)
+                && !ShipMind.fires(ShipMind.Stance.MEND));
+        check("an AI ship aims only at Weapons and Shield, never Engines or Drive", ShipMind.aims(PowerSystem.WEAPONS) && ShipMind.aims(PowerSystem.SHIELD)
+                && !ShipMind.aims(PowerSystem.ENGINES) && !ShipMind.aims(PowerSystem.DRIVE) && !ShipMind.aims(PowerSystem.TOOLS));
+        check("at a third of a player's aimed rate", Math.abs(ShipMind.AIM_CHANCE - 1.0 / 3) < 1e-9);
+        Random rr = new Random(3);
+        boolean only = true;
+        java.util.Set<PowerSystem> got = java.util.EnumSet.noneOf(PowerSystem.class);
+        for (int i = 0; i < 500; i++) {
+            PowerSystem sys = ShipMind.aimAt(rr);
+            only &= ShipMind.aims(sys);
+            got.add(sys);
+        }
+        check("its aimed hits land on both, and only those", only && got.size() == 2);
+        check("a hit sets a spool back by half", ShipMind.spoolAfterHit(7) == 3 && ShipMind.spoolAfterHit(0) == 0);
+    }
+
+    private static ShipMind.Seen seen(double hull, double shield, boolean foe) {
+        return new ShipMind.Seen(hull, shield, true, false, false, foe, true, false);
+    }
+
+    /** The design's bands: each fight lasts as long as 4.6 asks, and an average pilot ends it with 40 to 70% of their hull. */
+    static void fightBands() {
+        for (FightModel.Band b : FightModel.BANDS) {
+            FightModel.Outcome o = FightModel.fight(b);
+            System.out.printf("  %s: %.0f s, %.0f%% hull left%n", b.name(), o.seconds(), o.hullLeft() * 100);
+            check(b.name() + " lasts " + b.least() + " to " + b.most() + " s (" + Math.round(o.seconds()) + ")", o.seconds() >= b.least() && o.seconds() <= b.most());
+            check(b.name() + " leaves 40 to 70% hull (" + Math.round(o.hullLeft() * 100) + ")", o.hullLeft() >= FightModel.HULL_LEFT_LEAST && o.hullLeft() <= FightModel.HULL_LEFT_MOST);
+        }
+        FightModel.Outcome weak = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 1), strong = FightModel.fight(List.of(NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 4);
+        check("a stronger empire's ship takes longer", strong.seconds() > weak.seconds());
+        double one = FightModel.secondsToDown(NpcShips.of(ShipKind.FIGHTER), 1);
+        check("a Corsair fighter takes 20 to 40 s alone (" + Math.round(one) + ")", one >= 20 && one <= 40);
     }
 
     private static double mean(ShipKind k, int step) {

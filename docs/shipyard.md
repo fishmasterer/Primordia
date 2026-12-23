@@ -299,6 +299,22 @@ turrets), **bomber** (hull 1.6, slow, buildings then turrets) and **raider** (hu
 find a pilot in flight are fighters, with a raider among them when the pilot carries spice; it shadows the cargo and
 takes nothing, because a player's ship is never robbed. Colony raids are in `docs/colonies.md`.
 
+### How they fight (boarding brief B1, step 2)
+
+Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind's file sets its hull and a Ward
+shield pool, raised from the start, both at the owners' strength step 1 and growing to half again at the top step
+(design 4.7). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
+pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
+hull, shield and systems: **Press**, **Pass** (a fighter's strafing run), **Guard**, **Mend** (shield under a third, or
+Weapons out: break off to 40 blocks), **Run** (at the kind's `runAt`, spooling 8 seconds to jump away; a hit sets the
+spool back by half; no Drive, no run) and **Strike** (beaten, shield down and alone: it stops firing, for terms in
+step 4). Its pips go to what the stance wants. Its hits are ballistic pulses, and one that gets past a player's shield
+takes a pip from their Weapons or Shield one time in three, never their Engines or Drive, so a player can always run.
+
+`FightModel` holds the design's bands with the kinds' data: a fighter pair 62 s (band 40 to 70), a merchant and two
+interceptors 80 s (60 to 100), a gunship party 164 s (120 to 180), a flagship party 269 s (240 to 300), and an average
+pilot ends each with 55 to 58% of their hull (40 to 70%). A lone Corsair fighter now takes about 31 seconds.
+
 ### Money from downed ships (Spore's drop)
 
 Spore's rule, whole: a ship shot down sometimes drops a little money, the chance set by its kind and the size by how

@@ -1,0 +1,10 @@
+{
+  "kind": "interceptor",
+  "hull": 53.6,
+  "shield": 32.2,
+  "speed": 1.2,
+  "weapon": { "damage": 5.5, "every": 50, "accuracy": 0.7 },
+  "targets": ["ships"],
+  "runAt": 0.3,
+  "strikes": false
+}
