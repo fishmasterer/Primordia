@@ -19,6 +19,7 @@ import hulls
 import iron_and_dome
 import parlour_lantern_works
 import stores
+import the_rest
 import landers
 import marks as dressing
 from kit import ALL, Shape, grow
@@ -775,7 +776,7 @@ def whole_part(name, design, class_, k):
     line, _, style = design.partition(' ')
     if line in GUNS and style in WAYS: return arms.gun(GUNS[line][0], line, style, class_, k)
     if style == 'ward shield': return arms.ward(WARDS[line], line, class_)
-    return cabs_and_rooms.cab_or_room(name, design, k) or stores.store(name, design, class_, k)
+    return cabs_and_rooms.cab_or_room(name, design, k) or stores.store(name, design, class_, k) or the_rest.part(name, design, class_, k)
 
 
 def parts():

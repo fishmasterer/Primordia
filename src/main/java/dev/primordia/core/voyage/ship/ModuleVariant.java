@@ -55,7 +55,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
     public record Size(int wide, int high, int length, List<Integer> heart) {
         public static final Size ONE = new Size(1, 1, 1, List.of());
         /** The most cells a side. */
-        public static final int MOST = 4;
+        public static final int MOST = 7;
 
         public int cells() {
             return wide * high * length;

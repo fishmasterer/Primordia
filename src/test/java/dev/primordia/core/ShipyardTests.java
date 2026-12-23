@@ -1961,7 +1961,7 @@ public final class ShipyardTests {
     /** Modules of several cells: one piece to place, join, turn, mirror, move, take off and save. */
     static void bigModules() {
         String end = ", \"class\": \"A\", \"mass\": 10, \"cost\": {\"minecraft:iron_ingot\": 1}, \"boxes\": [[0, 0, 0, 16, 16, 16, \"hull\"]]}";
-        for (String size : List.of("[0, 1, 1]", "[1, 5, 1]", "[1, 1]")) check("not a size: " + size, !reads("{\"kind\": \"structure\", \"name\": \"x\", \"size\": " + size + ", " + ALL_SIDES + end));
+        for (String size : List.of("[0, 1, 1]", "[1, 8, 1]", "[1, 1]")) check("not a size: " + size, !reads("{\"kind\": \"structure\", \"name\": \"x\", \"size\": " + size + ", " + ALL_SIDES + end));
         Modules.REGISTRY.load(Map.of(
                 "test:beam", module("{\"kind\": \"structure\", \"name\": \"Beam\", \"size\": [1, 1, 3], " + ALL_SIDES + end),
                 "test:slab", module("{\"kind\": \"structure\", \"name\": \"Slab\", \"size\": [2, 1, 2], " + ALL_SIDES + end),

@@ -21,7 +21,7 @@ public final class ModuleSkin {
     private static volatile ModuleSkin current;
 
     /** Wider than the parts' texture: it has many hundreds of modules on it. */
-    public static final int WIDTH = 2048;
+    public static final int WIDTH = 4096;
     public final int version, height;
     /** The faces that what joins two modules is cut from: no module's id has a space in it. */
     private static final String NECK = " neck", PLATES = " plates", STRIPE = " stripe";

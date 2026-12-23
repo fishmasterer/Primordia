@@ -411,7 +411,7 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
  "boxes": [[2, 2, 0, 14, 14, 16, "ENGINE"]]}
 ```
 
-`"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 4 each, with `boxes` over all of them (32 wide
+`"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 7 each, with `boxes` over all of them (32 wide
 and 48 long here). It joins and is open on whole sides. The work is done in one cell, the middle of its open side
 (`ModuleVariant.heart`): that is where a wide cockpit's helm or a long door's way out is, so a big cockpit needs `"open": "front"`, or `"heart": [1, 1, 1]` to put its helm upstairs.
 A ship saves only the first cell, the left, bottom, back one before it is turned, so never change the size of a module that is out:

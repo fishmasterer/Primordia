@@ -607,8 +607,8 @@ Rooms,Loft,Loft 2x1,5,B,5,"does=cabin, two floors in one"
 Rooms,Dome,Dome frontier cabin,5,A,1,does=cabin
 Structure,Iron,Iron belly,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron belly end,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bow top,1,A,1,hull=2 to 5;mass=3 to 10
-Structure,Iron,Iron bow foot,1,A,1,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bow top,1,C,7,hull=2 to 5;mass=3 to 10
+Structure,Iron,Iron bow foot,1,C,7,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron brace,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron retro,1,A,1,hull=2 to 5;mass=3 to 10
 Structure,Iron,Iron bumper,1,A,1,hull=2 to 5;mass=3 to 10
