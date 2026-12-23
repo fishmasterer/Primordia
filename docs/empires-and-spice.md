@@ -249,9 +249,16 @@ town hears of it, and the speaker answers a drop with a `job_failed` line in its
 | Defend (`DEFEND`, `planet\|raider`) | the empire runs a Trade Post, and has an enemy at war with it, else the Gloam | on its last day, someone of the town on that planet meets the raider's war party (`Empires.raise`), and beats it | 12 + 6 a raider, +7 |
 | Strike (`STRIKE`, `planet\|victim`) | another empire's Trade Post, of an empire at war with the giver that the town isn't allied with | on that planet, the victim's garrison turns out once a day; beat it. The giver remembers a `shared_enemy`, the victim a `building_broken` | 30, +7 |
 | Balance (`BALANCE`, planet; `base` holds the parts) | one of their worlds with life | a grazer and a hunter set down there by Lift beam (a creature's diet, or a Minecraft animal's kind) and a plant of the food web dropped there | 30, +6 |
-| Cull (`CULL`, `planet\|species`) | one of their worlds with life | 8 of that species brought down there by the town. If none is left within 128 blocks after a kill, the species counts as ended: a `species_ended`, and a Warden fails the job | 26, +6 |
-| Cheer (`CHEER`, `planet\|ask`) | the empire runs a Trade Post | what the post asks, drawn by seed: a lot of the spice it craves dropped there, 8 small flowers planted there, or a record played on a jukebox there | 22, +7 |
+| Cull (`CULL`, `planet\|species`) | one of their worlds with life | 8 of that species brought down there by the town. Bring down more than 2 past that before handing it in and the species counts as ended there: a `species_ended`, and a Warden fails the job (`base` counts the extra) | 26, +6 |
+| Cheer (`CHEER`, `planet\|ask`) | the empire runs a Trade Post | what the post asks, drawn by seed: a lot of the spice it craves dropped there, 8 small flowers planted there (each spot counts once), or a record played on a jukebox there | 22, +7 |
 | Round (`ROUND`, `spice\|a\|b\|c`) | three Trade Posts exist (theirs first) | a lot of the spice dropped at each in turn; each stop but the last pays a quarter at once, and handing in pays the rest | 48 in all, +6 |
+
+Fair to neighbours: Defend, Strike, Balance and Cull are never offered on a planet where another town has a colony,
+nothing counts for them there if one is founded after the job was taken, and no raid is raised there. A job's raiders
+fight only the job's town: they neither hurt nor can be hurt by anyone else, and beating them moves standing only as
+the table says (no `beat_them`, no peace count). What is kept in memory only: which towns played since the last
+dawn, and which raids and flower spots were already counted, so a restart can bring a Defend raid or a Strike garrison
+twice in one day.
 
 **Chains** (`core/voyage/JobChain`, `data/primordia/job_chains/*.json`: `title`, `temperament`, `steps` of
 `{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,

@@ -5823,5 +5823,6 @@
   "primordia.msg.voyage.job.kind.balance": "Balance",
   "primordia.msg.voyage.job.kind.cull": "Cull",
   "primordia.msg.voyage.job.kind.cheer": "Cheer",
-  "primordia.msg.voyage.job.kind.round": "Round"
+  "primordia.msg.voyage.job.kind.round": "Round",
+  "primordia.msg.voyage.job.cull_enough": "Enough! Bring down more of them and they could be gone from here."
 }

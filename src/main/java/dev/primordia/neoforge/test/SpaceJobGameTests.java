@@ -549,11 +549,27 @@ public final class SpaceJobGameTests {
             dev.primordia.neoforge.voyage.JobDeeds.forTestsRaids(r.p);
             var party = Empires.forTestsJobParty(key).orElse(null);
             helper.assertTrue(party != null && !Empires.forTestsMembers(party).isEmpty(), "The garrison turns out");
+            // A stranger standing by: the garrison is the job town's fight only, both ways.
+            net.minecraft.server.level.ServerPlayer stranger = dev.primordia.neoforge.test.TestPlayers.mock(helper);
+            stranger.teleportTo(r.p.serverLevel(), r.p.getX() + 3, r.p.getY(), r.p.getZ(), 0, 0);
+            CreatureEntity guard = Empires.forTestsMembers(party).get(0);
+            float had = stranger.getHealth(), guardHad = guard.getHealth();
+            stranger.hurt(stranger.damageSources().mobAttack(guard), 4);
+            guard.hurt(guard.damageSources().playerAttack(stranger), 4);
+            helper.assertTrue(stranger.getHealth() == had && guard.getHealth() == guardHad, "It neither hurts nor is hurt by another town's people");
+            guard.hurt(guard.damageSources().playerAttack(r.p), 1);
+            helper.assertTrue(guard.getHealth() < guardHad, "The job's town fights it");
+            java.util.Set<String> victimBefore = new java.util.HashSet<>();
+            dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, r.town.id(), victim).values().forEach(m -> victimBefore.add(m.kind()));
             Empires.forTestsMembers(party).forEach(CreatureEntity::discard);
             Empires.forTestsStep(server);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 1, "Beaten: done");
             helper.assertTrue(remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.SHARED_ENEMY), "The giver remembers a shared enemy");
             helper.assertTrue(remembers(r, victim, dev.primordia.core.voyage.EmpireDeeds.BUILDING_BROKEN), "The victim remembers what was broken");
+            java.util.Set<String> now = new java.util.HashSet<>();
+            dev.primordia.neoforge.voyage.Standing.forTestsMemories(server, r.town.id(), victim).values().forEach(m -> now.add(m.kind()));
+            now.removeAll(victimBefore);
+            helper.assertTrue(now.equals(java.util.Set.of(dev.primordia.core.voyage.EmpireDeeds.BUILDING_BROKEN)), "Only that line moves the victim: " + now);
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, List.of(job));
             helper.assertTrue(Empires.act(r.p, place(server), "drop", "0", false) && !still(server, r, job), "Dropped, it fails");
@@ -575,6 +591,14 @@ public final class SpaceJobGameTests {
             String moon = toMoon(helper, r, "balance", made);
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BALANCE, moon, 3, 30, 6));
             ServerLevel level = r.p.serverLevel();
+            // Another town's colony there: its food web is theirs, and nothing counts.
+            Outpost theirs = Outpost.found(java.util.UUID.randomUUID(), moon, moon, 400, 100, 0, WorldClock.day(server));
+            Voyage.Data.get(server).putOutpost(theirs);
+            dev.primordia.neoforge.voyage.JobDeeds.forTestsReleased(r.p, EntityType.COW.create(level), moon);
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 0, "Not on a planet another town has a colony on");
+            helper.assertTrue(dev.primordia.neoforge.voyage.JobDeeds.forTestsOffer(server, r.town.id(), EMPIRE).stream()
+                    .noneMatch(j -> dev.primordia.neoforge.voyage.JobDeeds.forTestsPlanet(j).equals(moon)), "Nor offered there");
+            Voyage.Data.get(server).forTestsRemoveOutpost(theirs.town(), moon);
             Cow cow = EntityType.COW.create(level);
             dev.primordia.neoforge.voyage.JobDeeds.forTestsReleased(r.p, cow, moon);
             dev.primordia.neoforge.voyage.JobDeeds.forTestsReleased(r.p, EntityType.COW.create(level), moon);
@@ -606,7 +630,7 @@ public final class SpaceJobGameTests {
             EmpireJob cull = new EmpireJob(EmpireJob.Kind.CULL, planet + "|" + species, 3, 26, 6);
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, cull);
             List<CreatureEntity> herd = new java.util.ArrayList<>();
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 6; i++) {
                 CreatureEntity c = Primordia.CREATURE.get().create(level);
                 c.setGenome(body);
                 BlockPos at = over(level, 36 + i, 44, 0);
@@ -614,17 +638,15 @@ public final class SpaceJobGameTests {
                 level.addFreshEntity(c);
                 herd.add(c);
             }
-            shoot(r, herd.get(0));
-            shoot(r, herd.get(1));
-            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 2, "Two brought down");
-            // The rest of that species there go, but one: bringing it down ends the species.
-            level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, r.p.getBoundingBox().inflate(200),
-                    x -> x != herd.get(2) && species.equals(Specimens.forTestsSpecies(x))).forEach(net.minecraft.world.entity.Entity::discard);
-            shoot(r, herd.get(2));
-            helper.assertTrue(remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED), "Ending the species is remembered");
+            for (int i = 0; i < 3; i++) shoot(r, herd.get(i));
+            helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3, "Three brought down: done");
+            shoot(r, herd.get(3));
+            shoot(r, herd.get(4));
+            helper.assertTrue(!remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED), "A couple more are spared the blame");
+            shoot(r, herd.get(5));
+            helper.assertTrue(remembers(r, EMPIRE, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED), "Past that, the species counts as ended there");
             boolean warden = Empires.get(EMPIRE).map(Empire::trait).filter("warden"::equals).isPresent();
-            helper.assertTrue(warden ? !still(server, r, cull) : Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 3,
-                    warden ? "A Warden fails the job for it" : "Others count it");
+            helper.assertTrue(warden ? !still(server, r, cull) : still(server, r, cull), warden ? "A Warden fails the job for it" : "Others still take it");
             helper.succeed();
         });
     }

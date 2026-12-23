@@ -932,6 +932,13 @@ public final class Empires {
         return party;
     }
 
+    /** The town a job's raider fights, if this is one. */
+    static Optional<UUID> jobTown(net.minecraft.world.entity.Entity c) {
+        if (!(c instanceof CreatureEntity) || !c.getPersistentData().contains(TAG_PARTY)) return Optional.empty();
+        for (Party x : parties.get()) if (x.job != null && x.members.contains(c)) return Optional.of(x.town);
+        return Optional.empty();
+    }
+
     /** Whether a job's raiders are in the field. */
     static boolean raising(String job) {
         return parties.get().stream().anyMatch(x -> job.equals(x.job));

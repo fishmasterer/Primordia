@@ -61,6 +61,8 @@ public final class JobDeeds {
     static final int DEFEND_PAY = 12, DEFEND_PAY_EACH = 6;
     /** A Cull job: how many must be brought down. */
     static final int CULL_NEED = 8;
+    /** How many more than a Cull asked may be brought down before the species counts as ended there. */
+    static final int CULL_SPARE = 2;
     /** A Cheer job's asks: a lot of a spice dropped there, small flowers planted there, or a record played there. */
     static final String CHEER_SPICE = "spice", CHEER_FLOWERS = "flowers", CHEER_MUSIC = "music";
     static final List<String> CHEER_ASKS = List.of(CHEER_SPICE, CHEER_FLOWERS, CHEER_MUSIC);
@@ -72,6 +74,8 @@ public final class JobDeeds {
     private static final ServerScoped<Set<UUID>> seen = ServerScoped.of(HashSet::new); // memory-only: a restart loses at most a day's count
     private static final ServerScoped<long[]> lastDay = ServerScoped.of(() -> new long[]{-1}); // memory-only: the first tick after a start is no dawn
     /** When a job's raiders were last raised, by job: once a day. */
+    /** Where flowers were planted for Cheer jobs, by dimension and spot. */
+    private static final ServerScoped<Set<String>> planted = ServerScoped.of(HashSet::new); // memory-only: a restart may count a spot again
     private static final ServerScoped<Map<String, Long>> raised = ServerScoped.of(HashMap::new); // memory-only: a restart may raise them again that day
 
     static final com.mojang.serialization.Codec<JobChain.Step> STEP = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
@@ -102,7 +106,16 @@ public final class JobDeeds {
             if (e.getSource().getEntity() instanceof ServerPlayer p) killed(p, e.getEntity());
         });
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && e.getPlacedBlock().is(BlockTags.SMALL_FLOWERS)) cheered(p, CHEER_FLOWERS);
+            if (e.getEntity() instanceof ServerPlayer p && e.getPlacedBlock().is(BlockTags.SMALL_FLOWERS) && planted.get().add(Planets.dim(p.serverLevel()) + "|" + e.getPos().asLong()))
+                cheered(p, CHEER_FLOWERS); // each spot once: a flower placed and broken again is one flower
+        });
+        // A job's raiders fight the job's town only, and only its people may fight them.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getEntity().level().isClientSide()) return;
+            Entity by = e.getSource().getEntity();
+            Optional<UUID> victimSide = Empires.jobTown(e.getEntity()), attackerSide = by == null ? Optional.empty() : Empires.jobTown(by);
+            if (victimSide.isPresent() && !(by instanceof ServerPlayer q && member(q, victimSide.get()))) e.setCanceled(true);
+            else if (attackerSide.isPresent() && !(e.getEntity() instanceof ServerPlayer q && member(q, attackerSide.get()))) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getLevel().getBlockState(e.getPos()).is(Blocks.JUKEBOX)
@@ -191,6 +204,7 @@ public final class JobDeeds {
             for (EmpireJob j : e.getValue().open) {
                 if (j.done() >= j.need() || (j.kind() != EmpireJob.Kind.DEFEND && j.kind() != EmpireJob.Kind.STRIKE)) continue;
                 if (!part(j.target(), 0).equals(here) || (j.kind() == EmpireJob.Kind.DEFEND && !j.lastDay())) continue;
+                if (foreignColony(server, town.id(), here)) continue; // no fighting over another town's colony
                 String k = key(giver, j);
                 if (Empires.raising(k) || raised.get().getOrDefault(k, -1L) == today) continue;
                 raised.get().put(k, today);
@@ -239,6 +253,7 @@ public final class JobDeeds {
 
     /** A bit of a Balance job on this planet is done: one each of grazer, hunter and plant. */
     private static boolean balance(ServerPlayer p, String planet, int bit) {
+        if (Voyage.town(p).map(t -> foreignColony(p.server, t.id(), planet)).orElse(true)) return false; // never a neighbour's food web
         return change(p, j -> j.kind() == EmpireJob.Kind.BALANCE && part(j.target(), 0).equals(planet) && (j.base() & bit) == 0, j -> {
             int base = j.base() | bit;
             return j.withBase(base).counted(Integer.bitCount(base) - j.done());
@@ -251,21 +266,27 @@ public final class JobDeeds {
         if (planet == null) return;
         String species = Specimens.species(dead);
         if (species.isEmpty()) return;
-        Predicate<EmpireJob> which = j -> j.kind() == EmpireJob.Kind.CULL && part(j.target(), 0).equals(planet) && part(j.target(), 1).equals(species);
-        if (!change(p, which, j -> j.counted(1), "voyage.job.cull_part")) return;
-        // None left there that anyone can see: the species is ended, and a Warden fails the job for it.
-        boolean left = !dead.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, dead.getBoundingBox().inflate(128),
-                x -> x != dead && x.isAlive() && species.equals(Specimens.species(x))).isEmpty();
-        if (left) return;
         Town town = Voyage.town(p).orElse(null);
-        if (town == null) return;
+        if (town == null || foreignColony(p.server, town.id(), planet)) return; // never a neighbour's food web
+        Predicate<EmpireJob> which = j -> j.kind() == EmpireJob.Kind.CULL && part(j.target(), 0).equals(planet) && part(j.target(), 1).equals(species);
+        if (change(p, which, j -> j.counted(1), "voyage.job.cull_part")) return;
+        // Past what was asked, before it is handed in: past CULL_SPARE more, the species counts as ended there,
+        // and a Warden fails the job for it. A count, not a look round: a herd out of range is not a herd gone.
         for (var e : List.copyOf(EmpireRealms.Data.get(p.server).boards.entrySet())) {
             if (!e.getKey().startsWith(town.id().toString())) continue;
             String giver = giverOf(e.getKey());
-            for (EmpireJob j : List.copyOf(e.getValue().open)) {
-                if (!which.test(j)) continue;
-                Standing.feel(p.server, town.id(), giver, EmpireDeeds.SPECIES_ENDED, 1, p);
-                if (Empires.get(giver).map(Empire::trait).filter("warden"::equals).isPresent()) fail(p.server, town.id(), giver, j, p, "voyage.job.failed_ended");
+            List<EmpireJob> open = e.getValue().open;
+            for (EmpireJob j : List.copyOf(open)) {
+                if (!which.test(j) || j.done() < j.need()) continue;
+                EmpireJob over = j.withBase(j.base() + 1);
+                open.set(open.indexOf(j), over);
+                EmpireRealms.Data.get(p.server).setDirty();
+                if (over.base() <= CULL_SPARE) {
+                    Notify.bar(p, Notify.Tone.DANGER, "voyage.job.cull_enough");
+                    continue;
+                }
+                if (over.base() == CULL_SPARE + 1) Standing.feel(p.server, town.id(), giver, EmpireDeeds.SPECIES_ENDED, 1, p);
+                if (Empires.get(giver).map(Empire::trait).filter("warden"::equals).isPresent()) fail(p.server, town.id(), giver, over, p, "voyage.job.failed_ended");
             }
         }
     }
@@ -359,23 +380,25 @@ public final class JobDeeds {
     static void offer(MinecraftServer server, UUID town, String giver, Empire e, List<String> planets, List<EmpireJob> out) {
         Map<String, String> owners = Empires.owners(server);
         List<String> posts = owners.entrySet().stream().filter(x -> x.getValue().equals(giver)).map(Map.Entry::getKey).sorted().toList();
+        // Nothing that fights or culls is asked where another town has a colony: its food web and its climate are theirs.
+        List<String> free = posts.stream().filter(x -> !foreignColony(server, town, x)).toList();
         List<String> worlds = new ArrayList<>(posts);
         for (String p : planets) if (!worlds.contains(p)) worlds.add(p);
         // Defend: an enemy of theirs, else the Gloam, raids a post of theirs.
         String raider = EmpireRealms.realms(server).keySet().stream().filter(o -> !o.equals(giver) && Empires.get(o).isPresent()
                 && Empires.between(server, giver, o) == Stance.WAR).sorted().findFirst()
                 .orElseGet(() -> Empires.core().map(Map.Entry::getKey).filter(g -> !g.equals(giver)).orElse(null));
-        if (raider != null && !posts.isEmpty()) {
-            String at = posts.get(Math.floorMod((giver + raider).hashCode(), posts.size()));
+        if (raider != null && !free.isEmpty()) {
+            String at = free.get(Math.floorMod((giver + raider).hashCode(), free.size()));
             int size = Empires.get(raider).map(r -> dev.primordia.core.voyage.EmpireRules.partySize(r, Empires.ring(at))).orElse(3);
             out.add(new EmpireJob(EmpireJob.Kind.DEFEND, at + "|" + raider, 1, DEFEND_PAY + DEFEND_PAY_EACH * size, 7));
         }
         // Strike: a post of an empire they are at war with, that the town isn't allied with.
-        owners.entrySet().stream().filter(x -> !x.getValue().equals(giver) && Empires.between(server, giver, x.getValue()) == Stance.WAR
+        owners.entrySet().stream().filter(x -> !x.getValue().equals(giver) && !foreignColony(server, town, x.getKey()) && Empires.between(server, giver, x.getValue()) == Stance.WAR
                         && Empires.relation(server, town, x.getValue()).stance() != Stance.ALLIED)
                 .min(Map.Entry.comparingByKey())
                 .ifPresent(x -> out.add(new EmpireJob(EmpireJob.Kind.STRIKE, x.getKey() + "|" + x.getValue(), 1, 30, 7)));
-        List<String> living = worlds.stream().filter(w -> Planets.get(w).map(p -> !p.life().isNone()).orElse(false)).toList();
+        List<String> living = worlds.stream().filter(w -> !foreignColony(server, town, w)).filter(w -> Planets.get(w).map(p -> !p.life().isNone()).orElse(false)).toList();
         if (!living.isEmpty()) {
             String at = living.get(Math.floorMod(giver.hashCode(), living.size()));
             out.add(new EmpireJob(EmpireJob.Kind.BALANCE, at, 3, 30, 6));
@@ -453,6 +476,16 @@ public final class JobDeeds {
 
     // ---- small things ------------------------------------------------------------------------------------------
 
+    /** Whether a town other than this one has a colony on a planet. */
+    static boolean foreignColony(MinecraftServer server, UUID town, String planet) {
+        for (dev.primordia.core.voyage.Outpost o : Voyage.Data.get(server).allOutposts()) if (o.planet().equals(planet) && !o.town().equals(town)) return true;
+        return false;
+    }
+
+    private static boolean member(ServerPlayer p, UUID town) {
+        return Voyage.town(p).map(t -> t.id().equals(town)).orElse(false);
+    }
+
     static String part(String target, int i) {
         String[] parts = target.split("\\|", -1);
         return i < parts.length ? parts[i] : "";
@@ -488,6 +521,10 @@ public final class JobDeeds {
 
     public static void forTestsCheered(ServerPlayer p, String ask) {
         cheered(p, ask);
+    }
+
+    public static String forTestsPlanet(EmpireJob j) {
+        return j.kind() == EmpireJob.Kind.ROUND ? "" : part(j.target(), 0);
     }
 
     public static void forTestsRaids(ServerPlayer p) {
