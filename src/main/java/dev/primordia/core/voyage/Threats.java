@@ -5,8 +5,8 @@ import java.util.Optional;
 /**
  * What can go wrong at a colony (the anti-grind contract: nothing bad happens while you can't answer it). At most once
  * a day, and never while the whole team is offline, a colony may be raided or its land fall sick. With one of the team
- * in the same star system it is a fight they can go to; otherwise the colony's turrets settle it, and the most it can
- * cost is a quarter of the spice in the store. Pure.
+ * online who has a ship it is a fight they can go to; if nobody comes the colony's turrets settle it, and the most it
+ * can cost is a quarter of the spice in the store. Pure.
  */
 public final class Threats {
     private Threats() {}
@@ -17,7 +17,7 @@ public final class Threats {
     public static final int PEACE = 3;
     /** Ticks the team has to reach a colony in their system before its turrets settle it. */
     public static final int ANSWER_WITHIN = 20 * 60 * 5;
-    /** The same when the only ones in the system are at home, with a ship to fetch. */
+    /** The same when nobody is flying in that system: they are at home with a ship to fetch, or at another star. */
     public static final int ANSWER_FROM_HOME = 2 * ANSWER_WITHIN;
 
     public enum Kind {

@@ -1,7 +1,9 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Outpost;
@@ -11,6 +13,7 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -18,6 +21,8 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -46,9 +51,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Raids and blights at colonies, in the world ({@link Threats}). If one of the town is in the colony's star system they
- * hear of it and have five minutes to get there, or ten from home; then it is a fight round the Outpost block. If nobody can answer, the
- * colony's turrets settle it. Stopping the server calls off whatever was under way, and nothing is lost.
+ * Raids and blights at colonies, in the world ({@link Threats}). The town hears of it wherever its people are, and so do
+ * the towns allied with it: five minutes to get there if one of the town flies in that star system, else ten. Any of them
+ * who gets there starts the fight round the Outpost block. If nobody can answer, the colony's turrets settle it. Stopping the server calls off whatever was under way, and nothing is lost.
  */
 public final class ColonyThreats {
     private ColonyThreats() {}
@@ -65,7 +70,7 @@ public final class ColonyThreats {
     private static final class Strike {
         final Outpost colony;
         final Threats.Kind kind;
-        final long until;
+        long until;
         /** The empire that sent the raiders, whose body they wear, or "" for the Gloam's (or a blight's beasts). */
         final String by;
         /** Null until somebody gets there: creatures for a blight, ships for a raid. */
@@ -130,15 +135,45 @@ public final class ColonyThreats {
         Threats.Kind kind = Threats.at(sent, Climates.stage(server, o.planet()));
         if (strikes.get().containsKey(Climates.landKey(o))) return;
         Voyage.Data.get(server).putOutpost(Outposts.current(server, o).struck(WorldClock.day(server)));
-        List<ServerPlayer> near = members(server, o).stream().map(u -> server.getPlayerList().getPlayer(u)).filter(p -> p != null && inSystem(p, o.planet())).toList();
-        if (near.isEmpty()) {
+        List<UUID> members = members(server, o);
+        List<ServerPlayer> all = server.getPlayerList().getPlayers();
+        // Whoever is there already, or has a ship to come in from wherever they are.
+        if (all.stream().noneMatch(p -> members.contains(p.getUUID()) && (inSystem(p, o.planet()) || Voyage.mayPilot(p)))) {
             settle(server, o, kind);
             return;
         }
-        boolean away = near.stream().anyMatch(p -> Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity);
+        boolean away = all.stream().anyMatch(p -> members.contains(p.getUUID()) && inSystem(p, o.planet()) && (Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity));
         int within = away ? Threats.ANSWER_WITHIN : Threats.ANSWER_FROM_HOME;
         strikes.get().put(Climates.landKey(o), new Strike(o, kind, WorldClock.now(server) + within, by));
-        Notify.alertAll(server, members(server, o), "voyage.threat." + kind.id, Climates.name(o.planet()), o.x(), o.z(), within / 1200);
+        Notify.alertAll(server, members, "voyage.threat." + kind.id, Climates.name(o.planet()), o.x(), o.z(), within / 1200);
+        String town = Outposts.town(server, o).map(Town::name).orElse("");
+        for (ServerPlayer p : all) if (!members.contains(p.getUUID()) && Voyage.mayPilot(p) && ally(p, o))
+            Notify.alert(p, "voyage.threat." + kind.id + "_ally", town, Climates.name(o.planet()), o.x(), o.z(), within / 1200);
+    }
+
+    /** Whether a player is of a town allied with the colony's: they are told of its threats and may answer them. */
+    private static boolean ally(ServerPlayer p, Outpost o) {
+        return Voyage.town(p).filter(t -> !t.id().equals(o.town()) && Relations.allied(p.server, Side.town(t.id()), Side.town(o.town()))).isPresent();
+    }
+
+    /** The colonies under threat that this player is told of, for their star map: star, planet, its name and the seconds left to get there (none once the fight is on). */
+    static ListTag chart(ServerPlayer p) {
+        ListTag out = new ListTag();
+        for (Strike s : strikes.get().values()) {
+            if (!members(p.server, s.colony).contains(p.getUUID()) && !ally(p, s.colony)) continue;
+            CompoundTag t = new CompoundTag();
+            t.putInt("Star", star(p.server, s.colony.planet()));
+            t.putString("Planet", s.colony.planet());
+            t.putString("Name", Climates.name(s.colony.planet()));
+            if (s.party == null) t.putInt("Left", (int) Math.max(0, (s.until - WorldClock.now(p.server)) / 20));
+            out.add(t);
+        }
+        return out;
+    }
+
+    /** The address of the star a planet circles. */
+    private static int star(MinecraftServer server, String planet) {
+        return Landings.star(server, planet).orElseGet(() -> Galaxies.galaxy(server).role(Planets.get(planet).orElseThrow().starRole())).address();
     }
 
     /** Whether a player is on a planet of the same star as this one, or in orbit round it. */
@@ -202,7 +237,7 @@ public final class ColonyThreats {
         if (!Climates.anyOnline(server, members)) return true; // they all left: called off, for nothing bad happens while a whole team is away
         ServerLevel level = Outposts.level(server, o.dim());
         BlockPos core = Outposts.pos(o);
-        List<ServerPlayer> near = level == null ? List.of() : level.players().stream().filter(p -> members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator()
+        List<ServerPlayer> near = level == null ? List.of() : level.players().stream().filter(p -> (members.contains(p.getUUID()) || ally(p, o)) && p.isAlive() && !p.isSpectator()
                 && p.distanceToSqr(core.getCenter()) <= (s.party == null ? NEAR * NEAR : FAR * FAR)).toList();
         if (s.party == null) {
             if (!near.isEmpty() && level.isLoaded(core)) {
@@ -505,6 +540,13 @@ public final class ColonyThreats {
 
     /** One second of whatever is under way. */
     public static void forTestsSecond(MinecraftServer server) {
+        second(server);
+    }
+
+    /** As if the time to get to a colony had run out. */
+    public static void forTestsLate(MinecraftServer server, Outpost o) {
+        Strike s = strikes.get().get(Climates.landKey(o));
+        if (s != null) s.until = 0;
         second(server);
     }
 

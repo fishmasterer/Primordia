@@ -1,18 +1,27 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.CrewRules;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,6 +69,28 @@ public final class Crews {
         if (p.getVehicle() instanceof ShipEntity s) return s.owner() == null ? Optional.empty() : Optional.of(s);
         int plot = Interiors.plotOf(p);
         return plot > 0 ? Interiors.body(p.server, plot) : Optional.empty();
+    }
+
+    /** Where a player's teammates are, for their star map: name, star, and the planet they are on (or none in space). */
+    static ListTag chart(ServerPlayer p) {
+        ListTag out = new ListTag();
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) {
+            if (o == p || o.isSpectator() || !Teams.allied(p, o)) continue;
+            Entity where = Interiors.plotOf(o) > 0 ? shipOf(o).map(Entity.class::cast).orElse(o) : o; // in the rooms of a ship they are where it is
+            Level level = where.level();
+            Star star = where == o ? Galaxies.at(o) : star(p.server, level, where.position());
+            CompoundTag t = new CompoundTag();
+            t.putString("Name", o.getGameProfile().getName());
+            t.putInt("Star", star.address());
+            if (!Deep.is(level)) t.putString("Planet", Planets.entryAt(level).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
+            out.add(t);
+        }
+        return out;
+    }
+
+    private static Star star(MinecraftServer server, Level level, Vec3 at) {
+        return Deep.systemOf(level, at).or(() -> Landings.star(server, Planets.dim(level)))
+                .orElseGet(() -> Galaxies.galaxy(server).role(Planets.at(level).map(Planet::starRole).orElse(Star.Role.HOME)));
     }
 
     /** Counts the time a player has spent aboard with each of the others there. */

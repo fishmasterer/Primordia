@@ -1,21 +1,39 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.faction.Stance;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.CrewRules;
 import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.team.Teams;
+import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Crews;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jobs;
+import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -104,9 +122,60 @@ public final class CrewGameTests {
             Crews.forTestsForget(r.p);
             mate.stopRiding();
             if (other != null) other.discard();
-            dev.primordia.neoforge.voyage.Voyage.forTestsForget(r.p.server, mate.getUUID(), List.of(mate.getUUID()));
+            Voyage.forTestsForget(r.p.server, mate.getUUID(), List.of(mate.getUUID()));
             Teams.leave(mate);
             r.cleanUp();
+        }
+    }
+
+    /** Raiders at a colony whose own town is far off: an allied town's player hears of it, sees it on their map, gets there, and has the fight. */
+    @GameTest(template = "floor", batch = "crew_raid", timeoutTicks = 100, skyAccess = true)
+    public static void anAlliedTownAnswersARaid(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper), friend = TestPlayers.mock(helper), mate = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Raidford").orElseThrow();
+        for (String stage : List.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)) for (ServerPlayer o : List.of(p, friend)) Stages.markCompleted(o, stage);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 3));
+        String planet = "primordia:fallow";
+        long day = WorldClock.day(server);
+        Outpost o = Outpost.found(town.id(), planet, level.dimension().location().toString(), at.getX(), at.getY(), at.getZ(), day - 30).struck(day - 1);
+        Town other = new Town(java.util.UUID.randomUUID(), friend.getUUID(), "Allyford", new Town.Hall(town.hall().dim(), town.hall().x() + 5000, 64, town.hall().z()), town.style(), town.citizensAtFounding(), day, town.level());
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        try {
+            Teams.offer(p, mate);
+            Teams.offer(mate, p);
+            var crew = Jumps.forTestsChart(p).getList("Crew", Tag.TAG_COMPOUND);
+            helper.assertTrue(crew.size() == 1 && crew.getCompound(0).getString("Name").equals(mate.getGameProfile().getName())
+                    && crew.getCompound(0).getInt("Star") == Galaxies.at(mate).address(), "Only a teammate is on the map, at the star they are at: " + crew);
+
+            dev.primordia.neoforge.civ.TownSavedData.get(server).put(other);
+            Voyage.Data.get(server).putOutpost(o);
+            for (ServerPlayer x : List.of(p, mate)) x.teleportTo(level, at.getX(), at.getY() + 200, at.getZ(), 0, 0);
+            friend.teleportTo(level, at.getX(), at.getY() + 1, at.getZ(), 0, 0);
+            Climates.forTestsStrike(server, o, Threats.Kind.RAID);
+            helper.assertTrue(ColonyThreats.forTestsWaiting(o), "The town is told, wherever it is");
+            helper.assertTrue(Jumps.forTestsChart(friend).getList("Alarms", Tag.TAG_COMPOUND).isEmpty(), "A stranger isn't");
+            ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(ColonyThreats.forTestsParty(o).isEmpty(), "Nor does the fight begin for them");
+
+            Relations.restore(server, Side.town(town.id()), Side.town(other.id()), new Relation(100, Stance.ALLIED, 0, 0, 0));
+            helper.assertTrue(Jumps.forTestsChart(friend).getList("Alarms", Tag.TAG_COMPOUND).size() == 1, "An allied town's player sees it on their map");
+            ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(!ColonyThreats.forTestsParty(o).isEmpty(), "And their coming starts the fight");
+            for (var c : List.copyOf(ColonyThreats.forTestsParty(o))) c.kill();
+            ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(!ColonyThreats.forTestsWaiting(o), "Beaten, it is over");
+            helper.succeed();
+        } finally {
+            server.setDifficulty(difficulty, true);
+            Relations.restore(server, Side.town(town.id()), Side.town(other.id()), new Relation(0, Stance.NEUTRAL, 0, 0, 0));
+            Outposts.forTestsForget(server, town.id());
+            dev.primordia.neoforge.civ.TownSavedData.get(server).remove(other.id());
+            Teams.leave(mate);
         }
     }
 

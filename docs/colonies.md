@@ -86,8 +86,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - About one dawn in 8 a raid or a blight comes, never in a colony's first 3 days, never twice a day, and never while
-  its whole team is offline. If one of the team is in that star system they have 5 minutes to get there and fight it,
-  or 10 if they are at home. Only blights come to a Living planet. If the whole team leaves while one is under way it
+  its whole team is offline. Every member online is told, wherever they are, and so are the players of allied towns
+  (`ColonyThreats.ally`); the star map marks the star. They have 5 minutes to get there if one of the team is flying in that
+  star system, else 10. Any of them who gets there starts the fight. If nobody online can fly, turrets settle it at once. Only blights come to a Living planet. If the whole team leaves while one is under way it
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.

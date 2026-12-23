@@ -309,6 +309,11 @@ Outrunning the ambush is allowed: a Corsair left behind after a hop counts as go
 off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
+**Teammates on the star map** (`Crews.chart`, `ColonyThreats.chart`). Each teammate online has their name over the star they are
+at and a button at the bottom left; so has each colony under threat, with the minutes left. A button picks the planet or
+star, and the main button then reads "Fly to" them: the ordinary warp, at its ordinary cost and with its refusals. The map
+shows where they were when it was opened. A star this map doesn't know shows nobody.
+
 **Shared pay** (`Crews`, `CrewRules`). A job pays whoever hands it in, and the same money again to each member of the
 town who flew aboard with them for at least a minute in the last ten. A Round's stops and a chain's reward are shared
 the same way. Each gets the badge, the empire's standing moves once, and a rider who has not moved or looked about for
