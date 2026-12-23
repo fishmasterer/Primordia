@@ -235,7 +235,7 @@ public final class WildSpawner {
     }
 
     /**
-     * Why a creature is never removed right now, or null. What is never removed: anything owned, herd-nest and nest-kept members, giants and apexes, anything named,
+     * Why a creature is never removed right now, or null. What is never removed: anything owned, herd-nest and nest-kept members, giants and apexes, anything brought from another world by ship, anything named,
      * ridden or leashed, anything in a fight, downed or mid-Impress, and a creature someone interacted with lately.
      * Spawner alphas rotate with their herd, so herds don't leave a permanent alpha behind.
      */
@@ -244,6 +244,7 @@ public final class WildSpawner {
         if (c.isTame() || c.groupOwner().isPresent()) return "owned";
         if (c.homeNest() != null || c.keptAt() != null) return "nest";
         if (c.isGiant() || c.isApex()) return "giant or apex";
+        if (c.getPersistentData().contains(dev.primordia.neoforge.voyage.Sanctuaries.TAG)) return "brought";
         if (c.isPersistenceRequired() && !c.isAlpha()) return "named"; // a name tag; alphas rotate with their herd
         if (c.isPassenger() || c.isVehicle() || c.isLeashed()) return "ridden or leashed";
         if (c.isDowned()) return "downed";
