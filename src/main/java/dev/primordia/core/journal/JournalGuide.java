@@ -303,7 +303,7 @@ public final class JournalGuide {
                     "The forge's voice, the Forgeheart, speaks to your town and gives it the Kindling. Fit it to a ship's belt and use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
                     "Use the Launch Pad, or a Dock Panel by it, with your ship there to open the Shipyard. The First ship guide lights what to do next. Press a module, then click a gold face to join it. R turns it, F flips it, Mirror builds both sides.",
-                    "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, docking collar, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
+                    "The flight check says what is wrong. A red line stops the build. Fix, Add or Go beside a line helps. You need a cockpit, bay door, docking collar, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
