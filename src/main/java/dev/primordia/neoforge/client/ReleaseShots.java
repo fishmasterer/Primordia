@@ -283,13 +283,15 @@ final class ReleaseShots {
             ready = true;
         });
         // A fresh world is slow to make new land: count only once it is there and has reached the client.
-        if (!ready || mc.level.getBlockState(at.below()).isAir()) return false;
-        if (readyAt < 0) readyAt = now - 25;
+        if (readyAt < 0) {
+            if (!ready || mc.level.getBlockState(at.below()).isAir()) return false;
+            readyAt = now - 25;
+        }
         int tick = now - readyAt;
         if (tick >= WINDOW_AT) return window(mc, c, server, me, tick - WINDOW_AT);
         if (tick >= 60 && tick < 335) {
             mc.player.setYRot(180);
-            mc.player.setXRot(tick < 240 ? 4 : 0);
+            mc.player.setXRot(tick < 240 ? -4 : 0); // the body's eyes are low, and the giant's middle is not
         }
         // Held from here to there: the beam fires by itself, runs hot and overheats; then it aims.
         mc.options.keyAttack.setDown(tick >= 80 && tick < 195);
@@ -328,7 +330,7 @@ final class ReleaseShots {
                     new dev.primordia.neoforge.network.DownedAlliesPayload.Marker(-1, "Friend", at.getX() + 0.5, at.getY(), at.getZ() - 27.5, 20, true)));
             case 275 -> DevShots.shot(mc, "new-7-friend-down");
             // A mod block with a card, under the goal line.
-            case 276 -> server.execute(() -> server.overworld().setBlockAndUpdate(at.offset(0, 1, -3), dev.primordia.neoforge.voyage.Interiors.WINDOW.get().defaultBlockState()));
+            case 276 -> server.execute(() -> server.overworld().setBlockAndUpdate(at.offset(0, 0, -3), dev.primordia.neoforge.voyage.Interiors.WINDOW.get().defaultBlockState()));
             case 304 -> DevShots.shot(mc, "new-7b-ship-window-card");
             case 280 -> ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             case 305 -> server.execute(() -> {
