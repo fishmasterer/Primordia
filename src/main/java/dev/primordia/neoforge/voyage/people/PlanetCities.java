@@ -71,6 +71,8 @@ public final class PlanetCities {
 
     /** In blocks: how far a wall engine reaches at a ship, and how far off engines are shown. */
     static final int GUN_RANGE = 64, GUNS_SHOWN = 160;
+    /** In blocks: how far out a wall engine's shot leaves, past a tower's battlements. */
+    private static final double MUZZLE_OUT = 3.5;
     /** Ticks a city stares at a ship, or stays indoors after a fright. */
     static final int STARES = 60 * 20, HIDES = 60 * 20;
 
@@ -359,7 +361,8 @@ public final class PlanetCities {
             hover(level, p, c, ship, v);
             String team = PlanetPeoples.team(level.getServer(), ship.owner());
             City now = now(level.getServer(), p, c.index());
-            if (CityRules.welcome(now, trait(p, now), team, WorldClock.day(level.getServer())) == CityRules.Welcome.GUNS
+            // A crippled ship is out of the fight: nothing shoots at it.
+            if (!ship.crippled() && CityRules.welcome(now, trait(p, now), team, WorldClock.day(level.getServer())) == CityRules.Welcome.GUNS
                     && (foe == null || ship.distanceToSqr(c.x(), c.y(), c.z()) < foe.distanceToSqr(c.x(), c.y(), c.z()))) foe = ship;
         }
         visits.get().keySet().removeIf(k -> k.startsWith(key + "|") && !here.contains(k));
@@ -454,6 +457,13 @@ public final class PlanetCities {
         return new Vec3(c.x() + 0.5 + (i % 2 == 0 ? -r : r), c.y() + up, c.z() + 0.5 + (i < 2 ? -r : r));
     }
 
+    /** Where a shot at a target leaves a corner: past the battlements on the target's side, or straight up at one overhead. */
+    private static Vec3 muzzle(Cities all, City c, int i, LivingEntity at) {
+        Vec3 v = corner(all, c, i).add(0, 1.4, 0);
+        double dx = at.getX() - v.x, dz = at.getZ() - v.z, far = Math.max(Math.abs(dx), Math.abs(dz));
+        return far <= MUZZLE_OUT ? v : v.add(dx / far * MUZZLE_OUT, 0, dz / far * MUZZLE_OUT);
+    }
+
     /** Shows the engines that stand, and has them shoot at what the city is fighting. */
     private static void guns(PlanetLevel level, PlanetPeople p, City c, @Nullable ShipEntity foe) {
         String key = key(p, c);
@@ -482,7 +492,7 @@ public final class PlanetCities {
         int shot = 0, beat = (int) (level.getGameTime() / PlanetPeoples.PERIOD);
         for (int i = 0; i < c.engines(); i++) {
             if ((beat + i) % (EngineRules.Kind.BALLISTA.reload / PlanetPeoples.PERIOD) != 0) continue;
-            Vec3 from = corner(p.cities().orElseThrow(), c, i).add(0, 1.4, 0);
+            Vec3 from = muzzle(p.cities().orElseThrow(), c, i, at);
             if (at.distanceToSqr(from) > range * range || !EngineShots.clear(level, from, at)) continue;
             EngineShots.aim(level, EngineRules.Kind.BALLISTA, null, from, at, e -> e == at, at::isAlive, () -> {});
             shot++;

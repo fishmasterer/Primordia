@@ -220,7 +220,8 @@ public final class PlanetCityGameTests {
             PlanetCities.struck(level, c.x() + 20, c.z(), p);
             helper.assertTrue(PlanetCities.forTestsGreet(level, 0, ship) == CityRules.Welcome.GUNS, "Hurt, its engines turn on that team's ship");
             helper.assertTrue(cities(server, id).cities().get(1).mood(team) == 0, "The other city knows nothing of it");
-            ship.moveTo(c.x() - 80, c.y() + 12, c.z());
+            // Clear of the trees.
+            ship.moveTo(c.x() - 80, c.y() + 40, c.z());
             p.startRiding(ship, true);
         }).thenWaitUntil(() -> {
             PlanetPeoples.forTestsTick(server);
