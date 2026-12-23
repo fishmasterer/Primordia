@@ -9,7 +9,7 @@
   "open": "front",
   "size": [1, 1, 2],
   "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
-  "vehicle": {"group": "fight", "hull": 10, "power": 6, "ways": "ahead", "on": ["land", "sea"], "is": "ram"},
+  "vehicle": {"group": "fight", "kin": "ram", "hull": 10, "power": 6, "ways": "ahead", "on": ["land", "sea"], "is": "ram"},
   "boxes": [
     [1, 0, 1, 3, 13, 3, "wood"],
     [13, 0, 1, 15, 13, 3, "wood"],

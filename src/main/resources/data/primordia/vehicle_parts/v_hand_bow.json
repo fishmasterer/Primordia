@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Swivel bow",
+  "description": "Shoots bolts as every bolt thrower does.",
+  "mass": 2,
+  "cost": {"#minecraft:logs": 1, "minecraft:iron_ingot": 3, "minecraft:string": 4},
+  "join": ["down"],
+  "limit": 1,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "bolt_thrower", "hull": 0, "power": 3, "ways": "ahead", "on": ["land", "air"], "is": "bolt_thrower"},
+  "boxes": [
+    [5, 0, 5, 11, 2, 11, "wood"],
+    [7, 2, 7, 9, 8, 9, "engine"],
+    [7.2, 8, 2, 8.8, 9.6, 16, "wood"],
+    [2, 8.4, 12, 14, 9.6, 13.4, "wood"]
+  ]
+}

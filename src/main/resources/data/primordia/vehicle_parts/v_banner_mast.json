@@ -8,7 +8,7 @@
   "limit": 1,
   "size": [1, 2, 1],
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
-  "vehicle": {"group": "sway", "power": 3, "soft": true, "is": "banner_mast"},
+  "vehicle": {"group": "sway", "kin": "mast", "power": 3, "soft": true, "is": "banner_mast"},
   "boxes": [
     [7, 0, 7, 9, 32, 9, "wood"],
     [1, 27, 7.3, 15, 28.4, 8.7, "wood"],

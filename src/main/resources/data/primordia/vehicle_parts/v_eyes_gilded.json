@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Gilded pair of lamps",
+  "description": "Two small lights side by side. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:gold_nugget": 2, "minecraft:glowstone_dust": 1},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [1.41, 6.93, 0.0, 6.59, 9.07, 2.6, "engine"],
+    [1.41, 6.93, -0.02, 6.59, 9.07, 2.62, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 0], "from": 45.0, "to": 45.0}],
+    [1.41, 6.93, -0.04, 6.59, 9.07, 2.64, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 0], "from": 90.0, "to": 90.0}],
+    [1.41, 6.93, -0.06, 6.59, 9.07, 2.66, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 0], "from": 135.0, "to": 135.0}],
+    [2.59, 6.59, 2.5, 5.41, 9.41, 3.2, "glow"],
+    [2.59, 6.59, 2.48, 5.41, 9.41, 3.22, "glow", {"do": "swing", "on": "speed", "axis": "z", "at": [4, 8, 0], "from": 90.0, "to": 90.0}],
+    [9.41, 6.93, 0.0, 14.59, 9.07, 2.6, "engine"],
+    [9.41, 6.93, -0.02, 14.59, 9.07, 2.62, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 0], "from": 45.0, "to": 45.0}],
+    [9.41, 6.93, -0.04, 14.59, 9.07, 2.64, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 0], "from": 90.0, "to": 90.0}],
+    [9.41, 6.93, -0.06, 14.59, 9.07, 2.66, "engine", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 0], "from": 135.0, "to": 135.0}],
+    [10.59, 6.59, 2.5, 13.41, 9.41, 3.2, "glow"],
+    [10.59, 6.59, 2.48, 13.41, 9.41, 3.22, "glow", {"do": "swing", "on": "speed", "axis": "z", "at": [12, 8, 0], "from": 90.0, "to": 90.0}]
+  ]
+}

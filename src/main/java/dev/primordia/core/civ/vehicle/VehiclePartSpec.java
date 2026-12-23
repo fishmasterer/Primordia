@@ -13,6 +13,7 @@ import java.util.Set;
  *
  * @param group  the list it stands in, which is also what it is for
  * @param is     the part of the game's older rules it answers to ({@link VehiclePart#id}), or ""
+ * @param kin    the sort it is one of, or "": a vehicle has at most the part's limit of all of a sort together
  * @param hull   hull it adds
  * @param seats  riders it seats
  * @param cargo  cargo it holds
@@ -39,16 +40,16 @@ import java.util.Set;
  * @param soft   whether it is left out of the vehicle's size in the world
  * @param on     the vehicles that take it
  */
-public record VehiclePartSpec(Group group, String is, int hull, int seats, int cargo, boolean deck, int floats, int carry, int top, double rough,
+public record VehiclePartSpec(Group group, String is, String kin, int hull, int seats, int cargo, boolean deck, int floats, int carry, int top, double rough,
                               boolean step, int wing, int bag, boolean burner, int turn, int pull, boolean driven, boolean row, int sail, int power,
                               int voice, int armour, boolean bed, boolean onBed, Ways ways, boolean soft, Set<VehiclePart.Domain> on) {
-    private static final Set<String> KEYS = Set.of("group", "is", "hull", "seats", "cargo", "deck", "float", "carry", "top", "rough", "step", "wing", "bag", "burner",
+    private static final Set<String> KEYS = Set.of("group", "is", "kin", "hull", "seats", "cargo", "deck", "float", "carry", "top", "rough", "step", "wing", "bag", "burner",
             "turn", "pull", "driven", "row", "sail", "power", "voice", "armour", "bed", "on_bed", "ways", "soft", "on");
 
     /** The editor's lists of parts, in order. */
     public enum Group {
         BODY("Body"), SEATS("Seats"), WHEELS("Wheels and legs"), BOAT("Boat"), AIR("Air"), ENGINES("Engines"), FIGHT("Fight"), TRADE("Trade"), SWAY("Sway"),
-        HARVEST("Harvest"), ARMOUR("Armour"), LOOKS("Looks");
+        HARVEST("Harvest"), ARMOUR("Armour"), LIGHTS("Lights"), LOOKS("Looks");
 
         public final String title;
 
@@ -86,7 +87,7 @@ public record VehiclePartSpec(Group group, String is, int hull, int seats, int c
         for (String k : KEYS) if (o.has(k) && o.get(k).isJsonPrimitive() && o.getAsJsonPrimitive(k).isNumber() && o.get(k).getAsDouble() < 0) throw new IllegalArgumentException("\"" + k + "\" must be 0 or more");
         int armour = number(o, "armour");
         if (armour >= 100) throw new IllegalArgumentException("armour is hundredths of a hit, under 100");
-        return new VehiclePartSpec(named(Group.values(), o.has("group") ? o.get("group").getAsString() : "", "a group"), o.has("is") ? o.get("is").getAsString() : "",
+        return new VehiclePartSpec(named(Group.values(), o.has("group") ? o.get("group").getAsString() : "", "a group"), o.has("is") ? o.get("is").getAsString() : "", o.has("kin") ? o.get("kin").getAsString() : "",
                 number(o, "hull"), number(o, "seats"), number(o, "cargo"), flag(o, "deck"), number(o, "float"), number(o, "carry"), number(o, "top"),
                 o.has("rough") ? o.get("rough").getAsDouble() : 1, flag(o, "step"), number(o, "wing"), number(o, "bag"), flag(o, "burner"), number(o, "turn"), number(o, "pull"),
                 flag(o, "driven"), flag(o, "row"), number(o, "sail"), number(o, "power"), number(o, "voice"), armour, flag(o, "bed"), flag(o, "on_bed"),

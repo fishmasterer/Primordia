@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Low spoiler",
+  "description": "A plank across the tail. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [3, 0, 6, 4.6, 5, 9, "engine"],
+    [11.4, 0, 6, 13, 5, 9, "engine"],
+    [-1, 5, 4, 17, 6.4, 10, "hull"]
+  ]
+}

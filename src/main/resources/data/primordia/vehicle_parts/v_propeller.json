@@ -8,7 +8,7 @@
   "limit": 2,
   "open": "front",
   "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
-  "vehicle": {"group": "air", "top": 12, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
+  "vehicle": {"group": "air", "kin": "propeller", "top": 12, "driven": true, "ways": "along", "soft": true, "on": ["air"]},
   "boxes": [
     [6.8, -5, 10.4, 9.2, 21, 11.6, "wood", {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],
     [6.8, -5, 10.4, 9.2, 21, 11.6, "wood", {"do": "swing", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 90, "to": 90}, {"do": "spin", "on": "speed", "axis": "z", "at": [8, 8, 11], "from": 2, "to": 60}],

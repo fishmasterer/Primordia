@@ -7,7 +7,7 @@
   "join": ["down", "back"],
   "limit": 1,
   "size": [1, 3, 1],
-  "vehicle": {"group": "fight", "hull": 10, "power": 6, "ways": "ahead", "soft": true, "on": ["land"], "is": "siege_tower"},
+  "vehicle": {"group": "fight", "kin": "siege_tower", "hull": 10, "power": 6, "ways": "ahead", "soft": true, "on": ["land"], "is": "siege_tower"},
   "boxes": [
     [0, 0, 0, 2, 48, 2, "wood"],
     [14, 0, 0, 16, 48, 2, "wood"],

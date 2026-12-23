@@ -1,0 +1,22 @@
+{
+  "kind": "structure",
+  "name": "Arched iron body",
+  "description": "Tougher, and heavier. Adds 7 hull.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 7, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [0, 7, 0, 16, 11, 16, "hull"],
+    [1.5, 11, 0, 14.5, 14, 16, "hull"],
+    [4, 14, 0, 12, 16, 16, "hull"],
+    [-0.3, 9, -0.2, 16.3, 10.5, 16.2, "engine"],
+    [-0.7, 8, 0.8, 16.7, 9.2, 2.0, "engine"],
+    [-0.7, 8, 14, 16.7, 9.2, 15.2, "engine"],
+    [-0.7, 9, 0.8, 16.7, 10.2, 2.0, "engine"],
+    [-0.7, 9, 14, 16.7, 10.2, 15.2, "engine"]
+  ]
+}

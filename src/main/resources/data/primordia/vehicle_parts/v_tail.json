@@ -6,7 +6,7 @@
   "cost": {"#minecraft:planks": 2, "#minecraft:wool": 1},
   "join": ["front"],
   "limit": 1,
-  "vehicle": {"group": "air", "turn": 15, "ways": "ahead", "soft": true, "on": ["air"]},
+  "vehicle": {"group": "air", "kin": "tail", "turn": 15, "ways": "ahead", "soft": true, "on": ["air"]},
   "boxes": [
     [-6, 6, 1, 22, 7, 8, "cloth"],
     [-6, 5.6, 7, 22, 7.6, 8.4, "wood"],

@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Back fin",
+  "description": "A fin to stand on top. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:planks": 2},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [7, 0, 1, 9, 4, 15, "hull"],
+    [7.2, 4, 1, 8.8, 8, 12, "hull"],
+    [7.4, 8, 1, 8.6, 12, 8, "hull"],
+    [7.6, 12, 1, 8.4, 15, 5, "trim"]
+  ]
+}

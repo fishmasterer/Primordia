@@ -1,0 +1,20 @@
+{
+  "kind": "structure",
+  "name": "Saddle",
+  "description": "Seats 1, and adds 1 hull.",
+  "mass": 1,
+  "cost": {"minecraft:leather": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 1, "seats": 1, "ways": "any"},
+  "boxes": [
+    [4, 0, 1, 12, 3, 15, "wood"],
+    [3, 3, 3, 13, 6, 13, "hull"],
+    [4.5, 6, 4.5, 11.5, 7, 11.5, "cloth"],
+    [5, 6, 1.6, 11, 10, 3.6, "hull"],
+    [6.6, 6, 12.4, 9.4, 11, 14, "engine"],
+    [1.8, 0, 7, 3, 5, 9, "engine"],
+    [13, 0, 7, 14.2, 5, 9, "engine"]
+  ]
+}

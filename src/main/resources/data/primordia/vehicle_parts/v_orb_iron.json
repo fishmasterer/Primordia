@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Iron glow orb",
+  "description": "A round light on a cup. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_nugget": 2, "minecraft:glowstone_dust": 1},
+  "join": ["down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [5.7, 2.4, 5.7, 10.3, 3.69, 10.3, "glow"],
+    [4.04, 3.69, 4.04, 11.96, 5.62, 11.96, "glow"],
+    [3.4, 5.62, 3.4, 12.6, 8.38, 12.6, "glow"],
+    [4.04, 8.38, 4.04, 11.96, 10.31, 11.96, "glow"],
+    [5.7, 10.31, 5.7, 10.3, 11.6, 10.3, "glow"],
+    [5, 0, 5, 11, 1.6, 11, "engine"],
+    [6.6, 1.6, 6.6, 9.4, 2.8, 9.4, "engine"]
+  ]
+}

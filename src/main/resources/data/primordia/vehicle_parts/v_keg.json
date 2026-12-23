@@ -1,0 +1,25 @@
+{
+  "kind": "structure",
+  "name": "Keg",
+  "description": "Adds 4 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "mass": 1,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["down", "up"],
+  "limit": 6,
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "trade", "kin": "load", "cargo": 4, "power": 1, "on_bed": true, "is": "cargo_crate"},
+  "boxes": [
+    [3.93, 0.0, 6.32, 12.07, 9.0, 9.68, "wood"],
+    [3.93, -0.02, 6.32, 12.07, 9.02, 9.68, "wood", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [3.93, -0.04, 6.32, 12.07, 9.04, 9.68, "wood", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [3.93, -0.06, 6.32, 12.07, 9.06, 9.68, "wood", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [3.57, 1.8, 6.16, 12.43, 2.88, 9.84, "engine"],
+    [3.57, 1.78, 6.16, 12.43, 2.9, 9.84, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [3.57, 1.76, 6.16, 12.43, 2.92, 9.84, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [3.57, 1.74, 6.16, 12.43, 2.94, 9.84, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}],
+    [3.57, 6.3, 6.16, 12.43, 7.38, 9.84, "engine"],
+    [3.57, 6.28, 6.16, 12.43, 7.4, 9.84, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 45.0, "to": 45.0}],
+    [3.57, 6.26, 6.16, 12.43, 7.42, 9.84, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 90.0, "to": 90.0}],
+    [3.57, 6.24, 6.16, 12.43, 7.44, 9.84, "engine", {"do": "swing", "on": "speed", "axis": "y", "at": [8, 0, 8], "from": 135.0, "to": 135.0}]
+  ]
+}

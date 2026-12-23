@@ -26,14 +26,15 @@ public final class CivGuide {
      *
      * @param met        a member has been there
      * @param held       it answers to this town (or an ally) already, or is excused: nothing left to do
-     * @param loyalty    this town's loyalty there, of {@code cap}
+     * @param lead       this town's fullest bar there
+     * @param loyalty    how full that is, of {@code cap}
      * @param routeOpen  a trade route is open
      * @param invited    it is a guest at the town's next festival, or influence has started
      * @param siege      a siege is declared
      * @param distance   blocks from the Town Hall
      * @param direction  "north-east"
      */
-    public record City(String name, RivalTrait trait, boolean met, boolean held, int loyalty, int cap, boolean routeOpen,
+    public record City(String name, RivalTrait trait, boolean met, boolean held, dev.primordia.core.civ.rival.Bar lead, int loyalty, int cap, boolean routeOpen,
                        boolean invited, boolean siege, int distance, String direction) {
         boolean started() {
             return loyalty > 0 || routeOpen || invited || siege;
@@ -109,9 +110,10 @@ public final class CivGuide {
         if (!c.met())
             return Optional.of(new Goal("Visit a rival city: " + c.distance() + " blocks " + c.direction() + " (use your Atlas)", 0, 1));
         if (c.started()) {
-            String how = c.siege() ? "your siege opens at dusk" : c.routeOpen() ? "deliver what its market wants"
+            boolean sale = c.lead() == dev.primordia.core.civ.rival.Bar.TRADE && c.loyalty() >= 100;
+            String how = c.siege() ? "your siege opens at dusk" : sale ? "make its market keeper an offer" : c.routeOpen() ? "deliver what its market wants"
                     : c.invited() ? "hold your festival at dusk" : "its Atlas card says what it likes";
-            return Optional.of(new Goal("Win " + c.name() + ": loyalty " + c.loyalty() + " of " + c.cap() + ", " + how, c.loyalty(), Math.max(1, c.cap())));
+            return Optional.of(new Goal("Win " + c.name() + ": " + c.lead().displayName.toLowerCase(java.util.Locale.ROOT) + " " + c.loyalty() + " of " + c.cap() + ", " + how, c.loyalty(), Math.max(1, c.cap())));
         }
         return Optional.of(new Goal("Win " + c.name() + " " + firstMove(c.trait(), s.temple()), 0, 1));
     }

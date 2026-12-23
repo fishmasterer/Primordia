@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Iron light strip",
+  "description": "A long low glow. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_nugget": 2, "minecraft:glowstone_dust": 1},
+  "join": ["back"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "lights", "soft": true},
+  "boxes": [
+    [0, 6.6, 0, 16, 9.4, 0.8, "engine"],
+    [0.8, 7.3, 0.6, 15.2, 8.7, 1.4, "glow"]
+  ]
+}

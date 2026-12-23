@@ -32,7 +32,7 @@ import java.util.UUID;
 /**
  * The contested middle (research 13.5; rival multiplayer design, step 5): neutral free cities between two towns'
  * Halls. A free city sits on both towns' Atlases, so every route works there as at any rival city, but it never
- * joins anyone. Each day the town with the most loyalty holds it ({@link FreeCityRules#holder}) and takes double
+ * joins anyone. Each day the town with the fullest bar holds it ({@link FreeCityRules#holder}) and takes double
  * tribute. It counts for neither the Spire nor the won-city cap, and can't be besieged or absorbed.
  */
 public final class FreeCities {
@@ -100,7 +100,7 @@ public final class FreeCities {
         return made;
     }
 
-    /** The day: each free city goes to the town with the most loyalty, which takes its tribute. */
+    /** The day: each free city goes to the town with the fullest bar there, which takes its tribute. */
     public static void newDay(MinecraftServer server) {
         Data d = Data.get(server);
         RivalCityData data = RivalCityData.get(server);
@@ -110,7 +110,7 @@ public final class FreeCities {
             if (c.isEmpty()) continue;
             Map<UUID, Integer> loyalty = new HashMap<>();
             for (CityStanding s : data.standingsOf(id))
-                if (towns.get(s.town()).isPresent()) loyalty.put(s.town(), s.loyalty());
+                if (towns.get(s.town()).isPresent()) loyalty.put(s.town(), s.footing());
             Optional<UUID> was = Optional.ofNullable(d.holders.get(id)).filter(t -> towns.get(t).isPresent());
             Optional<UUID> now = FreeCityRules.holder(loyalty, was);
             if (!now.equals(was)) {
@@ -141,7 +141,7 @@ public final class FreeCities {
     /** The line the Atlas card opens with for a free city. */
     public static String cardLine(MinecraftServer server, UUID city) {
         String who = holder(server, city).flatMap(TownSavedData.get(server)::get).map(Town::name).orElse("nobody");
-        return "Free city, held by " + who + ". The town with the most loyalty here (at least " + FreeCityRules.HOLD_MIN
+        return "Free city, held by " + who + ". The town with the fullest bar here (at least " + FreeCityRules.HOLD_MIN
                 + ") holds it and takes double tribute. It never joins anyone and doesn't count for the Spire.";
     }
 

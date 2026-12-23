@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Checked deck",
+  "description": "A floor to stand on. 3 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "deck": true},
+  "boxes": [
+    [0, 12, 0, 16, 15.4, 16, "wood"],
+    [0, 15, 0, 8, 16, 8, "hull"],
+    [0, 15, 8, 8, 16, 16, "trim"],
+    [8, 15, 0, 16, 16, 8, "trim"],
+    [8, 15, 8, 16, 16, 16, "hull"]
+  ]
+}

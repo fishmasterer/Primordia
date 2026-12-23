@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Ribbed iron body",
+  "description": "Tougher, and heavier. Adds 9 hull.",
+  "mass": 4,
+  "cost": {"minecraft:iron_ingot": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 9, "ways": "any"},
+  "boxes": [
+    [1, 5, 0.2, 4, 8, 15.8, "engine"],
+    [12, 5, 0.2, 15, 8, 15.8, "engine"],
+    [1, 7, 0, 15, 15, 16, "hull"],
+    [-0.2, 6.5, 1, 16.2, 16, 2.6, "engine"],
+    [-0.2, 6.5, 5.4, 16.2, 16, 7.0, "engine"],
+    [-0.2, 6.5, 9.8, 16.2, 16, 11.4, "engine"],
+    [-0.2, 6.5, 13.6, 16.2, 16, 15.2, "engine"],
+    [0.3, 8, 0.8, 15.7, 9.2, 2.0, "engine"],
+    [0.3, 8, 14, 15.7, 9.2, 15.2, "engine"],
+    [0.3, 13, 0.8, 15.7, 14.2, 2.0, "engine"],
+    [0.3, 13, 14, 15.7, 14.2, 15.2, "engine"]
+  ]
+}

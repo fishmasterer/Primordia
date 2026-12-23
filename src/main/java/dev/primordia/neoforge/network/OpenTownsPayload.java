@@ -30,7 +30,7 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
      * @param sub      "Village · Hermit" or "Level 3 · Peaceful"
      * @param state    a short chip: "Yours (vassal)", "Guest of honour", "Alliance", or ""
      * @param relation -100 to 100
-     * @param loyalty  a city's loyalty to your town, out of {@code loyaltyMax}; -1 for a town
+     * @param loyalty  a city's loyalty to your town, out of {@code loyaltyMax}; -1 for a town, or a city your town doesn't hold
      */
     public record Entry(String id, boolean city, String name, String sub, String state, int relation, int loyalty, int loyaltyMax,
                         List<String> lines, List<Action> actions) {}

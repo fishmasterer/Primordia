@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Bent pipe",
+  "description": "A pipe that turns up. Looks only.",
+  "mass": 0,
+  "cost": {"minecraft:iron_ingot": 1},
+  "join": ["back"],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [6.4, 5, 0, 9.6, 8.2, 6, "engine"],
+    [6.2, 5, 5, 9.8, 13, 8.6, "engine"],
+    [5.6, 13, 4.4, 10.4, 15, 9.2, "trim"]
+  ]
+}

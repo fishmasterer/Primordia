@@ -1,33 +1,37 @@
 package dev.primordia.core.civ.rival;
 
 /**
- * Where a loyalty change came from. The routes tag every change, so a trait's likes and resists (win-routes 6) look
+ * Where a change of loyalty, or of a bar at a city not yet held, came from. The routes tag every change, so a trait's likes and resists (win-routes 6) look
  * at the source, and only gains are scaled: pushback, decay and the Partner's cut-route loss never are.
  */
 public enum LoyaltySource {
-    TRADE("a delivery", true),
-    TRADE_BULK("a bulk delivery", true),
-    FEAST("a Feast", true),
-    SONG("a Song festival", true),
-    GAMES("the Games", true),
-    FAIR("a Fair", true),
-    MONUMENT("your landmark", true),
-    VISITOR("an impressed visitor", true),
-    SIEGE("the siege", true),
-    UPKEEP("your care for the city", true),
-    REQUEST("a citizen's request filled", true),
-    BANNER_MAST("your banner mast", true),
-    PUSHBACK("a rival's pull", false),
-    DECAY("no route for days", false),
-    ROUTE_CUT("the route was cut", false),
-    REBELLION("unrest", false);
+    TRADE("a delivery", true, Bar.TRADE),
+    TRADE_BULK("a bulk delivery", true, Bar.TRADE),
+    FEAST("a Feast", true, Bar.SWAY),
+    SONG("a Song festival", true, Bar.SWAY),
+    GAMES("the Games", true, Bar.SWAY),
+    FAIR("a Fair", true, Bar.TRADE),
+    MONUMENT("your landmark", true, Bar.SWAY),
+    VISITOR("an impressed visitor", true, Bar.SWAY),
+    SIEGE("the siege", true, Bar.FORCE),
+    UPKEEP("your care for the city", true, Bar.SWAY),
+    REQUEST("a citizen's request filled", true, Bar.TRADE),
+    BANNER_MAST("your banner mast", true, Bar.SWAY),
+    PUSHBACK("a rival's pull", false, Bar.SWAY),
+    DECAY("no route for days", false, Bar.TRADE),
+    ROUTE_CUT("the route was cut", false, Bar.TRADE),
+    REBELLION("unrest", false, Bar.FORCE);
 
     public final String words;
     /** A gain the trait multiplier applies to; losses are never scaled. */
     public final boolean gain;
 
-    LoyaltySource(String words, boolean gain) {
+    /** The one bar it moves at a city the town doesn't hold. At one it holds, every source moves its loyalty. */
+    public final Bar bar;
+
+    LoyaltySource(String words, boolean gain, Bar bar) {
         this.words = words;
         this.gain = gain;
+        this.bar = bar;
     }
 }

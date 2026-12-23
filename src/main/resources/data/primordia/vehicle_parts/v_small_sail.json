@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Small sail",
+  "description": "Up to 7 speed, and 2 more on open sea.",
+  "mass": 2,
+  "cost": {"#minecraft:wool": 3, "minecraft:stick": 3},
+  "join": ["down"],
+  "limit": 1,
+  "size": [1, 2, 1],
+  "vehicle": {"group": "boat", "kin": "sail", "top": 7, "sail": 2, "ways": "ahead", "soft": true, "on": ["sea"], "is": "sail"},
+  "boxes": [
+    [7.2, 0, 7.2, 8.8, 24, 8.8, "wood"],
+    [-1, 21, 7.4, 17, 22.4, 9, "wood"],
+    [0, 9, 9, 16, 21, 9.6, "cloth"],
+    [5, 12, 9.6, 11, 18, 10, "hull"]
+  ]
+}

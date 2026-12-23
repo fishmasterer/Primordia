@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Stern",
+  "description": "Floats 20 weight and adds 7 hull.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 5},
+  "join": ["front", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 7, "float": 20, "ways": "ahead"},
+  "boxes": [
+    [2, 0, 3, 14, 4, 16, "hull"],
+    [0, 4, 0, 2, 16, 16, "hull"],
+    [14, 4, 0, 16, 16, 16, "hull"],
+    [2, 4, 0.2, 14, 5, 15.8, "wood"],
+    [0, 4, -0.2, 16, 19, 2, "hull"],
+    [-0.6, 18.5, -0.6, 16.6, 20.5, 2.6, "trim"],
+    [3, 9, -0.8, 6, 14, 0, "glass"],
+    [10, 9, -0.8, 13, 14, 0, "glass"],
+    [-0.6, 14.5, -0.1, 2.4, 16.6, 16.1, "trim"],
+    [13.6, 14.5, -0.1, 16.6, 16.6, 16.1, "trim"]
+  ]
+}

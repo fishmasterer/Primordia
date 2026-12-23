@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Throne",
+  "description": "Seats 1, and adds 8 hull.",
+  "mass": 5,
+  "cost": {"#minecraft:planks": 4, "minecraft:gold_ingot": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 8, "seats": 1, "ways": "any"},
+  "boxes": [
+    [1.5, 0, 2.5, 14.5, 7, 12.5, "hull"],
+    [1.2, 0, 2.2, 14.8, 1.5, 12.8, "trim"],
+    [3, 7, 3.4, 13, 8.2, 12.4, "cloth"],
+    [2.5, 7, 1.6, 13.5, 20, 3.4, "hull"],
+    [3.4, 9, 3.4, 12.6, 18.5, 4.2, "cloth"],
+    [1.2, 7, 3, 3, 11, 12, "wood"],
+    [13, 7, 3, 14.8, 11, 12, "wood"],
+    [2, 20, 1.4, 4, 23, 3.6, "engine"],
+    [12, 20, 1.4, 14, 23, 3.6, "engine"],
+    [7, 20, 1.4, 9, 24, 3.6, "engine"]
+  ]
+}

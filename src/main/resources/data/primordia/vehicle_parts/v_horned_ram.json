@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Horned ram",
+  "description": "Opens a city gate as every ram does, and adds 14 hull.",
+  "mass": 5,
+  "cost": {"#minecraft:logs": 5, "minecraft:iron_ingot": 12},
+  "join": ["back", "down"],
+  "limit": 1,
+  "open": "front",
+  "size": [1, 1, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "fight", "kin": "ram", "hull": 14, "power": 6, "ways": "ahead", "on": ["land", "sea"], "is": "ram"},
+  "boxes": [
+    [1, 0, 1, 3, 13, 3, "wood"],
+    [1, 0, 19, 3, 13, 21, "wood"],
+    [13, 0, 1, 15, 13, 3, "wood"],
+    [13, 0, 19, 15, 13, 21, "wood"],
+    [4.6, 3.6, -4, 11.4, 10.4, 25, "wood", {"do": "slide", "on": "spool", "axis": "z", "to": 7}],
+    [0, 13, 0, 16, 15, 22, "hull"],
+    [3, 2, 25, 13, 12, 29, "hull", {"do": "slide", "on": "spool", "axis": "z", "to": 7}],
+    [1, 9, 26, 4, 12, 35, "engine", {"do": "slide", "on": "spool", "axis": "z", "to": 7}],
+    [12, 9, 26, 15, 12, 35, "engine", {"do": "slide", "on": "spool", "axis": "z", "to": 7}]
+  ]
+}

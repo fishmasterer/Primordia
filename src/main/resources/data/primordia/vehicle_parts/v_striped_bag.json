@@ -1,0 +1,24 @@
+{
+  "kind": "structure",
+  "name": "Striped gas bag",
+  "description": "Lifts 30 weight once a burner heats it.",
+  "mass": 3,
+  "cost": {"#minecraft:wool": 12, "minecraft:string": 4},
+  "join": ["front", "back", "left", "right", "down"],
+  "limit": 3,
+  "size": [2, 2, 2],
+  "vehicle": {"group": "air", "kin": "gas_bag", "bag": 30, "soft": true, "on": ["air"], "ways": "any"},
+  "boxes": [
+    [3.0, 8, 3, 8.2, 29, 29, "cloth"],
+    [8.2, 8, 3, 13.4, 29, 29, "hull"],
+    [13.4, 8, 3, 18.6, 29, 29, "cloth"],
+    [18.6, 8, 3, 23.8, 29, 29, "hull"],
+    [23.8, 8, 3, 29.0, 29, 29, "cloth"],
+    [6, 29, 6, 26, 32, 26, "cloth"],
+    [8, 5, 8, 24, 8, 24, "hull"],
+    [6, 0, 6, 7, 8, 7, "wood"],
+    [6, 0, 25, 7, 8, 26, "wood"],
+    [25, 0, 6, 26, 8, 7, "wood"],
+    [25, 0, 25, 26, 8, 26, "wood"]
+  ]
+}

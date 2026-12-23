@@ -1,0 +1,16 @@
+{
+  "kind": "structure",
+  "name": "Pew",
+  "description": "Seats 2, and adds 5 hull.",
+  "mass": 4,
+  "cost": {"#minecraft:planks": 5},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 5, "seats": 2, "ways": "any"},
+  "boxes": [
+    [0.5, 0, 3, 2.5, 14, 13, "hull"],
+    [13.5, 0, 3, 15.5, 14, 13, "hull"],
+    [2.5, 5, 3, 13.5, 7, 13, "wood"],
+    [2.5, 7, 3, 13.5, 16, 4.6, "wood"]
+  ]
+}

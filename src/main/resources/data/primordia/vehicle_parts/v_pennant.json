@@ -1,0 +1,15 @@
+{
+  "kind": "structure",
+  "name": "Pennant",
+  "description": "A long pointed flag. Looks only.",
+  "mass": 0,
+  "cost": {"#minecraft:wool": 1, "minecraft:stick": 1},
+  "join": ["down"],
+  "vehicle": {"group": "looks", "soft": true},
+  "boxes": [
+    [7.4, 0, 7.4, 8.6, 18, 8.6, "wood"],
+    [7.7, 12.0, 4.4, 8.3, 17.0, 7.4, "cloth", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 10, 8], "from": 0, "to": 14}],
+    [7.7, 12.8, 1.4, 8.3, 16.2, 4.4, "cloth", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 10, 8], "from": 0, "to": 14}],
+    [7.7, 13.6, -1.6, 8.3, 15.4, 1.4, "cloth", {"do": "swing", "on": "drift", "axis": "y", "at": [8, 10, 8], "from": 0, "to": 14}]
+  ]
+}
