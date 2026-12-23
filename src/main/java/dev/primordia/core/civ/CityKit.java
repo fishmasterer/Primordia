@@ -215,6 +215,27 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         };
     }
 
+    /** What your own town's square is paved with. Two looks leave a rival's square in grass; a town's is always paved. */
+    public String townSquare(int x, int z) {
+        return switch (look) {
+            case HEARTH -> x % 5 == 0 || z % 5 == 0 ? "stone_bricks" : TOWN_COBBLE.at(x, 0, z);
+            case HERMIT -> TOWN_MOSS.at(x, 0, z);
+            default -> square.at(x, 0, z);
+        };
+    }
+
+    private static final Mix TOWN_COBBLE = mix("cobblestone", 6, "andesite", 3, "mossy_cobblestone", 1);
+    private static final Mix TOWN_MOSS = mix("mossy_cobblestone", 5, "cobblestone", 2, "mossy_stone_bricks", 3);
+
+    /** The kerb of your own town's avenues: never a block the street itself is laid over. */
+    public String townKerb() {
+        return switch (look) {
+            case HEARTH -> "cobblestone";
+            case HERMIT -> "mossy_cobblestone";
+            default -> kerb;
+        };
+    }
+
     /** The street lamp, bottom to top, 2 to 5 blocks (spec "Street rules"). */
     public List<String> lampColumn() {
         return switch (lamp) {

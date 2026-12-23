@@ -52,6 +52,9 @@ public class TownBlueprintItem extends Item {
             TownBuildings.planOf(sp).ifPresent(p -> stack.set(TownBuildings.PLAN.get(), p));
             return InteractionResult.SUCCESS;
         }
+        // On a House that stands: ask, then raise it a storey. The block clicked may be over the street beside its plot.
+        if (kind == TownBuilding.HOUSE && stack.get(TownBuildings.PACKED.get()) == null
+                && (TownRefits.raiseClick(sp, level, ctx.getClickedPos()) || TownRefits.raiseClick(sp, level, ground))) return InteractionResult.SUCCESS;
         boolean packed = kind.id.equals(stack.get(TownBuildings.PACKED.get()));
         if (TownBuildings.place(sp, level, kind, ground, packed, TownBuildings.turnOf(stack)).isPresent() && packed) stack.remove(TownBuildings.PACKED.get());
         TownBuildings.planOf(sp).ifPresent(p -> ctx.getItemInHand().set(TownBuildings.PLAN.get(), p));
@@ -80,6 +83,7 @@ public class TownBlueprintItem extends Item {
                 .withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));
+        if (k == TownBuilding.HOUSE) lines.add(Notify.text("civ.town_blueprint_item.use_house_raise").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_building_move").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_turn_cancel").withStyle(ChatFormatting.DARK_GRAY));
         String packed = stack.get(TownBuildings.PACKED.get());

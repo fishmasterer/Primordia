@@ -24,17 +24,19 @@ import java.util.List;
  * @param level     town level; {@code size} its city size, {@code nextSize} the next one ("" at the top) and
  *                  {@code growth} what that size still needs
  * @param mood      after founding: how its citizens feel and why, or {@link Mood#NONE} with moods off
+ * @param look      after founding: the town's look and colour ({@link dev.primordia.core.civ.TownDress.Choice#write}), and {@code paints}
+ *                  whether this player may change them
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
                                   List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city,
-                                  List<Held> held, int offers, Mood mood)
+                                  List<Held> held, int offers, Mood mood, String look, boolean paints)
         implements CustomPacketPayload {
     public OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk, int citizens, int huts,
                                int claimFrom, int claimTo, List<Check> checks, long foundedDay, List<Good> goods, int level, String size,
                                String nextSize, List<Check> growth, String city, List<Held> held, int offers) {
         this(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods, level, size, nextSize,
-                growth, city, held, offers, Mood.NONE);
+                growth, city, held, offers, Mood.NONE, "", false);
     }
 
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
@@ -126,6 +128,8 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         }
         b.writeVarInt(m.offers);
         m.mood.write(b);
+        b.writeUtf(m.look);
+        b.writeBoolean(m.paints);
     }
 
     static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
@@ -165,7 +169,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             held.add(new Held(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
                     b.readVarLong(), b.readVarLong()));
         return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
-                level, size, nextSize, growth, city, held, b.readVarInt(), Mood.read(b));
+                level, size, nextSize, growth, city, held, b.readVarInt(), Mood.read(b), b.readUtf(), b.readBoolean());
     }
 
     @Override

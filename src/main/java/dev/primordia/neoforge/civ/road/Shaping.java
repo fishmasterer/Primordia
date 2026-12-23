@@ -4,7 +4,6 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownRoles;
-import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.voyage.Sculpt;
@@ -289,7 +288,9 @@ public final class Shaping {
      */
     private static boolean laid(MinecraftServer server, ServerLevel level, Town town, int x, int y, int z) {
         int dx = x - town.hall().x(), dz = z - town.hall().z(), rings = Towns.size(server, town).rings;
-        boolean street = TownStreets.tierOf(RoadLayer.id(level.getBlockState(new BlockPos(x, y, z)))) >= 0;
+        // Where a street goes, only soil and plain stone are sure to be bare ground: paving and kerbs come in many stones.
+        String top = RoadLayer.id(level.getBlockState(new BlockPos(x, y, z)));
+        boolean street = !RoadLayer.wild(top) && !top.equals("minecraft:stone");
         boolean here = switch (CityPlan.partAt(dx, dz, rings)) {
             case PLAZA, HALL -> true;
             case AVENUE, STREET, VERGE -> street;
@@ -299,7 +300,7 @@ public final class Shaping {
             }
             case OUTSIDE -> false;
         };
-        return here || Roads.onRoad(server, x, z);
+        return here || Roads.onRoad(server, town.id(), x, z);
     }
 
     /** The stake was used in the air: the marked site is ordered and paid for. */

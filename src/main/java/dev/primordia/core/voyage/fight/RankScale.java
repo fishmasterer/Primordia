@@ -1,6 +1,7 @@
 package dev.primordia.core.voyage.fight;
 
 import dev.primordia.core.voyage.Ranks;
+import dev.primordia.core.voyage.SpaceTuning;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +13,8 @@ import java.util.Random;
  * are drawn between a low and a high number for the level. Pure.
  *
  * <p>Spore has one player. Here the rank is the highest among the town's members who are there, so a captain can't
- * bring a beginner along to fight at a beginner's level. A stranger's rank never counts. Spore keeps its tables in data
- * files we have not seen, so the numbers are ours.
+ * bring a beginner along to fight at a beginner's level. A stranger's rank never counts. The six levels and
+ * how things grow over them are Spore's ({@link SpaceTuning}); how many ships come is ours.
  */
 public final class RankScale {
     private RankScale() {}
@@ -62,8 +63,11 @@ public final class RankScale {
         return rank(rank) < 3 ? 1 : 2;
     }
 
-    /** The share of a colony's stored spice that a raid nobody met can take: an eighth at rank 1, a quarter at the top. */
+    /** The most of a colony's stored spice that a raid nobody met can take, as a share, at the top level. */
+    public static final double MOST_TAKEN = 0.25;
+
+    /** The share a raid nobody met can take: {@link #MOST_TAKEN} at the top level, and an eighth of that at the first, by Spore's curve. */
     public static double taken(int rank) {
-        return 0.125 + 0.125 * (rank(rank) - 1) / (Ranks.MAX - 1);
+        return MOST_TAKEN * SpaceTuning.curve(step(rank)) / SpaceTuning.curve(SpaceTuning.TOP_LEVEL);
     }
 }

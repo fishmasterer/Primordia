@@ -4,6 +4,7 @@ import dev.primordia.core.faction.RelationRules;
 import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.EmpireRules;
 import dev.primordia.core.voyage.Ranks;
+import dev.primordia.core.voyage.SpaceTuning;
 
 /** The comm screen's deals (brief H): prices, the alliance roll, the bar, star and peace offers, the pact cap. Dependency-free. */
 public final class DealTests {
@@ -77,8 +78,8 @@ public final class DealTests {
 
     static void stars() {
         int worth = Deals.starWorth(2, 3, 1);
-        check("a star's worth: base, planets and level", worth == 5_500 + 3 * 800 + 500);
-        check("offers round to 250s", Deals.offer(worth, 0.75) % 250 == 0 && Deals.offer(5_050, 1.0) == 5_000);
+        check("a star's worth: base, planets and level", worth == SpaceTuning.price(1_700_000) + 3 * SpaceTuning.price(250_000) + SpaceTuning.price(150_000));
+        check("five fixed offers, 1 : 2 : 6 : 10 : 20, at the scale of an embassy", inRatio(Deals.STAR_OFFERS, 1, 2, 6, 10, 20) && Deals.STAR_OFFERS[0] == EmpireRules.fromSpore(500_000));
         int price = 100;
         check("well over is sold gladly", Deals.starAnswer(120, price, false) == Deals.StarAnswer.SOLD_GLADLY);
         check("at the price is sold", Deals.starAnswer(100, price, false) == Deals.StarAnswer.SOLD);
@@ -93,29 +94,38 @@ public final class DealTests {
         }
         check("an empire's price is its own and steady", steady);
         check("and near the worth", near);
-        int top = Deals.offer(worth, Deals.STAR_OFFERS[4]);
+        int top = Deals.STAR_OFFERS[4];
         boolean topSells = true;
         for (int s = 0; s < 300; s++) topSells &= Deals.starAnswer(top, Deals.starPrice(worth, s), true).sold;
         check("the top offer sells whatever the empire's price", topSells);
+        boolean guess = true;
+        for (int tier = 1; tier <= 4; tier++) for (int planets = 1; planets <= 8; planets++) {
+            int w = Deals.starWorth(tier, planets, 0);
+            guess &= Deals.STAR_OFFERS[0] < 0.8 * Deals.starPrice(w, 1) && Deals.STAR_OFFERS[4] >= Deals.starPrice(w, 1);
+        }
+        check("the lowest offer is always an insult and the top one always covers the price", guess);
     }
 
     static void peace() {
         int base = Deals.peacePrice(0, 1, 4, 0, -60, 1);
-        check("rank 1 pays the base", Deals.rankFactor(1) == 1 && base == 200 + 1_600 + 1_800);
+        check("rank 1 pays the base", Deals.rankFactor(1) == 1 && base == SpaceTuning.small(4_000 + 32_000 + 36_000));
         boolean rising = true, offers = true;
         for (int r = 1; r < Ranks.MAX; r++) rising &= Deals.peacePrice(0, 1, 4, 0, -60, r + 1) > Deals.peacePrice(0, 1, 4, 0, -60, r);
         for (int r = 1; r <= Ranks.MAX; r++) for (int i = 1; i < Deals.PEACE_OFFERS.length; i++) offers &= Deals.peaceOffer(i, r) > Deals.peaceOffer(i - 1, r);
         check("the war costs more with rank", rising);
-        check("five offers, each more than the last at every rank", offers && Deals.PEACE_OFFERS.length == 5 && Deals.peaceOffer(0, 1) > 0);
+        check("five offers, each more than the last at every rank", offers && inRatio(Deals.PEACE_OFFERS, 4, 5, 6, 7, 8) && Deals.PEACE_OFFERS[0] == SpaceTuning.small(40_000));
+        boolean even = true;
+        for (int r = 1; r <= Ranks.MAX; r++) for (int i = 2; i < 5; i++) even &= Deals.peaceOffer(i, r) - Deals.peaceOffer(i - 1, r) == Deals.peaceOffer(1, r) - Deals.peaceOffer(0, r);
+        check("in even steps at every rank", even);
         check("a long war costs less to end, more stars on either side cost more, and so does ill will", Deals.peacePrice(9, 1, 4, 0, -60, 1) < base
                 && Deals.peacePrice(0, 2, 4, 0, -60, 1) > base && Deals.peacePrice(0, 1, 5, 0, -60, 1) > base && Deals.peacePrice(0, 1, 4, 0, -90, 1) > base);
         check("an empire that is losing stars asks less for peace", Deals.peacePrice(0, 1, 4, 2, -60, 1) < base);
-        check("peace is never free", Deals.peacePrice(1000, 0, 0, 0, 0, 1) == Deals.PEACE_LEAST);
-        int price = 5_000;
-        check("well over is honoured", Deals.peaceAnswer(6_501, price, false, 1) == Deals.PeaceAnswer.HONOURED);
-        check("at the price is accepted", Deals.peaceAnswer(5_000, price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
-        check("a little under leaves them unmoved", Deals.peaceAnswer(4_000, price, false, 1) == Deals.PeaceAnswer.UNMOVED);
-        check("far under insults them", Deals.peaceAnswer(3_000, price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(3_000, price, false, 10) == Deals.PeaceAnswer.UNMOVED);
+        check("peace is never free", Deals.peacePrice(1000, 0, 0, 0, 0, 1) == SpaceTuning.small(Deals.PEACE_LEAST));
+        int price = SpaceTuning.small(100_000);
+        check("10,000 over is honoured", Deals.peaceAnswer(SpaceTuning.small(110_000), price, false, 1) == Deals.PeaceAnswer.HONOURED && Deals.peaceAnswer(SpaceTuning.small(109_000), price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
+        check("near the price is accepted, even a little under", Deals.peaceAnswer(SpaceTuning.small(100_000), price, false, 1) == Deals.PeaceAnswer.ACCEPTED && Deals.peaceAnswer(SpaceTuning.small(96_000), price, false, 1) == Deals.PeaceAnswer.ACCEPTED);
+        check("5,000 under leaves them unmoved", Deals.peaceAnswer(SpaceTuning.small(95_000), price, false, 1) == Deals.PeaceAnswer.UNMOVED && Deals.peaceAnswer(SpaceTuning.small(90_000), price, false, 1) == Deals.PeaceAnswer.UNMOVED);
+        check("11,000 under insults them, and the distances grow with rank", Deals.peaceAnswer(SpaceTuning.small(89_000), price, false, 1) == Deals.PeaceAnswer.INSULTED && Deals.peaceAnswer(SpaceTuning.small(89_000), price, false, 10) == Deals.PeaceAnswer.ACCEPTED);
         check("the top offer is always taken", Deals.peaceAnswer(1, price, true, 1).peace);
         Deals.Sue a = Deals.sue(2, true, 9), b = Deals.sue(2, false, 9);
         check("a fighter sues less often", a.chance() < b.chance());
@@ -134,8 +144,8 @@ public final class DealTests {
     }
 
     static void tribute() {
-        int[][] table = {{1, 4_000}, {2, 6_000}, {3, 8_000}, {4, 12_000}};
-        for (int[] row : table) check("tribute of tier " + row[0], Deals.tribute(row[0]) == row[1]);
+        int[][] table = {{1, 80}, {2, 120}, {3, 160}, {4, 240}};
+        for (int[] row : table) check("tribute of tier " + row[0], Deals.tribute(row[0]) == SpaceTuning.small(row[1] * 1000));
         var warlike = new dev.primordia.core.voyage.Temperament("W", true, 0, 1, 0, -35, -35, true, false, true, 0, java.util.List.of(), java.util.Map.of(), java.util.List.of(), "");
         check("a demanding temperament demands once", Deals.demands(warlike, false) && !Deals.demands(warlike, true));
         check("any other only warns", !Deals.demands(dev.primordia.core.voyage.Temperament.PLAIN, false));
@@ -146,7 +156,7 @@ public final class DealTests {
     static void strikes() {
         check("four targets at most", Deals.STRIKE_TARGETS == 4);
         check("a bare post costs the flat sum", Deals.strikePrice(0, 0) == Deals.STRIKE_FLAT);
-        check("turrets and buildings add", Deals.strikePrice(2, 0) == 3_000 && Deals.strikePrice(0, 4) == 2_400);
+        check("turrets and buildings add", Deals.STRIKE_FLAT == SpaceTuning.small(2_000) && Deals.strikePrice(2, 0) == SpaceTuning.small(22_000) && Deals.strikePrice(0, 4) == SpaceTuning.small(10_000));
         boolean rising = true;
         for (int t = 0; t < 5; t++) rising &= Deals.strikePrice(t + 1, 1) > Deals.strikePrice(t, 1);
         check("each turret level costs more", rising);
@@ -158,8 +168,16 @@ public final class DealTests {
         check("none at war", Deals.purseChance(true, 100, true) == 0);
         check("none under 50", Deals.purseChance(true, 49, false) == 0);
         check("generous from 50, others from 70", Deals.purseChance(true, 50, false) == 0.25 && Deals.purseChance(false, 69, false) == 0 && Deals.purseChance(false, 70, false) == 0.1);
-        check("a fair gift, by the quirk", Deals.purse(1, 1) == 1_250 && Deals.purse(1, 1.25) == 1_500 && Deals.purse(4, 0.75) == 2_750);
+        int fair = Deals.prices(1).giftFair();
+        check("a fair gift, by the quirk, to 250s", Math.abs(Deals.purse(1, 1) - fair) <= 125 && Math.abs(Deals.purse(1, 1.25) - 1.25 * fair) <= 125 && Deals.purse(4, 1) > Deals.purse(1, 1));
         check("never under 250", Deals.purse(1, 0) == 250);
+    }
+
+    /** Whether these sums stand in this ratio, whatever the scale of the money. */
+    private static boolean inRatio(int[] sums, int... ratio) {
+        boolean ok = sums.length == ratio.length && sums[0] > 0;
+        for (int k = 0; ok && k < sums.length; k++) ok = sums[k] * (long) ratio[0] == sums[0] * (long) ratio[k];
+        return ok;
     }
 
     private static void check(String name, boolean ok) {

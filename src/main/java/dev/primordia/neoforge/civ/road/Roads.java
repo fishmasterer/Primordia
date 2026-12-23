@@ -474,9 +474,12 @@ public final class Roads {
     /** Half the width of a laid road with its rails, posts and stakes. */
     private static final int KERB = 2;
 
-    /** Whether a laid road, or what stands beside it, is on this column. */
-    static boolean onRoad(MinecraftServer server, int x, int z) {
-        for (Road r : Data.get(server).roads.values())
+    /**
+     * Whether a road this town laid, or what stands beside it, is on this column of its land. Others' roads pass over a
+     * town's land without a block laid, though their books count it.
+     */
+    static boolean onRoad(MinecraftServer server, UUID town, int x, int z) {
+        for (Road r : Data.get(server).of(town))
             for (int dx = -KERB; dx <= KERB; dx++) for (int dz = -KERB; dz <= KERB; dz++)
                 if (r.at(new RouteLine.Point(x + dx, z + dz).key()) < r.laid) return true;
         return false;

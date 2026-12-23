@@ -156,11 +156,12 @@ public final class JournalGuide {
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
-                    "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks the town's look and colour on the Hall's Look page. In a city, use a House Blueprint on a House twice to raise it a storey.")),
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
-                    "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
+                    "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.",
+                    "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.")),
             new Page("winning", "Winning a city", List.of(
                     "Each city has three bars for your town: Trade, Influence and Force. They don't add up, so fill any one of them to 100. The city's card on the Atlas shows all three. Each trait likes some ways and resists others, so read the card first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
@@ -234,7 +235,8 @@ public final class JournalGuide {
                     "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
                     "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.",
                     "Your first ride to a city with an open route draws the line of your road. Hang a shovel on a job board and an Earthworks citizen paves it each dawn from your town's materials. A finished road counts as a Road.",
-                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge, a cutting or, with a Shaper's Hall, a tunnel. Or build it by hand, or walk a new line with a Survey Flag.")),
+                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge, a cutting or, with a Shaper's Hall, a tunnel. Or build it by hand, or walk a new line with a Survey Flag.",
+                    "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",
@@ -373,7 +375,7 @@ public final class JournalGuide {
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
-                    "Place buildings on its plots with your Town Blueprint: 4 at first, 2 more for each level the planet rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
+                    "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",

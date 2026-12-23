@@ -13,12 +13,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client → server from the Town Hall screen: one action at the Hall at {@code pos}, with {@code text} for a name. The
+ * Client → server from the Town Hall screen: one action at the Hall at {@code pos}, with {@code text} for a name (and, when
+ * founding, the palette after a tab). The
  * server checks range, the gate and who may do it.
  */
 public record TownHallActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
     public static final int FOUND = 0, RENAME = 1, RING = 2, BLUEPRINT = 3, FOCUS = 4, CITIZENS = 5, TOWNS = 6, OFFERS = 7,
-            OFFER_ACCEPT = 8, OFFER_DECLINE = 9, PARTY = 10, PROMISE = 11;
+            OFFER_ACCEPT = 8, OFFER_DECLINE = 9, PARTY = 10, PROMISE = 11, PALETTE = 12;
     /** Room for a name or an id (a UUID is 36 characters, longer than a town's name may be). */
     static final int MAX_TEXT = 64;
     public static final Type<TownHallActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall_action"));

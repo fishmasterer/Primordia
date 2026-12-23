@@ -11,6 +11,7 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
 
+import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.EngineMesh;
 import dev.primordia.core.civ.war.EngineRules;
@@ -37,6 +38,7 @@ public final class VehicleTests {
         warParty();
         sortie();
         harbour();
+        coast();
         engines();
         mesh();
         crew();
@@ -292,6 +294,27 @@ public final class VehicleTests {
         var docks = EngineRules.docks(sea);
         check("two ballistae stand on the docks", docks.size() == 2 && docks.stream().allMatch(p -> p.onDocks() && !p.onGatehouse() && p.dx() == r + 9));
         check("no other engine does", EngineRules.places(CitySize.CITY, RivalTrait.MARTIAL, true, 0, -90).stream().noneMatch(EngineRules.Place::onDocks));
+    }
+
+    /** Cities that prefer the sea: how many, and where one stands by a straight shore. */
+    static void coast() {
+        int n = 0;
+        for (long i = 0; i < 3000; i++) if (CoastRules.prefers(i * 0x9E3779B97F4A7C15L)) n++;
+        check("about one city in three prefers the sea: " + n, n > 850 && n < 1150);
+        class Shore implements CoastRules.Land {
+            final int at;
+            Shore(int at) { this.at = at; }
+            public boolean sea(int x, int z) { return x >= at; }
+            public int ground(int x, int z) { return x >= at ? 50 : 66; }
+            public int seaLevel() { return 63; }
+        }
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        int[] site = CoastRules.site(new int[]{0, 0}, new Shore(200), (x, z) -> true).orElseThrow();
+        check("it stands so the water begins outside its east gate: " + site[0], site[0] == 200 - r - CoastRules.SHORE && Math.abs(site[1]) <= CoastRules.STEP);
+        var harbour = HarbourRules.find((g, out, along) -> new Shore(200).sea(site[0] + g.dx * (r + out), site[1] + g.dz * (r + out)));
+        check("and has its harbour there", harbour.isPresent() && harbour.get().gate() == SiegeRules.Gate.EAST);
+        check("a shore too far off, or ground that doesn't fit, leaves it be", CoastRules.site(new int[]{0, 0}, new Shore(900), (x, z) -> true).isEmpty()
+                && CoastRules.site(new int[]{0, 0}, new Shore(200), (x, z) -> false).isEmpty());
     }
 
     static void mesh() {

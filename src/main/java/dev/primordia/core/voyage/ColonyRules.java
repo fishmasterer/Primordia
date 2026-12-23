@@ -16,8 +16,11 @@ import java.util.Optional;
 public final class ColonyRules {
     private ColonyRules() {}
 
-    /** An outpost's plan is a village's: the ten lots round the square. */
-    public static final int RINGS = 2;
+    /**
+     * An outpost's plan is a village's ten lots round the square and one ring more past the inner street: 30 plots, so
+     * the 20 buildings a Living planet allows leave a choice of where they go.
+     */
+    public static final int RINGS = 3;
     /** Colonies stand at least this far apart. */
     public static final int SPACING = 256;
     /** A teammate this close to the Outpost block is "there": colonists step out, ships refuel. */
@@ -28,12 +31,16 @@ public final class ColonyRules {
     public static final int LOT = 4;
     /** Lots a day with no houses, and what each finished House adds. */
     public static final int BASE_LOTS = 1, LOTS_PER_HOUSE = 1;
-    /** Lots a day the route carries by itself, and what a Market adds. */
+    /** Lots a day the route carries by itself, and what each Market adds. */
     public static final int ROUTE_LOTS = 2, MARKET_LOTS = 2;
+    /** Markets that widen the route. */
+    public static final int MARKETS = 3;
     /** Lots that can wait at the outpost, and with a Granary. Past it the colony rests; nothing is thrown away. */
     public static final int STORE = 8, GRANARY_STORE = 32;
     /** Kin who step out of the kit, and how many more each House brings. */
     public static final int FIRST_COLONISTS = 2, COLONISTS_PER_HOUSE = 2;
+    /** Houses that bring kin. More of them make lots and feed a Works, but a colony of 20 buildings needn't be a crowd. */
+    public static final int HOUSES_OF_KIN = 10;
     /** Buildings an outpost's kin raise at once. */
     public static final int PLANS = 3;
     /** Chests this close to the home Launch Pad take what the route brings. */
@@ -42,8 +49,8 @@ public final class ColonyRules {
     /** What a town building does at an outpost, or empty if it has no use there. */
     public static Optional<String> effect(TownBuilding kind) {
         return Optional.ofNullable(switch (kind) {
-            case HOUSE -> "+1 lot a day and 2 more colonists";
-            case MARKET -> "The route home carries 2 more lots a day";
+            case HOUSE -> "+1 lot a day, and 2 more colonists for each of the first 10";
+            case MARKET -> "The route home carries 2 more lots a day, for up to 3 Markets";
             case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
             case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House. Opens the Shipyard here";
             case TEMPLE -> "The colony's Hall: +1 cheer for each House beside it, -1 for each Works beside it";
@@ -168,12 +175,12 @@ public final class ColonyRules {
 
     /** The same with camps of the planet's people Friendly with the town: each one a free House's worth of hands. */
     public static int colonists(Outpost o, int friendCamps) {
-        return FIRST_COLONISTS + COLONISTS_PER_HOUSE * (o.count(TownBuilding.HOUSE) + Math.max(0, friendCamps));
+        return FIRST_COLONISTS + COLONISTS_PER_HOUSE * (Math.min(HOUSES_OF_KIN, o.count(TownBuilding.HOUSE)) + Math.max(0, friendCamps));
     }
 
-    /** Lots the route can carry in a day: its own, a Market's, and a parked ship's ({@link ShipRules#routeLots}). */
+    /** Lots the route can carry in a day: its own, its Markets', and a parked ship's ({@link ShipRules#routeLots}). */
     public static int carries(Outpost o, int shipLots) {
-        return ROUTE_LOTS + (o.has(TownBuilding.MARKET) ? MARKET_LOTS : 0) + Math.max(0, shipLots);
+        return ROUTE_LOTS + MARKET_LOTS * Math.min(MARKETS, o.count(TownBuilding.MARKET)) + Math.max(0, shipLots);
     }
 
     /** One dawn: what was made (up to the store's room), what the route takes, and what waits after. */

@@ -52,7 +52,7 @@ public final class TownsMenu {
 
     /** Button ids, as {@link #act} takes them. */
     public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode",
-            WAYS = "ways", WAYS_BACK = "ways_back",
+            WAYS = "ways", WAYS_BACK = "ways_back", KEEP = "keep_look",
             TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw",
             WAR = "war", WAR_CITY = "war_city", SIEGE = "siege", PEACE = "peace";
 
@@ -184,6 +184,11 @@ public final class TownsMenu {
         }
         if (s.holds()) acts.add(new Action(WAYS, "Change its ways", "Choose what " + c.name() + " is for. Now it "
                 + CityWays.gives(c.trait()) + ".", true));
+        if (s.holds() && dev.primordia.neoforge.civ.rival.CityLooks.decides(server, c.id(), t.id())) {
+            boolean keeps = dev.primordia.neoforge.civ.rival.CityLooks.keeps(server, c.id()), leader = Roles.may(server, t, p.getUUID(), TownRoles.Act.LEAD);
+            acts.add(new Action(KEEP, keeps ? "Take our look" : "Keep its look", !leader ? "Only your town's leader decides how it looks."
+                    : keeps ? "Its citizens rebuild it in your town's look, a building a day." : c.name() + " stops changing to your town's look. It still flies your colour.", leader));
+        }
         return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, !held.isEmpty() ? held
                 : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.holds() ? s.loyalty() : -1, RivalCityRules.JOIN, lines, acts);
     }
@@ -288,6 +293,7 @@ public final class TownsMenu {
             case INVITE -> metCity && dev.primordia.neoforge.civ.war.Sieges.on(server, id).isEmpty() && Influence.invite(p, city.get());
             case UNINVITE -> metCity && Influence.uninvite(p, id);
             case FOCUS -> metCity && Governors.cycleFocus(server, id, mine.get());
+            case KEEP -> dev.primordia.neoforge.civ.rival.CityLooks.toggleKeep(p, id);
             case TRADE -> TownTrade.open(p, id);
             case ALLY -> Diplomacy.ally(p, id);
             case UNALLY -> Diplomacy.endAlliance(p, id);

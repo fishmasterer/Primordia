@@ -97,6 +97,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.Roles.Data.NAME, SaveFormats.TOWN_ROLES, dev.primordia.neoforge.civ.Roles.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.FreeCities.Data.NAME, SaveFormats.FREE_CITIES, dev.primordia.neoforge.civ.rival.FreeCities.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.CityLooks.Data.NAME, SaveFormats.CITY_LOOKS, dev.primordia.neoforge.civ.rival.CityLooks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Contest.Data.NAME, SaveFormats.CITY_CONTESTS, dev.primordia.neoforge.civ.rival.Contest.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.TownWars.Data.NAME, SaveFormats.TOWN_WARS, dev.primordia.neoforge.civ.war.TownWars.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Data.NAME, SaveFormats.PLAYER_SIEGES, dev.primordia.neoforge.civ.war.PlayerSieges.Data.FACTORY);

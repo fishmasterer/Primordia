@@ -1264,14 +1264,28 @@ public class CreatureEntity extends TamableAnimal {
     /** Told to run, it attacks nobody for this long, whoever strikes it: whoever tells it does so again every second. */
     private static final int RUN_HOLDS_TICKS = 40;
     private long runsUntil = Long.MIN_VALUE;
+    /** Where it is running to (memory-only). */
+    @Nullable private BlockPos runsTo;
 
     /** A beaten side's fighter: lets go of its target and makes off from {@code who}, or stands down with nobody near. */
     public void runFrom(@Nullable LivingEntity who) {
         setTarget(null);
         runsUntil = level().getGameTime() + RUN_HOLDS_TICKS;
+        makeOff(who);
+    }
+
+    /** Whether it is running from a lost fight now: it neither fights nor stops to warn anyone off. */
+    public boolean runs() { return level().getGameTime() < runsUntil; }
+
+    private void makeOff(@Nullable LivingEntity who) {
         if (isDowned() || who == null) return;
-        var away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 16, 7, who.position());
-        if (away != null && getNavigation().isDone()) getNavigation().moveTo(away.x, away.y, away.z, 1.4);
+        // Already on the way out: let it get there. Any other walk, into the fight or back to its post, is dropped.
+        if (runsTo != null && !getNavigation().isDone() && runsTo.equals(getNavigation().getTargetPos())) return;
+        runsTo = null;
+        for (int i = 0; i < 4 && runsTo == null; i++) { // a look round finds no spot now and then
+            var away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 16, 7, who.position());
+            if (away != null && getNavigation().moveTo(away.x, away.y, away.z, 1.4)) runsTo = getNavigation().getTargetPos();
+        }
     }
 
     /** Whether it fights as a boss (server): an alpha, giant or apex on its own in the wild, or a champion. */
@@ -1980,6 +1994,7 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         if (shyTicks > 0 && shyTicks-- % 20 == 0) runFrom(level().getNearestPlayer(this, 16));
+        else if (runs() && tickCount % 5 == 0 && getNavigation().isDone()) makeOff(level().getNearestPlayer(this, 16)); // a short way out: on with the next
         if (isDowned()) {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
@@ -2085,7 +2100,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
-        if (!level().isClientSide && level().getGameTime() < runsUntil) return false;
+        if (!level().isClientSide && runs()) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (target instanceof CreatureEntity out && out.isKnockedOut()) return false;

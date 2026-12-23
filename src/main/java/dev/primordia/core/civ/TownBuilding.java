@@ -67,8 +67,15 @@ public enum TownBuilding {
     /**
      * A building on a plot: its kind, the plot, the work order raising it, and whether it is finished (and standing:
      * a wrecked building is not {@code done} until repaired).
+     *
+     * @param from the blueprint it is being rebuilt from, or "" when nothing is changing: while its citizens turn a
+     *             finished building into another look, or raise a House, it keeps counting
      */
-    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing) {
+    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing, String from) {
+        public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing) {
+            this(kind, plot, order, done, ward, repairing, "");
+        }
+
         public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done) {
             this(kind, plot, order, done, false, false);
         }
@@ -79,6 +86,15 @@ public enum TownBuilding {
 
         public Placed finished() {
             return new Placed(kind, plot, order, true, ward, false);
+        }
+
+        /** Being rebuilt by the work order {@code to} from the blueprint it stands in now. */
+        public Placed refit(java.util.UUID to, String standing) {
+            return new Placed(kind, plot, to, true, ward, false, standing);
+        }
+
+        public boolean refitting() {
+            return !from.isEmpty();
         }
 
         /**

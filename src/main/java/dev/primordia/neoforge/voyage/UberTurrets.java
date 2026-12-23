@@ -54,7 +54,7 @@ import java.util.UUID;
 public final class UberTurrets {
     private UberTurrets() {}
 
-    /** How far it shoots, in blocks, how hard, and how far from its colony's middle it may stand. All ours. */
+    /** How far it shoots, in blocks, how hard (at a first level ship: it grows with theirs), and how far from its colony's middle it may stand. All ours. */
     static final double RANGE = 96;
     static final float HURT = 40;
     static final int NEAR_COLONY = 48;
@@ -168,7 +168,7 @@ public final class UberTurrets {
         aim.held = 0;
         if (best instanceof Voids.CorsairEntity c) c.byTurret = true;
         // No entity behind the shot: nobody gains or loses standing, money or a hulk by it. A ship's shield takes it first.
-        best.hurt(level.damageSources().generic(), players(best) ? Math.min(HURT, best.getMaxHealth() * MOST_OF_A_SHIP) : HURT);
+        best.hurt(level.damageSources().generic(), players(best) ? Math.min(HURT, best.getMaxHealth() * MOST_OF_A_SHIP) : HURT * Voids.toughness(best));
         Voids.trail(level, from, to, ParticleTypes.END_ROD);
         level.playSound(null, at, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.5f, 1.6f);
         return true;

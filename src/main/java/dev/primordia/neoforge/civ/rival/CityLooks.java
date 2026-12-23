@@ -1,0 +1,286 @@
+package dev.primordia.neoforge.civ.rival;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.CityBuilder;
+import dev.primordia.core.civ.CityDress;
+import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownDress;
+import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.TownWall;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.Roles;
+import dev.primordia.neoforge.civ.TownLooks;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.work.Building;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * How a city that comes to a town changes to the town's look. It flies the town's colour at once, on its wall and
+ * everywhere else, and its own citizens then rebuild it in the town's look, one building a day the town is played
+ * ({@link CityDress}). A Partner keeps its market as it was, a city befriended by influence builds whatever is new in
+ * the town's look from the start, and the town's leader may tell any of them to keep the look it has. Where several
+ * towns hold a city, the one with the seat decides. A city nobody holds any more goes back to its own, a building a day.
+ */
+public final class CityLooks {
+    private CityLooks() {}
+
+    /**
+     * @param pieces each piece's palette, in {@link CityDress} order
+     * @param day    the day its last building changed, by its holder's online days (the world's while nobody holds it)
+     * @param by     the town whose colour it flies
+     * @param keep   its holder told it to keep its look
+     */
+    public record Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep) {
+        static final Codec<Dressed> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(Codec.STRING.listOf(), "Pieces", List.<String>of()).forGetter(Dressed::pieces),
+                WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Dressed::day),
+                WorldCodecs.optional(WorldCodecs.UUID, "By").forGetter(Dressed::by),
+                WorldCodecs.flag("Keep").forGetter(Dressed::keep)
+        ).apply(i, Dressed::new));
+    }
+
+    public static final class Data extends WorldStore<Map<UUID, Dressed>> {
+        public static final String NAME = "primordia_city_looks";
+        static final Codec<Map<UUID, Dressed>> CODEC = WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Dressed.CODEC), "Cities", Map.<UUID, Dressed>of()).codec();
+        public static final Kind<Map<UUID, Dressed>, Data> KIND = WorldStore.kind(NAME, SaveFormats.CITY_LOOKS, CODEC, Map::of, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<UUID, Dressed> m) {
+            super(KIND, m);
+        }
+
+        static Data get(MinecraftServer server) {
+            return KIND.get(server);
+        }
+
+        /** What a city has changed; empty for one still in its own look, or a save with another number of pieces. */
+        Optional<Dressed> of(UUID city) {
+            return Optional.ofNullable(get().get(city)).filter(d -> d.pieces().size() == CityDress.PIECES);
+        }
+
+        void put(UUID city, Dressed d) {
+            if (!d.equals(get().get(city))) update(m -> WorldCodecs.with(m, city, d));
+        }
+
+        void remove(UUID city) {
+            if (get().containsKey(city)) update(m -> WorldCodecs.without(m, city));
+        }
+    }
+
+    static void register() {
+        WorldClock.every(100, CityLooks::tick);
+    }
+
+    private static boolean on() {
+        return PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS);
+    }
+
+    // ---- what a city stands in ----------------------------------------------------------------------------------
+
+    /** A city's own palette: its founders' look in its biome's wood and the colour nearest its species' paint. */
+    public static String own(ServerLevel level, RivalCity c) {
+        return TownForms.paletteIn(biome(level, c), CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
+    }
+
+    private static String biome(ServerLevel level, RivalCity c) {
+        return level.getBiome(new BlockPos(c.x(), c.y(), c.z())).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
+    }
+
+    /** Each piece's palette as it stands. */
+    public static List<String> pieces(ServerLevel level, RivalCity c) {
+        return Data.get(level.getServer()).of(c.id()).map(Dressed::pieces).orElseGet(() -> CityDress.whole(own(level, c)));
+    }
+
+    /** The look one piece stands in; what its citizens work at goes by it. */
+    public static CityKit.Look look(MinecraftServer server, RivalCity c, int piece) {
+        return Data.get(server).of(c.id()).map(d -> TownForms.look(d.pieces().get(piece))).orElseGet(() -> CityKit.Look.of(c.founded()));
+    }
+
+    /** The plan of a city at a size, each piece in the look it has. A Kindred city's new buildings take its holder's. */
+    static CityBuilder.Plan plan(ServerLevel level, RivalCity c, CitySize size) {
+        MinecraftServer server = level.getServer();
+        List<String> now = pieces(level, c);
+        Optional<Holder> h = holder(server, c.id());
+        Optional<CitySize> stands = RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id()));
+        if (on() && stands.isPresent() && stands.get().ordinal() < size.ordinal() && h.filter(x -> x.kind() == HeldKind.KINDRED).isPresent()
+                && !Data.get(server).of(c.id()).map(Dressed::keep).orElse(false)) {
+            String theirs = palette(level, c, h.get().town());
+            List<String> next = new ArrayList<>(now);
+            for (int i = 0; i < CityDress.PIECES; i++)
+                if (!CityDress.built(TownForms.look(now.get(i)), stands.get(), i)) next.set(i, theirs);
+            if (!next.equals(now)) {
+                now = List.copyOf(next);
+                Dressed d = Data.get(server).of(c.id()).orElse(new Dressed(now, day(server, h), Optional.empty(), false));
+                Data.get(server).put(c.id(), new Dressed(now, d.day(), d.by(), d.keep()));
+            }
+        }
+        return CityDress.plan(now, size, seed(c));
+    }
+
+    private static int seed(RivalCity c) {
+        return (int) c.id().getLeastSignificantBits();
+    }
+
+    // ---- who decides ----------------------------------------------------------------------------------------------
+
+    private record Holder(Town town, HeldKind kind) {}
+
+    /** The town a city answers to: the one with the seat, or the only one that holds it. */
+    private static Optional<Holder> holder(MinecraftServer server, UUID city) {
+        CityStanding best = null;
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city))
+            if (s.holds() && (best == null || s.held().get().seat() && !best.held().get().seat())) best = s;
+        if (best == null) return Optional.empty();
+        HeldKind kind = best.held().get().kind();
+        return TownSavedData.get(server).get(best.town()).map(t -> new Holder(t, kind));
+    }
+
+    /** A town's palette as a city wears it: the town's look and colour in the wood of the city's biome. */
+    private static String palette(ServerLevel level, RivalCity c, Town t) {
+        TownDress.Choice choice = TownLooks.now(level.getServer(), t);
+        return TownForms.paletteIn(biome(level, c), choice.look(), choice.colour());
+    }
+
+    private static long day(MinecraftServer server, Optional<Holder> h) {
+        return h.map(x -> TownSavedData.get(server).onlineDays(x.town().id())).orElseGet(() -> WorldClock.day(server));
+    }
+
+    // ---- changing ---------------------------------------------------------------------------------------------------
+
+    static void tick(MinecraftServer server) {
+        if (!on()) return;
+        for (RivalCity c : RivalCityData.get(server).all()) {
+            if (!c.placed()) continue;
+            if (holder(server, c.id()).isEmpty() && Data.get(server).of(c.id()).isEmpty()) continue; // its own city, in its own look
+            for (ServerLevel level : server.getAllLevels()) if (level.dimension().location().toString().equals(c.dim())) dress(level, c);
+        }
+    }
+
+    /**
+     * One look at a city: a new holder's colour goes up at once, and one building changes when the day has. Only a city
+     * that is loaded whole, finished building and not under siege. Returns whether anything changed.
+     */
+    public static boolean dress(ServerLevel level, RivalCity c) {
+        MinecraftServer server = level.getServer();
+        CitySize size = c.size();
+        int[] shown = RivalCityData.get(server).shown(c.id());
+        if (RivalCityWorld.builtSize(shown).filter(size::equals).isEmpty() || shown[0] != 0 || shown[2] < dev.primordia.core.civ.rival.RivalCityLayout.PLAN_VERSION) return false;
+        if (!RivalCityWorld.loaded(level, c.x(), c.z(), CityBuilder.WALLED_HALF) || Sieges.on(server, c.id()).isPresent()) return false;
+        Data data = Data.get(server);
+        Optional<Holder> h = holder(server, c.id());
+        String own = own(level, c);
+        List<String> now = pieces(level, c);
+        Optional<UUID> by = h.map(x -> x.town().id());
+        long day = day(server, h);
+        Dressed was = data.of(c.id()).orElse(new Dressed(now, day, Optional.empty(), false));
+        boolean keep = was.keep() && was.by().equals(by), changedHands = !was.by().equals(by);
+
+        String to = h.map(x -> palette(level, c, x.town())).orElse(own);
+        String colour = h.map(x -> TownLooks.now(server, x.town()).colour()).orElse(CityKit.nearestColour(c.colour()));
+        List<String> next = CityDress.recoloured(now, colour);
+        if (!keep && !changedHands && day != was.day()) next = CityDress.next(next, wants(own, to, colour, size, h), size);
+        boolean moved = !next.equals(now);
+        if (moved) change(level, c, CityDress.plan(now, size, seed(c)), CityDress.plan(next, size, seed(c)));
+        if (h.isEmpty() && next.equals(CityDress.whole(own))) data.remove(c.id());
+        else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep));
+        if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
+        return moved;
+    }
+
+    /** The look each piece is headed for: the holder's, but a Partner's market stays its own. */
+    private static List<String> wants(String own, String to, String colour, CitySize size, Optional<Holder> h) {
+        List<String> out = new ArrayList<>(CityDress.whole(to));
+        if (h.filter(x -> x.kind() == HeldKind.PARTNER).isPresent())
+            for (int i = 0; i < CityDress.PIECES; i++)
+                if (CityDress.market(TownForms.look(own), size, i)) out.set(i, TownForms.recoloured(own, colour));
+        return out;
+    }
+
+    /**
+     * Turns one plan into another in the world. Only the city's own blocks go: anything a player put there, and a chest
+     * with something in it, stays. Shapes are joined up at the end, so nothing falls off half way and drops.
+     */
+    private static void change(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now) {
+        List<BlockPos> set = new ArrayList<>();
+        int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+        for (CityDress.Change ch : CityDress.changes(was, now)) {
+            BlockPos at = new BlockPos(c.x() + ch.x(), c.y() + ch.y(), c.z() + ch.z());
+            if (!RivalCityWorld.ours(level, c, at.getX(), at.getZ())) continue;
+            BlockState have = level.getBlockState(at);
+            String id = BuiltInRegistries.BLOCK.getKey(have.getBlock()).toString();
+            boolean theirs = ch.was() != null && TownWall.sameButColour(TownWall.id(ch.was()), id);
+            if (!theirs && !have.isAir() && !have.canBeReplaced() || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) continue;
+            Optional<BlockState> to = ch.now() == null || TownWall.isAir(ch.now()) ? Optional.of(Blocks.AIR.defaultBlockState()) : Building.stateOf(ch.now());
+            if (to.isPresent() && level.setBlock(at, to.get(), quiet)) set.add(at);
+        }
+        for (BlockPos at : set) {
+            join(level, at, quiet);
+            for (Direction d : Direction.values()) join(level, at.relative(d), quiet);
+        }
+    }
+
+    /** Fences, panes and walls take the shape their neighbours give them. */
+    private static void join(ServerLevel level, BlockPos at, int flags) {
+        BlockState s = level.getBlockState(at);
+        if (s.isAir()) return;
+        BlockState joined = Block.updateFromNeighbourShapes(s, level, at);
+        if (joined != s && !joined.isAir()) level.setBlock(at, joined, flags);
+    }
+
+    // ---- the leader's say --------------------------------------------------------------------------------------------
+
+    /** Whether this town decides how the city looks. */
+    public static boolean decides(MinecraftServer server, UUID city, UUID town) {
+        return on() && holder(server, city).filter(h -> h.town().id().equals(town)).isPresent();
+    }
+
+    public static boolean keeps(MinecraftServer server, UUID city) {
+        return Data.get(server).of(city).map(Dressed::keep).orElse(false);
+    }
+
+    /** The leader tells a held city to keep the look it stands in, or to go on taking the town's. */
+    public static boolean toggleKeep(ServerPlayer p, UUID city) {
+        Optional<Town> t = Roles.townFor(p, TownRoles.Act.LEAD);
+        Optional<RivalCity> c = RivalCityData.get(p.server).get(city);
+        if (t.isEmpty() || c.isEmpty() || !decides(p.server, city, t.get().id())) return false;
+        ServerLevel level = null;
+        for (ServerLevel l : p.server.getAllLevels()) if (l.dimension().location().toString().equals(c.get().dim())) level = l;
+        if (level == null) return false;
+        Data data = Data.get(p.server);
+        long day = TownSavedData.get(p.server).onlineDays(t.get().id());
+        Dressed d = data.of(city).orElse(null);
+        if (d == null) d = new Dressed(pieces(level, c.get()), day, Optional.empty(), false);
+        boolean keep = !d.keep();
+        data.put(city, new Dressed(d.pieces(), day, Optional.of(t.get().id()), keep)); // its colour follows on the next pass
+        Notify.bar(p, Notify.Tone.NEWS, keep ? "civ.city_looks.keeps" : "civ.city_looks.takes", c.get().name());
+        return true;
+    }
+}

@@ -35,7 +35,7 @@ public final class BossCoop {
 
     boolean fought(Player p) { return strikers.contains(p.getUUID()); }
 
-    /** The share of a hit it takes: health stops at the game's limit of 1024, and past that it is this much harder to hurt instead. */
+    /** The share of a hit it takes: all of it, unless its health would pass the game's limit ({@code Voids.MOST_HULL}; vanilla's is 1024), where it is this much harder to hurt instead. */
     double takes() {
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
         var more = health == null ? null : health.getModifier(ID);
