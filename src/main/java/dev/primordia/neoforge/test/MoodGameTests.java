@@ -170,22 +170,21 @@ public final class MoodGameTests {
     }
 
     /** A Fountain is paid for, built with its water in, and counts once in the mood; a Works takes idle citizens on. */
-    @GameTest(template = "floor", batch = "town_civic_objects")
+    @GameTest(template = "floor", batch = "town_civic_objects", timeoutTicks = 200)
     public static void aFountainPleasesAndAWorksGivesJobs(GameTestHelper helper) {
-        ServerPlayer p = TestPlayers.mock(helper);
-        Tribe tribe = TownGameTests.chief(helper, p);
-        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
-        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Fairhold").orElseThrow();
-        citizens(helper, tribe, p, 6);
+        TownLookGameTests.Place at = TownLookGameTests.place(helper, 11400); // clean ground, away from the other tests' walls
+        at.people(6);
+        ServerPlayer p = at.leader();
+        Town town = at.town();
+        ServerLevel level = at.level();
         var server = p.server;
         TownSavedData data = TownSavedData.get(server);
-        ServerLevel level = helper.getLevel();
         for (var k : dev.primordia.core.civ.TownBuilding.values())
             helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(k.blueprint()).isPresent(), "A blueprint for the " + k.displayName);
 
         data.putLedger(town.id(), data.ledger(town.id()).receive(Resource.MATERIALS, 100));
         long before = data.ledger(town.id()).amount(Resource.MATERIALS);
-        BlockPos plot = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()).offset(14, 0, 7);
+        BlockPos plot = at.hall().offset(14, 0, 7);
         var order = TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.FOUNTAIN, plot).orElseThrow();
         helper.assertTrue(before - data.ledger(town.id()).amount(Resource.MATERIALS) == dev.primordia.core.civ.TownBuilding.FOUNTAIN.materials, "It is paid from the stockpile");
         helper.assertTrue(row(server, town, TownMood.Source.CIVIC).have() == 0, "It pleases nobody before it stands");
@@ -207,8 +206,8 @@ public final class MoodGameTests {
         helper.assertTrue(idle > 0 && row(server, town, TownMood.Source.WORK).have() == Math.max(0, idle - 5), "A Works gives five a job: " + idle);
         for (var b : data.buildings(town.id())) data.removeBuilding(town.id(), b.order());
         dev.primordia.neoforge.work.Building.takeDown(level, order);
-        TownGameTests.cleanUp(helper, tribe);
-        helper.succeed();
+        order.retire();
+        TownLookGameTests.done(helper, at);
     }
 
     private static TownMood.Row row(net.minecraft.server.MinecraftServer server, Town town, TownMood.Source s) {
