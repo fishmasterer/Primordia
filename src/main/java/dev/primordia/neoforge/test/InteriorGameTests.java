@@ -716,6 +716,33 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The Gunnery (Gunner station): its desk seats whoever uses it in the gunner's seat. */
+    @GameTest(template = "floor", batch = "inside_guns", timeoutTicks = 100, skyAccess = true)
+    public static void theGunnersDeskSeatsYouAtTheGuns(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout armed = with(collared(), "gunnery", Rooms.Piece.GUN_DESK);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), armed.withName("Bastion"));
+            s.setOnGround(true);
+            helper.assertTrue(s.stats().has(dev.primordia.core.voyage.ship.RoomKind.GUNNERY) && s.stats().seats() >= 2, "The Gunnery works and gives a seat");
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = record(p).plot();
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Spot d = Rooms.of(armed).all(Rooms.Piece.GUN_DESK).get(0);
+            helper.assertTrue(Interiors.pieceAt(p.server, new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z())) == Rooms.Piece.GUN_DESK, "The desk is drawn");
+            Interiors.forTestsUse(p, Rooms.Piece.GUN_DESK);
+            Jumps.forTestsRemountNow(p.server);
+            helper.assertTrue(p.getVehicle() == s && s.seatOf(p) == dev.primordia.core.voyage.BeltRules.GUNNER, "The desk seats you at the guns");
+            helper.assertTrue(dev.primordia.neoforge.voyage.ShipTools.mayUse(p, s, dev.primordia.core.voyage.ShipPart.PULSE_CANNON), "Where a weapon may be fired");
+        } finally {
+            p.stopRiding();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Ship goods (spice, freight, relics) travel in the hold or in pockets: a chest aboard hands them back as it is closed. */
     @GameTest(template = "floor", batch = "inside_goods", timeoutTicks = 100, skyAccess = true)
     public static void shipGoodsStayOutOfChestsAboard(GameTestHelper helper) {

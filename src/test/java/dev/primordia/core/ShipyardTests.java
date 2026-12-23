@@ -1545,6 +1545,20 @@ public final class ShipyardTests {
             check(h + ": a third bunk room is too many", FlightCheck.of(withRoom(home, "bunk_room"), all).stream().anyMatch(i -> i.code() == Code.TOO_MANY && i.text().contains("bunk room")));
             check(h + ": the crew's numbers say what each room does", ShipReasons.why(ShipReasons.Number.SEATS, home).contains("Galley") && ShipReasons.why(ShipReasons.Number.SEATS, home).contains("6 crew"));
         }
+        // The Gunnery: a room with the gunner's seat in it.
+        ModuleVariant gun = Modules.get("gunnery").orElseThrow();
+        check("the Gunnery is a cabin room that adds one seat, at rank 3", gun.kind() == ModuleKind.CABIN && gun.room() == dev.primordia.core.voyage.ship.RoomKind.GUNNERY
+                && gun.gives().seats() == 1 && gun.unlock().equals("rank3") && gun.shipClass() == ShipClass.A);
+        for (Hull h : Hull.values()) {
+            ShipLayout old = ShipLayout.starter(h), armed = withRoom(old, "gunnery");
+            ShipStats a = ShipStats.of(armed);
+            check(h + ": a Gunnery works and adds its seat", a.has(dev.primordia.core.voyage.ship.RoomKind.GUNNERY) && a.seats() == ShipStats.of(old).seats() + 1);
+            Rooms.Shell gs = Rooms.of(armed);
+            check(h + ": its desk faces in, with room over it", gs.all(Rooms.Piece.GUN_DESK).size() == 1 && gs.all(Rooms.Piece.GUN_DESK).stream()
+                    .allMatch(d -> gs.facing().containsKey(d) && gs.at(d.x(), d.y() + 1, d.z()) == Rooms.Piece.FREE));
+            check(h + ": one Gunnery is the most", FlightCheck.of(withRoom(armed, "gunnery"), Set.of("rank3")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+        }
+
         // A room nobody can walk to does nothing, and the check says so.
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         ShipLayout cut = null;

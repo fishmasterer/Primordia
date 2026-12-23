@@ -133,6 +133,10 @@ def textures():
     for x in (2, 5, 8, 11):
         t.box(x, 5, x, 10, CHAR).box(x - 1, 4, x + 1, 4, 0x8F949C)
     t.save("ship_bench")
+    # The Gunner's desk: a sight over a dark screen with a ring on it, two grips below.
+    t = Tile(CHAR, 2, 24).box(0, 0, 15, 0, ORANGE).box(0, 15, 15, 15, ORANGE_DARK).box(0, 0, 0, 15, ORANGE_DARK).box(15, 0, 15, 15, ORANGE_DARK)
+    t.box(3, 2, 12, 9, INK).box(5, 4, 10, 7, 0x3A1414).box(7, 3, 8, 8, 0xC4483A).box(4, 5, 11, 6, 0xC4483A)
+    t.box(3, 11, 5, 13, CHAR_DARK).box(10, 11, 12, 13, CHAR_DARK).save("ship_gun_desk")
     # The Locker: a player's own shelf aboard, two tall doors with vents and a handle each.
     t = Tile(0x8F949C, 3, 23).box(0, 0, 15, 0, CHAR_LIGHT).box(0, 15, 15, 15, CHAR_DARK).box(0, 0, 0, 15, CHAR_DARK).box(15, 0, 15, 15, CHAR_DARK).box(7, 1, 8, 14, CHAR)
     for y in (2, 4):
@@ -206,6 +210,9 @@ def models():
         element([0, 14, 1], [16, 24, 2], {"all": "#leg", "south": "#face"})]})
     for n in ("ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench"):
         facing(n)
+    write("models/block", "ship_gun_desk", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_gun_desk"), "side": tex("ship_dash_side"), "particle": tex("ship_gun_desk")}, "elements": [
+        element([1, 0, 2], [15, 8, 14], "#side"), element([2, 8, 2], [14, 14, 4], {"all": "#side", "south": "#face"})]})
+    facing("ship_gun_desk")
     write("models/block", "ship_locker", {"parent": "minecraft:block/block", "textures": {"door": tex("ship_locker"), "side": tex("ship_dash_side"), "particle": tex("ship_locker")}, "elements": [
         element([2, 0, 3], [14, 16, 15], {"all": "#side", "south": "#door"})]})
     facing("ship_locker")
